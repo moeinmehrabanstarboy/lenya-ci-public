@@ -6,122 +6,353 @@ import { useEffect, useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 type Project = {
-    id: number; code: string; title: string; currency: string; budget_amount: string | null;
-    branch_id: number | null; starts_on: string | null; ends_on: string | null;
-    location: string | null; status: string; cost_center_id: number | null;
+    id: number;
+    code: string;
+    title: string;
+    currency: string;
+    budget_amount: string | null;
+    branch_id: number | null;
+    starts_on: string | null;
+    ends_on: string | null;
+    location: string | null;
+    status: string;
+    cost_center_id: number | null;
 };
 type Party = { id: number; name: string; type: string };
-type Account = { id: number; name: string; currency: string; branch_id: number | null };
+type Account = {
+    id: number;
+    name: string;
+    currency: string;
+    branch_id: number | null;
+};
 type Category = { id: number; name: string; type: 'income' | 'expense' };
-type Contract = { id: number; contract_number: string; contract_type: 'main' | 'subcontract'; counterparty_party_id: number; status: string };
+type Contract = {
+    id: number;
+    contract_number: string;
+    contract_type: 'main' | 'subcontract';
+    counterparty_party_id: number;
+    status: string;
+};
 type ContractRevision = {
-    id: number; contract_id: number; revision_number: number; contract_amount: string;
-    currency: string; advance_percent: string; retention_percent: string;
-    guarantee_amount: string; status: string; starts_on: string | null; ends_on: string | null;
+    id: number;
+    contract_id: number;
+    revision_number: number;
+    contract_amount: string;
+    currency: string;
+    advance_percent: string;
+    retention_percent: string;
+    guarantee_amount: string;
+    status: string;
+    starts_on: string | null;
+    ends_on: string | null;
 };
 type ContractMilestone = {
-    id: number; contract_revision_id: number; sequence: number;
-    title: string; amount: string; planned_on: string | null;
+    id: number;
+    contract_revision_id: number;
+    sequence: number;
+    title: string;
+    amount: string;
+    planned_on: string | null;
 };
 type Stage = {
-    id: number; parent_stage_id: number | null; code: string; title: string;
-    weight_percent: string; budget_amount: string | null; status: string;
-    planned_start_on: string | null; planned_finish_on: string | null;
+    id: number;
+    parent_stage_id: number | null;
+    code: string;
+    title: string;
+    weight_percent: string;
+    budget_amount: string | null;
+    status: string;
+    planned_start_on: string | null;
+    planned_finish_on: string | null;
 };
 type ProgressReport = {
-    id: number; report_number: string; period_start: string; period_end: string;
-    status: string; weighted_physical_progress: string | null; weighted_financial_progress: string | null;
+    id: number;
+    report_number: string;
+    period_start: string;
+    period_end: string;
+    status: string;
+    weighted_physical_progress: string | null;
+    weighted_financial_progress: string | null;
 };
 type Valuation = {
-    id: number; contract_id: number; contract_revision_id: number;
-    valuation_number: string; valuation_type: string; currency: string;
-    gross_amount: string; net_amount: string; retention_amount: string;
-    received_amount: string; status: string; correction_of_id: number | null;
+    id: number;
+    contract_id: number;
+    contract_revision_id: number;
+    valuation_number: string;
+    valuation_type: string;
+    currency: string;
+    gross_amount: string;
+    net_amount: string;
+    retention_amount: string;
+    received_amount: string;
+    status: string;
+    correction_of_id: number | null;
 };
 type LedgerEntryOption = {
-    id: number; type: string; amount: string; currency: string;
-    description: string; occurred_at: string; allocated_amount: string;
+    id: number;
+    type: string;
+    amount: string;
+    currency: string;
+    description: string;
+    occurred_at: string;
+    allocated_amount: string;
 };
-type DocumentRow = { id: number; original_name: string; mime_type: string; size_bytes: number; created_at: string };
-type DailyLog = { id: number; log_date: string; stage_id: number | null; work_description: string; issues: string | null; weather: string | null; workforce_count: number };
-type ProgressItem = { stage_id: string; physical_progress_percent: string; financial_progress_percent: string; notes: string };
+type DocumentRow = {
+    id: number;
+    original_name: string;
+    mime_type: string;
+    size_bytes: number;
+    created_at: string;
+};
+type DailyLog = {
+    id: number;
+    log_date: string;
+    stage_id: number | null;
+    work_description: string;
+    issues: string | null;
+    weather: string | null;
+    workforce_count: number;
+};
+type ProgressItem = {
+    stage_id: string;
+    physical_progress_percent: string;
+    financial_progress_percent: string;
+    notes: string;
+};
 type Props = {
     workspaceId: number;
     project: Project;
-    progress: { physical: string; financial: string; period_end: string } | null;
+    progress: {
+        physical: string;
+        financial: string;
+        period_end: string;
+    } | null;
     schedule: { is_delayed: boolean; planned_end: string | null };
-    canManage: boolean; canManageFinance: boolean; canViewFinance: boolean;
-    parties: Party[]; financialAccounts: Account[]; financialCategories: Category[];
+    canManage: boolean;
+    canManageFinance: boolean;
+    canViewFinance: boolean;
+    parties: Party[];
+    financialAccounts: Account[];
+    financialCategories: Category[];
     ledgerEntries: LedgerEntryOption[];
-    financial: { income: string; expenses: string; profit: string; budget: string; currency: string } | null;
-    contracts: Contract[]; contractRevisions: ContractRevision[]; contractMilestones: ContractMilestone[]; valuations: Valuation[];
-    stages: Stage[]; progressReports: ProgressReport[]; documents: DocumentRow[]; dailyLogs: DailyLog[];
+    financial: {
+        income: string;
+        expenses: string;
+        profit: string;
+        budget: string;
+        currency: string;
+    } | null;
+    contracts: Contract[];
+    contractRevisions: ContractRevision[];
+    contractMilestones: ContractMilestone[];
+    valuations: Valuation[];
+    stages: Stage[];
+    progressReports: ProgressReport[];
+    documents: DocumentRow[];
+    dailyLogs: DailyLog[];
     flash?: { success?: string };
 };
-type ContractForm = { contract_number: string; contract_type: 'main' | 'subcontract'; counterparty_party_id: string; idempotency_key: string };
-type ContractMilestoneForm = { title: string; amount: string; planned_on: string };
-type RevisionForm = {
-    contract_amount: string; currency: string; advance_percent: string; retention_percent: string;
-    guarantee_amount: string; starts_on: string; ends_on: string; terms: string;
-    change_summary: string; milestones: ContractMilestoneForm[]; idempotency_key: string;
-};
-type StageForm = {
-    parent_stage_id: string; code: string; title: string; weight_percent: string;
-    budget_amount: string; planned_start_on: string; planned_finish_on: string;
-    sort_order: string; idempotency_key: string;
-};
-type ProgressForm = { period_start: string; period_end: string; summary: string; items: ProgressItem[]; idempotency_key: string };
-type DailyForm = { stage_id: string; log_date: string; work_description: string; issues: string; weather: string; workforce_count: string; idempotency_key: string };
-type TransactionForm = { type: 'income' | 'expense'; amount: string; currency: string; financial_account_id: string; category_id: string; description: string; occurred_at: string; idempotency_key: string };
-type ValuationForm = {
-    contract_revision_id: string; valuation_type: 'interim' | 'final'; period_start: string; period_end: string;
-    due_on: string; correction_of_id: string; advance_recovery: string; retention_amount: string;
-    deductions_amount: string; items: { stage_id: string; description: string; quantity: string; unit_rate: string }[];
+type ContractForm = {
+    contract_number: string;
+    contract_type: 'main' | 'subcontract';
+    counterparty_party_id: string;
     idempotency_key: string;
 };
-type SettlementForm = { valuation_id: string; amount: string; financial_account_id: string; received_at: string; note: string; idempotency_key: string };
-type AllocationForm = { ledger_entry_id: string; allocation_type: 'income' | 'expense'; allocated_amount: string; currency: string; idempotency_key: string };
-
-const key = (prefix: string) => globalThis.crypto?.randomUUID?.() ?? prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2);
-const statusLabels: Record<string, string> = {
-    active: 'فعال', draft: 'پیش‌نویس', approved: 'تأییدشده', submitted: 'ارسال‌شده',
-    completed: 'تکمیل‌شده', cancelled: 'لغوشده', settled: 'تسویه‌شده',
-    partially_paid: 'تسویه جزئی', interim: 'موقت', final: 'قطعی',
+type ContractMilestoneForm = {
+    title: string;
+    amount: string;
+    planned_on: string;
+};
+type RevisionForm = {
+    contract_amount: string;
+    currency: string;
+    advance_percent: string;
+    retention_percent: string;
+    guarantee_amount: string;
+    starts_on: string;
+    ends_on: string;
+    terms: string;
+    change_summary: string;
+    milestones: ContractMilestoneForm[];
+    idempotency_key: string;
+};
+type StageForm = {
+    parent_stage_id: string;
+    code: string;
+    title: string;
+    weight_percent: string;
+    budget_amount: string;
+    planned_start_on: string;
+    planned_finish_on: string;
+    sort_order: string;
+    idempotency_key: string;
+};
+type ProgressForm = {
+    period_start: string;
+    period_end: string;
+    summary: string;
+    items: ProgressItem[];
+    idempotency_key: string;
+};
+type DailyForm = {
+    stage_id: string;
+    log_date: string;
+    work_description: string;
+    issues: string;
+    weather: string;
+    workforce_count: string;
+    idempotency_key: string;
+};
+type TransactionForm = {
+    type: 'income' | 'expense';
+    amount: string;
+    currency: string;
+    financial_account_id: string;
+    category_id: string;
+    description: string;
+    occurred_at: string;
+    idempotency_key: string;
+};
+type ValuationForm = {
+    contract_revision_id: string;
+    valuation_type: 'interim' | 'final';
+    period_start: string;
+    period_end: string;
+    due_on: string;
+    correction_of_id: string;
+    advance_recovery: string;
+    retention_amount: string;
+    deductions_amount: string;
+    items: {
+        stage_id: string;
+        description: string;
+        quantity: string;
+        unit_rate: string;
+    }[];
+    idempotency_key: string;
+};
+type SettlementForm = {
+    valuation_id: string;
+    amount: string;
+    financial_account_id: string;
+    received_at: string;
+    note: string;
+    idempotency_key: string;
+};
+type AllocationForm = {
+    ledger_entry_id: string;
+    allocation_type: 'income' | 'expense';
+    allocated_amount: string;
+    currency: string;
+    idempotency_key: string;
 };
 
-function Field({ label, value, onChange, type = 'text', required = false, min, step, placeholder }: {
-    label: string; value: string; onChange: (value: string) => void; type?: string;
-    required?: boolean; min?: string; step?: string; placeholder?: string;
+const key = (prefix: string) =>
+    globalThis.crypto?.randomUUID?.() ??
+    prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+const statusLabels: Record<string, string> = {
+    active: 'فعال',
+    draft: 'پیش‌نویس',
+    approved: 'تأییدشده',
+    submitted: 'ارسال‌شده',
+    completed: 'تکمیل‌شده',
+    cancelled: 'لغوشده',
+    settled: 'تسویه‌شده',
+    partially_paid: 'تسویه جزئی',
+    interim: 'موقت',
+    final: 'قطعی',
+};
+
+function Field({
+    label,
+    value,
+    onChange,
+    type = 'text',
+    required = false,
+    min,
+    step,
+    placeholder,
+}: {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    type?: string;
+    required?: boolean;
+    min?: string;
+    step?: string;
+    placeholder?: string;
 }) {
-    return <label className="grid min-w-0 gap-1.5 text-sm">
-        <span className="font-medium">{label}</span>
-        <Input type={type} required={required} min={min} step={step} placeholder={placeholder}
-            value={value} onChange={(event) => onChange(event.target.value)} />
-    </label>;
+    return (
+        <label className="grid min-w-0 gap-1.5 text-sm">
+            <span className="font-medium">{label}</span>
+            <Input
+                type={type}
+                required={required}
+                min={min}
+                step={step}
+                placeholder={placeholder}
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+            />
+        </label>
+    );
 }
-function SelectField({ label, value, onChange, options, required = false }: {
-    label: string; value: string; onChange: (value: string) => void;
-    options: { value: string; label: string }[]; required?: boolean;
+function SelectField({
+    label,
+    value,
+    onChange,
+    options,
+    required = false,
+}: {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    options: { value: string; label: string }[];
+    required?: boolean;
 }) {
-    return <label className="grid min-w-0 gap-1.5 text-sm">
-        <span className="font-medium">{label}</span>
-        <select required={required} value={value} onChange={(event) => onChange(event.target.value)}
-            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <option value="">انتخاب کنید</option>
-            {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select>
-    </label>;
+    return (
+        <label className="grid min-w-0 gap-1.5 text-sm">
+            <span className="font-medium">{label}</span>
+            <select
+                required={required}
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+                <option value="">انتخاب کنید</option>
+                {options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                        {option.label}
+                    </option>
+                ))}
+            </select>
+        </label>
+    );
 }
 function Empty({ children }: { children: string }) {
-    return <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{children}</p>;
+    return (
+        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+            {children}
+        </p>
+    );
 }
 function send(url: string, prefix: string, body: Record<string, unknown> = {}) {
-    router.post(url, { ...body, idempotency_key: key(prefix) }, { preserveScroll: true });
+    router.post(
+        url,
+        { ...body, idempotency_key: key(prefix) },
+        { preserveScroll: true },
+    );
 }
 
 export default function ProjectShow() {
@@ -129,76 +360,139 @@ export default function ProjectShow() {
     const project = props.project;
     const base = '/workspaces/' + props.workspaceId + '/projects';
     const projectBase = base + '/' + project.id;
-    const approvedStages = props.stages.filter((stage) => stage.status === 'approved');
-    const leafStages = useMemo(() => approvedStages.filter((stage) =>
-        !approvedStages.some((child) => child.parent_stage_id === stage.id),
-    ), [props.stages]);
-    const approvedRevisions = props.contractRevisions.filter((revision) => revision.status === 'approved');
+    const approvedStages = props.stages.filter(
+        (stage) => stage.status === 'approved',
+    );
+    const leafStages = useMemo(
+        () =>
+            approvedStages.filter(
+                (stage) =>
+                    !approvedStages.some(
+                        (child) => child.parent_stage_id === stage.id,
+                    ),
+            ),
+        [props.stages],
+    );
+    const approvedRevisions = props.contractRevisions.filter(
+        (revision) => revision.status === 'approved',
+    );
 
     const contractForm = useForm<ContractForm>({
-        contract_number: '', contract_type: 'main', counterparty_party_id: '', idempotency_key: key('project-contract'),
+        contract_number: '',
+        contract_type: 'main',
+        counterparty_party_id: '',
+        idempotency_key: key('project-contract'),
     });
     const [selectedContract, setSelectedContract] = useState('');
     const revisionForm = useForm<RevisionForm>({
-        contract_amount: '', currency: project.currency, advance_percent: '0', retention_percent: '0',
-        guarantee_amount: '0', starts_on: '', ends_on: '', terms: '', change_summary: '',
+        contract_amount: '',
+        currency: project.currency,
+        advance_percent: '0',
+        retention_percent: '0',
+        guarantee_amount: '0',
+        starts_on: '',
+        ends_on: '',
+        terms: '',
+        change_summary: '',
         milestones: [],
         idempotency_key: key('project-revision'),
     });
     const stageForm = useForm<StageForm>({
-        parent_stage_id: '', code: '', title: '', weight_percent: '0', budget_amount: '0',
-        planned_start_on: '', planned_finish_on: '', sort_order: String(props.stages.length),
+        parent_stage_id: '',
+        code: '',
+        title: '',
+        weight_percent: '0',
+        budget_amount: '0',
+        planned_start_on: '',
+        planned_finish_on: '',
+        sort_order: String(props.stages.length),
         idempotency_key: key('project-stage'),
     });
     const progressForm = useForm<ProgressForm>({
         period_start: new Date().toISOString().slice(0, 10),
         period_end: new Date().toISOString().slice(0, 10),
         summary: '',
-        items: leafStages.map((stage) => ({ stage_id: String(stage.id), physical_progress_percent: '0', financial_progress_percent: '0', notes: '' })),
+        items: leafStages.map((stage) => ({
+            stage_id: String(stage.id),
+            physical_progress_percent: '0',
+            financial_progress_percent: '0',
+            notes: '',
+        })),
         idempotency_key: key('project-progress'),
     });
 
     useEffect(() => {
         const expectedIds = leafStages.map((stage) => String(stage.id));
         const currentIds = progressForm.data.items.map((item) => item.stage_id);
-        if (expectedIds.length !== currentIds.length || expectedIds.some((id, index) => id !== currentIds[index])) {
-            progressForm.setData('items', leafStages.map((stage) => ({
-                stage_id: String(stage.id),
-                physical_progress_percent: '0',
-                financial_progress_percent: '0',
-                notes: '',
-            })));
+        if (
+            expectedIds.length !== currentIds.length ||
+            expectedIds.some((id, index) => id !== currentIds[index])
+        ) {
+            progressForm.setData(
+                'items',
+                leafStages.map((stage) => ({
+                    stage_id: String(stage.id),
+                    physical_progress_percent: '0',
+                    financial_progress_percent: '0',
+                    notes: '',
+                })),
+            );
         }
     }, [leafStages]);
     const dailyForm = useForm<DailyForm>({
-        stage_id: '', log_date: new Date().toISOString().slice(0, 10),
-        work_description: '', issues: '', weather: '', workforce_count: '0',
+        stage_id: '',
+        log_date: new Date().toISOString().slice(0, 10),
+        work_description: '',
+        issues: '',
+        weather: '',
+        workforce_count: '0',
         idempotency_key: key('project-daily'),
     });
     const transactionForm = useForm<TransactionForm>({
-        type: 'expense', amount: '', currency: project.currency,
-        financial_account_id: '', category_id: '', description: '',
-        occurred_at: new Date().toISOString().slice(0, 16), idempotency_key: key('project-txn'),
+        type: 'expense',
+        amount: '',
+        currency: project.currency,
+        financial_account_id: '',
+        category_id: '',
+        description: '',
+        occurred_at: new Date().toISOString().slice(0, 16),
+        idempotency_key: key('project-txn'),
     });
     const valuationForm = useForm<ValuationForm>({
-        contract_revision_id: '', valuation_type: 'interim',
+        contract_revision_id: '',
+        valuation_type: 'interim',
         period_start: new Date().toISOString().slice(0, 10),
         period_end: new Date().toISOString().slice(0, 10),
-        due_on: '', correction_of_id: '', advance_recovery: '',
-        retention_amount: '', deductions_amount: '0',
-        items: [{ stage_id: '', description: '', quantity: '1', unit_rate: '' }],
+        due_on: '',
+        correction_of_id: '',
+        advance_recovery: '',
+        retention_amount: '',
+        deductions_amount: '0',
+        items: [
+            { stage_id: '', description: '', quantity: '1', unit_rate: '' },
+        ],
         idempotency_key: key('project-valuation'),
     });
     const settlementForm = useForm<SettlementForm>({
-        valuation_id: '', amount: '', financial_account_id: '',
-        received_at: new Date().toISOString().slice(0, 16), note: '',
+        valuation_id: '',
+        amount: '',
+        financial_account_id: '',
+        received_at: new Date().toISOString().slice(0, 16),
+        note: '',
         idempotency_key: key('project-settlement'),
     });
     const allocationForm = useForm<AllocationForm>({
-        ledger_entry_id: '', allocation_type: 'expense', allocated_amount: '',
-        currency: project.currency, idempotency_key: key('project-allocation'),
+        ledger_entry_id: '',
+        allocation_type: 'expense',
+        allocated_amount: '',
+        currency: project.currency,
+        idempotency_key: key('project-allocation'),
     });
-    const documentForm = useForm<{ file: File | null; progress_report_id: string; idempotency_key: string }>({
+    const documentForm = useForm<{
+        file: File | null;
+        progress_report_id: string;
+        idempotency_key: string;
+    }>({
         file: null,
         progress_report_id: '',
         idempotency_key: key('project-document'),
@@ -210,27 +504,49 @@ export default function ProjectShow() {
             preserveScroll: true,
             onSuccess: () => {
                 contractForm.reset('contract_number', 'counterparty_party_id');
-                contractForm.setData('idempotency_key', key('project-contract'));
+                contractForm.setData(
+                    'idempotency_key',
+                    key('project-contract'),
+                );
             },
         });
     }
     function submitRevision(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!selectedContract) return;
-        revisionForm.post(base + '/contracts/' + selectedContract + '/revisions', {
-            preserveScroll: true,
-            onSuccess: () => {
-                revisionForm.reset('contract_amount', 'starts_on', 'ends_on', 'terms', 'change_summary', 'milestones');
-                revisionForm.setData('idempotency_key', key('project-revision'));
+        revisionForm.post(
+            base + '/contracts/' + selectedContract + '/revisions',
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    revisionForm.reset(
+                        'contract_amount',
+                        'starts_on',
+                        'ends_on',
+                        'terms',
+                        'change_summary',
+                        'milestones',
+                    );
+                    revisionForm.setData(
+                        'idempotency_key',
+                        key('project-revision'),
+                    );
+                },
             },
-        });
+        );
     }
     function submitStage(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         stageForm.post(projectBase + '/stages', {
             preserveScroll: true,
             onSuccess: () => {
-                stageForm.reset('parent_stage_id', 'code', 'title', 'planned_start_on', 'planned_finish_on');
+                stageForm.reset(
+                    'parent_stage_id',
+                    'code',
+                    'title',
+                    'planned_start_on',
+                    'planned_finish_on',
+                );
                 stageForm.setData('idempotency_key', key('project-stage'));
             },
         });
@@ -241,7 +557,10 @@ export default function ProjectShow() {
             preserveScroll: true,
             onSuccess: () => {
                 progressForm.reset('summary');
-                progressForm.setData('idempotency_key', key('project-progress'));
+                progressForm.setData(
+                    'idempotency_key',
+                    key('project-progress'),
+                );
             },
         });
     }
@@ -267,37 +586,73 @@ export default function ProjectShow() {
     }
     function submitValuation(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const contract = props.contractRevisions.find((revision) => revision.id === Number(valuationForm.data.contract_revision_id));
+        const contract = props.contractRevisions.find(
+            (revision) =>
+                revision.id === Number(valuationForm.data.contract_revision_id),
+        );
         if (!contract) return;
-        valuationForm.post(base + '/' + project.id + '/contracts/' + contract.contract_id + '/valuations', {
-            preserveScroll: true,
-            onSuccess: () => {
-                valuationForm.reset('contract_revision_id', 'due_on', 'correction_of_id');
-                valuationForm.setData('idempotency_key', key('project-valuation'));
+        valuationForm.post(
+            base +
+                '/' +
+                project.id +
+                '/contracts/' +
+                contract.contract_id +
+                '/valuations',
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    valuationForm.reset(
+                        'contract_revision_id',
+                        'due_on',
+                        'correction_of_id',
+                    );
+                    valuationForm.setData(
+                        'idempotency_key',
+                        key('project-valuation'),
+                    );
+                },
             },
-        });
+        );
     }
     function submitSettlement(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!settlementForm.data.valuation_id) return;
-        settlementForm.post(base + '/valuations/' + settlementForm.data.valuation_id + '/settlements', {
-            preserveScroll: true,
-            onSuccess: () => {
-                settlementForm.reset('amount', 'note');
-                settlementForm.setData('idempotency_key', key('project-settlement'));
+        settlementForm.post(
+            base +
+                '/valuations/' +
+                settlementForm.data.valuation_id +
+                '/settlements',
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    settlementForm.reset('amount', 'note');
+                    settlementForm.setData(
+                        'idempotency_key',
+                        key('project-settlement'),
+                    );
+                },
             },
-        });
+        );
     }
     function submitAllocation(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!allocationForm.data.ledger_entry_id) return;
-        allocationForm.post(projectBase + '/ledger-entries/' + allocationForm.data.ledger_entry_id + '/allocate', {
-            preserveScroll: true,
-            onSuccess: () => {
-                allocationForm.reset('ledger_entry_id', 'allocated_amount');
-                allocationForm.setData('idempotency_key', key('project-allocation'));
+        allocationForm.post(
+            projectBase +
+                '/ledger-entries/' +
+                allocationForm.data.ledger_entry_id +
+                '/allocate',
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    allocationForm.reset('ledger_entry_id', 'allocated_amount');
+                    allocationForm.setData(
+                        'idempotency_key',
+                        key('project-allocation'),
+                    );
+                },
             },
-        });
+        );
     }
     function submitDocument(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -305,7 +660,10 @@ export default function ProjectShow() {
             preserveScroll: true,
             onSuccess: () => {
                 documentForm.reset();
-                documentForm.setData('idempotency_key', key('project-document'));
+                documentForm.setData(
+                    'idempotency_key',
+                    key('project-document'),
+                );
             },
         });
     }
@@ -313,266 +671,2033 @@ export default function ProjectShow() {
     return (
         <>
             <Head title={project.title + ' · پروژه'} />
-            <main dir="rtl" className="mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8">
+            <main
+                dir="rtl"
+                className="mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
+            >
                 <header className="space-y-2">
-                    <Link href={base} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowRight className="size-4" />بازگشت به فهرست پروژه‌ها</Link>
-                    <div className="flex flex-wrap items-center gap-2"><BriefcaseBusiness className="size-6 text-primary" /><h1 className="text-2xl font-bold">{project.title}</h1><Badge variant="outline">{project.code}</Badge>{props.schedule.is_delayed && <Badge variant="destructive">دارای تأخیر</Badge>}</div>
-                    <p className="text-sm text-muted-foreground">{project.location ?? 'محل پروژه ثبت نشده'} · {project.starts_on ?? 'شروع نامشخص'} تا {project.ends_on ?? 'پایان نامشخص'}</p>
+                    <Link
+                        href={base}
+                        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                    >
+                        <ArrowRight className="size-4" />
+                        بازگشت به فهرست پروژه‌ها
+                    </Link>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <BriefcaseBusiness className="size-6 text-primary" />
+                        <h1 className="text-2xl font-bold">{project.title}</h1>
+                        <Badge variant="outline">{project.code}</Badge>
+                        {props.schedule.is_delayed && (
+                            <Badge variant="destructive">دارای تأخیر</Badge>
+                        )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                        {project.location ?? 'محل پروژه ثبت نشده'} ·{' '}
+                        {project.starts_on ?? 'شروع نامشخص'} تا{' '}
+                        {project.ends_on ?? 'پایان نامشخص'}
+                    </p>
                 </header>
-                {props.flash?.success && <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-4 py-3 text-sm">{props.flash.success}</p>}
+                {props.flash?.success && (
+                    <p
+                        role="status"
+                        className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-4 py-3 text-sm"
+                    >
+                        {props.flash.success}
+                    </p>
+                )}
 
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">پیشرفت فیزیکی تأییدشده</p><p className="mt-1 text-2xl font-bold tabular-nums">{props.progress?.physical ?? '—'}{props.progress ? '%' : ''}</p><p className="text-xs text-muted-foreground">{props.progress?.period_end ?? 'گزارشی تأیید نشده'}</p></CardContent></Card>
-                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">پیشرفت مالی تأییدشده</p><p className="mt-1 text-2xl font-bold tabular-nums">{props.progress?.financial ?? '—'}{props.progress ? '%' : ''}</p></CardContent></Card>
-                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">بودجه پروژه</p><p className="mt-1 text-2xl font-bold tabular-nums">{props.canViewFinance ? project.budget_amount + ' ' + project.currency : 'محرمانه'}</p></CardContent></Card>
-                    <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">پایان برنامه‌ای</p><p className="mt-1 text-lg font-bold">{props.schedule.planned_end ?? 'تعیین نشده'}</p><p className="text-xs text-muted-foreground">{props.schedule.is_delayed ? 'از تاریخ پایان عبور شده است' : 'در بازه برنامه‌ای'}</p></CardContent></Card>
+                    <Card>
+                        <CardContent className="p-4">
+                            <p className="text-sm text-muted-foreground">
+                                پیشرفت فیزیکی تأییدشده
+                            </p>
+                            <p className="mt-1 text-2xl font-bold tabular-nums">
+                                {props.progress?.physical ?? '—'}
+                                {props.progress ? '%' : ''}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                {props.progress?.period_end ??
+                                    'گزارشی تأیید نشده'}
+                            </p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardContent className="p-4">
+                            <p className="text-sm text-muted-foreground">
+                                پیشرفت مالی تأییدشده
+                            </p>
+                            <p className="mt-1 text-2xl font-bold tabular-nums">
+                                {props.progress?.financial ?? '—'}
+                                {props.progress ? '%' : ''}
+                            </p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardContent className="p-4">
+                            <p className="text-sm text-muted-foreground">
+                                بودجه پروژه
+                            </p>
+                            <p className="mt-1 text-2xl font-bold tabular-nums">
+                                {props.canViewFinance
+                                    ? project.budget_amount +
+                                      ' ' +
+                                      project.currency
+                                    : 'محرمانه'}
+                            </p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardContent className="p-4">
+                            <p className="text-sm text-muted-foreground">
+                                پایان برنامه‌ای
+                            </p>
+                            <p className="mt-1 text-lg font-bold">
+                                {props.schedule.planned_end ?? 'تعیین نشده'}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                {props.schedule.is_delayed
+                                    ? 'از تاریخ پایان عبور شده است'
+                                    : 'در بازه برنامه‌ای'}
+                            </p>
+                        </CardContent>
+                    </Card>
                 </div>
 
-                {props.canViewFinance && props.financial && <Card>
-                    <CardHeader><CardTitle>خلاصه مالی پروژه</CardTitle><CardDescription>ارقام از تخصیص اسناد دفترکل مشترک و سندهای معکوس‌شده محاسبه می‌شوند.</CardDescription></CardHeader>
-                    <CardContent className="grid gap-3 sm:grid-cols-3">
-                        <div className="rounded-lg border p-4"><p className="text-xs text-muted-foreground">درآمد خالص</p><p className="mt-1 text-xl font-bold tabular-nums">{props.financial.income} {project.currency}</p></div>
-                        <div className="rounded-lg border p-4"><p className="text-xs text-muted-foreground">هزینه خالص</p><p className="mt-1 text-xl font-bold tabular-nums">{props.financial.expenses} {project.currency}</p></div>
-                        <div className="rounded-lg border p-4"><p className="text-xs text-muted-foreground">سود / زیان</p><p className="mt-1 text-xl font-bold tabular-nums">{props.financial.profit} {project.currency}</p></div>
-                    </CardContent>
-                </Card>}
-
-                {props.canManageFinance && <div className="grid gap-5 lg:grid-cols-2">
+                {props.canViewFinance && props.financial && (
                     <Card>
-                        <CardHeader><CardTitle>ثبت قرارداد اصلی یا پیمان جزء</CardTitle><CardDescription>طرف حساب‌ها از فهرست مشتریان و تأمین‌کنندگان همین Workspace انتخاب می‌شوند.</CardDescription></CardHeader>
-                        <CardContent><form onSubmit={submitContract} className="grid gap-3 sm:grid-cols-2">
-                            <Field label="شماره قرارداد" required value={contractForm.data.contract_number} onChange={(v) => contractForm.setData('contract_number', v)} />
-                            <SelectField label="نوع قرارداد" value={contractForm.data.contract_type} onChange={(v) => contractForm.setData('contract_type', v as ContractForm['contract_type'])} options={[{ value: 'main', label: 'قرارداد اصلی با کارفرما' }, { value: 'subcontract', label: 'قرارداد پیمانکار جزء' }]} />
-                            <SelectField label="طرف قرارداد" required value={contractForm.data.counterparty_party_id} onChange={(v) => contractForm.setData('counterparty_party_id', v)} options={props.parties.filter((party) => contractForm.data.contract_type === 'main' ? ['customer', 'both'].includes(party.type) : ['supplier', 'both'].includes(party.type)).map((party) => ({ value: String(party.id), label: party.name }))} />
-                            <div className="flex items-end"><Button disabled={contractForm.processing}>ثبت قرارداد</Button></div>
-                        </form></CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader><CardTitle>نسخه و الحاقیه قرارداد</CardTitle><CardDescription>هر نسخه مستقل ذخیره و جداگانه تأیید می‌شود؛ نسخه پیشین بازنویسی نمی‌شود.</CardDescription></CardHeader>
-                        <CardContent><form onSubmit={submitRevision} className="grid gap-3 sm:grid-cols-2">
-                            <SelectField label="قرارداد" required value={selectedContract} onChange={setSelectedContract} options={props.contracts.map((contract) => ({ value: String(contract.id), label: contract.contract_number + (contract.contract_type === 'main' ? ' · اصلی' : ' · پیمان جزء') }))} />
-                            <Field label={'مبلغ قرارداد (' + project.currency + ')'} required type="number" min="0.0001" step="0.0001" value={revisionForm.data.contract_amount} onChange={(v) => revisionForm.setData('contract_amount', v)} />
-                            <Field label="درصد پیش‌پرداخت" type="number" min="0" max="100" step="0.0001" value={revisionForm.data.advance_percent} onChange={(v) => revisionForm.setData('advance_percent', v)} />
-                            <Field label="درصد سپرده حسن انجام کار" type="number" min="0" max="100" step="0.0001" value={revisionForm.data.retention_percent} onChange={(v) => revisionForm.setData('retention_percent', v)} />
-                            <Field label="مبلغ تضمین" type="number" min="0" step="0.0001" value={revisionForm.data.guarantee_amount} onChange={(v) => revisionForm.setData('guarantee_amount', v)} />
-                            <Field label="تاریخ شروع" type="date" value={revisionForm.data.starts_on} onChange={(v) => revisionForm.setData('starts_on', v)} />
-                            <Field label="تاریخ پایان" type="date" value={revisionForm.data.ends_on} onChange={(v) => revisionForm.setData('ends_on', v)} />
-                            <Field label="خلاصه تغییر / الحاقیه" value={revisionForm.data.change_summary} onChange={(v) => revisionForm.setData('change_summary', v)} />
-                            <div className="sm:col-span-2"><Label htmlFor="contract-terms">شرایط قرارداد</Label><textarea id="contract-terms" value={revisionForm.data.terms} onChange={(event) => revisionForm.setData('terms', event.target.value)} className="min-h-24 w-full rounded-md border border-input bg-background p-3 text-sm" /></div>
-                            <div className="space-y-3 rounded-lg border p-3 sm:col-span-2">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <div>
-                                        <p className="font-medium">برنامه پرداخت‌های مرحله‌ای</p>
-                                        <p className="text-xs text-muted-foreground">مجموع مبالغ مراحل نباید از مبلغ همین نسخه قرارداد بیشتر شود؛ کنترل نهایی در سرور انجام می‌شود.</p>
-                                    </div>
-                                    <Button type="button" size="sm" variant="outline" onClick={() => revisionForm.setData('milestones', [...revisionForm.data.milestones, { title: '', amount: '', planned_on: '' }])}>افزودن مرحله پرداخت</Button>
-                                </div>
-                                {revisionForm.data.milestones.length === 0 && <p className="rounded-md border border-dashed p-3 text-center text-xs text-muted-foreground">برای این نسخه پرداخت مرحله‌ای تعریف نشده است.</p>}
-                                {revisionForm.data.milestones.map((milestone, index) => (
-                                    <div key={index} className="grid gap-3 rounded-md bg-muted/30 p-3 sm:grid-cols-[1.4fr_1fr_1fr_auto]">
-                                        <Field label="عنوان مرحله پرداخت" required value={milestone.title} onChange={(value) => revisionForm.setData('milestones', revisionForm.data.milestones.map((item, i) => i === index ? { ...item, title: value } : item))} />
-                                        <Field label={'مبلغ (' + project.currency + ')'} required type="number" min="0.0001" step="0.0001" value={milestone.amount} onChange={(value) => revisionForm.setData('milestones', revisionForm.data.milestones.map((item, i) => i === index ? { ...item, amount: value } : item))} />
-                                        <Field label="تاریخ برنامه‌ای" type="date" value={milestone.planned_on} onChange={(value) => revisionForm.setData('milestones', revisionForm.data.milestones.map((item, i) => i === index ? { ...item, planned_on: value } : item))} />
-                                        <div className="flex items-end"><Button type="button" size="sm" variant="destructive" onClick={() => revisionForm.setData('milestones', revisionForm.data.milestones.filter((_, i) => i !== index))}>حذف</Button></div>
-                                    </div>
-                                ))}
+                        <CardHeader>
+                            <CardTitle>خلاصه مالی پروژه</CardTitle>
+                            <CardDescription>
+                                ارقام از تخصیص اسناد دفترکل مشترک و سندهای
+                                معکوس‌شده محاسبه می‌شوند.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="grid gap-3 sm:grid-cols-3">
+                            <div className="rounded-lg border p-4">
+                                <p className="text-xs text-muted-foreground">
+                                    درآمد خالص
+                                </p>
+                                <p className="mt-1 text-xl font-bold tabular-nums">
+                                    {props.financial.income} {project.currency}
+                                </p>
                             </div>
-                            <div className="sm:col-span-2"><Button disabled={revisionForm.processing || !selectedContract}>ثبت نسخه پیش‌نویس</Button></div>
-                        </form></CardContent>
+                            <div className="rounded-lg border p-4">
+                                <p className="text-xs text-muted-foreground">
+                                    هزینه خالص
+                                </p>
+                                <p className="mt-1 text-xl font-bold tabular-nums">
+                                    {props.financial.expenses}{' '}
+                                    {project.currency}
+                                </p>
+                            </div>
+                            <div className="rounded-lg border p-4">
+                                <p className="text-xs text-muted-foreground">
+                                    سود / زیان
+                                </p>
+                                <p className="mt-1 text-xl font-bold tabular-nums">
+                                    {props.financial.profit} {project.currency}
+                                </p>
+                            </div>
+                        </CardContent>
                     </Card>
-                </div>}
+                )}
+
+                {props.canManageFinance && (
+                    <div className="grid gap-5 lg:grid-cols-2">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>
+                                    ثبت قرارداد اصلی یا پیمان جزء
+                                </CardTitle>
+                                <CardDescription>
+                                    طرف حساب‌ها از فهرست مشتریان و تأمین‌کنندگان
+                                    همین Workspace انتخاب می‌شوند.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <form
+                                    onSubmit={submitContract}
+                                    className="grid gap-3 sm:grid-cols-2"
+                                >
+                                    <Field
+                                        label="شماره قرارداد"
+                                        required
+                                        value={
+                                            contractForm.data.contract_number
+                                        }
+                                        onChange={(v) =>
+                                            contractForm.setData(
+                                                'contract_number',
+                                                v,
+                                            )
+                                        }
+                                    />
+                                    <SelectField
+                                        label="نوع قرارداد"
+                                        value={contractForm.data.contract_type}
+                                        onChange={(v) =>
+                                            contractForm.setData(
+                                                'contract_type',
+                                                v as ContractForm['contract_type'],
+                                            )
+                                        }
+                                        options={[
+                                            {
+                                                value: 'main',
+                                                label: 'قرارداد اصلی با کارفرما',
+                                            },
+                                            {
+                                                value: 'subcontract',
+                                                label: 'قرارداد پیمانکار جزء',
+                                            },
+                                        ]}
+                                    />
+                                    <SelectField
+                                        label="طرف قرارداد"
+                                        required
+                                        value={
+                                            contractForm.data
+                                                .counterparty_party_id
+                                        }
+                                        onChange={(v) =>
+                                            contractForm.setData(
+                                                'counterparty_party_id',
+                                                v,
+                                            )
+                                        }
+                                        options={props.parties
+                                            .filter((party) =>
+                                                contractForm.data
+                                                    .contract_type === 'main'
+                                                    ? [
+                                                          'customer',
+                                                          'both',
+                                                      ].includes(party.type)
+                                                    : [
+                                                          'supplier',
+                                                          'both',
+                                                      ].includes(party.type),
+                                            )
+                                            .map((party) => ({
+                                                value: String(party.id),
+                                                label: party.name,
+                                            }))}
+                                    />
+                                    <div className="flex items-end">
+                                        <Button
+                                            disabled={contractForm.processing}
+                                        >
+                                            ثبت قرارداد
+                                        </Button>
+                                    </div>
+                                </form>
+                            </CardContent>
+                        </Card>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>نسخه و الحاقیه قرارداد</CardTitle>
+                                <CardDescription>
+                                    هر نسخه مستقل ذخیره و جداگانه تأیید می‌شود؛
+                                    نسخه پیشین بازنویسی نمی‌شود.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <form
+                                    onSubmit={submitRevision}
+                                    className="grid gap-3 sm:grid-cols-2"
+                                >
+                                    <SelectField
+                                        label="قرارداد"
+                                        required
+                                        value={selectedContract}
+                                        onChange={setSelectedContract}
+                                        options={props.contracts.map(
+                                            (contract) => ({
+                                                value: String(contract.id),
+                                                label:
+                                                    contract.contract_number +
+                                                    (contract.contract_type ===
+                                                    'main'
+                                                        ? ' · اصلی'
+                                                        : ' · پیمان جزء'),
+                                            }),
+                                        )}
+                                    />
+                                    <Field
+                                        label={
+                                            'مبلغ قرارداد (' +
+                                            project.currency +
+                                            ')'
+                                        }
+                                        required
+                                        type="number"
+                                        min="0.0001"
+                                        step="0.0001"
+                                        value={
+                                            revisionForm.data.contract_amount
+                                        }
+                                        onChange={(v) =>
+                                            revisionForm.setData(
+                                                'contract_amount',
+                                                v,
+                                            )
+                                        }
+                                    />
+                                    <Field
+                                        label="درصد پیش‌پرداخت"
+                                        type="number"
+                                        min="0"
+                                        max="100"
+                                        step="0.0001"
+                                        value={
+                                            revisionForm.data.advance_percent
+                                        }
+                                        onChange={(v) =>
+                                            revisionForm.setData(
+                                                'advance_percent',
+                                                v,
+                                            )
+                                        }
+                                    />
+                                    <Field
+                                        label="درصد سپرده حسن انجام کار"
+                                        type="number"
+                                        min="0"
+                                        max="100"
+                                        step="0.0001"
+                                        value={
+                                            revisionForm.data.retention_percent
+                                        }
+                                        onChange={(v) =>
+                                            revisionForm.setData(
+                                                'retention_percent',
+                                                v,
+                                            )
+                                        }
+                                    />
+                                    <Field
+                                        label="مبلغ تضمین"
+                                        type="number"
+                                        min="0"
+                                        step="0.0001"
+                                        value={
+                                            revisionForm.data.guarantee_amount
+                                        }
+                                        onChange={(v) =>
+                                            revisionForm.setData(
+                                                'guarantee_amount',
+                                                v,
+                                            )
+                                        }
+                                    />
+                                    <Field
+                                        label="تاریخ شروع"
+                                        type="date"
+                                        value={revisionForm.data.starts_on}
+                                        onChange={(v) =>
+                                            revisionForm.setData('starts_on', v)
+                                        }
+                                    />
+                                    <Field
+                                        label="تاریخ پایان"
+                                        type="date"
+                                        value={revisionForm.data.ends_on}
+                                        onChange={(v) =>
+                                            revisionForm.setData('ends_on', v)
+                                        }
+                                    />
+                                    <Field
+                                        label="خلاصه تغییر / الحاقیه"
+                                        value={revisionForm.data.change_summary}
+                                        onChange={(v) =>
+                                            revisionForm.setData(
+                                                'change_summary',
+                                                v,
+                                            )
+                                        }
+                                    />
+                                    <div className="sm:col-span-2">
+                                        <Label htmlFor="contract-terms">
+                                            شرایط قرارداد
+                                        </Label>
+                                        <textarea
+                                            id="contract-terms"
+                                            value={revisionForm.data.terms}
+                                            onChange={(event) =>
+                                                revisionForm.setData(
+                                                    'terms',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="min-h-24 w-full rounded-md border border-input bg-background p-3 text-sm"
+                                        />
+                                    </div>
+                                    <div className="space-y-3 rounded-lg border p-3 sm:col-span-2">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div>
+                                                <p className="font-medium">
+                                                    برنامه پرداخت‌های مرحله‌ای
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    مجموع مبالغ مراحل نباید از
+                                                    مبلغ همین نسخه قرارداد بیشتر
+                                                    شود؛ کنترل نهایی در سرور
+                                                    انجام می‌شود.
+                                                </p>
+                                            </div>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() =>
+                                                    revisionForm.setData(
+                                                        'milestones',
+                                                        [
+                                                            ...revisionForm.data
+                                                                .milestones,
+                                                            {
+                                                                title: '',
+                                                                amount: '',
+                                                                planned_on: '',
+                                                            },
+                                                        ],
+                                                    )
+                                                }
+                                            >
+                                                افزودن مرحله پرداخت
+                                            </Button>
+                                        </div>
+                                        {revisionForm.data.milestones.length ===
+                                            0 && (
+                                            <p className="rounded-md border border-dashed p-3 text-center text-xs text-muted-foreground">
+                                                برای این نسخه پرداخت مرحله‌ای
+                                                تعریف نشده است.
+                                            </p>
+                                        )}
+                                        {revisionForm.data.milestones.map(
+                                            (milestone, index) => (
+                                                <div
+                                                    key={index}
+                                                    className="grid gap-3 rounded-md bg-muted/30 p-3 sm:grid-cols-[1.4fr_1fr_1fr_auto]"
+                                                >
+                                                    <Field
+                                                        label="عنوان مرحله پرداخت"
+                                                        required
+                                                        value={milestone.title}
+                                                        onChange={(value) =>
+                                                            revisionForm.setData(
+                                                                'milestones',
+                                                                revisionForm.data.milestones.map(
+                                                                    (item, i) =>
+                                                                        i ===
+                                                                        index
+                                                                            ? {
+                                                                                  ...item,
+                                                                                  title: value,
+                                                                              }
+                                                                            : item,
+                                                                ),
+                                                            )
+                                                        }
+                                                    />
+                                                    <Field
+                                                        label={
+                                                            'مبلغ (' +
+                                                            project.currency +
+                                                            ')'
+                                                        }
+                                                        required
+                                                        type="number"
+                                                        min="0.0001"
+                                                        step="0.0001"
+                                                        value={milestone.amount}
+                                                        onChange={(value) =>
+                                                            revisionForm.setData(
+                                                                'milestones',
+                                                                revisionForm.data.milestones.map(
+                                                                    (item, i) =>
+                                                                        i ===
+                                                                        index
+                                                                            ? {
+                                                                                  ...item,
+                                                                                  amount: value,
+                                                                              }
+                                                                            : item,
+                                                                ),
+                                                            )
+                                                        }
+                                                    />
+                                                    <Field
+                                                        label="تاریخ برنامه‌ای"
+                                                        type="date"
+                                                        value={
+                                                            milestone.planned_on
+                                                        }
+                                                        onChange={(value) =>
+                                                            revisionForm.setData(
+                                                                'milestones',
+                                                                revisionForm.data.milestones.map(
+                                                                    (item, i) =>
+                                                                        i ===
+                                                                        index
+                                                                            ? {
+                                                                                  ...item,
+                                                                                  planned_on:
+                                                                                      value,
+                                                                              }
+                                                                            : item,
+                                                                ),
+                                                            )
+                                                        }
+                                                    />
+                                                    <div className="flex items-end">
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="destructive"
+                                                            onClick={() =>
+                                                                revisionForm.setData(
+                                                                    'milestones',
+                                                                    revisionForm.data.milestones.filter(
+                                                                        (
+                                                                            _,
+                                                                            i,
+                                                                        ) =>
+                                                                            i !==
+                                                                            index,
+                                                                    ),
+                                                                )
+                                                            }
+                                                        >
+                                                            حذف
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            ),
+                                        )}
+                                    </div>
+                                    <div className="sm:col-span-2">
+                                        <Button
+                                            disabled={
+                                                revisionForm.processing ||
+                                                !selectedContract
+                                            }
+                                        >
+                                            ثبت نسخه پیش‌نویس
+                                        </Button>
+                                    </div>
+                                </form>
+                            </CardContent>
+                        </Card>
+                    </div>
+                )}
 
                 <Card>
-                    <CardHeader><CardTitle>قراردادها و نسخه‌های مصوب</CardTitle></CardHeader>
+                    <CardHeader>
+                        <CardTitle>قراردادها و نسخه‌های مصوب</CardTitle>
+                    </CardHeader>
                     <CardContent className="space-y-3">
-                        {props.contracts.length === 0 ? <Empty>قراردادی ثبت نشده است.</Empty> : props.contracts.map((contract) => <div key={contract.id} className="space-y-2 rounded-xl border p-4">
-                            <div className="flex flex-wrap justify-between gap-2"><div><p className="font-semibold">{contract.contract_number}</p><p className="text-xs text-muted-foreground">{contract.contract_type === 'main' ? 'قرارداد اصلی' : 'پیمان جزء'} · طرف حساب #{contract.counterparty_party_id}</p></div><Badge variant="secondary">{statusLabels[contract.status] ?? contract.status}</Badge></div>
-                            {props.contractRevisions.filter((revision) => revision.contract_id === contract.id).map((revision) => <div key={revision.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm">
-                                <div className="min-w-0">
-                                    <p>نسخه {revision.revision_number.toLocaleString('fa-IR')} · {revision.contract_amount} {revision.currency} · پیش‌پرداخت {revision.advance_percent}% · سپرده {revision.retention_percent}%</p>
-                                    {props.contractMilestones.filter((milestone) => milestone.contract_revision_id === revision.id).length > 0 && (
-                                        <div className="mt-2 flex flex-wrap gap-2">
-                                            {props.contractMilestones.filter((milestone) => milestone.contract_revision_id === revision.id).map((milestone) => (
-                                                <span key={milestone.id} className="rounded-md bg-muted px-2 py-1 text-xs">{milestone.sequence.toLocaleString('fa-IR')}. {milestone.title} · {milestone.amount} {revision.currency} · {milestone.planned_on ?? 'بدون تاریخ'}</span>
-                                            ))}
+                        {props.contracts.length === 0 ? (
+                            <Empty>قراردادی ثبت نشده است.</Empty>
+                        ) : (
+                            props.contracts.map((contract) => (
+                                <div
+                                    key={contract.id}
+                                    className="space-y-2 rounded-xl border p-4"
+                                >
+                                    <div className="flex flex-wrap justify-between gap-2">
+                                        <div>
+                                            <p className="font-semibold">
+                                                {contract.contract_number}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {contract.contract_type ===
+                                                'main'
+                                                    ? 'قرارداد اصلی'
+                                                    : 'پیمان جزء'}{' '}
+                                                · طرف حساب #
+                                                {contract.counterparty_party_id}
+                                            </p>
                                         </div>
-                                    )}
+                                        <Badge variant="secondary">
+                                            {statusLabels[contract.status] ??
+                                                contract.status}
+                                        </Badge>
+                                    </div>
+                                    {props.contractRevisions
+                                        .filter(
+                                            (revision) =>
+                                                revision.contract_id ===
+                                                contract.id,
+                                        )
+                                        .map((revision) => (
+                                            <div
+                                                key={revision.id}
+                                                className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm"
+                                            >
+                                                <div className="min-w-0">
+                                                    <p>
+                                                        نسخه{' '}
+                                                        {revision.revision_number.toLocaleString(
+                                                            'fa-IR',
+                                                        )}{' '}
+                                                        ·{' '}
+                                                        {
+                                                            revision.contract_amount
+                                                        }{' '}
+                                                        {revision.currency} ·
+                                                        پیش‌پرداخت{' '}
+                                                        {
+                                                            revision.advance_percent
+                                                        }
+                                                        % · سپرده{' '}
+                                                        {
+                                                            revision.retention_percent
+                                                        }
+                                                        %
+                                                    </p>
+                                                    {props.contractMilestones.filter(
+                                                        (milestone) =>
+                                                            milestone.contract_revision_id ===
+                                                            revision.id,
+                                                    ).length > 0 && (
+                                                        <div className="mt-2 flex flex-wrap gap-2">
+                                                            {props.contractMilestones
+                                                                .filter(
+                                                                    (
+                                                                        milestone,
+                                                                    ) =>
+                                                                        milestone.contract_revision_id ===
+                                                                        revision.id,
+                                                                )
+                                                                .map(
+                                                                    (
+                                                                        milestone,
+                                                                    ) => (
+                                                                        <span
+                                                                            key={
+                                                                                milestone.id
+                                                                            }
+                                                                            className="rounded-md bg-muted px-2 py-1 text-xs"
+                                                                        >
+                                                                            {milestone.sequence.toLocaleString(
+                                                                                'fa-IR',
+                                                                            )}
+                                                                            .{' '}
+                                                                            {
+                                                                                milestone.title
+                                                                            }{' '}
+                                                                            ·{' '}
+                                                                            {
+                                                                                milestone.amount
+                                                                            }{' '}
+                                                                            {
+                                                                                revision.currency
+                                                                            }{' '}
+                                                                            ·{' '}
+                                                                            {milestone.planned_on ??
+                                                                                'بدون تاریخ'}
+                                                                        </span>
+                                                                    ),
+                                                                )}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <Badge
+                                                        variant={
+                                                            revision.status ===
+                                                            'approved'
+                                                                ? 'default'
+                                                                : 'secondary'
+                                                        }
+                                                    >
+                                                        {statusLabels[
+                                                            revision.status
+                                                        ] ?? revision.status}
+                                                    </Badge>
+                                                    {props.canManageFinance &&
+                                                        revision.status ===
+                                                            'draft' && (
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline"
+                                                                onClick={() =>
+                                                                    send(
+                                                                        base +
+                                                                            '/contract-revisions/' +
+                                                                            revision.id +
+                                                                            '/approve',
+                                                                        'contract-approve',
+                                                                    )
+                                                                }
+                                                            >
+                                                                تأیید نسخه
+                                                            </Button>
+                                                        )}
+                                                </div>
+                                            </div>
+                                        ))}
                                 </div>
-                                <div className="flex items-center gap-2"><Badge variant={revision.status === 'approved' ? 'default' : 'secondary'}>{statusLabels[revision.status] ?? revision.status}</Badge>
-                                    {props.canManageFinance && revision.status === 'draft' && <Button size="sm" variant="outline" onClick={() => send(base + '/contract-revisions/' + revision.id + '/approve', 'contract-approve')}>تأیید نسخه</Button>}
-                                </div>
-                            </div>)}
-                        </div>)}
+                            ))
+                        )}
                     </CardContent>
                 </Card>
 
                 <div className="grid gap-5 lg:grid-cols-2">
                     <Card>
-                        <CardHeader><CardTitle>ساختار شکست کار (WBS)</CardTitle><CardDescription>وزن مراحل نهایی باید پیش از ثبت پیشرفت دقیقاً ۱۰۰ درصد شود.</CardDescription></CardHeader>
+                        <CardHeader>
+                            <CardTitle>ساختار شکست کار (WBS)</CardTitle>
+                            <CardDescription>
+                                وزن مراحل نهایی باید پیش از ثبت پیشرفت دقیقاً ۱۰۰
+                                درصد شود.
+                            </CardDescription>
+                        </CardHeader>
                         <CardContent className="space-y-4">
-                            {props.canManage && <form onSubmit={submitStage} className="grid gap-3 sm:grid-cols-2">
-                                <Field label="کد مرحله" required value={stageForm.data.code} onChange={(v) => stageForm.setData('code', v)} />
-                                <Field label="عنوان مرحله" required value={stageForm.data.title} onChange={(v) => stageForm.setData('title', v)} />
-                                <SelectField label="مرحله والد (اختیاری)" value={stageForm.data.parent_stage_id} onChange={(v) => stageForm.setData('parent_stage_id', v)} options={props.stages.map((stage) => ({ value: String(stage.id), label: stage.code + ' · ' + stage.title }))} />
-                                <Field label="وزن (%)" type="number" min="0" max="100" step="0.0001" value={stageForm.data.weight_percent} onChange={(v) => stageForm.setData('weight_percent', v)} required />
-                                {props.canManageFinance && <Field label={'بودجه (' + project.currency + ')'} type="number" min="0" step="0.0001" value={stageForm.data.budget_amount} onChange={(v) => stageForm.setData('budget_amount', v)} />}
-                                <Field label="شروع برنامه‌ای" type="date" value={stageForm.data.planned_start_on} onChange={(v) => stageForm.setData('planned_start_on', v)} />
-                                <Field label="پایان برنامه‌ای" type="date" value={stageForm.data.planned_finish_on} onChange={(v) => stageForm.setData('planned_finish_on', v)} />
-                                <div className="sm:col-span-2"><Button disabled={stageForm.processing}>افزودن مرحله</Button></div>
-                            </form>}
-                            {props.stages.length === 0 ? <Empty>مرحله‌ای تعریف نشده است.</Empty> : <div className="space-y-2">{props.stages.map((stage) => <div key={stage.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
-                                <div className="min-w-0"><p className="font-medium">{stage.code} · {stage.title}</p><p className="text-xs text-muted-foreground">وزن {stage.weight_percent}% · بودجه {props.canViewFinance ? stage.budget_amount + ' ' + project.currency : 'محرمانه'} · {stage.planned_start_on ?? '—'} تا {stage.planned_finish_on ?? '—'}</p></div><Badge variant={stage.status === 'approved' ? 'default' : 'secondary'}>{statusLabels[stage.status] ?? stage.status}</Badge>
-                            </div>)}</div>}
-                            {props.canManage && props.stages.some((stage) => stage.status === 'draft') && <Button variant="outline" onClick={() => send(projectBase + '/stages/approve-weights', 'stage-weights')}><ShieldCheck className="ml-2 size-4" />تصویب وزن مراحل (جمع وزن برگ‌ها = ۱۰۰٪)</Button>}
+                            {props.canManage && (
+                                <form
+                                    onSubmit={submitStage}
+                                    className="grid gap-3 sm:grid-cols-2"
+                                >
+                                    <Field
+                                        label="کد مرحله"
+                                        required
+                                        value={stageForm.data.code}
+                                        onChange={(v) =>
+                                            stageForm.setData('code', v)
+                                        }
+                                    />
+                                    <Field
+                                        label="عنوان مرحله"
+                                        required
+                                        value={stageForm.data.title}
+                                        onChange={(v) =>
+                                            stageForm.setData('title', v)
+                                        }
+                                    />
+                                    <SelectField
+                                        label="مرحله والد (اختیاری)"
+                                        value={stageForm.data.parent_stage_id}
+                                        onChange={(v) =>
+                                            stageForm.setData(
+                                                'parent_stage_id',
+                                                v,
+                                            )
+                                        }
+                                        options={props.stages.map((stage) => ({
+                                            value: String(stage.id),
+                                            label:
+                                                stage.code +
+                                                ' · ' +
+                                                stage.title,
+                                        }))}
+                                    />
+                                    <Field
+                                        label="وزن (%)"
+                                        type="number"
+                                        min="0"
+                                        max="100"
+                                        step="0.0001"
+                                        value={stageForm.data.weight_percent}
+                                        onChange={(v) =>
+                                            stageForm.setData(
+                                                'weight_percent',
+                                                v,
+                                            )
+                                        }
+                                        required
+                                    />
+                                    {props.canManageFinance && (
+                                        <Field
+                                            label={
+                                                'بودجه (' +
+                                                project.currency +
+                                                ')'
+                                            }
+                                            type="number"
+                                            min="0"
+                                            step="0.0001"
+                                            value={stageForm.data.budget_amount}
+                                            onChange={(v) =>
+                                                stageForm.setData(
+                                                    'budget_amount',
+                                                    v,
+                                                )
+                                            }
+                                        />
+                                    )}
+                                    <Field
+                                        label="شروع برنامه‌ای"
+                                        type="date"
+                                        value={stageForm.data.planned_start_on}
+                                        onChange={(v) =>
+                                            stageForm.setData(
+                                                'planned_start_on',
+                                                v,
+                                            )
+                                        }
+                                    />
+                                    <Field
+                                        label="پایان برنامه‌ای"
+                                        type="date"
+                                        value={stageForm.data.planned_finish_on}
+                                        onChange={(v) =>
+                                            stageForm.setData(
+                                                'planned_finish_on',
+                                                v,
+                                            )
+                                        }
+                                    />
+                                    <div className="sm:col-span-2">
+                                        <Button disabled={stageForm.processing}>
+                                            افزودن مرحله
+                                        </Button>
+                                    </div>
+                                </form>
+                            )}
+                            {props.stages.length === 0 ? (
+                                <Empty>مرحله‌ای تعریف نشده است.</Empty>
+                            ) : (
+                                <div className="space-y-2">
+                                    {props.stages.map((stage) => (
+                                        <div
+                                            key={stage.id}
+                                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="font-medium">
+                                                    {stage.code} · {stage.title}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    وزن {stage.weight_percent}%
+                                                    · بودجه{' '}
+                                                    {props.canViewFinance
+                                                        ? stage.budget_amount +
+                                                          ' ' +
+                                                          project.currency
+                                                        : 'محرمانه'}{' '}
+                                                    ·{' '}
+                                                    {stage.planned_start_on ??
+                                                        '—'}{' '}
+                                                    تا{' '}
+                                                    {stage.planned_finish_on ??
+                                                        '—'}
+                                                </p>
+                                            </div>
+                                            <Badge
+                                                variant={
+                                                    stage.status === 'approved'
+                                                        ? 'default'
+                                                        : 'secondary'
+                                                }
+                                            >
+                                                {statusLabels[stage.status] ??
+                                                    stage.status}
+                                            </Badge>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                            {props.canManage &&
+                                props.stages.some(
+                                    (stage) => stage.status === 'draft',
+                                ) && (
+                                    <Button
+                                        variant="outline"
+                                        onClick={() =>
+                                            send(
+                                                projectBase +
+                                                    '/stages/approve-weights',
+                                                'stage-weights',
+                                            )
+                                        }
+                                    >
+                                        <ShieldCheck className="ml-2 size-4" />
+                                        تصویب وزن مراحل (جمع وزن برگ‌ها = ۱۰۰٪)
+                                    </Button>
+                                )}
                         </CardContent>
                     </Card>
 
                     <Card>
-                        <CardHeader><CardTitle>گزارش پیشرفت دوره‌ای</CardTitle><CardDescription>درصد کل فقط پس از تأیید گزارش و با وزن مصوب مراحل محاسبه می‌شود.</CardDescription></CardHeader>
+                        <CardHeader>
+                            <CardTitle>گزارش پیشرفت دوره‌ای</CardTitle>
+                            <CardDescription>
+                                درصد کل فقط پس از تأیید گزارش و با وزن مصوب
+                                مراحل محاسبه می‌شود.
+                            </CardDescription>
+                        </CardHeader>
                         <CardContent className="space-y-4">
-                            {props.canManage && leafStages.length > 0 && <form onSubmit={submitProgress} className="space-y-3">
-                                <div className="grid gap-3 sm:grid-cols-2">
-                                    <Field label="شروع دوره" type="date" required value={progressForm.data.period_start} onChange={(v) => progressForm.setData('period_start', v)} />
-                                    <Field label="پایان دوره" type="date" required value={progressForm.data.period_end} onChange={(v) => progressForm.setData('period_end', v)} />
-                                </div>
-                                {leafStages.map((stage, index) => <div key={stage.id} className="rounded-lg border p-3">
-                                    <p className="mb-2 font-medium">{stage.code} · {stage.title} <span className="text-xs text-muted-foreground">(وزن {stage.weight_percent}٪)</span></p>
+                            {props.canManage && leafStages.length > 0 && (
+                                <form
+                                    onSubmit={submitProgress}
+                                    className="space-y-3"
+                                >
                                     <div className="grid gap-3 sm:grid-cols-2">
-                                        <Field label="پیشرفت فیزیکی (%)" type="number" min="0" max="100" step="0.0001" value={progressForm.data.items[index]?.physical_progress_percent ?? '0'} onChange={(v) => progressForm.setData('items', progressForm.data.items.map((item, i) => i === index ? { ...item, physical_progress_percent: v } : item))} />
-                                        {props.canManageFinance && <Field label="پیشرفت مالی (%)" type="number" min="0" max="100" step="0.0001" value={progressForm.data.items[index]?.financial_progress_percent ?? '0'} onChange={(v) => progressForm.setData('items', progressForm.data.items.map((item, i) => i === index ? { ...item, financial_progress_percent: v } : item))} />}
-                                        {!props.canManageFinance && <p className="self-end text-xs text-muted-foreground">ثبت پیشرفت مالی نیازمند مجوز مدیریت مالی است.</p>}
+                                        <Field
+                                            label="شروع دوره"
+                                            type="date"
+                                            required
+                                            value={
+                                                progressForm.data.period_start
+                                            }
+                                            onChange={(v) =>
+                                                progressForm.setData(
+                                                    'period_start',
+                                                    v,
+                                                )
+                                            }
+                                        />
+                                        <Field
+                                            label="پایان دوره"
+                                            type="date"
+                                            required
+                                            value={progressForm.data.period_end}
+                                            onChange={(v) =>
+                                                progressForm.setData(
+                                                    'period_end',
+                                                    v,
+                                                )
+                                            }
+                                        />
                                     </div>
-                                </div>)}
-                                <Field label="خلاصه گزارش" value={progressForm.data.summary} onChange={(v) => progressForm.setData('summary', v)} />
-                                <Button disabled={progressForm.processing}>ارسال گزارش برای تأیید</Button>
-                                <InputError message={progressForm.errors.items || progressForm.errors.period_end || progressForm.errors.idempotency_key} />
-                            </form>}
-                            {leafStages.length === 0 && <Empty>پس از تعریف مراحل و تصویب مجموع وزن نهایی برابر ۱۰۰٪، امکان ثبت گزارش پیشرفت فعال می‌شود.</Empty>}
-                            <div className="space-y-2">{props.progressReports.length === 0 ? <Empty>گزارش پیشرفتی ثبت نشده است.</Empty> : props.progressReports.map((report) => <div key={report.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
-                                <div><p className="font-medium">{report.report_number}</p><p className="text-xs text-muted-foreground">{report.period_start} تا {report.period_end} · فیزیکی {report.weighted_physical_progress ?? 'در انتظار تأیید'} · مالی {report.weighted_financial_progress ?? '—'}</p></div>
-                                <div className="flex items-center gap-2"><Badge variant={report.status === 'approved' ? 'default' : 'secondary'}>{statusLabels[report.status] ?? report.status}</Badge>{props.canManage && report.status === 'submitted' && <Button size="sm" onClick={() => send(base + '/progress-reports/' + report.id + '/approve', 'progress-approve')}>تأیید گزارش</Button>}</div>
-                            </div>)}</div>
+                                    {leafStages.map((stage, index) => (
+                                        <div
+                                            key={stage.id}
+                                            className="rounded-lg border p-3"
+                                        >
+                                            <p className="mb-2 font-medium">
+                                                {stage.code} · {stage.title}{' '}
+                                                <span className="text-xs text-muted-foreground">
+                                                    (وزن {stage.weight_percent}
+                                                    ٪)
+                                                </span>
+                                            </p>
+                                            <div className="grid gap-3 sm:grid-cols-2">
+                                                <Field
+                                                    label="پیشرفت فیزیکی (%)"
+                                                    type="number"
+                                                    min="0"
+                                                    max="100"
+                                                    step="0.0001"
+                                                    value={
+                                                        progressForm.data.items[
+                                                            index
+                                                        ]
+                                                            ?.physical_progress_percent ??
+                                                        '0'
+                                                    }
+                                                    onChange={(v) =>
+                                                        progressForm.setData(
+                                                            'items',
+                                                            progressForm.data.items.map(
+                                                                (item, i) =>
+                                                                    i === index
+                                                                        ? {
+                                                                              ...item,
+                                                                              physical_progress_percent:
+                                                                                  v,
+                                                                          }
+                                                                        : item,
+                                                            ),
+                                                        )
+                                                    }
+                                                />
+                                                {props.canManageFinance && (
+                                                    <Field
+                                                        label="پیشرفت مالی (%)"
+                                                        type="number"
+                                                        min="0"
+                                                        max="100"
+                                                        step="0.0001"
+                                                        value={
+                                                            progressForm.data
+                                                                .items[index]
+                                                                ?.financial_progress_percent ??
+                                                            '0'
+                                                        }
+                                                        onChange={(v) =>
+                                                            progressForm.setData(
+                                                                'items',
+                                                                progressForm.data.items.map(
+                                                                    (item, i) =>
+                                                                        i ===
+                                                                        index
+                                                                            ? {
+                                                                                  ...item,
+                                                                                  financial_progress_percent:
+                                                                                      v,
+                                                                              }
+                                                                            : item,
+                                                                ),
+                                                            )
+                                                        }
+                                                    />
+                                                )}
+                                                {!props.canManageFinance && (
+                                                    <p className="self-end text-xs text-muted-foreground">
+                                                        ثبت پیشرفت مالی نیازمند
+                                                        مجوز مدیریت مالی است.
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ))}
+                                    <Field
+                                        label="خلاصه گزارش"
+                                        value={progressForm.data.summary}
+                                        onChange={(v) =>
+                                            progressForm.setData('summary', v)
+                                        }
+                                    />
+                                    <Button disabled={progressForm.processing}>
+                                        ارسال گزارش برای تأیید
+                                    </Button>
+                                    <InputError
+                                        message={
+                                            progressForm.errors.items ||
+                                            progressForm.errors.period_end ||
+                                            progressForm.errors.idempotency_key
+                                        }
+                                    />
+                                </form>
+                            )}
+                            {leafStages.length === 0 && (
+                                <Empty>
+                                    پس از تعریف مراحل و تصویب مجموع وزن نهایی
+                                    برابر ۱۰۰٪، امکان ثبت گزارش پیشرفت فعال
+                                    می‌شود.
+                                </Empty>
+                            )}
+                            <div className="space-y-2">
+                                {props.progressReports.length === 0 ? (
+                                    <Empty>گزارش پیشرفتی ثبت نشده است.</Empty>
+                                ) : (
+                                    props.progressReports.map((report) => (
+                                        <div
+                                            key={report.id}
+                                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
+                                        >
+                                            <div>
+                                                <p className="font-medium">
+                                                    {report.report_number}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {report.period_start} تا{' '}
+                                                    {report.period_end} · فیزیکی{' '}
+                                                    {report.weighted_physical_progress ??
+                                                        'در انتظار تأیید'}{' '}
+                                                    · مالی{' '}
+                                                    {report.weighted_financial_progress ??
+                                                        '—'}
+                                                </p>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <Badge
+                                                    variant={
+                                                        report.status ===
+                                                        'approved'
+                                                            ? 'default'
+                                                            : 'secondary'
+                                                    }
+                                                >
+                                                    {statusLabels[
+                                                        report.status
+                                                    ] ?? report.status}
+                                                </Badge>
+                                                {props.canManage &&
+                                                    report.status ===
+                                                        'submitted' && (
+                                                        <Button
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                send(
+                                                                    base +
+                                                                        '/progress-reports/' +
+                                                                        report.id +
+                                                                        '/approve',
+                                                                    'progress-approve',
+                                                                )
+                                                            }
+                                                        >
+                                                            تأیید گزارش
+                                                        </Button>
+                                                    )}
+                                            </div>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
                         </CardContent>
                     </Card>
                 </div>
 
                 <div className="grid gap-5 lg:grid-cols-2">
                     <Card>
-                        <CardHeader><CardTitle>گزارش روزانه کارگاه</CardTitle></CardHeader>
+                        <CardHeader>
+                            <CardTitle>گزارش روزانه کارگاه</CardTitle>
+                        </CardHeader>
                         <CardContent className="space-y-3">
-                            {props.canManage && <form onSubmit={submitDaily} className="grid gap-3 sm:grid-cols-2">
-                                <Field label="تاریخ" type="date" required value={dailyForm.data.log_date} onChange={(v) => dailyForm.setData('log_date', v)} />
-                                <SelectField label="مرحله" value={dailyForm.data.stage_id} onChange={(v) => dailyForm.setData('stage_id', v)} options={props.stages.map((stage) => ({ value: String(stage.id), label: stage.code + ' · ' + stage.title }))} />
-                                <div className="sm:col-span-2"><Label>شرح فعالیت</Label><textarea required value={dailyForm.data.work_description} onChange={(event) => dailyForm.setData('work_description', event.target.value)} className="min-h-24 w-full rounded-md border border-input bg-background p-3 text-sm" /></div>
-                                <Field label="آب‌وهوا" value={dailyForm.data.weather} onChange={(v) => dailyForm.setData('weather', v)} />
-                                <Field label="تعداد نیروی کار" type="number" min="0" value={dailyForm.data.workforce_count} onChange={(v) => dailyForm.setData('workforce_count', v)} />
-                                <div className="sm:col-span-2"><Field label="موانع و موارد خاص" value={dailyForm.data.issues} onChange={(v) => dailyForm.setData('issues', v)} /></div>
-                                <Button disabled={dailyForm.processing}>ثبت گزارش روزانه</Button>
-                            </form>}
-                            {props.dailyLogs.length === 0 ? <Empty>گزارش روزانه‌ای ثبت نشده است.</Empty> : props.dailyLogs.slice(0, 8).map((log) => <div key={log.id} className="rounded-lg border p-3 text-sm"><p className="font-medium">{log.log_date} · {log.workforce_count} نفر</p><p className="mt-1">{log.work_description}</p>{log.issues && <p className="mt-1 text-xs text-muted-foreground">موانع: {log.issues}</p>}</div>)}
+                            {props.canManage && (
+                                <form
+                                    onSubmit={submitDaily}
+                                    className="grid gap-3 sm:grid-cols-2"
+                                >
+                                    <Field
+                                        label="تاریخ"
+                                        type="date"
+                                        required
+                                        value={dailyForm.data.log_date}
+                                        onChange={(v) =>
+                                            dailyForm.setData('log_date', v)
+                                        }
+                                    />
+                                    <SelectField
+                                        label="مرحله"
+                                        value={dailyForm.data.stage_id}
+                                        onChange={(v) =>
+                                            dailyForm.setData('stage_id', v)
+                                        }
+                                        options={props.stages.map((stage) => ({
+                                            value: String(stage.id),
+                                            label:
+                                                stage.code +
+                                                ' · ' +
+                                                stage.title,
+                                        }))}
+                                    />
+                                    <div className="sm:col-span-2">
+                                        <Label>شرح فعالیت</Label>
+                                        <textarea
+                                            required
+                                            value={
+                                                dailyForm.data.work_description
+                                            }
+                                            onChange={(event) =>
+                                                dailyForm.setData(
+                                                    'work_description',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="min-h-24 w-full rounded-md border border-input bg-background p-3 text-sm"
+                                        />
+                                    </div>
+                                    <Field
+                                        label="آب‌وهوا"
+                                        value={dailyForm.data.weather}
+                                        onChange={(v) =>
+                                            dailyForm.setData('weather', v)
+                                        }
+                                    />
+                                    <Field
+                                        label="تعداد نیروی کار"
+                                        type="number"
+                                        min="0"
+                                        value={dailyForm.data.workforce_count}
+                                        onChange={(v) =>
+                                            dailyForm.setData(
+                                                'workforce_count',
+                                                v,
+                                            )
+                                        }
+                                    />
+                                    <div className="sm:col-span-2">
+                                        <Field
+                                            label="موانع و موارد خاص"
+                                            value={dailyForm.data.issues}
+                                            onChange={(v) =>
+                                                dailyForm.setData('issues', v)
+                                            }
+                                        />
+                                    </div>
+                                    <Button disabled={dailyForm.processing}>
+                                        ثبت گزارش روزانه
+                                    </Button>
+                                </form>
+                            )}
+                            {props.dailyLogs.length === 0 ? (
+                                <Empty>گزارش روزانه‌ای ثبت نشده است.</Empty>
+                            ) : (
+                                props.dailyLogs.slice(0, 8).map((log) => (
+                                    <div
+                                        key={log.id}
+                                        className="rounded-lg border p-3 text-sm"
+                                    >
+                                        <p className="font-medium">
+                                            {log.log_date} ·{' '}
+                                            {log.workforce_count} نفر
+                                        </p>
+                                        <p className="mt-1">
+                                            {log.work_description}
+                                        </p>
+                                        {log.issues && (
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                موانع: {log.issues}
+                                            </p>
+                                        )}
+                                    </div>
+                                ))
+                            )}
                         </CardContent>
                     </Card>
 
                     <Card>
-                        <CardHeader><CardTitle>اسناد و مدارک پروژه</CardTitle><CardDescription>فایل‌ها در فضای خصوصی ذخیره می‌شوند و دریافت آن‌ها دوباره مجوز پروژه را بررسی می‌کند.</CardDescription></CardHeader>
+                        <CardHeader>
+                            <CardTitle>اسناد و مدارک پروژه</CardTitle>
+                            <CardDescription>
+                                فایل‌ها در فضای خصوصی ذخیره می‌شوند و دریافت آن‌ها
+                                دوباره مجوز پروژه را بررسی می‌کند.
+                            </CardDescription>
+                        </CardHeader>
                         <CardContent className="space-y-3">
-                            {props.canManage && <form onSubmit={submitDocument} className="space-y-3">
-                                <label className="grid gap-1.5 text-sm"><span className="font-medium">انتخاب فایل (PDF، JPG، PNG، DOCX، XLSX)</span><Input type="file" required accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" onChange={(event) => documentForm.setData('file', event.target.files?.[0] ?? null)} /></label>
-                                <Button disabled={documentForm.processing || !documentForm.data.file}>افزودن مدرک</Button>
-                            </form>}
-                            {props.documents.length === 0 ? <Empty>مدرکی بارگذاری نشده است.</Empty> : props.documents.map((doc) => <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2 text-sm"><span>{doc.original_name} · {(doc.size_bytes / 1024).toFixed(0)} KB</span><Button asChild size="sm" variant="outline"><Link href={base + '/documents/' + doc.id}>دریافت</Link></Button></div>)}
+                            {props.canManage && (
+                                <form
+                                    onSubmit={submitDocument}
+                                    className="space-y-3"
+                                >
+                                    <label className="grid gap-1.5 text-sm">
+                                        <span className="font-medium">
+                                            انتخاب فایل (PDF، JPG، PNG، DOCX،
+                                            XLSX)
+                                        </span>
+                                        <Input
+                                            type="file"
+                                            required
+                                            accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
+                                            onChange={(event) =>
+                                                documentForm.setData(
+                                                    'file',
+                                                    event.target.files?.[0] ??
+                                                        null,
+                                                )
+                                            }
+                                        />
+                                    </label>
+                                    <Button
+                                        disabled={
+                                            documentForm.processing ||
+                                            !documentForm.data.file
+                                        }
+                                    >
+                                        افزودن مدرک
+                                    </Button>
+                                </form>
+                            )}
+                            {props.documents.length === 0 ? (
+                                <Empty>مدرکی بارگذاری نشده است.</Empty>
+                            ) : (
+                                props.documents.map((doc) => (
+                                    <div
+                                        key={doc.id}
+                                        className="flex flex-wrap items-center justify-between gap-2 border-b py-2 text-sm"
+                                    >
+                                        <span>
+                                            {doc.original_name} ·{' '}
+                                            {(doc.size_bytes / 1024).toFixed(0)}{' '}
+                                            KB
+                                        </span>
+                                        <Button
+                                            asChild
+                                            size="sm"
+                                            variant="outline"
+                                        >
+                                            <Link
+                                                href={
+                                                    base +
+                                                    '/documents/' +
+                                                    doc.id
+                                                }
+                                            >
+                                                دریافت
+                                            </Link>
+                                        </Button>
+                                    </div>
+                                ))
+                            )}
                         </CardContent>
                     </Card>
                 </div>
 
-                {props.canManageFinance && <div className="grid gap-5 lg:grid-cols-2">
-                    <Card>
-                        <CardHeader><CardTitle>ثبت درآمد یا هزینه در دفترکل</CardTitle><CardDescription>سند مالی هم‌زمان در دفترکل مشترک ثبت و به این پروژه تخصیص داده می‌شود.</CardDescription></CardHeader>
-                        <CardContent><form onSubmit={submitTransaction} className="grid gap-3 sm:grid-cols-2">
-                            <SelectField label="نوع سند" value={transactionForm.data.type} onChange={(v) => {
-                                const type = v as TransactionForm['type'];
-                                transactionForm.setData((current) => ({ ...current, type, category_id: '' }));
-                            }} options={[{ value: 'income', label: 'درآمد' }, { value: 'expense', label: 'هزینه' }]} />
-                            <Field label="مبلغ" type="number" min="0.0001" step="0.0001" required value={transactionForm.data.amount} onChange={(v) => transactionForm.setData('amount', v)} />
-                            <SelectField label="حساب مالی" required value={transactionForm.data.financial_account_id} onChange={(v) => transactionForm.setData('financial_account_id', v)} options={props.financialAccounts.map((account) => ({ value: String(account.id), label: account.name }))} />
-                            <SelectField label="دسته‌بندی" required value={transactionForm.data.category_id} onChange={(v) => transactionForm.setData('category_id', v)} options={props.financialCategories.filter((category) => category.type === transactionForm.data.type).map((category) => ({ value: String(category.id), label: category.name }))} />
-                            <Field label="شرح" required value={transactionForm.data.description} onChange={(v) => transactionForm.setData('description', v)} />
-                            <Field label="تاریخ" type="datetime-local" value={transactionForm.data.occurred_at} onChange={(v) => transactionForm.setData('occurred_at', v)} required />
-                            <div className="sm:col-span-2"><Button disabled={transactionForm.processing}>ثبت سند مالی پروژه</Button></div>
-                            <InputError message={transactionForm.errors.amount || transactionForm.errors.financial_account_id || transactionForm.errors.category_id || transactionForm.errors.idempotency_key} />
-                        </form></CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader><CardTitle>تخصیص سند دفترکل موجود</CardTitle><CardDescription>فقط اسناد تأییدشده و دارای مانده آزاد، از همان ارز و محدوده شعبه پروژه، نمایش داده می‌شوند.</CardDescription></CardHeader>
-                        <CardContent><form onSubmit={submitAllocation} className="grid gap-3 sm:grid-cols-2">
-                            <SelectField label="سند دفترکل" required value={allocationForm.data.ledger_entry_id} onChange={(v) => {
-                                const selected = props.ledgerEntries.find((entry) => entry.id === Number(v));
-                                allocationForm.setData((current) => ({
-                                    ...current,
-                                    ledger_entry_id: v,
-                                    allocation_type: selected?.type === 'income' ? 'income' : 'expense',
-                                }));
-                            }} options={props.ledgerEntries.map((entry) => ({
-                                value: String(entry.id),
-                                label: '#' + entry.id + ' · ' + (entry.type === 'income' ? 'درآمد' : entry.type === 'expense' ? 'هزینه' : 'سند مرکب') + ' · ' + entry.description + ' · مانده ' + (Number(entry.amount) - Number(entry.allocated_amount)).toLocaleString('fa-IR', { maximumFractionDigits: 4 }) + ' ' + entry.currency,
-                            }))} />
-                            <SelectField label="نوع تخصیص" value={allocationForm.data.allocation_type} onChange={(v) => allocationForm.setData('allocation_type', v as AllocationForm['allocation_type'])} options={[{ value: 'income', label: 'درآمد پروژه' }, { value: 'expense', label: 'هزینه پروژه' }]} />
-                            <Field label="مبلغ تخصیص" type="number" min="0.0001" step="0.0001" required value={allocationForm.data.allocated_amount} onChange={(v) => allocationForm.setData('allocated_amount', v)} />
-                            <div className="flex items-end"><Button disabled={allocationForm.processing || props.ledgerEntries.length === 0}>تخصیص به پروژه</Button></div>
-                            {props.ledgerEntries.length === 0 && <p className="text-xs text-muted-foreground sm:col-span-2">سند دارای مانده تخصیص‌نیافته برای این پروژه در دسترس نیست.</p>}
-                            <InputError message={allocationForm.errors.ledger_entry_id || allocationForm.errors.allocated_amount || allocationForm.errors.idempotency_key} />
-                        </form></CardContent>
-                    </Card>
-                </div>}
+                {props.canManageFinance && (
+                    <div className="grid gap-5 lg:grid-cols-2">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>
+                                    ثبت درآمد یا هزینه در دفترکل
+                                </CardTitle>
+                                <CardDescription>
+                                    سند مالی هم‌زمان در دفترکل مشترک ثبت و به این
+                                    پروژه تخصیص داده می‌شود.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <form
+                                    onSubmit={submitTransaction}
+                                    className="grid gap-3 sm:grid-cols-2"
+                                >
+                                    <SelectField
+                                        label="نوع سند"
+                                        value={transactionForm.data.type}
+                                        onChange={(v) => {
+                                            const type =
+                                                v as TransactionForm['type'];
+                                            transactionForm.setData(
+                                                (current) => ({
+                                                    ...current,
+                                                    type,
+                                                    category_id: '',
+                                                }),
+                                            );
+                                        }}
+                                        options={[
+                                            { value: 'income', label: 'درآمد' },
+                                            {
+                                                value: 'expense',
+                                                label: 'هزینه',
+                                            },
+                                        ]}
+                                    />
+                                    <Field
+                                        label="مبلغ"
+                                        type="number"
+                                        min="0.0001"
+                                        step="0.0001"
+                                        required
+                                        value={transactionForm.data.amount}
+                                        onChange={(v) =>
+                                            transactionForm.setData('amount', v)
+                                        }
+                                    />
+                                    <SelectField
+                                        label="حساب مالی"
+                                        required
+                                        value={
+                                            transactionForm.data
+                                                .financial_account_id
+                                        }
+                                        onChange={(v) =>
+                                            transactionForm.setData(
+                                                'financial_account_id',
+                                                v,
+                                            )
+                                        }
+                                        options={props.financialAccounts.map(
+                                            (account) => ({
+                                                value: String(account.id),
+                                                label: account.name,
+                                            }),
+                                        )}
+                                    />
+                                    <SelectField
+                                        label="دسته‌بندی"
+                                        required
+                                        value={transactionForm.data.category_id}
+                                        onChange={(v) =>
+                                            transactionForm.setData(
+                                                'category_id',
+                                                v,
+                                            )
+                                        }
+                                        options={props.financialCategories
+                                            .filter(
+                                                (category) =>
+                                                    category.type ===
+                                                    transactionForm.data.type,
+                                            )
+                                            .map((category) => ({
+                                                value: String(category.id),
+                                                label: category.name,
+                                            }))}
+                                    />
+                                    <Field
+                                        label="شرح"
+                                        required
+                                        value={transactionForm.data.description}
+                                        onChange={(v) =>
+                                            transactionForm.setData(
+                                                'description',
+                                                v,
+                                            )
+                                        }
+                                    />
+                                    <Field
+                                        label="تاریخ"
+                                        type="datetime-local"
+                                        value={transactionForm.data.occurred_at}
+                                        onChange={(v) =>
+                                            transactionForm.setData(
+                                                'occurred_at',
+                                                v,
+                                            )
+                                        }
+                                        required
+                                    />
+                                    <div className="sm:col-span-2">
+                                        <Button
+                                            disabled={
+                                                transactionForm.processing
+                                            }
+                                        >
+                                            ثبت سند مالی پروژه
+                                        </Button>
+                                    </div>
+                                    <InputError
+                                        message={
+                                            transactionForm.errors.amount ||
+                                            transactionForm.errors
+                                                .financial_account_id ||
+                                            transactionForm.errors
+                                                .category_id ||
+                                            transactionForm.errors
+                                                .idempotency_key
+                                        }
+                                    />
+                                </form>
+                            </CardContent>
+                        </Card>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>تخصیص سند دفترکل موجود</CardTitle>
+                                <CardDescription>
+                                    فقط اسناد تأییدشده و دارای مانده آزاد، از
+                                    همان ارز و محدوده شعبه پروژه، نمایش داده
+                                    می‌شوند.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <form
+                                    onSubmit={submitAllocation}
+                                    className="grid gap-3 sm:grid-cols-2"
+                                >
+                                    <SelectField
+                                        label="سند دفترکل"
+                                        required
+                                        value={
+                                            allocationForm.data.ledger_entry_id
+                                        }
+                                        onChange={(v) => {
+                                            const selected =
+                                                props.ledgerEntries.find(
+                                                    (entry) =>
+                                                        entry.id === Number(v),
+                                                );
+                                            allocationForm.setData(
+                                                (current) => ({
+                                                    ...current,
+                                                    ledger_entry_id: v,
+                                                    allocation_type:
+                                                        selected?.type ===
+                                                        'income'
+                                                            ? 'income'
+                                                            : 'expense',
+                                                }),
+                                            );
+                                        }}
+                                        options={props.ledgerEntries.map(
+                                            (entry) => ({
+                                                value: String(entry.id),
+                                                label:
+                                                    '#' +
+                                                    entry.id +
+                                                    ' · ' +
+                                                    (entry.type === 'income'
+                                                        ? 'درآمد'
+                                                        : entry.type ===
+                                                            'expense'
+                                                          ? 'هزینه'
+                                                          : 'سند مرکب') +
+                                                    ' · ' +
+                                                    entry.description +
+                                                    ' · مانده ' +
+                                                    (
+                                                        Number(entry.amount) -
+                                                        Number(
+                                                            entry.allocated_amount,
+                                                        )
+                                                    ).toLocaleString('fa-IR', {
+                                                        maximumFractionDigits: 4,
+                                                    }) +
+                                                    ' ' +
+                                                    entry.currency,
+                                            }),
+                                        )}
+                                    />
+                                    <SelectField
+                                        label="نوع تخصیص"
+                                        value={
+                                            allocationForm.data.allocation_type
+                                        }
+                                        onChange={(v) =>
+                                            allocationForm.setData(
+                                                'allocation_type',
+                                                v as AllocationForm['allocation_type'],
+                                            )
+                                        }
+                                        options={[
+                                            {
+                                                value: 'income',
+                                                label: 'درآمد پروژه',
+                                            },
+                                            {
+                                                value: 'expense',
+                                                label: 'هزینه پروژه',
+                                            },
+                                        ]}
+                                    />
+                                    <Field
+                                        label="مبلغ تخصیص"
+                                        type="number"
+                                        min="0.0001"
+                                        step="0.0001"
+                                        required
+                                        value={
+                                            allocationForm.data.allocated_amount
+                                        }
+                                        onChange={(v) =>
+                                            allocationForm.setData(
+                                                'allocated_amount',
+                                                v,
+                                            )
+                                        }
+                                    />
+                                    <div className="flex items-end">
+                                        <Button
+                                            disabled={
+                                                allocationForm.processing ||
+                                                props.ledgerEntries.length === 0
+                                            }
+                                        >
+                                            تخصیص به پروژه
+                                        </Button>
+                                    </div>
+                                    {props.ledgerEntries.length === 0 && (
+                                        <p className="text-xs text-muted-foreground sm:col-span-2">
+                                            سند دارای مانده تخصیص‌نیافته برای این
+                                            پروژه در دسترس نیست.
+                                        </p>
+                                    )}
+                                    <InputError
+                                        message={
+                                            allocationForm.errors
+                                                .ledger_entry_id ||
+                                            allocationForm.errors
+                                                .allocated_amount ||
+                                            allocationForm.errors
+                                                .idempotency_key
+                                        }
+                                    />
+                                </form>
+                            </CardContent>
+                        </Card>
+                    </div>
+                )}
 
-                {props.canManageFinance && <div className="grid gap-5 lg:grid-cols-2">
-                    <Card>
-                        <CardHeader><CardTitle>صورت‌وضعیت موقت یا قطعی</CardTitle><CardDescription>محاسبه ناخالص، پیش‌پرداخت مستهلک‌شده، سپرده و کسورات؛ تأیید نهایی سند مشترک دفترکل می‌سازد.</CardDescription></CardHeader>
-                        <CardContent><form onSubmit={submitValuation} className="space-y-3">
-                            <SelectField label="نسخه تأییدشده قرارداد" required value={valuationForm.data.contract_revision_id} onChange={(v) => valuationForm.setData('contract_revision_id', v)} options={approvedRevisions.map((revision) => ({ value: String(revision.id), label: 'قرارداد #' + revision.contract_id + ' · نسخه ' + revision.revision_number + ' · ' + revision.contract_amount }))} />
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                <SelectField label="نوع صورت‌وضعیت" value={valuationForm.data.valuation_type} onChange={(v) => valuationForm.setData('valuation_type', v as ValuationForm['valuation_type'])} options={[{ value: 'interim', label: 'موقت' }, { value: 'final', label: 'قطعی' }]} />
-                                <Field label="تاریخ سررسید" type="date" value={valuationForm.data.due_on} onChange={(v) => valuationForm.setData('due_on', v)} />
-                                <Field label="شروع دوره" type="date" required value={valuationForm.data.period_start} onChange={(v) => valuationForm.setData('period_start', v)} />
-                                <Field label="پایان دوره" type="date" required value={valuationForm.data.period_end} onChange={(v) => valuationForm.setData('period_end', v)} />
-                                <Field label="استرداد پیش‌پرداخت" type="number" min="0" step="0.0001" value={valuationForm.data.advance_recovery} onChange={(v) => valuationForm.setData('advance_recovery', v)} />
-                                <Field label="سپرده این دوره" type="number" min="0" step="0.0001" value={valuationForm.data.retention_amount} onChange={(v) => valuationForm.setData('retention_amount', v)} />
-                                <Field label="کسورات دیگر" type="number" min="0" step="0.0001" value={valuationForm.data.deductions_amount} onChange={(v) => valuationForm.setData('deductions_amount', v)} />
-                                <SelectField label="اصلاح صورت‌وضعیت قبلی" value={valuationForm.data.correction_of_id} onChange={(v) => valuationForm.setData('correction_of_id', v)} options={props.valuations.filter((valuation) => valuation.status === 'approved' && Number(valuation.received_amount) === 0 && !props.valuations.some((candidate) => candidate.correction_of_id === valuation.id)).map((valuation) => ({ value: String(valuation.id), label: valuation.valuation_number }))} />
-                            </div>
-                            {valuationForm.data.items.map((item, index) => <div key={index} className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2">
-                                <SelectField label="مرحله مرتبط (اختیاری)" value={item.stage_id} onChange={(v) => valuationForm.setData('items', valuationForm.data.items.map((row, i) => i === index ? { ...row, stage_id: v } : row))} options={approvedStages.map((stage) => ({ value: String(stage.id), label: stage.code + ' · ' + stage.title }))} />
-                                <Field label="شرح ردیف" required value={item.description} onChange={(v) => valuationForm.setData('items', valuationForm.data.items.map((row, i) => i === index ? { ...row, description: v } : row))} />
-                                <Field label="مقدار" required type="number" min="0.0001" step="0.0001" value={item.quantity} onChange={(v) => valuationForm.setData('items', valuationForm.data.items.map((row, i) => i === index ? { ...row, quantity: v } : row))} />
-                                <Field label="نرخ واحد" required type="number" min="0" step="0.0001" value={item.unit_rate} onChange={(v) => valuationForm.setData('items', valuationForm.data.items.map((row, i) => i === index ? { ...row, unit_rate: v } : row))} />
-                            </div>)}
-                            <Button type="button" variant="outline" onClick={() => valuationForm.setData('items', [...valuationForm.data.items, { stage_id: '', description: '', quantity: '1', unit_rate: '' }])}>افزودن ردیف صورت‌وضعیت</Button>
-                            <div><Button disabled={valuationForm.processing || approvedRevisions.length === 0}>ثبت پیش‌نویس صورت‌وضعیت</Button></div>
-                            <InputError message={valuationForm.errors.items || valuationForm.errors.contract_revision_id || valuationForm.errors.idempotency_key} />
-                        </form></CardContent>
-                    </Card>
+                {props.canManageFinance && (
+                    <div className="grid gap-5 lg:grid-cols-2">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>صورت‌وضعیت موقت یا قطعی</CardTitle>
+                                <CardDescription>
+                                    محاسبه ناخالص، پیش‌پرداخت مستهلک‌شده، سپرده و
+                                    کسورات؛ تأیید نهایی سند مشترک دفترکل می‌سازد.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <form
+                                    onSubmit={submitValuation}
+                                    className="space-y-3"
+                                >
+                                    <SelectField
+                                        label="نسخه تأییدشده قرارداد"
+                                        required
+                                        value={
+                                            valuationForm.data
+                                                .contract_revision_id
+                                        }
+                                        onChange={(v) =>
+                                            valuationForm.setData(
+                                                'contract_revision_id',
+                                                v,
+                                            )
+                                        }
+                                        options={approvedRevisions.map(
+                                            (revision) => ({
+                                                value: String(revision.id),
+                                                label:
+                                                    'قرارداد #' +
+                                                    revision.contract_id +
+                                                    ' · نسخه ' +
+                                                    revision.revision_number +
+                                                    ' · ' +
+                                                    revision.contract_amount,
+                                            }),
+                                        )}
+                                    />
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        <SelectField
+                                            label="نوع صورت‌وضعیت"
+                                            value={
+                                                valuationForm.data
+                                                    .valuation_type
+                                            }
+                                            onChange={(v) =>
+                                                valuationForm.setData(
+                                                    'valuation_type',
+                                                    v as ValuationForm['valuation_type'],
+                                                )
+                                            }
+                                            options={[
+                                                {
+                                                    value: 'interim',
+                                                    label: 'موقت',
+                                                },
+                                                {
+                                                    value: 'final',
+                                                    label: 'قطعی',
+                                                },
+                                            ]}
+                                        />
+                                        <Field
+                                            label="تاریخ سررسید"
+                                            type="date"
+                                            value={valuationForm.data.due_on}
+                                            onChange={(v) =>
+                                                valuationForm.setData(
+                                                    'due_on',
+                                                    v,
+                                                )
+                                            }
+                                        />
+                                        <Field
+                                            label="شروع دوره"
+                                            type="date"
+                                            required
+                                            value={
+                                                valuationForm.data.period_start
+                                            }
+                                            onChange={(v) =>
+                                                valuationForm.setData(
+                                                    'period_start',
+                                                    v,
+                                                )
+                                            }
+                                        />
+                                        <Field
+                                            label="پایان دوره"
+                                            type="date"
+                                            required
+                                            value={
+                                                valuationForm.data.period_end
+                                            }
+                                            onChange={(v) =>
+                                                valuationForm.setData(
+                                                    'period_end',
+                                                    v,
+                                                )
+                                            }
+                                        />
+                                        <Field
+                                            label="استرداد پیش‌پرداخت"
+                                            type="number"
+                                            min="0"
+                                            step="0.0001"
+                                            value={
+                                                valuationForm.data
+                                                    .advance_recovery
+                                            }
+                                            onChange={(v) =>
+                                                valuationForm.setData(
+                                                    'advance_recovery',
+                                                    v,
+                                                )
+                                            }
+                                        />
+                                        <Field
+                                            label="سپرده این دوره"
+                                            type="number"
+                                            min="0"
+                                            step="0.0001"
+                                            value={
+                                                valuationForm.data
+                                                    .retention_amount
+                                            }
+                                            onChange={(v) =>
+                                                valuationForm.setData(
+                                                    'retention_amount',
+                                                    v,
+                                                )
+                                            }
+                                        />
+                                        <Field
+                                            label="کسورات دیگر"
+                                            type="number"
+                                            min="0"
+                                            step="0.0001"
+                                            value={
+                                                valuationForm.data
+                                                    .deductions_amount
+                                            }
+                                            onChange={(v) =>
+                                                valuationForm.setData(
+                                                    'deductions_amount',
+                                                    v,
+                                                )
+                                            }
+                                        />
+                                        <SelectField
+                                            label="اصلاح صورت‌وضعیت قبلی"
+                                            value={
+                                                valuationForm.data
+                                                    .correction_of_id
+                                            }
+                                            onChange={(v) =>
+                                                valuationForm.setData(
+                                                    'correction_of_id',
+                                                    v,
+                                                )
+                                            }
+                                            options={props.valuations
+                                                .filter(
+                                                    (valuation) =>
+                                                        valuation.status ===
+                                                            'approved' &&
+                                                        Number(
+                                                            valuation.received_amount,
+                                                        ) === 0 &&
+                                                        !props.valuations.some(
+                                                            (candidate) =>
+                                                                candidate.correction_of_id ===
+                                                                valuation.id,
+                                                        ),
+                                                )
+                                                .map((valuation) => ({
+                                                    value: String(valuation.id),
+                                                    label: valuation.valuation_number,
+                                                }))}
+                                        />
+                                    </div>
+                                    {valuationForm.data.items.map(
+                                        (item, index) => (
+                                            <div
+                                                key={index}
+                                                className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2"
+                                            >
+                                                <SelectField
+                                                    label="مرحله مرتبط (اختیاری)"
+                                                    value={item.stage_id}
+                                                    onChange={(v) =>
+                                                        valuationForm.setData(
+                                                            'items',
+                                                            valuationForm.data.items.map(
+                                                                (row, i) =>
+                                                                    i === index
+                                                                        ? {
+                                                                              ...row,
+                                                                              stage_id:
+                                                                                  v,
+                                                                          }
+                                                                        : row,
+                                                            ),
+                                                        )
+                                                    }
+                                                    options={approvedStages.map(
+                                                        (stage) => ({
+                                                            value: String(
+                                                                stage.id,
+                                                            ),
+                                                            label:
+                                                                stage.code +
+                                                                ' · ' +
+                                                                stage.title,
+                                                        }),
+                                                    )}
+                                                />
+                                                <Field
+                                                    label="شرح ردیف"
+                                                    required
+                                                    value={item.description}
+                                                    onChange={(v) =>
+                                                        valuationForm.setData(
+                                                            'items',
+                                                            valuationForm.data.items.map(
+                                                                (row, i) =>
+                                                                    i === index
+                                                                        ? {
+                                                                              ...row,
+                                                                              description:
+                                                                                  v,
+                                                                          }
+                                                                        : row,
+                                                            ),
+                                                        )
+                                                    }
+                                                />
+                                                <Field
+                                                    label="مقدار"
+                                                    required
+                                                    type="number"
+                                                    min="0.0001"
+                                                    step="0.0001"
+                                                    value={item.quantity}
+                                                    onChange={(v) =>
+                                                        valuationForm.setData(
+                                                            'items',
+                                                            valuationForm.data.items.map(
+                                                                (row, i) =>
+                                                                    i === index
+                                                                        ? {
+                                                                              ...row,
+                                                                              quantity:
+                                                                                  v,
+                                                                          }
+                                                                        : row,
+                                                            ),
+                                                        )
+                                                    }
+                                                />
+                                                <Field
+                                                    label="نرخ واحد"
+                                                    required
+                                                    type="number"
+                                                    min="0"
+                                                    step="0.0001"
+                                                    value={item.unit_rate}
+                                                    onChange={(v) =>
+                                                        valuationForm.setData(
+                                                            'items',
+                                                            valuationForm.data.items.map(
+                                                                (row, i) =>
+                                                                    i === index
+                                                                        ? {
+                                                                              ...row,
+                                                                              unit_rate:
+                                                                                  v,
+                                                                          }
+                                                                        : row,
+                                                            ),
+                                                        )
+                                                    }
+                                                />
+                                            </div>
+                                        ),
+                                    )}
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() =>
+                                            valuationForm.setData('items', [
+                                                ...valuationForm.data.items,
+                                                {
+                                                    stage_id: '',
+                                                    description: '',
+                                                    quantity: '1',
+                                                    unit_rate: '',
+                                                },
+                                            ])
+                                        }
+                                    >
+                                        افزودن ردیف صورت‌وضعیت
+                                    </Button>
+                                    <div>
+                                        <Button
+                                            disabled={
+                                                valuationForm.processing ||
+                                                approvedRevisions.length === 0
+                                            }
+                                        >
+                                            ثبت پیش‌نویس صورت‌وضعیت
+                                        </Button>
+                                    </div>
+                                    <InputError
+                                        message={
+                                            valuationForm.errors.items ||
+                                            valuationForm.errors
+                                                .contract_revision_id ||
+                                            valuationForm.errors.idempotency_key
+                                        }
+                                    />
+                                </form>
+                            </CardContent>
+                        </Card>
 
-                    <Card>
-                        <CardHeader><CardTitle>تسویه صورت‌وضعیت</CardTitle><CardDescription>پرداخت‌های چندمرحله‌ای از دفترکل مشترک ثبت می‌شوند و مانده به‌روزرسانی می‌شود.</CardDescription></CardHeader>
-                        <CardContent><form onSubmit={submitSettlement} className="grid gap-3 sm:grid-cols-2">
-                            <SelectField label="صورت‌وضعیت تأییدشده" required value={settlementForm.data.valuation_id} onChange={(v) => settlementForm.setData('valuation_id', v)} options={props.valuations.filter((valuation) => ['approved', 'partially_paid'].includes(valuation.status)).map((valuation) => ({ value: String(valuation.id), label: valuation.valuation_number + ' · مانده ' + valuation.net_amount }))} />
-                            <Field label="مبلغ پرداخت" required type="number" min="0.0001" step="0.0001" value={settlementForm.data.amount} onChange={(v) => settlementForm.setData('amount', v)} />
-                            <SelectField label="حساب مالی" required value={settlementForm.data.financial_account_id} onChange={(v) => settlementForm.setData('financial_account_id', v)} options={props.financialAccounts.map((account) => ({ value: String(account.id), label: account.name }))} />
-                            <Field label="تاریخ دریافت" type="datetime-local" value={settlementForm.data.received_at} onChange={(v) => settlementForm.setData('received_at', v)} />
-                            <div className="sm:col-span-2"><Field label="یادداشت" value={settlementForm.data.note} onChange={(v) => settlementForm.setData('note', v)} /></div>
-                            <div className="sm:col-span-2"><Button disabled={settlementForm.processing}>ثبت تسویه</Button></div>
-                            <InputError message={settlementForm.errors.amount || settlementForm.errors.financial_account_id || settlementForm.errors.idempotency_key} />
-                        </form></CardContent>
-                    </Card>
-                </div>}
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>تسویه صورت‌وضعیت</CardTitle>
+                                <CardDescription>
+                                    پرداخت‌های چندمرحله‌ای از دفترکل مشترک ثبت
+                                    می‌شوند و مانده به‌روزرسانی می‌شود.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <form
+                                    onSubmit={submitSettlement}
+                                    className="grid gap-3 sm:grid-cols-2"
+                                >
+                                    <SelectField
+                                        label="صورت‌وضعیت تأییدشده"
+                                        required
+                                        value={settlementForm.data.valuation_id}
+                                        onChange={(v) =>
+                                            settlementForm.setData(
+                                                'valuation_id',
+                                                v,
+                                            )
+                                        }
+                                        options={props.valuations
+                                            .filter((valuation) =>
+                                                [
+                                                    'approved',
+                                                    'partially_paid',
+                                                ].includes(valuation.status),
+                                            )
+                                            .map((valuation) => ({
+                                                value: String(valuation.id),
+                                                label:
+                                                    valuation.valuation_number +
+                                                    ' · مانده ' +
+                                                    valuation.net_amount,
+                                            }))}
+                                    />
+                                    <Field
+                                        label="مبلغ پرداخت"
+                                        required
+                                        type="number"
+                                        min="0.0001"
+                                        step="0.0001"
+                                        value={settlementForm.data.amount}
+                                        onChange={(v) =>
+                                            settlementForm.setData('amount', v)
+                                        }
+                                    />
+                                    <SelectField
+                                        label="حساب مالی"
+                                        required
+                                        value={
+                                            settlementForm.data
+                                                .financial_account_id
+                                        }
+                                        onChange={(v) =>
+                                            settlementForm.setData(
+                                                'financial_account_id',
+                                                v,
+                                            )
+                                        }
+                                        options={props.financialAccounts.map(
+                                            (account) => ({
+                                                value: String(account.id),
+                                                label: account.name,
+                                            }),
+                                        )}
+                                    />
+                                    <Field
+                                        label="تاریخ دریافت"
+                                        type="datetime-local"
+                                        value={settlementForm.data.received_at}
+                                        onChange={(v) =>
+                                            settlementForm.setData(
+                                                'received_at',
+                                                v,
+                                            )
+                                        }
+                                    />
+                                    <div className="sm:col-span-2">
+                                        <Field
+                                            label="یادداشت"
+                                            value={settlementForm.data.note}
+                                            onChange={(v) =>
+                                                settlementForm.setData(
+                                                    'note',
+                                                    v,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                    <div className="sm:col-span-2">
+                                        <Button
+                                            disabled={settlementForm.processing}
+                                        >
+                                            ثبت تسویه
+                                        </Button>
+                                    </div>
+                                    <InputError
+                                        message={
+                                            settlementForm.errors.amount ||
+                                            settlementForm.errors
+                                                .financial_account_id ||
+                                            settlementForm.errors
+                                                .idempotency_key
+                                        }
+                                    />
+                                </form>
+                            </CardContent>
+                        </Card>
+                    </div>
+                )}
 
                 <Card>
-                    <CardHeader><CardTitle>صورت‌وضعیت‌ها و تاریخچه تأیید</CardTitle></CardHeader>
+                    <CardHeader>
+                        <CardTitle>صورت‌وضعیت‌ها و تاریخچه تأیید</CardTitle>
+                    </CardHeader>
                     <CardContent className="space-y-2">
-                        {props.valuations.length === 0 ? <Empty>صورت‌وضعیتی ثبت نشده است.</Empty> : props.valuations.map((valuation) => <div key={valuation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
-                            <div><p className="font-medium">{valuation.valuation_number} · {valuation.valuation_type === 'final' ? 'قطعی' : 'موقت'}</p><p className="text-xs text-muted-foreground">ناخالص {valuation.gross_amount} · خالص {valuation.net_amount} · دریافت‌شده {valuation.received_amount} {valuation.currency}</p></div>
-                            <div className="flex items-center gap-2"><Badge variant={valuation.status === 'approved' || valuation.status === 'settled' ? 'default' : 'secondary'}>{statusLabels[valuation.status] ?? valuation.status}</Badge>{props.canManageFinance && valuation.status === 'draft' && <Button size="sm" onClick={() => send(base + '/valuations/' + valuation.id + '/approve', 'valuation-approve')}>تأیید و ثبت در دفترکل</Button>}</div>
-                        </div>)}
+                        {props.valuations.length === 0 ? (
+                            <Empty>صورت‌وضعیتی ثبت نشده است.</Empty>
+                        ) : (
+                            props.valuations.map((valuation) => (
+                                <div
+                                    key={valuation.id}
+                                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"
+                                >
+                                    <div>
+                                        <p className="font-medium">
+                                            {valuation.valuation_number} ·{' '}
+                                            {valuation.valuation_type ===
+                                            'final'
+                                                ? 'قطعی'
+                                                : 'موقت'}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            ناخالص {valuation.gross_amount} ·
+                                            خالص {valuation.net_amount} ·
+                                            دریافت‌شده{' '}
+                                            {valuation.received_amount}{' '}
+                                            {valuation.currency}
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <Badge
+                                            variant={
+                                                valuation.status ===
+                                                    'approved' ||
+                                                valuation.status === 'settled'
+                                                    ? 'default'
+                                                    : 'secondary'
+                                            }
+                                        >
+                                            {statusLabels[valuation.status] ??
+                                                valuation.status}
+                                        </Badge>
+                                        {props.canManageFinance &&
+                                            valuation.status === 'draft' && (
+                                                <Button
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        send(
+                                                            base +
+                                                                '/valuations/' +
+                                                                valuation.id +
+                                                                '/approve',
+                                                            'valuation-approve',
+                                                        )
+                                                    }
+                                                >
+                                                    تأیید و ثبت در دفترکل
+                                                </Button>
+                                            )}
+                                    </div>
+                                </div>
+                            ))
+                        )}
                     </CardContent>
                 </Card>
             </main>

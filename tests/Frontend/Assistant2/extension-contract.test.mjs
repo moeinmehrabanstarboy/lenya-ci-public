@@ -20,11 +20,19 @@ void test('manufacturing and projects pages are present and linked from the work
         assert.ok(existsSync(resolve(root, page)), 'Missing page: ' + page);
     }
 
-    const card = compact('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    const card = compact(
+        'resources/js/components/workspaces/core/WorkspaceCard.tsx',
+    );
     assert.match(card, /workspace\.canReadManufacturing/);
     assert.match(card, /workspace\.canReadProjects/);
-    assert.match(card, /\/workspaces\/[' ]\s*\+\s*workspace\.id\s*\+\s*'\/manufacturing'/);
-    assert.match(card, /\/workspaces\/[' ]\s*\+\s*workspace\.id\s*\+\s*'\/projects'/);
+    assert.match(
+        card,
+        /\/workspaces\/[' ]\s*\+\s*workspace\.id\s*\+\s*'\/manufacturing'/,
+    );
+    assert.match(
+        card,
+        /\/workspaces\/[' ]\s*\+\s*workspace\.id\s*\+\s*'\/projects'/,
+    );
 
     const middleware = compact('app/Http/Middleware/HandleInertiaRequests.php');
     assert.match(middleware, /canReadManufacturing/);
@@ -34,9 +42,15 @@ void test('manufacturing and projects pages are present and linked from the work
 });
 
 void test('manufacturing page creates versioned BOMs and exposes only same-unit alternatives', () => {
-    const page = compact('resources/js/pages/workspaces/manufacturing/index.tsx');
-    const service = compact('app/Services/Manufacturing/ManufacturingService.php');
-    const controller = compact('app/Http/Controllers/Manufacturing/ManufacturingController.php');
+    const page = compact(
+        'resources/js/pages/workspaces/manufacturing/index.tsx',
+    );
+    const service = compact(
+        'app/Services/Manufacturing/ManufacturingService.php',
+    );
+    const controller = compact(
+        'app/Http/Controllers/Manufacturing/ManufacturingController.php',
+    );
 
     assert.match(page, /output_quantity/);
     assert.match(page, /yield_percent/);
@@ -47,20 +61,38 @@ void test('manufacturing page creates versioned BOMs and exposes only same-unit 
     assert.match(page, /product\.unit_id\s*===\s*item\.unit_id/);
     assert.match(page, /alternatives:\s*\{\}/);
     assert.match(page, /\/boms/);
-    assert.match(page, /\/bom-items\/[' ]\s*\+\s*bomItemId\s*\+\s*'\/alternatives'/);
+    assert.match(
+        page,
+        /\/bom-items\/[' ]\s*\+\s*bomItemId\s*\+\s*'\/alternatives'/,
+    );
     assert.match(service, /quantity_factor/);
     assert.match(service, /selectedAlternativeId/);
     assert.match(service, /alternativeFactor/);
     assert.match(service, /assertBomHasNoCycle/);
     assert.match(controller, /'alternatives'\s*=>\s*\['nullable', 'array'/);
-    assert.match(controller, /'alternatives\.\*'\s*=>\s*\['required', 'integer'/);
+    assert.match(
+        controller,
+        /'alternatives\.\*'\s*=>\s*\['required', 'integer'/,
+    );
 });
 
 void test('production orders use shared inventory transitions and expose finance costs only by permission', () => {
-    const page = compact('resources/js/pages/workspaces/manufacturing/order.tsx');
-    const service = compact('app/Services/Manufacturing/ManufacturingService.php');
+    const page = compact(
+        'resources/js/pages/workspaces/manufacturing/order.tsx',
+    );
+    const service = compact(
+        'app/Services/Manufacturing/ManufacturingService.php',
+    );
 
-    for (const action of ['reserve', 'status/start', 'status/pause', 'status/resume', 'status/complete', 'status/cancel', 'outputs']) {
+    for (const action of [
+        'reserve',
+        'status/start',
+        'status/pause',
+        'status/resume',
+        'status/complete',
+        'status/cancel',
+        'outputs',
+    ]) {
         assert.ok(page.includes(action), 'Missing production action ' + action);
     }
     assert.match(page, /\/materials\/[' ]\s*\+/);
@@ -80,7 +112,9 @@ void test('production orders use shared inventory transitions and expose finance
 void test('project pages support contracts, weighted WBS, progress, documents and shared-ledger valuations', () => {
     const page = compact('resources/js/pages/workspaces/projects/show.tsx');
     const list = compact('resources/js/pages/workspaces/projects/index.tsx');
-    const service = compact('app/Services/Projects/ProjectAccountingService.php');
+    const service = compact(
+        'app/Services/Projects/ProjectAccountingService.php',
+    );
 
     for (const route of [
         '/contracts',
@@ -112,16 +146,30 @@ void test('project pages support contracts, weighted WBS, progress, documents an
 });
 
 void test('finance values are redacted in backend payloads for roles without finance.view', () => {
-    const projectService = compact('app/Services/Projects/ProjectAccountingService.php');
-    const manufacturingService = compact('app/Services/Manufacturing/ManufacturingService.php');
-    const projectsPage = compact('resources/js/pages/workspaces/projects/show.tsx');
-    const orderPage = compact('resources/js/pages/workspaces/manufacturing/order.tsx');
+    const projectService = compact(
+        'app/Services/Projects/ProjectAccountingService.php',
+    );
+    const manufacturingService = compact(
+        'app/Services/Manufacturing/ManufacturingService.php',
+    );
+    const projectsPage = compact(
+        'resources/js/pages/workspaces/projects/show.tsx',
+    );
+    const orderPage = compact(
+        'resources/js/pages/workspaces/manufacturing/order.tsx',
+    );
 
-    assert.match(projectService, /if\s*\(!\s*\$canViewFinance\)\s*\{\s*\$visibleProject->budget_amount\s*=\s*null/);
+    assert.match(
+        projectService,
+        /if\s*\(!\s*\$canViewFinance\)\s*\{\s*\$visibleProject->budget_amount\s*=\s*null/,
+    );
     assert.match(projectService, /NULL as budget_amount/);
     assert.match(projectService, /NULL as weighted_financial_progress/);
     assert.match(projectService, /'financial'\s*=>\s*\$canViewFinance\s*\?/);
-    assert.match(manufacturingService, /'directCostTotal'\s*=>\s*\$canViewFinance\s*\?/);
+    assert.match(
+        manufacturingService,
+        /'directCostTotal'\s*=>\s*\$canViewFinance\s*\?/,
+    );
     assert.match(manufacturingService, /'costs'\s*=>\s*\$costs/);
     assert.match(projectsPage, /budget_amount:\s*string\s*\|\s*null/);
     assert.match(projectsPage, /budget_amount:\s*string\s*\|\s*null/);
@@ -129,14 +177,36 @@ void test('finance values are redacted in backend payloads for roles without fin
 });
 
 void test('manufacturing and project Feature tests cover tenant isolation, material alternatives and valuation settlement', () => {
-    const manufacturing = compact('tests/Feature/Manufacturing/ManufacturingWorkflowTest.php');
-    const projects = compact('tests/Feature/Projects/ProjectAccountingWorkflowTest.php');
+    const manufacturing = compact(
+        'tests/Feature/Manufacturing/ManufacturingWorkflowTest.php',
+    );
+    const projects = compact(
+        'tests/Feature/Projects/ProjectAccountingWorkflowTest.php',
+    );
 
-    assert.match(manufacturing, /test_manufacturing_isolation_rejects_another_tenants_workspace/);
-    assert.match(manufacturing, /test_member_without_manufacturing_permission_cannot_create_work_center/);
-    assert.match(manufacturing, /test_multilevel_manufacturing_can_produce_semi_finished_stock_before_final_order/);
+    assert.match(
+        manufacturing,
+        /test_manufacturing_isolation_rejects_another_tenants_workspace/,
+    );
+    assert.match(
+        manufacturing,
+        /test_member_without_manufacturing_permission_cannot_create_work_center/,
+    );
+    assert.match(
+        manufacturing,
+        /test_multilevel_manufacturing_can_produce_semi_finished_stock_before_final_order/,
+    );
     assert.match(manufacturing, /mfg-bom-alternative-001/);
-    assert.match(projects, /test_project_workflow_isolation_rejects_another_tenants_workspace/);
-    assert.match(projects, /test_member_without_project_management_permission_cannot_create_project/);
-    assert.match(projects, /test_project_valuation_posts_to_shared_ledger_and_supports_retry_safe_partial_settlement/);
+    assert.match(
+        projects,
+        /test_project_workflow_isolation_rejects_another_tenants_workspace/,
+    );
+    assert.match(
+        projects,
+        /test_member_without_project_management_permission_cannot_create_project/,
+    );
+    assert.match(
+        projects,
+        /test_project_valuation_posts_to_shared_ledger_and_supports_retry_safe_partial_settlement/,
+    );
 });

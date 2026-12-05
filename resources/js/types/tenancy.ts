@@ -72,7 +72,12 @@ export type Tenancy = {
     tenants: TenantSummary[];
     workspaces: WorkspaceSummary[];
     currentWorkspaceId: number | null;
-    currentWorkspace: { id: number; name: string; type: 'personal' | 'business'; isArchived: boolean } | null;
+    currentWorkspace: {
+        id: number;
+        name: string;
+        type: 'personal' | 'business';
+        isArchived: boolean;
+    } | null;
     pendingOwnershipTransfers: WorkspaceOwnershipTransferSummary[];
     subscription: SubscriptionSummary | null;
 };

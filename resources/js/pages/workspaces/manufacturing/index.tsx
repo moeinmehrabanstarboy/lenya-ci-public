@@ -6,33 +6,90 @@ import { useMemo, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-type Product = { id: number; sku: string; name: string; unit: string | null; unit_id: number | null };
-type Warehouse = { id: number; code: string; name: string; branch_id: number | null };
-type WorkCenter = { id: number; code: string; name: string; branch_id: number | null };
-type WorkStation = { id: number; code: string; name: string; work_center_id: number };
+type Product = {
+    id: number;
+    sku: string;
+    name: string;
+    unit: string | null;
+    unit_id: number | null;
+};
+type Warehouse = {
+    id: number;
+    code: string;
+    name: string;
+    branch_id: number | null;
+};
+type WorkCenter = {
+    id: number;
+    code: string;
+    name: string;
+    branch_id: number | null;
+};
+type WorkStation = {
+    id: number;
+    code: string;
+    name: string;
+    work_center_id: number;
+};
 type Bom = {
-    id: number; product_id: number; version: number; status: string;
-    output_quantity: string; yield_percent: string; allowed_scrap_percent: string;
-    valid_from: string | null; valid_until: string | null; product_name: string; sku: string;
+    id: number;
+    product_id: number;
+    version: number;
+    status: string;
+    output_quantity: string;
+    yield_percent: string;
+    allowed_scrap_percent: string;
+    valid_from: string | null;
+    valid_until: string | null;
+    product_name: string;
+    sku: string;
 };
 type BomItemOption = {
-    id: number; bom_id: number; product_id: number; unit_id: number;
-    quantity: string; scrap_percent: string; supply_mode: 'stock' | 'manufacture' | 'explode';
-    line_number: number; version: number; bom_status: string; output_product_id: number;
-    component_name: string; component_sku: string; component_unit: string;
+    id: number;
+    bom_id: number;
+    product_id: number;
+    unit_id: number;
+    quantity: string;
+    scrap_percent: string;
+    supply_mode: 'stock' | 'manufacture' | 'explode';
+    line_number: number;
+    version: number;
+    bom_status: string;
+    output_product_id: number;
+    component_name: string;
+    component_sku: string;
+    component_unit: string;
 };
 type BomAlternativeOption = {
-    id: number; bom_item_id: number; product_id: number; quantity_factor: string;
-    notes: string | null; product_name: string; sku: string;
+    id: number;
+    bom_item_id: number;
+    product_id: number;
+    quantity_factor: string;
+    notes: string | null;
+    product_name: string;
+    sku: string;
 };
 type ProductionOrder = {
-    id: number; order_number: string; product_id: number; planned_quantity: string;
-    produced_quantity: string; status: string; planned_start_on: string | null;
-    planned_finish_on: string | null; product_name: string; warehouse_name: string;
+    id: number;
+    order_number: string;
+    product_id: number;
+    planned_quantity: string;
+    produced_quantity: string;
+    status: string;
+    planned_start_on: string | null;
+    planned_finish_on: string | null;
+    product_name: string;
+    warehouse_name: string;
 };
 type PageProps = {
     workspace: { id: number; name: string };
@@ -44,8 +101,16 @@ type PageProps = {
     boms: Bom[];
     bomItems: BomItemOption[];
     bomAlternatives: BomAlternativeOption[];
-    orders: { data: ProductionOrder[]; current_page: number; last_page: number; total: number };
-    costingPolicy: { inventory_valuation_method: string; selected_at: string | null };
+    orders: {
+        data: ProductionOrder[];
+        current_page: number;
+        last_page: number;
+        total: number;
+    };
+    costingPolicy: {
+        inventory_valuation_method: string;
+        selected_at: string | null;
+    };
     costingNotice: string;
     flash?: { success?: string };
 };
@@ -57,115 +122,235 @@ type BomItem = {
     supply_mode: 'stock' | 'manufacture' | 'explode';
     notes: string;
 };
-type CenterForm = { code: string; name: string; branch_id: string; idempotency_key: string };
+type CenterForm = {
+    code: string;
+    name: string;
+    branch_id: string;
+    idempotency_key: string;
+};
 type BomForm = {
-    product_id: string; output_quantity: string; yield_percent: string;
-    allowed_scrap_percent: string; valid_from: string; valid_until: string;
-    notes: string; items: BomItem[]; idempotency_key: string;
+    product_id: string;
+    output_quantity: string;
+    yield_percent: string;
+    allowed_scrap_percent: string;
+    valid_from: string;
+    valid_until: string;
+    notes: string;
+    items: BomItem[];
+    idempotency_key: string;
 };
 type OrderForm = {
-    product_id: string; bom_id: string; warehouse_id: string; work_center_id: string;
-    planned_quantity: string; planned_start_on: string; planned_finish_on: string;
-    notes: string; alternatives: Record<string, string>; idempotency_key: string;
+    product_id: string;
+    bom_id: string;
+    warehouse_id: string;
+    work_center_id: string;
+    planned_quantity: string;
+    planned_start_on: string;
+    planned_finish_on: string;
+    notes: string;
+    alternatives: Record<string, string>;
+    idempotency_key: string;
 };
 
 const key = (prefix: string) =>
-    globalThis.crypto?.randomUUID?.() ?? prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+    globalThis.crypto?.randomUUID?.() ??
+    prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2);
 const statusLabels: Record<string, string> = {
-    draft: 'پیش‌نویس', approved: 'تأییدشده', planned: 'برنامه‌ریزی‌شده',
-    reserved: 'مواد رزروشده', in_progress: 'در حال تولید', paused: 'متوقف',
-    completed: 'تکمیل‌شده', cancelled: 'لغوشده',
+    draft: 'پیش‌نویس',
+    approved: 'تأییدشده',
+    planned: 'برنامه‌ریزی‌شده',
+    reserved: 'مواد رزروشده',
+    in_progress: 'در حال تولید',
+    paused: 'متوقف',
+    completed: 'تکمیل‌شده',
+    cancelled: 'لغوشده',
 };
 
-function Field({ label, value, onChange, type = 'text', required = false, min, step }: {
-    label: string; value: string; onChange: (value: string) => void;
-    type?: string; required?: boolean; min?: string; step?: string;
+function Field({
+    label,
+    value,
+    onChange,
+    type = 'text',
+    required = false,
+    min,
+    step,
+}: {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    type?: string;
+    required?: boolean;
+    min?: string;
+    step?: string;
 }) {
     return (
         <label className="grid min-w-0 gap-1.5 text-sm">
             <span className="font-medium">{label}</span>
-            <Input type={type} required={required} min={min} step={step} value={value}
-                onChange={(event) => onChange(event.target.value)} />
+            <Input
+                type={type}
+                required={required}
+                min={min}
+                step={step}
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+            />
         </label>
     );
 }
 
-function SelectField({ label, value, onChange, options, required = false }: {
-    label: string; value: string; onChange: (value: string) => void;
-    options: { value: string; label: string }[]; required?: boolean;
+function SelectField({
+    label,
+    value,
+    onChange,
+    options,
+    required = false,
+}: {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    options: { value: string; label: string }[];
+    required?: boolean;
 }) {
     return (
         <label className="grid min-w-0 gap-1.5 text-sm">
             <span className="font-medium">{label}</span>
-            <select required={required} value={value} onChange={(event) => onChange(event.target.value)}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <select
+                required={required}
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
                 <option value="">انتخاب کنید</option>
-                {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                {options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                        {option.label}
+                    </option>
+                ))}
             </select>
         </label>
     );
 }
 
 function Empty({ children }: { children: string }) {
-    return <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{children}</p>;
+    return (
+        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+            {children}
+        </p>
+    );
 }
 
 export default function ManufacturingIndex() {
     const props = usePage().props as unknown as PageProps;
     const { workspace } = props;
     const base = '/workspaces/' + workspace.id + '/manufacturing';
-    const [activeTab, setActiveTab] = useState<'orders' | 'boms' | 'centers'>('orders');
+    const [activeTab, setActiveTab] = useState<'orders' | 'boms' | 'centers'>(
+        'orders',
+    );
     const [selectedCenter, setSelectedCenter] = useState('');
     const alternativeKeys = useRef<Record<number, string>>({});
 
     function alternativeKey(bomItemId: number) {
-        alternativeKeys.current[bomItemId] ??= key('mfg-alternative-' + bomItemId);
+        alternativeKeys.current[bomItemId] ??= key(
+            'mfg-alternative-' + bomItemId,
+        );
         return alternativeKeys.current[bomItemId];
     }
 
-    function submitAlternative(event: FormEvent<HTMLFormElement>, bomItemId: number) {
+    function submitAlternative(
+        event: FormEvent<HTMLFormElement>,
+        bomItemId: number,
+    ) {
         event.preventDefault();
         const formElement = event.currentTarget;
         // Keep one stable request key until the server confirms the alternative was saved and validated.
-        const productId = formElement.querySelector<HTMLSelectElement>('select[name="product_id"]')?.value ?? '';
-        const quantityFactor = formElement.querySelector<HTMLInputElement>('input[name="quantity_factor"]')?.value ?? '1';
-        const notes = formElement.querySelector<HTMLInputElement>('input[name="notes"]')?.value ?? '';
-        router.post(base + '/bom-items/' + bomItemId + '/alternatives', {
-            product_id: productId,
-            quantity_factor: quantityFactor,
-            notes,
-            idempotency_key: alternativeKey(bomItemId),
-        }, {
-            preserveScroll: true,
-            onSuccess: () => {
-                delete alternativeKeys.current[bomItemId];
-                formElement.reset();
+        const productId =
+            formElement.querySelector<HTMLSelectElement>(
+                'select[name="product_id"]',
+            )?.value ?? '';
+        const quantityFactor =
+            formElement.querySelector<HTMLInputElement>(
+                'input[name="quantity_factor"]',
+            )?.value ?? '1';
+        const notes =
+            formElement.querySelector<HTMLInputElement>('input[name="notes"]')
+                ?.value ?? '';
+        router.post(
+            base + '/bom-items/' + bomItemId + '/alternatives',
+            {
+                product_id: productId,
+                quantity_factor: quantityFactor,
+                notes,
+                idempotency_key: alternativeKey(bomItemId),
             },
-        });
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    delete alternativeKeys.current[bomItemId];
+                    formElement.reset();
+                },
+            },
+        );
     }
 
     const centerForm = useForm<CenterForm>({
-        code: '', name: '', branch_id: '', idempotency_key: key('mfg-center'),
+        code: '',
+        name: '',
+        branch_id: '',
+        idempotency_key: key('mfg-center'),
     });
-    const stationForm = useForm({ code: '', name: '', idempotency_key: key('mfg-station') });
+    const stationForm = useForm({
+        code: '',
+        name: '',
+        idempotency_key: key('mfg-station'),
+    });
     const bomForm = useForm<BomForm>({
-        product_id: '', output_quantity: '1', yield_percent: '100',
-        allowed_scrap_percent: '0', valid_from: '', valid_until: '', notes: '',
-        items: [{ product_id: '', unit_id: '', quantity: '1', scrap_percent: '0', supply_mode: 'stock', notes: '' }],
+        product_id: '',
+        output_quantity: '1',
+        yield_percent: '100',
+        allowed_scrap_percent: '0',
+        valid_from: '',
+        valid_until: '',
+        notes: '',
+        items: [
+            {
+                product_id: '',
+                unit_id: '',
+                quantity: '1',
+                scrap_percent: '0',
+                supply_mode: 'stock',
+                notes: '',
+            },
+        ],
         idempotency_key: key('mfg-bom'),
     });
     const orderForm = useForm<OrderForm>({
-        product_id: '', bom_id: '', warehouse_id: '', work_center_id: '',
-        planned_quantity: '1', planned_start_on: '', planned_finish_on: '',
-        notes: '', alternatives: {}, idempotency_key: key('mfg-order'),
+        product_id: '',
+        bom_id: '',
+        warehouse_id: '',
+        work_center_id: '',
+        planned_quantity: '1',
+        planned_start_on: '',
+        planned_finish_on: '',
+        notes: '',
+        alternatives: {},
+        idempotency_key: key('mfg-order'),
     });
 
-    const selectedBomItems = props.bomItems.filter((item) => item.bom_id === Number(orderForm.data.bom_id));
-    const approvedBoms = useMemo(() => props.boms.filter((bom) => bom.status === 'approved'), [props.boms]);
-    const statusCounts = useMemo(() => props.orders.data.reduce<Record<string, number>>((acc, order) => {
-        acc[order.status] = (acc[order.status] ?? 0) + 1;
-        return acc;
-    }, {}), [props.orders.data]);
+    const selectedBomItems = props.bomItems.filter(
+        (item) => item.bom_id === Number(orderForm.data.bom_id),
+    );
+    const approvedBoms = useMemo(
+        () => props.boms.filter((bom) => bom.status === 'approved'),
+        [props.boms],
+    );
+    const statusCounts = useMemo(
+        () =>
+            props.orders.data.reduce<Record<string, number>>((acc, order) => {
+                acc[order.status] = (acc[order.status] ?? 0) + 1;
+                return acc;
+            }, {}),
+        [props.orders.data],
+    );
 
     function submitCenter(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -179,9 +364,12 @@ export default function ManufacturingIndex() {
     }
 
     function updateBomItem(index: number, patch: Partial<BomItem>) {
-        bomForm.setData('items', bomForm.data.items.map((item, itemIndex) =>
-            itemIndex === index ? { ...item, ...patch } : item,
-        ));
+        bomForm.setData(
+            'items',
+            bomForm.data.items.map((item, itemIndex) =>
+                itemIndex === index ? { ...item, ...patch } : item,
+            ),
+        );
     }
 
     function submitBom(event: FormEvent<HTMLFormElement>) {
@@ -193,7 +381,16 @@ export default function ManufacturingIndex() {
                 bomForm.setData('output_quantity', '1');
                 bomForm.setData('yield_percent', '100');
                 bomForm.setData('allowed_scrap_percent', '0');
-                bomForm.setData('items', [{ product_id: '', unit_id: '', quantity: '1', scrap_percent: '0', supply_mode: 'stock', notes: '' }]);
+                bomForm.setData('items', [
+                    {
+                        product_id: '',
+                        unit_id: '',
+                        quantity: '1',
+                        scrap_percent: '0',
+                        supply_mode: 'stock',
+                        notes: '',
+                    },
+                ]);
                 bomForm.setData('idempotency_key', key('mfg-bom'));
             },
         });
@@ -204,65 +401,142 @@ export default function ManufacturingIndex() {
         orderForm.post(base + '/orders', {
             preserveScroll: true,
             onSuccess: () => {
-                orderForm.reset('product_id', 'bom_id', 'warehouse_id', 'work_center_id', 'planned_start_on', 'planned_finish_on', 'notes', 'alternatives');
+                orderForm.reset(
+                    'product_id',
+                    'bom_id',
+                    'warehouse_id',
+                    'work_center_id',
+                    'planned_start_on',
+                    'planned_finish_on',
+                    'notes',
+                    'alternatives',
+                );
                 orderForm.setData('idempotency_key', key('mfg-order'));
             },
         });
     }
 
-    const orderStatuses = Object.entries(statusCounts).map(([status, count]) => ({ status, count }));
+    const orderStatuses = Object.entries(statusCounts).map(
+        ([status, count]) => ({ status, count }),
+    );
 
     return (
         <>
             <Head title={'تولید و کارخانه · ' + workspace.name} />
-            <main dir="rtl" className="mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8">
+            <main
+                dir="rtl"
+                className="mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
+            >
                 <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                     <div className="space-y-2">
-                        <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-                            <ArrowRight className="size-4" />بازگشت به فضاهای کاری
+                        <Link
+                            href="/dashboard"
+                            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                        >
+                            <ArrowRight className="size-4" />
+                            بازگشت به فضاهای کاری
                         </Link>
                         <div className="flex flex-wrap items-center gap-2">
                             <Factory className="size-6 text-primary" />
-                            <h1 className="text-2xl font-bold tracking-tight">تولید و مدیریت کارخانه</h1>
-                            <Badge variant={props.canManage ? 'default' : 'secondary'}>{props.canManage ? 'دسترسی مدیریت' : 'فقط مشاهده'}</Badge>
+                            <h1 className="text-2xl font-bold tracking-tight">
+                                تولید و مدیریت کارخانه
+                            </h1>
+                            <Badge
+                                variant={
+                                    props.canManage ? 'default' : 'secondary'
+                                }
+                            >
+                                {props.canManage
+                                    ? 'دسترسی مدیریت'
+                                    : 'فقط مشاهده'}
+                            </Badge>
                         </div>
-                        <p className="text-sm text-muted-foreground">{workspace.name} · فرمول‌ها، خطوط تولید، سفارش‌ها و گردش واقعی انبار</p>
+                        <p className="text-sm text-muted-foreground">
+                            {workspace.name} · فرمول‌ها، خطوط تولید، سفارش‌ها و
+                            گردش واقعی انبار
+                        </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <Badge variant="outline">{props.orders.total.toLocaleString('fa-IR')} سفارش</Badge>
-                        <Badge variant="outline">{props.boms.length.toLocaleString('fa-IR')} نسخه فرمول</Badge>
+                        <Badge variant="outline">
+                            {props.orders.total.toLocaleString('fa-IR')} سفارش
+                        </Badge>
+                        <Badge variant="outline">
+                            {props.boms.length.toLocaleString('fa-IR')} نسخه
+                            فرمول
+                        </Badge>
                     </div>
                 </header>
 
-                {props.flash?.success && <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-4 py-3 text-sm">{props.flash.success}</p>}
+                {props.flash?.success && (
+                    <p
+                        role="status"
+                        className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-4 py-3 text-sm"
+                    >
+                        {props.flash.success}
+                    </p>
+                )}
 
                 <Card className="border-amber-500/30">
                     <CardHeader className="pb-2">
-                        <CardTitle className="flex items-center gap-2 text-base"><Boxes className="size-4" />وضعیت بهای تمام‌شده</CardTitle>
+                        <CardTitle className="flex items-center gap-2 text-base">
+                            <Boxes className="size-4" />
+                            وضعیت بهای تمام‌شده
+                        </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2 text-sm">
                         <p>{props.costingNotice}</p>
-                        <p className="text-muted-foreground">روش ارزش‌گذاری: <strong>{props.costingPolicy.inventory_valuation_method === 'unselected' ? 'هنوز تصویب نشده' : props.costingPolicy.inventory_valuation_method}</strong></p>
+                        <p className="text-muted-foreground">
+                            روش ارزش‌گذاری:{' '}
+                            <strong>
+                                {props.costingPolicy
+                                    .inventory_valuation_method === 'unselected'
+                                    ? 'هنوز تصویب نشده'
+                                    : props.costingPolicy
+                                          .inventory_valuation_method}
+                            </strong>
+                        </p>
                     </CardContent>
                 </Card>
 
                 <div className="grid gap-3 sm:grid-cols-3">
                     {orderStatuses.map(({ status, count }) => (
-                        <Card key={status}><CardContent className="flex items-center justify-between p-4">
-                            <span className="text-sm text-muted-foreground">{statusLabels[status] ?? status}</span>
-                            <strong className="text-xl tabular-nums">{count.toLocaleString('fa-IR')}</strong>
-                        </CardContent></Card>
+                        <Card key={status}>
+                            <CardContent className="flex items-center justify-between p-4">
+                                <span className="text-sm text-muted-foreground">
+                                    {statusLabels[status] ?? status}
+                                </span>
+                                <strong className="text-xl tabular-nums">
+                                    {count.toLocaleString('fa-IR')}
+                                </strong>
+                            </CardContent>
+                        </Card>
                     ))}
-                    {orderStatuses.length === 0 && <Card className="sm:col-span-3"><CardContent className="p-4 text-sm text-muted-foreground">هنوز سفارشی برای نمایش وجود ندارد.</CardContent></Card>}
+                    {orderStatuses.length === 0 && (
+                        <Card className="sm:col-span-3">
+                            <CardContent className="p-4 text-sm text-muted-foreground">
+                                هنوز سفارشی برای نمایش وجود ندارد.
+                            </CardContent>
+                        </Card>
+                    )}
                 </div>
 
                 <div className="flex flex-wrap gap-2 border-b pb-3">
-                    {([
-                        ['orders', 'سفارش‌های تولید'],
-                        ['boms', 'فرمول‌های تولید'],
-                        ['centers', 'خط و ایستگاه کاری'],
-                    ] as const).map(([tab, label]) => (
-                        <Button key={tab} type="button" size="sm" variant={activeTab === tab ? 'default' : 'outline'} onClick={() => setActiveTab(tab)}>{label}</Button>
+                    {(
+                        [
+                            ['orders', 'سفارش‌های تولید'],
+                            ['boms', 'فرمول‌های تولید'],
+                            ['centers', 'خط و ایستگاه کاری'],
+                        ] as const
+                    ).map(([tab, label]) => (
+                        <Button
+                            key={tab}
+                            type="button"
+                            size="sm"
+                            variant={activeTab === tab ? 'default' : 'outline'}
+                            onClick={() => setActiveTab(tab)}
+                        >
+                            {label}
+                        </Button>
                     ))}
                 </div>
 
@@ -270,70 +544,420 @@ export default function ManufacturingIndex() {
                     <section className="space-y-5">
                         {props.canManage && (
                             <Card>
-                                <CardHeader><CardTitle className="flex items-center gap-2"><Plus className="size-4" />ایجاد سفارش تولید</CardTitle><CardDescription>سفارش به نسخه تأییدشده BOM و انبار فعال متصل می‌شود. مواد در مرحله رزرو از موجودی واقعی کنترل خواهند شد.</CardDescription></CardHeader>
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-2">
+                                        <Plus className="size-4" />
+                                        ایجاد سفارش تولید
+                                    </CardTitle>
+                                    <CardDescription>
+                                        سفارش به نسخه تأییدشده BOM و انبار فعال
+                                        متصل می‌شود. مواد در مرحله رزرو از موجودی
+                                        واقعی کنترل خواهند شد.
+                                    </CardDescription>
+                                </CardHeader>
                                 <CardContent>
-                                    <form onSubmit={submitOrder} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                                        <SelectField label="محصول نهایی" value={orderForm.data.product_id} onChange={(v) => {
-                                            orderForm.setData((current) => ({ ...current, product_id: v, bom_id: '', alternatives: {} }));
-                                        }} required options={props.products.map((item) => ({ value: String(item.id), label: item.name + (item.sku ? ' · ' + item.sku : '') }))} />
-                                        <SelectField label="نسخه فرمول تأییدشده" value={orderForm.data.bom_id} onChange={(v) => orderForm.setData((current) => ({ ...current, bom_id: v, alternatives: {} }))} required options={approvedBoms.filter((bom) => !orderForm.data.product_id || bom.product_id === Number(orderForm.data.product_id)).map((bom) => ({ value: String(bom.id), label: bom.product_name + ' · نسخه ' + bom.version }))} />
-                                        <SelectField label="انبار خروج و ورود" value={orderForm.data.warehouse_id} onChange={(v) => orderForm.setData('warehouse_id', v)} required options={props.warehouses.map((item) => ({ value: String(item.id), label: item.name + (item.code ? ' · ' + item.code : '') }))} />
-                                        <SelectField label="خط تولید (اختیاری)" value={orderForm.data.work_center_id} onChange={(v) => orderForm.setData('work_center_id', v)} options={props.workCenters.map((item) => ({ value: String(item.id), label: item.name }))} />
-                                        {selectedBomItems.some((item) => props.bomAlternatives.some((alternative) => alternative.bom_item_id === item.id)) && (
+                                    <form
+                                        onSubmit={submitOrder}
+                                        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                                    >
+                                        <SelectField
+                                            label="محصول نهایی"
+                                            value={orderForm.data.product_id}
+                                            onChange={(v) => {
+                                                orderForm.setData(
+                                                    (current) => ({
+                                                        ...current,
+                                                        product_id: v,
+                                                        bom_id: '',
+                                                        alternatives: {},
+                                                    }),
+                                                );
+                                            }}
+                                            required
+                                            options={props.products.map(
+                                                (item) => ({
+                                                    value: String(item.id),
+                                                    label:
+                                                        item.name +
+                                                        (item.sku
+                                                            ? ' · ' + item.sku
+                                                            : ''),
+                                                }),
+                                            )}
+                                        />
+                                        <SelectField
+                                            label="نسخه فرمول تأییدشده"
+                                            value={orderForm.data.bom_id}
+                                            onChange={(v) =>
+                                                orderForm.setData(
+                                                    (current) => ({
+                                                        ...current,
+                                                        bom_id: v,
+                                                        alternatives: {},
+                                                    }),
+                                                )
+                                            }
+                                            required
+                                            options={approvedBoms
+                                                .filter(
+                                                    (bom) =>
+                                                        !orderForm.data
+                                                            .product_id ||
+                                                        bom.product_id ===
+                                                            Number(
+                                                                orderForm.data
+                                                                    .product_id,
+                                                            ),
+                                                )
+                                                .map((bom) => ({
+                                                    value: String(bom.id),
+                                                    label:
+                                                        bom.product_name +
+                                                        ' · نسخه ' +
+                                                        bom.version,
+                                                }))}
+                                        />
+                                        <SelectField
+                                            label="انبار خروج و ورود"
+                                            value={orderForm.data.warehouse_id}
+                                            onChange={(v) =>
+                                                orderForm.setData(
+                                                    'warehouse_id',
+                                                    v,
+                                                )
+                                            }
+                                            required
+                                            options={props.warehouses.map(
+                                                (item) => ({
+                                                    value: String(item.id),
+                                                    label:
+                                                        item.name +
+                                                        (item.code
+                                                            ? ' · ' + item.code
+                                                            : ''),
+                                                }),
+                                            )}
+                                        />
+                                        <SelectField
+                                            label="خط تولید (اختیاری)"
+                                            value={
+                                                orderForm.data.work_center_id
+                                            }
+                                            onChange={(v) =>
+                                                orderForm.setData(
+                                                    'work_center_id',
+                                                    v,
+                                                )
+                                            }
+                                            options={props.workCenters.map(
+                                                (item) => ({
+                                                    value: String(item.id),
+                                                    label: item.name,
+                                                }),
+                                            )}
+                                        />
+                                        {selectedBomItems.some((item) =>
+                                            props.bomAlternatives.some(
+                                                (alternative) =>
+                                                    alternative.bom_item_id ===
+                                                    item.id,
+                                            ),
+                                        ) && (
                                             <div className="space-y-3 rounded-xl border p-3 sm:col-span-2 lg:col-span-3">
-                                                <p className="text-sm font-semibold">انتخاب مواد جایگزین (اختیاری)</p>
-                                                {selectedBomItems.filter((item) => props.bomAlternatives.some((alternative) => alternative.bom_item_id === item.id)).map((item) => (
-                                                    <SelectField key={item.id} label={item.component_name + ' · جایگزین اختیاری'} value={orderForm.data.alternatives[String(item.id)] ?? ''} onChange={(value) => orderForm.setData('alternatives', (() => {
-                                                        const next = { ...orderForm.data.alternatives };
-                                                        if (value) next[String(item.id)] = value;
-                                                        else delete next[String(item.id)];
-                                                        return next;
-                                                    })())} options={[
-                                                        { value: '', label: 'استفاده از ماده اصلی · ' + item.component_name },
-                                                        ...props.bomAlternatives.filter((alternative) => alternative.bom_item_id === item.id).map((alternative) => ({
-                                                            value: String(alternative.product_id),
-                                                            label: alternative.product_name + ' · ضریب ' + alternative.quantity_factor,
-                                                        })),
-                                                    ]} />
-                                                ))}
-                                                <p className="text-xs text-muted-foreground">ضریب مقدار هر جایگزین روی مقدار موردنیاز همان ردیف اعمال می‌شود؛ واحد پایه باید با ماده اصلی برابر باشد.</p>
+                                                <p className="text-sm font-semibold">
+                                                    انتخاب مواد جایگزین
+                                                    (اختیاری)
+                                                </p>
+                                                {selectedBomItems
+                                                    .filter((item) =>
+                                                        props.bomAlternatives.some(
+                                                            (alternative) =>
+                                                                alternative.bom_item_id ===
+                                                                item.id,
+                                                        ),
+                                                    )
+                                                    .map((item) => (
+                                                        <SelectField
+                                                            key={item.id}
+                                                            label={
+                                                                item.component_name +
+                                                                ' · جایگزین اختیاری'
+                                                            }
+                                                            value={
+                                                                orderForm.data
+                                                                    .alternatives[
+                                                                    String(
+                                                                        item.id,
+                                                                    )
+                                                                ] ?? ''
+                                                            }
+                                                            onChange={(value) =>
+                                                                orderForm.setData(
+                                                                    'alternatives',
+                                                                    (() => {
+                                                                        const next =
+                                                                            {
+                                                                                ...orderForm
+                                                                                    .data
+                                                                                    .alternatives,
+                                                                            };
+                                                                        if (
+                                                                            value
+                                                                        )
+                                                                            next[
+                                                                                String(
+                                                                                    item.id,
+                                                                                )
+                                                                            ] =
+                                                                                value;
+                                                                        else
+                                                                            delete next[
+                                                                                String(
+                                                                                    item.id,
+                                                                                )
+                                                                            ];
+                                                                        return next;
+                                                                    })(),
+                                                                )
+                                                            }
+                                                            options={[
+                                                                {
+                                                                    value: '',
+                                                                    label:
+                                                                        'استفاده از ماده اصلی · ' +
+                                                                        item.component_name,
+                                                                },
+                                                                ...props.bomAlternatives
+                                                                    .filter(
+                                                                        (
+                                                                            alternative,
+                                                                        ) =>
+                                                                            alternative.bom_item_id ===
+                                                                            item.id,
+                                                                    )
+                                                                    .map(
+                                                                        (
+                                                                            alternative,
+                                                                        ) => ({
+                                                                            value: String(
+                                                                                alternative.product_id,
+                                                                            ),
+                                                                            label:
+                                                                                alternative.product_name +
+                                                                                ' · ضریب ' +
+                                                                                alternative.quantity_factor,
+                                                                        }),
+                                                                    ),
+                                                            ]}
+                                                        />
+                                                    ))}
+                                                <p className="text-xs text-muted-foreground">
+                                                    ضریب مقدار هر جایگزین روی
+                                                    مقدار موردنیاز همان ردیف
+                                                    اعمال می‌شود؛ واحد پایه باید
+                                                    با ماده اصلی برابر باشد.
+                                                </p>
                                             </div>
                                         )}
-                                        <Field label="تعداد برنامه‌ریزی‌شده" type="number" min="0.0001" step="0.0001" required value={orderForm.data.planned_quantity} onChange={(v) => orderForm.setData('planned_quantity', v)} />
-                                        <Field label="شروع برنامه‌ریزی" type="date" value={orderForm.data.planned_start_on} onChange={(v) => orderForm.setData('planned_start_on', v)} />
-                                        <Field label="پایان برنامه‌ریزی" type="date" value={orderForm.data.planned_finish_on} onChange={(v) => orderForm.setData('planned_finish_on', v)} />
+                                        <Field
+                                            label="تعداد برنامه‌ریزی‌شده"
+                                            type="number"
+                                            min="0.0001"
+                                            step="0.0001"
+                                            required
+                                            value={
+                                                orderForm.data.planned_quantity
+                                            }
+                                            onChange={(v) =>
+                                                orderForm.setData(
+                                                    'planned_quantity',
+                                                    v,
+                                                )
+                                            }
+                                        />
+                                        <Field
+                                            label="شروع برنامه‌ریزی"
+                                            type="date"
+                                            value={
+                                                orderForm.data.planned_start_on
+                                            }
+                                            onChange={(v) =>
+                                                orderForm.setData(
+                                                    'planned_start_on',
+                                                    v,
+                                                )
+                                            }
+                                        />
+                                        <Field
+                                            label="پایان برنامه‌ریزی"
+                                            type="date"
+                                            value={
+                                                orderForm.data.planned_finish_on
+                                            }
+                                            onChange={(v) =>
+                                                orderForm.setData(
+                                                    'planned_finish_on',
+                                                    v,
+                                                )
+                                            }
+                                        />
                                         <div className="sm:col-span-2 lg:col-span-3">
-                                            <Label htmlFor="order-notes">توضیحات</Label>
-                                            <Input id="order-notes" value={orderForm.data.notes} onChange={(event) => orderForm.setData('notes', event.target.value)} />
+                                            <Label htmlFor="order-notes">
+                                                توضیحات
+                                            </Label>
+                                            <Input
+                                                id="order-notes"
+                                                value={orderForm.data.notes}
+                                                onChange={(event) =>
+                                                    orderForm.setData(
+                                                        'notes',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
                                         </div>
-                                        <InputError message={orderForm.errors.product_id || orderForm.errors.bom_id || orderForm.errors.warehouse_id || orderForm.errors.planned_quantity || orderForm.errors.idempotency_key} />
-                                        <div className="sm:col-span-2 lg:col-span-3"><Button disabled={orderForm.processing}>{orderForm.processing ? 'در حال ثبت…' : 'ثبت سفارش تولید'}</Button></div>
+                                        <InputError
+                                            message={
+                                                orderForm.errors.product_id ||
+                                                orderForm.errors.bom_id ||
+                                                orderForm.errors.warehouse_id ||
+                                                orderForm.errors
+                                                    .planned_quantity ||
+                                                orderForm.errors.idempotency_key
+                                            }
+                                        />
+                                        <div className="sm:col-span-2 lg:col-span-3">
+                                            <Button
+                                                disabled={orderForm.processing}
+                                            >
+                                                {orderForm.processing
+                                                    ? 'در حال ثبت…'
+                                                    : 'ثبت سفارش تولید'}
+                                            </Button>
+                                        </div>
                                     </form>
                                 </CardContent>
                             </Card>
                         )}
                         <Card>
-                            <CardHeader><CardTitle>سفارش‌های تولید</CardTitle><CardDescription>برای مدیریت رزرو مواد، مراحل، مصرف و رسید محصول وارد جزئیات سفارش شوید.</CardDescription></CardHeader>
+                            <CardHeader>
+                                <CardTitle>سفارش‌های تولید</CardTitle>
+                                <CardDescription>
+                                    برای مدیریت رزرو مواد، مراحل، مصرف و رسید
+                                    محصول وارد جزئیات سفارش شوید.
+                                </CardDescription>
+                            </CardHeader>
                             <CardContent>
-                                {props.orders.data.length === 0 ? <Empty>سفارشی وجود ندارد. ابتدا یک فرمول تأییدشده بسازید و سپس سفارش تولید ایجاد کنید.</Empty> : (
+                                {props.orders.data.length === 0 ? (
+                                    <Empty>
+                                        سفارشی وجود ندارد. ابتدا یک فرمول
+                                        تأییدشده بسازید و سپس سفارش تولید ایجاد
+                                        کنید.
+                                    </Empty>
+                                ) : (
                                     <div className="overflow-x-auto rounded-lg border">
                                         <table className="w-full min-w-[760px] text-right text-sm">
-                                            <thead className="bg-muted/50"><tr>{['شماره', 'محصول', 'مقدار برنامه', 'مقدار تولید', 'انبار', 'وضعیت', ''].map((h) => <th key={h} className="px-3 py-3 font-medium text-muted-foreground">{h}</th>)}</tr></thead>
+                                            <thead className="bg-muted/50">
+                                                <tr>
+                                                    {[
+                                                        'شماره',
+                                                        'محصول',
+                                                        'مقدار برنامه',
+                                                        'مقدار تولید',
+                                                        'انبار',
+                                                        'وضعیت',
+                                                        '',
+                                                    ].map((h) => (
+                                                        <th
+                                                            key={h}
+                                                            className="px-3 py-3 font-medium text-muted-foreground"
+                                                        >
+                                                            {h}
+                                                        </th>
+                                                    ))}
+                                                </tr>
+                                            </thead>
                                             <tbody className="divide-y">
-                                                {props.orders.data.map((order) => <tr key={order.id}>
-                                                    <td className="px-3 py-3 font-medium">{order.order_number}</td>
-                                                    <td className="px-3 py-3">{order.product_name}</td>
-                                                    <td className="px-3 py-3 tabular-nums">{order.planned_quantity}</td>
-                                                    <td className="px-3 py-3 tabular-nums">{order.produced_quantity}</td>
-                                                    <td className="px-3 py-3">{order.warehouse_name}</td>
-                                                    <td className="px-3 py-3"><Badge variant={order.status === 'completed' ? 'default' : 'secondary'}>{statusLabels[order.status] ?? order.status}</Badge></td>
-                                                    <td className="px-3 py-3"><Button asChild size="sm" variant="outline"><Link href={base + '/orders/' + order.id}>جزئیات</Link></Button></td>
-                                                </tr>)}
+                                                {props.orders.data.map(
+                                                    (order) => (
+                                                        <tr key={order.id}>
+                                                            <td className="px-3 py-3 font-medium">
+                                                                {
+                                                                    order.order_number
+                                                                }
+                                                            </td>
+                                                            <td className="px-3 py-3">
+                                                                {
+                                                                    order.product_name
+                                                                }
+                                                            </td>
+                                                            <td className="px-3 py-3 tabular-nums">
+                                                                {
+                                                                    order.planned_quantity
+                                                                }
+                                                            </td>
+                                                            <td className="px-3 py-3 tabular-nums">
+                                                                {
+                                                                    order.produced_quantity
+                                                                }
+                                                            </td>
+                                                            <td className="px-3 py-3">
+                                                                {
+                                                                    order.warehouse_name
+                                                                }
+                                                            </td>
+                                                            <td className="px-3 py-3">
+                                                                <Badge
+                                                                    variant={
+                                                                        order.status ===
+                                                                        'completed'
+                                                                            ? 'default'
+                                                                            : 'secondary'
+                                                                    }
+                                                                >
+                                                                    {statusLabels[
+                                                                        order
+                                                                            .status
+                                                                    ] ??
+                                                                        order.status}
+                                                                </Badge>
+                                                            </td>
+                                                            <td className="px-3 py-3">
+                                                                <Button
+                                                                    asChild
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                >
+                                                                    <Link
+                                                                        href={
+                                                                            base +
+                                                                            '/orders/' +
+                                                                            order.id
+                                                                        }
+                                                                    >
+                                                                        جزئیات
+                                                                    </Link>
+                                                                </Button>
+                                                            </td>
+                                                        </tr>
+                                                    ),
+                                                )}
                                             </tbody>
                                         </table>
                                     </div>
                                 )}
-                                <p className="mt-3 text-xs text-muted-foreground">مجموع {props.orders.total.toLocaleString('fa-IR')} سفارش · صفحه {props.orders.current_page.toLocaleString('fa-IR')} از {props.orders.last_page.toLocaleString('fa-IR')}</p>
+                                <p className="mt-3 text-xs text-muted-foreground">
+                                    مجموع{' '}
+                                    {props.orders.total.toLocaleString('fa-IR')}{' '}
+                                    سفارش · صفحه{' '}
+                                    {props.orders.current_page.toLocaleString(
+                                        'fa-IR',
+                                    )}{' '}
+                                    از{' '}
+                                    {props.orders.last_page.toLocaleString(
+                                        'fa-IR',
+                                    )}
+                                </p>
                             </CardContent>
                         </Card>
                     </section>
@@ -343,89 +967,589 @@ export default function ManufacturingIndex() {
                     <section className="space-y-5">
                         {props.canManage && (
                             <Card>
-                                <CardHeader><CardTitle>تعریف نسخه فرمول تولید (BOM)</CardTitle><CardDescription>برای هر محصول نسخه مستقل بسازید. پس از تأیید، نسخه قفل می‌شود و تغییرات در نسخه بعدی انجام می‌گیرد.</CardDescription></CardHeader>
+                                <CardHeader>
+                                    <CardTitle>
+                                        تعریف نسخه فرمول تولید (BOM)
+                                    </CardTitle>
+                                    <CardDescription>
+                                        برای هر محصول نسخه مستقل بسازید. پس از
+                                        تأیید، نسخه قفل می‌شود و تغییرات در نسخه
+                                        بعدی انجام می‌گیرد.
+                                    </CardDescription>
+                                </CardHeader>
                                 <CardContent>
-                                    <form onSubmit={submitBom} className="space-y-5">
+                                    <form
+                                        onSubmit={submitBom}
+                                        className="space-y-5"
+                                    >
                                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                                            <SelectField label="محصول نهایی" required value={bomForm.data.product_id} onChange={(v) => bomForm.setData('product_id', v)} options={props.products.map((item) => ({ value: String(item.id), label: item.name }))} />
-                                            <Field label="مقدار خروجی مرجع" value={bomForm.data.output_quantity} onChange={(v) => bomForm.setData('output_quantity', v)} type="number" min="0.0001" step="0.0001" required />
-                                            <Field label="بازده تولید (%)" value={bomForm.data.yield_percent} onChange={(v) => bomForm.setData('yield_percent', v)} type="number" min="0.0001" max="100" step="0.0001" required />
-                                            <Field label="ضایعات مجاز کل (%)" value={bomForm.data.allowed_scrap_percent} onChange={(v) => bomForm.setData('allowed_scrap_percent', v)} type="number" min="0" max="100" step="0.0001" />
-                                            <Field label="شروع اعتبار" type="date" value={bomForm.data.valid_from} onChange={(v) => bomForm.setData('valid_from', v)} />
-                                            <Field label="پایان اعتبار" type="date" value={bomForm.data.valid_until} onChange={(v) => bomForm.setData('valid_until', v)} />
+                                            <SelectField
+                                                label="محصول نهایی"
+                                                required
+                                                value={bomForm.data.product_id}
+                                                onChange={(v) =>
+                                                    bomForm.setData(
+                                                        'product_id',
+                                                        v,
+                                                    )
+                                                }
+                                                options={props.products.map(
+                                                    (item) => ({
+                                                        value: String(item.id),
+                                                        label: item.name,
+                                                    }),
+                                                )}
+                                            />
+                                            <Field
+                                                label="مقدار خروجی مرجع"
+                                                value={
+                                                    bomForm.data.output_quantity
+                                                }
+                                                onChange={(v) =>
+                                                    bomForm.setData(
+                                                        'output_quantity',
+                                                        v,
+                                                    )
+                                                }
+                                                type="number"
+                                                min="0.0001"
+                                                step="0.0001"
+                                                required
+                                            />
+                                            <Field
+                                                label="بازده تولید (%)"
+                                                value={
+                                                    bomForm.data.yield_percent
+                                                }
+                                                onChange={(v) =>
+                                                    bomForm.setData(
+                                                        'yield_percent',
+                                                        v,
+                                                    )
+                                                }
+                                                type="number"
+                                                min="0.0001"
+                                                max="100"
+                                                step="0.0001"
+                                                required
+                                            />
+                                            <Field
+                                                label="ضایعات مجاز کل (%)"
+                                                value={
+                                                    bomForm.data
+                                                        .allowed_scrap_percent
+                                                }
+                                                onChange={(v) =>
+                                                    bomForm.setData(
+                                                        'allowed_scrap_percent',
+                                                        v,
+                                                    )
+                                                }
+                                                type="number"
+                                                min="0"
+                                                max="100"
+                                                step="0.0001"
+                                            />
+                                            <Field
+                                                label="شروع اعتبار"
+                                                type="date"
+                                                value={bomForm.data.valid_from}
+                                                onChange={(v) =>
+                                                    bomForm.setData(
+                                                        'valid_from',
+                                                        v,
+                                                    )
+                                                }
+                                            />
+                                            <Field
+                                                label="پایان اعتبار"
+                                                type="date"
+                                                value={bomForm.data.valid_until}
+                                                onChange={(v) =>
+                                                    bomForm.setData(
+                                                        'valid_until',
+                                                        v,
+                                                    )
+                                                }
+                                            />
                                         </div>
                                         <div className="space-y-3">
-                                            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">مواد اولیه و نیمه‌ساخته</h3><Button type="button" size="sm" variant="outline" onClick={() => bomForm.setData('items', [...bomForm.data.items, { product_id: '', unit_id: '', quantity: '1', scrap_percent: '0', supply_mode: 'stock', notes: '' }])}>افزودن قلم</Button></div>
-                                            {bomForm.data.items.map((item, index) => (
-                                                <div key={index} className="grid gap-3 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-5">
-                                                    <SelectField label="کالا" required value={item.product_id} onChange={(v) => {
-                                                        const selected = props.products.find((product) => product.id === Number(v));
-                                                        updateBomItem(index, { product_id: v, unit_id: selected?.unit_id ? String(selected.unit_id) : '' });
-                                                    }} options={props.products.filter((product) => product.id !== Number(bomForm.data.product_id)).map((product) => ({ value: String(product.id), label: product.name }))} />
-                                                    <Field label="مقدار" required type="number" min="0.0001" step="0.0001" value={item.quantity} onChange={(v) => updateBomItem(index, { quantity: v })} />
-                                                    <Field label="ضایعات جزء (%)" type="number" min="0" max="100" step="0.0001" value={item.scrap_percent} onChange={(v) => updateBomItem(index, { scrap_percent: v })} />
-                                                    <SelectField label="شیوه تأمین" value={item.supply_mode} onChange={(v) => updateBomItem(index, { supply_mode: v as BomItem['supply_mode'] })} options={[{ value: 'stock', label: 'مصرف از انبار' }, { value: 'manufacture', label: 'نیمه‌ساخته با BOM' }, { value: 'explode', label: 'بازکردن چندسطحی' }]} />
-                                                    <div className="flex items-end gap-2"><Button type="button" variant="destructive" size="sm" disabled={bomForm.data.items.length === 1} onClick={() => bomForm.setData('items', bomForm.data.items.filter((_, itemIndex) => itemIndex !== index))}>حذف قلم</Button><span className="text-xs text-muted-foreground">واحد: {props.products.find((product) => product.id === Number(item.product_id))?.unit ?? '—'}</span></div>
-                                                </div>
-                                            ))}
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <h3 className="font-semibold">
+                                                    مواد اولیه و نیمه‌ساخته
+                                                </h3>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        bomForm.setData(
+                                                            'items',
+                                                            [
+                                                                ...bomForm.data
+                                                                    .items,
+                                                                {
+                                                                    product_id:
+                                                                        '',
+                                                                    unit_id: '',
+                                                                    quantity:
+                                                                        '1',
+                                                                    scrap_percent:
+                                                                        '0',
+                                                                    supply_mode:
+                                                                        'stock',
+                                                                    notes: '',
+                                                                },
+                                                            ],
+                                                        )
+                                                    }
+                                                >
+                                                    افزودن قلم
+                                                </Button>
+                                            </div>
+                                            {bomForm.data.items.map(
+                                                (item, index) => (
+                                                    <div
+                                                        key={index}
+                                                        className="grid gap-3 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-5"
+                                                    >
+                                                        <SelectField
+                                                            label="کالا"
+                                                            required
+                                                            value={
+                                                                item.product_id
+                                                            }
+                                                            onChange={(v) => {
+                                                                const selected =
+                                                                    props.products.find(
+                                                                        (
+                                                                            product,
+                                                                        ) =>
+                                                                            product.id ===
+                                                                            Number(
+                                                                                v,
+                                                                            ),
+                                                                    );
+                                                                updateBomItem(
+                                                                    index,
+                                                                    {
+                                                                        product_id:
+                                                                            v,
+                                                                        unit_id:
+                                                                            selected?.unit_id
+                                                                                ? String(
+                                                                                      selected.unit_id,
+                                                                                  )
+                                                                                : '',
+                                                                    },
+                                                                );
+                                                            }}
+                                                            options={props.products
+                                                                .filter(
+                                                                    (product) =>
+                                                                        product.id !==
+                                                                        Number(
+                                                                            bomForm
+                                                                                .data
+                                                                                .product_id,
+                                                                        ),
+                                                                )
+                                                                .map(
+                                                                    (
+                                                                        product,
+                                                                    ) => ({
+                                                                        value: String(
+                                                                            product.id,
+                                                                        ),
+                                                                        label: product.name,
+                                                                    }),
+                                                                )}
+                                                        />
+                                                        <Field
+                                                            label="مقدار"
+                                                            required
+                                                            type="number"
+                                                            min="0.0001"
+                                                            step="0.0001"
+                                                            value={
+                                                                item.quantity
+                                                            }
+                                                            onChange={(v) =>
+                                                                updateBomItem(
+                                                                    index,
+                                                                    {
+                                                                        quantity:
+                                                                            v,
+                                                                    },
+                                                                )
+                                                            }
+                                                        />
+                                                        <Field
+                                                            label="ضایعات جزء (%)"
+                                                            type="number"
+                                                            min="0"
+                                                            max="100"
+                                                            step="0.0001"
+                                                            value={
+                                                                item.scrap_percent
+                                                            }
+                                                            onChange={(v) =>
+                                                                updateBomItem(
+                                                                    index,
+                                                                    {
+                                                                        scrap_percent:
+                                                                            v,
+                                                                    },
+                                                                )
+                                                            }
+                                                        />
+                                                        <SelectField
+                                                            label="شیوه تأمین"
+                                                            value={
+                                                                item.supply_mode
+                                                            }
+                                                            onChange={(v) =>
+                                                                updateBomItem(
+                                                                    index,
+                                                                    {
+                                                                        supply_mode:
+                                                                            v as BomItem['supply_mode'],
+                                                                    },
+                                                                )
+                                                            }
+                                                            options={[
+                                                                {
+                                                                    value: 'stock',
+                                                                    label: 'مصرف از انبار',
+                                                                },
+                                                                {
+                                                                    value: 'manufacture',
+                                                                    label: 'نیمه‌ساخته با BOM',
+                                                                },
+                                                                {
+                                                                    value: 'explode',
+                                                                    label: 'بازکردن چندسطحی',
+                                                                },
+                                                            ]}
+                                                        />
+                                                        <div className="flex items-end gap-2">
+                                                            <Button
+                                                                type="button"
+                                                                variant="destructive"
+                                                                size="sm"
+                                                                disabled={
+                                                                    bomForm.data
+                                                                        .items
+                                                                        .length ===
+                                                                    1
+                                                                }
+                                                                onClick={() =>
+                                                                    bomForm.setData(
+                                                                        'items',
+                                                                        bomForm.data.items.filter(
+                                                                            (
+                                                                                _,
+                                                                                itemIndex,
+                                                                            ) =>
+                                                                                itemIndex !==
+                                                                                index,
+                                                                        ),
+                                                                    )
+                                                                }
+                                                            >
+                                                                حذف قلم
+                                                            </Button>
+                                                            <span className="text-xs text-muted-foreground">
+                                                                واحد:{' '}
+                                                                {props.products.find(
+                                                                    (product) =>
+                                                                        product.id ===
+                                                                        Number(
+                                                                            item.product_id,
+                                                                        ),
+                                                                )?.unit ?? '—'}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                ),
+                                            )}
                                         </div>
-                                        <InputError message={bomForm.errors.items || bomForm.errors.product_id || bomForm.errors.yield_percent || bomForm.errors.idempotency_key} />
-                                        <Button disabled={bomForm.processing}>{bomForm.processing ? 'در حال ذخیره…' : 'ثبت نسخه پیش‌نویس فرمول'}</Button>
+                                        <InputError
+                                            message={
+                                                bomForm.errors.items ||
+                                                bomForm.errors.product_id ||
+                                                bomForm.errors.yield_percent ||
+                                                bomForm.errors.idempotency_key
+                                            }
+                                        />
+                                        <Button disabled={bomForm.processing}>
+                                            {bomForm.processing
+                                                ? 'در حال ذخیره…'
+                                                : 'ثبت نسخه پیش‌نویس فرمول'}
+                                        </Button>
                                     </form>
                                 </CardContent>
                             </Card>
                         )}
                         <Card>
-                            <CardHeader><CardTitle>نسخه‌های فرمول</CardTitle></CardHeader>
+                            <CardHeader>
+                                <CardTitle>نسخه‌های فرمول</CardTitle>
+                            </CardHeader>
                             <CardContent className="space-y-3">
-                                {props.boms.length === 0 ? <Empty>هنوز فرمولی ثبت نشده است.</Empty> : props.boms.map((bom) => (
-                                    <div key={bom.id} className="space-y-4 rounded-lg border p-4">
-                                        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                                            <div className="min-w-0 space-y-1">
-                                                <p className="font-semibold">{bom.product_name} · نسخه {bom.version.toLocaleString('fa-IR')}</p>
-                                                <p className="text-xs text-muted-foreground">خروجی مرجع {bom.output_quantity} · بازده {bom.yield_percent}% · ضایعات مجاز {bom.allowed_scrap_percent}% · اعتبار {bom.valid_from ?? 'بدون شروع'} تا {bom.valid_until ?? 'بدون پایان'}</p>
-                                            </div>
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <Badge variant={bom.status === 'approved' ? 'default' : 'secondary'}>{statusLabels[bom.status] ?? bom.status}</Badge>
-                                                {props.canManage && bom.status === 'draft' && <Button size="sm" onClick={() => {
-                                                    if (window.confirm('تأیید فرمول باعث قفل شدن این نسخه می‌شود. ادامه می‌دهید؟')) {
-                                                        router.post(base + '/boms/' + bom.id + '/approve', {}, { preserveScroll: true });
-                                                    }
-                                                }}>تأیید نسخه</Button>}
-                                            </div>
-                                        </div>
-                                        <div className="space-y-3">
-                                            {props.bomItems.filter((item) => item.bom_id === bom.id).length === 0 ? <Empty>جزء یا ماده‌ای در این نسخه ثبت نشده است.</Empty> : props.bomItems.filter((item) => item.bom_id === bom.id).map((item) => (
-                                                <div key={item.id} className="space-y-2 rounded-lg bg-muted/30 p-3">
-                                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                                        <div>
-                                                            <p className="text-sm font-medium">{item.line_number.toLocaleString('fa-IR')}. {item.component_name} <span className="text-xs text-muted-foreground">{item.component_sku}</span></p>
-                                                            <p className="text-xs text-muted-foreground">مقدار {item.quantity} {item.component_unit ?? ''} · ضایعات {item.scrap_percent}% · {item.supply_mode === 'stock' ? 'مصرف از انبار' : item.supply_mode === 'manufacture' ? 'تأمین نیمه‌ساخته' : 'بازکردن چندسطحی'}</p>
-                                                        </div>
-                                                        <div className="flex flex-wrap gap-1">
-                                                            {props.bomAlternatives.filter((alternative) => alternative.bom_item_id === item.id).map((alternative) => (
-                                                                <Badge key={alternative.id} variant="outline">{alternative.product_name} · ×{alternative.quantity_factor}</Badge>
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                    {props.canManage && bom.status === 'draft' && (
-                                                        <form onSubmit={(event) => submitAlternative(event, item.id)} className="grid gap-2 sm:grid-cols-[1.4fr_0.7fr_1.2fr_auto]">
-                                                            <select name="product_id" required defaultValue="" className="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm">
-                                                                <option value="">کالای جایگزین</option>
-                                                                {props.products.filter((product) => product.id !== item.product_id && product.unit_id === item.unit_id).map((product) => (
-                                                                    <option key={product.id} value={product.id}>{product.name} · {product.sku}</option>
-                                                                ))}
-                                                            </select>
-                                                            <Input name="quantity_factor" type="number" min="0.0001" step="0.0001" defaultValue="1" required aria-label="ضریب مقدار جایگزین" />
-                                                            <Input name="notes" placeholder="توضیح (اختیاری)" aria-label="توضیح جایگزین" />
-                                                            <Button size="sm" type="submit">افزودن جایگزین</Button>
-                                                        </form>
-                                                    )}
+                                {props.boms.length === 0 ? (
+                                    <Empty>هنوز فرمولی ثبت نشده است.</Empty>
+                                ) : (
+                                    props.boms.map((bom) => (
+                                        <div
+                                            key={bom.id}
+                                            className="space-y-4 rounded-lg border p-4"
+                                        >
+                                            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                                                <div className="min-w-0 space-y-1">
+                                                    <p className="font-semibold">
+                                                        {bom.product_name} ·
+                                                        نسخه{' '}
+                                                        {bom.version.toLocaleString(
+                                                            'fa-IR',
+                                                        )}
+                                                    </p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        خروجی مرجع{' '}
+                                                        {bom.output_quantity} ·
+                                                        بازده{' '}
+                                                        {bom.yield_percent}% ·
+                                                        ضایعات مجاز{' '}
+                                                        {
+                                                            bom.allowed_scrap_percent
+                                                        }
+                                                        % · اعتبار{' '}
+                                                        {bom.valid_from ??
+                                                            'بدون شروع'}{' '}
+                                                        تا{' '}
+                                                        {bom.valid_until ??
+                                                            'بدون پایان'}
+                                                    </p>
                                                 </div>
-                                            ))}
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <Badge
+                                                        variant={
+                                                            bom.status ===
+                                                            'approved'
+                                                                ? 'default'
+                                                                : 'secondary'
+                                                        }
+                                                    >
+                                                        {statusLabels[
+                                                            bom.status
+                                                        ] ?? bom.status}
+                                                    </Badge>
+                                                    {props.canManage &&
+                                                        bom.status ===
+                                                            'draft' && (
+                                                            <Button
+                                                                size="sm"
+                                                                onClick={() => {
+                                                                    if (
+                                                                        window.confirm(
+                                                                            'تأیید فرمول باعث قفل شدن این نسخه می‌شود. ادامه می‌دهید؟',
+                                                                        )
+                                                                    ) {
+                                                                        router.post(
+                                                                            base +
+                                                                                '/boms/' +
+                                                                                bom.id +
+                                                                                '/approve',
+                                                                            {},
+                                                                            {
+                                                                                preserveScroll: true,
+                                                                            },
+                                                                        );
+                                                                    }
+                                                                }}
+                                                            >
+                                                                تأیید نسخه
+                                                            </Button>
+                                                        )}
+                                                </div>
+                                            </div>
+                                            <div className="space-y-3">
+                                                {props.bomItems.filter(
+                                                    (item) =>
+                                                        item.bom_id === bom.id,
+                                                ).length === 0 ? (
+                                                    <Empty>
+                                                        جزء یا ماده‌ای در این
+                                                        نسخه ثبت نشده است.
+                                                    </Empty>
+                                                ) : (
+                                                    props.bomItems
+                                                        .filter(
+                                                            (item) =>
+                                                                item.bom_id ===
+                                                                bom.id,
+                                                        )
+                                                        .map((item) => (
+                                                            <div
+                                                                key={item.id}
+                                                                className="space-y-2 rounded-lg bg-muted/30 p-3"
+                                                            >
+                                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                    <div>
+                                                                        <p className="text-sm font-medium">
+                                                                            {item.line_number.toLocaleString(
+                                                                                'fa-IR',
+                                                                            )}
+                                                                            .{' '}
+                                                                            {
+                                                                                item.component_name
+                                                                            }{' '}
+                                                                            <span className="text-xs text-muted-foreground">
+                                                                                {
+                                                                                    item.component_sku
+                                                                                }
+                                                                            </span>
+                                                                        </p>
+                                                                        <p className="text-xs text-muted-foreground">
+                                                                            مقدار{' '}
+                                                                            {
+                                                                                item.quantity
+                                                                            }{' '}
+                                                                            {item.component_unit ??
+                                                                                ''}{' '}
+                                                                            ·
+                                                                            ضایعات{' '}
+                                                                            {
+                                                                                item.scrap_percent
+                                                                            }
+                                                                            % ·{' '}
+                                                                            {item.supply_mode ===
+                                                                            'stock'
+                                                                                ? 'مصرف از انبار'
+                                                                                : item.supply_mode ===
+                                                                                    'manufacture'
+                                                                                  ? 'تأمین نیمه‌ساخته'
+                                                                                  : 'بازکردن چندسطحی'}
+                                                                        </p>
+                                                                    </div>
+                                                                    <div className="flex flex-wrap gap-1">
+                                                                        {props.bomAlternatives
+                                                                            .filter(
+                                                                                (
+                                                                                    alternative,
+                                                                                ) =>
+                                                                                    alternative.bom_item_id ===
+                                                                                    item.id,
+                                                                            )
+                                                                            .map(
+                                                                                (
+                                                                                    alternative,
+                                                                                ) => (
+                                                                                    <Badge
+                                                                                        key={
+                                                                                            alternative.id
+                                                                                        }
+                                                                                        variant="outline"
+                                                                                    >
+                                                                                        {
+                                                                                            alternative.product_name
+                                                                                        }{' '}
+                                                                                        ·
+                                                                                        ×
+                                                                                        {
+                                                                                            alternative.quantity_factor
+                                                                                        }
+                                                                                    </Badge>
+                                                                                ),
+                                                                            )}
+                                                                    </div>
+                                                                </div>
+                                                                {props.canManage &&
+                                                                    bom.status ===
+                                                                        'draft' && (
+                                                                        <form
+                                                                            onSubmit={(
+                                                                                event,
+                                                                            ) =>
+                                                                                submitAlternative(
+                                                                                    event,
+                                                                                    item.id,
+                                                                                )
+                                                                            }
+                                                                            className="grid gap-2 sm:grid-cols-[1.4fr_0.7fr_1.2fr_auto]"
+                                                                        >
+                                                                            <select
+                                                                                name="product_id"
+                                                                                required
+                                                                                defaultValue=""
+                                                                                className="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm"
+                                                                            >
+                                                                                <option value="">
+                                                                                    کالای
+                                                                                    جایگزین
+                                                                                </option>
+                                                                                {props.products
+                                                                                    .filter(
+                                                                                        (
+                                                                                            product,
+                                                                                        ) =>
+                                                                                            product.id !==
+                                                                                                item.product_id &&
+                                                                                            product.unit_id ===
+                                                                                                item.unit_id,
+                                                                                    )
+                                                                                    .map(
+                                                                                        (
+                                                                                            product,
+                                                                                        ) => (
+                                                                                            <option
+                                                                                                key={
+                                                                                                    product.id
+                                                                                                }
+                                                                                                value={
+                                                                                                    product.id
+                                                                                                }
+                                                                                            >
+                                                                                                {
+                                                                                                    product.name
+                                                                                                }{' '}
+                                                                                                ·{' '}
+                                                                                                {
+                                                                                                    product.sku
+                                                                                                }
+                                                                                            </option>
+                                                                                        ),
+                                                                                    )}
+                                                                            </select>
+                                                                            <Input
+                                                                                name="quantity_factor"
+                                                                                type="number"
+                                                                                min="0.0001"
+                                                                                step="0.0001"
+                                                                                defaultValue="1"
+                                                                                required
+                                                                                aria-label="ضریب مقدار جایگزین"
+                                                                            />
+                                                                            <Input
+                                                                                name="notes"
+                                                                                placeholder="توضیح (اختیاری)"
+                                                                                aria-label="توضیح جایگزین"
+                                                                            />
+                                                                            <Button
+                                                                                size="sm"
+                                                                                type="submit"
+                                                                            >
+                                                                                افزودن
+                                                                                جایگزین
+                                                                            </Button>
+                                                                        </form>
+                                                                    )}
+                                                            </div>
+                                                        ))
+                                                )}
+                                            </div>
                                         </div>
-                                    </div>
-                                ))}
+                                    ))
+                                )}
                             </CardContent>
                         </Card>
                     </section>
@@ -435,47 +1559,191 @@ export default function ManufacturingIndex() {
                     <section className="space-y-5">
                         {props.canManage && (
                             <Card>
-                                <CardHeader><CardTitle>ایجاد خط تولید</CardTitle></CardHeader>
+                                <CardHeader>
+                                    <CardTitle>ایجاد خط تولید</CardTitle>
+                                </CardHeader>
                                 <CardContent>
-                                    <form onSubmit={submitCenter} className="grid gap-4 sm:grid-cols-3">
-                                        <Field label="کد خط" value={centerForm.data.code} onChange={(v) => centerForm.setData('code', v)} required />
-                                        <Field label="عنوان خط" value={centerForm.data.name} onChange={(v) => centerForm.setData('name', v)} required />
-                                        <div className="flex items-end"><Button disabled={centerForm.processing}>{centerForm.processing ? 'در حال ثبت…' : 'ثبت خط تولید'}</Button></div>
-                                        <InputError message={centerForm.errors.code || centerForm.errors.name || centerForm.errors.idempotency_key} />
+                                    <form
+                                        onSubmit={submitCenter}
+                                        className="grid gap-4 sm:grid-cols-3"
+                                    >
+                                        <Field
+                                            label="کد خط"
+                                            value={centerForm.data.code}
+                                            onChange={(v) =>
+                                                centerForm.setData('code', v)
+                                            }
+                                            required
+                                        />
+                                        <Field
+                                            label="عنوان خط"
+                                            value={centerForm.data.name}
+                                            onChange={(v) =>
+                                                centerForm.setData('name', v)
+                                            }
+                                            required
+                                        />
+                                        <div className="flex items-end">
+                                            <Button
+                                                disabled={centerForm.processing}
+                                            >
+                                                {centerForm.processing
+                                                    ? 'در حال ثبت…'
+                                                    : 'ثبت خط تولید'}
+                                            </Button>
+                                        </div>
+                                        <InputError
+                                            message={
+                                                centerForm.errors.code ||
+                                                centerForm.errors.name ||
+                                                centerForm.errors
+                                                    .idempotency_key
+                                            }
+                                        />
                                     </form>
                                 </CardContent>
                             </Card>
                         )}
                         <Card>
-                            <CardHeader><CardTitle>خطوط تولید و ایستگاه‌ها</CardTitle></CardHeader>
+                            <CardHeader>
+                                <CardTitle>خطوط تولید و ایستگاه‌ها</CardTitle>
+                            </CardHeader>
                             <CardContent className="space-y-4">
-                                {props.workCenters.length === 0 ? <Empty>خط تولیدی تعریف نشده است.</Empty> : props.workCenters.map((center) => (
-                                    <div key={center.id} className="space-y-3 rounded-xl border p-4">
-                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <div><p className="font-semibold">{center.name}</p><p className="text-xs text-muted-foreground">کد {center.code}</p></div>
-                                            <Badge variant="outline">{props.workStations.filter((station) => station.work_center_id === center.id).length.toLocaleString('fa-IR')} ایستگاه</Badge>
+                                {props.workCenters.length === 0 ? (
+                                    <Empty>خط تولیدی تعریف نشده است.</Empty>
+                                ) : (
+                                    props.workCenters.map((center) => (
+                                        <div
+                                            key={center.id}
+                                            className="space-y-3 rounded-xl border p-4"
+                                        >
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <div>
+                                                    <p className="font-semibold">
+                                                        {center.name}
+                                                    </p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        کد {center.code}
+                                                    </p>
+                                                </div>
+                                                <Badge variant="outline">
+                                                    {props.workStations
+                                                        .filter(
+                                                            (station) =>
+                                                                station.work_center_id ===
+                                                                center.id,
+                                                        )
+                                                        .length.toLocaleString(
+                                                            'fa-IR',
+                                                        )}{' '}
+                                                    ایستگاه
+                                                </Badge>
+                                            </div>
+                                            <ul className="flex flex-wrap gap-2">
+                                                {props.workStations
+                                                    .filter(
+                                                        (station) =>
+                                                            station.work_center_id ===
+                                                            center.id,
+                                                    )
+                                                    .map((station) => (
+                                                        <li
+                                                            key={station.id}
+                                                            className="rounded-md bg-muted px-3 py-1 text-xs"
+                                                        >
+                                                            {station.name} ·{' '}
+                                                            {station.code}
+                                                        </li>
+                                                    ))}
+                                            </ul>
+                                            {props.canManage && (
+                                                <form
+                                                    onSubmit={(event) => {
+                                                        event.preventDefault();
+                                                        stationForm.post(
+                                                            base +
+                                                                '/work-centers/' +
+                                                                center.id +
+                                                                '/stations',
+                                                            {
+                                                                preserveScroll: true,
+                                                                onSuccess:
+                                                                    () => {
+                                                                        stationForm.reset(
+                                                                            'code',
+                                                                            'name',
+                                                                        );
+                                                                        stationForm.setData(
+                                                                            'idempotency_key',
+                                                                            key(
+                                                                                'mfg-station',
+                                                                            ),
+                                                                        );
+                                                                    },
+                                                            },
+                                                        );
+                                                    }}
+                                                    className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
+                                                >
+                                                    <Field
+                                                        label="کد ایستگاه جدید"
+                                                        value={
+                                                            selectedCenter ===
+                                                            String(center.id)
+                                                                ? stationForm
+                                                                      .data.code
+                                                                : ''
+                                                        }
+                                                        onChange={(v) => {
+                                                            setSelectedCenter(
+                                                                String(
+                                                                    center.id,
+                                                                ),
+                                                            );
+                                                            stationForm.setData(
+                                                                'code',
+                                                                v,
+                                                            );
+                                                        }}
+                                                        required
+                                                    />
+                                                    <Field
+                                                        label="عنوان ایستگاه جدید"
+                                                        value={
+                                                            selectedCenter ===
+                                                            String(center.id)
+                                                                ? stationForm
+                                                                      .data.name
+                                                                : ''
+                                                        }
+                                                        onChange={(v) => {
+                                                            setSelectedCenter(
+                                                                String(
+                                                                    center.id,
+                                                                ),
+                                                            );
+                                                            stationForm.setData(
+                                                                'name',
+                                                                v,
+                                                            );
+                                                        }}
+                                                        required
+                                                    />
+                                                    <div className="flex items-end">
+                                                        <Button
+                                                            size="sm"
+                                                            disabled={
+                                                                stationForm.processing
+                                                            }
+                                                        >
+                                                            افزودن ایستگاه
+                                                        </Button>
+                                                    </div>
+                                                </form>
+                                            )}
                                         </div>
-                                        <ul className="flex flex-wrap gap-2">
-                                            {props.workStations.filter((station) => station.work_center_id === center.id).map((station) => <li key={station.id} className="rounded-md bg-muted px-3 py-1 text-xs">{station.name} · {station.code}</li>)}
-                                        </ul>
-                                        {props.canManage && (
-                                            <form onSubmit={(event) => {
-                                                event.preventDefault();
-                                                stationForm.post(base + '/work-centers/' + center.id + '/stations', {
-                                                    preserveScroll: true,
-                                                    onSuccess: () => {
-                                                        stationForm.reset('code', 'name');
-                                                        stationForm.setData('idempotency_key', key('mfg-station'));
-                                                    },
-                                                });
-                                            }} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-                                                <Field label="کد ایستگاه جدید" value={selectedCenter === String(center.id) ? stationForm.data.code : ''} onChange={(v) => { setSelectedCenter(String(center.id)); stationForm.setData('code', v); }} required />
-                                                <Field label="عنوان ایستگاه جدید" value={selectedCenter === String(center.id) ? stationForm.data.name : ''} onChange={(v) => { setSelectedCenter(String(center.id)); stationForm.setData('name', v); }} required />
-                                                <div className="flex items-end"><Button size="sm" disabled={stationForm.processing}>افزودن ایستگاه</Button></div>
-                                            </form>
-                                        )}
-                                    </div>
-                                ))}
+                                    ))
+                                )}
                             </CardContent>
                         </Card>
                     </section>
