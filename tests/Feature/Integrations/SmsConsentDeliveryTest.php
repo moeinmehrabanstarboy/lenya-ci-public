@@ -1,0 +1,257 @@
+<?php
+
+namespace Tests\Feature\Integrations;
+
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Integrations\SmsProvider;
+use App\Services\Integrations\SmsService;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+final class SmsConsentDeliveryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function queuedMessage(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'SMS consent delivery'],
+            ['name' => 'SMS consent delivery organization', 'business_type' => 'retail'],
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+        config(['services.sms.enabled' => true]);
+
+        DB::table('sms_workspace_settings')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sender_id' => 'LENYA',
+            'enabled' => true,
+            'transactional_enabled' => true,
+            'marketing_enabled' => true,
+            'daily_message_limit' => 100,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $partyId = app(SharedOperationsService::class)->storeParty(
+            $workspace->getKey(),
+            $owner,
+            [
+                'name' => 'SMS consent party',
+                'type' => 'customer',
+                'phone' => '+989120000000',
+            ],
+        );
+
+        DB::table('sms_consents')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'party_id' => $partyId,
+            'category' => 'transactional',
+            'status' => 'granted',
+            'source' => 'workspace_admin',
+            'recorded_by' => $owner->getKey(),
+            'granted_at' => now(),
+            'revoked_at' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // Insert an already-queued message directly so this test exercises delivery
+        // policy without invoking the synchronous queue driver.
+        $messageId = (int) DB::table('sms_messages')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'party_id' => $partyId,
+            'category' => 'transactional',
+            'recipient_phone_encrypted' => Crypt::encryptString('+989120000000'),
+            'body_encrypted' => Crypt::encryptString('پیام آزمایشی'),
+            'status' => 'queued',
+            'idempotency_key' => 'sms-consent-'.Str::uuid(),
+            'attempts' => 0,
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return [$owner, $tenant, $workspace, $partyId, $messageId];
+    }
+
+    private function provider(): object
+    {
+        return new class implements SmsProvider
+        {
+            public int $calls = 0;
+
+            public function send(string $recipient, string $sender, string $message, string $idempotencyKey): array
+            {
+                $this->calls++;
+
+                return [
+                    'provider_message_id' => 'sms-consent-provider-'.$this->calls,
+                    'status_code' => 200,
+                ];
+            }
+        };
+    }
+
+    private function recordConsent(int $tenantId, int $workspaceId, int $partyId, int $actorId, string $status): void
+    {
+        DB::table('sms_consents')->insert([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'party_id' => $partyId,
+            'category' => 'transactional',
+            'status' => $status,
+            'source' => 'workspace_admin',
+            'recorded_by' => $actorId,
+            'granted_at' => $status === 'granted' ? now() : null,
+            'revoked_at' => $status === 'revoked' ? now() : null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    public function test_revoked_consent_after_queueing_suppresses_delivery(): void
+    {
+        [$owner, $tenant, $workspace, $partyId, $messageId] = $this->queuedMessage();
+        $provider = $this->provider();
+        $this->app->instance(SmsProvider::class, $provider);
+        $sms = app(SmsService::class);
+
+        $this->recordConsent(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $partyId,
+            $owner->getKey(),
+            'revoked',
+        );
+
+        $sms->deliver($messageId);
+
+        $this->assertSame(0, $provider->calls);
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $messageId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'failed',
+            'sending_at' => null,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'sms.message.suppressed',
+            'subject_id' => $messageId,
+        ]);
+    }
+
+    public function test_latest_granted_consent_allows_delivery_after_an_earlier_revocation(): void
+    {
+        [$owner, $tenant, $workspace, $partyId, $messageId] = $this->queuedMessage();
+        $provider = $this->provider();
+        $this->app->instance(SmsProvider::class, $provider);
+        $sms = app(SmsService::class);
+
+        $this->recordConsent(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $partyId,
+            $owner->getKey(),
+            'revoked',
+        );
+        $this->recordConsent(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $partyId,
+            $owner->getKey(),
+            'granted',
+        );
+
+        $sms->deliver($messageId);
+
+        $this->assertSame(1, $provider->calls);
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $messageId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'sent',
+            'provider_status_code' => 200,
+        ]);
+    }
+
+    public function test_sms_delivery_callback_requires_a_valid_signature_and_is_idempotent(): void
+    {
+        [, $tenant, $workspace, , $messageId] = $this->queuedMessage();
+        $providerMessageId = 'sms-callback-provider-001';
+        $secret = 'sms-callback-test-secret';
+        config(['services.sms.delivery_secret' => $secret]);
+
+        DB::table('sms_messages')->where('id', $messageId)->update([
+            'status' => 'sent',
+            'provider_message_id' => $providerMessageId,
+            'sent_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $payload = [
+            'message_id' => $providerMessageId,
+            'status' => 'delivered',
+            'status_code' => 200,
+        ];
+        $body = json_encode($payload, JSON_THROW_ON_ERROR);
+        $timestamp = (string) time();
+        $signature = hash_hmac('sha256', $timestamp.'.'.$body, $secret);
+
+        $this->postJson('/api/v1/sms/delivery-report', $payload, [
+            'X-Sms-Timestamp' => $timestamp,
+            'X-Sms-Signature' => str_repeat('0', 64),
+        ])->assertUnauthorized()->assertJsonPath('error.code', 'invalid_signature');
+
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $messageId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'sent',
+        ]);
+
+        $this->postJson('/api/v1/sms/delivery-report', $payload, [
+            'X-Sms-Timestamp' => $timestamp,
+            'X-Sms-Signature' => $signature,
+        ])->assertOk()->assertJsonPath('data.accepted', true);
+
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $messageId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'delivered',
+            'provider_status_code' => 200,
+        ]);
+
+        $this->postJson('/api/v1/sms/delivery-report', $payload, [
+            'X-Sms-Timestamp' => $timestamp,
+            'X-Sms-Signature' => $signature,
+        ])->assertOk();
+
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'sms.message.delivered')
+            ->where('subject_id', $messageId)
+            ->count());
+    }
+}

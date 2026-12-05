@@ -222,3 +222,13 @@ require __DIR__.'/gaming.php';
 require __DIR__.'/settings.php';
 
 require __DIR__.'/payments.php';
+
+require __DIR__.'/loyalty.php';
+
+require __DIR__.'/api-tokens.php';
+
+require __DIR__.'/sms.php';
+
+require __DIR__.'/data-exchange.php';
+
+require __DIR__.'/webhooks.php';

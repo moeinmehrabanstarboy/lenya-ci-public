@@ -1,0 +1,1819 @@
+openapi: 3.1.0
+info:
+  title: Lenya Public API
+  version: 1.0.0
+  description: |
+    Workspace-scoped integration API. Tokens are issued by a workspace administrator,
+    displayed once, hashed at rest, and limited to explicit scopes. The caller's current
+    tenant/workspace membership, role, and branch scope are revalidated on every request. Workspace-wide contacts, catalog, loyalty, messaging, webhook, and import resources reject users with active branch assignments until branch ownership is supported.
+servers:
+  - url: /api/v1
+security:
+  - BearerToken: []
+paths:
+  /workspaces/{workspace}/parties:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+    get:
+      operationId: listParties
+      summary: List customers, suppliers, and business partners
+      security:
+        - BearerToken: []
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [customer, supplier, both]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, inactive]
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Paginated workspace-wide contacts. Requests from branch-scoped users are rejected with 403 because parties do not yet have branch ownership.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartyCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createParty
+      summary: Create a customer, supplier, or business partner
+      description: Requires parties:write, workspace-wide access, and an Idempotency-Key. Branch-scoped users are rejected with 403. Reusing the key with a different payload returns 409.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartyInput'
+      responses:
+        '201':
+          description: Created, or an idempotent replay of the original result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Party'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /workspaces/{workspace}/parties/{party}:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: party
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    patch:
+      operationId: updateParty
+      summary: Update a customer, supplier, or business partner
+      description: Requires parties:write and workspace-wide access. Fields not supplied for code, phone, or email retain their current values. Branch-scoped tokens are rejected with 403 because parties do not yet have branch ownership.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartyUpdateInput'
+      responses:
+        '200':
+          description: The updated party record.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Party'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Party not found in the bound workspace.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /workspaces/{workspace}/parties/{party}/status:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: party
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    patch:
+      operationId: setPartyStatus
+      summary: Activate or deactivate a customer, supplier, or business partner
+      description: Requires parties:write and workspace-wide access. Status changes are audited; branch-scoped tokens are rejected with 403.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [active, inactive]
+      responses:
+        '200':
+          description: Party status after the requested change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartyStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Party not found in the bound workspace.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /workspaces/{workspace}/products:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+    get:
+      operationId: listProducts
+      summary: List products and services
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, inactive]
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Paginated workspace-wide products. Requests from branch-scoped users are rejected with 403 because products do not yet have branch ownership.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createProduct
+      summary: Create a product or service
+      description: Requires products:write, workspace-wide access, and an Idempotency-Key. Branch-scoped tokens are rejected with 403 because products do not yet have branch ownership. Services cannot track inventory.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+      responses:
+        '201':
+          description: The created product, or the existing product returned for an identical idempotent replay.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResourceResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /workspaces/{workspace}/products/{product}:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: product
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    patch:
+      operationId: updateProduct
+      summary: Update a product using an expected catalog revision
+      description: Requires products:write, workspace-wide access, an Idempotency-Key, and expected_revision. Historical usage locks identity, unit, inventory tracking, and category fields where changing them would rewrite past operational records.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductUpdateInput'
+      responses:
+        '200':
+          description: The updated product resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResourceResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Product not found in the bound workspace.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /workspaces/{workspace}/products/{product}/status:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: product
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    patch:
+      operationId: setProductStatus
+      summary: Activate or deactivate a product or service
+      description: Requires products:write and workspace-wide access. Status transitions are audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [active, inactive]
+      responses:
+        '200':
+          description: Product status after the requested change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Product not found in the bound workspace.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /workspaces/{workspace}/sales:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+    get:
+      operationId: listSales
+      summary: List sales records within the caller's permitted branches
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [draft, posted, partially_returned, returned]
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Paginated sales. Money amounts are decimal strings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /workspaces/{workspace}/loyalty/members:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+    post:
+      operationId: enrollLoyaltyMember
+      summary: Enroll an active customer in the workspace loyalty program
+      description: Requires loyalty:write, workspace-wide access, and an Idempotency-Key. Branch-scoped tokens are rejected with 403 because loyalty memberships do not yet have branch ownership. Reusing the same key and payload returns the original response; reusing the key with a different payload returns 409. Enrollment and membership reactivation use the same domain service as the workspace UI.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoyaltyMemberEnrollInput'
+      responses:
+        '201':
+          description: The customer was enrolled, reactivated, or an idempotent replay of the original response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoyaltyMemberEnrolled'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    get:
+      operationId: listLoyaltyMembers
+      summary: List workspace loyalty memberships
+      description: Requires loyalty:read and workspace-wide access. Branch-scoped tokens are rejected with 403 because loyalty memberships do not yet have branch ownership. Personal contact information is never returned.
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, inactive]
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Paginated loyalty memberships without phone or email fields.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoyaltyMemberCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /workspaces/{workspace}/loyalty/members/{membership}/status:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: membership
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    patch:
+      operationId: setLoyaltyMemberStatus
+      summary: Activate or deactivate a loyalty membership
+      description: Requires loyalty:write and workspace-wide access. Branch-scoped tokens are rejected with 403 because loyalty memberships do not yet have branch ownership. The operation is idempotent for a repeated target status; activation may queue consent-gated transactional SMS and emits the corresponding webhook event.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [active, inactive]
+      responses:
+        '200':
+          description: The membership status after the requested transition.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoyaltyMemberStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: The loyalty membership does not exist in this workspace.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /workspaces/{workspace}/loyalty/members/{membership}/ledger:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: membership
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      operationId: listLoyaltyMemberLedger
+      summary: List a loyalty member's points ledger
+      description: Requires loyalty:read and workspace-wide access. Ledger rows are tenant/workspace/member constrained. Internal metadata and contact information are not exposed.
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Paginated points ledger ordered by event time, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoyaltyLedgerCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: The loyalty membership does not exist in this workspace.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /workspaces/{workspace}/imports:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+    post:
+      operationId: createImport
+      summary: Upload a CSV or XLSX file for a queued dry-run import
+      description: Requires imports:write, workspace-wide access, and Idempotency-Key. Branch-scoped users are rejected with 403 because party, product, and loyalty membership imports affect workspace-wide data. The file stays in private storage and no target rows are written until a separate confirm action is performed by an authorized user in the workspace.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [resource_key, file]
+              properties:
+                resource_key:
+                  type: string
+                  enum: [parties, products, loyalty_members]
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '202':
+          description: Import accepted for mapping and dry-run validation. The response includes status, preview, and mapping URLs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportUploadAccepted'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /workspaces/{workspace}/imports/{import}:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: import
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      operationId: getImportStatus
+      summary: Read import processing status and row counts
+      responses:
+        '200':
+          description: Import status, validation counts, and non-sensitive processing metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Import not found in the bound workspace.
+  /workspaces/{workspace}/imports/{import}/preview:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: import
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      operationId: previewImport
+      summary: Preview uploaded rows and available field mappings
+      description: Requires imports:read and workspace-wide access. Returns column headers, sample rows, allowed target fields, required fields and the current mapping. Branch-scoped users are rejected with 403.
+      responses:
+        '200':
+          description: Safe preview of the uploaded file and import mapping metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportPreview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Import not found in the bound workspace.
+        '410':
+          description: The original source file and detailed row payloads were removed after the 90-day retention period; summary metadata remains available.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /workspaces/{workspace}/imports/{import}/confirm:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: import
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      operationId: confirmImport
+      summary: Explicitly confirm an import after its dry-run validation
+      description: Requires imports:write. This is the only API operation that commits imported rows; a successful response queues the confirmed import for processing.
+      responses:
+        '202':
+          description: Confirmed import queued for processing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportQueued'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Import not found in the bound workspace.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /workspaces/{workspace}/imports/{import}/mapping:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: import
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      operationId: updateImportMapping
+      summary: Map uploaded columns and start a dry run
+      description: Requires imports:write. Validates source headers and target adapter fields. Duplicate policy is skip, update, or reject.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mapping, duplicate_policy]
+              properties:
+                mapping:
+                  type: object
+                  minProperties: 1
+                  maxProperties: 20
+                  additionalProperties:
+                    type: string
+                    maxLength: 180
+                duplicate_policy:
+                  type: string
+                  enum: [skip, update, reject]
+      responses:
+        '202':
+          description: Dry run queued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportQueued'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /workspaces/{workspace}/exports:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+    post:
+      operationId: requestExport
+      summary: Queue a CSV or XLSX export
+      description: Requires exports:request and Idempotency-Key. Branch visibility is applied to inventory, sales, purchases, and ledger resources. Parties, products, loyalty_members, loyalty_points_ledger, and workspace_bundle exports are rejected for branch-scoped users because those resources do not yet have branch ownership; finance resources additionally require finance.view.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resource_key, format]
+              properties:
+                resource_key:
+                  type: string
+                  enum: [parties, products, inventory, sales, purchases, ledger, loyalty_members, loyalty_points_ledger, workspace_bundle]
+                format:
+                  type: string
+                  enum: [csv, xlsx]
+                from:
+                  type: string
+                  format: date
+                to:
+                  type: string
+                  format: date
+                status:
+                  type: string
+                branch_id:
+                  type: integer
+                  description: Supported only for resources with branch ownership. Requests for parties, products, loyalty_members, loyalty_points_ledger, or workspace_bundle are rejected because those resources are workspace-wide.
+                search:
+                  type: string
+                  maxLength: 120
+                columns:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '202':
+          description: Export accepted for asynchronous processing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportAccepted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /workspaces/{workspace}/exports/{export}:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: export
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      operationId: getExportStatus
+      summary: Read export status and its temporary download URL
+      responses:
+        '200':
+          description: Export status and an optional URL requiring the same bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Export not found in the bound workspace.
+  /workspaces/{workspace}/exports/{export}/download:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: export
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      operationId: downloadExport
+      summary: Download a private export while its 24-hour validity window is open
+      responses:
+        '200':
+          description: CSV or XLSX file.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /workspaces/{workspace}/webhooks:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+    get:
+      operationId: listWebhookEndpoints
+      summary: List webhook endpoints and latest deliveries
+      description: Requires webhooks:manage. Signing secrets are never returned by list operations.
+      responses:
+        '200':
+          description: Safe endpoint configuration and delivery history. Signing secrets are never included.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookDashboard'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createWebhookEndpoint
+      summary: Create an allowlisted signed webhook endpoint
+      description: Requires webhooks:manage. HTTPS/443 only, exact host allowlist, public IP resolution, DNS pinning, and redirects disabled. The signing secret is returned once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, url, events, max_attempts, timeout_seconds]
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                url:
+                  type: string
+                  format: uri
+                  maxLength: 500
+                events:
+                  type: array
+                  minItems: 1
+                  maxItems: 10
+                  items:
+                    type: string
+                    enum: [sale.posted, sale.returned, purchase.received, financial.receivable.payment_recorded, financial.payable.payment_recorded, financial.receivable.due_reminder, financial.payable.due_reminder, hospitality.reservation.confirmed, hospitality.reservation.cancelled, hospitality.reservation.updated, hospitality.stay.checked_in, hospitality.stay.checked_out, hospitality.folio.payment_recorded, loyalty.member.enrolled, loyalty.member.reactivated, loyalty.member.deactivated, loyalty.points.earned, loyalty.points.redeemed, loyalty.return.adjusted]
+                max_attempts:
+                  type: integer
+                  minimum: 1
+                  maximum: 6
+                timeout_seconds:
+                  type: integer
+                  minimum: 3
+                  maximum: 30
+      responses:
+        '201':
+          description: Endpoint created with a one-time signing secret.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpointCreated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /workspaces/{workspace}/webhooks/{endpoint}/activate:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: endpoint
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      operationId: activateWebhookEndpoint
+      summary: Reactivate a disabled webhook endpoint
+      description: Requires webhooks:manage and workspace-wide access. The destination is revalidated against the HTTPS/443 allowlist and current public DNS resolution before activation.
+      responses:
+        '200':
+          description: Endpoint reactivated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpointEnabled'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Endpoint not found in the bound workspace.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /workspaces/{workspace}/webhooks/{endpoint}/rotate-secret:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: endpoint
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      operationId: rotateWebhookSigningSecret
+      summary: Rotate a webhook endpoint signing secret
+      description: Requires webhooks:manage and workspace-wide access. The previous secret is replaced immediately; the new secret is returned exactly once and must be securely updated at the receiver before processing subsequent deliveries.
+      responses:
+        '200':
+          description: The new signing secret, displayed once.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookSecretRotated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Endpoint not found in the bound workspace.
+  /workspaces/{workspace}/webhooks/{endpoint}:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: endpoint
+        in: path
+        required: true
+        schema:
+          type: integer
+    delete:
+      operationId: disableWebhookEndpoint
+      summary: Disable a webhook endpoint without deleting its history
+      responses:
+        '200':
+          description: Endpoint disabled without deleting its delivery history.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpointDisabled'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /workspaces/{workspace}/webhooks/deliveries/{delivery}/retry:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: delivery
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      operationId: retryWebhookDelivery
+      summary: Manually retry a failed delivery
+      description: Up to three manual retries are allowed per delivery.
+      responses:
+        '202':
+          description: Retry queued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookRetryQueued'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /sms/delivery-report:
+    post:
+      operationId: smsDeliveryReport
+      summary: Receive a signed SMS provider delivery report
+      description: This provider callback uses timestamped HMAC headers and does not use a Lenya bearer token. Reports are persisted idempotently and may be applied asynchronously when the provider message ID becomes available.
+      security: []
+      parameters:
+        - name: X-Sms-Timestamp
+          in: header
+          required: true
+          description: Unix timestamp in seconds; accepted only within five minutes of server time.
+          schema:
+            type: string
+            pattern: '^\d{10}$'
+        - name: X-Sms-Signature
+          in: header
+          required: true
+          description: Hex HMAC-SHA256 of timestamp + "." + the exact raw request body, using SMS_DLR_SECRET; comparison is case-insensitive.
+          schema:
+            type: string
+            pattern: '^[a-f0-9]{64}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message_id, status]
+              properties:
+                message_id:
+                  type: string
+                  maxLength: 120
+                status:
+                  type: string
+                  enum: [delivered, failed]
+                status_code:
+                  type: [integer, 'null']
+                  minimum: 100
+                  maximum: 599
+      responses:
+        '200':
+          description: Delivery report accepted and persisted idempotently.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmsDeliveryReportAccepted'
+        '401':
+          description: Missing, expired, or invalid HMAC signature.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+components:
+  securitySchemes:
+    BearerToken:
+      type: http
+      scheme: bearer
+      bearerFormat: LenyaWorkspaceToken
+  parameters:
+    Workspace:
+      name: workspace
+      in: path
+      required: true
+      description: Must exactly match the workspace bound to the API token.
+      schema:
+        type: integer
+        minimum: 1
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 120
+        pattern: '^[A-Za-z0-9._:-]+$'
+    PerPage:
+      name: per_page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            required_scope:
+              type: string
+    PartyInput:
+      type: object
+      required: [name, type]
+      properties:
+        name:
+          type: string
+          maxLength: 180
+        code:
+          type: [string, 'null']
+          maxLength: 64
+        type:
+          type: string
+          enum: [customer, supplier, both]
+        phone:
+          type: [string, 'null']
+          maxLength: 40
+        email:
+          type: [string, 'null']
+          format: email
+          maxLength: 190
+    PartyUpdateInput:
+      type: object
+      required: [name, type]
+      properties:
+        name:
+          type: string
+          maxLength: 180
+        code:
+          type: [string, 'null']
+          maxLength: 64
+        type:
+          type: string
+          enum: [customer, supplier, both]
+        phone:
+          type: [string, 'null']
+          maxLength: 40
+        email:
+          type: [string, 'null']
+          format: email
+          maxLength: 190
+    PartyStatus:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, status]
+          properties:
+            id:
+              type: integer
+            status:
+              type: string
+              enum: [active, inactive]
+    Party:
+      allOf:
+        - $ref: '#/components/schemas/PartyInput'
+        - type: object
+          required: [id, status]
+          properties:
+            id:
+              type: integer
+            status:
+              type: string
+              enum: [active, inactive]
+    PartyCollection:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Party'
+        meta:
+          $ref: '#/components/schemas/Pagination'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    ProductInput:
+      type: object
+      required: [sku, name, type]
+      properties:
+        sku:
+          type: string
+          maxLength: 80
+        barcode:
+          type: [string, 'null']
+          maxLength: 100
+        name:
+          type: string
+          maxLength: 180
+        description:
+          type: [string, 'null']
+          maxLength: 5000
+        type:
+          type: string
+          enum: [product, service]
+        unit:
+          type: [string, 'null']
+          maxLength: 32
+        unit_id:
+          type: [integer, 'null']
+          minimum: 1
+        category_id:
+          type: [integer, 'null']
+          minimum: 1
+        attributes:
+          type: object
+          maxProperties: 20
+          additionalProperties:
+            type: string
+            maxLength: 100
+        track_inventory:
+          type: boolean
+      anyOf:
+        - required: [unit]
+        - required: [unit_id]
+    ProductUpdateInput:
+      allOf:
+        - $ref: '#/components/schemas/ProductInput'
+        - type: object
+          required: [expected_revision, track_inventory]
+          properties:
+            expected_revision:
+              type: integer
+              minimum: 1
+    ProductResource:
+      type: object
+      required: [id, sku, name, type, unit, unit_id, category_id, attributes, track_inventory, status, revision, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        sku:
+          type: string
+        barcode:
+          type: [string, 'null']
+        name:
+          type: string
+        description:
+          type: [string, 'null']
+        type:
+          type: string
+          enum: [product, service]
+        unit:
+          type: string
+        unit_id:
+          type: integer
+        category_id:
+          type: [integer, 'null']
+        attributes:
+          type: object
+          additionalProperties: true
+        track_inventory:
+          type: boolean
+        status:
+          type: string
+          enum: [active, inactive]
+        revision:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ProductResourceResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/ProductResource'
+    ProductStatus:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, status, revision]
+          properties:
+            id:
+              type: integer
+            status:
+              type: string
+              enum: [active, inactive]
+            revision:
+              type: integer
+    Product:
+      type: object
+      required: [id, sku, name, type, unit, status, track_inventory]
+      properties:
+        id:
+          type: integer
+        sku:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+          enum: [product, service]
+        unit:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive]
+        track_inventory:
+          type: boolean
+    ProductCollection:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        meta:
+          $ref: '#/components/schemas/Pagination'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    Sale:
+      type: object
+      required: [id, number, status, total_amount, currency, created_at]
+      properties:
+        id:
+          type: integer
+        number:
+          type: string
+        status:
+          type: string
+        total_amount:
+          type: string
+          pattern: '^\\d+(\\.\\d{1,4})?$'
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+        created_at:
+          type: string
+          format: date-time
+        posted_at:
+          type: [string, 'null']
+          format: date-time
+    SaleCollection:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Sale'
+        meta:
+          $ref: '#/components/schemas/Pagination'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    ImportStatus:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, resource_key, format, original_name, status, rows_total, rows_valid, rows_imported, rows_rejected, rows_skipped, created_at]
+          properties:
+            id:
+              type: integer
+            resource_key:
+              type: string
+              enum: [parties, products, loyalty_members]
+            format:
+              type: string
+              enum: [csv, xlsx]
+            original_name:
+              type: string
+            status:
+              type: string
+              enum: [uploaded, validating, validated, processing, completed, completed_errors, failed, pruning, expired]
+              description: Current import lifecycle state. Original source files and row-level payloads are privately retained for 90 days after completion or last activity, then removed while summary metadata remains.
+            rows_total:
+              type: integer
+            rows_valid:
+              type: integer
+            rows_imported:
+              type: integer
+            rows_rejected:
+              type: integer
+            rows_skipped:
+              type: integer
+            error_message:
+              type: [string, 'null']
+            created_at:
+              type: string
+              format: date-time
+            validated_at:
+              type: [string, 'null']
+              format: date-time
+            completed_at:
+              type: [string, 'null']
+              format: date-time
+    ImportPreview:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, resource_key, status, headers, sample_rows, fields, required_fields, mapping, duplicate_policy]
+          properties:
+            id:
+              type: integer
+            resource_key:
+              type: string
+              enum: [parties, products, loyalty_members]
+            status:
+              type: string
+            headers:
+              type: array
+              items:
+                type: string
+            sample_rows:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: string
+            required_fields:
+              type: array
+              items:
+                type: string
+            mapping:
+              type: object
+              additionalProperties:
+                type: string
+            duplicate_policy:
+              type: string
+              enum: [skip, update, reject]
+    ImportUploadAccepted:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, status, resource_key, status_url, preview_url, mapping_url]
+          properties:
+            id:
+              type: integer
+            status:
+              type: string
+              description: Initial import lifecycle status, commonly uploaded or validating.
+            resource_key:
+              type: string
+              enum: [parties, products, loyalty_members]
+            status_url:
+              type: string
+              format: uri
+            preview_url:
+              type: string
+              format: uri
+            mapping_url:
+              type: string
+              format: uri
+    ImportQueued:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, status, status_url]
+          properties:
+            id:
+              type: integer
+            status:
+              type: string
+              enum: [validating, queued]
+            status_url:
+              type: string
+              format: uri
+    ExportAccepted:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, resource_key, format, status, rows_exported, status_url]
+          properties:
+            id:
+              type: integer
+            resource_key:
+              type: string
+              enum: [parties, products, inventory, sales, purchases, ledger, loyalty_members, loyalty_points_ledger, workspace_bundle]
+            format:
+              type: string
+              enum: [csv, xlsx]
+            status:
+              type: string
+            rows_exported:
+              type: integer
+            error_message:
+              type: [string, 'null']
+            created_at:
+              type: string
+              format: date-time
+            completed_at:
+              type: [string, 'null']
+              format: date-time
+            download_expires_at:
+              type: [string, 'null']
+              format: date-time
+            download_url:
+              type: [string, 'null']
+              format: uri
+            status_url:
+              type: string
+              format: uri
+    ExportStatus:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, resource_key, format, status, rows_exported, created_at, download_url]
+          properties:
+            id:
+              type: integer
+            resource_key:
+              type: string
+              enum: [parties, products, inventory, sales, purchases, ledger, loyalty_members, loyalty_points_ledger, workspace_bundle]
+            format:
+              type: string
+              enum: [csv, xlsx]
+            status:
+              type: string
+            rows_exported:
+              type: integer
+            error_message:
+              type: [string, 'null']
+            created_at:
+              type: string
+              format: date-time
+            completed_at:
+              type: [string, 'null']
+              format: date-time
+            download_expires_at:
+              type: [string, 'null']
+              format: date-time
+            download_url:
+              type: [string, 'null']
+              format: uri
+    LoyaltyMemberStatus:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, party_id, member_number, status]
+          properties:
+            id:
+              type: integer
+            party_id:
+              type: integer
+            member_number:
+              type: string
+            status:
+              type: string
+              enum: [active, inactive]
+    LoyaltyMemberEnrollInput:
+      type: object
+      required: [party_id]
+      properties:
+        party_id:
+          type: integer
+          minimum: 1
+    LoyaltyMemberEnrolled:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, party_id, member_number, status, joined_at]
+          properties:
+            id:
+              type: integer
+            party_id:
+              type: integer
+            member_number:
+              type: string
+            status:
+              type: string
+              enum: [active, inactive]
+            joined_at:
+              type: string
+              format: date-time
+    LoyaltyMember:
+      type: object
+      required: [id, party_id, party_name, member_number, status, points_balance, lifetime_points_earned, lifetime_points_redeemed, lifetime_spend, tier, joined_at, created_at]
+      properties:
+        id:
+          type: integer
+        party_id:
+          type: integer
+        party_name:
+          type: string
+        party_code:
+          type: [string, 'null']
+        member_number:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive]
+        points_balance:
+          type: integer
+        lifetime_points_earned:
+          type: integer
+        lifetime_points_redeemed:
+          type: integer
+        lifetime_spend:
+          type: string
+          description: Decimal amount represented as a string to avoid floating-point loss.
+        tier:
+          type: [object, 'null']
+          required: [id, name]
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        joined_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    LoyaltyMemberCollection:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoyaltyMember'
+        meta:
+          $ref: '#/components/schemas/Pagination'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    LoyaltyLedgerEntry:
+      type: object
+      required: [id, entry_type, points_delta, balance_after, source_type, occurred_at]
+      properties:
+        id:
+          type: integer
+        entry_type:
+          type: string
+        points_delta:
+          type: integer
+        balance_after:
+          type: integer
+        source_type:
+          type: string
+        source_id:
+          type: [integer, 'null']
+        reverses_entry_id:
+          type: [integer, 'null']
+        expires_at:
+          type: [string, 'null']
+          format: date-time
+        occurred_at:
+          type: string
+          format: date-time
+    LoyaltyLedgerCollection:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoyaltyLedgerEntry'
+        meta:
+          $ref: '#/components/schemas/Pagination'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    WebhookEndpoint:
+      type: object
+      required: [id, name, url, events, is_active, max_attempts, timeout_seconds, created_at]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        url:
+          type: string
+          format: uri
+        events:
+          type: array
+          items:
+            type: string
+        is_active:
+          type: boolean
+        max_attempts:
+          type: integer
+        timeout_seconds:
+          type: integer
+        last_success_at:
+          type: [string, 'null']
+          format: date-time
+        disabled_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    WebhookDelivery:
+      type: object
+      required: [id, endpoint_id, event_key, status, attempts, manual_retry_count, created_at]
+      properties:
+        id:
+          type: integer
+        endpoint_id:
+          type: integer
+        endpoint_name:
+          type: [string, 'null']
+        event_key:
+          type: string
+        status:
+          type: string
+        attempts:
+          type: integer
+        manual_retry_count:
+          type: integer
+        response_status:
+          type: [integer, 'null']
+        last_error:
+          type: [string, 'null']
+        next_attempt_at:
+          type: [string, 'null']
+          format: date-time
+        delivered_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    WebhookDashboard:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [workspace, endpoints, deliveries, events, allowedHostsConfigured]
+          properties:
+            workspace:
+              type: object
+              required: [id, name]
+              properties:
+                id:
+                  type: integer
+                name:
+                  type: string
+            endpoints:
+              type: array
+              items:
+                $ref: '#/components/schemas/WebhookEndpoint'
+            deliveries:
+              type: array
+              items:
+                $ref: '#/components/schemas/WebhookDelivery'
+            events:
+              type: array
+              items:
+                type: string
+            allowedHostsConfigured:
+              type: boolean
+    WebhookEndpointCreated:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, name, url, events, signing_secret, secret_displayed_once]
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            url:
+              type: string
+              format: uri
+            events:
+              type: array
+              items:
+                type: string
+            signing_secret:
+              type: string
+              description: Returned once at creation. Store it securely; it is never returned by list operations.
+            secret_displayed_once:
+              type: boolean
+              const: true
+    WebhookEndpointEnabled:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, is_active]
+          properties:
+            id:
+              type: integer
+            is_active:
+              type: boolean
+              const: true
+    WebhookSecretRotated:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, signing_secret, secret_displayed_once]
+          properties:
+            id:
+              type: integer
+            signing_secret:
+              type: string
+              description: New signing secret. It is returned only once and replaces the previous secret immediately.
+            secret_displayed_once:
+              type: boolean
+              const: true
+    WebhookEndpointDisabled:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, is_active]
+          properties:
+            id:
+              type: integer
+            is_active:
+              type: boolean
+              const: false
+    WebhookRetryQueued:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, status]
+          properties:
+            id:
+              type: integer
+            status:
+              type: string
+              const: queued
+    SmsDeliveryReportAccepted:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [accepted]
+          properties:
+            accepted:
+              type: boolean
+              const: true
+    Pagination:
+      type: object
+      required: [current_page, last_page, per_page, total]
+      properties:
+        current_page:
+          type: integer
+        last_page:
+          type: integer
+        per_page:
+          type: integer
+        total:
+          type: integer
+    PageLinks:
+      type: object
+      properties:
+        first:
+          type: [string, 'null']
+          format: uri
+        last:
+          type: [string, 'null']
+          format: uri
+        prev:
+          type: [string, 'null']
+          format: uri
+        next:
+          type: [string, 'null']
+          format: uri
+  responses:
+    BadRequest:
+      description: Invalid or missing Idempotency-Key.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Token is missing, invalid, expired, revoked, or its owner is no longer an active workspace member.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Workspace binding, active permission, or token scope check failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: Idempotency key was reused with a different payload or the first request is still in progress.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ValidationError:
+      description: Request validation failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+

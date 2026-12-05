@@ -4,6 +4,8 @@ namespace App\Services\Financial;
 
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Integrations\SmsService;
+use App\Services\Integrations\WebhookService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Financial\FinancialAccountAuthorization;
@@ -665,6 +667,47 @@ class FinancialDocumentService
                 'currency' => $currency,
             ]);
 
+            if ($payable->supplier_party_id !== null) {
+                $variables = [
+                    'document_number' => (string) $payable->document_number,
+                    'payment_id' => $paymentId,
+                    'amount' => $amount,
+                    'paid_amount' => $paidAmount,
+                    'remaining_amount' => Decimal::subtract((string) $payable->total_amount, $paidAmount),
+                    'currency' => $currency,
+                    'due_date' => (string) $payable->due_date,
+                    'status' => $status,
+                ];
+
+                app(SmsService::class)->queueEvent(
+                    (int) $workspace->getKey(),
+                    (int) $payable->supplier_party_id,
+                    $actor,
+                    'financial.payable.payment_recorded',
+                    $paymentId,
+                    $variables,
+                    true,
+                );
+            }
+
+            app(WebhookService::class)->queueEvent(
+                (int) $workspace->getKey(),
+                $actor,
+                'financial.payable.payment_recorded',
+                $paymentId,
+                [
+                    'payable_id' => $payableId,
+                    'payment_id' => $paymentId,
+                    'supplier_id' => (int) $payable->supplier_party_id,
+                    'amount' => $amount,
+                    'paid_amount' => $paidAmount,
+                    'remaining_amount' => Decimal::subtract((string) $payable->total_amount, $paidAmount),
+                    'currency' => $currency,
+                    'status' => $status,
+                ],
+                true,
+            );
+
             return $paymentId;
         });
     }
@@ -1055,6 +1098,47 @@ class FinancialDocumentService
                 'amount' => $amount,
                 'currency' => $currency,
             ]);
+
+            if ($invoice->customer_party_id !== null) {
+                $variables = [
+                    'document_number' => (string) $invoice->document_number,
+                    'payment_id' => $paymentId,
+                    'amount' => $amount,
+                    'received_amount' => $receivedAmount,
+                    'remaining_amount' => Decimal::subtract((string) $invoice->total_amount, $receivedAmount),
+                    'currency' => $currency,
+                    'due_date' => (string) $invoice->due_date,
+                    'status' => $status,
+                ];
+
+                app(SmsService::class)->queueEvent(
+                    (int) $workspace->getKey(),
+                    (int) $invoice->customer_party_id,
+                    $actor,
+                    'financial.receivable.payment_recorded',
+                    $paymentId,
+                    $variables,
+                    true,
+                );
+            }
+
+            app(WebhookService::class)->queueEvent(
+                (int) $workspace->getKey(),
+                $actor,
+                'financial.receivable.payment_recorded',
+                $paymentId,
+                [
+                    'receivable_id' => $receivableId,
+                    'payment_id' => $paymentId,
+                    'customer_id' => $invoice->customer_party_id === null ? null : (int) $invoice->customer_party_id,
+                    'amount' => $amount,
+                    'received_amount' => $receivedAmount,
+                    'remaining_amount' => Decimal::subtract((string) $invoice->total_amount, $receivedAmount),
+                    'currency' => $currency,
+                    'status' => $status,
+                ],
+                true,
+            );
 
             return $paymentId;
         });
