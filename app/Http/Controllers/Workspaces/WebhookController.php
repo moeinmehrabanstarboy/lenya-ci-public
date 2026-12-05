@@ -41,6 +41,15 @@ final class WebhookController extends Controller
             ->with('success', 'Webhook ساخته شد. Secret فقط یک‌بار نمایش داده می‌شود.');
     }
 
+    public function rotateSecret(Request $request, int $workspace, int $endpoint): RedirectResponse
+    {
+        $rotated = $this->webhooks->rotateSigningSecret($workspace, $endpoint, $request->user());
+
+        return back()
+            ->with('webhook_secret', $rotated['secret'])
+            ->with('success', 'Secret جدید صادر شد؛ مقدار قبلی دیگر برای امضای تحویل‌های بعدی معتبر نیست.');
+    }
+
     public function destroy(Request $request, int $workspace, int $endpoint): RedirectResponse
     {
         $this->webhooks->disableEndpoint($workspace, $endpoint, $request->user());
