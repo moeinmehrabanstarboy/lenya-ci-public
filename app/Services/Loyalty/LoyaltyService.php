@@ -964,16 +964,14 @@ final class LoyaltyService
                 ($status === 'active' ? 'reactivated_at' : 'deactivated_at') => now()->toIso8601String(),
             ];
 
-            if ($status === 'active') {
-                app(SmsService::class)->queueEvent(
-                    $workspaceId,
-                    (int) $member->party_id,
-                    $actor,
-                    $integrationEvent,
-                    $membershipId,
-                    ['member_number' => (string) $member->member_number],
-                );
-            }
+            app(SmsService::class)->queueEvent(
+                $workspaceId,
+                (int) $member->party_id,
+                $actor,
+                $integrationEvent,
+                $membershipId,
+                ['member_number' => (string) $member->member_number],
+            );
 
             app(WebhookService::class)->queueEvent(
                 $workspaceId,
