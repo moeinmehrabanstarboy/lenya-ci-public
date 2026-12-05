@@ -2856,22 +2856,46 @@ class FinancialDocumentService
         $receivableCount = (clone $receivablesQuery)->count();
 
         $payables = (clone $payablesQuery)
-            ->orderBy('due_date')
-            ->orderBy('id')
-            ->limit(5000)
+            ->whereDate('due_date', '<', $today->toDateString())
+            ->orderByDesc('due_date')
+            ->orderByDesc('id')
+            ->limit(1000)
             ->get([
                 'id', 'branch_id', 'document_number', 'currency',
                 'total_amount', 'paid_amount', 'due_date',
-            ]);
+            ])
+            ->merge(
+                (clone $payablesQuery)
+                    ->whereDate('due_date', '>=', $today->toDateString())
+                    ->orderBy('due_date')
+                    ->orderBy('id')
+                    ->limit(4000)
+                    ->get([
+                        'id', 'branch_id', 'document_number', 'currency',
+                        'total_amount', 'paid_amount', 'due_date',
+                    ]),
+            );
 
         $receivables = (clone $receivablesQuery)
-            ->orderBy('due_date')
-            ->orderBy('id')
-            ->limit(5000)
+            ->whereDate('due_date', '<', $today->toDateString())
+            ->orderByDesc('due_date')
+            ->orderByDesc('id')
+            ->limit(1000)
             ->get([
                 'id', 'branch_id', 'document_number', 'currency',
                 'total_amount', 'received_amount', 'due_date',
-            ]);
+            ])
+            ->merge(
+                (clone $receivablesQuery)
+                    ->whereDate('due_date', '>=', $today->toDateString())
+                    ->orderBy('due_date')
+                    ->orderBy('id')
+                    ->limit(4000)
+                    ->get([
+                        'id', 'branch_id', 'document_number', 'currency',
+                        'total_amount', 'received_amount', 'due_date',
+                    ]),
+            );
 
         $chequesQuery = DB::table('financial_cheques')
             ->where('tenant_id', $tenant->getKey())
@@ -2882,36 +2906,68 @@ class FinancialDocumentService
 
         $chequeCount = (clone $chequesQuery)->count();
         $cheques = (clone $chequesQuery)
-            ->orderBy('due_date')
-            ->orderBy('id')
-            ->limit(5000)
+            ->whereDate('due_date', '<', $today->toDateString())
+            ->orderByDesc('due_date')
+            ->orderByDesc('id')
+            ->limit(1000)
             ->get([
                 'id', 'branch_id', 'direction', 'payable_id', 'receivable_id',
                 'cheque_number', 'currency', 'amount', 'due_date', 'status',
-            ]);
+            ])
+            ->merge(
+                (clone $chequesQuery)
+                    ->whereDate('due_date', '>=', $today->toDateString())
+                    ->orderBy('due_date')
+                    ->orderBy('id')
+                    ->limit(4000)
+                    ->get([
+                        'id', 'branch_id', 'direction', 'payable_id', 'receivable_id',
+                        'cheque_number', 'currency', 'amount', 'due_date', 'status',
+                    ]),
+            );
 
+        // Coverage includes all open cheques, even where their due date is
+        // beyond this forecast horizon. A covered obligation must not be
+        // counted again on the document's earlier due date.
         $coverage = [
             'payable' => [],
             'receivable' => [],
         ];
-        $issues = [];
+        $payableCoverage = DB::table('financial_cheques')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('direction', 'outgoing')
+            ->whereIn('status', ['registered', 'issued'])
+            ->whereNotNull('payable_id')
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->groupBy('payable_id', 'branch_id', 'currency')
+            ->select('payable_id', 'branch_id', 'currency')
+            ->selectRaw('SUM(amount) as covered_amount')
+            ->get();
 
-        foreach ($cheques as $cheque) {
-            $documentType = $cheque->direction === 'outgoing' ? 'payable' : 'receivable';
-            $documentId = (int) ($documentType === 'payable'
-                ? ($cheque->payable_id ?? 0)
-                : ($cheque->receivable_id ?? 0));
-
-            if ($documentId < 1) {
-                continue;
-            }
-
-            $coverage[$documentType][$documentId] ??= '0.0000';
-            $coverage[$documentType][$documentId] = Decimal::add(
-                $coverage[$documentType][$documentId],
-                (string) $cheque->amount,
-            );
+        foreach ($payableCoverage as $row) {
+            $key = strtoupper((string) $row->currency).'|'.(int) ($row->branch_id ?? 0);
+            $coverage['payable'][(int) $row->payable_id][$key] = (string) $row->covered_amount;
         }
+
+        $receivableCoverage = DB::table('financial_cheques')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('direction', 'incoming')
+            ->whereIn('status', ['registered', 'deposited'])
+            ->whereNotNull('receivable_id')
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->groupBy('receivable_id', 'branch_id', 'currency')
+            ->select('receivable_id', 'branch_id', 'currency')
+            ->selectRaw('SUM(amount) as covered_amount')
+            ->get();
+
+        foreach ($receivableCoverage as $row) {
+            $key = strtoupper((string) $row->currency).'|'.(int) ($row->branch_id ?? 0);
+            $coverage['receivable'][(int) $row->receivable_id][$key] = (string) $row->covered_amount;
+        }
+
+        $issues = [];
 
         $groups = [];
         $addMovement = static function (
@@ -2968,7 +3024,8 @@ class FinancialDocumentService
                 (string) $document->total_amount,
                 (string) $document->paid_amount,
             );
-            $coveredByCheques = $coverage['payable'][(int) $document->id] ?? '0.0000';
+            $coverageKey = strtoupper((string) $document->currency).'|'.(int) ($document->branch_id ?? 0);
+            $coveredByCheques = $coverage['payable'][(int) $document->id][$coverageKey] ?? '0.0000';
             $uncovered = Decimal::compare($coveredByCheques, $remaining) >= 0
                 ? '0.0000'
                 : Decimal::subtract($remaining, $coveredByCheques);
@@ -3001,7 +3058,8 @@ class FinancialDocumentService
                 (string) $document->total_amount,
                 (string) $document->received_amount,
             );
-            $coveredByCheques = $coverage['receivable'][(int) $document->id] ?? '0.0000';
+            $coverageKey = strtoupper((string) $document->currency).'|'.(int) ($document->branch_id ?? 0);
+            $coveredByCheques = $coverage['receivable'][(int) $document->id][$coverageKey] ?? '0.0000';
             $uncovered = Decimal::compare($coveredByCheques, $remaining) >= 0
                 ? '0.0000'
                 : Decimal::subtract($remaining, $coveredByCheques);
