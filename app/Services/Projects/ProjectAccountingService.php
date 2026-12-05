@@ -11,6 +11,7 @@ use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Subscriptions\EntitlementService;
+use App\Support\Financial\CurrencyPolicy;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -28,6 +29,7 @@ final class ProjectAccountingService
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
+        private readonly CurrencyPolicy $currencyPolicy,
         private readonly RecordAuditEvent $auditEvents,
         private readonly RecordFinancialTransaction $financialTransactions,
         private readonly PostFinancialJournalEntry $journals,
@@ -2283,6 +2285,16 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['currency' => 'ارز نسخه قرارداد و پروژه باید یکسان باشد.']);
             }
 
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency', 'currency_precision', 'rounding_mode']);
+            if (! $organization || strtoupper((string) $organization->currency) !== strtoupper((string) $revision->currency)) {
+                throw ValidationException::withMessages(['currency' => 'ارز سازمان و نسخه قرارداد باید یکسان باشد.']);
+            }
+            $currencyPrecision = (int) ($organization->currency_precision ?? 2);
+            $roundingMode = (string) ($organization->rounding_mode ?? 'half_up');
+
             $type = (string) ($data['valuation_type'] ?? 'interim');
             if (! in_array($type, ['interim', 'final'], true)) {
                 throw ValidationException::withMessages(['valuation_type' => 'نوع صورت‌وضعیت باید موقت یا قطعی باشد.']);
@@ -2309,7 +2321,11 @@ final class ProjectAccountingService
                 }
                 $quantity = $this->decimal($line['quantity'] ?? '1', 'items.'.$index.'.quantity', false);
                 $unitRate = $this->decimal($line['unit_rate'] ?? null, 'items.'.$index.'.unit_rate');
-                $amount = Decimal::multiply($quantity, $unitRate);
+                $amount = $this->currencyPolicy->normalize(
+                    Decimal::multiply($quantity, $unitRate),
+                    $currencyPrecision,
+                    $roundingMode,
+                );
                 $stageId = isset($line['stage_id']) && $line['stage_id'] !== '' ? (int) $line['stage_id'] : null;
                 if ($stageId !== null && ! DB::table('project_accounting_stages')
                     ->where('tenant_id', $tenant->getKey())
@@ -2359,13 +2375,25 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['items' => 'مبلغ ناخالص صورت‌وضعیت باید بزرگ‌تر از صفر باشد.']);
             }
 
-            $advance = isset($data['advance_recovery'])
-                ? $this->decimal($data['advance_recovery'], 'advance_recovery')
-                : $this->percentOf($gross, (string) $revision->advance_percent);
-            $retention = isset($data['retention_amount'])
-                ? $this->decimal($data['retention_amount'], 'retention_amount')
-                : $this->percentOf($gross, (string) $revision->retention_percent);
-            $deductions = $this->decimal($data['deductions_amount'] ?? '0', 'deductions_amount');
+            $advance = $this->currencyPolicy->normalize(
+                isset($data['advance_recovery'])
+                    ? $this->decimal($data['advance_recovery'], 'advance_recovery')
+                    : $this->percentOf($gross, (string) $revision->advance_percent),
+                $currencyPrecision,
+                $roundingMode,
+            );
+            $retention = $this->currencyPolicy->normalize(
+                isset($data['retention_amount'])
+                    ? $this->decimal($data['retention_amount'], 'retention_amount')
+                    : $this->percentOf($gross, (string) $revision->retention_percent),
+                $currencyPrecision,
+                $roundingMode,
+            );
+            $deductions = $this->currencyPolicy->normalize(
+                $this->decimal($data['deductions_amount'] ?? '0', 'deductions_amount'),
+                $currencyPrecision,
+                $roundingMode,
+            );
 
             $deductionsTotal = Decimal::add(Decimal::add($advance, $retention), $deductions);
             if (Decimal::compare($deductionsTotal, $gross) > 0) {
@@ -2630,11 +2658,23 @@ final class ProjectAccountingService
             $organization = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->first(['currency']);
+                ->first(['currency', 'currency_precision', 'rounding_mode']);
 
             if (! $organization || strtoupper((string) $organization->currency) !== strtoupper((string) $valuation->currency)) {
                 throw ValidationException::withMessages(['currency' => 'ثبت صورت‌وضعیت در دفترکل فقط با ارز مبنای سازمان انجام می‌شود.']);
             }
+
+            $currencyPrecision = (int) ($organization->currency_precision ?? 2);
+            $roundingMode = (string) ($organization->rounding_mode ?? 'half_up');
+            $gross = $this->currencyPolicy->normalize((string) $valuation->gross_amount, $currencyPrecision, $roundingMode);
+            $advance = $this->currencyPolicy->normalize((string) $valuation->advance_recovery, $currencyPrecision, $roundingMode);
+            $retention = $this->currencyPolicy->normalize((string) $valuation->retention_amount, $currencyPrecision, $roundingMode);
+            $deductions = $this->currencyPolicy->normalize((string) $valuation->deductions_amount, $currencyPrecision, $roundingMode);
+            $deductionsTotal = Decimal::add(Decimal::add($advance, $retention), $deductions);
+            if (Decimal::compare($deductionsTotal, $gross) > 0) {
+                throw ValidationException::withMessages(['valuation' => 'کسورات صورت‌وضعیت پس از گردکردن از مبلغ ناخالص بیشتر می‌شود.']);
+            }
+            $net = Decimal::subtract($gross, $deductionsTotal);
 
             $this->chart->ensure($workspace, $actor);
             $chartId = fn (string $code): int => $this->chart->idForCode(
@@ -2645,12 +2685,6 @@ final class ProjectAccountingService
 
             $lines = [];
             $costCenterId = $project->cost_center_id !== null ? (int) $project->cost_center_id : null;
-            $gross = (string) $valuation->gross_amount;
-            $advance = (string) $valuation->advance_recovery;
-            $retention = (string) $valuation->retention_amount;
-            $deductions = (string) $valuation->deductions_amount;
-            $net = (string) $valuation->net_amount;
-
             if ($contract->contract_type === 'main') {
                 $this->appendValuationJournalLines($lines, $chartId('1100'), 'debit', $net, $costCenterId);
                 $this->appendValuationJournalLines($lines, $chartId('2200'), 'debit', $advance, $costCenterId);
@@ -2681,6 +2715,11 @@ final class ProjectAccountingService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $valuationId)
                 ->update([
+                    'gross_amount' => $gross,
+                    'advance_recovery' => $advance,
+                    'retention_amount' => $retention,
+                    'deductions_amount' => $deductions,
+                    'net_amount' => $net,
                     'status' => 'approved',
                     'journal_entry_id' => $entryId,
                     'approved_by' => $actor->getKey(),
@@ -2746,7 +2785,22 @@ final class ProjectAccountingService
                 true,
             );
 
-            $amount = $this->decimal($data['amount'] ?? null, 'amount', false);
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency', 'currency_precision', 'rounding_mode']);
+            if (! $organization || strtoupper((string) $organization->currency) !== strtoupper((string) $valuation->currency)) {
+                throw ValidationException::withMessages(['currency' => 'ارز تسویه باید با ارز مبنای سازمان یکسان باشد.']);
+            }
+
+            $amount = $this->currencyPolicy->normalize(
+                $this->decimal($data['amount'] ?? null, 'amount', false),
+                (int) ($organization->currency_precision ?? 2),
+                (string) ($organization->rounding_mode ?? 'half_up'),
+            );
+            if (Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages(['amount' => 'مبلغ پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.']);
+            }
             $financialAccountId = (int) ($data['financial_account_id'] ?? 0);
             $receivedAtWasProvided = filled($data['received_at'] ?? null);
             $receivedAt = $receivedAtWasProvided
