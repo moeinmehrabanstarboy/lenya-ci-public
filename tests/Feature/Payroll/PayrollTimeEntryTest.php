@@ -205,6 +205,28 @@ class PayrollTimeEntryTest extends TestCase
         }
 
         $this->assertSame([], $service->pageData($workspace, $manager)['entries']);
+
+        $unassigned = User::factory()->create();
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $unassigned->getKey(),
+            'role' => 'member',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $unassigned->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $unassignedPage = $service->pageData($workspace, $unassigned);
+        $this->assertFalse($unassignedPage['canManage']);
+        $this->assertSame([], $unassignedPage['entries']);
+        $this->assertSame([], $unassignedPage['employees']);
     }
 
     public function test_time_entries_cannot_be_added_to_a_locked_period_or_outside_its_dates(): void
