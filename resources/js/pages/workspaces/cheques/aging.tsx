@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import type { FormEvent } from 'react';
 
 type AgingBucket = {
     direction: 'incoming' | 'outgoing';
@@ -112,7 +113,7 @@ export default function ChequeAgingPage() {
         );
     }
 
-    function saveWorkingDays(event: React.FormEvent<HTMLFormElement>) {
+    function saveWorkingDays(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         workingDaysForm.post(
             '/workspaces/' + props.workspace.id + '/cheques/working-calendar',
