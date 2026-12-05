@@ -70,8 +70,8 @@ final class WorkspacePayrollComponentController extends Controller
         CurrentTenant $currentTenant,
         PayrollAuthorization $authorization,
     ): RedirectResponse {
-        $data = $this->validated($request);
         $tenant = $currentTenant->require();
+        $data = $this->validated($request, (int) $tenant->getKey(), (int) $workspace->getKey());
         $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
         $authorization->assertBranchAccess($workspace, $request->user(), 'payroll.manage', $branchId, true);
 
@@ -100,7 +100,7 @@ final class WorkspacePayrollComponentController extends Controller
             ->whereKey($component)
             ->firstOrFail();
         $authorization->assertBranchAccess($workspace, $request->user(), 'payroll.manage', $record->branch_id === null ? null : (int) $record->branch_id, true);
-        $data = $this->validated($request, $record->getKey());
+        $data = $this->validated($request, (int) $tenant->getKey(), (int) $workspace->getKey(), (int) $record->getKey());
 
         if (array_key_exists('branch_id', $data)) {
             $newBranchId = $data['branch_id'] === null ? null : (int) $data['branch_id'];
@@ -131,12 +131,12 @@ final class WorkspacePayrollComponentController extends Controller
         return back()->with('success', 'مولفه غیرفعال شد؛ سوابق فیش‌های صادرشده حفظ می‌شوند.');
     }
 
-    private function validated(Request $request, ?int $ignoreId = null): array
+    private function validated(Request $request, int $tenantId, int $workspaceId, ?int $ignoreId = null): array
     {
         return $request->validate([
             'code' => ['required', 'string', 'max:48', 'regex:/^[A-Z][A-Z0-9_]*$/', Rule::unique('payroll_components', 'code')->where(fn ($query) => $query
-                ->where('tenant_id', app(CurrentTenant::class)->require()->getKey())
-                ->where('workspace_id', (int) $request->route('workspace')))->ignore($ignoreId)],
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId))->ignore($ignoreId)],
             'name' => ['required', 'string', 'max:140'],
             'line_type' => ['required', Rule::in(['earning', 'deduction'])],
             'default_amount' => ['nullable', 'numeric', 'gte:0', 'decimal:0,4'],
