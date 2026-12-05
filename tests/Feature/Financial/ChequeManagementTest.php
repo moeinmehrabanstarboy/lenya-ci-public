@@ -136,6 +136,7 @@ class ChequeManagementTest extends TestCase
             'income',
             'دریافت چک آزمایشی',
         );
+        // Leave an open balance so cheque settlement proves partial invoice collection.
         $operations->postSale($workspace->getKey(), $orderId, $owner, [
             'payment_amount' => '2.0000',
             'financial_account_id' => $account->id,
