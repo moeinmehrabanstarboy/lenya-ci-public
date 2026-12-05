@@ -16,6 +16,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class ManufacturingWorkflowTest extends TestCase
@@ -444,7 +445,7 @@ class ManufacturingWorkflowTest extends TestCase
                 'idempotency_key' => 'multi-parent-reserve-before-child',
             ]);
             $this->fail('A parent order must wait until its manufactured child order is completed.');
-        } catch (\Illuminate\Validation\ValidationException $exception) {
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('materials', $exception->errors());
         }
 
