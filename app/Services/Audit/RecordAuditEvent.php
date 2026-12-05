@@ -78,6 +78,7 @@ class RecordAuditEvent
         'payroll.run.correction.submitted' => 'payroll_run_correction',
         'payroll.run.correction.approved' => 'payroll_run_correction',
         'payroll.run.correction.rejected' => 'payroll_run_correction',
+        'payroll.run.correction.cancelled' => 'payroll_run_correction',
         'payroll.run.correction.posted' => 'payroll_run_correction',
         'payroll.period.locked' => 'payroll_period',
         'financial.account.created' => 'financial_account',
@@ -191,6 +192,7 @@ class RecordAuditEvent
         'payroll.run.correction.submitted' => ['original_run_id', 'line_count'],
         'payroll.run.correction.approved' => ['original_run_id', 'created_by', 'submitted_by'],
         'payroll.run.correction.rejected' => ['original_run_id', 'reason_length'],
+        'payroll.run.correction.cancelled' => ['original_run_id', 'reason_length'],
         'payroll.run.correction.posted' => ['original_run_id', 'original_journal_entry_id', 'reversal_journal_entry_id', 'replacement_journal_entry_id', 'currency', 'line_count'],
         'payroll.period.locked' => ['period_code', 'run_count', 'employee_count'],
         'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
@@ -1185,7 +1187,8 @@ class RecordAuditEvent
                 ];
             }
 
-            if ($eventKey === 'payroll.run.correction.rejected') {
+            if ($eventKey === 'payroll.run.correction.rejected'
+                || $eventKey === 'payroll.run.correction.cancelled') {
                 return [
                     'original_run_id' => $originalRunId,
                     'reason_length' => $this->boundedCount($metadata['reason_length'] ?? null, 5, 500),
