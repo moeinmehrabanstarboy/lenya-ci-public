@@ -132,6 +132,9 @@ type ProgressReport = {
     status: string;
     weighted_physical_progress: string | null;
     weighted_financial_progress: string | null;
+    rejection_reason?: string | null;
+    rejected_at?: string | null;
+    rejected_by?: number | null;
     planned_physical_progress?: string | null;
     physical_schedule_variance?: string | null;
 };
@@ -358,6 +361,7 @@ const statusLabels: Record<string, string> = {
     draft: 'پیش‌نویس',
     approved: 'تأییدشده',
     submitted: 'ارسال‌شده',
+    rejected: 'برگشت‌خورده برای اصلاح',
     completed: 'تکمیل‌شده',
     cancelled: 'لغوشده',
     settled: 'تسویه‌شده',
@@ -3178,7 +3182,7 @@ export default function ProjectShow() {
                                             key={report.id}
                                             className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
                                         >
-                                            <div>
+                                            <div className="min-w-0">
                                                 <p className="font-medium">
                                                     {report.report_number}
                                                 </p>
@@ -3191,23 +3195,26 @@ export default function ProjectShow() {
                                                     {report.weighted_financial_progress ??
                                                         '—'}
                                                 </p>
+                                                {report.status === 'rejected' && report.rejection_reason && (
+                                                    <p className="mt-1 text-xs text-destructive">
+                                                        دلیل برگشت: {report.rejection_reason}
+                                                    </p>
+                                                )}
                                             </div>
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex flex-wrap items-center gap-2">
                                                 <Badge
                                                     variant={
-                                                        report.status ===
-                                                        'approved'
+                                                        report.status === 'approved'
                                                             ? 'default'
-                                                            : 'secondary'
+                                                            : report.status === 'rejected'
+                                                              ? 'destructive'
+                                                              : 'secondary'
                                                     }
                                                 >
-                                                    {statusLabels[
-                                                        report.status
-                                                    ] ?? report.status}
+                                                    {statusLabels[report.status] ?? report.status}
                                                 </Badge>
-                                                {props.canManage &&
-                                                    report.status ===
-                                                        'submitted' && (
+                                                {props.canManage && report.status === 'submitted' && (
+                                                    <>
                                                         <Button
                                                             size="sm"
                                                             onClick={() =>
@@ -3222,7 +3229,30 @@ export default function ProjectShow() {
                                                         >
                                                             تأیید گزارش
                                                         </Button>
-                                                    )}
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() => {
+                                                                const reason = window.prompt('دلیل برگشت گزارش برای اصلاح را وارد کنید:');
+                                                                if (reason === null) return;
+                                                                if (reason.trim().length < 5) {
+                                                                    window.alert('دلیل باید حداقل ۵ نویسه باشد.');
+                                                                    return;
+                                                                }
+                                                                router.post(
+                                                                    base +
+                                                                        '/progress-reports/' +
+                                                                        report.id +
+                                                                        '/reject',
+                                                                    { rejection_reason: reason.trim() },
+                                                                    { preserveScroll: true },
+                                                                );
+                                                            }}
+                                                        >
+                                                            برگشت برای اصلاح
+                                                        </Button>
+                                                    </>
+                                                )}
                                             </div>
                                         </div>
                                     ))
