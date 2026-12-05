@@ -9,9 +9,9 @@ The complete specialist mission was received on 2026-12-04. All requested payrol
 - Integration target: \`development\`; only the coordinator may merge
 - PR #62: Draft, open and unmerged
 - Latest observed development: d811ca0c6881a2ab9281a9a030ce6f978f34e58a
-- Last compared branch head: `c3ad037a1a984b57cd8ccf6b3358183343c9d0a2`
+- Last compared branch head: `86bfeb05738c0406f0317147b08c704dfebd7185`
 - Last branch comparison: 193 commits ahead and 1 behind development
-- CI validated code head: `4eec22e8276fb89b8822f296299515c964188250`
+- Latest implementation head: `86bfeb05738c0406f0317147b08c704dfebd7185`; standard CI must be rerun on a subsequent normal push after formatter output was committed by GitHub Actions.
 - The one development-only commit was inspected; it changes store-operations tests/UI only and was intentionally not merged into this specialist branch.
 - No changes were made to \`main\`, \`development\` or another assistant's branch. No branch was deleted or force-pushed.
 
@@ -21,11 +21,11 @@ Progress is an implementation estimate, not a claim that the module is productio
 
 | Workstream | Estimated progress | Implemented and still missing |
 |---|---:|---|
-| Payroll, tax and insurance | 62% | Personnel/contracts, versioned rule sets, decimal-safe monthly calculation, approvals, Ledger posting, locking, issued payslips, branch-aware compensation privacy, prevention of mixed workspace/branch runs and finalized reports by workspace/branch/cost center are implemented. Attendance/leave/overtime inputs, reusable component catalogue, non-monthly proration, official statutory-rule verification, contract revisions/termination and immutable retroactive corrections remain outstanding. |
+| Payroll, tax and insurance | 68% | Personnel/contracts, versioned rule sets, decimal-safe monthly calculation, approvals, Ledger posting, locking, issued payslips, branch-aware compensation privacy, prevention of mixed workspace/branch runs, finalized reports, persisted attendance/leave/overtime with approval, and a branch-scoped reusable payroll component catalogue are implemented. Variable pay flags are resolved from the trusted catalogue, not browser input. Time entries are not yet automatically prorated into salary; non-monthly proration, official statutory-rule verification, contract revisions/termination and immutable retroactive corrections remain outstanding. |
 | Tax Administration electronic invoices | 0% | No invoice aggregate, taxpayer/branch profile, official adapter, outbox, sandbox implementation or delivery lifecycle is committed yet. |
 | Cheques and cheque books | 55% | Tenant/Workspace/Branch-scoped cheque books and received/issued cheques, overlapping number-range protection, idempotent sequential issuance, append-only status and transfer history, explicit transitions, incoming-cheque endorsement/custody transfer, cheque-to-payable/receivable links, balanced Ledger settlement through existing payment services, FX rate capture and RTL register are implemented. Outgoing endorsements, full transfer-chain UX, reminders, reports, print layouts, multi-document allocation and reversal/return accounting remain outstanding. |
 | Weighted maturity and liquidity | 0% | No rasing calculator or liquidity report is committed yet. |
-| Overall mission | 29% | Equal weighting across the four requested workstreams; Payroll and cheque operations have working first slices, while Tax Administration and weighted maturity have not started. |
+| Overall mission | 31% | Equal weighting across the four requested workstreams; payroll foundations and cheque operations are progressing, while the Tax Administration connector and weighted maturity remain unimplemented. This is an implementation estimate, not production readiness. |
 
 ## Payroll: committed implementation
 
@@ -173,7 +173,7 @@ No weighted-maturity calculator or liquidity report is implemented yet. It must 
 
 ## Validation and CI checkpoint
 
-Exact validated code head: `4eec22e8276fb89b8822f296299515c964188250`.
+Latest code head after payroll component and time-entry work: `86bfeb05738c0406f0317147b08c704dfebd7185`. The earlier validated code head was `4eec22e8276fb89b8822f296299515c964188250`; fresh CI is pending for the latest changes.
 
 All four required pull-request workflows completed successfully on this exact head:
 
@@ -254,7 +254,7 @@ Local PHP/MySQL execution against the user's WAMP installation is not available 
 
 ## NEXT ACTION
 
-1. Implement persisted attendance/leave/overtime inputs and a reusable payroll component catalogue; define monthly/non-monthly proration and working-day policies explicitly before enabling weekly/daily/hourly contracts.
+1. Integrate approved attendance/leave/overtime entries with payroll calculation only after the working-day, paid-leave, overtime-rate and proration policies are explicitly approved; then support weekly/daily/hourly contracts.
 2. Add immutable contract revisions/termination and retroactive payroll corrections with required reason, before/after Audit, reversal/replacement Ledger entries and idempotent reprocessing.
 3. Verify current official Iranian tax/insurance documents and effective values with an independent reviewer; do not activate sample rates. Then implement the versioned Tax Administration adapter and deterministic Mock/outbox without committing secrets.
 4. Extend the cheque module with endorsements/transfers, holder custody, reversal/return accounting, reminders, aging reports and configurable print layouts; add tests for invoice allocation and cheque settlement edge cases.
