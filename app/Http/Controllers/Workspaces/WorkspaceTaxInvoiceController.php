@@ -63,7 +63,9 @@ final class WorkspaceTaxInvoiceController extends Controller
             })
             ->where('profiles.tenant_id', $tenant->getKey())
             ->where('profiles.workspace_id', $lockedWorkspace->getKey())
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('profiles.branch_id', $branchScope))
+            ->when($branchScope !== null, fn ($query) => $query->where(function ($nested) use ($branchScope): void {
+                $nested->whereNull('profiles.branch_id')->orWhereIn('profiles.branch_id', $branchScope);
+            }))
             ->orderBy('profiles.scope_key')
             ->get([
                 'profiles.id',
@@ -96,7 +98,9 @@ final class WorkspaceTaxInvoiceController extends Controller
         $submissions = DB::table('tax_invoice_outbox')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->when($branchScope !== null, fn ($query) => $query->where(function ($nested) use ($branchScope): void {
+                $nested->whereNull('branch_id')->orWhereIn('branch_id', $branchScope);
+            }))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(100)
