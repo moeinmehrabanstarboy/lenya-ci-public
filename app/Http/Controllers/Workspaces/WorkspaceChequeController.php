@@ -29,6 +29,14 @@ final class WorkspaceChequeController extends Controller
         );
     }
 
+    public function print(Workspace $workspace, int $cheque, Request $request, ChequeManagementService $cheques): Response
+    {
+        return Inertia::render(
+            'workspaces/cheques/print',
+            $cheques->printData((int) $workspace->getKey(), $cheque, $request->user()),
+        );
+    }
+
     public function aging(Workspace $workspace, Request $request, ChequeManagementService $cheques): Response
     {
         return Inertia::render(
