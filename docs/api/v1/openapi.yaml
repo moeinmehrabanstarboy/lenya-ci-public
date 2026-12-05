@@ -1267,7 +1267,8 @@ components:
               type: string
             status:
               type: string
-              description: Current import lifecycle state.
+              enum: [uploaded, validating, validated, processing, completed, completed_errors, failed, pruning, expired]
+              description: Current import lifecycle state. Original source files and row-level payloads are privately retained for 90 days after completion or last activity, then removed while summary metadata remains.
             rows_total:
               type: integer
             rows_valid:
