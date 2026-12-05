@@ -25,6 +25,10 @@ Route::middleware($dashboardMiddleware)
             ->whereNumber('profile')
             ->middleware('throttle:5,1')
             ->name('workspaces.tax-invoices.profiles.submit');
+        Route::post('/tax-invoices/profiles/{profile}/approve-sandbox', [WorkspaceTaxInvoiceController::class, 'approveProfileForSandbox'])
+            ->whereNumber('profile')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.profiles.approve-sandbox');
         Route::get('/cheques/aging', [WorkspaceChequeController::class, 'aging'])
             ->name('workspaces.cheques.aging');
         Route::get('/cheques/aging/export', [WorkspaceChequeController::class, 'exportAging'])
