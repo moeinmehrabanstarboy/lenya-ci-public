@@ -46,7 +46,7 @@ Percentages are implementation estimates only and are not test-pass claims.
 | Contract milestone schedule, invoicing and receipts | 95% | Milestone caps, invoicing/receipt balances and guarantee-to-milestone linkage are implemented; mixed correction edge cases remain |
 | Contract guarantees: issue, cap, expiry, release, private documents and audit | 98% | Core lifecycle and milestone traceability are implemented; final lifecycle review follows feature freeze |
 | WBS hierarchy and approved weights | 97% | Draft cloning, versioned stage changes, approval/supersession, draft cancellation and historical report pinning are implemented |
-| Weighted physical and financial progress and daily reporting | 98% | Weighted trend, planned-vs-actual progress, immutable rejected reports with actor/reason, historical item snapshots and correction prefill are implemented |
+| Weighted physical and financial progress and daily reporting | 99% | Weighted trend, planned-vs-actual progress, immutable rejection evidence, historical item snapshots and explicitly linked/idempotent correction chains are implemented |
 | Valuations, journal posting, corrections and partial settlements | 94% | Shared-ledger posting, reversals, partial settlements and cancellation of draft corrections with retained source reference are implemented; mixed reconciliation review remains |
 | Private project documents and downloads | 92% | Additional failure-mode and attachment-permission edge cases |
 | RTL React/Inertia screens | 96% | Capacity forecasts, schedule release/history, contract/WBS draft cancellation, valuation correction release and progress-report review/return are visible; final interaction polish remains |
@@ -143,6 +143,8 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 
 ## 8. Latest completed work
 
+- Added explicit source linkage for each corrected progress report. A correction can only target a rejected report from the same project; a unique composite key prevents parallel duplicate corrections, while retries with the same idempotency key return the original correction.
+- Correction chains can proceed from the latest rejected correction report. The original source reports and their item snapshots remain immutable and are shown in the project history.
 - Added historical progress-report item snapshots scoped to the report's exact project and WBS revision, with finance values redacted for users without finance-view permission.
 - Added a correction workflow for rejected reports: the original rejection reason, rejector and timestamp remain visible, and the original stage percentages/notes can be mapped by stage code into a new report against the currently approved WBS.
 - Added an independent production schedule revision ledger with immutable `planned` and `cleared` actions; the migration backfills all legacy schedule revisions from existing allocation rows.
@@ -185,6 +187,8 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 
 ## 9. Latest work and validation status
 
+- Corrected progress reports now persist `correction_of_id` and expose the source report number in project history. The backend locks the rejected source, verifies project scope/status and blocks a second correction with a different idempotency key.
+- Repeating the same correction request returns the existing report; if a correction is itself rejected, a subsequent correction can link to that rejected correction as the next step in the chain.
 - Progress-report history now includes its item-level snapshot and WBS revision context. Managers can inspect the rejector, rejection time and mandatory reason, then prefill a new correction report by matching stage codes against the currently approved WBS.
 - The rejected source report is not reopened or overwritten; the correction is a new submission with a new idempotency key and recalculated weighted progress on approval.
 - Schedule history is now persisted independently of allocation rows, backfilled for all legacy revisions, and includes explicit `planned` and `cleared` actions. Clearing a schedule releases active capacity without deleting prior allocations or cancelling the production order.
