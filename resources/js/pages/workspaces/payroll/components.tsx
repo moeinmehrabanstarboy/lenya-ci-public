@@ -20,10 +20,11 @@ type ComponentRow = {
 type Props = {
     workspace: { id: number; name: string };
     canManage: boolean;
+    branches: { id: number; name: string }[];
     components: ComponentRow[];
 };
 
-export default function PayrollComponentsPage({ workspace, canManage, components }: Props) {
+export default function PayrollComponentsPage({ workspace, canManage, branches, components }: Props) {
     const form = useForm({
         code: '',
         name: '',
@@ -84,6 +85,14 @@ export default function PayrollComponentsPage({ workspace, canManage, components
                                 <option value="deduction">کسورات</option>
                             </select>
                             <InputError message={form.errors.line_type} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="component-branch">محدوده شعبه</Label>
+                            <select id="component-branch" className="h-10 w-full rounded-md border bg-background px-3" value={form.data.branch_id} onChange={e => form.setData('branch_id', e.target.value)}>
+                                <option value="">کل فضای کاری</option>
+                                {branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                            </select>
+                            <InputError message={form.errors.branch_id} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="component-amount">مبلغ پیش‌فرض اختیاری</Label>
