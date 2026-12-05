@@ -186,7 +186,10 @@ void test('contract guarantees enforce revision caps and expose issue, expiry an
     assert.match(routes, /guarantees\/\{guarantee\}\/release/);
     assert.match(migration, /proj_guarantees_idem_unique/);
     assert.match(migration, /project_accounting_contract_revisions/);
-    assert.match(featureTests, /test_contract_guarantee_issue_is_capped_idempotent_and_releasable/);
+    assert.match(
+        featureTests,
+        /test_contract_guarantee_issue_is_capped_idempotent_and_releasable/,
+    );
 });
 
 void test('finance values are redacted in backend payloads for roles without finance.view', () => {
