@@ -240,7 +240,7 @@ class ManufacturingWorkflowTest extends TestCase
 
         $this->assertDatabaseHas('manufacturing_production_order_materials', [
             'id' => $material->id,
-            'reserved_quantity' => '4.2800',
+            'reserved_quantity' => '6.4200',
         ]);
 
         $service->transitionOrder($workspace->getKey(), $orderId, $owner, 'start', [
