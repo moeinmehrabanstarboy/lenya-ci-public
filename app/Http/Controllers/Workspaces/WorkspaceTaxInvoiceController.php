@@ -45,12 +45,6 @@ final class WorkspaceTaxInvoiceController extends Controller
         $role = (string) $membership->role;
         $permissions->assert($role, 'tax_invoices.view', (int) $lockedWorkspace->getKey());
 
-        $canDownloadSnapshot = $permissions->allows(
-            $role,
-            'tax_invoices.manage',
-            (int) $lockedWorkspace->getKey(),
-        );
-
         $branchScope = in_array($role, ['owner', 'admin'], true)
             ? null
             : DB::table('branch_memberships')
@@ -325,6 +319,12 @@ final class WorkspaceTaxInvoiceController extends Controller
         abort_unless($membership, 403);
         $role = (string) $membership->role;
         $permissions->assert($role, 'tax_invoices.view', (int) $lockedWorkspace->getKey());
+
+        $canDownloadSnapshot = $permissions->allows(
+            $role,
+            'tax_invoices.manage',
+            (int) $lockedWorkspace->getKey(),
+        );
 
         $branchScope = in_array($role, ['owner', 'admin'], true)
             ? null
