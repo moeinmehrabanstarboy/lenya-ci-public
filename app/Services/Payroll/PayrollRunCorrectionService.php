@@ -570,6 +570,12 @@ final class PayrollRunCorrectionService
 
             $this->authorizeCorrection($lockedWorkspace, $actor, $run->branch_id === null ? null : (int) $run->branch_id);
 
+            if ($correction->status === 'posted'
+                && $correction->reversal_journal_entry_id !== null
+                && $correction->journal_entry_id !== null) {
+                return $correction;
+            }
+
             if ($correction->status !== 'approved' || $correction->reviewed_by === null
                 || (int) $correction->reviewed_by === (int) $correction->created_by) {
                 throw ValidationException::withMessages([
