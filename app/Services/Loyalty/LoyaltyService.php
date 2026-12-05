@@ -956,6 +956,42 @@ final class LoyaltyService
         });
     }
 
+    public function cancelCampaign(int $workspaceId, int $campaignId, User $actor): void
+    {
+        DB::transaction(function () use ($workspaceId, $campaignId, $actor): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+
+            $campaign = DB::table('loyalty_campaigns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $campaignId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $campaign || $campaign->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'campaign' => 'فقط کمپین فعال قابل لغو است.',
+                ]);
+            }
+
+            DB::table('loyalty_campaigns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $campaignId)
+                ->where('status', 'active')
+                ->update(['status' => 'cancelled', 'updated_at' => now()]);
+
+            $this->audit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor->getKey(),
+                'loyalty.campaign.cancelled',
+                'loyalty_campaign',
+                $campaignId,
+            );
+        });
+    }
+
     public function awardCampaign(int $campaignId): void
     {
         $campaign = DB::table('loyalty_campaigns')->where('id', $campaignId)->first();
@@ -1061,6 +1097,19 @@ final class LoyaltyService
             ->chunkById(100, function ($memberships) use ($tenant, $workspace, $campaign, $expiryDays, $tierIds, $minimumSpend, $minimumPoints): void {
                 foreach ($memberships as $membership) {
                     DB::transaction(function () use ($tenant, $workspace, $campaign, $expiryDays, $membership, $tierIds, $minimumSpend, $minimumPoints): void {
+                        // Serialize each award against cancellation. Once the cancel
+                        // transaction commits, no later member in this run can receive points.
+                        $campaignState = DB::table('loyalty_campaigns')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('id', $campaign->id)
+                            ->lockForUpdate()
+                            ->first();
+
+                        if (! $campaignState || $campaignState->status !== 'active') {
+                            return;
+                        }
+
                         $locked = DB::table('loyalty_memberships')
                             ->where('tenant_id', $tenant->getKey())
                             ->where('workspace_id', $workspace->getKey())
@@ -1084,7 +1133,7 @@ final class LoyaltyService
                         if ($minimumPoints !== null && (int) $locked->points_balance < $minimumPoints) {
                             return;
                         }
-                        if ($campaign->ends_at !== null && now()->greaterThanOrEqualTo($campaign->ends_at)) {
+                        if ($campaignState->ends_at !== null && now()->greaterThanOrEqualTo($campaignState->ends_at)) {
                             return;
                         }
 
@@ -1141,21 +1190,23 @@ final class LoyaltyService
             ? 'expired'
             : 'completed';
 
-        DB::table('loyalty_campaigns')
+        $finished = DB::table('loyalty_campaigns')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $campaignId)
             ->where('status', 'active')
             ->update(['status' => $finishedStatus, 'updated_at' => now()]);
 
-        $this->audit(
-            $tenant->getKey(),
-            $workspace->getKey(),
-            null,
-            $finishedStatus === 'expired' ? 'loyalty.campaign.expired' : 'loyalty.campaign.completed',
-            'loyalty_campaign',
-            $campaignId,
-        );
+        if ($finished > 0) {
+            $this->audit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                null,
+                $finishedStatus === 'expired' ? 'loyalty.campaign.expired' : 'loyalty.campaign.completed',
+                'loyalty_campaign',
+                $campaignId,
+            );
+        }
         } finally {
             $this->currentTenant->set(null);
         }
