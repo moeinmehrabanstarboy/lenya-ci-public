@@ -108,8 +108,8 @@ type ProgressReport = {
     status: string;
     weighted_physical_progress: string | null;
     weighted_financial_progress: string | null;
-    planned_physical_progress: string | null;
-    physical_schedule_variance: string | null;
+    planned_physical_progress?: string | null;
+    physical_schedule_variance?: string | null;
 };
 type Valuation = {
     id: number;
