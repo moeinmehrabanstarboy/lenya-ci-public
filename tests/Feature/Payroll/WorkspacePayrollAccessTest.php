@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Payroll;
 
+use App\Models\Branch;
+use App\Models\PayrollEmployee;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
