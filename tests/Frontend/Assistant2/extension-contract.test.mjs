@@ -299,7 +299,10 @@ void test('contract guarantees enforce revision caps and expose issue, expiry an
     assert.match(page, /مرحله مرتبط (اختیاری)/);
     assert.match(service, /'contract_milestone_id' => \$milestoneId/);
     assert.match(service, /milestones\.contract_revision_id/);
-    assert.match(controller, /'contract_milestone_id' => \['nullable', 'integer', 'min:1'\]/);
+    assert.match(
+        controller,
+        /'contract_milestone_id' => \['nullable', 'integer', 'min:1'\]/,
+    );
     assert.match(migration, /proj_guarantees_contract_revision_fk/);
     assert.match(migration, /proj_guarantees_milestone_fk/);
     assert.match(page, /previousRevision/);
