@@ -604,7 +604,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                     <option value="">انتخاب Snapshot</option>
                                     {props.submissions.filter((submission) => submission.status === 'awaiting_provider').map((submission) => (
                                         <option key={submission.id} value={submission.id}>
-                                            #{submission.id} · {submission.invoiceUid}
+                                            #{submission.id} · شناسه داخلی
                                         </option>
                                     ))}
                                 </select>
