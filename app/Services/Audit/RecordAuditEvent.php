@@ -54,6 +54,33 @@ class RecordAuditEvent
         'branch.operation_transfer.cancelled' => 'branch_operation_transfer',
         'financial.transaction.recorded' => 'ledger_entry',
         'financial.transaction.reversed' => 'ledger_entry',
+        'payroll.employee.created' => 'payroll_employee',
+        'payroll.employee.terminated' => 'payroll_employee',
+        'payroll.employee.reactivated' => 'payroll_employee',
+        'payroll.contract.activated' => 'payroll_contract',
+        'payroll.contract.created' => 'payroll_contract',
+        'payroll.contract.revised' => 'payroll_contract_revision',
+        'payroll.contract.terminated' => 'payroll_contract_termination',
+        'tax_invoice.profile.saved' => 'tax_invoice_profile',
+        'tax_invoice.profile.review_requested' => 'tax_invoice_profile',
+        'tax_invoice.profile.reviewed' => 'tax_invoice_profile',
+        'tax_invoice.profile.rejected' => 'tax_invoice_profile',
+        'tax_invoice.profile.submitted' => 'tax_invoice_profile',
+        'tax_invoice.profile.approved_for_sandbox' => 'tax_invoice_profile',
+        'payroll.period.created' => 'payroll_period',
+        'payroll.run.created' => 'payroll_run',
+        'payroll.rule_set.created' => 'payroll_rule_set',
+        'payroll.rule_set.activated' => 'payroll_rule_set',
+        'payroll.run.calculated' => 'payroll_run',
+        'payroll.run.approved' => 'payroll_run',
+        'payroll.run.ledger_posted' => 'payroll_run',
+        'payroll.run.correction.created' => 'payroll_run_correction',
+        'payroll.run.correction.submitted' => 'payroll_run_correction',
+        'payroll.run.correction.approved' => 'payroll_run_correction',
+        'payroll.run.correction.rejected' => 'payroll_run_correction',
+        'payroll.run.correction.cancelled' => 'payroll_run_correction',
+        'payroll.run.correction.posted' => 'payroll_run_correction',
+        'payroll.period.locked' => 'payroll_period',
         'financial.account.created' => 'financial_account',
         'financial.account.updated' => 'financial_account',
         'financial.account.status_changed' => 'financial_account',
@@ -141,6 +168,33 @@ class RecordAuditEvent
         'branch.operation_transfer.cancelled' => ['has_reason'],
         'financial.transaction.recorded' => ['type', 'currency'],
         'financial.transaction.reversed' => ['currency', 'reversal_of_id'],
+        'payroll.employee.created' => ['employee_code', 'branch_id', 'cost_center_id', 'has_national_id'],
+        'payroll.employee.terminated' => ['employee_code', 'last_working_day', 'termination_id'],
+        'payroll.employee.reactivated' => ['employee_code', 'contract_id', 'starts_on'],
+        'payroll.contract.activated' => ['contract_number', 'effective_on', 'has_end_date', 'currency'],
+        'payroll.contract.created' => ['contract_number', 'employee_id', 'starts_on', 'has_end_date', 'currency', 'branch_id'],
+        'payroll.contract.revised' => ['previous_contract_id', 'replacement_contract_id', 'effective_on', 'reason_length'],
+        'payroll.contract.terminated' => ['contract_id', 'employee_id', 'last_working_day', 'reason_length'],
+        'tax_invoice.profile.saved' => ['branch_id', 'environment'],
+        'tax_invoice.profile.review_requested' => ['branch_id', 'environment'],
+        'tax_invoice.profile.reviewed' => ['branch_id', 'environment'],
+        'tax_invoice.profile.rejected' => ['branch_id', 'environment'], 
+        'tax_invoice.profile.submitted' => ['branch_id', 'environment'],
+        'tax_invoice.profile.approved_for_sandbox' => ['branch_id', 'environment'],
+        'payroll.period.created' => ['period_code', 'starts_on', 'ends_on', 'has_payable_date'],
+        'payroll.run.created' => ['period_id', 'branch_id', 'revision', 'currency'],
+        'payroll.rule_set.created' => ['rule_type', 'version', 'effective_from', 'effective_to'],
+        'payroll.rule_set.activated' => ['rule_type', 'version', 'source_authority', 'source_reference', 'effective_from', 'effective_to'],
+        'payroll.run.calculated' => ['employee_count', 'revision', 'currency', 'tax_rule_version', 'insurance_rule_version'],
+        'payroll.run.approved' => ['employee_count', 'revision', 'currency'],
+        'payroll.run.ledger_posted' => ['journal_entry_id', 'revision', 'currency'],
+        'payroll.run.correction.created' => ['original_run_id', 'original_journal_entry_id', 'line_count', 'currency', 'reason_length'],
+        'payroll.run.correction.submitted' => ['original_run_id', 'line_count'],
+        'payroll.run.correction.approved' => ['original_run_id', 'created_by', 'submitted_by'],
+        'payroll.run.correction.rejected' => ['original_run_id', 'reason_length'],
+        'payroll.run.correction.cancelled' => ['original_run_id', 'reason_length'],
+        'payroll.run.correction.posted' => ['original_run_id', 'original_journal_entry_id', 'reversal_journal_entry_id', 'replacement_journal_entry_id', 'currency', 'line_count'],
+        'payroll.period.locked' => ['period_code', 'run_count', 'employee_count'],
         'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
         'financial.account.updated' => ['before', 'after', 'changed_fields'],
         'financial.account.status_changed' => ['before', 'after'],
@@ -278,6 +332,46 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'ledger_entry' => DB::table('ledger_entries')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_employee' => DB::table('payroll_employees')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_contract' => DB::table('payroll_contracts')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_contract_revision' => DB::table('payroll_contract_revisions')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'tax_invoice_profile' => DB::table('tax_invoice_profiles')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_period' => DB::table('payroll_periods')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_run' => DB::table('payroll_runs')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_run_correction' => DB::table('payroll_run_corrections')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_rule_set' => DB::table('payroll_rule_sets')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -790,6 +884,341 @@ class RecordAuditEvent
 
         if (str_starts_with($eventKey, 'branch.operation_transfer.')) {
             return [];
+        }
+
+        if ($eventKey === 'payroll.employee.created') {
+            $employeeCode = $metadata['employee_code'] ?? null;
+            $branchId = $metadata['branch_id'] ?? null;
+            $costCenterId = $metadata['cost_center_id'] ?? null;
+
+            if (! is_string($employeeCode)
+                || preg_match('/^[A-Za-z0-9._-]{1,48}$/', $employeeCode) !== 1
+                || ($branchId !== null && (! is_int($branchId) || $branchId < 1))
+                || ($costCenterId !== null && (! is_int($costCenterId) || $costCenterId < 1))) {
+                throw new InvalidArgumentException('Invalid payroll employee audit metadata.');
+            }
+
+            return [
+                'employee_code' => $employeeCode,
+                'branch_id' => $branchId,
+                'cost_center_id' => $costCenterId,
+                'has_national_id' => $this->boolean($metadata['has_national_id'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.employee.terminated') {
+            $employeeCode = $metadata['employee_code'] ?? null;
+            $terminationId = $metadata['termination_id'] ?? null;
+
+            if (! is_string($employeeCode)
+                || preg_match('/^[A-Za-z0-9._-]{1,48}$/', $employeeCode) !== 1
+                || ! is_int($terminationId)
+                || $terminationId < 1) {
+                throw new InvalidArgumentException('Invalid payroll employee termination audit metadata.');
+            }
+
+            return [
+                'employee_code' => $employeeCode,
+                'last_working_day' => $this->date($metadata['last_working_day'] ?? null),
+                'termination_id' => $terminationId,
+            ];
+        }
+
+        if ($eventKey === 'payroll.employee.reactivated') {
+            $employeeCode = $metadata['employee_code'] ?? null;
+            $contractId = $metadata['contract_id'] ?? null;
+
+            if (! is_string($employeeCode)
+                || preg_match('/^[A-Za-z0-9._-]{1,48}$/', $employeeCode) !== 1
+                || ! is_int($contractId)
+                || $contractId < 1) {
+                throw new InvalidArgumentException('Invalid payroll employee reactivation audit metadata.');
+            }
+
+            return [
+                'employee_code' => $employeeCode,
+                'contract_id' => $contractId,
+                'starts_on' => $this->date($metadata['starts_on'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.contract.activated') {
+            $contractNumber = $metadata['contract_number'] ?? null;
+
+            if (! is_string($contractNumber)
+                || trim($contractNumber) === ''
+                || mb_strlen($contractNumber) > 64) {
+                throw new InvalidArgumentException('Invalid payroll contract activation audit metadata.');
+            }
+
+            return [
+                'contract_number' => trim($contractNumber),
+                'effective_on' => $this->date($metadata['effective_on'] ?? null),
+                'has_end_date' => $this->boolean($metadata['has_end_date'] ?? null),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.contract.created') {
+            $contractNumber = $metadata['contract_number'] ?? null;
+            $employeeId = $metadata['employee_id'] ?? null;
+            $branchId = $metadata['branch_id'] ?? null;
+
+            if (! is_string($contractNumber)
+                || trim($contractNumber) === ''
+                || mb_strlen($contractNumber) > 64
+                || ! is_int($employeeId) || $employeeId < 1
+                || ($branchId !== null && (! is_int($branchId) || $branchId < 1))) {
+                throw new InvalidArgumentException('Invalid payroll contract audit metadata.');
+            }
+
+            return [
+                'contract_number' => trim($contractNumber),
+                'employee_id' => $employeeId,
+                'starts_on' => $this->date($metadata['starts_on'] ?? null),
+                'has_end_date' => $this->boolean($metadata['has_end_date'] ?? null),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'branch_id' => $branchId,
+            ];
+        }
+
+        if ($eventKey === 'payroll.contract.revised') {
+            $previousContractId = $metadata['previous_contract_id'] ?? null;
+            $replacementContractId = $metadata['replacement_contract_id'] ?? null;
+            $reasonLength = $metadata['reason_length'] ?? null;
+
+            if (! is_int($previousContractId) || $previousContractId < 1
+                || ! is_int($replacementContractId) || $replacementContractId < 1
+                || ! is_int($reasonLength) || $reasonLength < 5 || $reasonLength > 500) {
+                throw new InvalidArgumentException('Invalid payroll contract revision audit metadata.');
+            }
+
+            return [
+                'previous_contract_id' => $previousContractId,
+                'replacement_contract_id' => $replacementContractId,
+                'effective_on' => $this->date($metadata['effective_on'] ?? null),
+                'reason_length' => $reasonLength,
+            ];
+        }
+
+        if (str_starts_with($eventKey, 'tax_invoice.profile.')) {
+            $branchId = $metadata['branch_id'] ?? null;
+            $environment = $metadata['environment'] ?? null;
+
+            if (($branchId !== null && (! is_int($branchId) || $branchId < 1))
+                || $environment !== 'sandbox') {
+                throw new InvalidArgumentException('Invalid tax invoice profile audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'environment' => $environment,
+            ];
+        }
+
+        if ($eventKey === 'tax_invoice.profile.submitted') {
+            $branchId = $metadata['branch_id'] ?? null;
+            $environment = $metadata['environment'] ?? null;
+
+            if (($branchId !== null && (! is_int($branchId) || $branchId < 1))
+                || $environment !== 'sandbox') {
+                throw new InvalidArgumentException('Invalid tax invoice profile submission audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'environment' => $environment,
+            ];
+        }
+
+        if ($eventKey === 'tax_invoice.profile.approved_for_sandbox') {
+            $branchId = $metadata['branch_id'] ?? null;
+            $environment = $metadata['environment'] ?? null;
+
+            if (($branchId !== null && (! is_int($branchId) || $branchId < 1))
+                || $environment !== 'sandbox') {
+                throw new InvalidArgumentException('Invalid tax invoice profile approval audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'environment' => $environment,
+            ];
+        }
+
+        if ($eventKey === 'payroll.period.created') {
+            $periodCode = $metadata['period_code'] ?? null;
+
+            if (! is_string($periodCode)
+                || preg_match('/^[A-Z0-9._-]{1,40}$/', $periodCode) !== 1) {
+                throw new InvalidArgumentException('Invalid payroll period audit metadata.');
+            }
+
+            return [
+                'period_code' => $periodCode,
+                'starts_on' => $this->date($metadata['starts_on'] ?? null),
+                'ends_on' => $this->date($metadata['ends_on'] ?? null),
+                'has_payable_date' => $this->boolean($metadata['has_payable_date'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.run.created') {
+            $periodId = $metadata['period_id'] ?? null;
+            $branchId = $metadata['branch_id'] ?? null;
+            $revision = $metadata['revision'] ?? null;
+
+            if (! is_int($periodId) || $periodId < 1
+                || ! is_int($revision) || $revision < 1
+                || ($branchId !== null && (! is_int($branchId) || $branchId < 1))) {
+                throw new InvalidArgumentException('Invalid payroll run audit metadata.');
+            }
+
+            return [
+                'period_id' => $periodId,
+                'branch_id' => $branchId,
+                'revision' => $revision,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.rule_set.created') {
+            $ruleType = $metadata['rule_type'] ?? null;
+            $version = $metadata['version'] ?? null;
+
+            if (! is_string($ruleType)
+                || ! in_array($ruleType, ['income_tax', 'social_insurance'], true)
+                || ! is_string($version)
+                || preg_match('/^[A-Za-z0-9._-]{1,40}$/', $version) !== 1) {
+                throw new InvalidArgumentException('Invalid payroll rule-set creation audit metadata.');
+            }
+
+            return [
+                'rule_type' => $ruleType,
+                'version' => $version,
+                'effective_from' => $this->date($metadata['effective_from'] ?? null),
+                'effective_to' => ($metadata['effective_to'] ?? null) === null
+                    ? null
+                    : $this->date($metadata['effective_to']),
+            ];
+        }
+
+        if ($eventKey === 'payroll.rule_set.activated') {
+            $ruleType = $metadata['rule_type'] ?? null;
+            $version = $metadata['version'] ?? null;
+            $authority = $metadata['source_authority'] ?? null;
+            $reference = $metadata['source_reference'] ?? null;
+
+            if (! is_string($ruleType)
+                || ! in_array($ruleType, ['income_tax', 'social_insurance'], true)
+                || ! is_string($version)
+                || preg_match('/^[A-Za-z0-9._-]{1,40}$/', $version) !== 1
+                || ! is_string($authority)
+                || trim($authority) === ''
+                || mb_strlen(trim($authority)) > 160
+                || ! is_string($reference)
+                || trim($reference) === ''
+                || mb_strlen(trim($reference)) > 160) {
+                throw new InvalidArgumentException('Invalid payroll rule-set activation audit metadata.');
+            }
+
+            return [
+                'rule_type' => $ruleType,
+                'version' => $version,
+                'source_authority' => trim($authority),
+                'source_reference' => trim($reference),
+                'effective_from' => $this->date($metadata['effective_from'] ?? null),
+                'effective_to' => ($metadata['effective_to'] ?? null) === null
+                    ? null
+                    : $this->date($metadata['effective_to']),
+            ];
+        }
+
+        if ($eventKey === 'payroll.run.calculated') {
+            return [
+                'employee_count' => $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000),
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 4294967295),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'tax_rule_version' => $this->payrollRuleVersion($metadata['tax_rule_version'] ?? null),
+                'insurance_rule_version' => $this->payrollRuleVersion($metadata['insurance_rule_version'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.run.approved') {
+            return [
+                'employee_count' => $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000),
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 4294967295),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.run.ledger_posted') {
+            return [
+                'journal_entry_id' => $this->positiveIdentifier($metadata['journal_entry_id'] ?? null),
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 4294967295),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
+        if (str_starts_with($eventKey, 'payroll.run.correction.')) {
+            $originalRunId = $this->positiveIdentifier($metadata['original_run_id'] ?? null);
+
+            if ($eventKey === 'payroll.run.correction.created') {
+                return [
+                    'original_run_id' => $originalRunId,
+                    'original_journal_entry_id' => $this->positiveIdentifier($metadata['original_journal_entry_id'] ?? null),
+                    'line_count' => $this->boundedCount($metadata['line_count'] ?? null, 2, 80),
+                    'currency' => $this->currency($metadata['currency'] ?? null),
+                    'reason_length' => $this->boundedCount($metadata['reason_length'] ?? null, 5, 500),
+                ];
+            }
+
+            if ($eventKey === 'payroll.run.correction.submitted') {
+                return [
+                    'original_run_id' => $originalRunId,
+                    'line_count' => $this->boundedCount($metadata['line_count'] ?? null, 2, 80),
+                ];
+            }
+
+            if ($eventKey === 'payroll.run.correction.approved') {
+                return [
+                    'original_run_id' => $originalRunId,
+                    'created_by' => $this->positiveIdentifier($metadata['created_by'] ?? null),
+                    'submitted_by' => $this->positiveIdentifier($metadata['submitted_by'] ?? null),
+                ];
+            }
+
+            if ($eventKey === 'payroll.run.correction.rejected'
+                || $eventKey === 'payroll.run.correction.cancelled') {
+                return [
+                    'original_run_id' => $originalRunId,
+                    'reason_length' => $this->boundedCount($metadata['reason_length'] ?? null, 5, 500),
+                ];
+            }
+
+            if ($eventKey === 'payroll.run.correction.posted') {
+                return [
+                    'original_run_id' => $originalRunId,
+                    'original_journal_entry_id' => $this->positiveIdentifier($metadata['original_journal_entry_id'] ?? null),
+                    'reversal_journal_entry_id' => $this->positiveIdentifier($metadata['reversal_journal_entry_id'] ?? null),
+                    'replacement_journal_entry_id' => $this->positiveIdentifier($metadata['replacement_journal_entry_id'] ?? null),
+                    'currency' => $this->currency($metadata['currency'] ?? null),
+                    'line_count' => $this->boundedCount($metadata['line_count'] ?? null, 2, 40),
+                ];
+            }
+        }
+
+        if ($eventKey === 'payroll.period.locked') {
+            $periodCode = $metadata['period_code'] ?? null;
+            if (! is_string($periodCode)
+                || preg_match('/^[A-Z0-9._-]{1,40}$/', $periodCode) !== 1) {
+                throw new InvalidArgumentException('Invalid payroll period lock audit metadata.');
+            }
+
+            return [
+                'period_code' => $periodCode,
+                'run_count' => $this->boundedCount($metadata['run_count'] ?? null, 1, 100000),
+                'employee_count' => $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000),
+            ];
         }
 
         if ($eventKey === 'financial.transaction.recorded') {
@@ -1644,6 +2073,15 @@ class RecordAuditEvent
         }
 
         return $currency;
+    }
+
+    private function payrollRuleVersion(mixed $version): string
+    {
+        if (! is_string($version) || preg_match('/^[A-Za-z0-9._-]{1,40}$/', $version) !== 1) {
+            throw new InvalidArgumentException('Invalid payroll rule version audit metadata.');
+        }
+
+        return $version;
     }
 
     private function workspaceMembershipRole(mixed $role, Tenant $tenant, Workspace $workspace): string

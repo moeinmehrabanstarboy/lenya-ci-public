@@ -1,0 +1,544 @@
+<?php
+
+namespace Tests\Feature\Financial;
+
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Financial\ChequeManagementService;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\FinancialDocumentService;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class ChequeManagementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_owner_can_register_a_scoped_cheque_book_and_view_the_cheque_register(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace();
+
+        $bookId = app(ChequeManagementService::class)->createBook(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'financial_account_id' => $account->id,
+                'branch_id' => $branch->id,
+                'bank_name' => 'بانک آزمایشی',
+                'account_reference' => 'ACCT-TEST-01',
+                'series' => 'الف',
+                'first_number' => 100,
+                'last_number' => 109,
+            ],
+        );
+
+        $this->assertDatabaseHas('financial_cheque_books', [
+            'id' => $bookId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'branch_id' => $branch->id,
+            'financial_account_id' => $account->id,
+            'next_number' => 100,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('workspaces.cheques.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/cheques/index')
+                ->where('workspace.id', $workspace->id)
+                ->where('canManage', true)
+                ->has('books', 1)
+                ->where('books.0.id', $bookId)
+                ->where('books.0.financial_account_id', $account->id)
+            );
+    }
+
+    public function test_cheque_book_cannot_reference_another_workspaces_branch(): void
+    {
+        [$owner, $tenant, $workspace, , $account] = $this->createChequeWorkspace('فضای چک اول');
+        [, , , $foreignBranch] = $this->createChequeWorkspace('فضای چک دوم');
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(ChequeManagementService::class)->createBook(
+                (int) $workspace->getKey(),
+                $owner,
+                [
+                    'financial_account_id' => $account->id,
+                    'branch_id' => $foreignBranch->id,
+                    'bank_name' => 'بانک آزمایشی',
+                    'account_reference' => 'ACCT-FOREIGN',
+                    'first_number' => 1,
+                    'last_number' => 10,
+                ],
+            );
+
+            $this->fail('A cheque book must not reference another Workspace branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('branch_id', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('financial_cheque_books', 0);
+    }
+
+    public function test_incoming_cheque_partially_settles_receivable_once_through_the_ledger(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->update(['currency' => 'USD', 'currency_precision' => 2, 'rounding_mode' => 'half_up']);
+        $operations = app(SharedOperationsService::class);
+        $partyId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری چک آزمایشی',
+            'type' => 'customer',
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'cheque-test-product-0001',
+            'sku' => 'CHQ-SVC-001',
+            'name' => 'خدمت آزمایشی چک',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'CHQ-WH',
+            'name' => 'انبار خدمات چک',
+            'branch_id' => $branch->id,
+        ]);
+        $orderId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $partyId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'cheque-test-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '10.0000',
+            ]],
+        ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'دریافت چک آزمایشی',
+        );
+        // Leave an open balance so cheque settlement proves partial invoice collection.
+        $operations->postSale($workspace->getKey(), $orderId, $owner, [
+            'payment_amount' => '2.0000',
+            'financial_account_id' => $account->id,
+            'category_id' => $category->id,
+        ]);
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('sale_order_id', $orderId)
+            ->firstOrFail();
+        $this->assertSame('2.0000', $receivable->received_amount);
+        $ledgerCountBeforeCheque = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->count();
+
+        $chequeId = app(ChequeManagementService::class)->register(
+            $workspace->getKey(),
+            $owner,
+            [
+                'direction' => 'incoming',
+                'financial_account_id' => $account->id,
+                'branch_id' => $branch->id,
+                'cheque_number' => 'IN-CHQ-0001',
+                'bank_name' => 'بانک آزمایشی',
+                'party_name' => 'مشتری چک آزمایشی',
+                'amount' => '3.0000',
+                'currency' => 'USD',
+                'due_date' => now()->addDays(3)->toDateString(),
+                'receivable_id' => $receivable->id,
+                'idempotency_key' => 'cheque-test-incoming-0001',
+            ],
+        );
+
+        $transferId = app(ChequeManagementService::class)->transferHolder(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            'دارنده بعدی چک',
+            'HOLDER-0001',
+            'endorsement',
+            'ظهرنویسی آزمایشی',
+        );
+        $this->assertDatabaseHas('financial_cheque_transfers', [
+            'id' => $transferId,
+            'cheque_id' => $chequeId,
+            'transfer_type' => 'endorsement',
+            'to_holder_name' => 'دارنده بعدی چک',
+        ]);
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'current_holder_name' => 'دارنده بعدی چک',
+            'current_holder_reference' => 'HOLDER-0001',
+        ]);
+        $this->assertDatabaseHas('financial_cheque_events', [
+            'cheque_id' => $chequeId,
+            'event_key' => 'endorsed',
+            'from_status' => 'registered',
+            'to_status' => 'registered',
+        ]);
+        try {
+            DB::table('financial_cheque_transfers')
+                ->where('id', $transferId)
+                ->update(['note' => 'tampered']);
+            $this->fail('Cheque endorsement history must be immutable.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('financial_cheque_transfers', [
+                'id' => $transferId,
+                'note' => 'ظهرنویسی آزمایشی',
+            ]);
+        }
+
+        app(ChequeManagementService::class)->transition(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            'deposited',
+        );
+        $paymentId = app(ChequeManagementService::class)->settle(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            app(FinancialDocumentService::class),
+        );
+
+        $this->assertDatabaseHas('financial_receivable_payments', [
+            'id' => $paymentId,
+            'receivable_id' => $receivable->id,
+            'amount' => '3.0000',
+            'currency' => 'USD',
+        ]);
+        $this->assertDatabaseHas('financial_receivables', [
+            'id' => $receivable->id,
+            'received_amount' => '5.0000',
+            'status' => 'partially_paid',
+        ]);
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'status' => 'cleared',
+        ]);
+        $this->assertSame($ledgerCountBeforeCheque + 1, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->count());
+
+        try {
+            app(ChequeManagementService::class)->settle(
+                $workspace->getKey(),
+                $chequeId,
+                $owner,
+                app(FinancialDocumentService::class),
+            );
+            $this->fail('A cleared cheque must not create another payment.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('cheque', $exception->errors());
+        }
+
+        $this->assertSame('5.0000', DB::table('financial_receivables')->where('id', $receivable->id)->value('received_amount'));
+        $this->assertSame($ledgerCountBeforeCheque + 1, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->count());
+    }
+
+    public function test_cheque_event_history_is_append_only(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace();
+
+        $bookId = app(ChequeManagementService::class)->createBook(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'financial_account_id' => $account->id,
+                'branch_id' => $branch->id,
+                'bank_name' => 'بانک آزمایشی',
+                'account_reference' => 'ACCT-TEST-02',
+                'first_number' => 10,
+                'last_number' => 19,
+            ],
+        );
+
+        DB::table('financial_cheques')->insert([
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'branch_id' => $branch->id,
+            'cheque_book_id' => null,
+            'financial_account_id' => $account->id,
+            'payable_id' => null,
+            'receivable_id' => null,
+            'direction' => 'incoming',
+            'cheque_number' => 'IN-100',
+            'bank_name' => 'بانک آزمایشی',
+            'party_name' => 'مشتری آزمایشی',
+            'amount' => '100.0000',
+            'currency' => 'USD',
+            'exchange_rate' => '1.0000',
+            'issue_date' => null,
+            'due_date' => now()->toDateString(),
+            'status' => 'registered',
+            'reference' => null,
+            'note' => null,
+            'idempotency_key' => 'cheque-event-test-100',
+            'payload_hash' => hash('sha256', 'cheque-event-test-100'),
+            'created_by' => $owner->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $chequeId = (int) DB::table('financial_cheques')->where('cheque_number', 'IN-100')->value('id');
+
+        DB::table('financial_cheque_events')->insert([
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'cheque_id' => $chequeId,
+            'from_status' => null,
+            'to_status' => 'registered',
+            'event_key' => 'registered',
+            'note' => null,
+            'actor_user_id' => $owner->id,
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        try {
+            DB::table('financial_cheque_events')->where('cheque_id', $chequeId)->update(['note' => 'tampered']);
+            $this->fail('Cheque event history must not be mutable.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('financial_cheque_events', [
+                'cheque_id' => $chequeId,
+                'event_key' => 'registered',
+                'note' => null,
+            ]);
+        }
+
+        try {
+            DB::table('financial_cheque_events')->where('cheque_id', $chequeId)->delete();
+            $this->fail('Cheque event history must not be deletable.');
+        } catch (QueryException) {
+            $this->assertDatabaseCount('financial_cheque_events', 1);
+        }
+
+        $this->assertDatabaseHas('financial_cheque_books', ['id' => $bookId]);
+    }
+
+    public function test_branch_manager_cannot_read_or_change_a_cheque_from_another_branch(): void
+    {
+        [$owner, $tenant, $workspace, $branchA] = $this->createChequeWorkspace('فضای محدودیت شعبه');
+        $branchB = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم',
+            'code' => 'CHQ2',
+            'is_main' => false,
+        ]);
+        $manager = User::factory()->create();
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->id,
+            'user_id' => $manager->id,
+            'role' => 'member',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'user_id' => $manager->id,
+            'role' => 'manager',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'branch_id' => $branchA->id,
+            'user_id' => $manager->id,
+            'role' => 'branch_manager',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $otherAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب شعبه دوم',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branchB->id,
+        ]);
+        DB::table('financial_cheques')->insert([
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'branch_id' => $branchB->id,
+            'cheque_book_id' => null,
+            'financial_account_id' => $otherAccount->id,
+            'payable_id' => null,
+            'receivable_id' => null,
+            'direction' => 'incoming',
+            'cheque_number' => 'IN-BRANCH-B',
+            'bank_name' => 'بانک آزمایشی',
+            'party_name' => 'مشتری شعبه دوم',
+            'amount' => '10.0000',
+            'currency' => 'USD',
+            'exchange_rate' => '1.0000',
+            'issue_date' => null,
+            'due_date' => now()->toDateString(),
+            'status' => 'registered',
+            'reference' => null,
+            'note' => null,
+            'idempotency_key' => 'cheque-branch-b-test',
+            'payload_hash' => hash('sha256', 'cheque-branch-b-test'),
+            'created_by' => $owner->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $chequeId = (int) DB::table('financial_cheques')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('cheque_number', 'IN-BRANCH-B')
+            ->value('id');
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->actingAs($manager)
+            ->get(route('workspaces.cheques.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/cheques/index')
+                ->has('cheques', 0)
+                ->where('canManage', true)
+            );
+
+        $this->actingAs($manager)
+            ->get(route('workspaces.cheques.aging', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/cheques/aging')
+                ->has('buckets', 0)
+                ->has('weightedMaturities', 0)
+            );
+
+        try {
+            app(ChequeManagementService::class)->transition(
+                (int) $workspace->getKey(),
+                $chequeId,
+                $manager,
+                'deposited',
+            );
+            $this->fail('A branch manager must not change another branch cheque.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('financial_cheques', [
+                'id' => $chequeId,
+                'status' => 'registered',
+            ]);
+        }
+    }
+
+    public function test_aging_report_groups_open_cheques_by_direction_currency_and_due_bucket(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createChequeWorkspace('گزارش سررسید چک');
+        $base = [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'branch_id' => $branch->id,
+            'cheque_book_id' => null,
+            'financial_account_id' => DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->value('id'),
+            'payable_id' => null,
+            'receivable_id' => null,
+            'bank_name' => 'بانک آزمایشی',
+            'party_name' => 'طرف حساب گزارش',
+            'exchange_rate' => null,
+            'issue_date' => now()->subDays(10)->toDateString(),
+            'reference' => null,
+            'note' => null,
+            'payload_hash' => hash('sha256', 'aging-report-test'),
+            'created_by' => $owner->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+
+        foreach ([
+            ['direction' => 'incoming', 'cheque_number' => 'AGING-IRR-1', 'amount' => '125.0000', 'currency' => 'IRR', 'due_date' => now()->subDays(9)->toDateString(), 'status' => 'registered', 'idempotency_key' => 'aging-report-incoming-0001'],
+            ['direction' => 'incoming', 'cheque_number' => 'AGING-USD-1', 'amount' => '50.0000', 'currency' => 'USD', 'due_date' => now()->addDays(3)->toDateString(), 'status' => 'deposited', 'idempotency_key' => 'aging-report-incoming-0002'],
+            ['direction' => 'incoming', 'cheque_number' => 'AGING-USD-3', 'amount' => '50.0000', 'currency' => 'USD', 'due_date' => now()->addDays(4)->toDateString(), 'status' => 'deposited', 'idempotency_key' => 'aging-report-incoming-0003'],
+            ['direction' => 'outgoing', 'cheque_number' => 'AGING-USD-2', 'amount' => '75.0000', 'currency' => 'USD', 'due_date' => now()->addDays(20)->toDateString(), 'status' => 'issued', 'idempotency_key' => 'aging-report-outgoing-0001'],
+            ['direction' => 'incoming', 'cheque_number' => 'AGING-RETURNED', 'amount' => '20.0000', 'currency' => 'IRR', 'due_date' => now()->subDays(2)->toDateString(), 'status' => 'returned', 'idempotency_key' => 'aging-report-returned-0001'],
+            ['direction' => 'incoming', 'cheque_number' => 'AGING-CLEARED', 'amount' => '999.0000', 'currency' => 'IRR', 'due_date' => now()->subDays(2)->toDateString(), 'status' => 'cleared', 'idempotency_key' => 'aging-report-cleared-0001'],
+        ] as $row) {
+            DB::table('financial_cheques')->insert(array_merge($base, $row));
+        }
+
+        $this->actingAs($owner)
+            ->get(route('workspaces.cheques.aging', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/cheques/aging')
+                ->where('workspace.id', $workspace->id)
+                ->has('buckets', 4)
+                ->where('buckets.0.count', 1)
+                ->where('dayCountBasis', 'calendar_days')
+                ->where('roundingPolicy', 'half_up_to_whole_day')
+                ->has('weightedMaturities', 3)
+                ->where('weightedMaturities.0.direction', 'incoming')
+                ->where('weightedMaturities.0.currency', 'IRR')
+                ->where('weightedMaturities.0.weightedDayOffset', -9)
+                ->where('weightedMaturities.1.direction', 'incoming')
+                ->where('weightedMaturities.1.currency', 'USD')
+                ->where('weightedMaturities.1.count', 2)
+                ->where('weightedMaturities.1.amount', '100.0000')
+                ->where('weightedMaturities.1.weightedDayOffset', 4)
+                ->where('weightedMaturities.1.weightedDate', now()->addDays(4)->toDateString())
+                ->where('weightedMaturities.2.direction', 'outgoing')
+                ->where('weightedMaturities.2.weightedDayOffset', 20)
+            );
+    }
+
+    private function createChequeWorkspace(string $name = 'فضای چک'): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->id]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => $name],
+            ['name' => $name.' سازمان', 'business_type' => 'retail'],
+        );
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه اصلی',
+            'code' => 'CHQ',
+            'is_main' => true,
+        ]);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب بانکی چک',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branch->id,
+        ]);
+
+        return [$owner, $tenant, $workspace, $branch, $account];
+    }
+}

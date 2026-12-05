@@ -1,11 +1,103 @@
 <?php
 
 use App\Http\Controllers\Workspaces\AdvancedFinancialController;
+use App\Http\Controllers\Workspaces\WorkspaceChequeController;
+use App\Http\Controllers\Workspaces\WorkspaceTaxInvoiceController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware($dashboardMiddleware)
     ->prefix('/workspaces/{workspace}')
     ->group(function (): void {
+        Route::get('/cheques', [WorkspaceChequeController::class, 'index'])
+            ->name('workspaces.cheques.index');
+        Route::get('/cheques/{cheque}/print', [WorkspaceChequeController::class, 'print'])
+            ->whereNumber('cheque')
+            ->name('workspaces.cheques.print');
+        Route::post('/cheques/print-layout', [WorkspaceChequeController::class, 'savePrintLayout'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.cheques.print-layout.update');
+        Route::get('/tax-invoices', [WorkspaceTaxInvoiceController::class, 'index'])
+            ->name('workspaces.tax-invoices.index');
+        Route::get('/tax-invoices/submissions/{submission}', [WorkspaceTaxInvoiceController::class, 'showSubmission'])
+            ->whereNumber('submission')
+            ->name('workspaces.tax-invoices.submissions.show');
+        Route::get('/tax-invoices/submissions/{submission}/internal-snapshot', [WorkspaceTaxInvoiceController::class, 'downloadInternalSnapshot'])
+            ->whereNumber('submission')
+            ->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.submissions.internal-snapshot');
+        Route::post('/tax-invoices/submissions/{submission}/cancel', [WorkspaceTaxInvoiceController::class, 'cancelSubmission'])
+            ->whereNumber('submission')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.submissions.cancel');
+        Route::post('/tax-invoices/sales-orders/{saleOrder}/snapshot', [WorkspaceTaxInvoiceController::class, 'createSaleSnapshot'])
+            ->whereNumber('saleOrder')
+            ->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.sales-orders.snapshot');
+        Route::post('/tax-invoices/profiles', [WorkspaceTaxInvoiceController::class, 'saveProfile'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.profiles.store');
+        Route::post('/tax-invoices/profiles/{profile}/submit', [WorkspaceTaxInvoiceController::class, 'submitProfile'])
+            ->whereNumber('profile')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.profiles.submit');
+        Route::post('/tax-invoices/profiles/{profile}/approve-sandbox', [WorkspaceTaxInvoiceController::class, 'approveProfileForSandbox'])
+            ->whereNumber('profile')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.profiles.approve-sandbox');
+        Route::post('/tax-invoices/profiles/{profile}/reject', [WorkspaceTaxInvoiceController::class, 'rejectProfile'])
+            ->whereNumber('profile')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.profiles.reject');
+        Route::get('/cheques/aging', [WorkspaceChequeController::class, 'aging'])
+            ->name('workspaces.cheques.aging');
+        Route::post('/cheques/working-calendar', [WorkspaceChequeController::class, 'saveWorkingCalendar'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.cheques.working-calendar.update');
+        Route::post('/cheques/working-calendar/overrides', [WorkspaceChequeController::class, 'saveWorkingCalendarOverride'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.cheques.working-calendar.overrides.store');
+        Route::post('/cheques/working-calendar/overrides/{override}/disable', [WorkspaceChequeController::class, 'disableWorkingCalendarOverride'])
+            ->whereNumber('override')
+            ->middleware('throttle:20,1')
+            ->name('workspaces.cheques.working-calendar.overrides.disable');
+        Route::get('/cheque-reminders', [WorkspaceChequeController::class, 'reminders'])
+            ->name('workspaces.cheque-reminders.index');
+        Route::post('/cheque-reminders', [WorkspaceChequeController::class, 'storeReminder'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.cheque-reminders.store');
+        Route::post('/cheque-reminders/{reminder}/complete', [WorkspaceChequeController::class, 'completeReminder'])
+            ->whereNumber('reminder')->middleware('throttle:20,1')
+            ->name('workspaces.cheque-reminders.complete');
+        Route::post('/cheque-reminders/{reminder}/cancel', [WorkspaceChequeController::class, 'cancelReminder'])
+            ->whereNumber('reminder')->middleware('throttle:20,1')
+            ->name('workspaces.cheque-reminders.cancel');
+        Route::post('/cheque-reminder-inbox/{inbox}/read', [WorkspaceChequeController::class, 'markReminderRead'])
+            ->whereNumber('inbox')->middleware('throttle:30,1')
+            ->name('workspaces.cheque-reminder-inbox.read');
+        Route::get('/cheques/aging/export', [WorkspaceChequeController::class, 'exportAging'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.cheques.aging.export');
+        Route::post('/cheque-books', [WorkspaceChequeController::class, 'storeBook'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.cheque-books.store');
+        Route::post('/cheques', [WorkspaceChequeController::class, 'store'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.cheques.store');
+        Route::post('/cheques/{cheque}/transition', [WorkspaceChequeController::class, 'transition'])
+            ->whereNumber('cheque')->middleware('throttle:20,1')
+            ->name('workspaces.cheques.transition');
+        Route::post('/cheques/{cheque}/settle', [WorkspaceChequeController::class, 'settle'])
+            ->whereNumber('cheque')->middleware('throttle:10,1')
+            ->name('workspaces.cheques.settle');
+        Route::post('/cheques/{cheque}/settle-allocations', [WorkspaceChequeController::class, 'settleAllocations'])
+            ->whereNumber('cheque')->middleware('throttle:10,1')
+            ->name('workspaces.cheques.settle-allocations');
+        Route::post('/cheques/{cheque}/reverse-settlement', [WorkspaceChequeController::class, 'reverseSettlement'])
+            ->whereNumber('cheque')->middleware('throttle:5,1')
+            ->name('workspaces.cheques.reverse-settlement');
+        Route::post('/cheques/{cheque}/holder', [WorkspaceChequeController::class, 'transferHolder'])
+            ->whereNumber('cheque')->middleware('throttle:10,1')
+            ->name('workspaces.cheques.holder');
         Route::get('/financial-payables', [AdvancedFinancialController::class, 'payables'])
             ->name('workspaces.financial-payables.index');
         Route::post('/financial-payables/{payable}/post', [AdvancedFinancialController::class, 'postPayable'])
@@ -29,6 +121,12 @@ Route::middleware($dashboardMiddleware)
         Route::post('/bank-reconciliation/{transaction}/match', [AdvancedFinancialController::class, 'matchBankTransaction'])
             ->whereNumber('transaction')->middleware('throttle:30,1')
             ->name('workspaces.bank-reconciliation.match');
+        Route::post('/bank-reconciliation/{transaction}/allocate', [AdvancedFinancialController::class, 'allocateBankTransaction'])
+            ->whereNumber('transaction')->middleware('throttle:15,1')
+            ->name('workspaces.bank-reconciliation.allocate');
+        Route::post('/bank-reconciliation/{transaction}/match-cheque', [AdvancedFinancialController::class, 'matchBankCheque'])
+            ->whereNumber('transaction')->middleware('throttle:20,1')
+            ->name('workspaces.bank-reconciliation.match-cheque');
 
         Route::get('/financial-balances', [AdvancedFinancialController::class, 'balances'])
             ->name('workspaces.financial-balances.index');

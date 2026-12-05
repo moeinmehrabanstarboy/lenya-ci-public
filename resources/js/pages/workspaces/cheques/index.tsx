@@ -1,0 +1,1329 @@
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import type { FormEvent } from 'react';
+
+type Account = {
+    id: number;
+    name: string;
+    type: string;
+    currency: string;
+    branch_id: number | null;
+};
+type Branch = { id: number; name: string };
+type Book = {
+    id: number;
+    financial_account_id: number;
+    bank_name: string;
+    account_reference: string;
+    series: string | null;
+    first_number: number;
+    last_number: number;
+    next_number: number;
+    branch_id: number | null;
+};
+type Cheque = {
+    id: number;
+    current_holder_name: string | null;
+    direction: 'incoming' | 'outgoing';
+    cheque_number: string;
+    bank_name: string;
+    party_name: string;
+    amount: string;
+    currency: string;
+    currency_precision: number;
+    due_date: string;
+    status: string;
+    branch_id: number | null;
+    payable_id: number | null;
+    receivable_id: number | null;
+    note: string | null;
+};
+
+type AllocationDocument = {
+    id: number;
+    branch_id: number | null;
+    document_number: string;
+    currency: string;
+    remaining_amount: string;
+};
+type PrintLayout = {
+    templateName: string;
+    paperSize: 'A4' | 'A5' | 'LETTER';
+    headerText: string | null;
+    footerText: string | null;
+    showBranch: boolean;
+    showBankAccount: boolean;
+    showReference: boolean;
+    showNotes: boolean;
+    showStatusHistory: boolean;
+    showHolderHistory: boolean;
+    showSettlementAllocations: boolean;
+    showReversals: boolean;
+    showBankReconciliation: boolean;
+};
+type Props = {
+    canManage: boolean;
+    workspace: { id: number; name: string };
+    cheques: Cheque[];
+    pagination: { currentPage: number; perPage: number; total: number; lastPage: number };
+    filters: { search: string; direction: string | null; status: string | null; branch_id: number | null };
+    books: Book[];
+    accounts: Account[];
+    branches: Branch[];
+    allocatablePayables: AllocationDocument[];
+    allocatableReceivables: AllocationDocument[];
+    printLayout: PrintLayout;
+    canManagePrintLayout: boolean;
+    errors?: Record<string, string>;
+    flash?: { success?: string };
+};
+const idempotencyKey = () =>
+    globalThis.crypto?.randomUUID?.() ??
+    'cheque-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+const statusLabels: Record<string, string> = {
+    registered: 'ثبت‌شده',
+    deposited: 'واگذار به بانک',
+    issued: 'صادرشده',
+    cleared: 'وصول/پرداخت‌شده',
+    returned: 'برگشتی',
+    voided: 'باطل‌شده',
+};
+
+export default function WorkspaceChequesPage() {
+    const props = usePage().props as unknown as Props;
+    const printLayoutForm = useForm({
+        template_name: props.printLayout.templateName,
+        paper_size: props.printLayout.paperSize,
+        header_text: props.printLayout.headerText ?? '',
+        footer_text: props.printLayout.footerText ?? '',
+        show_branch: props.printLayout.showBranch,
+        show_bank_account: props.printLayout.showBankAccount,
+        show_reference: props.printLayout.showReference,
+        show_notes: props.printLayout.showNotes,
+        show_status_history: props.printLayout.showStatusHistory,
+        show_holder_history: props.printLayout.showHolderHistory,
+        show_settlement_allocations: props.printLayout.showSettlementAllocations,
+        show_reversals: props.printLayout.showReversals,
+        show_bank_reconciliation: props.printLayout.showBankReconciliation,
+    });
+    const filterForm = useForm({
+        search: props.filters.search,
+        direction: props.filters.direction ?? '',
+        status: props.filters.status ?? '',
+        branch_id: props.filters.branch_id?.toString() ?? '',
+        per_page: props.pagination.perPage.toString(),
+    });
+    const book = useForm({
+        financial_account_id: '',
+        branch_id: '',
+        bank_name: '',
+        account_reference: '',
+        series: '',
+        first_number: '',
+        last_number: '',
+    });
+    const holder = useForm({
+        to_holder_name: '',
+        to_holder_reference: '',
+        transfer_type: 'endorsement' as 'endorsement' | 'custody',
+        note: '',
+    });
+    const cheque = useForm({
+        direction: 'incoming' as 'incoming' | 'outgoing',
+        cheque_book_id: '',
+        financial_account_id: '',
+        branch_id: '',
+        cheque_number: '',
+        bank_name: '',
+        party_name: '',
+        amount: '',
+        currency: 'IRR',
+        exchange_rate: '',
+        issue_date: '',
+        due_date: '',
+        payable_id: '',
+        receivable_id: '',
+        reference: '',
+        note: '',
+        idempotency_key: idempotencyKey(),
+    });
+    function submitPrintLayout(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        printLayoutForm.post(
+            '/workspaces/' + props.workspace.id + '/cheques/print-layout',
+            {
+                preserveScroll: true,
+            },
+        );
+    }
+
+    function submitBook(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        book.post('/workspaces/' + props.workspace.id + '/cheque-books', {
+            preserveScroll: true,
+            onSuccess: () =>
+                book.reset(
+                    'bank_name',
+                    'account_reference',
+                    'series',
+                    'first_number',
+                    'last_number',
+                ),
+        });
+    }
+    function submitCheque(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        cheque.post('/workspaces/' + props.workspace.id + '/cheques', {
+            preserveScroll: true,
+            onSuccess: () => {
+                cheque.reset(
+                    'cheque_number',
+                    'party_name',
+                    'amount',
+                    'issue_date',
+                    'due_date',
+                    'payable_id',
+                    'receivable_id',
+                    'reference',
+                    'note',
+                );
+                cheque.setData('idempotency_key', idempotencyKey());
+            },
+        });
+    }
+    function submitHolder(event: FormEvent<HTMLFormElement>, item: Cheque) {
+        event.preventDefault();
+        holder.transform((data) => ({
+            ...data,
+            transfer_type:
+                item.direction === 'outgoing' ? 'endorsement' : data.transfer_type,
+        })).post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/cheques/' +
+                item.id +
+                '/holder',
+            {
+                preserveScroll: true,
+                onSuccess: () => holder.reset(),
+            },
+        );
+    }
+
+    function transition(item: Cheque, status: string) {
+        router.post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/cheques/' +
+                item.id +
+                '/transition',
+            { status },
+            { preserveScroll: true },
+        );
+    }
+    const errorList = [
+        ...Object.values(book.errors),
+        ...Object.values(cheque.errors),
+        ...Object.values(props.errors ?? {}),
+    ].filter(Boolean);
+    return (
+        <>
+            <Head title={'چک و دسته‌چک ـ ' + props.workspace.name} />
+            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+                <header className="space-y-2">
+                    <Link
+                        href={
+                            '/workspaces/' +
+                            props.workspace.id +
+                            '/financial-payables'
+                        }
+                        className="text-sm text-muted-foreground hover:underline"
+                    >
+                        بازگشت به امور مالی
+                    </Link>
+                    <h1 className="text-2xl font-bold">چک‌ها و دسته‌چک‌ها</h1>
+                    <Link
+                        href={
+                            '/workspaces/' +
+                            props.workspace.id +
+                            '/cheques/aging'
+                        }
+                        className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted"
+                    >
+                        گزارش سررسید و چک‌های معوق
+                    </Link>
+                    <Link
+                        href={'/workspaces/' + props.workspace.id + '/cheque-reminders'}
+                        className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted"
+                    >
+                        یادآوری سررسیدها
+                    </Link>
+                    <p className="text-sm text-muted-foreground">
+                        ثبت چک‌های دریافتی و صادره، کنترل شماره دسته‌چک و نگهداری
+                        تاریخچه وضعیت.
+                    </p>
+                </header>
+
+                {props.canManagePrintLayout ? (
+                    <section className="space-y-3 rounded-xl border p-4">
+                        <div>
+                            <h2 className="font-semibold">قالب چاپ چک‌ها</h2>
+                            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                تنظیمات زیر برای نسخه چاپی تمام چک‌های این فضای کاری اعمال می‌شود.
+                                اطلاعات حساس یا شماره کامل حساب بانکی در قالب چاپ قرار نمی‌گیرد.
+                            </p>
+                        </div>
+                        <form onSubmit={submitPrintLayout} className="space-y-4">
+                            <div className="grid gap-3 md:grid-cols-3">
+                                <label className="space-y-1">
+                                    <span className="text-xs text-muted-foreground">نام قالب</span>
+                                    <input
+                                        required
+                                        maxLength={80}
+                                        value={printLayoutForm.data.template_name}
+                                        onChange={(event) => printLayoutForm.setData('template_name', event.target.value)}
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    />
+                                </label>
+                                <label className="space-y-1">
+                                    <span className="text-xs text-muted-foreground">اندازه کاغذ</span>
+                                    <select
+                                        value={printLayoutForm.data.paper_size}
+                                        onChange={(event) => printLayoutForm.setData('paper_size', event.target.value as PrintLayout['paperSize'])}
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    >
+                                        <option value="A4">A4</option>
+                                        <option value="A5">A5</option>
+                                        <option value="LETTER">Letter</option>
+                                    </select>
+                                </label>
+                                <label className="space-y-1">
+                                    <span className="text-xs text-muted-foreground">عنوان سربرگ</span>
+                                    <input
+                                        maxLength={180}
+                                        value={printLayoutForm.data.header_text}
+                                        onChange={(event) => printLayoutForm.setData('header_text', event.target.value)}
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        placeholder="مثلاً واحد مالی"
+                                    />
+                                </label>
+                            </div>
+                            <label className="block space-y-1">
+                                <span className="text-xs text-muted-foreground">متن پابرگ</span>
+                                <textarea
+                                    maxLength={500}
+                                    rows={2}
+                                    value={printLayoutForm.data.footer_text}
+                                    onChange={(event) => printLayoutForm.setData('footer_text', event.target.value)}
+                                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                    placeholder="متن توضیحی یا داخلی نسخه چاپی"
+                                />
+                            </label>
+                            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                {([
+                                    ['show_branch', 'نمایش نام شعبه'],
+                                    ['show_bank_account', 'نمایش حساب مالی مرتبط'],
+                                    ['show_reference', 'نمایش شماره مرجع'],
+                                    ['show_notes', 'نمایش توضیحات'],
+                                    ['show_status_history', 'نمایش گردش وضعیت'],
+                                    ['show_holder_history', 'نمایش ظهرنویسی و انتقال دارنده'],
+                                    ['show_settlement_allocations', 'نمایش تخصیص‌های تسویه'],
+                                    ['show_reversals', 'نمایش اسناد برگشت'],
+                                    ['show_bank_reconciliation', 'نمایش تطبیق بانکی'],
+                                ] as const).map(([field, label]) => (
+                                    <label key={field} className="flex items-center gap-2 rounded-md border p-2 text-sm">
+                                        <input
+                                            type="checkbox"
+                                            checked={printLayoutForm.data[field]}
+                                            onChange={(event) => printLayoutForm.setData(field, event.target.checked)}
+                                        />
+                                        <span>{label}</span>
+                                    </label>
+                                ))}
+                            </div>
+                            <Button type="submit" disabled={printLayoutForm.processing}>
+                                {printLayoutForm.processing ? 'در حال ذخیره…' : 'ذخیره قالب چاپ'}
+                            </Button>
+                        </form>
+                    </section>
+                ) : null}
+                <form
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        router.get(
+                            '/workspaces/' + props.workspace.id + '/cheques',
+                            {
+                                search: filterForm.data.search,
+                                direction: filterForm.data.direction || undefined,
+                                status: filterForm.data.status || undefined,
+                                branch_id: filterForm.data.branch_id || undefined,
+                                per_page: filterForm.data.per_page,
+                                page: 1,
+                            },
+                            { preserveState: true, preserveScroll: true, replace: true },
+                        );
+                    }}
+                    className="grid gap-3 rounded-xl border p-4 md:grid-cols-[minmax(12rem,2fr)_1fr_1fr_1fr_auto]"
+                >
+                    <label className="space-y-1">
+                        <span className="text-xs text-muted-foreground">جست‌وجو در شماره، طرف حساب، بانک یا مرجع</span>
+                        <input
+                            value={filterForm.data.search}
+                            onChange={(event) => filterForm.setData('search', event.target.value)}
+                            maxLength={100}
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                            placeholder="عبارت جست‌وجو"
+                        />
+                    </label>
+                    <label className="space-y-1">
+                        <span className="text-xs text-muted-foreground">جهت چک</span>
+                        <select
+                            value={filterForm.data.direction}
+                            onChange={(event) => filterForm.setData('direction', event.target.value)}
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                        >
+                            <option value="">همه</option>
+                            <option value="incoming">دریافتی</option>
+                            <option value="outgoing">صادره</option>
+                        </select>
+                    </label>
+                    <label className="space-y-1">
+                        <span className="text-xs text-muted-foreground">وضعیت</span>
+                        <select
+                            value={filterForm.data.status}
+                            onChange={(event) => filterForm.setData('status', event.target.value)}
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                        >
+                            <option value="">همه</option>
+                            <option value="registered">ثبت‌شده</option>
+                            <option value="deposited">واگذار به بانک</option>
+                            <option value="issued">صادرشده</option>
+                            <option value="cleared">تسویه‌شده</option>
+                            <option value="returned">برگشتی</option>
+                            <option value="voided">باطل‌شده</option>
+                        </select>
+                    </label>
+                    <label className="space-y-1">
+                        <span className="text-xs text-muted-foreground">شعبه</span>
+                        <select
+                            value={filterForm.data.branch_id}
+                            onChange={(event) => filterForm.setData('branch_id', event.target.value)}
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                        >
+                            <option value="">همه شعب مجاز</option>
+                            {props.branches.map((branch) => (
+                                <option key={branch.id} value={branch.id}>{branch.name}</option>
+                            ))}
+                        </select>
+                    </label>
+                    <label className="space-y-1">
+                        <span className="text-xs text-muted-foreground">تعداد در صفحه</span>
+                        <select
+                            value={filterForm.data.per_page}
+                            onChange={(event) => filterForm.setData('per_page', event.target.value)}
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                        >
+                            <option value="25">۲۵</option>
+                            <option value="50">۵۰</option>
+                        </select>
+                    </label>
+                    <button
+                        type="submit"
+                        disabled={filterForm.processing}
+                        className="self-end rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+                    >
+                        اعمال فیلتر
+                    </button>
+                </form>
+                {props.flash?.success && (
+                    <p role="status" className="rounded-lg border p-3 text-sm">
+                        {props.flash.success}
+                    </p>
+                )}
+                {errorList.map((error, i) => (
+                    <p
+                        role="alert"
+                        key={i}
+                        className="text-sm text-destructive"
+                    >
+                        {error}
+                    </p>
+                ))}
+                {props.canManage && (
+                    <section className="space-y-3 rounded-xl border p-4">
+                        <h2 className="font-semibold">ثبت دسته‌چک</h2>
+                        <form
+                            onSubmit={submitBook}
+                            className="grid gap-3 md:grid-cols-3"
+                        >
+                            <label className="space-y-1 text-sm">
+                                حساب بانکی
+                                <select
+                                    required
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={book.data.financial_account_id}
+                                    onChange={(e) =>
+                                        book.setData(
+                                            'financial_account_id',
+                                            e.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="">انتخاب حساب</option>
+                                    {props.accounts
+                                        .filter((a) => a.type === 'bank')
+                                        .map((a) => (
+                                            <option key={a.id} value={a.id}>
+                                                {a.name} · {a.currency}
+                                            </option>
+                                        ))}
+                                </select>
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                شعبه
+                                <select
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={book.data.branch_id}
+                                    onChange={(e) =>
+                                        book.setData(
+                                            'branch_id',
+                                            e.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="">بدون محدودیت شعبه</option>
+                                    {props.branches.map((b) => (
+                                        <option key={b.id} value={b.id}>
+                                            {b.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                نام بانک
+                                <input
+                                    required
+                                    maxLength={120}
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={book.data.bank_name}
+                                    onChange={(e) =>
+                                        book.setData(
+                                            'bank_name',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                شناسه غیرحساس / چهار رقم پایانی
+                                <input
+                                    required
+                                    maxLength={80}
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={book.data.account_reference}
+                                    onChange={(e) =>
+                                        book.setData(
+                                            'account_reference',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                سری
+                                <input
+                                    maxLength={40}
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={book.data.series}
+                                    onChange={(e) =>
+                                        book.setData('series', e.target.value)
+                                    }
+                                />
+                            </label>
+                            <div className="grid grid-cols-2 gap-2">
+                                <label className="space-y-1 text-sm">
+                                    از شماره
+                                    <input
+                                        required
+                                        inputMode="numeric"
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                        value={book.data.first_number}
+                                        onChange={(e) =>
+                                            book.setData(
+                                                'first_number',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    تا شماره
+                                    <input
+                                        required
+                                        inputMode="numeric"
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                        value={book.data.last_number}
+                                        onChange={(e) =>
+                                            book.setData(
+                                                'last_number',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                            </div>
+                            <button
+                                disabled={book.processing}
+                                className="self-end rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                            >
+                                {book.processing ? 'در حال ثبت…' : 'ثبت دسته‌چک'}
+                            </button>
+                        </form>
+                    </section>
+                )}
+                {props.canManage && (
+                    <section className="space-y-3 rounded-xl border p-4">
+                        <h2 className="font-semibold">ثبت چک</h2>
+                        <form
+                            onSubmit={submitCheque}
+                            className="grid gap-3 md:grid-cols-3"
+                        >
+                            <label className="space-y-1 text-sm">
+                                نوع چک
+                                <select
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={cheque.data.direction}
+                                    onChange={(e) => {
+                                        const direction = e.target.value as
+                                            | 'incoming'
+                                            | 'outgoing';
+                                        cheque.setData('direction', direction);
+                                    }}
+                                >
+                                    <option value="incoming">دریافتی</option>
+                                    <option value="outgoing">صادره</option>
+                                </select>
+                            </label>
+                            {cheque.data.direction === 'outgoing' && (
+                                <label className="space-y-1 text-sm">
+                                    دسته‌چک
+                                    <select
+                                        required
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                        value={cheque.data.cheque_book_id}
+                                        onChange={(e) => {
+                                            const selected = props.books.find(
+                                                (b) =>
+                                                    String(b.id) ===
+                                                    e.target.value,
+                                            );
+                                            cheque.setData((v) => ({
+                                                ...v,
+                                                cheque_book_id: e.target.value,
+                                                financial_account_id: selected
+                                                    ? String(
+                                                          selected.financial_account_id,
+                                                      )
+                                                    : v.financial_account_id,
+                                                branch_id: selected?.branch_id
+                                                    ? String(selected.branch_id)
+                                                    : '',
+                                                bank_name:
+                                                    selected?.bank_name ??
+                                                    v.bank_name,
+                                            }));
+                                        }}
+                                    >
+                                        <option value="">انتخاب دسته‌چک</option>
+                                        {props.books.map((b) => (
+                                            <option key={b.id} value={b.id}>
+                                                {b.bank_name} ·{' '}
+                                                {b.account_reference} · شماره
+                                                بعدی {b.next_number}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                            )}
+                            <label className="space-y-1 text-sm">
+                                حساب بانکی
+                                <select
+                                    required
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={cheque.data.financial_account_id}
+                                    onChange={(e) => {
+                                        const a = props.accounts.find(
+                                            (x) =>
+                                                String(x.id) === e.target.value,
+                                        );
+                                        cheque.setData((v) => ({
+                                            ...v,
+                                            financial_account_id:
+                                                e.target.value,
+                                            currency: a?.currency ?? v.currency,
+                                            branch_id: a?.branch_id
+                                                ? String(a.branch_id)
+                                                : '',
+                                        }));
+                                    }}
+                                >
+                                    {/* incoming and outgoing accounts */}
+                                    <option value="">انتخاب حساب</option>
+                                    {props.accounts
+                                        .filter((a) => a.type === 'bank')
+                                        .map((a) => (
+                                            <option key={a.id} value={a.id}>
+                                                {a.name} · {a.currency}
+                                            </option>
+                                        ))}
+                                </select>
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                شماره چک
+                                <input
+                                    required
+                                    maxLength={80}
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={cheque.data.cheque_number}
+                                    onChange={(e) =>
+                                        cheque.setData(
+                                            'cheque_number',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                بانک
+                                <input
+                                    required
+                                    maxLength={120}
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={cheque.data.bank_name}
+                                    onChange={(e) =>
+                                        cheque.setData(
+                                            'bank_name',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                ذی‌نفع / صادرکننده
+                                <input
+                                    required
+                                    maxLength={180}
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={cheque.data.party_name}
+                                    onChange={(e) =>
+                                        cheque.setData(
+                                            'party_name',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                مبلغ
+                                <input
+                                    required
+                                    inputMode="decimal"
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={cheque.data.amount}
+                                    onChange={(e) =>
+                                        cheque.setData('amount', e.target.value)
+                                    }
+                                />
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                ارز
+                                <input
+                                    required
+                                    maxLength={3}
+                                    className="h-10 w-full rounded-md border bg-background px-3 uppercase"
+                                    value={cheque.data.currency}
+                                    onChange={(e) =>
+                                        cheque.setData(
+                                            'currency',
+                                            e.target.value.toUpperCase(),
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                نرخ تبدیل (در صورت تفاوت ارز)
+                                <input
+                                    inputMode="decimal"
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={cheque.data.exchange_rate}
+                                    onChange={(e) =>
+                                        cheque.setData(
+                                            'exchange_rate',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                تاریخ سررسید
+                                <input
+                                    required
+                                    type="date"
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={cheque.data.due_date}
+                                    onChange={(e) =>
+                                        cheque.setData(
+                                            'due_date',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                تاریخ صدور
+                                <input
+                                    type="date"
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={cheque.data.issue_date}
+                                    onChange={(e) =>
+                                        cheque.setData(
+                                            'issue_date',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                شناسه سند پرداختنی
+                                <input
+                                    inputMode="numeric"
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={cheque.data.payable_id}
+                                    onChange={(e) =>
+                                        cheque.setData(
+                                            'payable_id',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                شناسه سند دریافتنی
+                                <input
+                                    inputMode="numeric"
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={cheque.data.receivable_id}
+                                    onChange={(e) =>
+                                        cheque.setData(
+                                            'receivable_id',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                مرجع
+                                <input
+                                    maxLength={120}
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={cheque.data.reference}
+                                    onChange={(e) =>
+                                        cheque.setData(
+                                            'reference',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                توضیحات
+                                <input
+                                    maxLength={255}
+                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    value={cheque.data.note}
+                                    onChange={(e) =>
+                                        cheque.setData('note', e.target.value)
+                                    }
+                                />
+                            </label>
+                            <button
+                                disabled={cheque.processing}
+                                className="self-end rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                            >
+                                {cheque.processing ? 'در حال ثبت…' : 'ثبت چک'}
+                            </button>
+                        </form>
+                    </section>
+                )}
+                <section className="space-y-3">
+                    <h2 className="text-lg font-semibold">دفتر چک‌ها</h2>
+                    {props.cheques.length === 0 && (
+                        <div className="rounded-xl border p-8 text-center text-muted-foreground">
+                            هنوز چکی ثبت نشده است.
+                        </div>
+                    )}
+                    {props.cheques.map((item) => (
+                        <article
+                            key={item.id}
+                            className="flex flex-col gap-3 rounded-xl border p-4 md:flex-row md:items-center md:justify-between"
+                        >
+                            <div className="space-y-1">
+                                <p className="font-semibold">
+                                    {item.direction === 'incoming'
+                                        ? 'چک دریافتی'
+                                        : 'چک صادره'}{' '}
+                                    · {item.cheque_number} · {item.amount}{' '}
+                                    {item.currency}
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                    {item.bank_name} · {item.party_name} ·
+                                    سررسید {item.due_date}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                    {statusLabels[item.status] ?? item.status} ·{' '}
+                                    {item.note ?? 'بدون توضیحات'}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                    دارنده فعلی:{' '}
+                                    {item.current_holder_name ?? 'ثبت نشده'}
+                                </p>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                <a
+                                    href={
+                                        '/workspaces/' +
+                                        props.workspace.id +
+                                        '/cheques/' +
+                                        item.id +
+                                        '/print'
+                                    }
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="rounded-md border px-3 py-2 text-sm hover:bg-muted"
+                                >
+                                    نسخه چاپی
+                                </a>
+                                {props.canManage &&
+                                    ((item.direction === 'incoming' &&
+                                        ['registered', 'deposited'].includes(item.status)) ||
+                                        (item.direction === 'outgoing' &&
+                                            item.status === 'issued')) && (
+                                        <form
+                                            onSubmit={(event) =>
+                                                submitHolder(event, item)
+                                            }
+                                            className="flex flex-wrap gap-2"
+                                        >
+                                            <input
+                                                required
+                                                maxLength={180}
+                                                aria-label="دارنده جدید"
+                                                placeholder="نام دارنده جدید"
+                                                className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                value={
+                                                    holder.data.to_holder_name
+                                                }
+                                                onChange={(e) =>
+                                                    holder.setData(
+                                                        'to_holder_name',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            />
+                                            <input
+                                                maxLength={120}
+                                                aria-label="شناسه دارنده"
+                                                placeholder="شناسه غیرحساس"
+                                                className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                value={
+                                                    holder.data
+                                                        .to_holder_reference
+                                                }
+                                                onChange={(e) =>
+                                                    holder.setData(
+                                                        'to_holder_reference',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            />
+                                            {item.direction === 'incoming' && (
+                                                <select
+                                                    aria-label="نوع انتقال"
+                                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                    value={holder.data.transfer_type}
+                                                    onChange={(e) =>
+                                                        holder.setData(
+                                                            'transfer_type',
+                                                            e.target.value as
+                                                                | 'endorsement'
+                                                                | 'custody',
+                                                        )
+                                                    }
+                                                >
+                                                    <option value="endorsement">
+                                                        ظهرنویسی
+                                                    </option>
+                                                    <option value="custody">
+                                                        انتقال امانی
+                                                    </option>
+                                                </select>
+                                            )}
+                                            <button
+                                                disabled={holder.processing}
+                                                className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
+                                            >
+                                                ثبت انتقال دارنده
+                                            </button>
+                                        </form>
+                                    )}
+                                {props.canManage &&
+                                    (item.status === 'registered'
+                                        ? item.direction === 'incoming'
+                                            ? ['deposited', 'voided']
+                                            : ['issued', 'voided']
+                                        : item.status === 'deposited' ||
+                                            item.status === 'issued'
+                                          ? ['returned']
+                                          : item.status === 'returned'
+                                            ? item.direction === 'incoming'
+                                                ? ['deposited', 'voided']
+                                                : ['issued', 'voided']
+                                            : []
+                                    ).map((status) => (
+                                        <button
+                                            key={status}
+                                            onClick={() =>
+                                                transition(item, status)
+                                            }
+                                            className="rounded-md border px-3 py-2 text-sm"
+                                        >
+                                            {statusLabels[status]}
+                                        </button>
+                                    ))}
+                                {props.canManage &&
+                                    ((item.direction === 'incoming' &&
+                                        item.status === 'deposited') ||
+                                        (item.direction === 'outgoing' &&
+                                            item.status === 'issued')) && (
+                                        <button
+                                            onClick={() =>
+                                                router.post(
+                                                    '/workspaces/' +
+                                                        props.workspace.id +
+                                                        '/cheques/' +
+                                                        item.id +
+                                                        '/settle',
+                                                    {},
+                                                    { preserveScroll: true },
+                                                )
+                                            }
+                                            className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
+                                        >
+                                            ثبت تسویه در دفترکل
+                                        </button>
+                                    )}
+                                {props.canManage &&
+                                ((item.direction === 'incoming' && item.status === 'deposited') ||
+                                    (item.direction === 'outgoing' && item.status === 'issued')) ? (
+                                    <ChequeSettlementAllocationForm
+                                        workspaceId={props.workspace.id}
+                                        chequeId={item.id}
+                                        chequeNumber={item.cheque_number}
+                                        direction={item.direction}
+                                        chequeAmount={item.amount}
+                                        currency={item.currency}
+                                        currencyPrecision={item.currency_precision}
+                                        initialDocumentId={item.direction === 'incoming' ? item.receivable_id : item.payable_id}
+                                        documents={(item.direction === 'incoming' ? props.allocatableReceivables : props.allocatablePayables)
+                                            .filter((document) =>
+                                                document.currency.toUpperCase() === item.currency.toUpperCase() &&
+                                                document.branch_id === item.branch_id
+                                            )}
+                                    />
+                                ) : null}
+                                {props.canManage && item.status === 'cleared' ? (
+                                    <ReverseChequeSettlementForm
+                                        workspaceId={props.workspace.id}
+                                        chequeId={item.id}
+                                    />
+                                ) : null}
+                            </div>
+                        </article>
+                    ))}
+                </section>
+
+                <nav aria-label="صفحه‌بندی دفتر چک‌ها" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
+                    <p className="text-xs text-muted-foreground">
+                        {props.pagination.total} چک · صفحه {props.pagination.currentPage} از {props.pagination.lastPage}
+                    </p>
+                    <div className="flex gap-2">
+                        <button
+                            type="button"
+                            disabled={props.pagination.currentPage <= 1}
+                            onClick={() => router.get(
+                                '/workspaces/' + props.workspace.id + '/cheques',
+                                { ...props.filters, per_page: props.pagination.perPage, page: props.pagination.currentPage - 1 },
+                                { preserveState: true, preserveScroll: true },
+                            )}
+                            className="rounded-md border px-3 py-2 text-sm disabled:opacity-40"
+                        >
+                            قبلی
+                        </button>
+                        <button
+                            type="button"
+                            disabled={props.pagination.currentPage >= props.pagination.lastPage}
+                            onClick={() => router.get(
+                                '/workspaces/' + props.workspace.id + '/cheques',
+                                { ...props.filters, per_page: props.pagination.perPage, page: props.pagination.currentPage + 1 },
+                                { preserveState: true, preserveScroll: true },
+                            )}
+                            className="rounded-md border px-3 py-2 text-sm disabled:opacity-40"
+                        >
+                            بعدی
+                        </button>
+                    </div>
+                </nav>
+            </main>
+        </>
+    );
+}
+
+function ReverseChequeSettlementForm({
+    workspaceId,
+    chequeId,
+}: {
+    workspaceId: number;
+    chequeId: number;
+}) {
+    const form = useForm({ reason: '' });
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.post(
+            '/workspaces/' +
+                workspaceId +
+                '/cheques/' +
+                chequeId +
+                '/reverse-settlement',
+            {
+                preserveScroll: true,
+                onSuccess: () => form.reset(),
+            },
+        );
+    }
+
+    return (
+        <form onSubmit={submit} className="flex flex-wrap items-end gap-2 rounded-lg border border-destructive/30 p-2">
+            <label className="min-w-48 flex-1 space-y-1">
+                <span className="block text-xs text-muted-foreground">دلیل برگشت تسویه</span>
+                <input
+                    required
+                    minLength={5}
+                    maxLength={500}
+                    value={form.data.reason}
+                    onChange={(event) => form.setData('reason', event.target.value)}
+                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                    placeholder="دلیل برگشت بانکی یا اصلاح حسابداری"
+                />
+                {form.errors.reason ? (
+                    <span className="block text-xs text-destructive">{form.errors.reason}</span>
+                ) : null}
+            </label>
+            <button
+                type="submit"
+                disabled={form.processing}
+                className="rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive disabled:opacity-50"
+            >
+                {form.processing ? 'در حال برگشت…' : 'برگشت تسویه و سند'}
+            </button>
+            {form.errors.cheque ? (
+                <span className="w-full text-xs text-destructive">{form.errors.cheque}</span>
+            ) : null}
+            {form.errors.payment ? (
+                <span className="w-full text-xs text-destructive">{form.errors.payment}</span>
+            ) : null}
+        </form>
+    );
+}
+
+function ChequeSettlementAllocationForm({
+    workspaceId,
+    chequeId,
+    chequeNumber,
+    direction,
+    chequeAmount,
+    currency,
+    currencyPrecision,
+    initialDocumentId,
+    documents,
+}: {
+    workspaceId: number;
+    chequeId: number;
+    chequeNumber: string;
+    direction: 'incoming' | 'outgoing';
+    chequeAmount: string;
+    currency: string;
+    currencyPrecision: number;
+    initialDocumentId: number | null;
+    documents: AllocationDocument[];
+}) {
+    const form = useForm({
+        allocations: [{ document_id: initialDocumentId?.toString() ?? '', amount: '' }],
+    });
+
+    const selectedIds = form.data.allocations
+        .map((allocation) => allocation.document_id)
+        .filter(Boolean);
+
+    const scale = 10n ** BigInt(currencyPrecision);
+
+    function toUnits(value: string): bigint | null {
+        const match = /^(0|[1-9][0-9]*)(?:\.([0-9]+))?$/.exec(value.trim());
+        if (!match) {
+            return null;
+        }
+
+        const fraction = match[2] ?? '';
+        if (fraction.length > currencyPrecision) {
+            return null;
+        }
+
+        return BigInt(match[1]) * scale
+            + BigInt((fraction + '0'.repeat(currencyPrecision)).slice(0, currencyPrecision) || '0');
+    }
+
+    function formatUnits(value: bigint): string {
+        const whole = value / scale;
+        if (currencyPrecision === 0) {
+            return whole.toString();
+        }
+
+        const fraction = (value % scale).toString().padStart(currencyPrecision, '0');
+        return whole.toString() + '.' + fraction;
+    }
+
+    const chequeUnits = toUnits(chequeAmount) ?? 0n;
+    const parsedAmounts = form.data.allocations.map((allocation) => toUnits(allocation.amount));
+    const allocationsValid = parsedAmounts.every((amount) => amount !== null && amount > 0n);
+    const allocatedUnits = parsedAmounts.reduce(
+        (total, amount) => total + (amount ?? 0n),
+        0n,
+    );
+    const remainingUnits = chequeUnits - allocatedUnits;
+    const exactAllocation = allocationsValid
+        && form.data.allocations.length >= 2
+        && remainingUnits === 0n;
+
+    const amountStep = currencyPrecision === 0
+        ? '1'
+        : '0.' + '0'.repeat(currencyPrecision - 1) + '1';
+
+    function updateAllocation(index: number, field: 'document_id' | 'amount', value: string) {
+        form.setData('allocations', form.data.allocations.map((allocation, rowIndex) =>
+            rowIndex === index ? { ...allocation, [field]: value } : allocation,
+        ));
+    }
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.post(
+            '/workspaces/' + workspaceId + '/cheques/' + chequeId + '/settle-allocations',
+            {
+                preserveScroll: true,
+                onSuccess: () => form.reset(),
+            },
+        );
+    }
+
+    return (
+        <details className="w-full rounded-lg border p-3">
+            <summary className="cursor-pointer text-sm font-medium">
+                تسویه چندسندی · {chequeAmount} {currency}
+            </summary>
+            <form onSubmit={submit} className="mt-3 space-y-3">
+                <p className="text-xs leading-5 text-muted-foreground">
+                    چک {chequeNumber} · {direction === 'incoming' ? 'دریافتی' : 'صادره'} ·
+                    جمع تمام تخصیص‌ها باید دقیقاً {chequeAmount} {currency} باشد.
+                    هر سند یک پرداخت و ثبت دفترکل جداگانه دریافت می‌کند. دقت ارز: {currencyPrecision} رقم اعشار.
+                </p>
+                {form.data.allocations.map((allocation, index) => {
+                    const options = documents.filter((document) =>
+                        document.id.toString() === allocation.document_id ||
+                        !selectedIds.includes(document.id.toString()),
+                    );
+
+                    return (
+                        <div key={index} className="grid gap-2 rounded-lg bg-muted/30 p-2 md:grid-cols-[minmax(12rem,1fr)_10rem_auto]">
+                            <label className="space-y-1">
+                                <span className="block text-xs text-muted-foreground">
+                                    {direction === 'incoming' ? 'سند دریافتنی' : 'سند پرداختنی'}
+                                </span>
+                                <select
+                                    required
+                                    value={allocation.document_id}
+                                    onChange={(event) => updateAllocation(index, 'document_id', event.target.value)}
+                                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                                >
+                                    <option value="">انتخاب سند</option>
+                                    {options.map((document) => (
+                                        <option key={document.id} value={document.id}>
+                                            {document.document_number} · مانده {document.remaining_amount} {document.currency}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="space-y-1">
+                                <span className="block text-xs text-muted-foreground">مبلغ تخصیص ({currency})</span>
+                                <input
+                                    required
+                                    inputMode="decimal"
+                                    type="number"
+                                    min={currencyPrecision === 0 ? '1' : amountStep}
+                                    max="9999999999999999"
+                                    step={amountStep}
+                                    value={allocation.amount}
+                                    onChange={(event) => updateAllocation(index, 'amount', event.target.value)}
+                                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                                />
+                            </label>
+                            {form.data.allocations.length > 1 ? (
+                                <button
+                                    type="button"
+                                    onClick={() => form.setData('allocations', form.data.allocations.filter((_, rowIndex) => rowIndex !== index))}
+                                    className="self-end rounded-md border px-3 py-2 text-xs"
+                                >
+                                    حذف ردیف
+                                </button>
+                            ) : null}
+                        </div>
+                    );
+                })}
+                <div className="grid gap-2 rounded-lg bg-muted/40 p-3 text-xs sm:grid-cols-3">
+                    <p>جمع تخصیص‌ها: <strong className="tabular-nums">{formatUnits(allocatedUnits)} {currency}</strong></p>
+                    <p>مانده تخصیص: <strong className="tabular-nums">{formatUnits(remainingUnits)} {currency}</strong></p>
+                    <p>{exactAllocation ? 'جمع تخصیص‌ها با مبلغ چک برابر است.' : 'جمع تخصیص‌ها باید دقیقاً با مبلغ چک برابر شود.'}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        disabled={form.data.allocations.length >= 20 || documents.length <= form.data.allocations.length}
+                        onClick={() => form.setData('allocations', [...form.data.allocations, { document_id: '', amount: '' }])}
+                        className="rounded-md border px-3 py-2 text-xs disabled:opacity-50"
+                    >
+                        افزودن سند دیگر
+                    </button>
+                    <button
+                        type="submit"
+                        disabled={form.processing || !exactAllocation}
+                        className="rounded-md bg-primary px-3 py-2 text-xs text-primary-foreground disabled:opacity-50"
+                    >
+                        {form.processing ? 'در حال تسویه…' : 'تسویه چک با تخصیص‌ها'}
+                    </button>
+                </div>
+                {form.errors.allocations ? (
+                    <p className="text-xs text-destructive">{form.errors.allocations}</p>
+                ) : null}
+            </form>
+        </details>
+    );
+}
+

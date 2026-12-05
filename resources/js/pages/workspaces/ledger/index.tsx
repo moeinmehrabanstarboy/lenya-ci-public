@@ -304,6 +304,7 @@ export default function WorkspaceLedger({
                             <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-payables'}>پرداختنی‌ها و تأمین‌کنندگان</Link>
                             <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-receivables'}>دریافتنی‌ها</Link>
                             <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/bank-reconciliation'}>تطبیق بانکی</Link>
+                            <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/tax-invoices'}>صورتحساب الکترونیکی</Link>
                             <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-balances'}>دارایی‌ها و بدهی‌ها</Link>
                             {canViewReports && <Link className="rounded-md border px-3 py-2 hover:bg-muted" href={'/workspaces/' + workspace.id + '/financial-analytics'}>تحلیل مالی</Link>}
                     </nav>
