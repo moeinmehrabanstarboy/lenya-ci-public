@@ -1,0 +1,392 @@
+<?php
+
+namespace App\Services\Financial;
+
+use App\Models\User;
+use App\Models\Workspace;
+use App\Support\Financial\CurrencyPolicy;
+use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class ChequeManagementService
+{
+    private const STATUSES = [
+        'incoming' => ['registered', 'deposited', 'cleared', 'returned', 'voided'],
+        'outgoing' => ['registered', 'issued', 'cleared', 'returned', 'voided'],
+    ];
+
+    private const TRANSITIONS = [
+        'incoming' => [
+            'registered' => ['deposited', 'voided'],
+            'deposited' => ['cleared', 'returned'],
+            'returned' => ['deposited', 'voided'],
+        ],
+        'outgoing' => [
+            'registered' => ['issued', 'voided'],
+            'issued' => ['cleared', 'returned'],
+            'returned' => ['issued', 'voided'],
+        ],
+    ];
+
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly FinancialAccountAuthorization $authorization,
+        private readonly WorkspacePermission $permissions,
+        private readonly CurrencyPolicy $currencyPolicy,
+    ) {
+    }
+
+    private function scope(int $workspaceId, User $actor, bool $write = false): array
+    {
+        $tenant = $this->currentTenant->require();
+        $workspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId)
+            ->firstOrFail();
+
+        if ($write) {
+            $this->authorization->assertCanManage($workspace, $tenant, $actor, true);
+        } else {
+            $this->authorization->assertCanView($workspace, $tenant, $actor, 'cheques.view');
+        }
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first();
+
+        abort_unless($membership, 403);
+        $this->permissions->assert(
+            (string) $membership->role,
+            $write ? 'cheques.manage' : 'cheques.view',
+            (int) $workspace->getKey(),
+        );
+
+        return [$tenant, $workspace];
+    }
+
+    public function pageData(int $workspaceId, User $actor, array $filters = []): array
+    {
+        [$tenant, $workspace] = $this->scope($workspaceId, $actor);
+        $query = DB::table('financial_cheques')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey());
+
+        if (! empty($filters['direction'])) {
+            $query->where('direction', $filters['direction']);
+        }
+        if (! empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+        if (! empty($filters['branch_id'])) {
+            $query->where('branch_id', $filters['branch_id']);
+        }
+
+        return [
+            'cheques' => $query->orderByDesc('due_date')->orderByDesc('id')->limit(200)->get()->map(
+                static fn (object $cheque): array => (array) $cheque,
+            )->all(),
+            'books' => DB::table('financial_cheque_books')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->orderBy('bank_name')
+                ->get(['id', 'bank_name', 'account_reference', 'series', 'first_number', 'last_number', 'next_number', 'branch_id'])
+                ->map(static fn (object $book): array => (array) $book)
+                ->all(),
+            'accounts' => DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'currency', 'branch_id'])
+                ->map(static fn (object $account): array => (array) $account)
+                ->all(),
+            'branches' => DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->orderBy('name')
+                ->get(['id', 'name'])
+                ->map(static fn (object $branch): array => (array) $branch)
+                ->all(),
+        ];
+    }
+
+    public function createBook(int $workspaceId, User $actor, array $data): int
+    {
+        [$tenant, $workspace] = $this->scope($workspaceId, $actor, true);
+
+        return DB::transaction(function () use ($tenant, $workspace, $actor, $data): int {
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', (int) $data['financial_account_id'])
+                ->where('type', 'bank')
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $account) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'دسته‌چک باید به حساب بانکی فعال همین فضای کاری متصل باشد.',
+                ]);
+            }
+
+            $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
+            if ($account->branch_id !== null && (int) $account->branch_id !== $branchId) {
+                throw ValidationException::withMessages([
+                    'branch_id' => 'شعبه دسته‌چک باید با شعبه حساب بانکی یکسان باشد.',
+                ]);
+            }
+            if ($branchId !== null && ! DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $branchId)
+                ->where('status', 'active')
+                ->exists()) {
+                throw ValidationException::withMessages(['branch_id' => 'شعبه انتخاب‌شده معتبر نیست.']);
+            }
+
+            $first = (int) $data['first_number'];
+            $last = (int) $data['last_number'];
+            if ($first < 1 || $last < $first || ($last - $first) > 9999) {
+                throw ValidationException::withMessages([
+                    'last_number' => 'بازه شماره‌های دسته‌چک معتبر نیست (حداکثر ۱۰٬۰۰۰ برگ).',
+                ]);
+            }
+
+            $id = (int) DB::table('financial_cheque_books')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branchId,
+                'financial_account_id' => $account->id,
+                'bank_name' => trim((string) $data['bank_name']),
+                'account_reference' => trim((string) $data['account_reference']),
+                'series' => filled($data['series'] ?? null) ? trim((string) $data['series']) : null,
+                'first_number' => $first,
+                'last_number' => $last,
+                'next_number' => $first,
+                'status' => 'active',
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'financial.cheque_book.created', 'financial_cheque_book', $id, [
+                'financial_account_id' => (int) $account->id,
+                'branch_id' => $branchId,
+                'first_number' => $first,
+                'last_number' => $last,
+            ]);
+
+            return $id;
+        });
+    }
+
+    public function register(int $workspaceId, User $actor, array $data): int
+    {
+        [$tenant, $workspace] = $this->scope($workspaceId, $actor, true);
+
+        return DB::transaction(function () use ($tenant, $workspace, $actor, $data): int {
+            $direction = (string) $data['direction'];
+            $currency = $this->currencyPolicy->assertCurrency((string) $data['currency']);
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', (int) $data['financial_account_id'])
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $account || strtoupper((string) $account->currency) !== $currency) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب بانکی فعال با ارز یکسان انتخاب کنید.',
+                ]);
+            }
+
+            $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
+            if ($account->branch_id !== null && (int) $account->branch_id !== $branchId) {
+                throw ValidationException::withMessages(['branch_id' => 'شعبه چک با شعبه حساب بانکی سازگار نیست.']);
+            }
+
+            $book = null;
+            $number = trim((string) $data['cheque_number']);
+            if ($direction === 'outgoing') {
+                $book = DB::table('financial_cheque_books')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', (int) ($data['cheque_book_id'] ?? 0))
+                    ->where('financial_account_id', $account->id)
+                    ->where('status', 'active')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $book || $book->next_number > $book->last_number || (int) $number !== (int) $book->next_number) {
+                    throw ValidationException::withMessages([
+                        'cheque_number' => 'شماره چک صادره باید دقیقاً شماره بعدی دسته‌چک فعال باشد.',
+                    ]);
+                }
+                $branchId = $book->branch_id;
+                DB::table('financial_cheque_books')->where('id', $book->id)->update([
+                    'next_number' => $book->next_number + 1,
+                    'updated_at' => now(),
+                ]);
+            }
+
+            $amount = $this->currencyPolicy->normalize((string) $data['amount'], 4);
+            $idempotencyKey = trim((string) $data['idempotency_key']);
+            $payloadHash = hash('sha256', json_encode([
+                'direction' => $direction,
+                'number' => $number,
+                'amount' => $amount,
+                'currency' => $currency,
+                'account_id' => (int) $account->id,
+                'branch_id' => $branchId,
+                'due_date' => $data['due_date'],
+                'payable_id' => $data['payable_id'] ?? null,
+                'receivable_id' => $data['receivable_id'] ?? null,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('financial_cheques')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای چک دیگری استفاده شده است.']);
+                }
+                return (int) $existing->id;
+            }
+
+            if (($data['payable_id'] ?? null) && ($data['receivable_id'] ?? null)) {
+                throw ValidationException::withMessages(['payable_id' => 'چک نمی‌تواند هم‌زمان به سند پرداختنی و دریافتنی متصل باشد.']);
+            }
+
+            $payableId = isset($data['payable_id']) ? (int) $data['payable_id'] : null;
+            $receivableId = isset($data['receivable_id']) ? (int) $data['receivable_id'] : null;
+            if ($payableId !== null && ! DB::table('financial_payables')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $payableId)->where('currency', $currency)->exists()) {
+                throw ValidationException::withMessages(['payable_id' => 'سند پرداختنی معتبر یا هم‌ارز چک نیست.']);
+            }
+            if ($receivableId !== null && ! DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $receivableId)->where('currency', $currency)->exists()) {
+                throw ValidationException::withMessages(['receivable_id' => 'سند دریافتنی معتبر یا هم‌ارز چک نیست.']);
+            }
+
+            $id = (int) DB::table('financial_cheques')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branchId,
+                'cheque_book_id' => $book?->id,
+                'financial_account_id' => $account->id,
+                'payable_id' => $payableId,
+                'receivable_id' => $receivableId,
+                'direction' => $direction,
+                'cheque_number' => $number,
+                'bank_name' => trim((string) $data['bank_name']),
+                'party_name' => trim((string) $data['party_name']),
+                'amount' => $amount,
+                'currency' => $currency,
+                'issue_date' => $data['issue_date'] ?? null,
+                'due_date' => $data['due_date'],
+                'status' => 'registered',
+                'reference' => filled($data['reference'] ?? null) ? trim((string) $data['reference']) : null,
+                'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->event($tenant->getKey(), $workspace->getKey(), $id, null, 'registered', 'registered', $actor->getKey(), null);
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'financial.cheque.registered', 'financial_cheque', $id, [
+                'direction' => $direction,
+                'amount' => $amount,
+                'currency' => $currency,
+                'branch_id' => $branchId,
+            ]);
+
+            return $id;
+        });
+    }
+
+    public function transition(int $workspaceId, int $chequeId, User $actor, string $nextStatus, ?string $note = null): void
+    {
+        [$tenant, $workspace] = $this->scope($workspaceId, $actor, true);
+
+        DB::transaction(function () use ($tenant, $workspace, $chequeId, $actor, $nextStatus, $note): void {
+            $cheque = DB::table('financial_cheques')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $chequeId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($cheque, 404);
+            $direction = (string) $cheque->direction;
+            $allowed = self::TRANSITIONS[$direction][$cheque->status] ?? [];
+            if (! in_array($nextStatus, $allowed, true)) {
+                throw ValidationException::withMessages([
+                    'status' => 'تغییر وضعیت انتخاب‌شده با گردش مجاز این چک سازگار نیست.',
+                ]);
+            }
+
+            DB::table('financial_cheques')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $chequeId)
+                ->update(['status' => $nextStatus, 'updated_at' => now()]);
+
+            $this->event($tenant->getKey(), $workspace->getKey(), $chequeId, (string) $cheque->status, $nextStatus, $nextStatus, $actor->getKey(), $note);
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'financial.cheque.status_changed', 'financial_cheque', $chequeId, [
+                'from' => (string) $cheque->status,
+                'to' => $nextStatus,
+                'direction' => $direction,
+                'has_note' => filled($note),
+            ]);
+        });
+    }
+
+    private function event(int $tenantId, int $workspaceId, int $chequeId, ?string $from, string $to, string $key, int $actorId, ?string $note): void
+    {
+        DB::table('financial_cheque_events')->insert([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'cheque_id' => $chequeId,
+            'from_status' => $from,
+            'to_status' => $to,
+            'event_key' => $key,
+            'note' => $note,
+            'actor_user_id' => $actorId,
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function audit(int $tenantId, int $workspaceId, int $actorId, string $event, string $subject, int $subjectId, array $metadata): void
+    {
+        DB::table('audit_events')->insert([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'actor_user_id' => $actorId,
+            'event_key' => $event,
+            'subject_type' => $subject,
+            'subject_id' => $subjectId,
+            'metadata' => json_encode($metadata, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+}
