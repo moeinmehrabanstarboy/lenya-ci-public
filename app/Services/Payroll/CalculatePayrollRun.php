@@ -306,9 +306,10 @@ final class CalculatePayrollRun
 
                 /** @var PayrollContract $contract */
                 $contract = $employeeContracts->first();
-                if ($period->pay_frequency !== 'monthly' || $contract->pay_frequency !== $period->pay_frequency) {
+                if ($contract->pay_frequency !== $period->pay_frequency
+                    || ! in_array($period->pay_frequency, ['monthly', 'hourly'], true)) {
                     throw ValidationException::withMessages([
-                        'pay_frequency' => 'این محاسبه فعلاً فقط برای دوره و قرارداد ماهانه پشتیبانی می‌شود؛ دوره هفتگی، روزانه و ساعتی نیازمند ورودی کارکرد و قواعد اختصاصی است.',
+                        'pay_frequency' => 'این اجرا باید با دوره پرداخت قرارداد یکسان باشد. محاسبه ماهانه و ساعتی فعال است؛ دوره روزانه و هفتگی تا تعریف سیاست اختصاصی تسهیم غیرفعال می‌ماند.',
                     ]);
                 }
 
@@ -340,11 +341,49 @@ final class CalculatePayrollRun
                     $employee->branch_id === null ? null : (int) $employee->branch_id,
                 );
 
+                $baseSalaryAmount = (string) $contract->base_salary;
+                $timeSummary = $timeSummaries[$employee->getKey()] ?? [
+                    'attendance_minutes' => 0,
+                    'paid_leave_minutes' => 0,
+                    'unpaid_leave_minutes' => 0,
+                    'overtime_minutes' => 0,
+                    'approved_entry_count' => 0,
+                    'entries' => [],
+                ];
+
+                if ($contract->pay_frequency === 'hourly') {
+                    if ($timeSummary['attendance_minutes'] < 1) {
+                        throw ValidationException::withMessages([
+                            'time_entries' => 'برای محاسبه قرارداد ساعتی، حضور تأییدشده در بازه دوره الزامی است.',
+                        ]);
+                    }
+
+                    if ($timeSummary['paid_leave_minutes'] > 0
+                        || $timeSummary['unpaid_leave_minutes'] > 0
+                        || $timeSummary['overtime_minutes'] > 0) {
+                        throw ValidationException::withMessages([
+                            'time_entries' => 'این دوره دارای مرخصی یا اضافه‌کاری است. تا زمان تأیید سیاست قراردادی/قانونی مربوط، محاسبه ساعتی از این موارد عبور نمی‌کند.',
+                        ]);
+                    }
+
+                    $baseSalaryAmount = $this->currencyPolicy->normalize(
+                        Decimal::divideByInteger(
+                            Decimal::multiply(
+                                (string) $contract->base_salary,
+                                (string) $timeSummary['attendance_minutes'],
+                            ),
+                            60,
+                        ),
+                        $precision,
+                        $roundingMode,
+                    );
+                }
+
                 $calculationInput = [
                     'currency' => $currency,
                     'precision' => $precision,
                     'rounding_mode' => $roundingMode,
-                    'base_salary' => (string) $contract->base_salary,
+                    'base_salary' => $baseSalaryAmount,
                     'earnings' => $employeeInput['earnings'],
                     'deductions' => $employeeInput['deductions'],
                     'tax_rules' => $rulesAtStart['tax_rules'],
@@ -359,6 +398,9 @@ final class CalculatePayrollRun
                 }
 
                 $calculation = $this->calculator->execute($calculationInput);
+                if ($contract->pay_frequency === 'hourly') {
+                    $calculation['lines'][0]['description'] = 'حقوق پایه ساعتی';
+                }
 
                 $slip = $run->slips()->create([
                     'tenant_id' => $tenant->getKey(),
@@ -411,6 +453,8 @@ final class CalculatePayrollRun
 
                 $displayOrder = 0;
                 foreach ($calculation['lines'] as $line) {
+                    $isHourlyBaseSalary = $contract->pay_frequency === 'hourly'
+                        && (string) $line['component_code'] === 'BASE_SALARY';
                     $this->createSlipLine(
                         $slip->getKey(),
                         $tenant->getKey(),
@@ -423,6 +467,12 @@ final class CalculatePayrollRun
                         (bool) $line['is_insurable'],
                         false,
                         ++$displayOrder,
+                        $isHourlyBaseSalary
+                            ? Decimal::divideByInteger((string) $timeSummary['attendance_minutes'], 60)
+                            : '1.0000',
+                        $isHourlyBaseSalary
+                            ? (string) $contract->base_salary
+                            : (string) $line['amount'],
                     );
                 }
 
@@ -562,6 +612,8 @@ final class CalculatePayrollRun
         bool $insurable,
         bool $employerCost,
         int $displayOrder,
+        string $quantity = '1.0000',
+        ?string $unitRate = null,
     ): void {
         DB::table('payroll_slip_lines')->insert([
             'tenant_id' => $tenantId,
@@ -570,8 +622,8 @@ final class CalculatePayrollRun
             'component_code' => $code,
             'line_type' => $lineType,
             'description' => $description,
-            'quantity' => '1.0000',
-            'unit_rate' => $amount,
+            'quantity' => $quantity,
+            'unit_rate' => $unitRate ?? $amount,
             'amount' => $amount,
             'is_taxable' => $taxable,
             'is_insurable' => $insurable,
