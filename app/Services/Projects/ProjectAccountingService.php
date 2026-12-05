@@ -1879,6 +1879,7 @@ final class ProjectAccountingService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('project_id', $projectId)
                     ->where('correction_of_id', $correctionOfId)
+                    ->where('idempotency_key', '<>', $key)
                     ->exists();
 
                 if ($existingCorrection) {
