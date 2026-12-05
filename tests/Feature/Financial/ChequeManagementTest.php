@@ -264,7 +264,7 @@ class ChequeManagementTest extends TestCase
                 'deposited',
             );
             $this->fail('A branch manager must not change another branch cheque.');
-        } catch (\\Illuminate\\Auth\\Access\\AuthorizationException) {
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
             $this->assertDatabaseHas('financial_cheques', [
                 'id' => $chequeId,
                 'status' => 'registered',
