@@ -106,7 +106,7 @@ final class WorkspacePayrollReportController extends Controller
         }
 
         $rows = $query
-            ->select('slips.currency')
+            ->addSelect('slips.currency')
             ->selectRaw('COUNT(*) as slip_count')
             ->selectRaw('COUNT(DISTINCT slips.employee_id) as employee_count')
             ->selectRaw('SUM(slips.gross_amount) as gross_total')
