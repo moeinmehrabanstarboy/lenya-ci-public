@@ -98,6 +98,9 @@ export default function PayrollComponentsPage({
                         <p className="mt-1 text-sm text-muted-foreground">
                             {workspace.name} · تعریف یکپارچه مزایا و کسورات
                         </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            در محاسبه حقوق، کد و مبلغ از ورودی گرفته می‌شود؛ شمول مالیات و بیمه از همین کاتالوگ تعیین می‌شود.
+                        </p>
                     </div>
                 </header>
 
