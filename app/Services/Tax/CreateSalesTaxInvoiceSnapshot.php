@@ -116,25 +116,30 @@ final class CreateSalesTaxInvoiceSnapshot
                 ]);
             }
 
-            $idempotencyKey = 'tax-sale-order:'.$saleOrderId.':snapshot:v1';
-            $existingSubmission = DB::table('tax_invoice_outbox')
+            $priorSubmissions = DB::table('tax_invoice_outbox')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)
+                ->where('source_type', 'sale_order')
+                ->where('source_id', $saleOrderId)
+                ->orderByDesc('id')
                 ->lockForUpdate()
-                ->first(['id', 'source_type', 'source_id', 'branch_id']);
+                ->get(['id', 'status', 'source_type', 'source_id', 'branch_id']);
 
-            if ($existingSubmission) {
-                if ((string) $existingSubmission->source_type !== 'sale_order'
-                    || (int) $existingSubmission->source_id !== $saleOrderId
-                    || (int) ($existingSubmission->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
+            $latestSubmission = $priorSubmissions->first();
+            if ($latestSubmission && $latestSubmission->status !== 'cancelled') {
+                if ((string) $latestSubmission->source_type !== 'sale_order'
+                    || (int) $latestSubmission->source_id !== $saleOrderId
+                    || (int) ($latestSubmission->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
                     throw ValidationException::withMessages([
-                        'idempotency_key' => 'این فروش قبلاً با مرجع دیگری در صف صورتحساب ثبت شده است.',
+                        'idempotency_key' => 'Snapshot قبلی این فروش با دامنه شعبه یا سند مبدأ ناسازگار است.',
                     ]);
                 }
 
-                return (int) $existingSubmission->id;
+                return (int) $latestSubmission->id;
             }
+
+            $snapshotRevision = $priorSubmissions->count() + 1;
+            $idempotencyKey = 'tax-sale-order:'.$saleOrderId.':snapshot:v'.$snapshotRevision;
 
             $items = DB::table('operations_sales_order_items as items')
                 ->join('operations_products as products', function ($join): void {
