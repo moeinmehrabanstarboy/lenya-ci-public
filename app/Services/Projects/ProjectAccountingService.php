@@ -1284,6 +1284,15 @@ final class ProjectAccountingService
                 return (int) $existing->id;
             }
 
+            if (DB::table('project_accounting_stages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('wbs_revision_id', $revision->id)
+                ->where('code', $code)
+                ->exists()) {
+                throw ValidationException::withMessages(['code' => 'کد مرحله در همین نسخه ساختار شکست تکراری است.']);
+            }
+
             $id = (int) DB::table('project_accounting_stages')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -1425,6 +1434,17 @@ final class ProjectAccountingService
                 'planned_finish_on' => $finishOn,
                 'sort_order' => (int) ($data['sort_order'] ?? $stage->sort_order),
             ];
+            if (DB::table('project_accounting_stages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('wbs_revision_id', $revision->id)
+                ->where('code', $code)
+                ->where('id', '<>', $stageId)
+                ->exists()) {
+                throw ValidationException::withMessages(['code' => 'کد مرحله در همین نسخه ساختار شکست تکراری است.']);
+            }
+
             $hash = hash('sha256', json_encode([
                 'project_id' => $projectId,
                 'revision_id' => (int) $revision->id,
