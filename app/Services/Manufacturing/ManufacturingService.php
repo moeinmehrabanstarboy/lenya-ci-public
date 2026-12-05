@@ -1425,6 +1425,163 @@ final class ManufacturingService
         });
     }
 
+    public function clearOrderSchedule(int $workspaceId, int $orderId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $orderId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
+            $order = DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $order) {
+                abort(404);
+            }
+
+            $this->assertBranchAccess(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                (string) $membership->role,
+                $order->branch_id !== null ? (int) $order->branch_id : null,
+                true,
+            );
+
+            $payloadHash = hash('sha256', json_encode([
+                'order_id' => $orderId,
+                'action' => 'clear_schedule',
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $priorRevision = DB::table('manufacturing_production_order_schedule_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)
+                ->where('idempotency_key', $key)
+                ->first(['revision_number', 'action', 'payload_hash']);
+
+            if ($priorRevision) {
+                if ($priorRevision->action !== 'cleared'
+                    || ! hash_equals((string) $priorRevision->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه قبلاً برای عملیات دیگری روی برنامه تولید استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $priorRevision->revision_number;
+            }
+
+            if (! in_array($order->status, ['planned', 'reserved'], true)) {
+                throw ValidationException::withMessages([
+                    'order' => 'فقط برنامه سفارشِ شروع‌نشده قابل لغو است؛ سفارش تولید یا عملیات آغازشده تغییر نمی‌کند.',
+                ]);
+            }
+            if ((int) $order->schedule_revision < 1) {
+                throw ValidationException::withMessages(['schedule' => 'برای این سفارش برنامه ظرفیتی ثبت نشده است.']);
+            }
+
+            $operations = DB::table('manufacturing_production_order_operations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)
+                ->orderBy('sequence')
+                ->lockForUpdate()
+                ->get();
+
+            if ($operations->isEmpty()
+                || $operations->contains(static fn (object $operation): bool => $operation->status !== 'planned')) {
+                throw ValidationException::withMessages([
+                    'operations' => 'برنامه فقط زمانی آزاد می‌شود که تمام عملیات سفارش هنوز شروع‌نشده باشند.',
+                ]);
+            }
+
+            $hasCurrentAllocations = DB::table('manufacturing_operation_capacity_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)
+                ->where('schedule_revision', (int) $order->schedule_revision)
+                ->exists();
+
+            if (! $hasCurrentAllocations) {
+                throw ValidationException::withMessages(['schedule' => 'برنامه فعال فعلی برای آزادسازی وجود ندارد.']);
+            }
+
+            $centerIds = $operations
+                ->pluck('work_center_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->sort()
+                ->values()
+                ->all();
+
+            $lockedCenters = DB::table('manufacturing_work_centers')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $centerIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+
+            if (count($lockedCenters) !== count($centerIds)) {
+                throw ValidationException::withMessages([
+                    'work_center_id' => 'یکی از مراکز برنامه دیگر در دسترس نیست؛ آزادسازی برنامه انجام نشد.',
+                ]);
+            }
+
+            $newRevision = (int) $order->schedule_revision + 1;
+            DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)
+                ->update([
+                    'planned_start_on' => null,
+                    'planned_finish_on' => null,
+                    'schedule_revision' => $newRevision,
+                    'schedule_planned_at' => now(),
+                    'schedule_idempotency_key' => $key,
+                    'schedule_payload_hash' => $payloadHash,
+                    'updated_at' => now(),
+                ]);
+
+            DB::table('manufacturing_production_order_schedule_revisions')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'production_order_id' => $orderId,
+                'revision_number' => $newRevision,
+                'action' => 'cleared',
+                'planned_start_on' => null,
+                'planned_finish_on' => null,
+                'idempotency_key' => $key,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->recordOrderEvent(
+                $tenant,
+                $workspace,
+                $actor,
+                $orderId,
+                'schedule_cleared',
+                null,
+                null,
+                $key,
+                ['revision' => $newRevision, 'released_center_ids' => $centerIds],
+            );
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.schedule_cleared', $orderId, [
+                'revision' => $newRevision,
+                'released_center_ids' => $centerIds,
+            ]);
+
+            return $newRevision;
+        });
+    }
+
     public function storeWorkStation(int $workspaceId, int $centerId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $centerId, $actor, $data): int {
