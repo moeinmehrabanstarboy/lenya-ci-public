@@ -87,7 +87,7 @@ final class ChequeManagementService
     private function assertBranchScope(?int $branchId, ?array $branchScope): void
     {
         if ($branchScope !== null && ($branchId === null || ! in_array($branchId, $branchScope, true))) {
-            throw new \\Illuminate\\Auth\\Access\\AuthorizationException('دسترسی به چک‌های این شعبه برای شما مجاز نیست.');
+            throw new \Illuminate\Auth\Access\AuthorizationException('دسترسی به چک‌های این شعبه برای شما مجاز نیست.');
         }
     }
 
@@ -422,7 +422,7 @@ final class ChequeManagementService
 
     public function settle(int $workspaceId, int $chequeId, User $actor, FinancialDocumentService $documents): int
     {
-        [$tenant, $workspace] = $this->scope($workspaceId, $actor, true);
+        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
 
         return DB::transaction(function () use ($tenant, $workspace, $chequeId, $actor, $documents, $branchScope): int {
             $cheque = DB::table('financial_cheques')
