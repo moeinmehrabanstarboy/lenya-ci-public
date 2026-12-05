@@ -56,6 +56,7 @@ final class WorkspaceChequeController extends Controller
             'party_name' => ['required', 'string', 'max:180'],
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
             'currency' => ['required', 'string', 'size:3'],
+            'exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             'issue_date' => ['nullable', 'date_format:Y-m-d'],
             'due_date' => ['required', 'date_format:Y-m-d'],
             'payable_id' => ['nullable', 'integer', 'min:1'],
