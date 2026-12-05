@@ -279,7 +279,7 @@ final class WorkspaceChequeController extends Controller
 
         return back()->with(
             'success',
-            'چک در '.count($allocationIds).' تخصیص مستقل و با اسناد دفترکل متوازن تسویه شد.',
+            'چک در '.$allocationIds.' تخصیص مستقل و با اسناد دفترکل متوازن تسویه شد.',
         );
     }
 
