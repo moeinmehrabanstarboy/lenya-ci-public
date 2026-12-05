@@ -54,6 +54,13 @@ type ScheduleAllocation = {
     operation_name: string;
     work_center_name: string;
 };
+type ScheduleRevision = {
+    schedule_revision: number;
+    planned_start_on: string;
+    planned_finish_on: string;
+    total_planned_minutes: string;
+    allocation_count: number;
+};
 type Material = {
     id: number;
     product_id: number;
@@ -131,6 +138,7 @@ type Props = {
     expenseCategories: { id: number; name: string; type: string }[];
     order: Order;
     scheduleAllocations: ScheduleAllocation[];
+    scheduleHistory: ScheduleRevision[];
     materials: Material[];
     events: EventRow[];
     operations: Operation[];
@@ -652,6 +660,32 @@ export default function ManufacturingOrderPage() {
                                     </tbody>
                                 </table>
                             </div>
+                        )}
+
+                        {props.scheduleHistory.length > 1 && (
+                            <details className="rounded-lg border p-3">
+                                <summary className="cursor-pointer text-sm font-medium">
+                                    مشاهده تاریخچه بازبرنامه‌ریزی‌ها ({(props.scheduleHistory.length - 1).toLocaleString('fa-IR')} نسخه پیشین)
+                                </summary>
+                                <div className="mt-3 space-y-2">
+                                    {props.scheduleHistory
+                                        .filter((revision) => revision.schedule_revision !== order.schedule_revision)
+                                        .map((revision) => (
+                                            <div key={revision.schedule_revision} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/30 p-3 text-xs">
+                                                <span className="font-medium">
+                                                    نسخه {revision.schedule_revision.toLocaleString('fa-IR')}
+                                                    {' · '}
+                                                    {revision.planned_start_on} تا {revision.planned_finish_on}
+                                                </span>
+                                                <span className="tabular-nums text-muted-foreground">
+                                                    {Number(revision.total_planned_minutes).toLocaleString('fa-IR')} دقیقه
+                                                    {' · '}
+                                                    {revision.allocation_count.toLocaleString('fa-IR')} تخصیص
+                                                </span>
+                                            </div>
+                                        ))}
+                                </div>
+                            </details>
                         )}
                     </CardContent>
                 </Card>
