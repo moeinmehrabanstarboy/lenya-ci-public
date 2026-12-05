@@ -669,6 +669,7 @@ return new class extends Migration
             $table->unsignedBigInteger('contract_id');
             $table->unsignedBigInteger('contract_revision_id');
             $table->unsignedBigInteger('correction_of_id')->nullable();
+            $table->unsignedBigInteger('cancelled_correction_of_id')->nullable();
             $table->string('valuation_number', 64);
             $table->string('valuation_type', 20)->default('interim');
             $table->date('period_start');
@@ -701,6 +702,8 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id', 'journal_entry_id'], 'proj_valuations_ledger_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('ledger_entries')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'correction_of_id'], 'proj_valuations_correction_fk')
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('project_accounting_valuations')->restrictOnDelete();
+            $table->foreign(['tenant_id', 'workspace_id', 'cancelled_correction_of_id'], 'proj_valuations_cancelled_correction_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('project_accounting_valuations')->restrictOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'journal_entry_id'], 'proj_valuations_ledger_unique');
             $table->unique(['tenant_id', 'workspace_id', 'correction_of_id'], 'proj_valuations_correction_unique');
