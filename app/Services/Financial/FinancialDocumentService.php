@@ -1251,6 +1251,16 @@ class FinancialDocumentService
                     ->on('journals.tenant_id', '=', 'transactions.tenant_id')
                     ->on('journals.workspace_id', '=', 'transactions.workspace_id');
             })
+            ->leftJoin('financial_bank_cheque_reconciliations as cheque_matches', function ($join): void {
+                $join->on('cheque_matches.bank_transaction_id', '=', 'transactions.id')
+                    ->on('cheque_matches.tenant_id', '=', 'transactions.tenant_id')
+                    ->on('cheque_matches.workspace_id', '=', 'transactions.workspace_id');
+            })
+            ->leftJoin('financial_cheques as matched_cheques', function ($join): void {
+                $join->on('matched_cheques.id', '=', 'cheque_matches.cheque_id')
+                    ->on('matched_cheques.tenant_id', '=', 'cheque_matches.tenant_id')
+                    ->on('matched_cheques.workspace_id', '=', 'cheque_matches.workspace_id');
+            })
             ->where('transactions.tenant_id', $tenant->getKey())
             ->where('transactions.workspace_id', $workspace->getKey())
             ->when(! empty($filters['account_id']), fn ($query) => $query->where('transactions.financial_account_id', (int) $filters['account_id']))
@@ -1262,6 +1272,7 @@ class FinancialDocumentService
                 'transactions.transaction_date', 'transactions.amount', 'transactions.currency',
                 'transactions.description', 'transactions.external_reference', 'transactions.status',
                 'transactions.matched_ledger_entry_id', 'transactions.matched_by',
+                'matched_cheques.cheque_number as matched_cheque_number',
             ])
             ->paginate(50)
             ->withQueryString()
@@ -1293,6 +1304,7 @@ class FinancialDocumentService
                     'reference' => $transaction->external_reference,
                     'status' => $transaction->status,
                     'matchedEntryId' => $transaction->matched_ledger_entry_id === null ? null : (int) $transaction->matched_ledger_entry_id,
+                    'matchedChequeNumber' => $transaction->matched_cheque_number,
                     'matchedBy' => $transaction->matched_by,
                     'chequeMatchable' => $chequeMatchable,
                 ];
