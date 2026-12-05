@@ -481,6 +481,107 @@ class ManufacturingWorkflowTest extends TestCase
         $this->assertNotNull($finishedMaterial->child_production_order_id);
 
         $semiOrderId = (int) $finishedMaterial->child_production_order_id;
+        $retriedParentId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $finishedBomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '5.0000',
+            'idempotency_key' => 'multi-finished-order-0001',
+        ]);
+        $this->assertSame($finishedOrderId, $retriedParentId);
+        $this->assertSame(
+            $semiOrderId,
+            (int) DB::table('manufacturing_production_order_materials')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $retriedParentId)
+                ->value('child_production_order_id'),
+        );
+
+        $cancellableParentId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $finishedBomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '1.0000',
+            'idempotency_key' => 'multi-cancel-parent-001',
+        ]);
+        $cancellableChildId = (int) DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $cancellableParentId)
+            ->value('child_production_order_id');
+        $manufacturing->transitionOrder($workspace->getKey(), $cancellableParentId, $owner, 'cancel', [
+            'idempotency_key' => 'multi-cancel-parent-request-01',
+        ]);
+        $this->assertDatabaseHas('manufacturing_production_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $cancellableParentId,
+            'status' => 'cancelled',
+        ]);
+        $this->assertDatabaseHas('manufacturing_production_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $cancellableChildId,
+            'status' => 'cancelled',
+        ]);
+
+        $activeChildParentId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $finishedBomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '1.0000',
+            'idempotency_key' => 'multi-active-child-parent-01',
+        ]);
+        $activeChildId = (int) DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $activeChildParentId)
+            ->value('child_production_order_id');
+        $activeChildMaterial = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $activeChildId)
+            ->firstOrFail();
+
+        $manufacturing->reserveMaterials($workspace->getKey(), $activeChildId, $owner, [
+            'idempotency_key' => 'multi-active-child-reserve-01',
+        ]);
+        $manufacturing->transitionOrder($workspace->getKey(), $activeChildId, $owner, 'start', [
+            'idempotency_key' => 'multi-active-child-start-01',
+        ]);
+
+        try {
+            $manufacturing->transitionOrder($workspace->getKey(), $activeChildId, $owner, 'cancel', [
+                'idempotency_key' => 'multi-active-child-cancel-denied',
+            ]);
+            $this->fail('A child order cannot be cancelled independently while its parent is active.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('order', $exception->errors());
+        }
+
+        try {
+            $manufacturing->transitionOrder($workspace->getKey(), $activeChildParentId, $owner, 'cancel', [
+                'idempotency_key' => 'multi-active-parent-cancel-denied',
+            ]);
+            $this->fail('A parent must not cancel a child order after production has started.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('order', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('manufacturing_production_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $activeChildParentId,
+            'status' => 'planned',
+        ]);
+        $this->assertDatabaseHas('manufacturing_production_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $activeChildId,
+            'status' => 'in_progress',
+        ]);
+
         $this->assertDatabaseHas('manufacturing_production_orders', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
