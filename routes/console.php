@@ -39,3 +39,7 @@ Schedule::command('integrations:recover-stuck-deliveries')
 Schedule::command('sms:prune-delivery-reports')
     ->dailyAt('04:15')
     ->withoutOverlapping(60);
+
+Schedule::command('api:prune-expired-idempotency-keys')
+    ->dailyAt('04:45')
+    ->withoutOverlapping(60);
