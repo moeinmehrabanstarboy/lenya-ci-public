@@ -66,4 +66,9 @@ class PayrollContract extends Model
     {
         return $this->hasMany(PayrollSlip::class, 'contract_id');
     }
+
+    public function terminations(): HasMany
+    {
+        return $this->hasMany(PayrollContractTermination::class, 'contract_id');
+    }
 }
