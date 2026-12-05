@@ -490,6 +490,22 @@ final class DataImportService
         });
     }
 
+    private function hasImportLease(
+        object $tenant,
+        Workspace $workspace,
+        int $importId,
+        string $expectedStatus,
+        string $processingToken,
+    ): bool {
+        return DB::table('data_imports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $importId)
+            ->where('status', $expectedStatus)
+            ->where('processing_token', $processingToken)
+            ->exists();
+    }
+
     private function touchImportLease(
         object $tenant,
         Workspace $workspace,
@@ -507,6 +523,37 @@ final class DataImportService
                 'processing_at' => now(),
                 'updated_at' => now(),
             ]) === 1;
+    }
+
+    private function storePreparedRows(
+        object $tenant,
+        Workspace $workspace,
+        int $importId,
+        string $processingToken,
+        array $batch,
+    ): bool {
+        return DB::transaction(function () use ($tenant, $workspace, $importId, $processingToken, $batch): bool {
+            $lockedImport = DB::table('data_imports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $importId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $lockedImport
+                || $lockedImport->status !== 'validating'
+                || ! hash_equals($processingToken, (string) $lockedImport->processing_token)) {
+                return false;
+            }
+
+            DB::table('data_import_rows')->upsert(
+                $batch,
+                ['tenant_id', 'workspace_id', 'import_id', 'row_number'],
+                ['source_data', 'errors', 'status', 'resource_type', 'resource_id', 'updated_at'],
+            );
+
+            return $this->touchImportLease($tenant, $workspace, $importId, 'validating', $processingToken);
+        });
     }
 
     public function prepare(int $importId): void
