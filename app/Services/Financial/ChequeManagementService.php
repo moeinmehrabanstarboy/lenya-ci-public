@@ -245,10 +245,6 @@ final class ChequeManagementService
             }
 
             $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
-            if ($account->branch_id !== null && (int) $account->branch_id !== $branchId) {
-                throw ValidationException::withMessages(['branch_id' => 'شعبه چک با شعبه حساب بانکی سازگار نیست.']);
-            }
-
             $book = null;
             $number = trim((string) $data['cheque_number']);
             if ($direction === 'outgoing') {
@@ -267,6 +263,11 @@ final class ChequeManagementService
                     ]);
                 }
                 $branchId = $book->branch_id;
+            }
+
+            $this->assertBranchScope($branchId, $branchScope);
+            if ($account->branch_id !== null && (int) $account->branch_id !== $branchId) {
+                throw ValidationException::withMessages(['branch_id' => 'شعبه چک با شعبه حساب بانکی سازگار نیست.']);
             }
 
             $amount = $this->currencyPolicy->normalize((string) $data['amount'], 4);
