@@ -9,6 +9,7 @@ use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Payroll\PayrollAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
