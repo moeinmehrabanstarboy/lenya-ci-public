@@ -648,7 +648,8 @@ final class DataExportService
     {
         $export = DB::table('data_exports')
             ->where('id', $exportId)
-            ->whereIn('status', ['queued', 'processing'])
+            ->where('status', 'queued')
+            ->whereNull('processing_token')
             ->first();
 
         if (! $export) {
