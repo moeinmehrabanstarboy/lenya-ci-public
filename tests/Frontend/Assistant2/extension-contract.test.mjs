@@ -220,6 +220,9 @@ void test('contract guarantees enforce revision caps and expose issue, expiry an
     );
 
     assert.match(page, /contractGuarantees/);
+    assert.match(page, /previousRevision/);
+    assert.match(page, /مقایسه با نسخه قبلی/);
+    assert.match(page, /previousRevision\.guarantee_amount/);
     assert.match(page, /submitGuarantee/);
     assert.match(page, /releaseGuarantee/);
     assert.match(service, /issueContractGuarantee/);
