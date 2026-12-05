@@ -258,6 +258,22 @@ class ProjectAccountingWorkflowTest extends TestCase
         $this->assertSame('draft', $clonedStageA->status);
 
         try {
+            DB::table('project_accounting_stages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $clonedRoot->id)
+                ->update(['parent_stage_id' => $stageA]);
+            $this->fail('A WBS parent cannot reference a stage from another revision.');
+        } catch (\\Illuminate\\Database\\QueryException) {
+            $this->assertDatabaseHas('project_accounting_stages', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'id' => $clonedRoot->id,
+                'parent_stage_id' => null,
+            ]);
+        }
+
+        try {
             $projects->updateStage($workspace->getKey(), $projectId, $stageA, $owner, [
                 'parent_stage_id' => (string) $parentStage,
                 'code' => 'WBS-01',
@@ -358,6 +374,39 @@ class ProjectAccountingWorkflowTest extends TestCase
             ],
             'idempotency_key' => 'project-progress-revision-002',
         ]);
+
+        $this->assertDatabaseHas('project_accounting_progress_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'progress_report_id' => $newReportId,
+            'project_id' => $projectId,
+            'wbs_revision_id' => $wbsRevisionId,
+            'stage_id' => $clonedStageA->id,
+        ]);
+
+        try {
+            DB::table('project_accounting_progress_items')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'progress_report_id' => $newReportId,
+                'project_id' => $projectId,
+                'wbs_revision_id' => $wbsRevisionId,
+                'stage_id' => $stageA,
+                'physical_progress_percent' => '1.0000',
+                'financial_progress_percent' => '1.0000',
+                'notes' => 'مرحله نسخه قبلی نباید به گزارش نسخه جدید متصل شود',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->fail('A progress item cannot reference a stage from another WBS revision.');
+        } catch (\\Illuminate\\Database\\QueryException) {
+            $this->assertDatabaseMissing('project_accounting_progress_items', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'progress_report_id' => $newReportId,
+                'stage_id' => $stageA,
+            ]);
+        }
         $newApproval = $projects->approveProgressReport($workspace->getKey(), $newReportId, $owner);
         $this->assertSame(0, Decimal::compare((string) $newApproval['physical_progress'], '60.0000'));
         $this->assertSame(0, Decimal::compare((string) $newApproval['financial_progress'], '64.0000'));
