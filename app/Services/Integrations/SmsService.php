@@ -19,6 +19,24 @@ use Throwable;
 
 final class SmsService
 {
+    public const EVENT_KEYS = [
+        'sale.posted',
+        'sale.returned',
+        'purchase.received',
+        'financial.receivable.payment_recorded',
+        'financial.payable.payment_recorded',
+        'financial.receivable.due_reminder',
+        'financial.payable.due_reminder',
+        'hospitality.reservation.confirmed',
+        'hospitality.reservation.cancelled',
+        'hospitality.reservation.updated',
+        'hospitality.stay.checked_in',
+        'hospitality.stay.checked_out',
+        'hospitality.folio.payment_recorded',
+        'loyalty.member.enrolled',
+        'loyalty.member.reactivated',
+    ];
+
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
