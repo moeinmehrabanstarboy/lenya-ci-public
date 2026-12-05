@@ -861,32 +861,50 @@ final class ChequeManagementService
         }
 
         $groups = [];
+        $adjustmentsByOriginalDate = [];
+        $businessDayOffsets = [];
+
         foreach ($cheques as $cheque) {
-            $originalDueDate = Carbon::createFromFormat('!Y-m-d', (string) $cheque->due_date);
-            if ($originalDueDate === false) {
-                continue;
+            $originalDateKey = (string) $cheque->due_date;
+            if (! isset($adjustmentsByOriginalDate[$originalDateKey])) {
+                $originalDueDate = Carbon::createFromFormat('!Y-m-d', $originalDateKey);
+                if ($originalDueDate === false) {
+                    continue;
+                }
+
+                $adjustedDueDate = $originalDueDate->copy();
+                $shiftDays = 0;
+                while (! $isWorkingDay($adjustedDueDate) && $shiftDays < 366) {
+                    $adjustedDueDate->addDay();
+                    $shiftDays++;
+                }
+
+                if (! $isWorkingDay($adjustedDueDate)) {
+                    throw ValidationException::withMessages([
+                        'working_calendar' => 'در تقویم کاری برای یکی از سررسیدها تا یک سال روز کاری پیدا نشد؛ تعطیلات ثبت‌شده را بازبینی کنید.',
+                    ]);
+                }
+
+                $dateKey = $adjustedDueDate->toDateString();
+                if (! array_key_exists($dateKey, $businessDayOffsets)) {
+                    $businessDayOffsets[$dateKey] = $this->businessDayOffset(
+                        $origin,
+                        $adjustedDueDate,
+                        $isWorkingDay,
+                    );
+                }
+
+                $adjustmentsByOriginalDate[$originalDateKey] = [
+                    'adjusted_due_date' => $dateKey,
+                    'shift_days' => $shiftDays,
+                    'business_day_offset' => $businessDayOffsets[$dateKey],
+                ];
             }
 
-            $adjustedDueDate = $originalDueDate->copy();
-            $shiftDays = 0;
-            while (! $isWorkingDay($adjustedDueDate) && $shiftDays < 366) {
-                $adjustedDueDate->addDay();
-                $shiftDays++;
-            }
-
-            if (! $isWorkingDay($adjustedDueDate)) {
-                throw ValidationException::withMessages([
-                    'working_calendar' => 'در تقویم کاری برای یکی از سررسیدها تا یک سال روز کاری پیدا نشد؛ تعطیلات ثبت‌شده را بازبینی کنید.',
-                ]);
-            }
-
-            $businessDayOffset = $this->businessDayOffset(
-                $origin,
-                $adjustedDueDate,
-                $isWorkingDay,
-            );
-
-            $dateKey = $adjustedDueDate->toDateString();
+            $adjustment = $adjustmentsByOriginalDate[$originalDateKey];
+            $dateKey = $adjustment['adjusted_due_date'];
+            $shiftDays = $adjustment['shift_days'];
+            $businessDayOffset = $adjustment['business_day_offset'];
             $key = (string) $cheque->direction.'|'.strtoupper((string) $cheque->currency).'|'.$dateKey;
             $groups[$key] ??= [
                 'direction' => (string) $cheque->direction,
