@@ -21,12 +21,12 @@ final class ChequeManagementService
     private const TRANSITIONS = [
         'incoming' => [
             'registered' => ['deposited', 'voided'],
-            'deposited' => ['cleared', 'returned'],
+            'deposited' => ['returned'],
             'returned' => ['deposited', 'voided'],
         ],
         'outgoing' => [
             'registered' => ['issued', 'voided'],
-            'issued' => ['cleared', 'returned'],
+            'issued' => ['returned'],
             'returned' => ['issued', 'voided'],
         ],
     ];
@@ -263,6 +263,9 @@ final class ChequeManagementService
                     ]);
                 }
                 $branchId = $book->branch_id;
+                if (trim((string) $data['bank_name']) !== trim((string) $book->bank_name)) {
+                    throw ValidationException::withMessages(['bank_name' => 'بانک چک باید با بانک دسته‌چک یکسان باشد.']);
+                }
             }
 
             $this->assertBranchScope($branchId, $branchScope);
