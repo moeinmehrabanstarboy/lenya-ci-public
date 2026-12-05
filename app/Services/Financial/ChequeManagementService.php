@@ -133,7 +133,7 @@ final class ChequeManagementService
                 ->where('is_active', true)
                 ->when($branchScope !== null, fn ($q) => $q->where(function ($nested) use ($branchScope): void { $nested->whereNull('branch_id')->orWhereIn('branch_id', $branchScope); }))
                 ->orderBy('name')
-                ->get(['id', 'name', 'currency', 'branch_id'])
+                ->get(['id', 'name', 'type', 'currency', 'branch_id'])
                 ->map(static fn (object $account): array => (array) $account)
                 ->all(),
             'branches' => DB::table('branches')
