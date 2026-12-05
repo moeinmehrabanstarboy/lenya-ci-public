@@ -793,6 +793,55 @@ final class LoyaltyService
         });
     }
 
+    public function setRewardActive(int $workspaceId, int $rewardId, User $actor, bool $active): void
+    {
+        DB::transaction(function () use ($workspaceId, $rewardId, $actor, $active): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+
+            $reward = DB::table('loyalty_rewards')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $rewardId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $reward) {
+                throw ValidationException::withMessages([
+                    'reward' => 'پاداش موردنظر در این فضای کاری پیدا نشد.',
+                ]);
+            }
+
+            if ((bool) $reward->is_active === $active) {
+                return;
+            }
+
+            if ($active && (
+                ($reward->ends_at !== null && now()->greaterThanOrEqualTo($reward->ends_at))
+                || ($reward->usage_limit !== null && (int) $reward->usage_count >= (int) $reward->usage_limit)
+            )) {
+                throw ValidationException::withMessages([
+                    'reward' => 'پاداش منقضی‌شده یا دارای سقف مصرف تکمیل‌شده قابل فعال‌سازی نیست.',
+                ]);
+            }
+
+            DB::table('loyalty_rewards')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $rewardId)
+                ->update(['is_active' => $active, 'updated_at' => now()]);
+
+            $this->audit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor->getKey(),
+                $active ? 'loyalty.reward.activated' : 'loyalty.reward.deactivated',
+                'loyalty_reward',
+                $rewardId,
+                ['is_active' => $active],
+            );
+        });
+    }
+
     public function storeCampaign(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data): int {
