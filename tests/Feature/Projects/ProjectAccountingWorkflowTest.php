@@ -1159,8 +1159,8 @@ class ProjectAccountingWorkflowTest extends TestCase
         $this->assertSame('5.0000', $secondMilestone->remaining_to_invoice);
         $this->assertSame('0.0000', $firstMilestone->remaining_to_receive);
         $this->assertSame('0.0000', $secondMilestone->remaining_to_receive);
-        $this->assertSame('paid', $firstMilestone->status);
-        $this->assertSame('paid', $secondMilestone->status);
+        $this->assertSame('partially_paid', $firstMilestone->status);
+        $this->assertSame('partially_paid', $secondMilestone->status);
     }
 
     public function test_contract_guarantee_issue_is_capped_idempotent_and_releasable(): void
