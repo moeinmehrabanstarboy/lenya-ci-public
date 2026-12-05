@@ -41,6 +41,8 @@ final class ManufacturingController extends Controller
             'code' => ['required', 'string', 'max:40'],
             'name' => ['required', 'string', 'max:160'],
             'branch_id' => ['nullable', 'integer', 'min:1'],
+            'minutes_per_shift' => ['required', 'integer', 'min:1', 'max:1440'],
+            'shifts_per_day' => ['required', 'integer', 'min:1', 'max:4'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
         ]);
         $this->manufacturing->storeWorkCenter($workspace, $this->actor($request), $data);
