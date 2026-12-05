@@ -614,10 +614,10 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                                 return (
                                                                     <tr key={after.slip_id} className="border-t">
                                                                         <td className="p-2">{employee?.employeeName ?? 'پرسنل'} · {employee?.employeeCode ?? after.employee_id}</td>
-                                                                        <td className="p-2 tabular-nums">{before ? amount(formatUnits(parseUnits(before.gross, scale) ?? 0n, scale), correction.currency) : '—'}</td>
-                                                                        <td className="p-2 tabular-nums">{amount(after.gross, correction.currency)}</td>
-                                                                        <td className="p-2 tabular-nums">{before ? amount(before.net, correction.currency) : '—'}</td>
-                                                                        <td className="p-2 tabular-nums font-semibold">{amount(after.net, correction.currency)}</td>
+                                                                        <td className="p-2 tabular-nums">{before ? before.gross + ' ' + correction.currency : '—'}</td>
+                                                                        <td className="p-2 tabular-nums">{after.gross + ' ' + correction.currency}</td>
+                                                                        <td className="p-2 tabular-nums">{before ? before.net + ' ' + correction.currency : '—'}</td>
+                                                                        <td className="p-2 tabular-nums font-semibold">{after.net + ' ' + correction.currency}</td>
                                                                     </tr>
                                                                 );
                                                             })}
