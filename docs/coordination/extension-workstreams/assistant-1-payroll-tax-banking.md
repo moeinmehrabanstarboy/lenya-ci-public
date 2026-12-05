@@ -9,9 +9,9 @@ The complete specialist mission was received on 2026-12-04. All requested payrol
 - Integration target: \`development\`; only the coordinator may merge
 - PR #62: Draft, open and unmerged
 - Latest observed development: d811ca0c6881a2ab9281a9a030ce6f978f34e58a
-- Last compared branch head: `25081fb106282e9a7653b43ccb9753cd9c923ed4`
-- Last branch comparison: 248 commits ahead and 1 behind development
-- Latest implementation head: `3a380021e2974bf1f1803e78c4abf9f3e52de22e`; all standard CI workflows passed on this exact head.
+- Last compared branch head: `439d906773ad47eac61259dcee96ae69e1fdf2ac`
+- Last branch comparison before this documentation refresh: 263 commits ahead and 1 behind development
+- Latest fully validated checkpoint before cheque aging: `e30b96d43225635d217b04291cfb0c3553bd2ba2` (all four standard CI workflows passed). Cheque aging implementation is committed through `439d906773ad47eac61259dcee96ae69e1fdf2ac`; its latest-head CI is pending.
 - The one development-only commit was inspected; it changes store-operations tests/UI only and was intentionally not merged into this specialist branch.
 - No changes were made to \`main\`, \`development\` or another assistant's branch. No branch was deleted or force-pushed.
 
@@ -23,9 +23,9 @@ Progress is an implementation estimate, not a claim that the module is productio
 |---|---:|---|
 | Payroll, tax and insurance | 68% | Personnel/contracts, versioned rule sets, decimal-safe monthly calculation, approvals, Ledger posting, locking, issued payslips, branch-aware compensation privacy, prevention of mixed workspace/branch runs, finalized reports, persisted attendance/leave/overtime with approval, and a branch-scoped reusable payroll component catalogue are implemented. Variable pay flags are resolved from the trusted catalogue, not browser input. Time entries are not yet automatically prorated into salary; non-monthly proration, official statutory-rule verification, contract revisions/termination and immutable retroactive corrections remain outstanding. |
 | Tax Administration electronic invoices | 0% | No invoice aggregate, taxpayer/branch profile, official adapter, outbox, sandbox implementation or delivery lifecycle is committed yet. |
-| Cheques and cheque books | 55% | Tenant/Workspace/Branch-scoped cheque books and received/issued cheques, overlapping number-range protection, idempotent sequential issuance, append-only status and transfer history, explicit transitions, incoming-cheque endorsement/custody transfer, cheque-to-payable/receivable links, balanced Ledger settlement through existing payment services, FX rate capture and RTL register are implemented. Outgoing endorsements, full transfer-chain UX, reminders, reports, print layouts, multi-document allocation and reversal/return accounting remain outstanding. |
+| Cheques and cheque books | 60% | Tenant/Workspace/Branch-scoped cheque books and received/issued cheques, overlapping number-range protection, idempotent sequential issuance, append-only status and transfer history, explicit transitions, incoming-cheque endorsement/custody transfer, cheque-to-payable/receivable links, balanced Ledger settlement through existing payment services, FX rate capture, RTL register and a branch-scoped currency/direction/status-separated aging report are implemented. Outgoing endorsements, full transfer-chain UX, reminders, print layouts, multi-document allocation and reversal/return accounting remain outstanding. |
 | Weighted maturity and liquidity | 0% | No rasing calculator or liquidity report is committed yet. |
-| Overall mission | 31% | Equal weighting across the four requested workstreams; payroll foundations and cheque operations are progressing, while the Tax Administration connector and weighted maturity remain unimplemented. This is an implementation estimate, not production readiness. |
+| Overall mission | 32% | Equal weighting across the four requested workstreams; payroll foundations and cheque operations are progressing, while the Tax Administration connector and weighted maturity remain unimplemented. This is an implementation estimate, not production readiness. |
 
 ## Payroll: committed implementation
 
@@ -173,6 +173,7 @@ Implemented on this branch:
 - `routes/advanced-finance.php` (included by `routes/web.php`)
 - `resources/js/pages/workspaces/cheques/index.tsx`
 - `tests/Feature/Financial/ChequeManagementTest.php`
+- `resources/js/pages/workspaces/cheques/aging.tsx`
 
 The first slice provides:
 
@@ -186,7 +187,7 @@ The first slice provides:
 - Settlement posts through the existing `FinancialDocumentService` payable/receivable payment paths. This reuses their idempotency, partial invoice balance updates and balanced Ledger journal; the cheque module does not write a second cash Ledger entry. The cheque itself is settled as one instrument; allocating one cheque across multiple invoices is not implemented.
 - RTL Inertia register for books and cheques, with state transitions and a settlement action.
 
-Not yet implemented: outgoing cheque endorsements, full multi-step transfer UX and chain reports, partial settlement of one cheque across multiple documents, settlement reversal/return accounting, due-date reminders, search/pagination and cheque aging reports, configurable print layouts, bank-file reconciliation for cheques, and weighted-maturity/liquidity analytics. The module is a first working slice, not production-complete banking functionality.
+Not yet implemented: outgoing cheque endorsements, full multi-step transfer UX and chain reports, partial settlement of one cheque across multiple documents, settlement reversal/return accounting, due-date reminders, search/pagination, configurable print layouts, bank-file reconciliation for cheques, and weighted-maturity/liquidity analytics. The aging report groups open and returned cheques by direction, currency, status and due-date bucket, and enforces the actor's branch scope. The module is a first working slice, not production-complete banking functionality.
 
 ## Weighted maturity: not started
 
@@ -194,7 +195,7 @@ No weighted-maturity calculator or liquidity report is implemented yet. It must 
 
 ## Validation and CI checkpoint
 
-Exact validated code head: `3a380021e2974bf1f1803e78c4abf9f3e52de22e`.
+Latest fully validated code head before cheque aging: `e30b96d43225635d217b04291cfb0c3553bd2ba2`. The aging report code is at `439d906773ad47eac61259dcee96ae69e1fdf2ac`; final CI is pending.
 
 All four required pull-request workflows completed successfully on this exact head:
 
