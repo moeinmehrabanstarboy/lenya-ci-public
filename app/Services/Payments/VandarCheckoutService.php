@@ -179,6 +179,7 @@ class VandarCheckoutService
             if ($transactionResponse->successful() === false
                 || $transactionResponse->json('status') !== 1
                 || ! in_array((int) $transactionResponse->json('code'), [1, 2], true)
+                || (int) $transactionResponse->json('amount') !== (int) $payment->amount
                 || (string) $transactionResponse->json('factorNumber') !== (string) $payment->getKey()) {
                 throw ValidationException::withMessages([
                     'payment' => 'اطلاعات تراکنش با سفارش لنیا مطابقت ندارد.',
