@@ -1,0 +1,35 @@
+name: assistant-1-format
+
+on:
+  push:
+    branches:
+      - assistant-1-payroll-tax-banking
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Format cheque aging page
+        run: npx vp fmt resources/js/pages/workspaces/cheques/aging.tsx
+      - name: Commit formatted file
+        run: |
+          if git diff --quiet; then
+            echo "No formatting changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add resources/js/pages/workspaces/cheques/aging.tsx
+          git commit -m "style(cheques): format weighted maturity report"
+          git push
