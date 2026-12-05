@@ -555,6 +555,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           description: Import not found in the bound workspace.
+        '410':
+          description: The original source file and detailed row payloads were removed after the 90-day retention period; summary metadata remains available.
         '422':
           $ref: '#/components/responses/ValidationError'
   /workspaces/{workspace}/imports/{import}/confirm:
