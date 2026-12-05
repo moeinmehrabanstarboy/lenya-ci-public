@@ -862,8 +862,13 @@ final class DataImportService
         try {
             $adapter = $this->adapters->get((string) $import->resource_key);
             $mapping = json_decode((string) $import->column_mapping, true) ?: [];
+            $expectedFilePattern = '#^data-exchange/'.(int) $tenant->getKey().'/'.(int) $workspace->getKey().'/imports/[a-f0-9]{32}\\.(?:csv|xlsx)$#D';
+            if ((string) $import->disk !== 'local' || preg_match($expectedFilePattern, (string) $import->file_path) !== 1) {
+                throw ValidationException::withMessages(['file' => 'مسیر فایل منبع معتبر نیست.']);
+            }
+
             $headersGenerator = $this->reader->rows(
-                Storage::disk($import->disk)->path($import->file_path),
+                Storage::disk('local')->path($import->file_path),
                 (string) $import->format,
             );
             $headers = $headersGenerator->current();
