@@ -1640,20 +1640,16 @@ export default function ManufacturingIndex() {
                                                                         )}
                                                                 </select>
                                                             </label>
-                                                            <Field
-                                                                label="عنوان مرحله"
-                                                                value=""
-                                                                onChange={() =>
-                                                                    undefined
-                                                                }
-                                                            />
-                                                            <Input
-                                                                name="name"
-                                                                required
-                                                                placeholder="عنوان عملیات تولید"
-                                                                aria-label="عنوان مرحله عملیاتی"
-                                                                className="hidden"
-                                                            />
+                                                            <label className="grid min-w-0 gap-1.5 text-sm">
+                                                                <span className="font-medium">عنوان مرحله</span>
+                                                                <Input
+                                                                    name="name"
+                                                                    required
+                                                                    maxLength={160}
+                                                                    placeholder="مثلاً برش، مونتاژ یا کنترل کیفیت"
+                                                                    aria-label="عنوان مرحله عملیاتی"
+                                                                />
+                                                            </label>
                                                             <label className="grid min-w-0 gap-1.5 text-sm">
                                                                 <span className="font-medium">
                                                                     زمان
