@@ -19,9 +19,10 @@ final class AwardLoyaltyCampaignJob implements ShouldQueue
 
     public array $backoff = [60, 180, 600, 1200];
 
-    public bool $afterCommit = true;
-
-    public function __construct(public readonly int $campaignId) {}
+    public function __construct(public readonly int $campaignId)
+    {
+        $this->afterCommit();
+    }
 
     public function handle(LoyaltyService $loyalty): void
     {
