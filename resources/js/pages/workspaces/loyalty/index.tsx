@@ -121,6 +121,28 @@ function readFormString(data: FormData, key: string, fallback = ''): string {
     return typeof value === 'string' ? value : fallback;
 }
 
+function campaignAudienceLabel(campaign: Campaign, tiers: Tier[]): string {
+    const parts: string[] = [];
+    const selectedTierNames = tiers
+        .filter((tier) => campaign.audience_filters.tier_ids.includes(tier.id))
+        .map((tier) => tier.name);
+
+    if (selectedTierNames.length > 0) {
+        parts.push('سطح‌ها: ' + selectedTierNames.join('، '));
+    }
+    if (campaign.audience_filters.minimum_lifetime_spend !== null) {
+        parts.push('حداقل خرید: ' + campaign.audience_filters.minimum_lifetime_spend);
+    }
+    if (campaign.audience_filters.minimum_points_balance !== null) {
+        parts.push(
+            'حداقل امتیاز: ' +
+                campaign.audience_filters.minimum_points_balance.toLocaleString('fa-IR'),
+        );
+    }
+
+    return parts.length > 0 ? parts.join(' · ') : 'همه اعضای فعال';
+}
+
 export default function LoyaltyIndex({
     workspace,
     program,
@@ -954,6 +976,9 @@ export default function LoyaltyIndex({
                                                 'fa-IR',
                                             )}{' '}
                                             امتیاز · {campaign.status}
+                                        </p>
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            {campaignAudienceLabel(campaign, tiers)}
                                         </p>
                                     </div>
                                     {['draft', 'failed'].includes(
