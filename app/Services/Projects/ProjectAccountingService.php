@@ -3012,21 +3012,36 @@ final class ProjectAccountingService
             // cumulative advance cap; recoveries reserved or posted against every earlier
             // approved/superseded revision consume that cap. Cancelled drafts are excluded
             // and a correction replaces its source valuation in the same calculation.
+            $advanceCapAmount = (string) $revision->contract_amount;
+            $advanceCapPercent = (string) $revision->advance_percent;
+            $advanceCapRevisionNumber = (int) $revision->revision_number;
+            if ($correctionId !== null) {
+                $currentRevision = DB::table('project_accounting_contract_revisions')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('contract_id', $contractId)
+                    ->where('status', 'approved')
+                    ->orderByDesc('revision_number')
+                    ->first(['revision_number', 'contract_amount', 'advance_percent']);
+
+                if ($currentRevision) {
+                    $advanceCapAmount = (string) $currentRevision->contract_amount;
+                    $advanceCapPercent = (string) $currentRevision->advance_percent;
+                    $advanceCapRevisionNumber = (int) $currentRevision->revision_number;
+                }
+            }
             $advanceRevisionIds = DB::table('project_accounting_contract_revisions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('contract_id', $contractId)
-                ->where('revision_number', '<=', (int) $revision->revision_number)
+                ->where('revision_number', '<=', $advanceCapRevisionNumber)
                 ->whereIn('status', ['approved', 'superseded'])
                 ->orderBy('revision_number')
                 ->pluck('id')
                 ->map(static fn ($id): int => (int) $id)
                 ->all();
             $advanceCap = $this->currencyPolicy->normalize(
-                $this->percentOf(
-                    (string) $revision->contract_amount,
-                    (string) $revision->advance_percent,
-                ),
+                $this->percentOf($advanceCapAmount, $advanceCapPercent),
                 $currencyPrecision,
                 $roundingMode,
             );
