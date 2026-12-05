@@ -401,6 +401,8 @@ final class ChequeManagementService
                 'cheque_number' => $number,
                 'bank_name' => trim((string) $data['bank_name']),
                 'party_name' => trim((string) $data['party_name']),
+                'current_holder_name' => $direction === 'incoming' ? (string) $workspace->name : trim((string) $data['party_name']),
+                'current_holder_reference' => null,
                 'amount' => $amount,
                 'currency' => $currency,
                 'exchange_rate' => $data['exchange_rate'] ?? null,
@@ -463,6 +465,110 @@ final class ChequeManagementService
                 'direction' => $direction,
                 'has_note' => filled($note),
             ]);
+        });
+    }
+
+    public function transferHolder(
+        int $workspaceId,
+        int $chequeId,
+        User $actor,
+        string $toHolderName,
+        ?string $toHolderReference,
+        string $transferType,
+        ?string $note = null,
+    ): int {
+        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $branchScope,
+            $chequeId,
+            $actor,
+            $toHolderName,
+            $toHolderReference,
+            $transferType,
+            $note,
+        ): int {
+            $cheque = DB::table('financial_cheques')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $chequeId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($cheque, 404);
+            $this->assertBranchScope($cheque->branch_id === null ? null : (int) $cheque->branch_id, $branchScope);
+
+            if ($cheque->direction !== 'incoming' || ! in_array($cheque->status, ['registered', 'deposited'], true)) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'ظهرنویسی و انتقال دارنده فقط برای چک دریافتیِ تسویه‌نشده مجاز است.',
+                ]);
+            }
+            if (! in_array($transferType, ['endorsement', 'custody'], true)) {
+                throw ValidationException::withMessages(['transfer_type' => 'نوع انتقال معتبر نیست.']);
+            }
+
+            $fromHolder = trim((string) ($cheque->current_holder_name ?: $workspace->name));
+            $toHolderName = trim($toHolderName);
+            if ($toHolderName === '' || mb_strtolower($toHolderName) === mb_strtolower($fromHolder)) {
+                throw ValidationException::withMessages([
+                    'to_holder_name' => 'دارنده جدید باید مشخص و با دارنده فعلی متفاوت باشد.',
+                ]);
+            }
+
+            $transferId = (int) DB::table('financial_cheque_transfers')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $cheque->branch_id,
+                'cheque_id' => $chequeId,
+                'transfer_type' => $transferType,
+                'from_holder_name' => $fromHolder,
+                'to_holder_name' => $toHolderName,
+                'to_holder_reference' => filled($toHolderReference) ? trim((string) $toHolderReference) : null,
+                'note' => filled($note) ? trim((string) $note) : null,
+                'actor_user_id' => $actor->getKey(),
+                'transferred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('financial_cheques')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $chequeId)
+                ->update([
+                    'current_holder_name' => $toHolderName,
+                    'current_holder_reference' => filled($toHolderReference) ? trim((string) $toHolderReference) : null,
+                    'updated_at' => now(),
+                ]);
+
+            $this->event(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $chequeId,
+                (string) $cheque->status,
+                (string) $cheque->status,
+                $transferType === 'endorsement' ? 'endorsed' : 'custody_transferred',
+                (int) $actor->getKey(),
+                'transfer_id:'.$transferId,
+            );
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.cheque.'.$transferType,
+                'financial_cheque',
+                $chequeId,
+                [
+                    'transfer_id' => $transferId,
+                    'from_holder' => $fromHolder,
+                    'to_holder' => $toHolderName,
+                    'branch_id' => $cheque->branch_id,
+                ],
+            );
+
+            return $transferId;
         });
     }
 
