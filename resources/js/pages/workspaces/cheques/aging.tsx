@@ -26,10 +26,30 @@ type WorkingCalendarOverride = {
     label: string;
 };
 
+type CalendarEventSnapshot = {
+    working_days?: number[];
+    calendar_date?: string;
+    is_working_day?: boolean;
+    label?: string;
+    is_active?: boolean;
+};
+
+type WorkingCalendarEvent = {
+    id: number;
+    overrideId: number | null;
+    eventKey: string;
+    before: CalendarEventSnapshot | null;
+    after: CalendarEventSnapshot | null;
+    metadata: Record<string, unknown> | null;
+    occurredAt: string;
+    actorName: string | null;
+};
+
 type WorkingCalendar = {
     configured: boolean;
     workingDays: number[];
     overrides: WorkingCalendarOverride[];
+    events: WorkingCalendarEvent[];
     updatedAt: string | null;
     canManage: boolean;
     scope: 'workspace';
@@ -308,6 +328,67 @@ export default function ChequeAgingPage() {
                     ) : (
                         <p className="text-xs text-muted-foreground">استثنای فعالی برای تقویم ثبت نشده است.</p>
                     )}
+
+                    <details className="rounded-lg border p-3">
+                        <summary className="cursor-pointer text-sm font-semibold">
+                            تاریخچه تغییرات تقویم · {props.workingCalendar.events.length} رویداد اخیر
+                        </summary>
+                        {props.workingCalendar.events.length === 0 ? (
+                            <p className="mt-3 text-xs text-muted-foreground">
+                                هنوز تغییری در تقویم ثبت نشده است.
+                            </p>
+                        ) : (
+                            <ol className="mt-3 space-y-3">
+                                {props.workingCalendar.events.map((event) => (
+                                    <li key={event.id} className="space-y-2 border-r-2 pr-3">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <p className="text-sm font-medium">
+                                                {{
+                                                    created: 'ایجاد تقویم کاری',
+                                                    working_days_updated: 'تغییر روزهای کاری هفته',
+                                                    override_created: 'ثبت استثنای تقویم',
+                                                    override_updated: 'ویرایش استثنای تقویم',
+                                                    override_reactivated: 'فعال‌سازی مجدد استثنا',
+                                                    override_disabled: 'غیرفعال‌سازی استثنای تقویم',
+                                                }[event.eventKey] ?? event.eventKey}
+                                            </p>
+                                            <span className="text-xs text-muted-foreground">
+                                                {new Date(event.occurredAt).toLocaleString('fa-IR')}
+                                            </span>
+                                        </div>
+                                        <p className="text-xs text-muted-foreground">
+                                            ثبت‌کننده: {event.actorName ?? 'کاربر حذف‌شده'}
+                                            {event.overrideId ? ' · استثنا #' + event.overrideId : ''}
+                                        </p>
+                                        {event.before || event.after ? (
+                                            <div className="grid gap-2 text-xs sm:grid-cols-2">
+                                                <div className="rounded-md bg-muted/30 p-2">
+                                                    <p className="font-medium">قبل</p>
+                                                    <p className="mt-1 whitespace-pre-wrap">
+                                                        {event.before?.working_days
+                                                            ? 'روزهای کاری: ' + event.before.working_days.map((day) => weekdayLabels[day]).join('، ')
+                                                            : event.before?.calendar_date
+                                                              ? event.before.calendar_date + ' · ' + (event.before.is_working_day ? 'کاری' : 'غیرکاری') + ' · ' + (event.before.label ?? '')
+                                                              : '—'}
+                                                    </p>
+                                                </div>
+                                                <div className="rounded-md bg-muted/30 p-2">
+                                                    <p className="font-medium">بعد</p>
+                                                    <p className="mt-1 whitespace-pre-wrap">
+                                                        {event.after?.working_days
+                                                            ? 'روزهای کاری: ' + event.after.working_days.map((day) => weekdayLabels[day]).join('، ')
+                                                            : event.after?.calendar_date
+                                                              ? event.after.calendar_date + ' · ' + (event.after.is_working_day ? 'کاری' : 'غیرکاری') + ' · ' + (event.after.label ?? '') + (event.after.is_active === false ? ' · غیرفعال' : '')
+                                                              : '—'}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        ) : null}
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
+                    </details>
                 </section>
 
                 <section className="space-y-3 rounded-xl border p-4">
