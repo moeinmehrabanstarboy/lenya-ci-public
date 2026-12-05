@@ -48,6 +48,8 @@ type Props = {
     canManage: boolean;
     workspace: { id: number; name: string };
     cheques: Cheque[];
+    pagination: { currentPage: number; perPage: number; total: number; lastPage: number };
+    filters: { search: string; direction: string | null; status: string | null; branch_id: number | null };
     books: Book[];
     accounts: Account[];
     branches: Branch[];
@@ -70,6 +72,13 @@ const statusLabels: Record<string, string> = {
 
 export default function WorkspaceChequesPage() {
     const props = usePage().props as unknown as Props;
+    const filterForm = useForm({
+        search: props.filters.search,
+        direction: props.filters.direction ?? '',
+        status: props.filters.status ?? '',
+        branch_id: props.filters.branch_id?.toString() ?? '',
+        per_page: props.pagination.perPage.toString(),
+    });
     const book = useForm({
         financial_account_id: '',
         branch_id: '',
@@ -210,6 +219,82 @@ export default function WorkspaceChequesPage() {
                         تاریخچه وضعیت.
                     </p>
                 </header>
+
+                <form
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        router.get(
+                            '/workspaces/' + props.workspace.id + '/cheques',
+                            {
+                                search: filterForm.data.search,
+                                direction: filterForm.data.direction || undefined,
+                                status: filterForm.data.status || undefined,
+                                branch_id: filterForm.data.branch_id || undefined,
+                                per_page: filterForm.data.per_page,
+                                page: 1,
+                            },
+                            { preserveState: true, preserveScroll: true, replace: true },
+                        );
+                    }}
+                    className="grid gap-3 rounded-xl border p-4 md:grid-cols-[minmax(12rem,2fr)_1fr_1fr_1fr_auto]"
+                >
+                    <label className="space-y-1">
+                        <span className="text-xs text-muted-foreground">جست‌وجو در شماره، طرف حساب، بانک یا مرجع</span>
+                        <input
+                            value={filterForm.data.search}
+                            onChange={(event) => filterForm.setData('search', event.target.value)}
+                            maxLength={100}
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                            placeholder="عبارت جست‌وجو"
+                        />
+                    </label>
+                    <label className="space-y-1">
+                        <span className="text-xs text-muted-foreground">جهت چک</span>
+                        <select
+                            value={filterForm.data.direction}
+                            onChange={(event) => filterForm.setData('direction', event.target.value)}
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                        >
+                            <option value="">همه</option>
+                            <option value="incoming">دریافتی</option>
+                            <option value="outgoing">صادره</option>
+                        </select>
+                    </label>
+                    <label className="space-y-1">
+                        <span className="text-xs text-muted-foreground">وضعیت</span>
+                        <select
+                            value={filterForm.data.status}
+                            onChange={(event) => filterForm.setData('status', event.target.value)}
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                        >
+                            <option value="">همه</option>
+                            <option value="registered">ثبت‌شده</option>
+                            <option value="deposited">واگذار به بانک</option>
+                            <option value="issued">صادرشده</option>
+                            <option value="cleared">تسویه‌شده</option>
+                            <option value="returned">برگشتی</option>
+                            <option value="voided">باطل‌شده</option>
+                        </select>
+                    </label>
+                    <label className="space-y-1">
+                        <span className="text-xs text-muted-foreground">تعداد در صفحه</span>
+                        <select
+                            value={filterForm.data.per_page}
+                            onChange={(event) => filterForm.setData('per_page', event.target.value)}
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                        >
+                            <option value="25">۲۵</option>
+                            <option value="50">۵۰</option>
+                        </select>
+                    </label>
+                    <button
+                        type="submit"
+                        disabled={filterForm.processing}
+                        className="self-end rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+                    >
+                        اعمال فیلتر
+                    </button>
+                </form>
                 {props.flash?.success && (
                     <p role="status" className="rounded-lg border p-3 text-sm">
                         {props.flash.success}
@@ -825,6 +910,38 @@ export default function WorkspaceChequesPage() {
                         </article>
                     ))}
                 </section>
+
+                <nav aria-label="صفحه‌بندی دفتر چک‌ها" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
+                    <p className="text-xs text-muted-foreground">
+                        {props.pagination.total} چک · صفحه {props.pagination.currentPage} از {props.pagination.lastPage}
+                    </p>
+                    <div className="flex gap-2">
+                        <button
+                            type="button"
+                            disabled={props.pagination.currentPage <= 1}
+                            onClick={() => router.get(
+                                '/workspaces/' + props.workspace.id + '/cheques',
+                                { ...props.filters, per_page: props.pagination.perPage, page: props.pagination.currentPage - 1 },
+                                { preserveState: true, preserveScroll: true },
+                            )}
+                            className="rounded-md border px-3 py-2 text-sm disabled:opacity-40"
+                        >
+                            قبلی
+                        </button>
+                        <button
+                            type="button"
+                            disabled={props.pagination.currentPage >= props.pagination.lastPage}
+                            onClick={() => router.get(
+                                '/workspaces/' + props.workspace.id + '/cheques',
+                                { ...props.filters, per_page: props.pagination.perPage, page: props.pagination.currentPage + 1 },
+                                { preserveState: true, preserveScroll: true },
+                            )}
+                            className="rounded-md border px-3 py-2 text-sm disabled:opacity-40"
+                        >
+                            بعدی
+                        </button>
+                    </div>
+                </nav>
             </main>
         </>
     );
