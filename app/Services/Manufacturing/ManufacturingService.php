@@ -166,6 +166,171 @@ final class ManufacturingService
         return trim($key);
     }
 
+    private function normalizeShiftWindows(mixed $windows, bool $isWorkingDay, int $capacityMinutes, string $field): array
+    {
+        if (! $isWorkingDay) {
+            return [];
+        }
+
+        if ($windows === null) {
+            $windows = [['start_time' => '00:00', 'end_time' => '24:00']];
+        }
+        if (! is_array($windows) || count($windows) < 1 || count($windows) > 4) {
+            throw ValidationException::withMessages([$field => 'برای هر روز کاری بین یک تا چهار بازه شیفت تعریف کنید.']);
+        }
+
+        $normalized = [];
+        foreach ($windows as $index => $window) {
+            $start = is_array($window) ? trim((string) ($window['start_time'] ?? '')) : '';
+            $end = is_array($window) ? trim((string) ($window['end_time'] ?? '')) : '';
+            if (preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/', $start) !== 1
+                || preg_match('/^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$/', $end) !== 1) {
+                throw ValidationException::withMessages([$field.'.'.$index => 'زمان شروع یا پایان شیفت معتبر نیست.']);
+            }
+
+            $startMinute = ((int) substr($start, 0, 2) * 60) + (int) substr($start, 3, 2);
+            $endMinute = $end === '24:00'
+                ? 1440
+                : ((int) substr($end, 0, 2) * 60) + (int) substr($end, 3, 2);
+            if ($endMinute <= $startMinute) {
+                throw ValidationException::withMessages([$field.'.'.$index => 'پایان هر شیفت باید بعد از شروع همان روز باشد.']);
+            }
+
+            $normalized[] = [
+                'start_time' => $start,
+                'end_time' => $end,
+                'start_minute' => $startMinute,
+                'end_minute' => $endMinute,
+            ];
+        }
+
+        usort($normalized, static fn (array $left, array $right): int => $left['start_minute'] <=> $right['start_minute']);
+        $availableMinutes = 0;
+        $previousEnd = -1;
+        foreach ($normalized as $window) {
+            if ($window['start_minute'] < $previousEnd) {
+                throw ValidationException::withMessages([$field => 'بازه‌های شیفت نباید با یکدیگر هم‌پوشانی داشته باشند.']);
+            }
+            $availableMinutes += $window['end_minute'] - $window['start_minute'];
+            $previousEnd = $window['end_minute'];
+        }
+
+        if ($capacityMinutes < 1 || $capacityMinutes > $availableMinutes) {
+            throw ValidationException::withMessages([$field => 'ظرفیت روزانه نباید از مجموع زمان بازه‌های کاری بیشتر باشد.']);
+        }
+
+        return array_map(
+            static fn (array $window): array => [
+                'start_time' => $window['start_time'],
+                'end_time' => $window['end_time'],
+            ],
+            $normalized,
+        );
+    }
+
+    private function decodeShiftWindows(mixed $windows, bool $isWorkingDay): array
+    {
+        if (! $isWorkingDay) {
+            return [];
+        }
+
+        if (is_string($windows)) {
+            $decoded = json_decode($windows, true);
+            $windows = is_array($decoded) ? $decoded : null;
+        }
+
+        if (! is_array($windows) || $windows === []) {
+            return [['start_time' => '00:00', 'end_time' => '24:00']];
+        }
+
+        $validWindows = array_values(array_filter(
+            $windows,
+            static fn ($window): bool => is_array($window)
+                && isset($window['start_time'], $window['end_time']),
+        ));
+        if ($validWindows === []) {
+            return [['start_time' => '00:00', 'end_time' => '24:00']];
+        }
+
+        $availableMinutes = array_sum(array_map(
+            static function (array $window): int {
+                $start = ((int) substr((string) $window['start_time'], 0, 2) * 60)
+                    + (int) substr((string) $window['start_time'], 3, 2);
+                $end = $window['end_time'] === '24:00'
+                    ? 1440
+                    : ((int) substr((string) $window['end_time'], 0, 2) * 60)
+                        + (int) substr((string) $window['end_time'], 3, 2);
+
+                return max(0, $end - $start);
+            },
+            $validWindows,
+        ));
+
+        return $this->normalizeShiftWindows($validWindows, true, max(1, $availableMinutes), 'shift_windows');
+    }
+
+    private function assertShiftWindowsPreserveAllocations(
+        int $tenantId,
+        int $workspaceId,
+        int $centerId,
+        string $date,
+        array $windows,
+    ): void {
+        $allocations = DB::table('manufacturing_operation_capacity_allocations as allocations')
+            ->join('manufacturing_production_orders as orders', function ($join): void {
+                $join->on('orders.id', '=', 'allocations.production_order_id')
+                    ->on('orders.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('orders.workspace_id', '=', 'allocations.workspace_id');
+            })
+            ->where('allocations.tenant_id', $tenantId)
+            ->where('allocations.workspace_id', $workspaceId)
+            ->where('allocations.work_center_id', $centerId)
+            ->where('allocations.allocation_date', $date)
+            ->whereIn('orders.status', ['planned', 'reserved', 'in_progress', 'paused'])
+            ->whereColumn('allocations.schedule_revision', 'orders.schedule_revision')
+            ->get(['allocations.allocation_start_at', 'allocations.allocation_end_at']);
+
+        foreach ($allocations as $allocation) {
+            if ($allocation->allocation_start_at === null || $allocation->allocation_end_at === null) {
+                $isFullDay = count($windows) === 1
+                    && $windows[0]['start_time'] === '00:00'
+                    && $windows[0]['end_time'] === '24:00';
+                if (! $isFullDay) {
+                    throw ValidationException::withMessages([
+                        'shift_windows' => 'برای این روز رزروهای قدیمی بدون ساعت دقیق وجود دارد؛ تا زمان بازبرنامه‌ریزی آن سفارش‌ها، ساعات کاری را محدود نکنید.',
+                    ]);
+                }
+
+                continue;
+            }
+
+            $startAt = new \DateTimeImmutable((string) $allocation->allocation_start_at);
+            $endAt = new \DateTimeImmutable((string) $allocation->allocation_end_at);
+            $startMinute = ((int) $startAt->format('H') * 60) + (int) $startAt->format('i');
+            $endMinute = $endAt->format('Y-m-d') > $date
+                ? 1440
+                : (((int) $endAt->format('H') * 60) + (int) $endAt->format('i'));
+            $fits = false;
+
+            foreach ($windows as $window) {
+                $windowStart = ((int) substr($window['start_time'], 0, 2) * 60) + (int) substr($window['start_time'], 3, 2);
+                $windowEnd = $window['end_time'] === '24:00'
+                    ? 1440
+                    : ((int) substr($window['end_time'], 0, 2) * 60) + (int) substr($window['end_time'], 3, 2);
+                if ($startMinute >= $windowStart && $endMinute <= $windowEnd) {
+                    $fits = true;
+                    break;
+                }
+            }
+
+            if (! $fits) {
+                throw ValidationException::withMessages([
+                    'shift_windows' => 'تغییر ساعات شیفت با یکی از تخصیص‌های فعال این روز تداخل دارد؛ ابتدا سفارش مربوط را بازبرنامه‌ریزی کنید.',
+                ]);
+            }
+        }
+    }
+
     private function assertProduct(int $tenantId, int $workspaceId, int $productId): object
     {
         $product = DB::table('operations_products')
@@ -235,6 +400,11 @@ final class ManufacturingService
             ->orderBy('work_center_id')
             ->orderBy('weekday')
             ->get();
+        $weeklyCalendars->transform(function (object $day): object {
+            $day->shift_windows = $this->decodeShiftWindows($day->shift_windows, (bool) $day->is_working_day);
+
+            return $day;
+        });
         $capacityOverrides = $centerIds === [] ? collect() : $scope(DB::table('manufacturing_work_center_date_overrides'))
             ->whereIn('work_center_id', $centerIds)
             ->whereBetween('calendar_date', [today()->toDateString(), today()->addDays(30)->toDateString()])
@@ -783,6 +953,10 @@ final class ManufacturingService
                     'weekday' => $weekday,
                     'is_working_day' => true,
                     'capacity_minutes' => $capacityMinutes,
+                    'shift_windows' => json_encode(
+                        [['start_time' => '00:00', 'end_time' => '24:00']],
+                        JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
+                    ),
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];
@@ -871,6 +1045,12 @@ final class ManufacturingService
                     throw ValidationException::withMessages(['days.'.$index.'.capacity_minutes' => 'روز کاری باید ظرفیت مثبت و روز تعطیل باید ظرفیت صفر داشته باشد.']);
                 }
 
+                $shiftWindows = $this->normalizeShiftWindows(
+                    $day['shift_windows'] ?? null,
+                    $isWorking,
+                    (int) $capacity,
+                    'days.'.$index.'.shift_windows',
+                );
                 $normalized[$weekday] = [
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $workspace->getKey(),
@@ -878,6 +1058,7 @@ final class ManufacturingService
                     'weekday' => $weekday,
                     'is_working_day' => $isWorking,
                     'capacity_minutes' => $capacity,
+                    'shift_windows' => json_encode($shiftWindows, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];
@@ -892,7 +1073,7 @@ final class ManufacturingService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('work_center_id', $centerId)
                 ->orderBy('weekday')
-                ->get(['weekday', 'is_working_day', 'capacity_minutes'])
+                ->get(['weekday', 'is_working_day', 'capacity_minutes', 'shift_windows'])
                 ->keyBy('weekday');
 
             $capacityUsage = $this->activeWorkCenterCapacityUsage(
@@ -921,13 +1102,20 @@ final class ManufacturingService
                         'days' => 'ظرفیت روز '.$date.' از دقیقه‌های رزروشده سفارش‌های فعال کمتر می‌شود؛ ابتدا سفارش‌های مرتبط را بازبرنامه‌ریزی کنید.',
                     ]);
                 }
+                $this->assertShiftWindowsPreserveAllocations(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    $centerId,
+                    $date,
+                    $newDay['shift_windows'],
+                );
             }
 
             ksort($normalized);
             DB::table('manufacturing_work_center_weekly_calendars')->upsert(
                 array_values($normalized),
                 ['tenant_id', 'workspace_id', 'work_center_id', 'weekday'],
-                ['is_working_day', 'capacity_minutes', 'updated_at'],
+                ['is_working_day', 'capacity_minutes', 'shift_windows', 'updated_at'],
             );
             DB::table('manufacturing_work_centers')
                 ->where('tenant_id', $tenant->getKey())
@@ -941,11 +1129,14 @@ final class ManufacturingService
                     'weekday' => (int) $day->weekday,
                     'is_working_day' => (bool) $day->is_working_day,
                     'capacity_minutes' => (int) $day->capacity_minutes,
+                    'shift_windows' => json_decode((string) $day->shift_windows, true)
+                        ?: ((bool) $day->is_working_day ? [['start_time' => '00:00', 'end_time' => '24:00']] : []),
                 ])->values()->all(),
                 'current' => collect($normalized)->map(static fn (array $day): array => [
                     'weekday' => (int) $day['weekday'],
                     'is_working_day' => (bool) $day['is_working_day'],
                     'capacity_minutes' => (int) $day['capacity_minutes'],
+                    'shift_windows' => $day['shift_windows'],
                 ])->values()->all(),
             ]);
         });
