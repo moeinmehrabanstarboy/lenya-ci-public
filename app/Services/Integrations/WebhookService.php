@@ -379,6 +379,32 @@ final class WebhookService
                 return null;
             }
 
+            if ((int) $delivery->attempts >= (int) $endpoint->max_attempts) {
+                DB::table('api_webhook_deliveries')
+                    ->where('tenant_id', $delivery->tenant_id)
+                    ->where('workspace_id', $delivery->workspace_id)
+                    ->where('id', $deliveryId)
+                    ->update([
+                        'status' => 'failed',
+                        'sending_at' => null,
+                        'next_attempt_at' => null,
+                        'last_error' => 'حداکثر تعداد تلاش‌های تحویل Webhook به پایان رسیده است.',
+                        'updated_at' => now(),
+                    ]);
+
+                $this->audit(
+                    (int) $delivery->tenant_id,
+                    (int) $delivery->workspace_id,
+                    null,
+                    'webhook.delivery.failed',
+                    'api_webhook_delivery',
+                    $deliveryId,
+                    ['attempts' => (int) $delivery->attempts],
+                );
+
+                return null;
+            }
+
             $attempt = (int) $delivery->attempts + 1;
             DB::table('api_webhook_deliveries')->where('id', $deliveryId)->update([
                 'status' => 'sending',
