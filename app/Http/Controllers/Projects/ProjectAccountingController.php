@@ -344,6 +344,21 @@ final class ProjectAccountingController extends Controller
         return back()->with('success', 'تسویه صورت‌وضعیت در دفترکل مشترک ثبت شد.');
     }
 
+    public function releaseValuationRetention(Request $request, int $workspace, int $valuation): RedirectResponse
+    {
+        $data = $request->validate([
+            'release_note' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+        $this->projects->releaseValuationRetention(
+            $workspace,
+            $valuation,
+            $this->actor($request),
+            $data['release_note'],
+        );
+
+        return back()->with('success', 'آزادسازی سپرده با سابقه حسابرسی ثبت شد.');
+    }
+
     public function allocateLedgerEntry(Request $request, int $workspace, int $project, int $entry): RedirectResponse
     {
         $data = $request->validate([
