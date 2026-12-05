@@ -50,11 +50,24 @@ type Submission = {
     confirmedAt: string | null;
 };
 
+type ProfileEvent = {
+    id: number;
+    profileId: number;
+    sellerLegalName: string;
+    eventKey: string;
+    fromStatus: string | null;
+    toStatus: string;
+    summary: string | null;
+    actorName: string | null;
+    occurredAt: string;
+};
+
 type Props = {
     workspace: { id: number; name: string };
     canManage: boolean;
     canManageWorkspaceProfile: boolean;
     profiles: TaxProfile[];
+    profileEvents: ProfileEvent[];
     submissions: Submission[];
     salesOrders: SalesOrder[];
     branches: Branch[];
@@ -339,6 +352,33 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                             </div>
                         </form>
                     ) : null}
+                </section>
+
+                <section className="space-y-3">
+                    <h2 className="text-lg font-semibold">تاریخچه بررسی پروفایل مؤدی</h2>
+                    {props.profileEvents.length === 0 ? (
+                        <p className="rounded-xl border p-6 text-sm text-muted-foreground">
+                            رویدادی برای پروفایل‌ها ثبت نشده است.
+                        </p>
+                    ) : (
+                        <div className="space-y-2">
+                            {props.profileEvents.map((event) => (
+                                <article key={event.id} className="rounded-xl border p-4">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <p className="font-semibold">{event.sellerLegalName}</p>
+                                        <time className="text-xs tabular-nums text-muted-foreground">{event.occurredAt}</time>
+                                    </div>
+                                    <p className="mt-1 text-sm">
+                                        {event.fromStatus ?? '—'} <span aria-hidden="true">←</span> {statusLabels[event.toStatus] ?? event.toStatus}
+                                    </p>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        {event.eventKey} · {event.actorName ?? 'کاربر حذف‌شده'}
+                                        {event.summary ? ' · ' + event.summary : ''}
+                                    </p>
+                                </article>
+                            ))}
+                        </div>
+                    )}
                 </section>
 
                 <section className="space-y-3">
