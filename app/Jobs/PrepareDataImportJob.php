@@ -16,6 +16,10 @@ final class PrepareDataImportJob implements ShouldQueue
 
     public int $tries = 3;
 
+    public int $timeout = 3600;
+
+    public bool $failOnTimeout = true;
+
     public array $backoff = [30, 120, 300];
 
     public function __construct(public readonly int $importId)
