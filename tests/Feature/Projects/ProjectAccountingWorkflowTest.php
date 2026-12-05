@@ -389,11 +389,12 @@ class ProjectAccountingWorkflowTest extends TestCase
         $milestone = collect($dashboard['contractMilestones'])->firstWhere('id', $milestoneId);
         $this->assertNotNull($milestone);
         $this->assertSame('100.0000', $milestone->invoiced_amount);
-        $this->assertSame('90.0000', $milestone->paid_amount);
+        // 10.00 was collected as an advance before this valuation; 90.00 was received in settlement.
+        $this->assertSame('100.0000', $milestone->paid_amount);
         $this->assertSame('0.0000', $milestone->remaining_to_invoice);
-        $this->assertSame('10.0000', $milestone->remaining_to_receive);
-        $this->assertSame('10.0000', $milestone->balance_amount);
-        $this->assertSame('partially_paid', $milestone->status);
+        $this->assertSame('0.0000', $milestone->remaining_to_receive);
+        $this->assertSame('0.0000', $milestone->balance_amount);
+        $this->assertSame('paid', $milestone->status);
 
         try {
             $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
@@ -479,6 +480,18 @@ class ProjectAccountingWorkflowTest extends TestCase
             'currency' => $currency,
             'status' => 'active',
         ]);
+
+        try {
+            $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
+                ...$guaranteeData,
+                'reference_number' => 'BG-TEST-0001',
+                'amount' => '50.0000',
+                'idempotency_key' => 'project-guarantee-reference-duplicate',
+            ]);
+            $this->fail('A guarantee reference must be unique for the same issuer in one workspace.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('reference_number', $exception->errors());
+        }
 
         $issuedAudit = DB::table('audit_events')
             ->where('tenant_id', $tenant->getKey())
