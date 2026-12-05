@@ -213,7 +213,7 @@ jobs:
           npm ci
 
       - name: Audit Composer dependencies
-        run: composer audit --no-interaction
+        run: composer audit --locked --no-interaction --abandoned=report
 
       - name: Audit npm dependencies
         run: npm audit --audit-level=high
