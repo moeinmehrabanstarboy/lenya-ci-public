@@ -150,29 +150,30 @@ final class WorkspacePayrollController extends Controller
                 'branch' => $employee->branch?->name,
                 'costCenter' => $employee->costCenter?->name,
             ]),
-            'contracts' => $contracts->map(fn (PayrollContract $contract): array => [
-                'id' => (int) $contract->getKey(),
-                'employeeId' => (int) $contract->employee_id,
-                'employeeCode' => $contract->employee?->employee_code,
-                'employeeName' => $contract->employee?->full_name,
-                'number' => $contract->contract_number,
-                'jobTitle' => $contract->job_title,
-                'startsOn' => $contract->starts_on?->toDateString(),
-                'endsOn' => $contract->ends_on?->toDateString(),
-                'payFrequency' => $contract->pay_frequency,
-                'baseSalary' => $canViewCompensation && (
+            'contracts' => $contracts->map(function (PayrollContract $contract) use ($canViewCompensation, $compensationScope): array {
+                $contractBranchId = $contract->branch_id === null
+                    ? $contract->employee?->branch_id
+                    : $contract->branch_id;
+                $canViewContractCompensation = $canViewCompensation && (
                     $compensationScope === null
-                    || in_array(
-                        $contract->branch_id === null
-                            ? ($contract->employee?->branch_id === null ? null : (int) $contract->employee->branch_id)
-                            : (int) $contract->branch_id,
-                        $compensationScope,
-                        true,
-                    )
-                ) ? (string) $contract->base_salary : null,
-                'currency' => $contract->currency,
-                'status' => $contract->status,
-            ]),
+                    || ($contractBranchId !== null && in_array((int) $contractBranchId, $compensationScope, true))
+                );
+
+                return [
+                    'id' => (int) $contract->getKey(),
+                    'employeeId' => (int) $contract->employee_id,
+                    'employeeCode' => $contract->employee?->employee_code,
+                    'employeeName' => $contract->employee?->full_name,
+                    'number' => $contract->contract_number,
+                    'jobTitle' => $contract->job_title,
+                    'startsOn' => $contract->starts_on?->toDateString(),
+                    'endsOn' => $contract->ends_on?->toDateString(),
+                    'payFrequency' => $contract->pay_frequency,
+                    'baseSalary' => $canViewContractCompensation ? (string) $contract->base_salary : null,
+                    'currency' => $contract->currency,
+                    'status' => $contract->status,
+                ];
+            }),
             'periods' => $periods->map(fn (PayrollPeriod $period): array => [
                 'id' => (int) $period->getKey(),
                 'code' => $period->period_code,
@@ -185,49 +186,38 @@ final class WorkspacePayrollController extends Controller
                 'runsCount' => (int) $period->runs_count,
                 'lockedAt' => $period->locked_at?->toIso8601String(),
             ]),
-            'runs' => $runs->map(fn (PayrollRun $run): array => [
-                'id' => (int) $run->getKey(),
-                'periodId' => (int) $run->period_id,
-                'periodCode' => $run->period?->period_code,
-                'branchId' => $run->branch_id === null ? null : (int) $run->branch_id,
-                'revision' => (int) $run->revision,
-                'status' => $run->status,
-                'currency' => $run->currency,
-                'employeeCount' => (int) $run->employee_count,
-                'grossTotal' => $canViewCompensation && (
+            'runs' => $runs->map(function (PayrollRun $run) use ($canViewCompensation, $compensationScope): array {
+                $canViewRunCompensation = $canViewCompensation && (
                     $compensationScope === null
                     || ($run->branch_id !== null && in_array((int) $run->branch_id, $compensationScope, true))
-                ) ? (string) $run->gross_total : null,
-                'deductionTotal' => $canViewCompensation && (
-                    $compensationScope === null
-                    || ($run->branch_id !== null && in_array((int) $run->branch_id, $compensationScope, true))
-                ) ? (string) $run->deduction_total : null,
-                'taxTotal' => $canViewCompensation && (
-                    $compensationScope === null
-                    || ($run->branch_id !== null && in_array((int) $run->branch_id, $compensationScope, true))
-                ) ? (string) $run->tax_total : null,
-                'employeeInsuranceTotal' => $canViewCompensation && (
-                    $compensationScope === null
-                    || ($run->branch_id !== null && in_array((int) $run->branch_id, $compensationScope, true))
-                ) ? (string) $run->employee_insurance_total : null,
-                'employerInsuranceTotal' => $canViewCompensation && (
-                    $compensationScope === null
-                    || ($run->branch_id !== null && in_array((int) $run->branch_id, $compensationScope, true))
-                ) ? (string) $run->employer_insurance_total : null,
-                'netTotal' => $canViewCompensation && (
-                    $compensationScope === null
-                    || ($run->branch_id !== null && in_array((int) $run->branch_id, $compensationScope, true))
-                ) ? (string) $run->net_total : null,
-                'journalEntryId' => $run->journal_entry_id === null ? null : (int) $run->journal_entry_id,
-                'taxRuleVersion' => $run->taxRuleSet?->version,
-                'insuranceRuleVersion' => $run->insuranceRuleSet?->version,
-                'slips' => $run->slips->map(fn (PayrollSlip $slip): array => [
-                    'id' => (int) $slip->getKey(),
-                    'employeeCode' => $slip->employee?->employee_code,
-                    'employeeName' => $slip->employee?->full_name,
-                    'status' => $slip->status,
-                ]),
-            ]),
+                );
+
+                return [
+                    'id' => (int) $run->getKey(),
+                    'periodId' => (int) $run->period_id,
+                    'periodCode' => $run->period?->period_code,
+                    'branchId' => $run->branch_id === null ? null : (int) $run->branch_id,
+                    'revision' => (int) $run->revision,
+                    'status' => $run->status,
+                    'currency' => $run->currency,
+                    'employeeCount' => (int) $run->employee_count,
+                    'grossTotal' => $canViewRunCompensation ? (string) $run->gross_total : null,
+                    'deductionTotal' => $canViewRunCompensation ? (string) $run->deduction_total : null,
+                    'taxTotal' => $canViewRunCompensation ? (string) $run->tax_total : null,
+                    'employeeInsuranceTotal' => $canViewRunCompensation ? (string) $run->employee_insurance_total : null,
+                    'employerInsuranceTotal' => $canViewRunCompensation ? (string) $run->employer_insurance_total : null,
+                    'netTotal' => $canViewRunCompensation ? (string) $run->net_total : null,
+                    'journalEntryId' => $run->journal_entry_id === null ? null : (int) $run->journal_entry_id,
+                    'taxRuleVersion' => $run->taxRuleSet?->version,
+                    'insuranceRuleVersion' => $run->insuranceRuleSet?->version,
+                    'slips' => $run->slips->map(fn (PayrollSlip $slip): array => [
+                        'id' => (int) $slip->getKey(),
+                        'employeeCode' => $slip->employee?->employee_code,
+                        'employeeName' => $slip->employee?->full_name,
+                        'status' => $slip->status,
+                    ]),
+                ];
+            }),
             'ruleSets' => $ruleSets->map(fn (PayrollRuleSet $ruleSet): array => [
                 'id' => (int) $ruleSet->getKey(),
                 'type' => $ruleSet->rule_type,
