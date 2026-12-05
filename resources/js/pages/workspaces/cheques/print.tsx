@@ -67,6 +67,7 @@ const eventLabels: Record<string, string> = {
     returned: 'ثبت برگشت',
     voided: 'ابطال چک',
     settled: 'تسویه حسابداری',
+    settlement_reversed: 'برگشت حسابداری تسویه',
     endorsed: 'ظهرنویسی',
     custody_transferred: 'انتقال امانی',
 };
