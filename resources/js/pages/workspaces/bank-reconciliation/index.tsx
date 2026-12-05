@@ -240,6 +240,11 @@ function BankMultiAllocationForm({
                 {form.errors.allocations ? (
                     <p className="text-xs text-destructive">{form.errors.allocations}</p>
                 ) : null}
+                {Object.entries(form.errors)
+                    .filter(([field]) => field.startsWith('allocations.'))
+                    .map(([field, message]) => (
+                        <p key={field} className="text-xs text-destructive">{message}</p>
+                    ))}
             </form>
         </details>
     );
