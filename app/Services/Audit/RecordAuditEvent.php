@@ -55,6 +55,7 @@ class RecordAuditEvent
         'financial.transaction.recorded' => 'ledger_entry',
         'financial.transaction.reversed' => 'ledger_entry',
         'payroll.employee.created' => 'payroll_employee',
+        'payroll.employee.terminated' => 'payroll_employee',
         'payroll.contract.activated' => 'payroll_contract',
         'payroll.contract.created' => 'payroll_contract',
         'payroll.contract.revised' => 'payroll_contract_revision',
@@ -161,6 +162,7 @@ class RecordAuditEvent
         'financial.transaction.recorded' => ['type', 'currency'],
         'financial.transaction.reversed' => ['currency', 'reversal_of_id'],
         'payroll.employee.created' => ['employee_code', 'branch_id', 'cost_center_id', 'has_national_id'],
+        'payroll.employee.terminated' => ['employee_code', 'last_working_day', 'termination_id'],
         'payroll.contract.activated' => ['contract_number', 'effective_on', 'has_end_date', 'currency'],
         'payroll.contract.created' => ['contract_number', 'employee_id', 'starts_on', 'has_end_date', 'currency', 'branch_id'],
         'payroll.contract.revised' => ['previous_contract_id', 'replacement_contract_id', 'effective_on', 'reason_length'],
@@ -882,6 +884,24 @@ class RecordAuditEvent
                 'branch_id' => $branchId,
                 'cost_center_id' => $costCenterId,
                 'has_national_id' => $this->boolean($metadata['has_national_id'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.employee.terminated') {
+            $employeeCode = $metadata['employee_code'] ?? null;
+            $terminationId = $metadata['termination_id'] ?? null;
+
+            if (! is_string($employeeCode)
+                || preg_match('/^[A-Za-z0-9._-]{1,48}$/', $employeeCode) !== 1
+                || ! is_int($terminationId)
+                || $terminationId < 1) {
+                throw new InvalidArgumentException('Invalid payroll employee termination audit metadata.');
+            }
+
+            return [
+                'employee_code' => $employeeCode,
+                'last_working_day' => $this->date($metadata['last_working_day'] ?? null),
+                'termination_id' => $terminationId,
             ];
         }
 
