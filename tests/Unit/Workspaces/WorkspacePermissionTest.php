@@ -29,6 +29,8 @@ class WorkspacePermissionTest extends TestCase
         ] as $permission) {
             $this->assertTrue($permissions->allows('owner', $permission), $permission);
         }
+
+        $this->assertTrue($permissions->allows('admin', 'payroll.compensation.view'));
     }
 
     public function test_manager_can_manage_day_to_day_modules_but_not_workspace_ownership(): void
@@ -119,7 +121,6 @@ class WorkspacePermissionTest extends TestCase
             'branches.manage',
             'hospitality.manage',
             'payroll.manage',
-            'payroll.compensation.view',
             'tax_invoices.manage',
             'cheques.manage',
         ]);
