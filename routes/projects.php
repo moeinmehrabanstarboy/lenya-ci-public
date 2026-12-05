@@ -28,6 +28,7 @@ Route::middleware(['auth', 'tenant.current'])
         Route::patch('/{project}/stages/{stage}', [ProjectAccountingController::class, 'updateStage'])->whereNumber('project')->whereNumber('stage')->name('stages.update');
         Route::post('/{project}/progress', [ProjectAccountingController::class, 'submitProgress'])->whereNumber('project')->name('progress.store');
         Route::post('/progress-reports/{report}/approve', [ProjectAccountingController::class, 'approveProgress'])->whereNumber('report')->name('progress.approve');
+        Route::post('/progress-reports/{report}/reject', [ProjectAccountingController::class, 'rejectProgress'])->whereNumber('report')->name('progress.reject');
         Route::post('/{project}/daily-logs', [ProjectAccountingController::class, 'createDailyLog'])->whereNumber('project')->name('daily-logs.store');
 
         Route::post('/{project}/transactions', [ProjectAccountingController::class, 'recordTransaction'])->whereNumber('project')->name('transactions.store');
