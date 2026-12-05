@@ -127,10 +127,20 @@ final class SpreadsheetReader
 
     private function detectDelimiter(string $line): string
     {
-        $candidates = [',' => substr_count($line, ','), ';' => substr_count($line, ';'), "\t" => substr_count($line, "\t")];
-        arsort($candidates);
+        $bestDelimiter = ',';
+        $bestColumnCount = 1;
 
-        return (string) array_key_first($candidates);
+        foreach ([',', ';', "\t"] as $delimiter) {
+            $columns = str_getcsv($line, $delimiter, '"', '\\\\');
+            $columnCount = is_array($columns) ? count($columns) : 1;
+
+            if ($columnCount > $bestColumnCount) {
+                $bestColumnCount = $columnCount;
+                $bestDelimiter = $delimiter;
+            }
+        }
+
+        return $bestDelimiter;
     }
 
     /**
