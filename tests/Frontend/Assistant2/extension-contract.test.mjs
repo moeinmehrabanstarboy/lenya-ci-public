@@ -146,7 +146,9 @@ void test('project pages support contracts, weighted WBS, progress, documents an
     assert.match(service, /remaining_to_invoice/);
     assert.match(service, /whereNotExists/);
     assert.match(service, /percentOf\(/);
-    const milestoneMigration = compact('database/migrations/2026_12_04_160000_link_project_valuation_items_to_contract_milestones.php');
+    const milestoneMigration = compact(
+        'database/migrations/2026_12_04_160000_link_project_valuation_items_to_contract_milestones.php',
+    );
     assert.match(milestoneMigration, /proj_valuation_items_milestone_fk/);
     assert.match(milestoneMigration, /project_accounting_contract_milestones/);
     assert.match(service, /Decimal::compare\(\$totalWeight, '100\.0000'\)/);
