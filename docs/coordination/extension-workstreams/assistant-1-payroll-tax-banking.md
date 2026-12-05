@@ -9,9 +9,9 @@ The complete specialist mission was received on 2026-12-04. All requested payrol
 - Integration target: \`development\`; only the coordinator may merge
 - PR #62: Draft, open and unmerged
 - Latest observed development: d811ca0c6881a2ab9281a9a030ce6f978f34e58a
-- Last compared branch head: 8b83e34aecd3d5c4d0602bdb9e48818dc30b6807
-- Last branch comparison: 166 commits ahead and 1 behind development
-- CI validated code head: 8b83e34aecd3d5c4d0602bdb9e48818dc30b6807
+- Last compared branch head: 9f9ba70b6b89ffafa7f2848680e119e5e793e784
+- Last branch comparison: 174 commits ahead and 1 behind development
+- CI validated code head: 9f9ba70b6b89ffafa7f2848680e119e5e793e784
 - The one development-only commit was inspected; it changes store-operations tests/UI only and was intentionally not merged into this specialist branch.
 - No changes were made to \`main\`, \`development\` or another assistant's branch. No branch was deleted or force-pushed.
 
@@ -175,10 +175,10 @@ Exact validated code head: `8b83e34aecd3d5c4d0602bdb9e48818dc30b6807`.
 
 All four required pull-request workflows completed successfully on this exact head:
 
-- `tests` run `47478391894`: SQLite purchase-receipt/workflow regressions and migration rollback/reapply passed; PHP Pint, TypeScript/Oxfmt, frontend contract tests and frontend Build all passed.
-- `operations-mysql` run `47478391946`: migrations on MySQL 8.4 passed; full Laravel suite passed with 565 tests, 1 skipped and 4,112 assertions; latest MySQL migrations rolled back and reapplied successfully.
-- `security-audit` run `47478391881`: Composer and npm dependency audits passed.
-- `payment-gateway` run `47478391875`: payment migrations, Vandar tests and formatting passed.
+- `tests` run `47479170144`: SQLite purchase-receipt/workflow regressions and migration rollback/reapply passed; PHP Pint, TypeScript/Oxfmt, frontend contract tests and frontend Build all passed.
+- `operations-mysql` run `47479170103`: migrations on MySQL 8.4 passed; full Laravel suite passed with 566 tests, 1 skipped and 4,120 assertions; latest MySQL migrations rolled back and reapplied successfully. The cheque integration test confirms a received cheque partially settles an open receivable, creates exactly one balanced Ledger entry and cannot be settled twice.
+- `security-audit` run `47479170096`: Composer and npm dependency audits passed.
+- `payment-gateway` run `47479170270`: payment migrations, Vandar tests and formatting passed.
 
 The first MySQL run detected a real driver-specific report query defect: a later `select()` erased grouped dimension aliases. This was fixed on the Payroll report path before the final matrix. The cheque schema itself also passed SQLite and MySQL migrations and rollback/reapply.
 
@@ -195,6 +195,16 @@ Local PHP/MySQL execution against the user's WAMP installation is not available 
 - db1abfaca4dfb755f4e15344be83a25d30251503: centralize branch-aware compensation guards.
 - 3adb75a710af142d61945ea33079b7b9c37bb5c8: add two-branch HTTP tests for privacy and payroll branch access.
 - f4946599278e7e51ee86968c99d1f656bfaa86d0: verify admin and derived compensation permissions in unit tests.
+
+## Cheque register and settlement commits
+
+- `e2fd3c5296a3909d9cfc5df0007389c06035550e`: Tenant/Workspace/Branch-scoped cheque books, cheques and append-only event schema.
+- `3b3c687abdd4ef261409558cd4ffce21a5709fdd`: cheque book registration, incoming/outgoing cheque registration, status history, Audit and idempotent sequential numbering.
+- `8007bbf70327ab8ead3d26e523085e2d112c4179`, `a235cd640a0b1291df4be48313931b11649ef4ac`, `981fe0d4b1c15e402afc789c722169de85bb80c3`: scoped controller/routes and RTL cheque register page.
+- `847b68a33f59c79a9ff2171578482d87d85e322e`: settle cheques through existing payable/receivable payment services and Ledger.
+- `a62a5e3fa90eaa63df8fa3a38ebb8fd29f37cf40`, `d5561970e82421b67086c4f3b437642e9fcbf1d3`, `4e06547dc512cac7cd4f149fd390573513d286aa`, `9f9ba70b6b89ffafa7f2848680e119e5e793e784`: enforce branch isolation for cheque reads, registration, status transitions and settlement.
+- `fa4fa2c0a78b4058db00cf716be2e8abbb993d8a`, `b0ed786b487b9cf7cae0ed6edd58800db42ced0c`, `773d3ca8b6f38c53507c7352b4beba260c324b05`: overlapping range protection, retry-safe sequential issuance and rejection of full bank account numbers.
+- `2b634ee07fca4d51888fe78a9163123738716283`: verify partial receivable settlement and no duplicate Ledger posting on a repeated settlement attempt.
 
 ## Payroll scope, de-duplication and report commits
 
