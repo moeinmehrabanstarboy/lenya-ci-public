@@ -735,6 +735,29 @@ export default function SmsIndex({
                                 <p className="mt-1 text-sm whitespace-pre-wrap">
                                     {template.body}
                                 </p>
+                                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                                    <span className="text-xs text-muted-foreground">
+                                        {template.is_active ? 'قالب فعال' : 'قالب غیرفعال'}
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                            router.patch(
+                                                '/workspaces/' +
+                                                    workspace.id +
+                                                    '/sms/templates/' +
+                                                    template.id +
+                                                    '/status',
+                                                { is_active: !template.is_active },
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    >
+                                        {template.is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
+                                    </Button>
+                                </div>
                             </article>
                         ))}
                     </div>
