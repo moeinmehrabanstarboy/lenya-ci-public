@@ -480,6 +480,18 @@ class ProjectAccountingWorkflowTest extends TestCase
             'status' => 'active',
         ]);
 
+        $issuedAudit = DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'projects.contract.guarantee.issued')
+            ->where('subject_id', $guaranteeId)
+            ->first();
+        $this->assertNotNull($issuedAudit);
+        $issuedMetadata = json_decode((string) $issuedAudit->metadata, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('300.0000', $issuedMetadata['amount']);
+        $this->assertSame($currency, $issuedMetadata['currency']);
+        $this->assertSame('performance', $issuedMetadata['guarantee_type']);
+
         try {
             $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
                 ...$guaranteeData,
@@ -501,6 +513,14 @@ class ProjectAccountingWorkflowTest extends TestCase
             'status' => 'released',
             'released_by' => $owner->getKey(),
             'release_note' => 'شرایط آزادسازی محقق شد.',
+        ]);
+
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'projects.contract.guarantee.released',
+            'subject_type' => 'project_accounting_contract_guarantee',
+            'subject_id' => $guaranteeId,
         ]);
 
         $expiredGuaranteeId = $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
