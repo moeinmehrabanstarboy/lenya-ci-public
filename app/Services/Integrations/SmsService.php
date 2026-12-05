@@ -103,6 +103,16 @@ final class SmsService
             ->orderByDesc('id')
             ->get(['party_id', 'category', 'status', 'created_at']);
 
+        $deliveryByCategory = $scope(DB::table('sms_messages'))
+            ->select('category')
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw("SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered")
+            ->selectRaw("SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed")
+            ->selectRaw("SUM(CASE WHEN status IN ('queued', 'retrying', 'sending', 'sent') THEN 1 ELSE 0 END) as pending")
+            ->groupBy('category')
+            ->orderBy('category')
+            ->get();
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'settings' => $scope(DB::table('sms_workspace_settings'))->first(),
@@ -134,6 +144,9 @@ final class SmsService
                 'queued' => $scope(DB::table('sms_messages'))->whereIn('status', ['queued', 'retrying'])->count(),
                 'sent' => $scope(DB::table('sms_messages'))->whereIn('status', ['sent', 'delivered'])->count(),
                 'failed' => $scope(DB::table('sms_messages'))->where('status', 'failed')->count(),
+            ],
+            'analytics' => [
+                'deliveryByCategory' => $deliveryByCategory,
             ],
             'environmentProviderConfigured' => config('services.sms.enabled')
                 && filled(config('services.sms.api_url'))
