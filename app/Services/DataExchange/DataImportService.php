@@ -1025,6 +1025,7 @@ final class DataImportService
         DB::transaction(function () use ($importId): void {
             $import = DB::table('data_imports')
                 ->where('id', $importId)
+                ->whereNull('processing_token')
                 ->lockForUpdate()
                 ->first();
 
