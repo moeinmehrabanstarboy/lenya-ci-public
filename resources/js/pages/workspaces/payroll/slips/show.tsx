@@ -14,6 +14,17 @@ type Line = {
     amount: string;
     employerCost: boolean;
 };
+type TimeSummary = {
+    attendanceMinutes: number;
+    paidLeaveMinutes: number;
+    unpaidLeaveMinutes: number;
+    overtimeMinutes: number;
+    approvedEntryCount: number;
+    periodStartsOn: string;
+    periodEndsOn: string;
+    snapshotHash: string;
+};
+
 type Props = {
     workspace: { id: number; name: string };
     slip: {
@@ -35,9 +46,14 @@ type Props = {
         employerInsurance: string;
         net: string;
         issuedAt: string | null;
+        timeSummary: TimeSummary | null;
         lines: Line[];
     };
 };
+
+function minutesLabel(minutes: number): string {
+    return Math.floor(minutes / 60) + ' ساعت و ' + (minutes % 60) + ' دقیقه';
+}
 
 export default function PayrollSlipShow({ workspace, slip }: Props) {
     const amount = (value: string): ReactNode =>
@@ -94,6 +110,40 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                         <p>شعبه: {slip.branch ?? '—'}</p>
                         <p>مرکز هزینه: {slip.costCenter ?? '—'}</p>
                     </section>
+                    {slip.timeSummary ? (
+                        <section className="space-y-3 rounded-xl border p-4">
+                            <div>
+                                <h2 className="font-semibold">خلاصه کارکرد تأییدشده</h2>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    بازه {slip.timeSummary.periodStartsOn} تا {slip.timeSummary.periodEndsOn}
+                                    {' · '}{slip.timeSummary.approvedEntryCount} ورودی تأییدشده
+                                </p>
+                            </div>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="rounded-lg bg-muted/40 p-3">
+                                    <p className="text-xs text-muted-foreground">حضور ثبت‌شده</p>
+                                    <p className="mt-1 font-semibold tabular-nums">{minutesLabel(slip.timeSummary.attendanceMinutes)}</p>
+                                </div>
+                                <div className="rounded-lg bg-muted/40 p-3">
+                                    <p className="text-xs text-muted-foreground">مرخصی با حقوق</p>
+                                    <p className="mt-1 font-semibold tabular-nums">{minutesLabel(slip.timeSummary.paidLeaveMinutes)}</p>
+                                </div>
+                                <div className="rounded-lg bg-muted/40 p-3">
+                                    <p className="text-xs text-muted-foreground">مرخصی بدون حقوق</p>
+                                    <p className="mt-1 font-semibold tabular-nums">{minutesLabel(slip.timeSummary.unpaidLeaveMinutes)}</p>
+                                </div>
+                                <div className="rounded-lg bg-muted/40 p-3">
+                                    <p className="text-xs text-muted-foreground">اضافه‌کاری تأییدشده</p>
+                                    <p className="mt-1 font-semibold tabular-nums">{minutesLabel(slip.timeSummary.overtimeMinutes)}</p>
+                                </div>
+                            </div>
+                            <p className="text-xs leading-6 text-muted-foreground">
+                                این خلاصه، Snapshot تغییرناپذیر ورودی‌های تأییدشده در زمان محاسبه است.
+                                تا زمان تعریف و تأیید قواعد قانونی و قراردادی، این ساعات به‌صورت خودکار ضریب اضافه‌کاری،
+                                کسر غیبت یا تسهیم حقوق ایجاد نمی‌کنند.
+                            </p>
+                        </section>
+                    ) : null}
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[500px] text-sm">
                             <thead className="border-b text-right">
