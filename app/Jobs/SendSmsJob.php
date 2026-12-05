@@ -18,9 +18,10 @@ final class SendSmsJob implements ShouldQueue
 
     public array $backoff = [60, 180, 600, 1200];
 
-    public bool $afterCommit = true;
-
-    public function __construct(public readonly int $messageId) {}
+    public function __construct(public readonly int $messageId)
+    {
+        $this->afterCommit();
+    }
 
     public function handle(SmsService $sms): void
     {
