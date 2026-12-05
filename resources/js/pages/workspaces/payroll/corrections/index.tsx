@@ -124,8 +124,9 @@ const typeLabels: Record<string, string> = {
     earning: 'حقوق و مزایا',
     deduction: 'کسور',
     tax: 'مالیات',
-    insurance: 'بیمه',
-    other: 'سایر اصلاحات حسابداری',
+    insurance: 'بیمه سهم کارمند',
+    employer_insurance: 'بیمه سهم کارفرما',
+    other: 'ردیف موازنه حسابداری',
 };
 
 const eventLabels: Record<string, string> = {
@@ -189,7 +190,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
         reason: '',
         lines: [
             { ...emptyLine },
-            { ...emptyLine, correction_type: 'earning', component_code: 'NET_PAYABLE' },
+            { ...emptyLine, correction_type: 'other', component_code: 'NET_PAYABLE', description: 'مقابل خالص پرداختی' },
         ],
     });
 
@@ -297,7 +298,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
                         <p className="text-xs leading-6 text-muted-foreground">
                             فقط اجرای ثبت‌شده در دفترکل قابل انتخاب است. مقدار تغییر هر حساب به‌صورت علامت‌دار ثبت می‌شود:
                             مقدار مثبت مانده همان سمت حساب را افزایش می‌دهد و مقدار منفی آن را کاهش می‌دهد.
-                            جمع تغییرات بدهکار و بستانکار باید دقیقاً برابر باشد.
+                            ردیف‌های حقوق، کسور، مالیات و بیمه اثر فیش را تغییر می‌دهند؛ ردیف «موازنه حسابداری» فقط طرف مقابل ثبت دفترکل است و در جمع فیش وارد نمی‌شود. هر فیش باید جداگانه متوازن باشد و جمع تغییرات بدهکار و بستانکار نیز دقیقاً برابر بماند.
                         </p>
                     </div>
 
@@ -402,8 +403,9 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                     <option value="earning">حقوق و مزایا</option>
                                                     <option value="deduction">کسور</option>
                                                     <option value="tax">مالیات</option>
-                                                    <option value="insurance">بیمه</option>
-                                                    <option value="other">سایر اصلاحات حسابداری</option>
+                                                    <option value="insurance">بیمه سهم کارمند</option>
+                                                    <option value="employer_insurance">بیمه سهم کارفرما</option>
+                                                    <option value="other">ردیف موازنه حسابداری</option>
                                                 </select>
                                             </div>
 
