@@ -397,7 +397,32 @@ export default function WebhooksIndex({
                                         >
                                             غیرفعال‌سازی
                                         </Button>
-                                    ) : null}
+                                    ) : (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => {
+                                                if (
+                                                    window.confirm(
+                                                        'مقصد Endpoint دوباره از نظر HTTPS و فهرست میزبان‌های مجاز بررسی و سپس فعال می‌شود. ادامه می‌دهید؟',
+                                                    )
+                                                ) {
+                                                    router.post(
+                                                        '/workspaces/' +
+                                                            workspace.id +
+                                                            '/webhooks/' +
+                                                            endpoint.id +
+                                                            '/activate',
+                                                        {},
+                                                        { preserveScroll: true },
+                                                    );
+                                                }
+                                            }}
+                                        >
+                                            فعال‌سازی مجدد
+                                        </Button>
+                                    )}
                                 </div>
                             </article>
                         ))}
