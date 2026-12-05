@@ -498,6 +498,31 @@ final class SmsService
             }
 
             $attempt = (int) $message->attempts + 1;
+            if ($attempt > 4) {
+                DB::table('sms_messages')
+                    ->where('tenant_id', $message->tenant_id)
+                    ->where('workspace_id', $message->workspace_id)
+                    ->where('id', $messageId)
+                    ->update([
+                        'status' => 'failed',
+                        'sending_at' => null,
+                        'last_error' => 'حداکثر تعداد تلاش‌های ارسال پیامک به پایان رسیده است.',
+                        'updated_at' => now(),
+                    ]);
+
+                $this->audit(
+                    (int) $message->tenant_id,
+                    (int) $message->workspace_id,
+                    $message->created_by === null ? null : (int) $message->created_by,
+                    'sms.message.failed',
+                    'sms_message',
+                    $messageId,
+                    ['attempts' => (int) $message->attempts],
+                );
+
+                return null;
+            }
+
             DB::table('sms_messages')->where('id', $messageId)->update([
                 'status' => 'sending',
                 'sending_at' => now(),
