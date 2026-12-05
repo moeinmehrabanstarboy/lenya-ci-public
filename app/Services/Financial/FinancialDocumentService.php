@@ -1602,6 +1602,39 @@ class FinancialDocumentService
                 $branchScope,
             );
 
+            $journalEntry = DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $journalEntryId)
+                ->lockForUpdate()
+                ->first(['id', 'branch_id']);
+
+            abort_unless($journalEntry, 404);
+            if ($bankAccount->branch_id !== null
+                && (int) ($journalEntry->branch_id ?? 0) !== (int) $bankAccount->branch_id) {
+                throw ValidationException::withMessages([
+                    'journal_entry_id' => 'شعبه سند دفترکل با شعبه حساب بانکی یکسان نیست.',
+                ]);
+            }
+
+            $alreadyAllocated = DB::table('financial_bank_transaction_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('journal_entry_id', $journalEntryId)
+                ->exists();
+
+            $alreadyChequeReconciled = DB::table('financial_bank_cheque_reconciliation_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('journal_entry_id', $journalEntryId)
+                ->exists();
+
+            if ($alreadyAllocated || $alreadyChequeReconciled) {
+                throw ValidationException::withMessages([
+                    'journal_entry_id' => 'این سند دفترکل قبلاً در تخصیص بانکی یا تطبیق تسویه چک استفاده شده است.',
+                ]);
+            }
+
             $accountLineSide = Decimal::compare((string) $bank->amount, '0') > 0 ? 'debit' : 'credit';
             $absoluteAmount = ltrim((string) $bank->amount, '-');
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
@@ -2199,7 +2232,19 @@ class FinancialDocumentService
                     ->whereIn('matched_ledger_entry_id', $journalIds)
                     ->exists();
 
-                if ($alreadyMatched) {
+                $alreadyAllocated = DB::table('financial_bank_transaction_allocations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereIn('journal_entry_id', $journalIds)
+                    ->exists();
+
+                $alreadyChequeReconciled = DB::table('financial_bank_cheque_reconciliation_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereIn('journal_entry_id', $journalIds)
+                    ->exists();
+
+                if ($alreadyMatched || $alreadyAllocated || $alreadyChequeReconciled) {
                     throw ValidationException::withMessages([
                         'transaction' => 'یکی از اسناد تخصیص این چک قبلاً با تراکنش بانکی دیگری تطبیق داده شده است.',
                     ]);
@@ -2276,6 +2321,32 @@ class FinancialDocumentService
             }
 
             $paymentId = (int) $matches[1];
+            $paymentRow = DB::table($cheque->direction === 'outgoing'
+                    ? 'financial_payable_payments'
+                    : 'financial_receivable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $paymentId)
+                ->first(['journal_entry_id']);
+
+            if (! $paymentRow || $paymentRow->journal_entry_id === null) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'سند دفترکل پرداخت تسویه چک پیدا نشد.',
+                ]);
+            }
+
+            $alreadyAllocated = DB::table('financial_bank_transaction_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('journal_entry_id', $paymentRow->journal_entry_id)
+                ->exists();
+
+            if ($alreadyAllocated) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'پرداخت این چک قبلاً در تطبیق بانکی دیگری استفاده شده است.',
+                ]);
+            }
+
             $paymentTable = $cheque->direction === 'outgoing'
                 ? 'financial_payable_payments'
                 : 'financial_receivable_payments';
