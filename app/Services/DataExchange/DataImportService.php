@@ -214,12 +214,12 @@ final class DataImportService
             try {
                 $disk = Storage::disk('local');
                 if ($disk->exists($relative) && ! $disk->delete($relative)) {
-                    throw new \\RuntimeException('Unable to delete the expired import source file.');
+                    throw new \RuntimeException('Unable to delete the expired import source file.');
                 }
 
                 $errorReportPath = $expectedPrefix.(int) $claimed->id.'-errors.csv';
                 if ($disk->exists($errorReportPath) && ! $disk->delete($errorReportPath)) {
-                    throw new \\RuntimeException('Unable to delete the expired import error report.');
+                    throw new \RuntimeException('Unable to delete the expired import error report.');
                 }
 
                 do {
