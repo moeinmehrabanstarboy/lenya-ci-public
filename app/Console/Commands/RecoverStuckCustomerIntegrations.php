@@ -177,6 +177,7 @@ final class RecoverStuckCustomerIntegrations extends Command
                     ->whereIn('status', ['validating', 'processing'])
                     ->update([
                         'processing_at' => null,
+                        'processing_token' => null,
                         'updated_at' => now(),
                     ]);
 
