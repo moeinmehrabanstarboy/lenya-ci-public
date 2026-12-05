@@ -692,6 +692,33 @@ export default function ProjectShow() {
             },
         );
     }
+
+    function cloneApprovedRevision(revision: ContractRevision) {
+        const milestones = props.contractMilestones
+            .filter((milestone) => milestone.contract_revision_id === revision.id)
+            .sort((left, right) => left.sequence - right.sequence)
+            .map((milestone) => ({
+                title: milestone.title,
+                amount: milestone.amount,
+                planned_on: milestone.planned_on ?? '',
+            }));
+
+        setSelectedContract(String(revision.contract_id));
+        revisionForm.setData({
+            contract_amount: revision.contract_amount,
+            currency: revision.currency,
+            advance_percent: revision.advance_percent,
+            retention_percent: revision.retention_percent,
+            guarantee_amount: revision.guarantee_amount,
+            starts_on: revision.starts_on ?? '',
+            ends_on: revision.ends_on ?? '',
+            terms: revision.terms ?? '',
+            change_summary: '',
+            milestones,
+            idempotency_key: key('project-revision'),
+        });
+    }
+
     function submitGuarantee(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!guaranteeContract || !guaranteeForm.data.contract_revision_id)
@@ -1817,6 +1844,17 @@ export default function ProjectShow() {
                                                             ] ??
                                                                 revision.status}
                                                         </Badge>
+                                                        {props.canManageFinance &&
+                                                            revision.status ===
+                                                                'approved' && (
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    onClick={() => cloneApprovedRevision(revision)}
+                                                                >
+                                                                    ایجاد اصلاحیه از این نسخه
+                                                                </Button>
+                                                            )}
                                                         {props.canManageFinance &&
                                                             revision.status ===
                                                                 'draft' && (
