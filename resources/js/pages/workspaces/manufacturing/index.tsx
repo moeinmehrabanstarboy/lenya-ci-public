@@ -334,17 +334,21 @@ export default function ManufacturingIndex() {
         event.preventDefault();
         const formElement = event.currentTarget;
         const formData = new FormData(formElement);
+        const stringField = (name: string, fallback = ''): string => {
+            const value = formData.get(name);
+
+            return typeof value === 'string' ? value : fallback;
+        };
         const payload: BomOperationFormPayload = {
-            work_center_id: String(formData.get('work_center_id') ?? ''),
-            work_station_id:
-                String(formData.get('work_station_id') ?? '') || null,
-            name: String(formData.get('name') ?? ''),
-            standard_minutes: String(formData.get('standard_minutes') ?? '0'),
+            work_center_id: stringField('work_center_id'),
+            work_station_id: stringField('work_station_id') || null,
+            name: stringField('name'),
+            standard_minutes: stringField('standard_minutes', '0'),
             labor_rate: props.canManageFinance
-                ? String(formData.get('labor_rate') ?? '0')
+                ? stringField('labor_rate', '0')
                 : '0',
             overhead_rate: props.canManageFinance
-                ? String(formData.get('overhead_rate') ?? '0')
+                ? stringField('overhead_rate', '0')
                 : '0',
             idempotency_key:
                 operationKeys.current[bomId] ??
