@@ -68,6 +68,7 @@ final class ProjectAccountingService
             throw new AuthorizationException('عضویت فعال در Tenant و Workspace لازم است.');
         }
 
+        // Project reads require projects.view; project mutations require projects.manage.
         $projectPermission = 'projects.'.($write ? 'manage' : 'view');
         if (! $this->permissions->allows($membership->role, $projectPermission, (int) $workspace->getKey())) {
             throw new AuthorizationException($write
@@ -3012,6 +3013,7 @@ final class ProjectAccountingService
             // cumulative advance cap; recoveries reserved or posted against every earlier
             // approved/superseded revision consume that cap. Cancelled drafts are excluded
             // and a correction replaces its source valuation in the same calculation.
+            // Outstanding advance allowance carries forward across approved and superseded revisions.
             $advanceCapAmount = (string) $revision->contract_amount;
             $advanceCapPercent = (string) $revision->advance_percent;
             $advanceCapRevisionNumber = (int) $revision->revision_number;
