@@ -703,6 +703,308 @@ class ManufacturingWorkflowTest extends TestCase
 
     }
 
+    public function test_three_level_manufacturing_creates_and_completes_the_full_child_order_tree(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تولید سه‌سطحی');
+        $manufacturing = app(ManufacturingService::class);
+        $operations = app(SharedOperationsService::class);
+
+        $finishedProductId = $this->product($owner, $workspace->getKey(), 'THREE-FINISHED');
+        $semiFinishedProductId = $this->product($owner, $workspace->getKey(), 'THREE-SEMI');
+        $subassemblyProductId = $this->product($owner, $workspace->getKey(), 'THREE-SUB');
+        $rawMaterialId = $this->product($owner, $workspace->getKey(), 'THREE-RAW');
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'THREE-WH',
+            'name' => 'انبار تولید سه‌سطحی',
+        ]);
+
+        $unitIds = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('id', [$semiFinishedProductId, $subassemblyProductId, $rawMaterialId])
+            ->pluck('unit_id', 'id');
+
+        $subassemblyBomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $subassemblyProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $unitIds[$rawMaterialId],
+                'quantity' => '2.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'three-subassembly-bom-01',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $subassemblyBomId);
+
+        $semiFinishedBomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $semiFinishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $subassemblyProductId,
+                'unit_id' => (int) $unitIds[$subassemblyProductId],
+                'quantity' => '3.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'manufacture',
+            ]],
+            'idempotency_key' => 'three-semi-bom-0001',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $semiFinishedBomId);
+
+        $finishedBomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $semiFinishedProductId,
+                'unit_id' => (int) $unitIds[$semiFinishedProductId],
+                'quantity' => '2.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'manufacture',
+            ]],
+            'idempotency_key' => 'three-finished-bom-0001',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $finishedBomId);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '100.0000',
+            'idempotency_key' => 'three-raw-receipt-0001',
+        ]);
+
+        $finishedOrderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $finishedBomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '4.0000',
+            'idempotency_key' => 'three-finished-order-0001',
+        ]);
+        $finishedMaterial = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $finishedOrderId)
+            ->firstOrFail();
+        $semiOrderId = (int) $finishedMaterial->child_production_order_id;
+        $semiMaterial = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $semiOrderId)
+            ->firstOrFail();
+        $subassemblyOrderId = (int) $semiMaterial->child_production_order_id;
+        $rawMaterial = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $subassemblyOrderId)
+            ->firstOrFail();
+
+        $this->assertSame(0, Decimal::compare((string) $finishedMaterial->required_quantity, '8.0000'));
+        $this->assertSame(0, Decimal::compare((string) $semiMaterial->required_quantity, '24.0000'));
+        $this->assertSame(0, Decimal::compare((string) $rawMaterial->required_quantity, '48.0000'));
+        $this->assertDatabaseHas('manufacturing_production_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $semiOrderId,
+            'parent_production_order_id' => $finishedOrderId,
+            'planned_quantity' => '8.0000',
+        ]);
+        $this->assertDatabaseHas('manufacturing_production_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $subassemblyOrderId,
+            'parent_production_order_id' => $semiOrderId,
+            'planned_quantity' => '24.0000',
+        ]);
+
+        foreach ([
+            [$finishedOrderId, 'three-parent-wait-for-semi'],
+            [$semiOrderId, 'three-semi-wait-for-subassembly'],
+        ] as [$orderId, $key]) {
+            try {
+                $manufacturing->reserveMaterials($workspace->getKey(), $orderId, $owner, [
+                    'idempotency_key' => $key,
+                ]);
+                $this->fail('A parent order must wait for its manufactured child order.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('materials', $exception->errors());
+            }
+        }
+
+        $manufacturing->reserveMaterials($workspace->getKey(), $subassemblyOrderId, $owner, [
+            'idempotency_key' => 'three-sub-reserve-0001',
+        ]);
+        $manufacturing->transitionOrder($workspace->getKey(), $subassemblyOrderId, $owner, 'start', [
+            'idempotency_key' => 'three-sub-start-0001',
+        ]);
+        $manufacturing->consumeMaterial($workspace->getKey(), $subassemblyOrderId, (int) $rawMaterial->id, $owner, [
+            'quantity' => '48.0000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'three-sub-issue-0001',
+        ]);
+        $manufacturing->recordOutput($workspace->getKey(), $subassemblyOrderId, $owner, [
+            'quantity' => '24.0000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'three-sub-output-0001',
+        ]);
+        $manufacturing->transitionOrder($workspace->getKey(), $subassemblyOrderId, $owner, 'complete', [
+            'idempotency_key' => 'three-sub-complete-001',
+        ]);
+
+        $manufacturing->reserveMaterials($workspace->getKey(), $semiOrderId, $owner, [
+            'idempotency_key' => 'three-semi-reserve-001',
+        ]);
+        $manufacturing->transitionOrder($workspace->getKey(), $semiOrderId, $owner, 'start', [
+            'idempotency_key' => 'three-semi-start-001',
+        ]);
+        $manufacturing->consumeMaterial($workspace->getKey(), $semiOrderId, (int) $semiMaterial->id, $owner, [
+            'quantity' => '24.0000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'three-semi-issue-001',
+        ]);
+        $manufacturing->recordOutput($workspace->getKey(), $semiOrderId, $owner, [
+            'quantity' => '8.0000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'three-semi-output-001',
+        ]);
+        $manufacturing->transitionOrder($workspace->getKey(), $semiOrderId, $owner, 'complete', [
+            'idempotency_key' => 'three-semi-complete-01',
+        ]);
+
+        $manufacturing->reserveMaterials($workspace->getKey(), $finishedOrderId, $owner, [
+            'idempotency_key' => 'three-parent-reserve-001',
+        ]);
+        $manufacturing->transitionOrder($workspace->getKey(), $finishedOrderId, $owner, 'start', [
+            'idempotency_key' => 'three-parent-start-001',
+        ]);
+        $manufacturing->consumeMaterial($workspace->getKey(), $finishedOrderId, (int) $finishedMaterial->id, $owner, [
+            'quantity' => '8.0000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'three-parent-issue-001',
+        ]);
+        $manufacturing->recordOutput($workspace->getKey(), $finishedOrderId, $owner, [
+            'quantity' => '4.0000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'three-parent-output-001',
+        ]);
+        $manufacturing->transitionOrder($workspace->getKey(), $finishedOrderId, $owner, 'complete', [
+            'idempotency_key' => 'three-parent-complete-01',
+        ]);
+
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $finishedProductId,
+            'quantity' => '4.0000',
+            'reserved_quantity' => '0.0000',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $rawMaterialId,
+            'quantity' => '52.0000',
+            'reserved_quantity' => '0.0000',
+        ]);
+    }
+
+    public function test_nested_child_creation_failure_rolls_back_the_entire_parent_order_tree(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('بازگشت تراکنشی سفارش فرزند');
+        $manufacturing = app(ManufacturingService::class);
+        $operations = app(SharedOperationsService::class);
+        $finishedProductId = $this->product($owner, $workspace->getKey(), 'ROLLBACK-FINISHED');
+        $semiFinishedProductId = $this->product($owner, $workspace->getKey(), 'ROLLBACK-SEMI');
+        $rawMaterialId = $this->product($owner, $workspace->getKey(), 'ROLLBACK-RAW');
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'ROLLBACK-MFG-WH',
+            'name' => 'انبار بازگشت تولید',
+        ]);
+
+        $unitId = (int) DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->value('unit_id');
+        $semiUnitId = (int) DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $semiFinishedProductId)
+            ->value('unit_id');
+
+        $semiBomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $semiFinishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => $unitId,
+                'quantity' => '2.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'rollback-semi-bom-0001',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $semiBomId);
+
+        $finishedBomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $semiFinishedProductId,
+                'unit_id' => $semiUnitId,
+                'quantity' => '1.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'manufacture',
+            ]],
+            'idempotency_key' => 'rollback-finished-bom-001',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $finishedBomId);
+
+        DB::table('manufacturing_boms')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $semiBomId)
+            ->update(['status' => 'draft', 'updated_at' => now()]);
+
+        try {
+            $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+                'product_id' => $finishedProductId,
+                'bom_id' => $finishedBomId,
+                'warehouse_id' => $warehouseId,
+                'planned_quantity' => '3.0000',
+                'idempotency_key' => 'rollback-parent-order-0001',
+            ]);
+            $this->fail('Parent and child orders must be rolled back when an approved child BOM becomes unavailable.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('bom_id', $exception->errors());
+        }
+
+        $this->assertSame(0, DB::table('manufacturing_production_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', 'rollback-parent-order-0001')
+            ->count());
+        $this->assertSame(0, DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertSame(0, DB::table('manufacturing_order_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
     public function test_bom_routing_operations_are_branch_scoped_and_finance_rates_are_hidden(): void
     {
         [$owner, $tenant, $workspace] = $this->business('تفکیک مسیر تولید شعب');
