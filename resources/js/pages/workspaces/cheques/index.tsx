@@ -5,7 +5,7 @@ type Account = { id: number; name: string; currency: string; branch_id: number |
 type Branch = { id: number; name: string };
 type Book = { id: number; financial_account_id: number; bank_name: string; account_reference: string; series: string | null; first_number: number; last_number: number; next_number: number; branch_id: number | null };
 type Cheque = { id: number; direction: 'incoming' | 'outgoing'; cheque_number: string; bank_name: string; party_name: string; amount: string; currency: string; due_date: string; status: string; branch_id: number | null; note: string | null };
-type Props = { workspace: { id: number; name: string }; cheques: Cheque[]; books: Book[]; accounts: Account[]; branches: Branch[]; errors?: Record<string, string>; flash?: { success?: string } };
+type Props = { canManage: boolean; workspace: { id: number; name: string }; cheques: Cheque[]; books: Book[]; accounts: Account[]; branches: Branch[]; errors?: Record<string, string>; flash?: { success?: string } };
 const idempotencyKey = () => globalThis.crypto?.randomUUID?.() ?? 'cheque-' + Date.now() + '-' + Math.random().toString(36).slice(2);
 const statusLabels: Record<string, string> = { registered: 'ثبت‌شده', deposited: 'واگذار به بانک', issued: 'صادرشده', cleared: 'وصول/پرداخت‌شده', returned: 'برگشتی', voided: 'باطل‌شده' };
 
@@ -36,7 +36,7 @@ export default function WorkspaceChequesPage() {
                 </header>
                 {props.flash?.success && <p role="status" className="rounded-lg border p-3 text-sm">{props.flash.success}</p>}
                 {errorList.map((error, i) => <p role="alert" key={i} className="text-sm text-destructive">{error}</p>)}
-                <section className="space-y-3 rounded-xl border p-4">
+                {props.canManage && <section className="space-y-3 rounded-xl border p-4">
                     <h2 className="font-semibold">ثبت دسته‌چک</h2>
                     <form onSubmit={submitBook} className="grid gap-3 md:grid-cols-3">
                         <label className="space-y-1 text-sm">حساب بانکی<select required className="h-10 w-full rounded-md border bg-background px-3" value={book.data.financial_account_id} onChange={(e) => book.setData('financial_account_id', e.target.value)}><option value="">انتخاب حساب</option>{props.accounts.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.currency}</option>)}</select></label>
@@ -47,8 +47,8 @@ export default function WorkspaceChequesPage() {
                         <div className="grid grid-cols-2 gap-2"><label className="space-y-1 text-sm">از شماره<input required inputMode="numeric" className="h-10 w-full rounded-md border bg-background px-3" value={book.data.first_number} onChange={(e) => book.setData('first_number', e.target.value)} /></label><label className="space-y-1 text-sm">تا شماره<input required inputMode="numeric" className="h-10 w-full rounded-md border bg-background px-3" value={book.data.last_number} onChange={(e) => book.setData('last_number', e.target.value)} /></label></div>
                         <button disabled={book.processing} className="self-end rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{book.processing ? 'در حال ثبت…' : 'ثبت دسته‌چک'}</button>
                     </form>
-                </section>
-                <section className="space-y-3 rounded-xl border p-4">
+                </section>}
+                {props.canManage && <section className="space-y-3 rounded-xl border p-4">
                     <h2 className="font-semibold">ثبت چک</h2>
                     <form onSubmit={submitCheque} className="grid gap-3 md:grid-cols-3">
                         <label className="space-y-1 text-sm">نوع چک<select className="h-10 w-full rounded-md border bg-background px-3" value={cheque.data.direction} onChange={(e) => { const direction = e.target.value as 'incoming' | 'outgoing'; cheque.setData('direction', direction); }}><option value="incoming">دریافتی</option><option value="outgoing">صادره</option></select></label>
@@ -68,14 +68,14 @@ export default function WorkspaceChequesPage() {
                         <label className="space-y-1 text-sm">توضیحات<input maxLength={255} className="h-10 w-full rounded-md border bg-background px-3" value={cheque.data.note} onChange={(e) => cheque.setData('note', e.target.value)} /></label>
                         <button disabled={cheque.processing} className="self-end rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{cheque.processing ? 'در حال ثبت…' : 'ثبت چک'}</button>
                     </form>
-                </section>
+                </section>}
                 <section className="space-y-3">
                     <h2 className="text-lg font-semibold">دفتر چک‌ها</h2>
                     {props.cheques.length === 0 && <div className="rounded-xl border p-8 text-center text-muted-foreground">هنوز چکی ثبت نشده است.</div>}
                     {props.cheques.map((item) => <article key={item.id} className="flex flex-col gap-3 rounded-xl border p-4 md:flex-row md:items-center md:justify-between">
                         <div className="space-y-1"><p className="font-semibold">{item.direction === 'incoming' ? 'چک دریافتی' : 'چک صادره'} · {item.cheque_number} · {item.amount} {item.currency}</p><p className="text-sm text-muted-foreground">{item.bank_name} · {item.party_name} · سررسید {item.due_date}</p><p className="text-xs text-muted-foreground">{statusLabels[item.status] ?? item.status} · {item.note ?? 'بدون توضیحات'}</p></div>
-                        <div className="flex flex-wrap gap-2">{(item.status === 'registered' ? item.direction === 'incoming' ? ['deposited', 'voided'] : ['issued', 'voided'] : item.status === 'deposited' || item.status === 'issued' ? ['returned'] : item.status === 'returned' ? item.direction === 'incoming' ? ['deposited', 'voided'] : ['issued', 'voided'] : []).map((status) => <button key={status} onClick={() => transition(item, status)} className="rounded-md border px-3 py-2 text-sm">{statusLabels[status]}</button>)}
-                            {((item.direction === 'incoming' && item.status === 'deposited') || (item.direction === 'outgoing' && item.status === 'issued')) && <button onClick={() => router.post('/workspaces/' + props.workspace.id + '/cheques/' + item.id + '/settle', {}, { preserveScroll: true })} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground">ثبت تسویه در دفترکل</button>}
+                        <div className="flex flex-wrap gap-2">{props.canManage && (item.status === 'registered' ? item.direction === 'incoming' ? ['deposited', 'voided'] : ['issued', 'voided'] : item.status === 'deposited' || item.status === 'issued' ? ['returned'] : item.status === 'returned' ? item.direction === 'incoming' ? ['deposited', 'voided'] : ['issued', 'voided'] : []).map((status) => <button key={status} onClick={() => transition(item, status)} className="rounded-md border px-3 py-2 text-sm">{statusLabels[status]}</button>)}
+                            {props.canManage && ((item.direction === 'incoming' && item.status === 'deposited') || (item.direction === 'outgoing' && item.status === 'issued')) && <button onClick={() => router.post('/workspaces/' + props.workspace.id + '/cheques/' + item.id + '/settle', {}, { preserveScroll: true })} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground">ثبت تسویه در دفترکل</button>}
                         </div>
                     </article>)}
                 </section>
