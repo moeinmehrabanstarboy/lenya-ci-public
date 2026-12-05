@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class WorkspaceTaxInvoiceController extends Controller
 {
@@ -43,6 +44,12 @@ final class WorkspaceTaxInvoiceController extends Controller
         abort_unless($membership, 403);
         $role = (string) $membership->role;
         $permissions->assert($role, 'tax_invoices.view', (int) $lockedWorkspace->getKey());
+
+        $canDownloadSnapshot = $permissions->allows(
+            $role,
+            'tax_invoices.manage',
+            (int) $lockedWorkspace->getKey(),
+        );
 
         $branchScope = in_array($role, ['owner', 'admin'], true)
             ? null
@@ -352,6 +359,9 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'created_at',
                 'submitted_at',
                 'confirmed_at',
+                'cancelled_at',
+                'cancelled_by',
+                'cancel_reason',
             ]);
 
         abort_unless($record, 404);
@@ -368,6 +378,7 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'from_status',
                 'to_status',
                 'response_code',
+                'response_summary',
                 'actor_user_id',
                 'occurred_at',
             ])
@@ -377,6 +388,7 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'fromStatus' => $event->from_status,
                 'toStatus' => (string) $event->to_status,
                 'responseCode' => $event->response_code,
+                'responseSummary' => $event->response_summary,
                 'actorUserId' => $event->actor_user_id === null ? null : (int) $event->actor_user_id,
                 'occurredAt' => $event->occurred_at,
             ]);
@@ -401,7 +413,11 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'createdAt' => $record->created_at,
                 'submittedAt' => $record->submitted_at,
                 'confirmedAt' => $record->confirmed_at,
+                'cancelledAt' => $record->cancelled_at,
+                'cancelledBy' => $record->cancelled_by === null ? null : (int) $record->cancelled_by,
+                'cancelReason' => $record->cancel_reason,
             ],
+            'canDownloadSnapshot' => $canDownloadSnapshot,
             'events' => $events,
         ]);
     }
@@ -1128,6 +1144,124 @@ private function recordProfileEvent(
         });
 
         return back()->with('success', 'Snapshot داخلی لغو شد؛ امکان تهیه نسخه اصلاح‌شده وجود دارد و هیچ ارسال خارجی انجام نشده است.');
+    }
+
+
+
+    public function downloadInternalSnapshot(
+        Workspace $workspace,
+        int $submission,
+        Request $request,
+        CurrentTenant $currentTenant,
+        WorkspacePermission $permissions,
+    ): StreamedResponse {
+        $tenant = $currentTenant->require();
+        $lockedWorkspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspace->getKey())
+            ->firstOrFail();
+
+        abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('user_id', $request->user()->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+
+        abort_unless($membership, 403);
+        $role = (string) $membership->role;
+        $permissions->assert($role, 'tax_invoices.manage', (int) $lockedWorkspace->getKey());
+
+        $branchScope = in_array($role, ['owner', 'admin'], true)
+            ? null
+            : DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('user_id', $request->user()->getKey())
+                ->where('status', 'active')
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+        $record = DB::table('tax_invoice_outbox')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('id', $submission)
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->first([
+                'id',
+                'invoice_uid',
+                'payload_ciphertext',
+                'payload_hash',
+                'status',
+                'provider_key',
+                'provider_tracking_id',
+                'submitted_at',
+                'confirmed_at',
+            ]);
+
+        abort_unless($record, 404);
+
+        try {
+            $json = Crypt::decryptString((string) $record->payload_ciphertext);
+            if (! hash_equals((string) $record->payload_hash, hash('sha256', $json))) {
+                abort(409, 'هش Snapshot با محتوای رمزنگاری‌شده یکسان نیست.');
+            }
+
+            $payload = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\Throwable) {
+            abort(422, 'Snapshot رمزنگاری‌شده قابل رمزگشایی یا اعتبارسنجی نیست.');
+        }
+
+        abort_unless(
+            is_array($payload)
+                && ($payload['snapshot_schema'] ?? null) === 'lenya.tax_invoice_snapshot.v1'
+                && ($payload['official_provider_schema'] ?? null) === false
+                && ($payload['provenance']['external_submission_performed'] ?? null) === false,
+            409,
+            'این فایل Snapshot داخلی لنیاست و قالب رسمی تأییدشده صورتحساب نیست.',
+        );
+
+        abort_unless(
+            $record->status === 'awaiting_provider'
+                && $record->provider_key === 'unconfigured'
+                && $record->provider_tracking_id === null
+                && $record->submitted_at === null
+                && $record->confirmed_at === null,
+            409,
+            'فقط Snapshot داخلیِ ارسال‌نشده از این مسیر قابل دریافت است.',
+        );
+
+        $payload['export_metadata'] = [
+            'exported_at' => now()->toIso8601String(),
+            'exported_by' => (int) $request->user()->getKey(),
+            'export_format' => 'lenya.internal.tax_invoice_snapshot.v1',
+            'official_invoice_format' => false,
+            'external_submission_performed' => false,
+        ];
+
+        $downloadJson = json_encode(
+            $payload,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT,
+        );
+        $filename = 'lenya-internal-tax-snapshot-'.$record->invoice_uid.'.json';
+
+        return response()->streamDownload(
+            static function () use ($downloadJson): void {
+                echo $downloadJson;
+            },
+            $filename,
+            [
+                'Content-Type' => 'application/json; charset=utf-8',
+                'Cache-Control' => 'private, no-store, max-age=0',
+                'Pragma' => 'no-cache',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+        );
     }
 
 
