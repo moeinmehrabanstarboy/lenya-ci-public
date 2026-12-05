@@ -178,30 +178,80 @@ final class DataImportService
         }
 
         try {
-            $id = (int) DB::table('data_imports')->insertGetId([
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'resource_key' => $adapter->key(),
-                'format' => $format,
-                'disk' => $disk,
-                'file_path' => $storedPath,
-                'original_name' => mb_substr($file->getClientOriginalName(), 0, 180),
-                'file_sha256' => $hash,
-                'status' => 'uploaded',
-                'idempotency_key' => $idempotencyKey,
-                'created_by' => $actor->getKey(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            $result = DB::transaction(function () use ($tenant, $workspace, $adapter, $format, $disk, $storedPath, $file, $hash, $idempotencyKey, $resourceKey, $actor): array {
+                // Lock the workspace row so concurrent uploads cannot both pass
+                // the same-file and idempotency checks before inserting.
+                $workspaceLock = DB::table('workspaces')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('id', $workspace->getKey())
+                    ->lockForUpdate()
+                    ->first(['id']);
 
-            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.uploaded', $id, [
-                'resource_key' => $resourceKey,
-                'format' => $format,
-                'file_sha256' => $hash,
-                'size_bytes' => $file->getSize(),
-            ]);
+                if (! $workspaceLock) {
+                    throw new AuthorizationException('فضای کاری برای بارگذاری Import دیگر معتبر نیست.');
+                }
 
-            return $id;
+                $existing = DB::table('data_imports')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->first();
+
+                if ($existing) {
+                    if (! hash_equals((string) $existing->file_sha256, $hash)
+                        || $existing->resource_key !== $resourceKey) {
+                        throw ValidationException::withMessages([
+                            'idempotency_key' => 'این کلید قبلاً برای فایل یا نوع اطلاعات دیگری استفاده شده است.',
+                        ]);
+                    }
+
+                    return ['id' => (int) $existing->id, 'created' => false];
+                }
+
+                $sameFile = DB::table('data_imports')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('file_sha256', $hash)
+                    ->whereNotIn('status', ['failed'])
+                    ->first();
+
+                if ($sameFile) {
+                    throw ValidationException::withMessages([
+                        'file' => 'این فایل هم‌زمان در همین Workspace بارگذاری شده است. از پرونده قبلی ادامه دهید.',
+                    ]);
+                }
+
+                $id = (int) DB::table('data_imports')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'resource_key' => $adapter->key(),
+                    'format' => $format,
+                    'disk' => $disk,
+                    'file_path' => $storedPath,
+                    'original_name' => mb_substr($file->getClientOriginalName(), 0, 180),
+                    'file_sha256' => $hash,
+                    'status' => 'uploaded',
+                    'idempotency_key' => $idempotencyKey,
+                    'created_by' => $actor->getKey(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.uploaded', $id, [
+                    'resource_key' => $resourceKey,
+                    'format' => $format,
+                    'file_sha256' => $hash,
+                    'size_bytes' => $file->getSize(),
+                ]);
+
+                return ['id' => $id, 'created' => true];
+            });
+
+            if (! $result['created']) {
+                Storage::disk($disk)->delete($storedPath);
+            }
+
+            return (int) $result['id'];
         } catch (QueryException $exception) {
             Storage::disk($disk)->delete($storedPath);
 
