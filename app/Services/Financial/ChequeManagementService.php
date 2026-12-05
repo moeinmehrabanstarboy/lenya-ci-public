@@ -151,7 +151,7 @@ final class ChequeManagementService
     {
         [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
 
-        return DB::transaction(function () use ($tenant, $workspace, $actor, $data): int {
+        return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $branchScope): int {
             $account = DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
