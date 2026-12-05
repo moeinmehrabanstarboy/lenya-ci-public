@@ -1566,6 +1566,103 @@ class FinancialDocumentService
         });
     }
 
+    public function matchBankTransactionToCheque(
+        int $workspaceId,
+        int $bankTransactionId,
+        User $actor,
+    ): void {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+
+        DB::transaction(function () use ($tenant, $workspace, $bankTransactionId, $actor): void {
+            $bank = DB::table('financial_bank_transactions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bankTransactionId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($bank, 404);
+
+            if ($bank->status !== 'unmatched'
+                || $bank->matched_ledger_entry_id !== null
+                || ! filled($bank->external_reference)) {
+                throw ValidationException::withMessages([
+                    'transaction' => 'تراکنش باید تطبیق‌نیافته و دارای شماره مرجع چک باشد.',
+                ]);
+            }
+
+            $cheque = DB::table('financial_cheques')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('cheque_number', trim((string) $bank->external_reference))
+                ->where('financial_account_id', $bank->financial_account_id)
+                ->where('currency', $bank->currency)
+                ->where('status', 'cleared')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $cheque) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'چک تسویه‌شده‌ای با شماره مرجع، حساب بانکی و ارز این تراکنش پیدا نشد.',
+                ]);
+            }
+
+            $bankAmount = (string) $bank->amount;
+            $bankIsCredit = Decimal::compare($bankAmount, '0') > 0;
+            $absoluteBankAmount = str_starts_with($bankAmount, '-')
+                ? substr($bankAmount, 1)
+                : $bankAmount;
+            $directionMatches = ($cheque->direction === 'incoming' && $bankIsCredit)
+                || ($cheque->direction === 'outgoing' && ! $bankIsCredit);
+
+            if (! $directionMatches || Decimal::compare($absoluteBankAmount, (string) $cheque->amount) !== 0) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'جهت و مبلغ چک باید دقیقاً با تراکنش بانکی مطابقت داشته باشد.',
+                ]);
+            }
+
+            $settlementEvent = DB::table('financial_cheque_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('cheque_id', $cheque->id)
+                ->where('event_key', 'settled')
+                ->orderByDesc('id')
+                ->first(['note']);
+
+            if (! $settlementEvent
+                || ! is_string($settlementEvent->note)
+                || preg_match('/^payment_id:([1-9][0-9]*)$/', $settlementEvent->note, $matches) !== 1) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'شناسه پرداخت تسویه چک در تاریخچه معتبر نیست.',
+                ]);
+            }
+
+            $paymentId = (int) $matches[1];
+            $paymentTable = $cheque->direction === 'outgoing'
+                ? 'financial_payable_payments'
+                : 'financial_receivable_payments';
+            $payment = DB::table($paymentTable)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $paymentId)
+                ->where('financial_account_id', $bank->financial_account_id)
+                ->first(['journal_entry_id']);
+
+            if (! $payment || $payment->journal_entry_id === null) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'سند دفترکل پرداخت تسویه چک پیدا نشد.',
+                ]);
+            }
+
+            $this->matchBankTransaction(
+                (int) $workspace->getKey(),
+                $bankTransactionId,
+                (int) $payment->journal_entry_id,
+                $actor,
+            );
+        });
+    }
+
     public function analytics(int $workspaceId, User $actor, array $filters = []): array
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, false, 'reports.view');
