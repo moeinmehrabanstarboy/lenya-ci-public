@@ -384,6 +384,29 @@ final class LoyaltyService
                         ->where('id', $existing->id)
                         ->update(['status' => 'active', 'updated_at' => now()]);
                     $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'loyalty.membership.reactivated', 'loyalty_membership', (int) $existing->id);
+                    $memberNumber = (string) $existing->member_number;
+
+                    app(SmsService::class)->queueEvent(
+                        $workspaceId,
+                        $partyId,
+                        $actor,
+                        'loyalty.member.reactivated',
+                        (int) $existing->id,
+                        ['member_number' => $memberNumber],
+                    );
+
+                    app(WebhookService::class)->queueEvent(
+                        $workspaceId,
+                        $actor,
+                        'loyalty.member.reactivated',
+                        (int) $existing->id,
+                        [
+                            'membership_id' => (int) $existing->id,
+                            'member_number' => $memberNumber,
+                            'customer_id' => $partyId,
+                            'reactivated_at' => now()->toIso8601String(),
+                        ],
+                    );
                 }
 
                 return (int) $existing->id;
