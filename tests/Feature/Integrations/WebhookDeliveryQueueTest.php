@@ -11,6 +11,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -153,6 +154,7 @@ final class WebhookDeliveryQueueTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        Queue::fake();
         $webhooks = app(WebhookService::class);
 
         for ($attempt = 1; $attempt <= 3; $attempt++) {
