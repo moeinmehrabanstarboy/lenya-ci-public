@@ -1,0 +1,82 @@
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import type { FormEvent } from 'react';
+
+type Account = { id: number; name: string; currency: string; branch_id: number | null };
+type Branch = { id: number; name: string };
+type Book = { id: number; bank_name: string; account_reference: string; series: string | null; first_number: number; last_number: number; next_number: number; branch_id: number | null };
+type Cheque = { id: number; direction: 'incoming' | 'outgoing'; cheque_number: string; bank_name: string; party_name: string; amount: string; currency: string; due_date: string; status: string; branch_id: number | null; note: string | null };
+type Props = { workspace: { id: number; name: string }; cheques: Cheque[]; books: Book[]; accounts: Account[]; branches: Branch[]; errors?: Record<string, string>; flash?: { success?: string } };
+const idempotencyKey = () => globalThis.crypto?.randomUUID?.() ?? 'cheque-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+const statusLabels: Record<string, string> = { registered: 'ثبت‌شده', deposited: 'واگذار به بانک', issued: 'صادرشده', cleared: 'وصول/پرداخت‌شده', returned: 'برگشتی', voided: 'باطل‌شده' };
+
+export default function WorkspaceChequesPage() {
+    const props = usePage().props as unknown as Props;
+    const book = useForm({ financial_account_id: '', branch_id: '', bank_name: '', account_reference: '', series: '', first_number: '', last_number: '' });
+    const cheque = useForm({ direction: 'incoming' as 'incoming' | 'outgoing', cheque_book_id: '', financial_account_id: '', branch_id: '', cheque_number: '', bank_name: '', party_name: '', amount: '', currency: 'IRR', issue_date: '', due_date: '', payable_id: '', receivable_id: '', reference: '', note: '', idempotency_key: idempotencyKey() });
+    function submitBook(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        book.post('/workspaces/' + props.workspace.id + '/cheque-books', { preserveScroll: true, onSuccess: () => book.reset('bank_name', 'account_reference', 'series', 'first_number', 'last_number') });
+    }
+    function submitCheque(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        cheque.post('/workspaces/' + props.workspace.id + '/cheques', { preserveScroll: true, onSuccess: () => { cheque.reset('cheque_number', 'party_name', 'amount', 'issue_date', 'due_date', 'payable_id', 'receivable_id', 'reference', 'note'); cheque.setData('idempotency_key', idempotencyKey()); } });
+    }
+    function transition(item: Cheque, status: string) {
+        router.post('/workspaces/' + props.workspace.id + '/cheques/' + item.id + '/transition', { status }, { preserveScroll: true });
+    }
+    const errorList = [...Object.values(book.errors), ...Object.values(cheque.errors), ...Object.values(props.errors ?? {})].filter(Boolean);
+    return (
+        <>
+            <Head title={'چک و دسته‌چک ـ ' + props.workspace.name} />
+            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+                <header className="space-y-2">
+                    <Link href={'/workspaces/' + props.workspace.id + '/financial-payables'} className="text-sm text-muted-foreground hover:underline">بازگشت به امور مالی</Link>
+                    <h1 className="text-2xl font-bold">چک‌ها و دسته‌چک‌ها</h1>
+                    <p className="text-sm text-muted-foreground">ثبت چک‌های دریافتی و صادره، کنترل شماره دسته‌چک و نگهداری تاریخچه وضعیت.</p>
+                </header>
+                {props.flash?.success && <p role="status" className="rounded-lg border p-3 text-sm">{props.flash.success}</p>}
+                {errorList.map((error, i) => <p role="alert" key={i} className="text-sm text-destructive">{error}</p>)}
+                <section className="space-y-3 rounded-xl border p-4">
+                    <h2 className="font-semibold">ثبت دسته‌چک</h2>
+                    <form onSubmit={submitBook} className="grid gap-3 md:grid-cols-3">
+                        <label className="space-y-1 text-sm">حساب بانکی<select required className="h-10 w-full rounded-md border bg-background px-3" value={book.data.financial_account_id} onChange={(e) => book.setData('financial_account_id', e.target.value)}><option value="">انتخاب حساب</option>{props.accounts.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.currency}</option>)}</select></label>
+                        <label className="space-y-1 text-sm">شعبه<select className="h-10 w-full rounded-md border bg-background px-3" value={book.data.branch_id} onChange={(e) => book.setData('branch_id', e.target.value)}><option value="">بدون محدودیت شعبه</option>{props.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+                        <label className="space-y-1 text-sm">نام بانک<input required maxLength={120} className="h-10 w-full rounded-md border bg-background px-3" value={book.data.bank_name} onChange={(e) => book.setData('bank_name', e.target.value)} /></label>
+                        <label className="space-y-1 text-sm">شناسه حساب<input required maxLength={80} className="h-10 w-full rounded-md border bg-background px-3" value={book.data.account_reference} onChange={(e) => book.setData('account_reference', e.target.value)} /></label>
+                        <label className="space-y-1 text-sm">سری<input maxLength={40} className="h-10 w-full rounded-md border bg-background px-3" value={book.data.series} onChange={(e) => book.setData('series', e.target.value)} /></label>
+                        <div className="grid grid-cols-2 gap-2"><label className="space-y-1 text-sm">از شماره<input required inputMode="numeric" className="h-10 w-full rounded-md border bg-background px-3" value={book.data.first_number} onChange={(e) => book.setData('first_number', e.target.value)} /></label><label className="space-y-1 text-sm">تا شماره<input required inputMode="numeric" className="h-10 w-full rounded-md border bg-background px-3" value={book.data.last_number} onChange={(e) => book.setData('last_number', e.target.value)} /></label></div>
+                        <button disabled={book.processing} className="self-end rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{book.processing ? 'در حال ثبت…' : 'ثبت دسته‌چک'}</button>
+                    </form>
+                </section>
+                <section className="space-y-3 rounded-xl border p-4">
+                    <h2 className="font-semibold">ثبت چک</h2>
+                    <form onSubmit={submitCheque} className="grid gap-3 md:grid-cols-3">
+                        <label className="space-y-1 text-sm">نوع چک<select className="h-10 w-full rounded-md border bg-background px-3" value={cheque.data.direction} onChange={(e) => { const direction = e.target.value as 'incoming' | 'outgoing'; cheque.setData('direction', direction); }}><option value="incoming">دریافتی</option><option value="outgoing">صادره</option></select></label>
+                        {cheque.data.direction === 'outgoing' && <label className="space-y-1 text-sm">دسته‌چک<select required className="h-10 w-full rounded-md border bg-background px-3" value={cheque.data.cheque_book_id} onChange={(e) => { const selected = props.books.find((b) => String(b.id) === e.target.value); cheque.setData((v) => ({ ...v, cheque_book_id: e.target.value, financial_account_id: selected ? String(props.accounts.find((a) => a.id === selected.id)?.id ?? v.financial_account_id) : v.financial_account_id })); }}><option value="">انتخاب دسته‌چک</option>{props.books.map((b) => <option key={b.id} value={b.id}>{b.bank_name} · {b.account_reference} · شماره بعدی {b.next_number}</option>)}</select></label>}
+                        <label className="space-y-1 text-sm">حساب بانکی<select required className="h-10 w-full rounded-md border bg-background px-3" value={cheque.data.financial_account_id} onChange={(e) => { const a = props.accounts.find((x) => String(x.id) === e.target.value); cheque.setData((v) => ({ ...v, financial_account_id: e.target.value, currency: a?.currency ?? v.currency })); }}>{/* incoming and outgoing accounts */}<option value="">انتخاب حساب</option>{props.accounts.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.currency}</option>)}</select></label>
+                        <label className="space-y-1 text-sm">شماره چک<input required maxLength={80} className="h-10 w-full rounded-md border bg-background px-3" value={cheque.data.cheque_number} onChange={(e) => cheque.setData('cheque_number', e.target.value)} /></label>
+                        <label className="space-y-1 text-sm">بانک<input required maxLength={120} className="h-10 w-full rounded-md border bg-background px-3" value={cheque.data.bank_name} onChange={(e) => cheque.setData('bank_name', e.target.value)} /></label>
+                        <label className="space-y-1 text-sm">ذی‌نفع / صادرکننده<input required maxLength={180} className="h-10 w-full rounded-md border bg-background px-3" value={cheque.data.party_name} onChange={(e) => cheque.setData('party_name', e.target.value)} /></label>
+                        <label className="space-y-1 text-sm">مبلغ<input required inputMode="decimal" className="h-10 w-full rounded-md border bg-background px-3" value={cheque.data.amount} onChange={(e) => cheque.setData('amount', e.target.value)} /></label>
+                        <label className="space-y-1 text-sm">ارز<input required maxLength={3} className="h-10 w-full rounded-md border bg-background px-3 uppercase" value={cheque.data.currency} onChange={(e) => cheque.setData('currency', e.target.value.toUpperCase())} /></label>
+                        <label className="space-y-1 text-sm">تاریخ سررسید<input required type="date" className="h-10 w-full rounded-md border bg-background px-3" value={cheque.data.due_date} onChange={(e) => cheque.setData('due_date', e.target.value)} /></label>
+                        <label className="space-y-1 text-sm">تاریخ صدور<input type="date" className="h-10 w-full rounded-md border bg-background px-3" value={cheque.data.issue_date} onChange={(e) => cheque.setData('issue_date', e.target.value)} /></label>
+                        <label className="space-y-1 text-sm">شناسه سند پرداختنی<input inputMode="numeric" className="h-10 w-full rounded-md border bg-background px-3" value={cheque.data.payable_id} onChange={(e) => cheque.setData('payable_id', e.target.value)} /></label>
+                        <label className="space-y-1 text-sm">شناسه سند دریافتنی<input inputMode="numeric" className="h-10 w-full rounded-md border bg-background px-3" value={cheque.data.receivable_id} onChange={(e) => cheque.setData('receivable_id', e.target.value)} /></label>
+                        <label className="space-y-1 text-sm">مرجع<input maxLength={120} className="h-10 w-full rounded-md border bg-background px-3" value={cheque.data.reference} onChange={(e) => cheque.setData('reference', e.target.value)} /></label>
+                        <label className="space-y-1 text-sm">توضیحات<input maxLength={255} className="h-10 w-full rounded-md border bg-background px-3" value={cheque.data.note} onChange={(e) => cheque.setData('note', e.target.value)} /></label>
+                        <button disabled={cheque.processing} className="self-end rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{cheque.processing ? 'در حال ثبت…' : 'ثبت چک'}</button>
+                    </form>
+                </section>
+                <section className="space-y-3">
+                    <h2 className="text-lg font-semibold">دفتر چک‌ها</h2>
+                    {props.cheques.length === 0 && <div className="rounded-xl border p-8 text-center text-muted-foreground">هنوز چکی ثبت نشده است.</div>}
+                    {props.cheques.map((item) => <article key={item.id} className="flex flex-col gap-3 rounded-xl border p-4 md:flex-row md:items-center md:justify-between">
+                        <div className="space-y-1"><p className="font-semibold">{item.direction === 'incoming' ? 'چک دریافتی' : 'چک صادره'} · {item.cheque_number} · {item.amount} {item.currency}</p><p className="text-sm text-muted-foreground">{item.bank_name} · {item.party_name} · سررسید {item.due_date}</p><p className="text-xs text-muted-foreground">{statusLabels[item.status] ?? item.status} · {item.note ?? 'بدون توضیحات'}</p></div>
+                        <div className="flex flex-wrap gap-2">{(item.status === 'registered' ? item.direction === 'incoming' ? ['deposited', 'voided'] : ['issued', 'voided'] : item.status === 'deposited' || item.status === 'issued' ? ['cleared', 'returned'] : item.status === 'returned' ? item.direction === 'incoming' ? ['deposited', 'voided'] : ['issued', 'voided'] : []).map((status) => <button key={status} onClick={() => transition(item, status)} className="rounded-md border px-3 py-2 text-sm">{statusLabels[status]}</button>)}</div>
+                    </article>)}
+                </section>
+            </main>
+        </>
+    );
+}
