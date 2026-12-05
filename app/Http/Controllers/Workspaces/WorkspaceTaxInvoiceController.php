@@ -247,10 +247,12 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'events.to_status',
                 'events.summary',
                 'events.review_note',
+                'events.before_snapshot_ciphertext',
+                'events.after_snapshot_ciphertext',
                 'users.name as actor_name',
                 'events.occurred_at',
             ])
-            ->map(static fn (object $event): array => [
+            ->map(fn (object $event): array => [
                 'id' => (int) $event->id,
                 'profileId' => (int) $event->profile_id,
                 'sellerLegalName' => (string) $event->seller_legal_name,
@@ -259,6 +261,12 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'toStatus' => (string) $event->to_status,
                 'summary' => $event->summary,
                 'reviewNote' => $canManageWorkspaceProfile ? $event->review_note : null,
+                'beforeSnapshot' => $canManageWorkspaceProfile
+                    ? $this->decryptProfileSnapshot($event->before_snapshot_ciphertext)
+                    : null,
+                'afterSnapshot' => $canManageWorkspaceProfile
+                    ? $this->decryptProfileSnapshot($event->after_snapshot_ciphertext)
+                    : null,
                 'actorName' => $event->actor_name,
                 'occurredAt' => $event->occurred_at,
             ]);
@@ -816,6 +824,29 @@ $this->recordProfileEvent(
     }
 
     
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function decryptProfileSnapshot(?string $ciphertext): ?array
+    {
+        if (! filled($ciphertext)) {
+            return null;
+        }
+
+        try {
+            $snapshot = json_decode(
+                Crypt::decryptString($ciphertext),
+                true,
+                512,
+                JSON_THROW_ON_ERROR,
+            );
+
+            return is_array($snapshot) ? $snapshot : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     /**
      * @return array<string, int|string|null>|null
      */
