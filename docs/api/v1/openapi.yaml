@@ -280,8 +280,11 @@ paths:
               properties:
                 mapping:
                   type: object
+                  minProperties: 1
+                  maxProperties: 20
                   additionalProperties:
                     type: string
+                    maxLength: 180
                 duplicate_policy:
                   type: string
                   enum: [skip, update, reject]
@@ -434,9 +437,11 @@ paths:
                 url:
                   type: string
                   format: uri
+                  maxLength: 500
                 events:
                   type: array
                   minItems: 1
+                  maxItems: 10
                   items:
                     type: string
                     enum: [sale.posted, sale.returned, purchase.received, financial.receivable.payment_recorded, financial.payable.payment_recorded, financial.receivable.due_reminder, financial.payable.due_reminder, hospitality.reservation.confirmed, hospitality.reservation.cancelled, hospitality.reservation.updated, hospitality.stay.checked_in, hospitality.stay.checked_out, hospitality.folio.payment_recorded, loyalty.member.enrolled]
@@ -981,17 +986,26 @@ components:
       required: [data]
       properties:
         data:
-          allOf:
-            - $ref: '#/components/schemas/WebhookEndpoint'
-            - type: object
-              required: [signing_secret, secret_displayed_once]
-              properties:
-                signing_secret:
-                  type: string
-                  description: Returned once at creation. Store it securely; it is never returned by list operations.
-                secret_displayed_once:
-                  type: boolean
-                  const: true
+          type: object
+          required: [id, name, url, events, signing_secret, secret_displayed_once]
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            url:
+              type: string
+              format: uri
+            events:
+              type: array
+              items:
+                type: string
+            signing_secret:
+              type: string
+              description: Returned once at creation. Store it securely; it is never returned by list operations.
+            secret_displayed_once:
+              type: boolean
+              const: true
     WebhookEndpointDisabled:
       type: object
       required: [data]
