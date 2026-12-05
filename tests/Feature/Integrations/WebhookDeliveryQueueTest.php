@@ -215,5 +215,3 @@ final class WebhookDeliveryQueueTest extends TestCase
                 ->count(),
         );
     }
-
-}
