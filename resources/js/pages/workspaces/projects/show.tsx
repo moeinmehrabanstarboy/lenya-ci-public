@@ -167,6 +167,8 @@ type Valuation = {
     received_amount: string;
     retention_released_at?: string | null;
     retention_release_note?: string | null;
+    remaining_payable_amount: string;
+    can_release_retention: boolean;
     status: string;
     correction_of_id: number | null;
     correction_of_valuation_number?: string | null;
@@ -4348,64 +4350,24 @@ export default function ProjectShow() {
                                             )
                                         }
                                         options={props.valuations
-                                            .filter((valuation) => {
-                                                if (
-                                                    ![
+                                            .filter(
+                                                (valuation) =>
+                                                    [
                                                         'approved',
                                                         'partially_paid',
-                                                    ].includes(valuation.status)
-                                                ) {
-                                                    return false;
-                                                }
-
-                                                const payableTotal =
-                                                    Number(
-                                                        valuation.net_amount,
-                                                    ) +
-                                                    (valuation.retention_released_at
-                                                        ? Number(
-                                                              valuation.retention_amount,
-                                                          )
-                                                        : 0);
-
-                                                return (
-                                                    payableTotal -
-                                                        Number(
-                                                            valuation.received_amount,
-                                                        ) >
-                                                    0.0000001
-                                                );
-                                            })
-                                            .map((valuation) => {
-                                                const payableTotal =
-                                                    Number(
-                                                        valuation.net_amount,
-                                                    ) +
-                                                    (valuation.retention_released_at
-                                                        ? Number(
-                                                              valuation.retention_amount,
-                                                          )
-                                                        : 0);
-                                                const remaining = Math.max(
-                                                    0,
-                                                    payableTotal -
-                                                        Number(
-                                                            valuation.received_amount,
-                                                        ),
-                                                );
-
-                                                return {
-                                                    value: String(valuation.id),
-                                                    label:
-                                                        valuation.valuation_number +
-                                                        ' · مانده قابل پرداخت ' +
-                                                        remaining.toLocaleString(
-                                                            'fa-IR',
-                                                        ) +
-                                                        ' ' +
-                                                        valuation.currency,
-                                                };
-                                            })}
+                                                    ].includes(valuation.status) &&
+                                                    valuation.remaining_payable_amount !==
+                                                        '0.0000',
+                                            )
+                                            .map((valuation) => ({
+                                                value: String(valuation.id),
+                                                label:
+                                                    valuation.valuation_number +
+                                                    ' · مانده قابل پرداخت ' +
+                                                    valuation.remaining_payable_amount +
+                                                    ' ' +
+                                                    valuation.currency,
+                                            }))}
                                     />
                                     <Field
                                         label="مبلغ پرداخت"
@@ -4600,15 +4562,7 @@ export default function ProjectShow() {
                                                 </>
                                             )}
                                         {props.canManageFinance &&
-                                            Number(valuation.retention_amount) >
-                                                0 &&
-                                            !valuation.retention_released_at &&
-                                            Number(valuation.received_amount) >=
-                                                Number(valuation.net_amount) &&
-                                            [
-                                                'approved',
-                                                'partially_paid',
-                                            ].includes(valuation.status) && (
+                                            valuation.can_release_retention && (
                                                 <form
                                                     onSubmit={(event) =>
                                                         submitRetentionRelease(
