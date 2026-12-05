@@ -646,6 +646,20 @@ export default function WorkspaceChequesPage() {
                                 </p>
                             </div>
                             <div className="flex flex-wrap gap-2">
+                                <a
+                                    href={
+                                        '/workspaces/' +
+                                        props.workspace.id +
+                                        '/cheques/' +
+                                        item.id +
+                                        '/print'
+                                    }
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="rounded-md border px-3 py-2 text-sm hover:bg-muted"
+                                >
+                                    نسخه چاپی
+                                </a>
                                 {props.canManage &&
                                     ((item.direction === 'incoming' &&
                                         ['registered', 'deposited'].includes(item.status)) ||
