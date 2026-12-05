@@ -596,6 +596,11 @@ final class ProjectAccountingService
             }
             $advance = $this->percent($data['advance_percent'] ?? '0', 'advance_percent');
             $retention = $this->percent($data['retention_percent'] ?? '0', 'retention_percent');
+            if (Decimal::compare(Decimal::add($advance, $retention), '100') > 0) {
+                throw ValidationException::withMessages([
+                    'retention_percent' => 'مجموع درصد پیش‌پرداخت و سپرده نمی‌تواند از ۱۰۰ درصد بیشتر باشد.',
+                ]);
+            }
             $guarantee = $this->decimal($data['guarantee_amount'] ?? '0', 'guarantee_amount');
             $startsOn = $data['starts_on'] ?? null;
             $endsOn = $data['ends_on'] ?? null;
@@ -2646,13 +2651,60 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['items' => 'مبلغ ناخالص صورت‌وضعیت باید بزرگ‌تر از صفر باشد.']);
             }
 
-            $advance = $this->currencyPolicy->normalize(
-                isset($data['advance_recovery'])
-                    ? $this->decimal($data['advance_recovery'], 'advance_recovery')
-                    : $this->percentOf($gross, (string) $revision->advance_percent),
+            // Advance recovery is cumulative per approved contract revision, not a fresh
+            // percentage on every valuation. Drafts reserve the remaining cap; cancelled
+            // drafts are ignored, and a correction replaces its source valuation.
+            $advanceCap = $this->currencyPolicy->normalize(
+                $this->percentOf((string) $revision->contract_amount, (string) $revision->advance_percent),
                 $currencyPrecision,
                 $roundingMode,
             );
+            $alreadyRecovered = (string) DB::table('project_accounting_valuations as valuations')
+                ->where('valuations.tenant_id', $tenant->getKey())
+                ->where('valuations.workspace_id', $workspace->getKey())
+                ->where('valuations.contract_id', $contractId)
+                ->where('valuations.contract_revision_id', $revisionId)
+                ->whereIn('valuations.status', ['draft', 'approved', 'partially_paid', 'settled'])
+                ->where('valuations.idempotency_key', '<>', $key)
+                ->when($correctionId !== null, fn ($query) => $query->where('valuations.id', '<>', $correctionId))
+                ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                    $query->selectRaw('1')
+                        ->from('project_accounting_valuations as corrections')
+                        ->where('corrections.tenant_id', $tenant->getKey())
+                        ->where('corrections.workspace_id', $workspace->getKey())
+                        ->whereColumn('corrections.correction_of_id', 'valuations.id')
+                        ->whereIn('corrections.status', ['draft', 'approved', 'partially_paid', 'settled']);
+                })
+                ->sum('valuations.advance_recovery');
+            $alreadyRecovered = $this->currencyPolicy->normalize(
+                $alreadyRecovered,
+                $currencyPrecision,
+                $roundingMode,
+            );
+            $remainingAdvanceCap = Decimal::compare($advanceCap, $alreadyRecovered) > 0
+                ? Decimal::subtract($advanceCap, $alreadyRecovered)
+                : '0.0000';
+            $suggestedAdvance = $this->currencyPolicy->normalize(
+                $this->percentOf($gross, (string) $revision->advance_percent),
+                $currencyPrecision,
+                $roundingMode,
+            );
+            $requestedAdvance = isset($data['advance_recovery'])
+                ? $this->currencyPolicy->normalize(
+                    $this->decimal($data['advance_recovery'], 'advance_recovery'),
+                    $currencyPrecision,
+                    $roundingMode,
+                )
+                : (Decimal::compare($suggestedAdvance, $remainingAdvanceCap) <= 0
+                    ? $suggestedAdvance
+                    : $remainingAdvanceCap);
+
+            if (Decimal::compare($requestedAdvance, $remainingAdvanceCap) > 0) {
+                throw ValidationException::withMessages([
+                    'advance_recovery' => 'مبلغ استهلاک پیش‌پرداخت از مانده سقف پیش‌پرداخت همین نسخه قرارداد بیشتر است.',
+                ]);
+            }
+            $advance = $requestedAdvance;
             $retention = $this->currencyPolicy->normalize(
                 isset($data['retention_amount'])
                     ? $this->decimal($data['retention_amount'], 'retention_amount')
