@@ -481,9 +481,9 @@ final class WorkspaceTaxInvoiceController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if ($existing && $existing->status !== 'draft') {
+            if ($existing && ! in_array((string) $existing->status, ['draft', 'rejected'], true)) {
                 throw ValidationException::withMessages([
-                    'profile' => 'پروفایل ارسال‌شده برای بررسی قابل ویرایش نیست؛ اصلاحات باید با تأیید مسئول مالیاتی انجام شود.',
+                    'profile' => 'پروفایل در انتظار بررسی یا آماده آزمون قابل ویرایش نیست؛ ابتدا باید نتیجه بررسی ثبت شود.',
                 ]);
             }
 
@@ -499,6 +499,8 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'environment' => 'sandbox',
                 'provider_key' => 'unconfigured',
                 'status' => 'draft',
+                'reviewed_at' => null,
+                'reviewed_by' => null,
                 'updated_by' => $request->user()->getKey(),
                 'updated_at' => now(),
             ];
@@ -537,7 +539,7 @@ final class WorkspaceTaxInvoiceController extends Controller
                 (int) $lockedWorkspace->getKey(),
                 $profileId,
                 'saved',
-                $existing ? 'draft' : null,
+                $existing ? (string) $existing->status : null,
                 'draft',
                 (int) $request->user()->getKey(),
                 'profile_saved',
