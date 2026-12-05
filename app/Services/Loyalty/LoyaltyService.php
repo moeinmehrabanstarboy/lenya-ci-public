@@ -1728,7 +1728,7 @@ final class LoyaltyService
             app(WebhookService::class)->queueEvent(
                 $workspaceId,
                 $actor,
-                'loyalty.points.adjusted',
+                'loyalty.return.adjusted',
                 $returnId,
                 [
                     'membership_id' => (int) $membership->id,
