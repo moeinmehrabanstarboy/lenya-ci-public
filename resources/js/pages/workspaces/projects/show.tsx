@@ -71,6 +71,22 @@ type ContractMilestone = {
     balance_amount: string;
     status: 'scheduled' | 'invoiced' | 'partially_paid' | 'paid' | 'overdue';
 };
+type ContractGuarantee = {
+    id: number;
+    contract_id: number;
+    contract_revision_id: number;
+    guarantee_type: string;
+    instrument_type: string;
+    reference_number: string;
+    issuer_name: string;
+    amount: string;
+    currency: string;
+    issued_on: string;
+    expires_on: string;
+    status: 'active' | 'released';
+    display_status: 'active' | 'released' | 'expired';
+    release_note: string | null;
+};
 type Stage = {
     id: number;
     parent_stage_id: number | null;
@@ -162,6 +178,7 @@ type Props = {
     contracts: Contract[];
     contractRevisions: ContractRevision[];
     contractMilestones: ContractMilestone[];
+    contractGuarantees: ContractGuarantee[];
     valuations: Valuation[];
     stages: Stage[];
     progressReports: ProgressReport[];
@@ -191,6 +208,18 @@ type RevisionForm = {
     terms: string;
     change_summary: string;
     milestones: ContractMilestoneForm[];
+    idempotency_key: string;
+};
+type GuaranteeForm = {
+    contract_revision_id: string;
+    guarantee_type: 'advance' | 'performance' | 'retention' | 'other';
+    instrument_type: 'bank_guarantee' | 'cash' | 'check' | 'promissory_note' | 'other';
+    reference_number: string;
+    issuer_name: string;
+    amount: string;
+    issued_on: string;
+    expires_on: string;
+    notes: string;
     idempotency_key: string;
 };
 type StageForm = {
@@ -281,6 +310,8 @@ const statusLabels: Record<string, string> = {
     invoiced: 'صورتحساب‌شده',
     paid: 'پرداخت‌شده',
     overdue: 'سررسید گذشته',
+    expired: 'منقضی‌شده',
+    released: 'آزادشده',
     interim: 'موقت',
     final: 'قطعی',
 };
@@ -398,6 +429,12 @@ export default function ProjectShow() {
         idempotency_key: key('project-contract'),
     });
     const [selectedContract, setSelectedContract] = useState('');
+    const [guaranteeContract, setGuaranteeContract] = useState(
+        props.contracts[0] ? String(props.contracts[0].id) : '',
+    );
+    const guaranteeRevisions = approvedRevisions.filter(
+        (revision) => revision.contract_id === Number(guaranteeContract),
+    );
     const revisionForm = useForm<RevisionForm>({
         contract_amount: '',
         currency: project.currency,
@@ -410,6 +447,21 @@ export default function ProjectShow() {
         change_summary: '',
         milestones: [],
         idempotency_key: key('project-revision'),
+    });
+    const guaranteeForm = useForm<GuaranteeForm>({
+        contract_revision_id: '',
+        guarantee_type: 'performance',
+        instrument_type: 'bank_guarantee',
+        reference_number: '',
+        issuer_name: '',
+        amount: '',
+        issued_on: new Date().toISOString().slice(0, 10),
+        expires_on: '',
+        notes: '',
+        idempotency_key: key('project-guarantee'),
+    });
+    const guaranteeReleaseForm = useForm<{ release_note: string }>({
+        release_note: '',
     });
     const stageForm = useForm<StageForm>({
         parent_stage_id: '',
@@ -554,6 +606,32 @@ export default function ProjectShow() {
                 },
             },
         );
+    }
+    function submitGuarantee(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!guaranteeContract || !guaranteeForm.data.contract_revision_id) return;
+        guaranteeForm.post(
+            base + '/contracts/' + guaranteeContract + '/guarantees',
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    guaranteeForm.reset(
+                        'reference_number',
+                        'issuer_name',
+                        'amount',
+                        'expires_on',
+                        'notes',
+                    );
+                    guaranteeForm.setData('idempotency_key', key('project-guarantee'));
+                },
+            },
+        );
+    }
+    function releaseGuarantee(guaranteeId: number) {
+        guaranteeReleaseForm.setData('release_note', '');
+        guaranteeReleaseForm.post(base + '/guarantees/' + guaranteeId + '/release', {
+            preserveScroll: true,
+        });
     }
     function submitStage(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -1452,6 +1530,157 @@ export default function ProjectShow() {
                                         ))}
                                 </div>
                             ))
+                        )}
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>ضمانت‌نامه‌ها و آزادسازی</CardTitle>
+                        <CardDescription>
+                            سقف مبلغ ضمانت با نسخه مصوب قرارداد کنترل می‌شود؛ ضمانت‌های منقضی و آزادشده در سوابق باقی می‌مانند.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        {props.canManageFinance && (
+                            <form onSubmit={submitGuarantee} className="grid gap-3 sm:grid-cols-2">
+                                <SelectField
+                                    label="قرارداد"
+                                    required
+                                    value={guaranteeContract}
+                                    onChange={(value) => {
+                                        setGuaranteeContract(value);
+                                        guaranteeForm.setData('contract_revision_id', '');
+                                    }}
+                                    options={props.contracts.map((contract) => ({
+                                        value: String(contract.id),
+                                        label: contract.contract_number,
+                                    }))}
+                                />
+                                <SelectField
+                                    label="نسخه مصوب"
+                                    required
+                                    value={guaranteeForm.data.contract_revision_id}
+                                    onChange={(value) => guaranteeForm.setData('contract_revision_id', value)}
+                                    options={guaranteeRevisions.map((revision) => ({
+                                        value: String(revision.id),
+                                        label: 'نسخه ' + revision.revision_number.toLocaleString('fa-IR') + ' · سقف ' + revision.guarantee_amount + ' ' + revision.currency,
+                                    }))}
+                                />
+                                <SelectField
+                                    label="نوع ضمانت"
+                                    required
+                                    value={guaranteeForm.data.guarantee_type}
+                                    onChange={(value) => guaranteeForm.setData('guarantee_type', value as GuaranteeForm['guarantee_type'])}
+                                    options={[
+                                        { value: 'advance', label: 'پیش‌پرداخت' },
+                                        { value: 'performance', label: 'حسن انجام کار' },
+                                        { value: 'retention', label: 'سپرده / کسور' },
+                                        { value: 'other', label: 'سایر' },
+                                    ]}
+                                />
+                                <SelectField
+                                    label="نوع سند"
+                                    required
+                                    value={guaranteeForm.data.instrument_type}
+                                    onChange={(value) => guaranteeForm.setData('instrument_type', value as GuaranteeForm['instrument_type'])}
+                                    options={[
+                                        { value: 'bank_guarantee', label: 'ضمانت‌نامه بانکی' },
+                                        { value: 'cash', label: 'وجه نقد' },
+                                        { value: 'check', label: 'چک' },
+                                        { value: 'promissory_note', label: 'سفته' },
+                                        { value: 'other', label: 'سایر' },
+                                    ]}
+                                />
+                                <Field
+                                    label="شماره مرجع ضمانت"
+                                    required
+                                    value={guaranteeForm.data.reference_number}
+                                    onChange={(value) => guaranteeForm.setData('reference_number', value)}
+                                />
+                                <Field
+                                    label="صادرکننده"
+                                    required
+                                    value={guaranteeForm.data.issuer_name}
+                                    onChange={(value) => guaranteeForm.setData('issuer_name', value)}
+                                />
+                                <Field
+                                    label={'مبلغ ضمانت (' + project.currency + ')'}
+                                    required
+                                    type="number"
+                                    min="0.0001"
+                                    step="0.0001"
+                                    value={guaranteeForm.data.amount}
+                                    onChange={(value) => guaranteeForm.setData('amount', value)}
+                                />
+                                <Field
+                                    label="تاریخ صدور"
+                                    required
+                                    type="date"
+                                    value={guaranteeForm.data.issued_on}
+                                    onChange={(value) => guaranteeForm.setData('issued_on', value)}
+                                />
+                                <Field
+                                    label="تاریخ انقضا"
+                                    required
+                                    type="date"
+                                    value={guaranteeForm.data.expires_on}
+                                    onChange={(value) => guaranteeForm.setData('expires_on', value)}
+                                />
+                                <Field
+                                    label="توضیحات"
+                                    value={guaranteeForm.data.notes}
+                                    onChange={(value) => guaranteeForm.setData('notes', value)}
+                                />
+                                <div className="flex items-end">
+                                    <Button disabled={guaranteeForm.processing || guaranteeRevisions.length === 0}>
+                                        ثبت ضمانت‌نامه
+                                    </Button>
+                                </div>
+                                <InputError
+                                    message={
+                                        guaranteeForm.errors.amount ||
+                                        guaranteeForm.errors.contract_revision_id ||
+                                        guaranteeForm.errors.expires_on ||
+                                        guaranteeForm.errors.idempotency_key
+                                    }
+                                />
+                            </form>
+                        )}
+                        {props.contractGuarantees.length === 0 ? (
+                            <Empty>برای قراردادهای این پروژه ضمانتی ثبت نشده است.</Empty>
+                        ) : (
+                            <div className="space-y-2">
+                                {props.contractGuarantees.map((guarantee) => (
+                                    <div key={guarantee.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+                                        <div className="min-w-0">
+                                            <p className="font-medium">{guarantee.reference_number} · {guarantee.issuer_name}</p>
+                                            <p className="text-sm text-muted-foreground">
+                                                {guarantee.amount} {guarantee.currency} · صدور {guarantee.issued_on} · انقضا {guarantee.expires_on}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {guarantee.guarantee_type === 'advance' ? 'پیش‌پرداخت' : guarantee.guarantee_type === 'performance' ? 'حسن انجام کار' : guarantee.guarantee_type === 'retention' ? 'سپرده / کسور' : 'سایر'} · {guarantee.instrument_type === 'bank_guarantee' ? 'ضمانت‌نامه بانکی' : guarantee.instrument_type === 'cash' ? 'وجه نقد' : guarantee.instrument_type === 'check' ? 'چک' : guarantee.instrument_type === 'promissory_note' ? 'سفته' : 'سایر'}
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <Badge variant={guarantee.display_status === 'active' ? 'secondary' : 'outline'}>
+                                                {statusLabels[guarantee.display_status] ?? guarantee.display_status}
+                                            </Badge>
+                                            {props.canManageFinance && guarantee.status === 'active' && (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={guaranteeReleaseForm.processing}
+                                                    onClick={() => releaseGuarantee(guarantee.id)}
+                                                >
+                                                    آزادسازی
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
                         )}
                     </CardContent>
                 </Card>
