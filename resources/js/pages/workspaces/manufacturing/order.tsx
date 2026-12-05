@@ -103,6 +103,11 @@ type Props = {
     canManageFinance: boolean;
     directCostTotal: string | null;
     directCostByType: Record<string, string>;
+    plannedLaborCost: string | null;
+    plannedOverheadCost: string | null;
+    plannedConversionCost: string | null;
+    actualConversionCost: string | null;
+    conversionCostVariance: string | null;
     currency: string;
     financialAccounts: { id: number; name: string; currency: string }[];
     expenseCategories: { id: number; name: string; type: string }[];
@@ -1182,6 +1187,39 @@ export default function ManufacturingOrderPage() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3">
+                            <section className="space-y-3 rounded-lg border p-4" aria-label="انحراف هزینه تبدیل تولید">
+                                <div>
+                                    <p className="font-medium">برآورد و انحراف هزینه تبدیل</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        برنامه بر پایه زمان استاندارد عملیات و نرخ دستمزد/سربار BOM است؛ واقعی فقط هزینه‌های دستمزد، سربار و عملیات ثبت‌شده در دفترکل را جمع می‌زند. مواد اولیه و WIP در این گزارش نیستند.
+                                    </p>
+                                </div>
+                                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                                    <div className="rounded-md bg-muted/40 p-3">
+                                        <p className="text-xs text-muted-foreground">دستمزد برنامه‌ای</p>
+                                        <p className="mt-1 font-semibold tabular-nums">{props.plannedLaborCost ?? '—'} {props.currency}</p>
+                                    </div>
+                                    <div className="rounded-md bg-muted/40 p-3">
+                                        <p className="text-xs text-muted-foreground">سربار برنامه‌ای</p>
+                                        <p className="mt-1 font-semibold tabular-nums">{props.plannedOverheadCost ?? '—'} {props.currency}</p>
+                                    </div>
+                                    <div className="rounded-md bg-muted/40 p-3">
+                                        <p className="text-xs text-muted-foreground">کل تبدیل برنامه‌ای</p>
+                                        <p className="mt-1 font-semibold tabular-nums">{props.plannedConversionCost ?? '—'} {props.currency}</p>
+                                    </div>
+                                    <div className="rounded-md bg-muted/40 p-3">
+                                        <p className="text-xs text-muted-foreground">تبدیل واقعی ثبت‌شده</p>
+                                        <p className="mt-1 font-semibold tabular-nums">{props.actualConversionCost ?? '—'} {props.currency}</p>
+                                    </div>
+                                    <div className="rounded-md bg-muted/40 p-3 sm:col-span-2">
+                                        <p className="text-xs text-muted-foreground">انحراف هزینه تبدیل (واقعی منهای برنامه‌ای)</p>
+                                        <p className="mt-1 text-lg font-bold tabular-nums">
+                                            {props.conversionCostVariance !== null && Number(props.conversionCostVariance) > 0 ? '+' : ''}
+                                            {props.conversionCostVariance ?? '—'} {props.currency}
+                                        </p>
+                                    </div>
+                                </div>
+                            </section>
                             <div className="rounded-lg border p-4">
                                 <p className="text-sm text-muted-foreground">
                                     جمع هزینه‌های مستقیم واقعی
