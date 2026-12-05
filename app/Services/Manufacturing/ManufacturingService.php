@@ -258,6 +258,30 @@ final class ManufacturingService
             ->where('orders.workspace_id', $workspace->getKey());
         $applyBranchScope($orderQuery, 'orders.branch_id');
         $activeOrderStatuses = ['planned', 'reserved', 'in_progress', 'paused'];
+        $workCenterLoads = DB::table('manufacturing_production_order_operations as order_operations')
+            ->join('manufacturing_production_orders as orders', function ($join): void {
+                $join->on('orders.id', '=', 'order_operations.production_order_id')
+                    ->on('orders.tenant_id', '=', 'order_operations.tenant_id')
+                    ->on('orders.workspace_id', '=', 'order_operations.workspace_id');
+            })
+            ->where('order_operations.tenant_id', $tenant->getKey())
+            ->where('order_operations.workspace_id', $workspace->getKey())
+            ->whereIn('orders.id', (clone $orderQuery)->select('orders.id'))
+            ->whereIn('orders.status', $activeOrderStatuses)
+            ->groupBy('order_operations.work_center_id')
+            ->pluck(DB::raw('SUM(order_operations.planned_minutes)'), 'order_operations.work_center_id');
+
+        $centers->transform(static function (object $center) use ($workCenterLoads): object {
+            $backlogMinutes = (string) ($workCenterLoads[$center->id] ?? '0');
+            $dailyCapacity = (int) $center->minutes_per_shift * (int) $center->shifts_per_day;
+            $center->planned_backlog_minutes = $backlogMinutes;
+            $center->daily_capacity_minutes = $dailyCapacity;
+            $center->estimated_capacity_days = $dailyCapacity > 0
+                ? (int) ceil(((float) $backlogMinutes) / $dailyCapacity)
+                : null;
+
+            return $center;
+        });
         $scheduleSummary = [
             'active' => (clone $orderQuery)->whereIn('orders.status', $activeOrderStatuses)->count(),
             'overdue' => (clone $orderQuery)->whereIn('orders.status', $activeOrderStatuses)
@@ -536,6 +560,8 @@ final class ManufacturingService
                 'branch_id' => $branchId,
                 'code' => $code,
                 'name' => $name,
+                'minutes_per_shift' => (int) ($data['minutes_per_shift'] ?? 480),
+                'shifts_per_day' => (int) ($data['shifts_per_day'] ?? 1),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
             $existing = DB::table('manufacturing_work_centers')
@@ -560,6 +586,8 @@ final class ManufacturingService
                     'branch_id' => $branchId,
                     'code' => $code,
                     'name' => $name,
+                    'minutes_per_shift' => (int) ($data['minutes_per_shift'] ?? 480),
+                    'shifts_per_day' => (int) ($data['shifts_per_day'] ?? 1),
                     'status' => 'active',
                     'idempotency_key' => $key,
                     'payload_hash' => $hash,
