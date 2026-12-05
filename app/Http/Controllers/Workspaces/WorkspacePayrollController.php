@@ -516,6 +516,7 @@ final class WorkspacePayrollController extends Controller
             ->where('slip_id', $payrollSlip->getKey())
             ->first([
                 'attendance_minutes',
+                'attendance_days',
                 'paid_leave_minutes',
                 'unpaid_leave_minutes',
                 'overtime_minutes',
@@ -548,6 +549,7 @@ final class WorkspacePayrollController extends Controller
                 'issuedAt' => $payrollSlip->issued_at?->toIso8601String(),
                 'timeSummary' => $timeSummary === null ? null : [
                     'attendanceMinutes' => (int) $timeSummary->attendance_minutes,
+                    'attendanceDays' => (int) $timeSummary->attendance_days,
                     'paidLeaveMinutes' => (int) $timeSummary->paid_leave_minutes,
                     'unpaidLeaveMinutes' => (int) $timeSummary->unpaid_leave_minutes,
                     'overtimeMinutes' => (int) $timeSummary->overtime_minutes,
