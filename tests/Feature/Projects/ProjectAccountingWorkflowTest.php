@@ -606,7 +606,111 @@ class ProjectAccountingWorkflowTest extends TestCase
             'id' => $paymentId,
             'received_at' => '2026-07-01 10:00:00',
         ]);
+        $this->assertDatabaseHas('project_accounting_valuation_payments', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $paymentId,
+            'received_at' => '2026-07-01 10:00:00',
+        ]);
         $this->assertDatabaseCount('project_accounting_valuation_payments', 2);
+
+        try {
+            $projects->recordValuationSettlement($workspace->getKey(), $valuationId, $owner, [
+                'amount' => '0.0100',
+                'financial_account_id' => $account->getKey(),
+                'received_at' => '2026-07-16 10:00:00',
+                'idempotency_key' => 'project-valuation-overpayment-01',
+            ]);
+            $this->fail('A fully settled valuation must reject any additional receipt.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('amount', $exception->errors());
+        }
+        $this->assertDatabaseCount('project_accounting_valuation_payments', 2);
+
+        // A no-milestone valuation can be corrected once, with retries returning the same draft.
+        $uncorrectedValuationId = $projects->createValuation(
+            $workspace->getKey(),
+            $projectId,
+            $contractId,
+            $owner,
+            [
+                'contract_revision_id' => $revisionId,
+                'valuation_type' => 'interim',
+                'period_start' => '2026-08-01',
+                'period_end' => '2026-08-31',
+                'items' => [[
+                    'description' => 'هزینه قابل اصلاح',
+                    'quantity' => '1.0000',
+                    'unit_rate' => '10.0000',
+                ]],
+                'idempotency_key' => 'project-valuation-correction-original',
+            ],
+        );
+        $uncorrectedEntryId = $projects->approveValuation($workspace->getKey(), $uncorrectedValuationId, $owner);
+        $correctionData = [
+            'contract_revision_id' => $revisionId,
+            'valuation_type' => 'interim',
+            'period_start' => '2026-08-01',
+            'period_end' => '2026-08-31',
+            'correction_of_id' => $uncorrectedValuationId,
+            'items' => [[
+                'description' => 'اصلاح مبلغ هزینه',
+                'quantity' => '1.0000',
+                'unit_rate' => '8.0000',
+            ]],
+            'idempotency_key' => 'project-valuation-correction-retry',
+        ];
+        $correctionId = $projects->createValuation(
+            $workspace->getKey(),
+            $projectId,
+            $contractId,
+            $owner,
+            $correctionData,
+        );
+        $this->assertSame(
+            $correctionId,
+            $projects->createValuation(
+                $workspace->getKey(),
+                $projectId,
+                $contractId,
+                $owner,
+                $correctionData,
+            ),
+            'Retrying the same correction draft must return the original correction.',
+        );
+
+        try {
+            $projects->createValuation(
+                $workspace->getKey(),
+                $projectId,
+                $contractId,
+                $owner,
+                [
+                    ...$correctionData,
+                    'idempotency_key' => 'project-valuation-correction-duplicate',
+                ],
+            );
+            $this->fail('A valuation may have only one correction document.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('correction_of_id', $exception->errors());
+        }
+
+        $correctionEntryId = $projects->approveValuation($workspace->getKey(), $correctionId, $owner);
+        $this->assertGreaterThan(0, $correctionEntryId);
+        $this->assertDatabaseHas('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $uncorrectedEntryId,
+        ]);
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $correctionId,
+            'correction_of_id' => $uncorrectedValuationId,
+            'status' => 'approved',
+            'gross_amount' => '8.0000',
+        ]);
+
         $dashboard = $projects->dashboard($workspace->getKey(), $projectId, $owner);
         $this->assertSame('100.0000', $dashboard['financial']['income']);
         $this->assertSame('0.0000', $dashboard['financial']['expenses']);
