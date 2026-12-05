@@ -904,12 +904,14 @@ paths:
         - name: X-Sms-Timestamp
           in: header
           required: true
+          description: Unix timestamp in seconds; accepted only within five minutes of server time.
           schema:
             type: string
             pattern: '^\d{10}$'
         - name: X-Sms-Signature
           in: header
           required: true
+          description: Lowercase hex HMAC-SHA256 of timestamp + "." + the exact raw request body, using SMS_DLR_SECRET.
           schema:
             type: string
             pattern: '^[a-f0-9]{64}$'
