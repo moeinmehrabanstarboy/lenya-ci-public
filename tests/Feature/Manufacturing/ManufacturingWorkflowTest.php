@@ -732,6 +732,100 @@ class ManufacturingWorkflowTest extends TestCase
         ));
     }
 
+    public function test_nested_exploded_bom_allows_alternative_selection_for_production_order(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('جایگزین فرمول چندسطحی');
+        $manufacturing = app(ManufacturingService::class);
+
+        $finishedProductId = $this->product($owner, $workspace->getKey(), 'NESTED-FINISHED');
+        $semiFinishedProductId = $this->product($owner, $workspace->getKey(), 'NESTED-SEMI');
+        $rawMaterialId = $this->product($owner, $workspace->getKey(), 'NESTED-RAW');
+        $alternativeMaterialId = $this->product($owner, $workspace->getKey(), 'NESTED-ALT');
+
+        $semiProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $semiFinishedProductId)
+            ->firstOrFail();
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->firstOrFail();
+
+        $semiBomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $semiFinishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '3.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'nested-semi-bom-000001',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $semiBomId);
+
+        $nestedItem = DB::table('manufacturing_bom_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('bom_id', $semiBomId)
+            ->firstOrFail();
+
+        $manufacturing->addBomAlternative($workspace->getKey(), (int) $nestedItem->id, $owner, [
+            'product_id' => $alternativeMaterialId,
+            'quantity_factor' => '1.5000',
+            'idempotency_key' => 'nested-bom-alt-000001',
+        ]);
+
+        $finishedBomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $semiFinishedProductId,
+                'unit_id' => (int) $semiProduct->unit_id,
+                'quantity' => '2.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'explode',
+            ]],
+            'idempotency_key' => 'nested-finished-bom-0001',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $finishedBomId);
+
+        $warehouseId = app(SharedOperationsService::class)->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'NESTED-BOM-WH',
+            'name' => 'انبار فرمول چندسطحی',
+        ]);
+
+        $orderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $finishedBomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '2.0000',
+            'alternatives' => [(int) $nestedItem->id => $alternativeMaterialId],
+            'idempotency_key' => 'nested-finished-order-0001',
+        ]);
+
+        $this->assertDatabaseHas('manufacturing_production_order_materials', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'production_order_id' => $orderId,
+            'product_id' => $alternativeMaterialId,
+            'required_quantity' => '18.0000',
+        ]);
+        $this->assertDatabaseMissing('manufacturing_production_order_materials', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'production_order_id' => $orderId,
+            'product_id' => $rawMaterialId,
+        ]);
+    }
+
     public function test_manufacturing_isolation_rejects_another_tenants_workspace(): void
     {
         [$ownerA, $tenantA, $workspaceA] = $this->business('کارخانه الف');
