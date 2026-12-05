@@ -596,3 +596,33 @@ void test('project advance recovery carries unused allowance across approved con
         /cumulative carried-forward advance cap must reject recovery beyond its remaining balance/,
     );
 });
+
+void test('project visibility and private downloads use the supported branch staff roles', () => {
+    const service = compact(
+        'app/Services/Projects/ProjectAccountingService.php',
+    );
+    const roles = [
+        'branch_manager',
+        'supervisor',
+        'employee',
+        'viewer',
+        'operator',
+    ];
+
+    for (const role of roles) {
+        assert.ok(
+            service.includes("'" + role + "'"),
+            'Missing branch read role ' + role,
+        );
+    }
+
+    assert.match(service, /memberships\.role',\s*\$write\s*\?\s*\['branch_manager'\]/);
+    assert.match(service, /projects\.view/);
+    const feature = compact(
+        'tests/Feature/Projects/ProjectAccountingWorkflowTest.php',
+    );
+    assert.match(
+        feature,
+        /test_private_project_document_download_is_limited_to_the_assigned_branch/,
+    );
+});
