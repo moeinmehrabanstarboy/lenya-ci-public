@@ -128,7 +128,11 @@ export default function WorkspaceChequesPage() {
     }
     function submitHolder(event: FormEvent<HTMLFormElement>, item: Cheque) {
         event.preventDefault();
-        holder.post(
+        holder.transform((data) => ({
+            ...data,
+            transfer_type:
+                item.direction === 'outgoing' ? 'endorsement' : data.transfer_type,
+        })).post(
             '/workspaces/' +
                 props.workspace.id +
                 '/cheques/' +
@@ -643,10 +647,10 @@ export default function WorkspaceChequesPage() {
                             </div>
                             <div className="flex flex-wrap gap-2">
                                 {props.canManage &&
-                                    item.direction === 'incoming' &&
-                                    ['registered', 'deposited'].includes(
-                                        item.status,
-                                    ) && (
+                                    ((item.direction === 'incoming' &&
+                                        ['registered', 'deposited'].includes(item.status)) ||
+                                        (item.direction === 'outgoing' &&
+                                            item.status === 'issued')) && (
                                         <form
                                             onSubmit={(event) =>
                                                 submitHolder(event, item)
@@ -685,28 +689,28 @@ export default function WorkspaceChequesPage() {
                                                     )
                                                 }
                                             />
-                                            <select
-                                                aria-label="نوع انتقال"
-                                                className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                value={
-                                                    holder.data.transfer_type
-                                                }
-                                                onChange={(e) =>
-                                                    holder.setData(
-                                                        'transfer_type',
-                                                        e.target.value as
-                                                            | 'endorsement'
-                                                            | 'custody',
-                                                    )
-                                                }
-                                            >
-                                                <option value="endorsement">
-                                                    ظهرنویسی
-                                                </option>
-                                                <option value="custody">
-                                                    انتقال امانی
-                                                </option>
-                                            </select>
+                                            {item.direction === 'incoming' && (
+                                                <select
+                                                    aria-label="نوع انتقال"
+                                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                    value={holder.data.transfer_type}
+                                                    onChange={(e) =>
+                                                        holder.setData(
+                                                            'transfer_type',
+                                                            e.target.value as
+                                                                | 'endorsement'
+                                                                | 'custody',
+                                                        )
+                                                    }
+                                                >
+                                                    <option value="endorsement">
+                                                        ظهرنویسی
+                                                    </option>
+                                                    <option value="custody">
+                                                        انتقال امانی
+                                                    </option>
+                                                </select>
+                                            )}
                                             <button
                                                 disabled={holder.processing}
                                                 className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
