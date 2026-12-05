@@ -233,12 +233,17 @@ final class PayrollRunCorrectionService
                     'earning', 'employer_insurance' => $side === 'debit' && $accountType === 'expense',
                     'deduction' => $side === 'credit' && in_array($accountType, ['asset', 'liability'], true),
                     'tax', 'insurance' => $side === 'credit' && $accountType === 'liability',
-                    default => true,
+                    'other' => $side === 'credit'
+                        && $accountType === 'liability'
+                        && $componentCode === 'NET_PAYABLE',
+                    default => false,
                 };
 
                 if (! $validAccount) {
                     throw ValidationException::withMessages([
-                        "lines.{$index}.chart_account_id" => 'نوع حساب و سمت بدهکار/بستانکار با نوع اصلاح انتخاب‌شده سازگار نیست.',
+                        "lines.{$index}.chart_account_id" => $correctionType === 'other'
+                            ? 'ردیف موازنه فقط به حساب بدهیِ بستانکار و با کد مولفه NET_PAYABLE متصل می‌شود.'
+                            : 'نوع حساب و سمت بدهکار/بستانکار با نوع اصلاح انتخاب‌شده سازگار نیست.',
                     ]);
                 }
 
