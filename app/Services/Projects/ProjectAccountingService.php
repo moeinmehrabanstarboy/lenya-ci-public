@@ -3199,12 +3199,23 @@ final class ProjectAccountingService
                     ->on('documents.tenant_id', '=', 'guarantees.tenant_id')
                     ->on('documents.workspace_id', '=', 'guarantees.workspace_id');
             })
+            ->leftJoin('project_accounting_contract_milestones as milestones', function ($join): void {
+                $join->on('milestones.id', '=', 'guarantees.contract_milestone_id')
+                    ->on('milestones.tenant_id', '=', 'guarantees.tenant_id')
+                    ->on('milestones.workspace_id', '=', 'guarantees.workspace_id')
+                    ->on('milestones.contract_revision_id', '=', 'guarantees.contract_revision_id');
+            })
             ->where('guarantees.tenant_id', $tenant->getKey())
             ->where('guarantees.workspace_id', $workspace->getKey())
             ->whereIn('guarantees.contract_revision_id', $contractRevisionIds)
             ->orderByDesc('guarantees.issued_on')
             ->orderByDesc('guarantees.id')
-            ->get(['guarantees.*', 'documents.original_name as document_name'])
+            ->get([
+                'guarantees.*',
+                'documents.original_name as document_name',
+                'milestones.sequence as contract_milestone_sequence',
+                'milestones.title as contract_milestone_title',
+            ])
             ->map(static function (object $guarantee): object {
                 $guarantee->display_status = $guarantee->status === 'active'
                     && $guarantee->expires_on < today()->toDateString()
