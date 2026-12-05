@@ -2381,12 +2381,36 @@ export default function ManufacturingIndex() {
                                                                             <div className="sm:col-span-4">
                                                                                 <InputError
                                                                                     message={
-                                                                                        alternativeErrors[item.id]?.product_id ||
-                                                                                        alternativeErrors[item.id]?.quantity_factor ||
-                                                                                        alternativeErrors[item.id]?.notes ||
-                                                                                        alternativeErrors[item.id]?.bom_item_id ||
-                                                                                        alternativeErrors[item.id]?.bom ||
-                                                                                        alternativeErrors[item.id]?.idempotency_key
+                                                                                        alternativeErrors[
+                                                                                            item
+                                                                                                .id
+                                                                                        ]
+                                                                                            ?.product_id ||
+                                                                                        alternativeErrors[
+                                                                                            item
+                                                                                                .id
+                                                                                        ]
+                                                                                            ?.quantity_factor ||
+                                                                                        alternativeErrors[
+                                                                                            item
+                                                                                                .id
+                                                                                        ]
+                                                                                            ?.notes ||
+                                                                                        alternativeErrors[
+                                                                                            item
+                                                                                                .id
+                                                                                        ]
+                                                                                            ?.bom_item_id ||
+                                                                                        alternativeErrors[
+                                                                                            item
+                                                                                                .id
+                                                                                        ]
+                                                                                            ?.bom ||
+                                                                                        alternativeErrors[
+                                                                                            item
+                                                                                                .id
+                                                                                        ]
+                                                                                            ?.idempotency_key
                                                                                     }
                                                                                 />
                                                                             </div>
