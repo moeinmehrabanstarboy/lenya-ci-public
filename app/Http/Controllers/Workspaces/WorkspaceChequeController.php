@@ -48,6 +48,60 @@ final class WorkspaceChequeController extends Controller
         );
     }
 
+    public function saveWorkingCalendar(
+        Workspace $workspace,
+        Request $request,
+        ChequeManagementService $cheques,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'working_days' => ['required', 'array', 'min:1', 'max:7'],
+            'working_days.*' => ['required', 'integer', 'between:1,7', 'distinct'],
+        ]);
+
+        $cheques->saveWorkingDays(
+            (int) $workspace->getKey(),
+            $request->user(),
+            $data['working_days'],
+        );
+
+        return back()->with('success', 'روزهای کاری فضای کاری ذخیره شد؛ سررسیدهای غیرکاری از این پس به اولین روز کاری بعد منتقل می‌شوند.');
+    }
+
+    public function saveWorkingCalendarOverride(
+        Workspace $workspace,
+        Request $request,
+        ChequeManagementService $cheques,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'calendar_date' => ['required', 'date_format:Y-m-d'],
+            'is_working_day' => ['required', 'boolean'],
+            'label' => ['required', 'string', 'min:1', 'max:120'],
+        ]);
+
+        $override = $cheques->saveCalendarOverride(
+            (int) $workspace->getKey(),
+            $request->user(),
+            $data,
+        );
+
+        return back()->with('success', 'استثنای تقویم ذخیره شد. شناسه سابقه #'.$override);
+    }
+
+    public function disableWorkingCalendarOverride(
+        Workspace $workspace,
+        int $override,
+        Request $request,
+        ChequeManagementService $cheques,
+    ): RedirectResponse {
+        $cheques->disableCalendarOverride(
+            (int) $workspace->getKey(),
+            $override,
+            $request->user(),
+        );
+
+        return back()->with('success', 'استثنای تقویم غیرفعال شد و سابقه آن حفظ شد.');
+    }
+
     public function exportAging(
         Workspace $workspace,
         Request $request,
