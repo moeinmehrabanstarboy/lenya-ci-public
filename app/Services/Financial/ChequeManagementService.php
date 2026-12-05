@@ -251,7 +251,7 @@ final class ChequeManagementService
     {
         [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
 
-        return DB::transaction(function () use ($tenant, $workspace, $actor, $data): int {
+        return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $branchScope): int {
             $direction = (string) $data['direction'];
             $currency = $this->currencyPolicy->assertCurrency((string) $data['currency']);
             $account = DB::table('financial_accounts')
