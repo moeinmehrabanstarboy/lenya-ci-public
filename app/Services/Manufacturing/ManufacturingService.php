@@ -2176,12 +2176,69 @@ final class ManufacturingService
             $directCostByType[$type] = Decimal::add($directCostByType[$type] ?? '0.0000', (string) $cost->amount);
         }
 
+        $operationColumns = ['order_operations.*'];
+        if ($canViewFinance) {
+            $operationColumns[] = 'bom_operations.labor_rate';
+            $operationColumns[] = 'bom_operations.overhead_rate';
+        } else {
+            $operationColumns[] = DB::raw('NULL as labor_rate');
+            $operationColumns[] = DB::raw('NULL as overhead_rate');
+        }
+
+        $operations = DB::table('manufacturing_production_order_operations as order_operations')
+            ->leftJoin('manufacturing_bom_operations as bom_operations', function ($join): void {
+                $join->on('bom_operations.id', '=', 'order_operations.bom_operation_id')
+                    ->on('bom_operations.tenant_id', '=', 'order_operations.tenant_id')
+                    ->on('bom_operations.workspace_id', '=', 'order_operations.workspace_id');
+            })
+            ->where('order_operations.tenant_id', $tenant->getKey())
+            ->where('order_operations.workspace_id', $workspace->getKey())
+            ->where('order_operations.production_order_id', $orderId)
+            ->orderBy('order_operations.sequence')
+            ->get($operationColumns);
+
+        $plannedLaborCost = '0.0000';
+        $plannedOverheadCost = '0.0000';
+        if ($canViewFinance) {
+            foreach ($operations as $operation) {
+                $plannedLaborCost = Decimal::add(
+                    $plannedLaborCost,
+                    Decimal::multiply(
+                        (string) ($operation->labor_rate ?? '0'),
+                        (string) $operation->planned_minutes,
+                    ),
+                );
+                $plannedOverheadCost = Decimal::add(
+                    $plannedOverheadCost,
+                    Decimal::multiply(
+                        (string) ($operation->overhead_rate ?? '0'),
+                        (string) $operation->planned_minutes,
+                    ),
+                );
+            }
+        }
+
+        $actualConversionCost = '0.0000';
+        foreach (['labor', 'overhead', 'operation'] as $conversionCostType) {
+            $actualConversionCost = Decimal::add(
+                $actualConversionCost,
+                $directCostByType[$conversionCostType] ?? '0.0000',
+            );
+        }
+        $plannedConversionCost = Decimal::add($plannedLaborCost, $plannedOverheadCost);
+        $conversionCostVariance = Decimal::add($actualConversionCost, '-'.$plannedConversionCost);
+
         return [
             'canManage' => $canManage,
             'canViewFinance' => $canViewFinance,
             'canManageFinance' => $canManageFinance,
             'directCostTotal' => $canViewFinance ? $directCostTotal : null,
             'directCostByType' => $canViewFinance ? $directCostByType : [],
+            'plannedLaborCost' => $canViewFinance ? $plannedLaborCost : null,
+            'plannedOverheadCost' => $canViewFinance ? $plannedOverheadCost : null,
+            'plannedConversionCost' => $canViewFinance ? $plannedConversionCost : null,
+            'actualConversionCost' => $canViewFinance ? $actualConversionCost : null,
+            'conversionCostVariance' => $canViewFinance ? $conversionCostVariance : null,
             'currency' => $currency,
             'financialAccounts' => $financialAccounts,
             'expenseCategories' => $expenseCategories,
@@ -2211,9 +2268,7 @@ final class ManufacturingService
             'events' => DB::table('manufacturing_order_events')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('production_order_id', $orderId)->orderBy('occurred_at')->get(),
-            'operations' => DB::table('manufacturing_production_order_operations')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('production_order_id', $orderId)->orderBy('sequence')->get(),
+            'operations' => $operations,
             'timeLogs' => DB::table('manufacturing_operation_time_logs as logs')
                 ->join('manufacturing_production_order_operations as operations', function ($join): void {
                     $join->on('operations.id', '=', 'logs.operation_id')
