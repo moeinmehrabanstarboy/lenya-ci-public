@@ -215,6 +215,9 @@ void test('contract guarantees enforce revision caps and expose issue, expiry an
     const migration = compact(
         'database/migrations/2026_12_04_170000_create_project_accounting_contract_guarantees.php',
     );
+    const documentMigration = compact(
+        'database/migrations/2026_12_04_180000_link_guarantees_project_documents.php',
+    );
     const featureTests = compact(
         'tests/Feature/Projects/ProjectAccountingWorkflowTest.php',
     );
@@ -238,6 +241,13 @@ void test('contract guarantees enforce revision caps and expose issue, expiry an
     assert.match(routes, /guarantees\/\{guarantee\}\/release/);
     assert.match(migration, /proj_guarantees_idem_unique/);
     assert.match(migration, /project_accounting_contract_revisions/);
+    assert.match(documentMigration, /proj_guarantees_document_fk/);
+    assert.match(documentMigration, /project_accounting_documents/);
+    assert.match(service, /'document_id' => \$documentId/);
+    assert.match(service, /document_name/);
+    assert.match(service, /project_id', \$contract->project_id/);
+    assert.match(page, /مدرک پشتیبان \(اختیاری\)/);
+    assert.match(page, /guarantee\.document_id/);
     assert.match(
         featureTests,
         /test_contract_guarantee_issue_is_capped_idempotent_and_releasable/,
