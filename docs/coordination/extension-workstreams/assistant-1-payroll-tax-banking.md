@@ -9,9 +9,9 @@ The complete specialist mission was received on 2026-12-04. All requested payrol
 - Integration target: \`development\`; only the coordinator may merge
 - PR #62: Draft, open and unmerged
 - Latest observed development: d811ca0c6881a2ab9281a9a030ce6f978f34e58a
-- Last compared branch head: 9f9ba70b6b89ffafa7f2848680e119e5e793e784
-- Last branch comparison: 174 commits ahead and 1 behind development
-- CI validated code head: 9f9ba70b6b89ffafa7f2848680e119e5e793e784
+- Last compared branch head: 4eec22e8276fb89b8822f296299515c964188250
+- Last branch comparison: 190 commits ahead and 1 behind development
+- CI validated code head: 4eec22e8276fb89b8822f296299515c964188250
 - The one development-only commit was inspected; it changes store-operations tests/UI only and was intentionally not merged into this specialist branch.
 - No changes were made to \`main\`, \`development\` or another assistant's branch. No branch was deleted or force-pushed.
 
@@ -23,9 +23,9 @@ Progress is an implementation estimate, not a claim that the module is productio
 |---|---:|---|
 | Payroll, tax and insurance | 62% | Personnel/contracts, versioned rule sets, decimal-safe monthly calculation, approvals, Ledger posting, locking, issued payslips, branch-aware compensation privacy, prevention of mixed workspace/branch runs and finalized reports by workspace/branch/cost center are implemented. Attendance/leave/overtime inputs, reusable component catalogue, non-monthly proration, official statutory-rule verification, contract revisions/termination and immutable retroactive corrections remain outstanding. |
 | Tax Administration electronic invoices | 0% | No invoice aggregate, taxpayer/branch profile, official adapter, outbox, sandbox implementation or delivery lifecycle is committed yet. |
-| Cheques and cheque books | 40% | Tenant/Workspace/Branch-scoped cheque books and received/issued cheques, overlapping number-range protection, idempotent sequential issuance, append-only status history, explicit transitions, cheque-to-payable/receivable links, balanced Ledger settlement through existing payment services, FX rate capture and RTL register are implemented. Endorsements/transfers, custody, reminders, reports, print layouts, multi-document allocation and reversal/return accounting remain outstanding. |
+| Cheques and cheque books | 50% | Tenant/Workspace/Branch-scoped cheque books and received/issued cheques, overlapping number-range protection, idempotent sequential issuance, append-only status and transfer history, explicit transitions, incoming-cheque endorsement/custody transfer, cheque-to-payable/receivable links, balanced Ledger settlement through existing payment services, FX rate capture and RTL register are implemented. Outgoing endorsements, transfer-chain UX, reminders, reports, print layouts, multi-document allocation and reversal/return accounting remain outstanding. |
 | Weighted maturity and liquidity | 0% | No rasing calculator or liquidity report is committed yet. |
-| Overall mission | 26% | Equal weighting across the four requested workstreams; Payroll and the cheque register have working first slices, while Tax Administration and weighted maturity have not started. |
+| Overall mission | 28% | Equal weighting across the four requested workstreams; Payroll and cheque operations have working first slices, while Tax Administration and weighted maturity have not started. |
 
 ## Payroll: committed implementation
 
@@ -158,12 +158,13 @@ The first slice provides:
 - Bank-account ownership for cheque books, account reference masking (full bank account numbers are rejected), bounded cheque number ranges and overlapping active range rejection per bank account.
 - Sequential outgoing cheque numbering with row locks, unique cheque number and idempotency constraints. An idempotent retry returns the prior cheque without consuming another number, including when the prior issue consumed the final number in a book.
 - Incoming and outgoing cheque records, links to same-branch/same-currency receivable or payable documents, and explicit status transitions. A cheque cannot be marked cleared through a status-only transition.
-- Append-only cheque event history protected by SQLite and MySQL triggers against update/delete.
+- Append-only cheque event and endorsement/custody-transfer history protected by SQLite and MySQL triggers against update/delete.
+- Incoming cheque holder tracking and endorsement/custody transfers update the current holder under a locked cheque row; transfer references are limited to non-sensitive hints.
 - Separate cheque permissions, finance permission and branch membership checks. Branch managers see and mutate only assigned-branch cheque data; owner/admin retain workspace-wide access.
 - Settlement posts through the existing `FinancialDocumentService` payable/receivable payment paths. This reuses their idempotency, partial invoice balance updates and balanced Ledger journal; the cheque module does not write a second cash Ledger entry. The cheque itself is settled as one instrument; allocating one cheque across multiple invoices is not implemented.
 - RTL Inertia register for books and cheques, with state transitions and a settlement action.
 
-Not yet implemented: endorsement/transfer chain and holder custody, partial settlement of one cheque across multiple documents, settlement reversal/return accounting, due-date reminders, search/pagination and cheque aging reports, configurable print layouts, bank-file reconciliation for cheques, and weighted-maturity/liquidity analytics. The module is a first working slice, not production-complete banking functionality.
+Not yet implemented: outgoing cheque endorsements, full multi-step transfer UX and chain reports, partial settlement of one cheque across multiple documents, settlement reversal/return accounting, due-date reminders, search/pagination and cheque aging reports, configurable print layouts, bank-file reconciliation for cheques, and weighted-maturity/liquidity analytics. The module is a first working slice, not production-complete banking functionality.
 
 ## Weighted maturity: not started
 
@@ -171,18 +172,18 @@ No weighted-maturity calculator or liquidity report is implemented yet. It must 
 
 ## Validation and CI checkpoint
 
-Exact validated code head: `8b83e34aecd3d5c4d0602bdb9e48818dc30b6807`.
+Exact validated code head: `4eec22e8276fb89b8822f296299515c964188250`.
 
 All four required pull-request workflows completed successfully on this exact head:
 
-- `tests` run `47479170144`: SQLite purchase-receipt/workflow regressions and migration rollback/reapply passed; PHP Pint, TypeScript/Oxfmt, frontend contract tests and frontend Build all passed.
-- `operations-mysql` run `47479170103`: migrations on MySQL 8.4 passed; full Laravel suite passed with 566 tests, 1 skipped and 4,120 assertions; latest MySQL migrations rolled back and reapplied successfully. The cheque integration test confirms a received cheque partially settles an open receivable, creates exactly one balanced Ledger entry and cannot be settled twice.
-- `security-audit` run `47479170096`: Composer and npm dependency audits passed.
-- `payment-gateway` run `47479170270`: payment migrations, Vandar tests and formatting passed.
+- `tests` run `47479787932`: SQLite purchase-receipt/workflow regressions and migration rollback/reapply passed; PHP Pint, TypeScript/Oxfmt, frontend contract tests and frontend Build all passed.
+- `operations-mysql` run `47479787996`: migrations on MySQL 8.4 passed; full Laravel suite passed with 566 tests, 1 skipped and 4,125 assertions; both cheque migrations rolled back and reapplied successfully. The cheque integration test covers partial receivable settlement, endorsement holder updates, append-only transfer history and prevention of duplicate Ledger posting.
+- `security-audit` run `47479787930`: Composer and npm dependency audits passed.
+- `payment-gateway` run `47479787881`: payment migrations, Vandar tests and formatting passed.
 
-The first MySQL run detected a real driver-specific report query defect: a later `select()` erased grouped dimension aliases. This was fixed on the Payroll report path before the final matrix. The cheque schema itself also passed SQLite and MySQL migrations and rollback/reapply.
+The first MySQL run detected a real driver-specific report query defect: a later `select()` erased grouped dimension aliases. This was fixed on the Payroll report path before the final matrix. Cheque schema, status-history triggers and transfer-history triggers passed SQLite and MySQL migration/rollback validation.
 
-The temporary formatter workflow `.github/workflows/assistant-1-format.yml` was used only to run the repository-pinned `vp fmt` formatter on the new cheque page. Formatter run `47478338099` completed successfully; formatter commit `57b71cd9f6a1decbba11e9deb8da848f5ed124b8` contains the formatted UI, and cleanup commit `a54968185fac9212468f9fd2994d534c8d12835e` removed the temporary workflow. It is not present on the final branch.
+Temporary formatter workflows were used only to run the repository-pinned `vp fmt` and Pint tools on the changed cheque UI/PHP files. They were removed after formatting; no temporary formatter workflow remains on the branch.
 
 Local PHP/MySQL execution against the user's WAMP installation is not available in this session. GitHub Actions results are reported separately; no local execution is claimed.
 
@@ -195,6 +196,14 @@ Local PHP/MySQL execution against the user's WAMP installation is not available 
 - db1abfaca4dfb755f4e15344be83a25d30251503: centralize branch-aware compensation guards.
 - 3adb75a710af142d61945ea33079b7b9c37bb5c8: add two-branch HTTP tests for privacy and payroll branch access.
 - f4946599278e7e51ee86968c99d1f656bfaa86d0: verify admin and derived compensation permissions in unit tests.
+
+## Cheque endorsement and custody commits
+
+- `1301e96218a7c9ea2dafee86cf16c4754142c474`: append-only endorsement/custody transfer schema and current-holder fields.
+- `213c9e151a94c6420188d2eb360289247f2a0e92`: locked holder transfer service, audit and cheque event history.
+- `f3a110bfc1591d4b4c350bebf625c7163b12dcb3` and `956885854a505305d944bbb05fd12a470d97212c`: holder transfer controller and route.
+- `8e888f08ac86dcd71b4ac11a37e3fee61a4f7674` and `ac0a93b5417608211f4f54ce41aef445f68798ed`: expose current holder and add RTL endorsement/custody controls.
+- `8c6e5f2f17de7b1fbd24b31c9d9b16acbb20237e` and `4eec22e8276fb89b8822f296299515c964188250`: verify holder updates and immutable transfer history alongside partial settlement.
 
 ## Cheque register and settlement commits
 
