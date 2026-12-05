@@ -225,6 +225,9 @@ void test('project pages support contracts, weighted WBS, progress, documents an
     const wbsChangeMigration = compact(
         'database/migrations/2026_12_04_200000_create_project_accounting_wbs_stage_changes.php',
     );
+    const wbsScopeMigration = compact(
+        'database/migrations/2026_12_04_210000_enforce_wbs_revision_consistency.php',
+    );
     const controller = compact(
         'app/Http/Controllers/Projects/ProjectAccountingController.php',
     );
@@ -254,6 +257,11 @@ void test('project pages support contracts, weighted WBS, progress, documents an
     assert.match(wbsRevisionMigration, /proj_stages_code_revision_unique/);
     assert.match(wbsChangeMigration, /previous_values/);
     assert.match(wbsChangeMigration, /new_values/);
+    assert.match(wbsScopeMigration, /proj_stages_revision_parent_fk/);
+    assert.match(wbsScopeMigration, /proj_progress_items_report_revision_fk/);
+    assert.match(wbsScopeMigration, /proj_progress_items_stage_revision_fk/);
+    assert.match(service, /'project_id' => \$projectId/);
+    assert.match(service, /'wbs_revision_id' => \$wbsRevision->id/);
     assert.match(
         featureTests,
         /test_project_contract_and_weighted_progress_workflow_uses_approved_leaf_weights/,
