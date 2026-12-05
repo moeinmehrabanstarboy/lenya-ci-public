@@ -12,7 +12,7 @@ const statusLabels: Record<string, string> = { registered: 'ثبت‌شده', de
 export default function WorkspaceChequesPage() {
     const props = usePage().props as unknown as Props;
     const book = useForm({ financial_account_id: '', branch_id: '', bank_name: '', account_reference: '', series: '', first_number: '', last_number: '' });
-    const cheque = useForm({ direction: 'incoming' as 'incoming' | 'outgoing', cheque_book_id: '', financial_account_id: '', branch_id: '', cheque_number: '', bank_name: '', party_name: '', amount: '', currency: 'IRR', issue_date: '', due_date: '', payable_id: '', receivable_id: '', reference: '', note: '', idempotency_key: idempotencyKey() });
+    const cheque = useForm({ direction: 'incoming' as 'incoming' | 'outgoing', cheque_book_id: '', financial_account_id: '', branch_id: '', cheque_number: '', bank_name: '', party_name: '', amount: '', currency: 'IRR', exchange_rate: '', issue_date: '', due_date: '', payable_id: '', receivable_id: '', reference: '', note: '', idempotency_key: idempotencyKey() });
     function submitBook(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         book.post('/workspaces/' + props.workspace.id + '/cheque-books', { preserveScroll: true, onSuccess: () => book.reset('bank_name', 'account_reference', 'series', 'first_number', 'last_number') });
