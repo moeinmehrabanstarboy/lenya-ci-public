@@ -1052,6 +1052,41 @@ final class ProjectAccountingService
                         'contract_amount' => 'مبلغ کامل نسخه جدید از صورت‌وضعیت‌های ثبت‌شده و اصلاحات فعال کمتر است؛ نسخه را با این مبلغ تأیید نکنید.',
                     ]);
                 }
+
+                $alreadyRetained = DB::table('project_accounting_valuations as valuations')
+                    ->where('valuations.tenant_id', $tenant->getKey())
+                    ->where('valuations.workspace_id', $workspace->getKey())
+                    ->where('valuations.contract_id', $contract->id)
+                    ->whereIn('valuations.status', ['draft', 'approved', 'partially_paid', 'settled'])
+                    ->whereNull('valuations.retention_released_at')
+                    ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                        $query->selectRaw('1')
+                            ->from('project_accounting_valuations as corrections')
+                            ->where('corrections.tenant_id', $tenant->getKey())
+                            ->where('corrections.workspace_id', $workspace->getKey())
+                            ->whereColumn('corrections.correction_of_id', 'valuations.id')
+                            ->whereIn('corrections.status', ['draft', 'approved', 'partially_paid', 'settled']);
+                    })
+                    ->sum('valuations.retention_amount');
+                $alreadyRetained = $this->currencyPolicy->normalize(
+                    $alreadyRetained,
+                    $precision,
+                    $rounding,
+                );
+                $revisedRetentionCap = $this->currencyPolicy->normalize(
+                    $this->percentOf(
+                        (string) $revision->contract_amount,
+                        (string) $revision->retention_percent,
+                    ),
+                    $precision,
+                    $rounding,
+                );
+
+                if (Decimal::compare($alreadyRetained, $revisedRetentionCap) > 0) {
+                    throw ValidationException::withMessages([
+                        'retention_percent' => 'سقف سپرده نسخه جدید از سپرده‌های نگهداری‌شده و آزاد‌نشده کمتر است؛ ابتدا وضعیت سپرده‌های قبلی را تعیین‌تکلیف کنید.',
+                    ]);
+                }
             }
 
             foreach ($previousRevisions as $previousRevision) {
@@ -3049,6 +3084,55 @@ final class ProjectAccountingService
                 $currencyPrecision,
                 $roundingMode,
             );
+            $alreadyRetained = (string) DB::table('project_accounting_valuations as valuations')
+                ->where('valuations.tenant_id', $tenant->getKey())
+                ->where('valuations.workspace_id', $workspace->getKey())
+                ->where('valuations.contract_id', $contractId)
+                ->whereIn('valuations.status', ['draft', 'approved', 'partially_paid', 'settled'])
+                ->whereNull('valuations.retention_released_at')
+                ->where('valuations.idempotency_key', '<>', $key)
+                ->when($correctionId !== null, fn ($query) => $query->where('valuations.id', '<>', $correctionId))
+                ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                    $query->selectRaw('1')
+                        ->from('project_accounting_valuations as corrections')
+                        ->where('corrections.tenant_id', $tenant->getKey())
+                        ->where('corrections.workspace_id', $workspace->getKey())
+                        ->whereColumn('corrections.correction_of_id', 'valuations.id')
+                        ->whereIn('corrections.status', ['draft', 'approved', 'partially_paid', 'settled']);
+                })
+                ->sum('valuations.retention_amount');
+            $alreadyRetained = $this->currencyPolicy->normalize(
+                $alreadyRetained,
+                $currencyPrecision,
+                $roundingMode,
+            );
+            $retentionCapAmount = (string) $revision->contract_amount;
+            if ($correctionId !== null) {
+                $currentRevisionAmount = DB::table('project_accounting_contract_revisions')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('contract_id', $contractId)
+                    ->where('status', 'approved')
+                    ->orderByDesc('revision_number')
+                    ->value('contract_amount');
+
+                if ($currentRevisionAmount !== null) {
+                    $retentionCapAmount = (string) $currentRevisionAmount;
+                }
+            }
+            $retentionCap = $this->currencyPolicy->normalize(
+                $this->percentOf($retentionCapAmount, (string) $revision->retention_percent),
+                $currencyPrecision,
+                $roundingMode,
+            );
+            $remainingRetentionCap = Decimal::compare($retentionCap, $alreadyRetained) > 0
+                ? Decimal::subtract($retentionCap, $alreadyRetained)
+                : '0.0000';
+            if (Decimal::compare($retention, $remainingRetentionCap) > 0) {
+                throw ValidationException::withMessages([
+                    'retention_amount' => 'مبلغ سپرده از مانده سقف تجمعی سپرده نسخه جاری قرارداد بیشتر است.',
+                ]);
+            }
             $deductions = $this->currencyPolicy->normalize(
                 $this->decimal($data['deductions_amount'] ?? '0', 'deductions_amount'),
                 $currencyPrecision,
