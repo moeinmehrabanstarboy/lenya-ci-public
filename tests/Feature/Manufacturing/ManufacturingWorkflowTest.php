@@ -91,6 +91,20 @@ class ManufacturingWorkflowTest extends TestCase
                 ],
             ];
         }
+        $invalidDays = $days;
+        $invalidDays[0]['shift_windows'] = [
+            ['start_time' => '08:00', 'end_time' => '11:00'],
+            ['start_time' => '10:00', 'end_time' => '13:00'],
+        ];
+        try {
+            $service->updateWorkCenterWeeklyCalendar($workspace->getKey(), $centerId, $owner, [
+                'days' => $invalidDays,
+            ]);
+            $this->fail('Overlapping shift windows must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('days.0.shift_windows', $exception->errors());
+        }
+
         $service->updateWorkCenterWeeklyCalendar($workspace->getKey(), $centerId, $owner, [
             'days' => $days,
         ]);
@@ -140,6 +154,34 @@ class ManufacturingWorkflowTest extends TestCase
             'start_time' => '08:00',
             'idempotency_key' => 'mfg-shift-plan-first-order-001',
         ]);
+
+        try {
+            $service->setWorkCenterDateOverride($workspace->getKey(), $centerId, $owner, [
+                'calendar_date' => $startOn,
+                'is_working_day' => true,
+                'capacity_minutes' => 240,
+                'shift_windows' => [
+                    ['start_time' => '09:00', 'end_time' => '11:00'],
+                    ['start_time' => '12:00', 'end_time' => '14:00'],
+                ],
+                'note' => 'این تغییر باید رزروهای فعال را حفظ کند',
+            ]);
+            $this->fail('A date-specific shift change must not invalidate an active allocation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('shift_windows', $exception->errors());
+        }
+
+        $service->setWorkCenterDateOverride($workspace->getKey(), $centerId, $owner, [
+            'calendar_date' => $startOn,
+            'is_working_day' => true,
+            'capacity_minutes' => 240,
+            'shift_windows' => [
+                ['start_time' => '08:00', 'end_time' => '10:00'],
+                ['start_time' => '11:00', 'end_time' => '13:00'],
+            ],
+            'note' => 'برنامه جایگزین سازگار با رزروهای موجود',
+        ]);
+
         $secondRevision = $service->planOrderSchedule($workspace->getKey(), $secondOrderId, $owner, [
             'start_on' => $startOn,
             'start_time' => '08:00',
