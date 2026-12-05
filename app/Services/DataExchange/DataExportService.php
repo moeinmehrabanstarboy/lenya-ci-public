@@ -2,6 +2,7 @@
 
 namespace App\Services\DataExchange;
 
+use App\Jobs\CreateDataExportJob;
 use App\Models\AuditEvent;
 use App\Models\Tenant;
 use App\Models\User;
