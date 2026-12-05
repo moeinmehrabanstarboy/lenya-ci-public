@@ -3253,13 +3253,19 @@ final class ProjectAccountingService
                 : now();
             // The server-generated timestamp is not part of the idempotency payload.
             $receivedAtPayload = $receivedAtWasProvided ? $receivedAt->toISOString() : null;
+            $paymentNote = filled($data['note'] ?? null) ? trim((string) $data['note']) : null;
+            if ($paymentNote !== null && mb_strlen($paymentNote) > 500) {
+                throw ValidationException::withMessages([
+                    'note' => 'یادداشت تسویه نباید بیش از ۵۰۰ نویسه باشد.',
+                ]);
+            }
             $hash = hash('sha256', json_encode([
                 'valuation_id' => $valuationId,
                 'financial_account_id' => $financialAccountId,
                 'amount' => $amount,
                 'currency' => $valuation->currency,
                 'received_at' => $receivedAtPayload,
-                'note' => trim((string) ($data['note'] ?? '')),
+                'note' => $paymentNote ?? '',
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
             $existing = DB::table('project_accounting_valuation_payments')
@@ -3362,7 +3368,7 @@ final class ProjectAccountingService
                 'ledger_entry_id' => $entryId,
                 'amount' => $amount,
                 'currency' => $valuation->currency,
-                'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
+                'note' => $paymentNote,
                 'idempotency_key' => $key,
                 'payload_hash' => $hash,
                 'received_by' => $actor->getKey(),
