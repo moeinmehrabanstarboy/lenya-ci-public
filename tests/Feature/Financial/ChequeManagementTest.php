@@ -434,6 +434,7 @@ class ChequeManagementTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('workspaces/cheques/aging')
                 ->has('buckets', 0)
+                ->has('weightedMaturities', 0)
             );
 
         try {
