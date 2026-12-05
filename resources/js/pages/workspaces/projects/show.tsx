@@ -145,6 +145,9 @@ type ProgressReport = {
     rejection_reason?: string | null;
     rejected_at?: string | null;
     rejected_by?: number | null;
+    rejected_by_name?: string | null;
+    submitted_by_name?: string | null;
+    approved_by_name?: string | null;
     items: ProgressReportItem[];
     planned_physical_progress?: string | null;
     physical_schedule_variance?: string | null;
@@ -3299,9 +3302,13 @@ export default function ProjectShow() {
                                                     report.rejection_reason && (
                                                         <p className="mt-1 text-xs text-destructive">
                                                             دلیل برگشت:{' '}
-                                                            {
-                                                                report.rejection_reason
-                                                            }
+                                                            {report.rejection_reason}
+                                                            {report.rejected_by_name
+                                                                ? ' · توسط ' + report.rejected_by_name
+                                                                : ''}
+                                                            {report.rejected_at
+                                                                ? ' · ' + report.rejected_at
+                                                                : ''}
                                                         </p>
                                                     )}
                                             </div>
