@@ -366,6 +366,9 @@ export default function ManufacturingIndex() {
     const [operationErrors, setOperationErrors] = useState<
         Record<string, string>
     >({});
+    const [alternativeErrors, setAlternativeErrors] = useState<
+        Record<number, Record<string, string>>
+    >({});
     const alternativeKeys = useRef<Record<number, string>>({});
     const operationKeys = useRef<Record<number, string>>({});
 
@@ -406,7 +409,18 @@ export default function ManufacturingIndex() {
                 preserveScroll: true,
                 onSuccess: () => {
                     delete alternativeKeys.current[bomItemId];
+                    setAlternativeErrors((current) => {
+                        const next = { ...current };
+                        delete next[bomItemId];
+                        return next;
+                    });
                     formElement.reset();
+                },
+                onError: (errors) => {
+                    setAlternativeErrors((current) => ({
+                        ...current,
+                        [bomItemId]: errors as Record<string, string>,
+                    }));
                 },
             },
         );
@@ -2364,6 +2378,18 @@ export default function ManufacturingIndex() {
                                                                                 افزودن
                                                                                 جایگزین
                                                                             </Button>
+                                                                            <div className="sm:col-span-4">
+                                                                                <InputError
+                                                                                    message={
+                                                                                        alternativeErrors[item.id]?.product_id ||
+                                                                                        alternativeErrors[item.id]?.quantity_factor ||
+                                                                                        alternativeErrors[item.id]?.notes ||
+                                                                                        alternativeErrors[item.id]?.bom_item_id ||
+                                                                                        alternativeErrors[item.id]?.bom ||
+                                                                                        alternativeErrors[item.id]?.idempotency_key
+                                                                                    }
+                                                                                />
+                                                                            </div>
                                                                         </form>
                                                                     )}
                                                             </div>
