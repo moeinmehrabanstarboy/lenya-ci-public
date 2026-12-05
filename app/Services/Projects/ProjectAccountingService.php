@@ -2303,7 +2303,7 @@ final class ProjectAccountingService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('project_id', $projectId)
                     ->where('id', $stageId)
-                    ->where('status', 'approved')
+                    ->whereIn('status', $correctionId !== null ? ['approved', 'superseded'] : ['approved'])
                     ->exists()) {
                     throw ValidationException::withMessages(['items.'.$index.'.stage_id' => 'مرحله صورت‌وضعیت معتبر یا تصویب‌شده نیست.']);
                 }
