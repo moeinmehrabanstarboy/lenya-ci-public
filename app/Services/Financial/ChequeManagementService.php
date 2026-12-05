@@ -1914,6 +1914,47 @@ final class ChequeManagementService
             ])
             ->all();
 
+        $allocations = DB::table('financial_cheque_settlement_allocations as allocations')
+            ->leftJoin('financial_payables as payables', function ($join): void {
+                $join->on('payables.id', '=', 'allocations.payable_id')
+                    ->on('payables.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('payables.workspace_id', '=', 'allocations.workspace_id');
+            })
+            ->leftJoin('financial_receivables as receivables', function ($join): void {
+                $join->on('receivables.id', '=', 'allocations.receivable_id')
+                    ->on('receivables.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('receivables.workspace_id', '=', 'allocations.workspace_id');
+            })
+            ->where('allocations.tenant_id', $tenant->getKey())
+            ->where('allocations.workspace_id', $workspace->getKey())
+            ->where('allocations.cheque_id', $chequeId)
+            ->orderBy('allocations.settlement_sequence')
+            ->orderBy('allocations.id')
+            ->get([
+                'allocations.settlement_sequence',
+                'allocations.document_type',
+                'allocations.amount',
+                'allocations.currency',
+                'allocations.payment_id',
+                'allocations.journal_entry_id',
+                'allocations.settled_at',
+                'payables.document_number as payable_number',
+                'receivables.document_number as receivable_number',
+            ])
+            ->map(static fn (object $allocation): array => [
+                'settlementSequence' => (int) $allocation->settlement_sequence,
+                'documentType' => (string) $allocation->document_type,
+                'documentNumber' => $allocation->document_type === 'payable'
+                    ? $allocation->payable_number
+                    : $allocation->receivable_number,
+                'amount' => (string) $allocation->amount,
+                'currency' => (string) $allocation->currency,
+                'paymentId' => (int) $allocation->payment_id,
+                'journalEntryId' => (int) $allocation->journal_entry_id,
+                'settledAt' => (string) $allocation->settled_at,
+            ])
+            ->all();
+
         return [
             'workspace' => [
                 'id' => (int) $workspace->getKey(),
@@ -1948,6 +1989,7 @@ final class ChequeManagementService
             ],
             'events' => $events,
             'transfers' => $transfers,
+            'allocations' => $allocations,
         ];
     }
 
