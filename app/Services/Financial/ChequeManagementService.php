@@ -184,6 +184,14 @@ final class ChequeManagementService
                 throw ValidationException::withMessages(['branch_id' => 'شعبه انتخاب‌شده معتبر نیست.']);
             }
 
+            $accountReference = trim((string) $data['account_reference']);
+            preg_match_all('/[0-9]/', $accountReference, $accountDigits);
+            if ($accountReference === '' || count($accountDigits[0]) > 4) {
+                throw ValidationException::withMessages([
+                    'account_reference' => 'برای امنیت، فقط شناسه غیرحساس یا حداکثر چهار رقم پایانی حساب را ثبت کنید.',
+                ]);
+            }
+
             $first = (int) $data['first_number'];
             $last = (int) $data['last_number'];
             if ($first < 1 || $last < $first || ($last - $first) > 9999) {
@@ -213,7 +221,7 @@ final class ChequeManagementService
                 'branch_id' => $branchId,
                 'financial_account_id' => $account->id,
                 'bank_name' => trim((string) $data['bank_name']),
-                'account_reference' => trim((string) $data['account_reference']),
+                'account_reference' => $accountReference,
                 'series' => filled($data['series'] ?? null) ? trim((string) $data['series']) : null,
                 'first_number' => $first,
                 'last_number' => $last,
