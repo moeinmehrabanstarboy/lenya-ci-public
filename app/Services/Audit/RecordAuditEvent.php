@@ -1157,6 +1157,53 @@ class RecordAuditEvent
             ];
         }
 
+        if (str_starts_with($eventKey, 'payroll.run.correction.')) {
+            $originalRunId = $this->positiveIdentifier($metadata['original_run_id'] ?? null);
+
+            if ($eventKey === 'payroll.run.correction.created') {
+                return [
+                    'original_run_id' => $originalRunId,
+                    'original_journal_entry_id' => $this->positiveIdentifier($metadata['original_journal_entry_id'] ?? null),
+                    'line_count' => $this->boundedCount($metadata['line_count'] ?? null, 2, 80),
+                    'currency' => $this->currency($metadata['currency'] ?? null),
+                    'reason_length' => $this->boundedCount($metadata['reason_length'] ?? null, 5, 500),
+                ];
+            }
+
+            if ($eventKey === 'payroll.run.correction.submitted') {
+                return [
+                    'original_run_id' => $originalRunId,
+                    'line_count' => $this->boundedCount($metadata['line_count'] ?? null, 2, 80),
+                ];
+            }
+
+            if ($eventKey === 'payroll.run.correction.approved') {
+                return [
+                    'original_run_id' => $originalRunId,
+                    'created_by' => $this->positiveIdentifier($metadata['created_by'] ?? null),
+                    'submitted_by' => $this->positiveIdentifier($metadata['submitted_by'] ?? null),
+                ];
+            }
+
+            if ($eventKey === 'payroll.run.correction.rejected') {
+                return [
+                    'original_run_id' => $originalRunId,
+                    'reason_length' => $this->boundedCount($metadata['reason_length'] ?? null, 5, 500),
+                ];
+            }
+
+            if ($eventKey === 'payroll.run.correction.posted') {
+                return [
+                    'original_run_id' => $originalRunId,
+                    'original_journal_entry_id' => $this->positiveIdentifier($metadata['original_journal_entry_id'] ?? null),
+                    'reversal_journal_entry_id' => $this->positiveIdentifier($metadata['reversal_journal_entry_id'] ?? null),
+                    'replacement_journal_entry_id' => $this->positiveIdentifier($metadata['replacement_journal_entry_id'] ?? null),
+                    'currency' => $this->currency($metadata['currency'] ?? null),
+                    'line_count' => $this->boundedCount($metadata['line_count'] ?? null, 2, 40),
+                ];
+            }
+        }
+
         if ($eventKey === 'payroll.period.locked') {
             $periodCode = $metadata['period_code'] ?? null;
             if (! is_string($periodCode)
