@@ -64,6 +64,17 @@ final class PublicWebhookController extends Controller
         ], 201);
     }
 
+    public function activate(Request $request, int $workspace, int $endpoint, WebhookService $webhooks): JsonResponse
+    {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
+
+        $webhooks->enableEndpoint($workspace, $endpoint, $request->user());
+
+        return response()->json(['data' => ['id' => $endpoint, 'is_active' => true]]);
+    }
+
     public function rotateSecret(Request $request, int $workspace, int $endpoint, WebhookService $webhooks): JsonResponse
     {
         if ($denied = $this->branchScopeUnavailable($request)) {
