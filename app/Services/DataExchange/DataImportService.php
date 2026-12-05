@@ -466,15 +466,21 @@ final class DataImportService
                 return null;
             }
 
-            DB::table('data_imports')
+            $processingToken = bin2hex(random_bytes(32));
+            $claimed = DB::table('data_imports')
                 ->where('tenant_id', $import->tenant_id)
                 ->where('workspace_id', $import->workspace_id)
                 ->where('id', $importId)
                 ->where('status', $expectedStatus)
                 ->update([
                     'processing_at' => now(),
+                    'processing_token' => $processingToken,
                     'updated_at' => now(),
                 ]);
+
+            if ($claimed !== 1) {
+                return null;
+            }
 
             return DB::table('data_imports')
                 ->where('tenant_id', $import->tenant_id)
@@ -484,17 +490,23 @@ final class DataImportService
         });
     }
 
-    private function touchImportLease(object $tenant, Workspace $workspace, int $importId, string $expectedStatus): void
-    {
-        DB::table('data_imports')
+    private function touchImportLease(
+        object $tenant,
+        Workspace $workspace,
+        int $importId,
+        string $expectedStatus,
+        string $processingToken,
+    ): bool {
+        return DB::table('data_imports')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $importId)
             ->where('status', $expectedStatus)
+            ->where('processing_token', $processingToken)
             ->update([
                 'processing_at' => now(),
                 'updated_at' => now(),
-            ]);
+            ]) === 1;
     }
 
     public function prepare(int $importId): void
