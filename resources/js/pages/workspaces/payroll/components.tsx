@@ -17,6 +17,7 @@ type ComponentRow = {
     isInsurable: boolean;
     branch: string | null;
 };
+
 type Props = {
     workspace: { id: number; name: string };
     canManage: boolean;
@@ -39,17 +40,22 @@ export default function PayrollComponentsPage({
         default_amount: '',
         is_taxable: false,
         is_insurable: false,
-        branch_id: canManageWorkspaceScope ? '' : String(branches[0]?.id ?? ''),
+        branch_id: canManageWorkspaceScope
+            ? ''
+            : String(branches[0]?.id ?? ''),
         display_order: '0',
     });
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        form.post('/workspaces/' + workspace.id + '/payroll/components', {
-            preserveScroll: true,
-            onSuccess: () =>
-                form.reset('code', 'name', 'default_amount', 'branch_id'),
-        });
+        form.post(
+            '/workspaces/' + workspace.id + '/payroll/components',
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    form.reset('code', 'name', 'default_amount', 'branch_id'),
+            },
+        );
     };
 
     const deactivate = (id: number) => {
@@ -59,7 +65,10 @@ export default function PayrollComponentsPage({
             )
         ) {
             router.delete(
-                '/workspaces/' + workspace.id + '/payroll/components/' + id,
+                '/workspaces/' +
+                    workspace.id +
+                    '/payroll/components/' +
+                    id,
                 {
                     preserveScroll: true,
                 },
@@ -80,8 +89,8 @@ export default function PayrollComponentsPage({
                             href={'/workspaces/' + workspace.id + '/payroll'}
                             className="mb-2 inline-flex items-center gap-2 text-sm text-muted-foreground"
                         >
-                            <ArrowLeft className="size-4" /> بازگشت به حقوق و
-                            دستمزد
+                            <ArrowLeft className="size-4" />
+                            بازگشت به حقوق و دستمزد
                         </Link>
                         <h1 className="text-2xl font-semibold">
                             کاتالوگ مولفه‌های حقوق
@@ -102,10 +111,10 @@ export default function PayrollComponentsPage({
                             <Input
                                 id="component-code"
                                 value={form.data.code}
-                                onChange={(e) =>
+                                onChange={(event) =>
                                     form.setData(
                                         'code',
-                                        e.target.value.toUpperCase(),
+                                        event.target.value.toUpperCase(),
                                     )
                                 }
                                 placeholder="MEAL_ALLOWANCE"
@@ -117,8 +126,8 @@ export default function PayrollComponentsPage({
                             <Input
                                 id="component-name"
                                 value={form.data.name}
-                                onChange={(e) =>
-                                    form.setData('name', e.target.value)
+                                onChange={(event) =>
+                                    form.setData('name', event.target.value)
                                 }
                             />
                             <InputError message={form.errors.name} />
@@ -129,8 +138,8 @@ export default function PayrollComponentsPage({
                                 id="component-type"
                                 className="h-10 w-full rounded-md border bg-background px-3"
                                 value={form.data.line_type}
-                                onChange={(e) =>
-                                    form.setData('line_type', e.target.value)
+                                onChange={(event) =>
+                                    form.setData('line_type', event.target.value)
                                 }
                             >
                                 <option value="earning">مزایا</option>
@@ -146,8 +155,8 @@ export default function PayrollComponentsPage({
                                 id="component-branch"
                                 className="h-10 w-full rounded-md border bg-background px-3"
                                 value={form.data.branch_id}
-                                onChange={(e) =>
-                                    form.setData('branch_id', e.target.value)
+                                onChange={(event) =>
+                                    form.setData('branch_id', event.target.value)
                                 }
                             >
                                 {canManageWorkspaceScope && (
@@ -169,10 +178,10 @@ export default function PayrollComponentsPage({
                                 id="component-amount"
                                 inputMode="decimal"
                                 value={form.data.default_amount}
-                                onChange={(e) =>
+                                onChange={(event) =>
                                     form.setData(
                                         'default_amount',
-                                        e.target.value,
+                                        event.target.value,
                                     )
                                 }
                             />
@@ -182,28 +191,32 @@ export default function PayrollComponentsPage({
                             <input
                                 type="checkbox"
                                 checked={form.data.is_taxable}
-                                onChange={(e) =>
-                                    form.setData('is_taxable', e.target.checked)
+                                onChange={(event) =>
+                                    form.setData(
+                                        'is_taxable',
+                                        event.target.checked,
+                                    )
                                 }
-                            />{' '}
+                            />
                             مشمول مالیات
                         </label>
                         <label className="flex items-center gap-2 text-sm">
                             <input
                                 type="checkbox"
                                 checked={form.data.is_insurable}
-                                onChange={(e) =>
+                                onChange={(event) =>
                                     form.setData(
                                         'is_insurable',
-                                        e.target.checked,
+                                        event.target.checked,
                                     )
                                 }
-                            />{' '}
+                            />
                             مشمول بیمه
                         </label>
                         <div className="md:col-span-2">
                             <Button type="submit" disabled={form.processing}>
-                                <Plus className="me-2 size-4" /> ثبت مولفه
+                                <Plus className="me-2 size-4" />
+                                ثبت مولفه
                             </Button>
                         </div>
                     </form>
@@ -253,7 +266,9 @@ export default function PayrollComponentsPage({
                                             variant="ghost"
                                             size="icon"
                                             aria-label="غیرفعال‌سازی مولفه"
-                                            onClick={() => deactivate(item.id)}
+                                            onClick={() =>
+                                                deactivate(item.id)
+                                            }
                                         >
                                             <Trash2 className="size-4" />
                                         </Button>
