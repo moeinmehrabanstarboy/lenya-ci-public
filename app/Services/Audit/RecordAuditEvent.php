@@ -250,7 +250,7 @@ class RecordAuditEvent
         'projects.project.created' => ['code', 'branch_scoped', 'role'],
         'projects.contract.created' => ['contract_type', 'role'],
         'projects.contract.revision.created' => ['revision_number', 'change_summary', 'role'],
-        'projects.contract.revision.approved' => ['revision_number', 'role'],
+        'projects.contract.revision.approved' => ['revision_number', 'change_summary', 'superseded_revision_ids', 'role'],
         'projects.contract.revision.superseded' => ['superseded_by_revision_id', 'revision_number', 'role'],
         'projects.contract.revision.cancelled' => ['contract_id', 'revision_number', 'change_summary', 'role'],
         'projects.stage.created' => ['wbs_revision_id', 'parent_stage_id', 'weight_percent', 'role'],
@@ -259,7 +259,7 @@ class RecordAuditEvent
         'projects.wbs.revision.created' => ['revision_number', 'based_on_revision_id', 'cloned_stage_count', 'has_reason', 'role'],
         'projects.wbs.revision.approved' => ['revision_number', 'based_on_revision_id', 'leaf_count', 'total_weight_percent', 'role'],
         'projects.wbs.revision.cancelled' => ['project_id', 'revision_number', 'change_reason', 'role'],
-        'projects.progress.submitted' => ['report_number', 'item_count', 'role'],
+        'projects.progress.submitted' => ['report_number', 'correction_of_id', 'item_count', 'role'],
         'projects.progress.rejected' => ['report_number', 'rejection_reason', 'role'],
         'projects.progress.approved' => ['report_number', 'weighted_progress', 'role'],
         'projects.daily_log.created' => ['stage_scoped', 'workforce_count', 'role'],
@@ -1384,10 +1384,56 @@ class RecordAuditEvent
             ];
         }
 
+        if ($eventKey === 'projects.contract.revision.approved') {
+            $changeSummary = $metadata['change_summary'] ?? null;
+            $supersededIds = $metadata['superseded_revision_ids'] ?? null;
+            if (($changeSummary !== null
+                    && (! is_string($changeSummary) || mb_strlen(trim($changeSummary)) > 500))
+                || ! is_array($supersededIds)
+                || count($supersededIds) > 1000) {
+                throw new InvalidArgumentException('Invalid approved contract revision audit metadata.');
+            }
+
+            $normalizedSupersededIds = [];
+            foreach ($supersededIds as $supersededId) {
+                $normalizedSupersededIds[] = $this->positiveIdentifier($supersededId);
+            }
+            if (count(array_unique($normalizedSupersededIds)) !== count($normalizedSupersededIds)) {
+                throw new InvalidArgumentException('Duplicate superseded contract revision audit identifiers.');
+            }
+
+            return [
+                'revision_number' => $this->boundedCount($metadata['revision_number'] ?? null, 1, 1000000),
+                'change_summary' => $changeSummary === null || trim($changeSummary) === null || trim($changeSummary) === ''
+                    ? null
+                    : trim($changeSummary),
+                'superseded_revision_ids' => $normalizedSupersededIds,
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
         if ($eventKey === 'projects.contract.revision.superseded') {
             return [
                 'superseded_by_revision_id' => $this->positiveIdentifier($metadata['superseded_by_revision_id'] ?? null),
                 'revision_number' => $this->boundedCount($metadata['revision_number'] ?? null, 1, 1000000),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.progress.submitted') {
+            $reportNumber = $metadata['report_number'] ?? null;
+            $correctionOfId = $metadata['correction_of_id'] ?? null;
+            if (! is_string($reportNumber)
+                || trim($reportNumber) === ''
+                || strlen($reportNumber) > 80
+                || ($correctionOfId !== null && (! is_int($correctionOfId) || $correctionOfId < 1))) {
+                throw new InvalidArgumentException('Invalid submitted progress report audit metadata.');
+            }
+
+            return [
+                'report_number' => trim($reportNumber),
+                'correction_of_id' => $correctionOfId,
+                'item_count' => $this->boundedCount($metadata['item_count'] ?? null, 1, 200),
                 'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
             ];
         }
