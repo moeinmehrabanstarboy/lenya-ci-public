@@ -80,7 +80,7 @@ final class ChequeManagementService
                 ->values()
                 ->all();
 
-        return [$tenant, $workspace, $branchScope];
+        return [$tenant, $workspace, $branchScope, $this->permissions->allows((string) $membership->role, 'cheques.manage', (int) $workspace->getKey())];
     }
 
     /** @param list<int>|null $branchScope */
@@ -93,7 +93,7 @@ final class ChequeManagementService
 
     public function pageData(int $workspaceId, User $actor, array $filters = []): array
     {
-        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor);
+        [$tenant, $workspace, $branchScope, $canManage] = $this->scope($workspaceId, $actor);
         $query = DB::table('financial_cheques')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -110,6 +110,7 @@ final class ChequeManagementService
         }
 
         return [
+            'canManage' => $canManage,
             'workspace' => [
                 'id' => (int) $workspace->getKey(),
                 'name' => (string) $workspace->name,
