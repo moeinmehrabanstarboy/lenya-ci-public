@@ -1716,6 +1716,292 @@ class FinancialDocumentService
         });
     }
 
+    /**
+     * Match one imported bank statement row to multiple independent Ledger
+     * entries. Every entry must individually reconcile to the same bank
+     * account, currency, direction and local transaction date.
+     *
+     * @param list<array{ledger_entry_id:int|string, amount:string|int}> $allocations
+     */
+    public function allocateBankTransaction(
+        int $workspaceId,
+        int $bankTransactionId,
+        User $actor,
+        array $allocations,
+    ): int {
+        if (count($allocations) < 2 || count($allocations) > 20 || ! array_is_list($allocations)) {
+            throw ValidationException::withMessages([
+                'allocations' => 'برای تخصیص چندسندی باید بین ۲ تا ۲۰ ردیف معتبر ثبت شود.',
+            ]);
+        }
+
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $bankTransactionId,
+            $actor,
+            $allocations,
+        ): int {
+            $bank = DB::table('financial_bank_transactions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bankTransactionId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($bank, 404);
+
+            if ($bank->status !== 'unmatched' || $bank->matched_ledger_entry_id !== null) {
+                throw ValidationException::withMessages([
+                    'transaction' => 'این تراکنش بانکی قبلاً تطبیق داده شده است.',
+                ]);
+            }
+
+            $bankAccount = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bank->financial_account_id)
+                ->where('type', 'bank')
+                ->first(['branch_id', 'currency']);
+
+            abort_unless($bankAccount, 404);
+
+            $branchScope = $this->financialBranchScope(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $actor,
+            );
+            $this->assertFinancialBranchAccess(
+                $bankAccount->branch_id === null ? null : (int) $bankAccount->branch_id,
+                $branchScope,
+            );
+
+            if (strtoupper((string) $bankAccount->currency) !== strtoupper((string) $bank->currency)
+                || Decimal::compare((string) $bank->amount, '0') === 0) {
+                throw ValidationException::withMessages([
+                    'transaction' => 'ارز تراکنش با ارز حساب بانکی سازگار نیست یا مبلغ تراکنش صفر است.',
+                ]);
+            }
+
+            $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
+            $absoluteBankAmount = str_starts_with((string) $bank->amount, '-')
+                ? substr((string) $bank->amount, 1)
+                : (string) $bank->amount;
+            $accountLineSide = Decimal::compare((string) $bank->amount, '0') > 0
+                ? 'debit'
+                : 'credit';
+
+            $prepared = [];
+            $seenEntryIds = [];
+            $total = '0.0000';
+
+            foreach ($allocations as $index => $allocation) {
+                $journalEntryId = (int) ($allocation['ledger_entry_id'] ?? 0);
+                if ($journalEntryId < 1 || isset($seenEntryIds[$journalEntryId])) {
+                    throw ValidationException::withMessages([
+                        "allocations.{$index}.ledger_entry_id" => 'شناسه ثبت دفترکل نامعتبر یا تکراری است.',
+                    ]);
+                }
+                $seenEntryIds[$journalEntryId] = true;
+
+                $rawAmount = $allocation['amount'] ?? null;
+                if ((! is_string($rawAmount) && ! is_int($rawAmount))
+                    || preg_match('/^(0|[1-9][0-9]{0,15})(\.[0-9]{1,4})?$/', (string) $rawAmount) !== 1) {
+                    throw ValidationException::withMessages([
+                        "allocations.{$index}.amount" => 'مبلغ تخصیص باید عدد مثبت با حداکثر چهار رقم اعشار باشد.',
+                    ]);
+                }
+
+                $amount = $this->normalizeAmount(
+                    (string) $rawAmount,
+                    strtoupper((string) $bank->currency),
+                    $organization,
+                );
+
+                if (Decimal::compare($amount, '0') <= 0) {
+                    throw ValidationException::withMessages([
+                        "allocations.{$index}.amount" => 'مبلغ هر تخصیص باید بزرگ‌تر از صفر باشد.',
+                    ]);
+                }
+
+                $entry = DB::table('ledger_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $journalEntryId)
+                    ->lockForUpdate()
+                    ->first([
+                        'id',
+                        'currency',
+                        'amount',
+                        'occurred_at',
+                        'branch_id',
+                    ]);
+
+                if (! $entry) {
+                    throw ValidationException::withMessages([
+                        "allocations.{$index}.ledger_entry_id" => 'ثبت دفترکل در همین فضای کاری پیدا نشد.',
+                    ]);
+                }
+
+                if ($bankAccount->branch_id !== null
+                    && (int) ($entry->branch_id ?? 0) !== (int) $bankAccount->branch_id) {
+                    throw ValidationException::withMessages([
+                        "allocations.{$index}.ledger_entry_id" => 'شعبه سند دفترکل با شعبه حساب بانکی یکسان نیست.',
+                    ]);
+                }
+
+                $alreadyDirectlyMatched = DB::table('financial_bank_transactions')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('matched_ledger_entry_id', $journalEntryId)
+                    ->exists();
+
+                $alreadyAllocated = DB::table('financial_bank_transaction_allocations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('journal_entry_id', $journalEntryId)
+                    ->exists();
+
+                $alreadyChequeReconciled = DB::table('financial_bank_cheque_reconciliation_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('journal_entry_id', $journalEntryId)
+                    ->exists();
+
+                if ($alreadyDirectlyMatched || $alreadyAllocated || $alreadyChequeReconciled) {
+                    throw ValidationException::withMessages([
+                        "allocations.{$index}.ledger_entry_id" => 'این سند دفترکل قبلاً با تراکنش بانکی یا تسویه چک دیگری تطبیق داده شده است.',
+                    ]);
+                }
+
+                $legacyEntryMatches = strtoupper((string) $entry->currency) === strtoupper((string) $bank->currency)
+                    && Decimal::compare((string) $entry->amount, $amount) === 0
+                    && CarbonImmutable::parse($entry->occurred_at, 'UTC')
+                        ->setTimezone((string) $organization->timezone)
+                        ->toDateString() === (string) $bank->transaction_date
+                    && DB::table('ledger_lines')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('ledger_entry_id', $journalEntryId)
+                        ->where('financial_account_id', $bank->financial_account_id)
+                        ->where('side', $accountLineSide)
+                        ->exists();
+
+                $payablePayment = $accountLineSide === 'credit'
+                    ? DB::table('financial_payable_payments')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('journal_entry_id', $journalEntryId)
+                        ->where('financial_account_id', $bank->financial_account_id)
+                        ->first(['currency', 'account_currency', 'amount', 'base_amount', 'paid_at'])
+                    : null;
+
+                $receivablePayment = $accountLineSide === 'debit'
+                    ? DB::table('financial_receivable_payments')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('journal_entry_id', $journalEntryId)
+                        ->where('financial_account_id', $bank->financial_account_id)
+                        ->first(['currency', 'account_currency', 'amount', 'base_amount', 'received_at'])
+                    : null;
+
+                $paymentMatches = false;
+                foreach ([$payablePayment, $receivablePayment] as $payment) {
+                    if (! $payment) {
+                        continue;
+                    }
+
+                    $paymentCurrency = strtoupper((string) $payment->currency);
+                    $accountCurrency = strtoupper((string) ($payment->account_currency ?? $paymentCurrency));
+                    if ($accountCurrency !== strtoupper((string) $bank->currency)) {
+                        continue;
+                    }
+
+                    $accountAmount = $paymentCurrency === $accountCurrency
+                        ? (string) $payment->amount
+                        : (string) $payment->base_amount;
+                    $paymentTimestamp = $payment->paid_at ?? $payment->received_at;
+
+                    if (Decimal::compare($accountAmount, $amount) === 0
+                        && CarbonImmutable::parse($paymentTimestamp, 'UTC')
+                            ->setTimezone((string) $organization->timezone)
+                            ->toDateString() === (string) $bank->transaction_date) {
+                        $paymentMatches = true;
+                        break;
+                    }
+                }
+
+                if (! $legacyEntryMatches && ! $paymentMatches) {
+                    throw ValidationException::withMessages([
+                        "allocations.{$index}.ledger_entry_id" => 'سند دفترکل از نظر حساب بانکی، مبلغ، ارز، جهت و تاریخ محلی با مبلغ تخصیص سازگار نیست.',
+                    ]);
+                }
+
+                $total = Decimal::add($total, $amount);
+                $prepared[] = [
+                    'journal_entry_id' => $journalEntryId,
+                    'amount' => $amount,
+                ];
+            }
+
+            if (Decimal::compare($total, $absoluteBankAmount) !== 0) {
+                throw ValidationException::withMessages([
+                    'allocations' => 'جمع تخصیص‌ها باید دقیقاً برابر قدرمطلق مبلغ تراکنش بانکی باشد.',
+                ]);
+            }
+
+            $allocationIds = [];
+            $journalEntryIds = [];
+            foreach ($prepared as $allocation) {
+                $allocationId = (int) DB::table('financial_bank_transaction_allocations')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'bank_transaction_id' => $bankTransactionId,
+                    'journal_entry_id' => $allocation['journal_entry_id'],
+                    'amount' => $allocation['amount'],
+                    'created_by' => $actor->getKey(),
+                    'allocated_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $allocationIds[] = $allocationId;
+                $journalEntryIds[] = $allocation['journal_entry_id'];
+            }
+
+            DB::table('financial_bank_transactions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bankTransactionId)
+                ->update([
+                    'status' => 'matched',
+                    'matched_by' => $actor->getKey(),
+                    'matched_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.bank.transaction_allocated',
+                'financial_bank_transaction',
+                $bankTransactionId,
+                [
+                    'allocation_count' => count($allocationIds),
+                    'allocation_ids' => $allocationIds,
+                    'journal_entry_ids' => $journalEntryIds,
+                    'amount' => $absoluteBankAmount,
+                    'currency' => (string) $bank->currency,
+                ],
+            );
+
+            return count($allocationIds);
+        });
+    }
+
     public function matchBankTransactionToCheque(
         int $workspaceId,
         int $bankTransactionId,
