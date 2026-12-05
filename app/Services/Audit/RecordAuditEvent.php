@@ -913,18 +913,8 @@ class RecordAuditEvent
 
             if (! is_int($previousContractId) || $previousContractId < 1
                 || ! is_int($replacementContractId) || $replacementContractId < 1
-                || ! is_int($reasonLength) || $reasonLength < 5 || $reasonLength > 500
-                || ! DB::table('payroll_contract_revisions')
-                    ->where('id', (int) ($metadata['revision_id'] ?? 0))
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->exists()) {
-                // Subject existence is checked centrally; validate only the public metadata here.
-                if (! is_int($previousContractId) || $previousContractId < 1
-                    || ! is_int($replacementContractId) || $replacementContractId < 1
-                    || ! is_int($reasonLength) || $reasonLength < 5 || $reasonLength > 500) {
-                    throw new InvalidArgumentException('Invalid payroll contract revision audit metadata.');
-                }
+                || ! is_int($reasonLength) || $reasonLength < 5 || $reasonLength > 500) {
+                throw new InvalidArgumentException('Invalid payroll contract revision audit metadata.');
             }
 
             return [
