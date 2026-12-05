@@ -204,6 +204,7 @@ final class SpreadsheetReader
 
             $target = $relationship?->getAttribute('Target') ?? '';
             if (! $relationship
+                || $relationship->getAttribute('Type') !== 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet'
                 || $relationship->getAttribute('TargetMode') === 'External'
                 || $target === ''
                 || str_starts_with($target, '/')
