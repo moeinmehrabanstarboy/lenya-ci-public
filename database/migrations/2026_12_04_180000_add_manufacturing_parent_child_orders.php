@@ -31,13 +31,21 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('manufacturing_production_order_materials', function (Blueprint $table): void {
-            $table->dropForeign('mfg_order_material_child_fk');
+            if (Schema::getConnection()->getDriverName() === 'sqlite') {
+                $table->dropForeign(['tenant_id', 'workspace_id', 'child_production_order_id']);
+            } else {
+                $table->dropForeign('mfg_order_material_child_fk');
+            }
             $table->dropIndex('mfg_order_material_child_index');
             $table->dropColumn(['supply_mode', 'child_production_order_id']);
         });
 
         Schema::table('manufacturing_production_orders', function (Blueprint $table): void {
-            $table->dropForeign('mfg_orders_parent_fk');
+            if (Schema::getConnection()->getDriverName() === 'sqlite') {
+                $table->dropForeign(['tenant_id', 'workspace_id', 'parent_production_order_id']);
+            } else {
+                $table->dropForeign('mfg_orders_parent_fk');
+            }
             $table->dropIndex('mfg_orders_parent_index');
             $table->dropColumn('parent_production_order_id');
         });
