@@ -249,7 +249,7 @@ class RecordAuditEvent
         'projects.valuation.created' => ['valuation_number', 'valuation_type', 'net_amount', 'role'],
         'projects.valuation.approved' => ['valuation_number', 'net_amount', 'role'],
         'projects.valuation.payment_recorded' => ['valuation_id', 'amount', 'currency', 'role'],
-        'projects.contract.guarantee.issued' => ['contract_id', 'contract_revision_id', 'guarantee_type', 'amount', 'currency', 'expires_on', 'role'],
+        'projects.contract.guarantee.issued' => ['contract_id', 'contract_revision_id', 'contract_milestone_id', 'guarantee_type', 'amount', 'currency', 'expires_on', 'role'],
         'projects.contract.guarantee.released' => ['contract_id', 'amount', 'currency', 'role'],
         'projects.ledger.allocated' => ['allocation_type', 'allocated_amount', 'currency', 'role'],
         'gaming.waitlist.status_changed' => ['from', 'to', 'station_id'],
