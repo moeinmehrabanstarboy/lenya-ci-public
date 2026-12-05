@@ -36,6 +36,10 @@ Route::middleware($dashboardMiddleware)
         Route::post('/corrections', [WorkspacePayrollCorrectionController::class, 'store'])
             ->middleware('throttle:5,1')
             ->name('workspaces.payroll.corrections.store');
+        Route::post('/corrections/{correction}/cancel', [WorkspacePayrollCorrectionController::class, 'cancel'])
+            ->whereNumber('correction')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.payroll.corrections.cancel');
         Route::post('/corrections/{correction}/submit', [WorkspacePayrollCorrectionController::class, 'submit'])
             ->whereNumber('correction')
             ->middleware('throttle:5,1')
