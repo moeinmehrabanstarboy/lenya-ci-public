@@ -1021,6 +1021,37 @@ final class ProjectAccountingService
                         'advance_percent' => 'سقف پیش‌پرداخت نسخه جدید از مبالغ قبلاً مستهلک‌شده کمتر است؛ برای جلوگیری از مغایرت مالی، نسخه را با این شرایط تأیید نکنید.',
                     ]);
                 }
+
+                $alreadyValued = DB::table('project_accounting_valuations as valuations')
+                    ->where('valuations.tenant_id', $tenant->getKey())
+                    ->where('valuations.workspace_id', $workspace->getKey())
+                    ->where('valuations.contract_id', $contract->id)
+                    ->whereIn('valuations.status', ['draft', 'approved', 'partially_paid', 'settled'])
+                    ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                        $query->selectRaw('1')
+                            ->from('project_accounting_valuations as corrections')
+                            ->where('corrections.tenant_id', $tenant->getKey())
+                            ->where('corrections.workspace_id', $workspace->getKey())
+                            ->whereColumn('corrections.correction_of_id', 'valuations.id')
+                            ->whereIn('corrections.status', ['draft', 'approved', 'partially_paid', 'settled']);
+                    })
+                    ->sum('valuations.gross_amount');
+                $alreadyValued = $this->currencyPolicy->normalize(
+                    $alreadyValued,
+                    $precision,
+                    $rounding,
+                );
+                $revisedContractAmount = $this->currencyPolicy->normalize(
+                    (string) $revision->contract_amount,
+                    $precision,
+                    $rounding,
+                );
+
+                if (Decimal::compare($alreadyValued, $revisedContractAmount) > 0) {
+                    throw ValidationException::withMessages([
+                        'contract_amount' => 'مبلغ کامل نسخه جدید از صورت‌وضعیت‌های ثبت‌شده و اصلاحات فعال کمتر است؛ نسخه را با این مبلغ تأیید نکنید.',
+                    ]);
+                }
             }
 
             foreach ($previousRevisions as $previousRevision) {
@@ -2893,6 +2924,37 @@ final class ProjectAccountingService
 
             if (Decimal::compare($gross, '0') <= 0) {
                 throw ValidationException::withMessages(['items' => 'مبلغ ناخالص صورت‌وضعیت باید بزرگ‌تر از صفر باشد.']);
+            }
+
+            $alreadyValued = DB::table('project_accounting_valuations as valuations')
+                ->where('valuations.tenant_id', $tenant->getKey())
+                ->where('valuations.workspace_id', $workspace->getKey())
+                ->where('valuations.contract_id', $contractId)
+                ->whereIn('valuations.status', ['draft', 'approved', 'partially_paid', 'settled'])
+                ->when($correctionId !== null, fn ($query) => $query->where('valuations.id', '<>', $correctionId))
+                ->whereNotExists(function ($query) use ($tenant, $workspace): void {
+                    $query->selectRaw('1')
+                        ->from('project_accounting_valuations as corrections')
+                        ->where('corrections.tenant_id', $tenant->getKey())
+                        ->where('corrections.workspace_id', $workspace->getKey())
+                        ->whereColumn('corrections.correction_of_id', 'valuations.id')
+                        ->whereIn('corrections.status', ['draft', 'approved', 'partially_paid', 'settled']);
+                })
+                ->sum('valuations.gross_amount');
+            $alreadyValued = $this->currencyPolicy->normalize(
+                $alreadyValued,
+                $currencyPrecision,
+                $roundingMode,
+            );
+            $contractCap = $this->currencyPolicy->normalize(
+                (string) $revision->contract_amount,
+                $currencyPrecision,
+                $roundingMode,
+            );
+            if (Decimal::compare(Decimal::add($alreadyValued, $gross), $contractCap) > 0) {
+                throw ValidationException::withMessages([
+                    'items' => 'مجموع صورت‌وضعیت‌های ثبت‌شده و این صورت‌وضعیت از مبلغ کامل نسخه قرارداد بیشتر می‌شود.',
+                ]);
             }
 
             // A contract revision stores the complete revised contract amount, not an
