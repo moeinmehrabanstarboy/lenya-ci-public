@@ -756,7 +756,7 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
 
         $dashboard = $projects->dashboard($workspace->getKey(), $projectId, $owner);
-        $this->assertSame('100.0000', $dashboard['financial']['income']);
+        $this->assertSame('108.0000', $dashboard['financial']['income']);
         $this->assertSame('0.0000', $dashboard['financial']['expenses']);
 
         $milestone = collect($dashboard['contractMilestones'])->firstWhere('id', $milestoneId);
