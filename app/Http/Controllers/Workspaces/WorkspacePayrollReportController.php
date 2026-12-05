@@ -90,7 +90,7 @@ final class WorkspacePayrollReportController extends Controller
             })
                 ->selectRaw('? as dimension_type', ['cost_center'])
                 ->addSelect('centers.id as dimension_id')
-                ->selectRaw("COALESCE(centers.name, ?) as dimension_name", ['بدون مرکز هزینه'])
+                ->selectRaw('COALESCE(centers.name, ?) as dimension_name', ['بدون مرکز هزینه'])
                 ->groupBy('centers.id', 'centers.name', 'slips.currency');
         } else {
             $query->leftJoin('branches as branches', function ($join): void {
@@ -100,7 +100,7 @@ final class WorkspacePayrollReportController extends Controller
             })
                 ->selectRaw('? as dimension_type', ['branch'])
                 ->addSelect('branches.id as dimension_id')
-                ->selectRaw("COALESCE(branches.name, ?) as dimension_name", ['بدون شعبه'])
+                ->selectRaw('COALESCE(branches.name, ?) as dimension_name', ['بدون شعبه'])
                 ->groupBy('branches.id', 'branches.name', 'slips.currency');
         }
 
