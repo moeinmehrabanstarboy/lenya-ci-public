@@ -162,9 +162,17 @@ final class WorkspacePayrollReportController extends Controller
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('is_active', true)
-                ->when($branchScope !== null, fn ($centers) => $centers->where(function ($query) use ($branchScope): void {
-                    $query->whereNull('branch_id')->orWhereIn('branch_id', $branchScope);
-                }))
+                ->when($branchScope !== null, function ($centers) use ($branchScope): void {
+                    if ($branchScope === []) {
+                        $centers->whereRaw('1 = 0');
+
+                        return;
+                    }
+
+                    $centers->where(function ($query) use ($branchScope): void {
+                        $query->whereNull('branch_id')->orWhereIn('branch_id', $branchScope);
+                    });
+                })
                 ->orderBy('name')
                 ->get(['id', 'name', 'branch_id']),
             'rows' => $rows,
