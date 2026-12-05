@@ -36,6 +36,7 @@ Route::middleware(['auth', 'tenant.current'])
         Route::post('/{project}/contracts/{contract}/valuations', [ProjectAccountingController::class, 'createValuation'])
             ->whereNumber('project')->whereNumber('contract')->name('valuations.store');
         Route::post('/valuations/{valuation}/approve', [ProjectAccountingController::class, 'approveValuation'])->whereNumber('valuation')->name('valuations.approve');
+        Route::post('/valuations/{valuation}/cancel', [ProjectAccountingController::class, 'cancelValuationDraft'])->whereNumber('valuation')->name('valuations.cancel');
         Route::post('/valuations/{valuation}/settlements', [ProjectAccountingController::class, 'settleValuation'])->whereNumber('valuation')->name('valuations.settlements.store');
 
         Route::post('/{project}/documents', [ProjectAccountingController::class, 'uploadDocument'])->whereNumber('project')->name('documents.store');
