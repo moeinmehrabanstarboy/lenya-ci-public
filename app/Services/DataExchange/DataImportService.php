@@ -740,10 +740,17 @@ final class DataImportService
                 throw ValidationException::withMessages(['import' => 'این Import قبلاً تأیید شده یا آماده پردازش نیست.']);
             }
 
-            DB::table('data_imports')->where('id', $importId)->update([
-                'status' => 'processing',
-                'updated_at' => now(),
-            ]);
+            DB::table('data_imports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $importId)
+                ->where('status', 'validated')
+                ->update([
+                    'status' => 'processing',
+                    'processing_at' => null,
+                    'processing_token' => null,
+                    'updated_at' => now(),
+                ]);
 
             Bus::dispatch(new ProcessDataImportJob($importId));
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.confirmed', $importId);
@@ -1033,6 +1040,7 @@ final class DataImportService
                 ->update([
                     'status' => 'failed',
                     'processing_at' => null,
+                    'processing_token' => null,
                     'error_message' => 'پردازش فایل با خطا متوقف شد. فایل و نگاشت را بررسی و در صورت نیاز دوباره اعتبارسنجی کنید.',
                     'updated_at' => now(),
                 ]);
