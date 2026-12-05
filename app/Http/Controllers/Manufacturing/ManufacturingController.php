@@ -213,7 +213,7 @@ final class ManufacturingController extends Controller
             $data,
         );
 
-        return back()->with('success', 'برنامه ظرفیت آزاد شد؛ سفارش تولید و تاریخچه برنامه‌ها حفظ شدند.')
+        return back()->with('success', 'برنامه ظرفیت آزاد شد؛ سفارش تولید، رزروهای انبار و تاریخچه برنامه‌ها حفظ شدند.')
             ->with('scheduleRevision', $revision);
     }
 
