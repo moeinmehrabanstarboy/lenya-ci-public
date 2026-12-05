@@ -37,23 +37,23 @@ Percentages are implementation estimates only and are not test-pass claims.
 |---|---:|---|
 | BOM definition, versions, units, yield, scrap, validity and multi-level formulas | 90% | Nested BOM availability and usability refinements; validation deferred until feature freeze |
 | BOM alternatives and per-order selection | 90% | Nested alternative selection is implemented; remaining work is usability refinement after feature completion |
-| Work centers, stations and routing operations | 96% | Per-shift capacity, shifts/day and open-order workload estimates are implemented; date-specific calendars and conflict-aware allocation remain |
-| Production order lifecycle, reservations, issues, outputs and history | 95% | Recursive parent/child production orders are implemented; workspace schedule overview and per-order planned-vs-actual finish variance are now surfaced |
+| Work centers, stations and routing operations | 98% | Weekly calendars, date overrides, capacity-aware sequential day-level operation allocation, revision history and protection of active reservations are implemented; exact intraday shift windows remain |
+| Production order lifecycle, reservations, issues, outputs and history | 97% | Recursive parent/child orders, capacity-aware operation scheduling, schedule retry safety, revision history and planned-vs-actual finish variance are surfaced |
 | Separate semi-finished production orders | 90% | Recursive child order creation, reservation/start guards and safe cancellation are implemented; deeper operational planning refinements remain |
 | Direct labor/overhead costs through shared Ledger | 90% | Per-order and workspace-wide planned-vs-actual conversion-cost summaries are implemented; costing policy still excludes materials/WIP |
 | Material cost, unit cost, WIP valuation and product profitability | 20% | Blocked pending explicit valuation-policy decision; not implemented as final accounting |
-| Projects, parties, contracts, revisions, subcontractors and guarantee lifecycle | 95% | Amendment approval/delta history and complex contract balance reconciliation need additional workflow polish |
+| Projects, parties, contracts, revisions, subcontractors and guarantee lifecycle | 97% | Revision rationale/terms, comparison and auditable draft cancellation are implemented; complex contract balance reconciliation needs additional workflow polish |
 | Contract milestone schedule, invoicing and receipts | 95% | Milestone caps, invoicing/receipt balances and guarantee-to-milestone linkage are implemented; mixed correction edge cases remain |
 | Contract guarantees: issue, cap, expiry, release, private documents and audit | 98% | Core lifecycle and milestone traceability are implemented; final lifecycle review follows feature freeze |
 | WBS hierarchy and approved weights | 95% | Draft cloning, versioned stage changes, approval and historical report pinning are implemented |
 | Weighted physical and financial progress and daily reporting | 95% | Weighted trend and planned-vs-actual physical progress are implemented; reporting refinements remain |
-| Valuations, journal posting, corrections and partial settlements | 90% | Shared-ledger posting, reversals and partial settlements are implemented; remaining reconciliation work is deferred to final validation |
+| Valuations, journal posting, corrections and partial settlements | 94% | Shared-ledger posting, reversals, partial settlements and cancellation of draft corrections with retained source reference are implemented; mixed reconciliation review remains |
 | Private project documents and downloads | 92% | Additional failure-mode and attachment-permission edge cases |
-| RTL React/Inertia screens | 92% | Manufacturing schedule health and workspace conversion-cost variance are visible; capacity planning UX remains |
+| RTL React/Inertia screens | 95% | Weekly/date capacity editors, schedule planning/history, draft amendment and valuation cancellation, and schedule/cost summaries are visible; final interaction polish remains |
 | Tenant/Workspace/Branch auth, finance permissions, audit and idempotency | 90% | Further concurrency and adversarial authorization review |
 | CI, MySQL 8.4 and full quality evidence | Deferred | Per instruction, comprehensive test and CI execution is postponed until feature implementation is frozen; local WAMP/MySQL validation remains pending |
 
-Overall implementation estimate: **approximately 94%**. This is a scope-based engineering estimate, not a test-pass percentage. The estimate excludes the unapproved inventory valuation policy and the final test/CI phase.
+Overall implementation estimate: **approximately 95%**. This is a scope-based engineering estimate, not a test-pass percentage. The estimate excludes the unapproved inventory valuation policy and the final test/CI phase.
 
 ## 4. Implemented files and architecture
 
@@ -141,14 +141,20 @@ Previous code baseline `546bf1cdb24c85452697a540ad2ad20902035e2a` passed all lis
 ## 7. Remaining risks and dependencies
 
 1. Product owner must approve inventory valuation method and posting mappings before material costing, WIP and final unit costs; no valuation policy has been invented or silently assumed.
-2. Date-specific capacity calendars, working-day patterns and conflict-aware operation allocation are not yet modeled; configured shift capacity and aggregate backlog-day estimates are available.
-3. Production conversion-cost summaries now aggregate planned labor/overhead and actual labor/overhead/operation ledger costs across the visible workspace/branch scope; materials and WIP remain excluded.
-4. Complex contract amendment and mixed correction/retention/advance reconciliation need further workflow refinement.
-5. Browser interaction, concurrency, authorization edge-case and complete CI execution are intentionally deferred until feature implementation is frozen.
-6. Full local WAMP/MySQL 8.4 validation remains outstanding.
+2. Capacity planning currently allocates operation minutes by working date and daily center capacity. Exact start/end times, shift windows and intraday overlap are not yet modeled.
+3. Calendar changes are blocked when they would reduce capacity below active reservations; affected orders must be rescheduled first. Existing allocation revisions remain available as history.
+4. Production conversion-cost summaries aggregate planned labor/overhead and actual labor/overhead/operation ledger costs across the visible workspace/branch scope; materials and WIP remain excluded.
+5. Complex contract amendment and mixed correction/retention/advance reconciliation need further workflow refinement.
+6. Browser interaction, concurrency, authorization edge-case and complete CI execution are intentionally deferred until feature implementation is frozen.
+7. Full local WAMP/MySQL 8.4 validation remains outstanding.
 
 ## 8. Latest completed work
 
+- Added capacity-aware production scheduling with weekly work-center calendars, date-specific exceptions, day-level operation-minute allocations, active reservation conflict checks, schedule revisions, retry-safe idempotency and history display.
+- Added explicit weekly calendar confirmation before a work center can be scheduled; newly created centers use visible defaults but are not treated as an approved work calendar.
+- Prevented calendar edits from reducing day capacity below active allocations; operators must reschedule affected orders first. Date overrides can be reset to the weekly pattern.
+- Added audited cancellation of draft contract revisions while preserving their rationale and immutable history.
+- Added audited cancellation of draft valuations; canceled correction drafts retain the original valuation reference in a separate field and release the unique correction slot.
 - Added BOM item idempotency keys and payload hashes required by the database schema.
 - Added per-order BOM alternative selection with unit and ownership checks, quantity factor and cycle validation.
 - Added semi-finished production workflow tests using separate production orders.
@@ -174,6 +180,10 @@ Previous code baseline `546bf1cdb24c85452697a540ad2ad20902035e2a` passed all lis
 
 ## 9. Latest work and validation status
 
+- Added weekly work-center calendars, date exceptions, explicit calendar confirmation and capacity-aware schedule planning. Operations are allocated sequentially across working dates without exceeding current daily reservations.
+- Added schedule revision history and retry-safe scheduling across later revisions. Calendar edits and date-override removal are rejected when they would make active allocations exceed capacity.
+- Added auditable cancellation for draft contract revisions and draft valuations. Cancelled valuation corrections preserve their original valuation ID separately and free the correction uniqueness constraint.
+- Tests and the full CI matrix remain intentionally deferred by coordinator instruction until feature implementation is frozen; no passing-test claim is made for these latest changes.
 - Added automatic parent/child production-order orchestration for BOM lines with `supply_mode=manufacture`. Child orders are created recursively inside the parent transaction with deterministic idempotency keys and matching tenant/workspace/branch/warehouse scope.
 - Parent reservation and start are blocked until manufactured children are complete. Parent cancellation recursively cancels only planned/reserved children and releases their stock reservations; cancellation is rejected if a child has started. An attached child cannot be cancelled independently while its parent is active.
 - Manufacturing order UI exposes supply mode and child order state. Feature tests cover retry safety, cascade cancellation, released reservations and the in-progress-child guard.
@@ -193,10 +203,10 @@ Previous code baseline `546bf1cdb24c85452697a540ad2ad20902035e2a` passed all lis
 
 ## 10. Remaining work and explicit dependencies
 
-1. Finish remaining product capabilities first: date-specific capacity calendars, working-day patterns and conflict-aware operation-minute allocation; per-shift capacity and backlog-day estimates are now implemented.
-2. Complete remaining workflow refinements for contract amendments and mixed settlement corrections.
-3. Freeze implementation scope only after the remaining feature work is complete.
-4. Then run the complete SQLite/MySQL 8.4, frontend contract/build, security, payment, concurrency and rollback/reapply test matrix on the exact final SHA.
+1. Add exact intraday shift windows and time-of-day operation allocation if the product requires more precision than current daily capacity buckets.
+2. Complete remaining contract amendment and mixed correction/retention/advance reconciliation workflow refinements.
+3. Finish remaining UX refinements discovered during feature review, then freeze implementation scope.
+4. Run the complete SQLite/MySQL 8.4, frontend contract/build, security, payment, concurrency and rollback/reapply matrix on the exact final SHA.
 5. Inventory valuation is an explicit product-owner decision. FIFO, weighted average, WIP capitalization and material unit-cost reporting must remain unimplemented until the policy and posting mappings are approved.
 6. Full local WAMP/MySQL 8.4 and browser interaction validation remain outstanding on the user's machine.
 
