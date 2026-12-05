@@ -194,6 +194,7 @@ final class WorkspacePayrollCorrectionController extends Controller
             })
             ->leftJoin('users as creators', 'creators.id', '=', 'corrections.created_by')
             ->leftJoin('users as reviewers', 'reviewers.id', '=', 'corrections.reviewed_by')
+            ->leftJoin('users as cancellers', 'cancellers.id', '=', 'corrections.cancelled_by')
             ->where('corrections.tenant_id', $tenant->getKey())
             ->where('corrections.workspace_id', $workspace->getKey())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('runs.branch_id', $branchScope))
@@ -213,6 +214,9 @@ final class WorkspacePayrollCorrectionController extends Controller
                 'corrections.submitted_at',
                 'corrections.reviewed_at',
                 'corrections.posted_at',
+                'corrections.cancelled_at',
+                'corrections.cancelled_by',
+                'corrections.cancel_reason',
                 'corrections.before_snapshot',
                 'corrections.after_snapshot',
                 'periods.period_code',
@@ -221,6 +225,7 @@ final class WorkspacePayrollCorrectionController extends Controller
                 'branches.name as branch_name',
                 'creators.name as creator_name',
                 'reviewers.name as reviewer_name',
+                'cancellers.name as canceller_name',
             ])
             ->map(static fn (object $correction): array => [
                 'id' => (int) $correction->id,
@@ -236,6 +241,10 @@ final class WorkspacePayrollCorrectionController extends Controller
                 'reviewedBy' => $correction->reviewed_by === null ? null : (int) $correction->reviewed_by,
                 'creatorName' => $correction->creator_name,
                 'reviewerName' => $correction->reviewer_name,
+                'cancelledBy' => $correction->cancelled_by === null ? null : (int) $correction->cancelled_by,
+                'cancellerName' => $correction->canceller_name,
+                'cancelReason' => $correction->cancel_reason,
+                'cancelledAt' => $correction->cancelled_at,
                 'replacementJournalEntryId' => $correction->journal_entry_id === null ? null : (int) $correction->journal_entry_id,
                 'reversalJournalEntryId' => $correction->reversal_journal_entry_id === null ? null : (int) $correction->reversal_journal_entry_id,
                 'createdAt' => $correction->created_at,
@@ -376,6 +385,21 @@ final class WorkspacePayrollCorrectionController extends Controller
         $correction = $corrections->create($workspace, $request->user(), $request->all());
 
         return back()->with('success', 'پیش‌نویس اصلاحیه حقوق ایجاد شد؛ اجرای اصلی و فیش‌های صادرشده دست‌نخورده باقی ماندند. شناسه اصلاحیه #'.$correction->getKey());
+    }
+
+    public function cancel(
+        Workspace $workspace,
+        int $correction,
+        Request $request,
+        PayrollRunCorrectionService $service,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        $service->cancelDraft($workspace, $request->user(), $correction, $data['reason']);
+
+        return back()->with('success', 'پیش‌نویس اصلاحیه با حفظ ردیف‌ها و دلیل لغو در تاریخچه لغو شد.');
     }
 
     public function submit(
