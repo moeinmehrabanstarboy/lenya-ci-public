@@ -809,13 +809,18 @@ final class DataImportService
                             $mapped = json_decode((string) $row->source_data, true) ?: [];
                             $errors = $adapter->validateRow($mapped, (int) $tenant->getKey(), (int) $workspace->getKey());
                             if ($errors !== []) {
-                                DB::table('data_import_rows')->where('id', $row->id)->update([
-                                    'status' => 'rejected',
-                                    'errors' => json_encode($errors, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-                                    'updated_at' => now(),
-                                ]);
+                                DB::table('data_import_rows')
+                                    ->where('tenant_id', $tenant->getKey())
+                                    ->where('workspace_id', $workspace->getKey())
+                                    ->where('import_id', $importId)
+                                    ->where('id', $row->id)
+                                    ->update([
+                                        'status' => 'rejected',
+                                        'errors' => json_encode($errors, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                                        'updated_at' => now(),
+                                    ]);
 
-                                return;
+                                return true;
                             }
 
                             $duplicate = $adapter->findDuplicate((int) $tenant->getKey(), (int) $workspace->getKey(), $mapped);
