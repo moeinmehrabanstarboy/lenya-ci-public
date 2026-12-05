@@ -179,6 +179,11 @@ void test('project pages support contracts, weighted WBS, progress, documents an
         assert.ok(page.includes(route), 'Missing project route ' + route);
     }
     assert.match(page, /approve-weights/);
+    assert.match(page, /wbsRevisions/);
+    assert.match(page, /wbsStages/);
+    assert.match(page, /submitWbsRevision/);
+    assert.match(page, /submitStageEdit/);
+    assert.match(page, /نسخه پیش‌نویس/);
     assert.match(page, /weighted_physical_progress/);
     assert.match(page, /weighted_financial_progress/);
     assert.match(page, /progressTrend/);
@@ -212,6 +217,40 @@ void test('project pages support contracts, weighted WBS, progress, documents an
     assert.match(service, /PostFinancialJournalEntry|journals->execute/);
     assert.match(service, /ReverseFinancialTransaction|reversals->execute/);
     assert.doesNotMatch(service, /CREATE TABLE.*project_.*ledger/i);
+    const wbsRevisionMigration = compact(
+        'database/migrations/2026_12_04_190000_create_project_accounting_wbs_revisions.php',
+    );
+    const wbsChangeMigration = compact(
+        'database/migrations/2026_12_04_200000_create_project_accounting_wbs_stage_changes.php',
+    );
+    const controller = compact(
+        'app/Http/Controllers/Projects/ProjectAccountingController.php',
+    );
+    const routes = compact('routes/projects.php');
+    const featureTests = compact(
+        'tests/Feature/Projects/ProjectAccountingWorkflowTest.php',
+    );
+    assert.match(service, /createWbsRevision/);
+    assert.match(service, /based_on_revision_id/);
+    assert.match(service, /updateStage/);
+    assert.match(service, /project_accounting_wbs_stage_changes/);
+    assert.match(service, /physical_schedule_variance/);
+    assert.match(controller, /createWbsRevision/);
+    assert.match(controller, /updateStage/);
+    assert.match(routes, /wbs-revisions/);
+    assert.match(routes, /stages\/\{stage\}/);
+    assert.match(wbsRevisionMigration, /proj_stages_wbs_revision_fk/);
+    assert.match(wbsRevisionMigration, /proj_progress_reports_wbs_revision_fk/);
+    assert.match(wbsRevisionMigration, /proj_stages_code_revision_unique/);
+    assert.match(wbsChangeMigration, /previous_values/);
+    assert.match(wbsChangeMigration, /new_values/);
+    assert.match(
+        featureTests,
+        /test_project_contract_and_weighted_progress_workflow_uses_approved_leaf_weights/,
+    );
+    assert.match(featureTests, /project-wbs-revision-test-01/);
+    assert.match(featureTests, /project-wbs-stage-edit-001/);
+    assert.match(featureTests, /project-progress-historical-01/);
 });
 
 void test('contract guarantees enforce revision caps and expose issue, expiry and release controls', () => {
