@@ -2835,32 +2835,29 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['items' => 'مبلغ ناخالص صورت‌وضعیت باید بزرگ‌تر از صفر باشد.']);
             }
 
-            // Outstanding advance allowance carries forward when a contract revision
-            // supersedes an earlier approved revision. Each revision contributes its own
-            // approved cap; recoveries across the full revision chain consume that shared
-            // carried balance. Cancelled drafts are excluded and a correction replaces
-            // its source valuation in the same calculation.
-            $advanceRevisions = DB::table('project_accounting_contract_revisions')
+            // A contract revision stores the complete revised contract amount, not an
+            // incremental amendment amount. The current revision therefore defines the
+            // cumulative advance cap; recoveries reserved or posted against every earlier
+            // approved/superseded revision consume that cap. Cancelled drafts are excluded
+            // and a correction replaces its source valuation in the same calculation.
+            $advanceRevisionIds = DB::table('project_accounting_contract_revisions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('contract_id', $contractId)
                 ->where('revision_number', '<=', (int) $revision->revision_number)
                 ->whereIn('status', ['approved', 'superseded'])
                 ->orderBy('revision_number')
-                ->get(['id', 'contract_amount', 'advance_percent']);
-            $advanceRevisionIds = $advanceRevisions->pluck('id')->map(static fn ($id): int => (int) $id)->all();
-            $advanceCap = '0.0000';
-            foreach ($advanceRevisions as $advanceRevision) {
-                $revisionCap = $this->currencyPolicy->normalize(
-                    $this->percentOf(
-                        (string) $advanceRevision->contract_amount,
-                        (string) $advanceRevision->advance_percent,
-                    ),
-                    $currencyPrecision,
-                    $roundingMode,
-                );
-                $advanceCap = Decimal::add($advanceCap, $revisionCap);
-            }
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+            $advanceCap = $this->currencyPolicy->normalize(
+                $this->percentOf(
+                    (string) $revision->contract_amount,
+                    (string) $revision->advance_percent,
+                ),
+                $currencyPrecision,
+                $roundingMode,
+            );
 
             $alreadyRecovered = $advanceRevisionIds === [] ? '0.0000' : (string) DB::table('project_accounting_valuations as valuations')
                 ->where('valuations.tenant_id', $tenant->getKey())
@@ -2904,7 +2901,7 @@ final class ProjectAccountingService
 
             if (Decimal::compare($requestedAdvance, $remainingAdvanceCap) > 0) {
                 throw ValidationException::withMessages([
-                    'advance_recovery' => 'مبلغ استهلاک پیش‌پرداخت از مانده منتقل‌شده و سقف تجمعی قرارداد تا این نسخه بیشتر است.',
+                    'advance_recovery' => 'مبلغ استهلاک پیش‌پرداخت از مانده سقف تجمعی نسخه جاری قرارداد پس از کسر استهلاک‌های قبلی بیشتر است.',
                 ]);
             }
             $advance = $requestedAdvance;
