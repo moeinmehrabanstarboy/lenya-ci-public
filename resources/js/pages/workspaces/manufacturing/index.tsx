@@ -173,6 +173,7 @@ function Field({
     type = 'text',
     required = false,
     min,
+    max,
     step,
 }: {
     label: string;
@@ -181,6 +182,7 @@ function Field({
     type?: string;
     required?: boolean;
     min?: string;
+    max?: string;
     step?: string;
 }) {
     return (
@@ -190,6 +192,7 @@ function Field({
                 type={type}
                 required={required}
                 min={min}
+                max={max}
                 step={step}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
