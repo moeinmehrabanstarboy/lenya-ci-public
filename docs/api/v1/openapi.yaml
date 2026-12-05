@@ -556,7 +556,11 @@ paths:
                   maximum: 599
       responses:
         '200':
-          description: Delivery report accepted and persisted.
+          description: Delivery report accepted and persisted idempotently.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmsDeliveryReportAccepted'
         '401':
           description: Missing, expired, or invalid HMAC signature.
         '422':
@@ -1061,6 +1065,17 @@ components:
             status:
               type: string
               const: queued
+    SmsDeliveryReportAccepted:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [accepted]
+          properties:
+            accepted:
+              type: boolean
+              const: true
     Pagination:
       type: object
       required: [current_page, last_page, per_page, total]
