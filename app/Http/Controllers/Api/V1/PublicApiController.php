@@ -112,12 +112,28 @@ final class PublicApiController extends Controller
         $payloadHash = hash('sha256', json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 
         $result = DB::transaction(function () use ($request, $operations, $workspace, $data, $key, $tenantId, $token, $payloadHash): array {
-            DB::table('api_tokens')
+            $lockedToken = DB::table('api_tokens')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspace)
                 ->where('id', (int) $token->id)
                 ->lockForUpdate()
                 ->first();
+
+            if (! $lockedToken || $lockedToken->revoked_at !== null
+                || ($lockedToken->expires_at !== null && now()->greaterThanOrEqualTo($lockedToken->expires_at))) {
+                return [
+                    'status' => Response::HTTP_UNAUTHORIZED,
+                    'body' => ['error' => ['code' => 'unauthenticated', 'message' => 'توکن API دیگر معتبر نیست.']],
+                ];
+            }
+
+            DB::table('api_idempotency_keys')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspace)
+                ->where('api_token_id', (int) $token->id)
+                ->where('idempotency_key', $key)
+                ->where('expires_at', '<=', now())
+                ->delete();
 
             $existing = DB::table('api_idempotency_keys')
                 ->where('tenant_id', $tenantId)
