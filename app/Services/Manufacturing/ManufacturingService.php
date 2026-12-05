@@ -789,22 +789,6 @@ final class ManufacturingService
             }
             DB::table('manufacturing_work_center_weekly_calendars')->insert($calendarRows);
 
-            $capacityMinutes = $minutesPerShift * $shiftsPerDay;
-            $weeklyRows = [];
-            for ($weekday = 1; $weekday <= 7; $weekday++) {
-                $weeklyRows[] = [
-                    'tenant_id' => $tenant->getKey(),
-                    'workspace_id' => $workspace->getKey(),
-                    'work_center_id' => $id,
-                    'weekday' => $weekday,
-                    'is_working_day' => true,
-                    'capacity_minutes' => $capacityMinutes,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
-            }
-            DB::table('manufacturing_work_center_weekly_calendars')->insert($weeklyRows);
-
             $this->audit($tenant, $workspace, $actor, 'manufacturing.work_center.created', $id, [
                 'branch_scoped' => $branchId !== null,
                 'minutes_per_shift' => $minutesPerShift,
