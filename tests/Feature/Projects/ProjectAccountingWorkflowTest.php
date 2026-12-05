@@ -480,6 +480,35 @@ class ProjectAccountingWorkflowTest extends TestCase
             'notes' => 'ضمانت حسن انجام کار',
             'idempotency_key' => 'project-guarantee-issue-01',
         ];
+        $otherProjectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'GUARANTEE-OTHER',
+            'title' => 'پروژه دیگر برای آزمون پیوست',
+            'client_party_id' => $clientId,
+            'budget_amount' => '0.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-guarantee-other-01',
+        ]);
+        $otherDocumentId = $projects->attachDocument(
+            $workspace->getKey(),
+            $otherProjectId,
+            $owner,
+            UploadedFile::fake()->create('other-project.pdf', 10, 'application/pdf'),
+            'project-guarantee-other-document-01',
+        );
+
+        try {
+            $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
+                ...$guaranteeData,
+                'document_id' => $otherDocumentId,
+                'reference_number' => 'BG-CROSS-PROJECT',
+                'amount' => '50.0000',
+                'idempotency_key' => 'project-guarantee-cross-project-doc',
+            ]);
+            $this->fail('A guarantee must not attach a document from another project.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('document_id', $exception->errors());
+        }
+
         $guaranteeId = $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, $guaranteeData);
         $this->assertSame(
             $guaranteeId,
