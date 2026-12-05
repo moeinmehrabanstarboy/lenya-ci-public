@@ -453,6 +453,20 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
         $projects->approveContractRevision($workspace->getKey(), $revisionId, $owner);
 
+        Storage::fake('local');
+        $guaranteeDocument = UploadedFile::fake()->create(
+            'performance-guarantee.pdf',
+            12,
+            'application/pdf',
+        );
+        $documentId = $projects->attachDocument(
+            $workspace->getKey(),
+            $projectId,
+            $owner,
+            $guaranteeDocument,
+            'project-guarantee-document-01',
+        );
+
         $guaranteeData = [
             'contract_revision_id' => $revisionId,
             'guarantee_type' => 'performance',
@@ -460,6 +474,7 @@ class ProjectAccountingWorkflowTest extends TestCase
             'reference_number' => 'BG-TEST-0001',
             'issuer_name' => 'بانک آزمون',
             'amount' => '300.0000',
+            'document_id' => $documentId,
             'issued_on' => '2026-01-01',
             'expires_on' => '2027-01-31',
             'notes' => 'ضمانت حسن انجام کار',
@@ -477,6 +492,7 @@ class ProjectAccountingWorkflowTest extends TestCase
             'id' => $guaranteeId,
             'contract_id' => $contractId,
             'contract_revision_id' => $revisionId,
+            'document_id' => $documentId,
             'amount' => '300.0000',
             'currency' => $currency,
             'status' => 'active',
@@ -546,6 +562,16 @@ class ProjectAccountingWorkflowTest extends TestCase
             'idempotency_key' => 'project-guarantee-expired-01',
         ]);
         $dashboard = $projects->dashboard($workspace->getKey(), $projectId, $owner);
+        $linkedGuarantee = collect($dashboard['contractGuarantees'])->firstWhere('id', $guaranteeId);
+        $this->assertNotNull($linkedGuarantee);
+        $this->assertSame($documentId, (int) $linkedGuarantee->document_id);
+        $this->assertSame('performance-guarantee.pdf', $linkedGuarantee->document_name);
+        Storage::disk('local')->assertExists((string) DB::table('project_accounting_documents')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $documentId)
+            ->value('path'));
+
         $expiredGuarantee = collect($dashboard['contractGuarantees'])->firstWhere('id', $expiredGuaranteeId);
         $this->assertNotNull($expiredGuarantee);
         $this->assertSame('active', $expiredGuarantee->status);
