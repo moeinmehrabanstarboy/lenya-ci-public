@@ -4355,7 +4355,9 @@ export default function ProjectShow() {
                                                     [
                                                         'approved',
                                                         'partially_paid',
-                                                    ].includes(valuation.status) &&
+                                                    ].includes(
+                                                        valuation.status,
+                                                    ) &&
                                                     valuation.remaining_payable_amount !==
                                                         '0.0000',
                                             )
@@ -4470,8 +4472,8 @@ export default function ProjectShow() {
                                             ناخالص {valuation.gross_amount} ·
                                             خالص {valuation.net_amount} ·
                                             دریافت‌شده{' '}
-                                            {valuation.received_amount} ·
-                                            مانده قابل پرداخت{' '}
+                                            {valuation.received_amount} · مانده
+                                            قابل پرداخت{' '}
                                             {valuation.remaining_payable_amount}{' '}
                                             {valuation.currency}
                                         </p>
