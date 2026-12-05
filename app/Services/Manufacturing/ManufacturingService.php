@@ -1133,26 +1133,28 @@ final class ManufacturingService
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->where('bom_id', $bomId)
-            ->where('supply_mode', 'explode')
             ->orderBy('line_number')
-            ->get(['id', 'product_id']);
+            ->get(['id', 'product_id', 'supply_mode']);
 
         $eligibleIds = [];
         foreach ($items as $item) {
-            $eligibleIds[] = (int) $item->id;
+            $alternativeProductIds = DB::table('manufacturing_bom_item_alternatives')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('bom_item_id', $item->id)
+                ->pluck('product_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
 
-            $candidateProductIds = [(int) $item->product_id];
-            $candidateProductIds = array_merge(
-                $candidateProductIds,
-                DB::table('manufacturing_bom_item_alternatives')
-                    ->where('tenant_id', $tenantId)
-                    ->where('workspace_id', $workspaceId)
-                    ->where('bom_item_id', $item->id)
-                    ->pluck('product_id')
-                    ->map(static fn ($id): int => (int) $id)
-                    ->all(),
-            );
+            if ($alternativeProductIds !== []) {
+                $eligibleIds[] = (int) $item->id;
+            }
 
+            if ($item->supply_mode !== 'explode') {
+                continue;
+            }
+
+            $candidateProductIds = array_merge([(int) $item->product_id], $alternativeProductIds);
             foreach (array_unique($candidateProductIds) as $candidateProductId) {
                 $nestedBom = $this->activeBomForProduct($tenantId, $workspaceId, $candidateProductId);
                 if (! $nestedBom || in_array($candidateProductId, $productPath, true)) {
