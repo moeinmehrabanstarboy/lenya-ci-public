@@ -190,14 +190,188 @@ class ProjectAccountingWorkflowTest extends TestCase
             'weighted_financial_progress' => '44.0000',
         ]);
 
+        $historicalReportId = $projects->submitProgressReport($workspace->getKey(), $projectId, $owner, [
+            'period_start' => '2026-07-01',
+            'period_end' => '2026-07-31',
+            'summary' => 'گزارش منتظر تصویب بر مبنای نسخه اول',
+            'items' => [
+                ['stage_id' => $stageA, 'physical_progress_percent' => '80.0000', 'financial_progress_percent' => '70.0000'],
+                ['stage_id' => $stageB, 'physical_progress_percent' => '50.0000', 'financial_progress_percent' => '80.0000'],
+            ],
+            'idempotency_key' => 'project-progress-historical-01',
+        ]);
+
+        $initialRevisionId = (int) DB::table('project_accounting_stages')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->where('id', $stageA)
+            ->value('wbs_revision_id');
+
+        $wbsRevisionId = $projects->createWbsRevision($workspace->getKey(), $projectId, $owner, [
+            'reason' => 'افزودن عملیات تکمیلی و بازتنظیم وزن زیرسازی',
+            'idempotency_key' => 'project-wbs-revision-test-01',
+        ]);
+        $this->assertSame(
+            $wbsRevisionId,
+            $projects->createWbsRevision($workspace->getKey(), $projectId, $owner, [
+                'reason' => 'افزودن عملیات تکمیلی و بازتنظیم وزن زیرسازی',
+                'idempotency_key' => 'project-wbs-revision-test-01',
+            ]),
+        );
+        $this->assertDatabaseHas('project_accounting_wbs_revisions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $wbsRevisionId,
+            'project_id' => $projectId,
+            'revision_number' => 2,
+            'based_on_revision_id' => $initialRevisionId,
+            'status' => 'draft',
+        ]);
+
+        $clonedRoot = DB::table('project_accounting_stages')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->where('wbs_revision_id', $wbsRevisionId)
+            ->where('code', 'WBS-ROOT')
+            ->firstOrFail();
+        $clonedStageA = DB::table('project_accounting_stages')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->where('wbs_revision_id', $wbsRevisionId)
+            ->where('code', 'WBS-01')
+            ->firstOrFail();
+        $clonedStageB = DB::table('project_accounting_stages')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->where('wbs_revision_id', $wbsRevisionId)
+            ->where('code', 'WBS-02')
+            ->firstOrFail();
+
+        $this->assertNotSame($stageA, (int) $clonedStageA->id);
+        $this->assertSame((int) $clonedRoot->id, (int) $clonedStageA->parent_stage_id);
+        $this->assertSame((int) $clonedRoot->id, (int) $clonedStageB->parent_stage_id);
+        $this->assertSame('draft', $clonedStageA->status);
+
+        try {
+            $projects->updateStage($workspace->getKey(), $projectId, $stageA, $owner, [
+                'parent_stage_id' => (string) $parentStage,
+                'code' => 'WBS-01',
+                'title' => 'ویرایش غیرمجاز نسخه مصوب',
+                'weight_percent' => '60.0000',
+                'budget_amount' => '60000.0000',
+                'planned_start_on' => '2026-01-01',
+                'planned_finish_on' => '2026-06-30',
+                'idempotency_key' => 'project-wbs-immutable-stage-01',
+            ]);
+            $this->fail('Approved WBS stages must remain immutable.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('stage', $exception->errors());
+        }
+
+        $stageAUpdate = [
+            'parent_stage_id' => (string) $clonedRoot->id,
+            'code' => 'WBS-01',
+            'title' => 'زیرسازی بازنگری‌شده',
+            'weight_percent' => '50.0000',
+            'budget_amount' => '55000.0000',
+            'planned_start_on' => '2026-01-01',
+            'planned_finish_on' => '2026-06-30',
+            'idempotency_key' => 'project-wbs-stage-edit-001',
+        ];
+        $projects->updateStage($workspace->getKey(), $projectId, (int) $clonedStageA->id, $owner, $stageAUpdate);
+        $projects->updateStage($workspace->getKey(), $projectId, (int) $clonedStageA->id, $owner, $stageAUpdate);
+        $this->assertDatabaseHas('project_accounting_wbs_stage_changes', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'wbs_revision_id' => $wbsRevisionId,
+            'stage_id' => $clonedStageA->id,
+            'idempotency_key' => 'project-wbs-stage-edit-001',
+        ]);
+
+        try {
+            $projects->updateStage($workspace->getKey(), $projectId, (int) $clonedRoot->id, $owner, [
+                'parent_stage_id' => (string) $clonedStageA->id,
+                'code' => 'WBS-ROOT',
+                'title' => 'اجرای کل پروژه',
+                'weight_percent' => '0.0000',
+                'budget_amount' => '100000.0000',
+                'planned_start_on' => '2026-01-01',
+                'planned_finish_on' => '2026-12-31',
+                'idempotency_key' => 'project-wbs-cycle-attempt-01',
+            ]);
+            $this->fail('A WBS parent cannot be moved under its own descendant.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('parent_stage_id', $exception->errors());
+        }
+
+        $stageC = $projects->createStage($workspace->getKey(), $projectId, $owner, [
+            'parent_stage_id' => (int) $clonedRoot->id,
+            'code' => 'WBS-03',
+            'title' => 'نصب تجهیزات',
+            'weight_percent' => '10.0000',
+            'budget_amount' => '10000.0000',
+            'planned_start_on' => '2026-08-01',
+            'planned_finish_on' => '2026-12-31',
+            'idempotency_key' => 'project-stage-revision-003',
+        ]);
+
+        $projects->approveStageWeights($workspace->getKey(), $projectId, $owner, $wbsRevisionId);
+        $this->assertDatabaseHas('project_accounting_wbs_revisions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $initialRevisionId,
+            'status' => 'superseded',
+        ]);
+        $this->assertDatabaseHas('project_accounting_wbs_revisions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $wbsRevisionId,
+            'status' => 'approved',
+        ]);
+        $this->assertDatabaseHas('project_accounting_stages', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $stageA,
+            'status' => 'superseded',
+        ]);
+
+        // A report submitted on revision 1 remains approvable after revision 2 is approved.
+        $historicalApproval = $projects->approveProgressReport($workspace->getKey(), $historicalReportId, $owner);
+        $this->assertSame(0, Decimal::compare((string) $historicalApproval['physical_progress'], '68.0000'));
+        $this->assertSame(0, Decimal::compare((string) $historicalApproval['financial_progress'], '74.0000'));
+
+        $newReportId = $projects->submitProgressReport($workspace->getKey(), $projectId, $owner, [
+            'period_start' => '2026-09-01',
+            'period_end' => '2026-09-30',
+            'summary' => 'گزارش دوره‌ای بر مبنای نسخه دوم',
+            'items' => [
+                ['stage_id' => (int) $clonedStageA->id, 'physical_progress_percent' => '80.0000', 'financial_progress_percent' => '80.0000'],
+                ['stage_id' => (int) $clonedStageB->id, 'physical_progress_percent' => '50.0000', 'financial_progress_percent' => '60.0000'],
+                ['stage_id' => $stageC, 'physical_progress_percent' => '0.0000', 'financial_progress_percent' => '0.0000'],
+            ],
+            'idempotency_key' => 'project-progress-revision-002',
+        ]);
+        $newApproval = $projects->approveProgressReport($workspace->getKey(), $newReportId, $owner);
+        $this->assertSame(0, Decimal::compare((string) $newApproval['physical_progress'], '60.0000'));
+        $this->assertSame(0, Decimal::compare((string) $newApproval['financial_progress'], '64.0000'));
+
         $dashboard = $projects->dashboard($workspace->getKey(), $projectId, $owner);
-        $this->assertSame('70.0000', $dashboard['progress']['physical']);
-        $this->assertSame('44.0000', $dashboard['progress']['financial']);
-        $this->assertCount(1, $dashboard['progressTrend']);
+        $this->assertSame('60.0000', $dashboard['progress']['physical']);
+        $this->assertSame('64.0000', $dashboard['progress']['financial']);
+        $this->assertCount(3, $dashboard['progressTrend']);
         $this->assertSame('70.0000', (string) $dashboard['progressTrend'][0]->weighted_physical_progress);
         $this->assertSame('44.0000', (string) $dashboard['progressTrend'][0]->weighted_financial_progress);
         $this->assertSame('60.0000', (string) $dashboard['progressTrend'][0]->planned_physical_progress);
         $this->assertSame('10.0000', (string) $dashboard['progressTrend'][0]->physical_schedule_variance);
+        $this->assertSame($wbsRevisionId, (int) $dashboard['stages'][0]->wbs_revision_id);
+        $this->assertSame($wbsRevisionId, (int) $dashboard['wbsStages'][0]->wbs_revision_id);
+        $this->assertSame($newReportId, (int) $dashboard['progressTrend'][2]->id);
+        $this->assertSame('60.0000', (string) $dashboard['progressTrend'][2]->weighted_physical_progress);
+
     }
 
     public function test_project_valuation_posts_to_shared_ledger_and_supports_retry_safe_partial_settlement(): void
