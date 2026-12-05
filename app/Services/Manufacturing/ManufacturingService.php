@@ -2774,6 +2774,21 @@ final class ManufacturingService
                 return;
             }
             if ($action === 'start') {
+                $currentScheduleRevision = (int) ($order->schedule_revision ?? 0);
+                if ($currentScheduleRevision > 0) {
+                    $scheduleState = DB::table('manufacturing_production_order_schedule_revisions')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('production_order_id', $orderId)
+                        ->where('revision_number', $currentScheduleRevision)
+                        ->value('action');
+                    if ($scheduleState === 'cleared') {
+                        throw ValidationException::withMessages([
+                            'schedule' => 'برنامه ظرفیت این سفارش آزاد شده است؛ پیش از شروع تولید باید عملیات دوباره زمان‌بندی شود.',
+                        ]);
+                    }
+                }
+
                 $this->assertManufacturedChildrenCompleted($tenant, $workspace, $orderId);
             }
 
