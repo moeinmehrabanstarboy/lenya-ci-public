@@ -68,6 +68,9 @@ Route::middleware($dashboardMiddleware)
         Route::post('/cheques/{cheque}/settle', [WorkspaceChequeController::class, 'settle'])
             ->whereNumber('cheque')->middleware('throttle:10,1')
             ->name('workspaces.cheques.settle');
+        Route::post('/cheques/{cheque}/settle-allocations', [WorkspaceChequeController::class, 'settleAllocations'])
+            ->whereNumber('cheque')->middleware('throttle:10,1')
+            ->name('workspaces.cheques.settle-allocations');
         Route::post('/cheques/{cheque}/reverse-settlement', [WorkspaceChequeController::class, 'reverseSettlement'])
             ->whereNumber('cheque')->middleware('throttle:5,1')
             ->name('workspaces.cheques.reverse-settlement');
