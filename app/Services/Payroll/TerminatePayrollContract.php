@@ -158,8 +158,10 @@ final class TerminatePayrollContract
                 ->exists();
 
             if (! $hasContinuingContract) {
+                $isEffectiveToday = $lastWorkingDay->toDateString() <= now()->toDateString();
+
                 $employee->forceFill([
-                    'employment_status' => 'terminated',
+                    'employment_status' => $isEffectiveToday ? 'terminated' : 'termination_scheduled',
                     'terminated_at' => $lastWorkingDay->toDateString(),
                 ])->save();
             }
