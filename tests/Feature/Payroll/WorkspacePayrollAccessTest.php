@@ -42,6 +42,7 @@ class WorkspacePayrollAccessTest extends TestCase
         ] = $this->createPayrollScenario('Payroll compensation access');
 
         $viewer = $this->addWorkspaceMember(
+            $owner,
             $tenant,
             $workspace,
             'payroll-reader',
@@ -106,9 +107,10 @@ class WorkspacePayrollAccessTest extends TestCase
 
     public function test_payroll_manager_without_branch_assignment_cannot_create_employee(): void
     {
-        [, $tenant, $workspace, $mainBranch] = $this->createPayrollScenario('Payroll write branch isolation');
+        [$owner, $tenant, $workspace, $mainBranch] = $this->createPayrollScenario('Payroll write branch isolation');
 
         $manager = $this->addWorkspaceMember(
+            $owner,
             $tenant,
             $workspace,
             'payroll-manager',
@@ -255,10 +257,10 @@ class WorkspacePayrollAccessTest extends TestCase
             'version' => 'tax-http-v1',
             'name' => 'Payroll HTTP test tax rules',
             'effective_from' => '2026-03-21',
-            'source_authority' => 'Test fixture',
+            'source_authority' => 'سازمان امور مالیاتی',
             'source_reference' => 'PAYROLL-HTTP-TAX-1',
             'source_document_date' => '2026-03-21',
-            'source_url' => 'https://example.test/tax-rule',
+            'source_url' => 'https://tax.gov.ir/payroll-rule',
             'rules' => [
                 'basis' => 'period',
                 'exemption' => '0',
@@ -273,10 +275,10 @@ class WorkspacePayrollAccessTest extends TestCase
             'version' => 'insurance-http-v1',
             'name' => 'Payroll HTTP test insurance rules',
             'effective_from' => '2026-03-21',
-            'source_authority' => 'Test fixture',
+            'source_authority' => 'سازمان تأمین اجتماعی',
             'source_reference' => 'PAYROLL-HTTP-INSURANCE-1',
             'source_document_date' => '2026-03-21',
-            'source_url' => 'https://example.test/insurance-rule',
+            'source_url' => 'https://tamin.ir/payroll-rule',
             'rules' => [
                 'base_salary_insurable' => false,
                 'employee_rate' => '0',
@@ -287,6 +289,7 @@ class WorkspacePayrollAccessTest extends TestCase
     }
 
     private function addWorkspaceMember(
+        User $createdBy,
         Tenant $tenant,
         Workspace $workspace,
         string $roleKey,
@@ -302,9 +305,7 @@ class WorkspacePayrollAccessTest extends TestCase
             'role_key' => $roleKey,
             'name' => $roleKey,
             'permissions' => json_encode($permissions, JSON_THROW_ON_ERROR),
-            'created_by' => $tenant->users()->whereKey($user->getKey())->exists()
-                ? $tenant->users()->wherePivot('role', 'owner')->value('users.id')
-                : null,
+            'created_by' => $createdBy->getKey(),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
