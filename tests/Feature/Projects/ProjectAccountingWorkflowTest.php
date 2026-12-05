@@ -833,10 +833,11 @@ class ProjectAccountingWorkflowTest extends TestCase
         $this->assertDatabaseHas('project_accounting_valuation_payments', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'id' => $paymentId,
-            'received_at' => '2026-07-01 10:00:00',
+            'id' => $thirdPaymentId,
+            'amount' => '5.0000',
+            'received_at' => '2026-07-16 10:00:00',
         ]);
-        $this->assertDatabaseCount('project_accounting_valuation_payments', 2);
+        $this->assertDatabaseCount('project_accounting_valuation_payments', 3);
 
         try {
             $projects->recordValuationSettlement($workspace->getKey(), $valuationId, $owner, [
@@ -849,7 +850,7 @@ class ProjectAccountingWorkflowTest extends TestCase
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('valuation', $exception->errors());
         }
-        $this->assertDatabaseCount('project_accounting_valuation_payments', 2);
+        $this->assertDatabaseCount('project_accounting_valuation_payments', 3);
 
         // A no-milestone valuation can be corrected once, with retries returning the same draft.
         $uncorrectedValuationId = $projects->createValuation(
