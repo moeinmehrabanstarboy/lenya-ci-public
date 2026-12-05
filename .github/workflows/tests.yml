@@ -100,6 +100,7 @@ jobs:
           php artisan test tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php --filter=test_hospitality_deposits_cancellation_tax_and_partial_folio_payments_post_balanced_ledger_entries
           php artisan test tests/Feature/DataExchange/DataExchangeWorkflowTest.php
           php artisan test tests/Feature/Integrations/WebhookDeliveryQueueTest.php
+          php artisan test tests/Feature/Integrations/PublicApiTokenAccessTest.php
 
       - name: Verify SQLite migrations roll back and reapply
         env:
