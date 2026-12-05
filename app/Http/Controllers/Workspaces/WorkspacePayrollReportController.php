@@ -124,12 +124,12 @@ final class WorkspacePayrollReportController extends Controller
                 'currency' => (string) $row->currency,
                 'slipCount' => (int) $row->slip_count,
                 'employeeCount' => (int) $row->employee_count,
-                'grossTotal' => (string) $row->gross_total,
-                'deductionTotal' => (string) $row->deduction_total,
-                'taxTotal' => (string) $row->tax_total,
-                'employeeInsuranceTotal' => (string) $row->employee_insurance_total,
-                'employerInsuranceTotal' => (string) $row->employer_insurance_total,
-                'netTotal' => (string) $row->net_total,
+                'grossTotal' => $this->normalizeAggregateAmount($row->gross_total),
+                'deductionTotal' => $this->normalizeAggregateAmount($row->deduction_total),
+                'taxTotal' => $this->normalizeAggregateAmount($row->tax_total),
+                'employeeInsuranceTotal' => $this->normalizeAggregateAmount($row->employee_insurance_total),
+                'employerInsuranceTotal' => $this->normalizeAggregateAmount($row->employer_insurance_total),
+                'netTotal' => $this->normalizeAggregateAmount($row->net_total),
             ]);
 
         $currencyTotals = $this->currencyTotals(
@@ -222,6 +222,22 @@ final class WorkspacePayrollReportController extends Controller
             ->when(isset($filters['cost_center_id']), fn ($query) => $query->where('slips.cost_center_id', (int) $filters['cost_center_id']));
     }
 
+    private function normalizeAggregateAmount(mixed $value): string
+    {
+        $raw = trim((string) ($value ?? '0'));
+
+        if (preg_match('/^(-?)([0-9]+)(?:\\.([0-9]+))?$/D', $raw, $matches) !== 1) {
+            throw new \\UnexpectedValueException('The payroll aggregate is not a plain decimal value.');
+        }
+
+        $fraction = $matches[3] ?? '';
+        if (strlen($fraction) > 4 && trim(substr($fraction, 4), '0') !== '') {
+            throw new \\UnexpectedValueException('The payroll aggregate exceeds the stored currency precision.');
+        }
+
+        return ($matches[1] ?? '').$matches[2].'.'.str_pad(substr($fraction, 0, 4), 4, '0');
+    }
+
     private function currencyTotals(Builder $query): array
     {
         return $query
@@ -241,12 +257,12 @@ final class WorkspacePayrollReportController extends Controller
                 'currency' => (string) $row->currency,
                 'slipCount' => (int) $row->slip_count,
                 'employeeCount' => (int) $row->employee_count,
-                'grossTotal' => (string) $row->gross_total,
-                'deductionTotal' => (string) $row->deduction_total,
-                'taxTotal' => (string) $row->tax_total,
-                'employeeInsuranceTotal' => (string) $row->employee_insurance_total,
-                'employerInsuranceTotal' => (string) $row->employer_insurance_total,
-                'netTotal' => (string) $row->net_total,
+                'grossTotal' => $this->normalizeAggregateAmount($row->gross_total),
+                'deductionTotal' => $this->normalizeAggregateAmount($row->deduction_total),
+                'taxTotal' => $this->normalizeAggregateAmount($row->tax_total),
+                'employeeInsuranceTotal' => $this->normalizeAggregateAmount($row->employee_insurance_total),
+                'employerInsuranceTotal' => $this->normalizeAggregateAmount($row->employer_insurance_total),
+                'netTotal' => $this->normalizeAggregateAmount($row->net_total),
             ])
             ->all();
     }
