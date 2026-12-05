@@ -234,6 +234,22 @@ final class ProjectAccountingController extends Controller
         return back()->with('success', 'گزارش پیشرفت ارسال شد.')->with('createdProgressReportId', $id);
     }
 
+    public function rejectProgress(Request $request, int $workspace, int $report): RedirectResponse
+    {
+        $data = $request->validate([
+            'rejection_reason' => ['required', 'string', 'min:5', 'max:1000'],
+        ]);
+
+        $this->projects->rejectProgressReport(
+            $workspace,
+            $report,
+            $this->actor($request),
+            $data['rejection_reason'],
+        );
+
+        return back()->with('success', 'گزارش پیشرفت با حفظ سابقه برای اصلاح برگشت داده شد.');
+    }
+
     public function approveProgress(Request $request, int $workspace, int $report): RedirectResponse
     {
         $this->projects->approveProgressReport($workspace, $report, $this->actor($request));
