@@ -2798,9 +2798,6 @@ final class ProjectAccountingService
                 (int) ($organization->currency_precision ?? 2),
                 (string) ($organization->rounding_mode ?? 'half_up'),
             );
-            if (Decimal::compare($amount, '0') <= 0) {
-                throw ValidationException::withMessages(['amount' => 'مبلغ پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.']);
-            }
             $financialAccountId = (int) ($data['financial_account_id'] ?? 0);
             $receivedAtWasProvided = filled($data['received_at'] ?? null);
             $receivedAt = $receivedAtWasProvided
@@ -2834,6 +2831,10 @@ final class ProjectAccountingService
 
             if (! in_array($valuation->status, ['approved', 'partially_paid'], true)) {
                 throw ValidationException::withMessages(['valuation' => 'فقط صورت‌وضعیت تأییدشده با مانده قابل تسویه است.']);
+            }
+
+            if (Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages(['amount' => 'مبلغ پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.']);
             }
             if (DB::table('project_accounting_valuations')
                 ->where('tenant_id', $tenant->getKey())
