@@ -58,7 +58,7 @@ final class PayrollTimeEntryService
         $employees = DB::table('payroll_employees')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('employment_status', 'active')
+            ->whereIn('employment_status', ['active', 'termination_scheduled', 'terminated'])
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
             ->orderBy('employee_code')
             ->get(['id', 'employee_code', 'full_name', 'branch_id']);
@@ -130,9 +130,9 @@ final class PayrollTimeEntryService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', (int) $data['employee_id'])
-                ->where('employment_status', 'active')
+                ->whereIn('employment_status', ['active', 'termination_scheduled', 'terminated'])
                 ->lockForUpdate()
-                ->first(['id', 'branch_id']);
+                ->first(['id', 'branch_id', 'terminated_at']);
 
             if (! $employee) {
                 throw ValidationException::withMessages([
@@ -155,6 +155,19 @@ final class PayrollTimeEntryService
                     'entry_date' => 'تاریخ کارکرد باید داخل بازه دوره حقوق باشد.',
                 ]);
             }
+
+            if ($employee->terminated_at !== null && $entryDate > (string) $employee->terminated_at) {
+                throw ValidationException::withMessages([
+                    'entry_date' => 'پس از آخرین روز همکاری، ثبت کارکرد برای این پرسنل مجاز نیست.',
+                ]);
+            }
+
+            $this->assertNoCalculatedRun(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $period->getKey(),
+                $branchId,
+            );
 
             $type = (string) $data['entry_type'];
             $minutes = (int) $data['minutes'];
@@ -268,6 +281,13 @@ final class PayrollTimeEntryService
                 throw ValidationException::withMessages(['entry' => 'فقط ورودی ارسال‌شده در دوره پیش‌نویس قابل تأیید است.']);
             }
 
+            $this->assertNoCalculatedRun(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $period->getKey(),
+                $branchId,
+            );
+
             DB::table('payroll_time_entries')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -285,6 +305,32 @@ final class PayrollTimeEntryService
                 'minutes' => (int) $entry->minutes,
             ]);
         });
+    }
+
+    private function assertNoCalculatedRun(
+        int $tenantId,
+        int $workspaceId,
+        int $periodId,
+        ?int $branchId,
+    ): void {
+        $runs = DB::table('payroll_runs')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('period_id', $periodId)
+            ->whereIn('status', ['calculated', 'approved', 'posted', 'locked'])
+            ->where(function ($query) use ($branchId): void {
+                $query->whereNull('branch_id');
+                if ($branchId !== null) {
+                    $query->orWhere('branch_id', $branchId);
+                }
+            })
+            ->exists();
+
+        if ($runs) {
+            throw ValidationException::withMessages([
+                'period_id' => 'پس از محاسبه یا نهایی‌شدن اجرای حقوق، ثبت یا تأیید کارکرد جدید در همان محدوده مجاز نیست؛ ابتدا اجرای بازنگری‌شده مستقل ایجاد کنید.',
+            ]);
+        }
     }
 
     private function audit(int $tenantId, int $workspaceId, int $actorId, string $event, int $subjectId, array $metadata): void
