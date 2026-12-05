@@ -732,12 +732,12 @@ final class PublicApiController extends Controller
             'name' => ['required', 'string', 'max:180'],
             'description' => ['nullable', 'string', 'max:5000'],
             'attributes' => ['nullable', 'array', 'max:20'],
-            'attributes.*' => ['nullable', 'string', 'max:100'],
+            'attributes.*' => ['string', 'max:100'],
             'type' => ['required', Rule::in(['product', 'service'])],
             'unit' => ['required_without:unit_id', 'nullable', 'string', 'max:32'],
             'unit_id' => ['required_without:unit', 'nullable', 'integer', 'min:1'],
             'category_id' => ['nullable', 'integer', 'min:1'],
-            'track_inventory' => ['sometimes', 'boolean'],
+            'track_inventory' => ['required', 'boolean'],
             'expected_revision' => ['required', 'integer', 'min:1'],
         ]);
 
