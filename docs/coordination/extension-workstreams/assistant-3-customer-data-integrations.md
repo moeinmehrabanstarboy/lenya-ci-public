@@ -2,20 +2,21 @@
 
 **مخزن:** `moeinmehrabanstarboy/lenya-ci-public`  
 **شاخه مجاز:** `assistant-3-customer-data-integrations`  
-**شاخه مبنا در ایجاد:** `development@416c4526ca068f89bb20c15494287c2e33cc08b8`  
-**HEAD ثبت این گزارش:** `ada098a081518def745eba249c1aacb974fe4753`  
-**PR:** #63 — باز، Draft، در حال حاضر غیرقابل ادغام  
-**وضعیت:** توسعه‌ی عمده انجام شده؛ هنوز آماده ادغام نیست.
+**شاخه مبنا در ایجاد:** `development@7eb2e93f94b959acce905d9d2f8a082d5eddf240`  
+**آخرین HEAD:** `e38379d73e31ea78b2fe831a68dc74c9a5ad3267`  
+**PR:** #63 — باز و Draft؛ CI نسخه جدید در صف/حال اجرا  
+**وضعیت:** قابلیت‌های اصلی پیاده‌سازی شده‌اند؛ تکمیل نهایی به عبور CI تازه و پوشش سناریوهای باقی‌مانده وابسته است.
 
 ## 1. محدوده و قواعد مالکیت
 
-تمام تغییرات این مأموریت فقط در `assistant-3-customer-data-integrations` انجام می‌شود. هیچ Merge از این شاخه به `development` یا `main` انجام نشده است. در زمان آخرین بررسی:
+تمام تغییرات این مأموریت فقط در `assistant-3-customer-data-integrations` انجام می‌شود. Commit توسعه‌ای جدید به‌صورت Merge Commit دووالدی فقط به شاخه کاری منتقل شد؛ `development` و `main` تغییر نکرده‌اند.
 
-- `development`: `0954ce8b2361cff90d4f73d68df87af0f5d53bd1`
+- `development`: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`
 - `main`: `b76c84292493a9a5f5baa17396952be5247ae864`
-- مقایسه با development: ۲۳۷ Commit جلوتر و ۲۸ Commit عقب‌تر؛ شاخه‌ها diverged و PR غیرقابل ادغام است.
+- شاخه کاری نسبت به development: ۲۸۶ Commit جلوتر، صفر Commit عقب‌تر؛ تاریخچه همگام و بدون Force Push است.
+- PR #63 به‌روز و باز است؛ عمداً Draft باقی مانده و تا پایان CI و بازبینی نهایی ادغام نمی‌شود.
 
-این اختلاف باید پس از تکمیل تست‌های اختصاصی و با همگام‌سازی کنترل‌شده‌ی development به شاخه‌ی کاری حل شود. هرگز برای این کار force-push انجام نشود.
+تغییر توسعه‌ای همگام‌شده شامل امکان ساخت اولین کالای فروشگاه با تعریف مستقیم واحد اندازه‌گیری، تست رگرسیون آن و پوشش آن در SQLite CI است.
 
 ## 2. وضعیت قابلیت‌ها
 
@@ -28,7 +29,7 @@
 | وزن‌کشی دستی | ۸۵٪ | وزن ناخالص/ظرف/خالص، تبدیل g/kg، ثبت اپراتور/زمان، اثر مقدار واقعی بر سند و snapshot نهایی پیاده شده؛ فرم ویرایش تمام سناریوهای سند پیش‌نویس و تست گردش کامل خرید/فروش نیازمند تکمیل است. |
 | ورود Excel/CSV | ۷۰٪ | Reader محدودشده CSV/XLSX، نگاشت ستون، preview، dry-run، تشخیص تکراری، سیاست skip/update/reject، تأیید صریح، Job و گزارش ردیفی وجود دارد؛ Adapter فعلاً Party و Product است و Adapterهای سایر منابع باید بر اساس نیاز تکمیل شوند. |
 | خروجی Excel/CSV | ۷۵٪ | خروجی صف‌شده، چند Sheet، ستون/فیلتر، Party/Product/Inventory/Sales/Purchase/Ledger، Bundle، دانلود خصوصی و پاک‌سازی فایل منقضی اضافه شده؛ تست حجم بالا، مجوز هر Adapter و بازیابی Worker نیازمند تکمیل است. |
-| API v1 | ۷۵٪ | توکن Bearer هش‌شده، Scope، لغو/انقضا، last-used، Audit و endpointهای Party/Product/Sales و Import/Export پیاده شده؛ تست Token، branch visibility، pagination/idempotency و OpenAPI نهایی لازم است. |
+| API v1 | ۷۸٪ | توکن Bearer هش‌شده، Scope، لغو، انقضا، last-used، Audit و endpointهای Party/Product/Sales و Import/Export پیاده شده؛ تست هش توکن، Scope نامعتبر، Workspace دیگر، لغو فوری، انقضا و لغو عضویت Workspace افزوده شده؛ branch visibility، pagination/idempotency و OpenAPI نهایی هنوز نیازمند پوشش کامل‌اند. |
 | Webhook | ۷۵٪ | HMAC، timestamp، deduplication، صف/retry، retry دستی محدود، HTTPS/443، allowlist دقیق، DNS resolution و pinning، IPv4 عمومی و redirect خاموش پیاده شده؛ تست ارسال/امضا/retry و عملیات واقعی محیطی لازم است. |
 | اتصال رویدادها | ۶۵٪ | فروش/مرجوعی، دریافت خرید، وفاداری، پرداخت دریافتنی/پرداختنی، سررسیدها و رخدادهای اقامت به Webhook وصل شده‌اند؛ SMS تنها با تطبیق یکتای Party و رضایت معتبر تراکنشی ارسال می‌شود. ثبت‌نام/تأیید هویت و رویدادهای دیگر هنوز کامل نیست. |
 
@@ -101,6 +102,12 @@ Migration اصلی برای self-FK دفتر امتیاز و مسیر SQLite ک�
 
 ## 5. تست و CI — شواهد تأییدشده
 
+- روی SHA `7fd2599b46b006cb27822f54856e449cfed1852b` شش اجرای Push/PR برای Tests، MySQL 8.4، Security Audit و Payment Gateway موفق شدند.
+- اصلاح Middleware API برای بازسازی Tenant از توکن در هر درخواست و پاک‌سازی Context در `finally`، مشکل درخواست متوالی را برطرف کرد.
+- در همگام‌سازی اخیر، تست ساخت اولین کالای فروشگاه با واحد جدید و کنترل ورودی واحد به فرم عملیات اضافه شد.
+- روی SHA `b36dc8e37eb03f238424444a31b107cf1ddb3fb5` SQLite regression tests موفق شدند؛ Static Quality فقط به‌دلیل یک خط فاصله‌گذاری در تست جدید رد شد و در `cf2e36f4d1ae14cfd600947b2c565ce5444cef24` اصلاح شد.
+- روی SHA نهایی فعلی `e38379d73e31ea78b2fe831a68dc74c9a5ad3267` اجرای تازه Tests و MySQL 8.4 در صف/حال اجراست؛ نتیجه‌ای برای این SHA هنوز اعلام نشده است.
+
 - CI روی SHA `ada098a081518def745eba249c1aacb974fe4753`: مرحله‌ی `vp check --no-fmt` موفق شد؛ مرحله‌ی `vp fmt --check` فقط فایل `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs` را به‌دلیل فرمت رد کرد. این مورد در Commit بعدی باید با Oxfmt واقعی رفع شود.
 - روی SHAهای قدیمی‌تر، Security Audit موفق گزارش شده است؛ این موفقیت به HEAD فعلی قابل تعمیم نیست و باید مجدداً اجرا شود.
 - روی SHA `6fc68d8f...`، Migration مرحله‌ی MySQL 8.4 اجرا شد و شکست Job در مرحله‌ی اجرای کامل PHPUnit رخ داد؛ PHP در تست جدید Webhook با `Premature end of PHP process` متوقف شد، چون صف واقعی در حالت sync اجرا می‌شد. تست با `Queue::fake()` اصلاح شده است؛ اجرای کامل MySQL روی اصلاح جدید هنوز تأیید نشده است.
@@ -131,5 +138,5 @@ Migration اصلی برای self-FK دفتر امتیاز و مسیر SQLite ک�
 7. پس از سبز شدن همه‌ی تست‌ها، همگام‌سازی کنترل‌شده‌ی development به همین شاخه، حل conflictها و تکرار CI.
 8. فقط پس از تکمیل و بازبینی، PR را از Draft خارج کن؛ این شاخه را خودت Merge نکن.
 
-**آخرین کار تکمیل‌شده:** اصلاح تست صف Webhook برای Fake کردن queue، تصحیح Regexهای دوگانه‌ی قرارداد Vertical و رفع خطاهای lint/TypeScript.  
-**اولین اقدام بعدی:** قالب‌بندی Oxfmt فایل تست قرارداد Vertical و بازاجرای CI.
+**آخرین کار تکمیل‌شده:** اصلاح چرخه عمر توکن API و Tenant Context، افزودن تست انقضا و لغو عضویت، همگام‌سازی توسعه‌ای بدون Force، و افزودن جریان ساخت اولین کالای فروشگاه با واحد جدید.  
+**اولین اقدام بعدی:** تکمیل CI روی HEAD فعلی، رفع هر خطای تازه، سپس افزودن تست‌های باقی‌مانده SMS callback، Import/Export recovery و سناریوهای مرجوعی/انقضای وفاداری.
