@@ -61,6 +61,25 @@ final class LoyaltyController extends Controller
         return back()->with('success', 'عضویت مشتری در باشگاه ثبت شد.');
     }
 
+    public function setMembershipStatus(Request $request, int $workspace, int $membership): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['active', 'inactive'])],
+        ]);
+
+        $this->loyalty->setMembershipStatus(
+            $workspace,
+            $membership,
+            $request->user(),
+            $data['status'],
+        );
+
+        return back()->with(
+            'success',
+            $data['status'] === 'active' ? 'عضویت مشتری دوباره فعال شد.' : 'عضویت مشتری غیرفعال شد.',
+        );
+    }
+
     public function storeReward(Request $request, int $workspace): RedirectResponse
     {
         $data = $request->validate([
