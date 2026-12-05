@@ -21,6 +21,10 @@ Route::middleware($dashboardMiddleware)
         Route::post('/tax-invoices/profiles', [WorkspaceTaxInvoiceController::class, 'saveProfile'])
             ->middleware('throttle:10,1')
             ->name('workspaces.tax-invoices.profiles.store');
+        Route::post('/tax-invoices/profiles/{profile}/submit', [WorkspaceTaxInvoiceController::class, 'submitProfile'])
+            ->whereNumber('profile')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.profiles.submit');
         Route::get('/cheques/aging', [WorkspaceChequeController::class, 'aging'])
             ->name('workspaces.cheques.aging');
         Route::get('/cheques/aging/export', [WorkspaceChequeController::class, 'exportAging'])
