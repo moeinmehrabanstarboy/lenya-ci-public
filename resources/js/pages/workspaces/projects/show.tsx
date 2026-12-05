@@ -4139,7 +4139,12 @@ export default function ProjectShow() {
                                         </p>
                                         {valuation.cancelled_correction_of_id && (
                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                پیش‌نویس اصلاحی لغوشده برای صورت‌وضعیت اصلی #{valuation.cancelled_correction_of_id.toLocaleString('fa-IR')}؛ سابقه حفظ شده است.
+                                                پیش‌نویس اصلاحی لغوشده برای
+                                                صورت‌وضعیت اصلی #
+                                                {valuation.cancelled_correction_of_id.toLocaleString(
+                                                    'fa-IR',
+                                                )}
+                                                ؛ سابقه حفظ شده است.
                                             </p>
                                         )}
                                     </div>
@@ -4177,14 +4182,20 @@ export default function ProjectShow() {
                                                         size="sm"
                                                         variant="ghost"
                                                         onClick={() => {
-                                                            if (window.confirm('این پیش‌نویس صورت‌وضعیت لغو شود؟ سابقه آن حفظ می‌شود و در صورت اصلاحی بودن، امکان ثبت اصلاحیه جدید آزاد خواهد شد.')) {
+                                                            if (
+                                                                window.confirm(
+                                                                    'این پیش‌نویس صورت‌وضعیت لغو شود؟ سابقه آن حفظ می‌شود و در صورت اصلاحی بودن، امکان ثبت اصلاحیه جدید آزاد خواهد شد.',
+                                                                )
+                                                            ) {
                                                                 router.post(
                                                                     base +
                                                                         '/valuations/' +
                                                                         valuation.id +
                                                                         '/cancel',
                                                                     {},
-                                                                    { preserveScroll: true },
+                                                                    {
+                                                                        preserveScroll: true,
+                                                                    },
                                                                 );
                                                             }
                                                         }}
