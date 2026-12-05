@@ -173,6 +173,25 @@ Previous code baseline `546bf1cdb24c85452697a540ad2ad20902035e2a` passed all lis
 - Integrated the latest `development` store catalog fix into this work branch through a merge commit; `development` itself was not changed.
 - Draft PR #64 remains unmerged.
 
-## 9. NEXT ACTION
+## 9. Latest work and validation status
 
-Nested BOM alternative selection now works across exploded sub-formulas and has Feature/Frontend contract coverage. Approved project progress trends (up to 24 reports) are now exposed by the tenant-scoped service and rendered in the project page; financial trend values are redacted server-side when the member lacks `finance.view`. Feature and frontend contract assertions were added. Latest commits: `08bd002`, `97b28c1`, `f1d0af4`, `f94e479`. Continue with automatic parent/child production-order orchestration, WBS version/change approvals, project progress trend reporting, contract settlement/amendment reconciliation, and security/concurrency edge cases. Costing and WIP valuation remain blocked until the product owner approves a valuation policy. Keep PR #64 in Draft and do not merge into `development` until the coordinator has received a fully evidenced readiness report and local validation is complete. Keep PR #64 in Draft and do not merge into `development` until the coordinator has received a fully evidenced readiness report and local validation is complete.
+- Added automatic parent/child production-order orchestration for BOM lines with `supply_mode=manufacture`. The parent order creates child orders recursively in the same database transaction, using deterministic idempotency keys and the same tenant, workspace, branch and warehouse context.
+- Added composite tenant/workspace foreign keys for parent-order and child-order links. Parent material reservation and parent start are blocked until every manufactured child is completed.
+- The manufacturing order page now shows supply mode and the linked child order number/status.
+- Reworked the multilevel manufacturing Feature test to verify automatic child creation, parent linkage, required child quantity and the parent reservation gate. Added frontend contract assertions.
+- Fixed SQLite rollback compatibility for the new composite foreign keys. SQLite migrations, rollback/reapply and regression tests passed on the code revision before the final test-import correction; the MySQL 8.4 migration phase also passed.
+- CI exposed a PHP parse error in the new test's exception class reference. It was corrected and Laravel Pint added the matching import in commit `b830d56ec1cd9aad7b6c4a09eabd26db30f81121`. A full exact-tip validation is still required; runs for the previous test revision must not be reported as green.
+- Current branch tip before this documentation commit: `b830d56ec1cd9aad7b6c4a09eabd26db30f81121`. PR #64 remains open and Draft; no merge to `development` or `main` was performed.
+- Inventory valuation remains blocked pending explicit product-owner approval of the valuation policy. Planned-vs-actual manufacturing cost reporting must not be calculated from an assumed valuation method.
+
+## 10. Remaining work
+
+1. Re-run the full SQLite, MySQL 8.4, frontend build/contract, security and payment checks on the corrected exact branch tip.
+2. Complete WBS revision/change approval with immutable approved baselines and progress reports pinned to their applicable revision.
+3. Add schedule baseline variance to the approved progress trend.
+4. Add production planned-vs-actual cost and WIP reporting after valuation policy approval.
+5. Complete contract settlement/reconciliation and guarantee/milestone edge cases.
+6. Expand parent/child cancellation, concurrency and cross-tenant/branch isolation tests.
+7. Perform local WAMP/MySQL 8.4 validation on the user's machine after the branch is ready.
+
+Keep PR #64 Draft and unmerged until all feasible tasks are complete, CI is green on the final exact SHA, and the coordinator receives the readiness report.
