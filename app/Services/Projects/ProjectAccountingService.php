@@ -1029,7 +1029,6 @@ final class ProjectAccountingService
 
             $hash = hash('sha256', json_encode([
                 'project_id' => $projectId,
-                'based_on_revision_id' => $baseRevision?->id,
                 'reason' => $reason,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
@@ -3244,35 +3243,37 @@ final class ProjectAccountingService
             ->orderBy('id')
             ->limit(24)
             ->get([
-                'id', 'report_number', 'period_start', 'period_end',
+                'id', 'report_number', 'period_start', 'period_end', 'wbs_revision_id',
                 'weighted_physical_progress',
                 DB::raw($canViewFinance ? 'weighted_financial_progress' : 'NULL as weighted_financial_progress'),
             ]);
 
-        $scheduledStages = DB::table('project_accounting_stages as stages')
-            ->where('stages.tenant_id', $tenant->getKey())
-            ->where('stages.workspace_id', $workspace->getKey())
-            ->where('stages.project_id', $projectId)
-            ->where('stages.wbs_revision_id', $approvedWbsRevision?->id ?? 0)
-            ->where('stages.status', 'approved')
-            ->whereNotExists(function ($query): void {
-                $query->selectRaw('1')
-                    ->from('project_accounting_stages as children')
-                    ->whereColumn('children.parent_stage_id', 'stages.id')
-                    ->whereColumn('children.tenant_id', 'stages.tenant_id')
-                    ->whereColumn('children.workspace_id', 'stages.workspace_id')
-                    ->where('children.status', 'approved');
-            })
-            ->orderBy('stages.id')
-            ->get(['stages.weight_percent', 'stages.planned_start_on', 'stages.planned_finish_on']);
-
         foreach ($progressTrend as $point) {
+            $scheduledStages = DB::table('project_accounting_stages as stages')
+                ->where('stages.tenant_id', $tenant->getKey())
+                ->where('stages.workspace_id', $workspace->getKey())
+                ->where('stages.project_id', $projectId)
+                ->where('stages.wbs_revision_id', $point->wbs_revision_id ?? 0)
+                ->whereIn('stages.status', ['approved', 'superseded'])
+                ->whereNotExists(function ($query) use ($point): void {
+                    $query->selectRaw('1')
+                        ->from('project_accounting_stages as children')
+                        ->whereColumn('children.parent_stage_id', 'stages.id')
+                        ->whereColumn('children.tenant_id', 'stages.tenant_id')
+                        ->whereColumn('children.workspace_id', 'stages.workspace_id')
+                        ->where('children.wbs_revision_id', $point->wbs_revision_id ?? 0)
+                        ->whereIn('children.status', ['approved', 'superseded']);
+                })
+                ->orderBy('stages.id')
+                ->get(['stages.weight_percent', 'stages.planned_start_on', 'stages.planned_finish_on']);
+
             $planned = $this->plannedPhysicalProgressForDate($scheduledStages, (string) $point->period_end);
             $point->planned_physical_progress = $planned;
             $point->physical_schedule_variance = $planned === null
                 ? null
                 : Decimal::add((string) $point->weighted_physical_progress, '-'.$planned);
         }
+
 
         return [
             'project' => $visibleProject,
