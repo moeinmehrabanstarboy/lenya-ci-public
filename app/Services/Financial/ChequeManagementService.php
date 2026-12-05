@@ -192,6 +192,21 @@ final class ChequeManagementService
                 ]);
             }
 
+            $overlap = DB::table('financial_cheque_books')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('financial_account_id', $account->id)
+                ->where('status', 'active')
+                ->where('first_number', '<=', $last)
+                ->where('last_number', '>=', $first)
+                ->lockForUpdate()
+                ->exists();
+            if ($overlap) {
+                throw ValidationException::withMessages([
+                    'first_number' => 'بازه شماره‌های این دسته‌چک با دسته‌چک فعال دیگری هم‌پوشانی دارد.',
+                ]);
+            }
+
             $id = (int) DB::table('financial_cheque_books')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -231,6 +246,7 @@ final class ChequeManagementService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', (int) $data['financial_account_id'])
+                ->where('type', 'bank')
                 ->where('is_active', true)
                 ->lockForUpdate()
                 ->first();
