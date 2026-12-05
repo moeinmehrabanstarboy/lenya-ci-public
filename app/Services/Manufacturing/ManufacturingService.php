@@ -354,9 +354,39 @@ final class ManufacturingService
             ->paginate(15, [
                 'orders.id', 'orders.order_number', 'orders.product_id', 'orders.planned_quantity',
                 'orders.produced_quantity', 'orders.status', 'orders.planned_start_on',
-                'orders.planned_finish_on', 'orders.created_at', 'products.name as product_name',
-                'warehouses.name as warehouse_name',
+                'orders.planned_finish_on', 'orders.started_at', 'orders.completed_at',
+                'orders.created_at', 'products.name as product_name', 'warehouses.name as warehouse_name',
             ]);
+
+        $orders->getCollection()->transform(static function (object $order): object {
+            $plannedFinish = $order->planned_finish_on;
+            $actualFinish = $order->completed_at !== null
+                ? substr((string) $order->completed_at, 0, 10)
+                : null;
+            $order->schedule_status = 'not_scheduled';
+            $order->schedule_variance_days = null;
+
+            if ($plannedFinish !== null) {
+                if ($actualFinish !== null) {
+                    $difference = (new \\DateTimeImmutable($plannedFinish))
+                        ->diff(new \\DateTimeImmutable($actualFinish));
+                    $days = (int) $difference->days;
+                    $order->schedule_variance_days = $actualFinish > $plannedFinish ? $days : -$days;
+                    $order->schedule_status = $actualFinish > $plannedFinish
+                        ? 'late'
+                        : ($actualFinish < $plannedFinish ? 'early' : 'on_time');
+                } elseif (! in_array($order->status, ['cancelled', 'completed'], true)
+                    && $plannedFinish < today()->toDateString()) {
+                    $order->schedule_status = 'overdue';
+                    $order->schedule_variance_days = (int) (new \\DateTimeImmutable($plannedFinish))
+                        ->diff(new \\DateTimeImmutable(today()->toDateString()))->days;
+                } else {
+                    $order->schedule_status = 'on_track';
+                }
+            }
+
+            return $order;
+        });
 
         $policy = $scope(DB::table('manufacturing_costing_policies'))
             ->first(['inventory_valuation_method', 'selected_at']);
