@@ -452,7 +452,6 @@ class CalculatePayrollRunTest extends TestCase
         ]);
     }
 
-
     private function createPayrollComponent(
         Workspace $workspace,
         User $owner,
