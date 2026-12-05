@@ -955,9 +955,24 @@ class ProjectAccountingWorkflowTest extends TestCase
             'contract_amount' => '1000.0000',
             'currency' => $currency,
             'guarantee_amount' => '500.0000',
+            'milestones' => [
+                [
+                    'sequence' => 1,
+                    'title' => 'تحویل فونداسیون',
+                    'amount' => '400.0000',
+                    'planned_on' => '2026-06-30',
+                ],
+            ],
             'idempotency_key' => 'project-guarantee-revision-01',
         ]);
         $projects->approveContractRevision($workspace->getKey(), $revisionId, $owner);
+        $milestoneId = (int) DB::table('project_accounting_contract_milestones')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('contract_revision_id', $revisionId)
+            ->where('sequence', 1)
+            ->value('id');
+        $this->assertGreaterThan(0, $milestoneId);
 
         Storage::fake('local');
         $guaranteeDocument = UploadedFile::fake()->create(
@@ -981,6 +996,7 @@ class ProjectAccountingWorkflowTest extends TestCase
             'issuer_name' => 'بانک آزمون',
             'amount' => '300.0000',
             'document_id' => $documentId,
+            'contract_milestone_id' => $milestoneId,
             'issued_on' => '2026-01-01',
             'expires_on' => '2027-01-31',
             'notes' => 'ضمانت حسن انجام کار',
@@ -1028,10 +1044,18 @@ class ProjectAccountingWorkflowTest extends TestCase
             'contract_id' => $contractId,
             'contract_revision_id' => $revisionId,
             'document_id' => $documentId,
+            'contract_milestone_id' => $milestoneId,
             'amount' => '300.0000',
             'currency' => $currency,
             'status' => 'active',
         ]);
+
+        $projectDashboard = $projects->dashboard($workspace->getKey(), $projectId, $owner);
+        $linkedGuarantee = collect($projectDashboard['contractGuarantees'])->firstWhere('id', $guaranteeId);
+        $this->assertNotNull($linkedGuarantee);
+        $this->assertSame($milestoneId, (int) $linkedGuarantee->contract_milestone_id);
+        $this->assertSame('تحویل فونداسیون', $linkedGuarantee->contract_milestone_title);
+        $this->assertSame(1, (int) $linkedGuarantee->contract_milestone_sequence);
 
         try {
             $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
