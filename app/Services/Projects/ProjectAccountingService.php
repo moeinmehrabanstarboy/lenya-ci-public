@@ -191,6 +191,10 @@ final class ProjectAccountingService
             return;
         }
 
+        $branchRoles = $write
+            ? ['branch_manager']
+            : ['branch_manager', 'supervisor', 'employee', 'viewer', 'operator'];
+
         $allowed = DB::table('branch_memberships as memberships')
             ->join('branches', function ($join): void {
                 $join->on('branches.id', '=', 'memberships.branch_id')
@@ -201,15 +205,10 @@ final class ProjectAccountingService
             ->where('memberships.workspace_id', $workspaceId)
             ->where('memberships.user_id', $actorId)
             ->where('memberships.status', 'active')
-            ->where(function ($query) use ($branchId, $branch): void {
-                $query->where(function ($branchQuery) use ($branchId, $write): void {
+            ->where(function ($query) use ($branchId, $branch, $branchRoles): void {
+                $query->where(function ($branchQuery) use ($branchId, $branchRoles): void {
                     $branchQuery->where('memberships.branch_id', $branchId)
-                        ->whereIn(
-                            'memberships.role',
-                            $write
-                                ? ['branch_manager']
-                                : ['branch_manager', 'supervisor', 'employee', 'viewer', 'operator'],
-                        );
+                        ->whereIn('memberships.role', $branchRoles);
                 })->orWhere(function ($organizationQuery) use ($branch): void {
                     $organizationQuery->where('memberships.role', 'organization_manager')
                         ->where('branches.organization_id', $branch->organization_id);
