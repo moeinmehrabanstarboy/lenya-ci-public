@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\CostCenter;
 use App\Models\FinancialChartAccount;
 use App\Models\PayrollContract;
+use App\Models\PayrollContractRevision;
 use App\Models\PayrollEmployee;
 use App\Models\PayrollPeriod;
 use App\Models\PayrollRuleSet;
@@ -25,6 +26,7 @@ use App\Services\Payroll\CreatePayrollRun;
 use App\Services\Payroll\LockPayrollPeriod;
 use App\Services\Payroll\PayrollAuthorization;
 use App\Services\Payroll\PostPayrollRunToLedger;
+use App\Services\Payroll\RevisePayrollContract;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
@@ -270,6 +272,104 @@ final class WorkspacePayrollController extends Controller
         $service->execute($workspace, $request->user(), $contract);
 
         return back()->with('success', 'قرارداد فعال شد.');
+    }
+
+    public function contractRevisions(
+        Request $request,
+        Workspace $workspace,
+        CurrentTenant $currentTenant,
+        PayrollAuthorization $authorization,
+    ): Response {
+        $tenant = $currentTenant->require();
+        $actor = $request->user();
+        $branchScope = $authorization->branchScope($workspace, $actor, 'payroll.manage');
+        $authorization->branchScope($workspace, $actor, 'payroll.compensation.view');
+
+        $contracts = PayrollContract::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->with('employee:id,employee_code,full_name')
+            ->orderBy('contract_number')
+            ->limit(200)
+            ->get([
+                'id', 'tenant_id', 'workspace_id', 'employee_id', 'branch_id',
+                'cost_center_id', 'contract_number', 'employment_type', 'job_title',
+                'department_name', 'starts_on', 'ends_on', 'pay_frequency',
+                'base_salary', 'currency', 'weekly_working_hours',
+            ])
+            ->map(static fn (PayrollContract $contract): array => [
+                'id' => (int) $contract->getKey(),
+                'employeeId' => (int) $contract->employee_id,
+                'employeeCode' => $contract->employee?->employee_code,
+                'employeeName' => $contract->employee?->full_name,
+                'number' => $contract->contract_number,
+                'employmentType' => $contract->employment_type,
+                'jobTitle' => $contract->job_title,
+                'departmentName' => $contract->department_name,
+                'startsOn' => $contract->starts_on?->toDateString(),
+                'endsOn' => $contract->ends_on?->toDateString(),
+                'payFrequency' => $contract->pay_frequency,
+                'baseSalary' => (string) $contract->base_salary,
+                'currency' => $contract->currency,
+                'weeklyWorkingHours' => $contract->weekly_working_hours === null
+                    ? null
+                    : (string) $contract->weekly_working_hours,
+            ]);
+
+        $revisions = PayrollContractRevision::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereHas(
+                'previousContract',
+                fn ($contractQuery) => $contractQuery->whereIn('branch_id', $branchScope),
+            ))
+            ->with([
+                'employee:id,employee_code,full_name',
+                'previousContract:id,contract_number,job_title',
+                'replacementContract:id,contract_number,job_title',
+                'creator:id,name',
+            ])
+            ->orderByDesc('effective_on')
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get()
+            ->map(static fn (PayrollContractRevision $revision): array => [
+                'id' => (int) $revision->getKey(),
+                'employeeCode' => $revision->employee?->employee_code,
+                'employeeName' => $revision->employee?->full_name,
+                'previousNumber' => $revision->previousContract?->contract_number,
+                'replacementNumber' => $revision->replacementContract?->contract_number,
+                'previousTitle' => $revision->previousContract?->job_title,
+                'replacementTitle' => $revision->replacementContract?->job_title,
+                'effectiveOn' => $revision->effective_on?->toDateString(),
+                'reason' => $revision->reason,
+                'createdBy' => $revision->creator?->name,
+                'createdAt' => $revision->created_at?->toIso8601String(),
+            ]);
+
+        return Inertia::render('workspaces/payroll/contract-revisions', [
+            'workspace' => [
+                'id' => (int) $workspace->getKey(),
+                'name' => $workspace->name,
+                'currency' => $workspace->organization?->currency,
+            ],
+            'contracts' => $contracts,
+            'revisions' => $revisions,
+        ]);
+    }
+
+    public function reviseContract(
+        Request $request,
+        Workspace $workspace,
+        int $contract,
+        RevisePayrollContract $service,
+    ): RedirectResponse {
+        $data = $request->all();
+        $service->execute($workspace, $request->user(), $contract, $data);
+
+        return back()->with('success', 'اصلاحیه قرارداد از تاریخ اثر ثبت و فعال شد؛ نسخه قبلی در تاریخچه حفظ شد.');
     }
 
     public function storeRuleSet(Request $request, Workspace $workspace, CreatePayrollRuleSet $service): RedirectResponse
