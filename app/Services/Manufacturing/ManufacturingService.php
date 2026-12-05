@@ -1111,7 +1111,8 @@ final class ManufacturingService
                 if ($allocatedOn > $lastFinishOn) {
                     $lastFinishOn = $allocatedOn;
                 }
-                $nextOperationStart = new \DateTimeImmutable($allocatedOn);
+                // Operations are sequential; do not overlap routed steps within the same day.
+                $nextOperationStart = (new \DateTimeImmutable($allocatedOn))->modify('+1 day');
             }
 
             if ($plannedAllocations === []) {
