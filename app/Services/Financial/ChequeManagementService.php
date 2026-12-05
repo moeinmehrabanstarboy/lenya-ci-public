@@ -771,6 +771,122 @@ final class ChequeManagementService
         });
     }
 
+    public function printData(int $workspaceId, int $chequeId, User $actor): array
+    {
+        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor);
+
+        $cheque = DB::table('financial_cheques')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $chequeId)
+            ->first([
+                'id', 'branch_id', 'cheque_book_id', 'financial_account_id',
+                'payable_id', 'receivable_id', 'direction', 'cheque_number',
+                'bank_name', 'party_name', 'amount', 'currency', 'exchange_rate',
+                'issue_date', 'due_date', 'status', 'reference', 'note',
+                'current_holder_name', 'created_at',
+            ]);
+
+        abort_unless($cheque, 404);
+        $this->assertBranchScope(
+            $cheque->branch_id === null ? null : (int) $cheque->branch_id,
+            $branchScope,
+        );
+
+        $branchName = $cheque->branch_id === null
+            ? null
+            : DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $cheque->branch_id)
+                ->value('name');
+
+        $accountName = DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $cheque->financial_account_id)
+            ->value('name');
+
+        $book = $cheque->cheque_book_id === null
+            ? null
+            : DB::table('financial_cheque_books')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $cheque->cheque_book_id)
+                ->first(['bank_name', 'series', 'first_number', 'last_number']);
+
+        $events = DB::table('financial_cheque_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('cheque_id', $chequeId)
+            ->orderBy('occurred_at')
+            ->orderBy('id')
+            ->get(['from_status', 'to_status', 'event_key', 'note', 'occurred_at'])
+            ->map(static fn (object $event): array => [
+                'fromStatus' => $event->from_status,
+                'toStatus' => (string) $event->to_status,
+                'event' => (string) $event->event_key,
+                'note' => $event->note,
+                'occurredAt' => (string) $event->occurred_at,
+            ])
+            ->all();
+
+        $transfers = DB::table('financial_cheque_transfers')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('cheque_id', $chequeId)
+            ->orderBy('transferred_at')
+            ->orderBy('id')
+            ->get([
+                'transfer_type', 'from_holder_name', 'to_holder_name',
+                'note', 'transferred_at',
+            ])
+            ->map(static fn (object $transfer): array => [
+                'type' => (string) $transfer->transfer_type,
+                'from' => (string) $transfer->from_holder_name,
+                'to' => (string) $transfer->to_holder_name,
+                'note' => $transfer->note,
+                'transferredAt' => (string) $transfer->transferred_at,
+            ])
+            ->all();
+
+        return [
+            'workspace' => [
+                'id' => (int) $workspace->getKey(),
+                'name' => (string) $workspace->name,
+            ],
+            'cheque' => [
+                'id' => (int) $cheque->id,
+                'branchName' => $branchName,
+                'accountName' => $accountName,
+                'book' => $book === null ? null : [
+                    'bankName' => (string) $book->bank_name,
+                    'series' => $book->series,
+                    'firstNumber' => (int) $book->first_number,
+                    'lastNumber' => (int) $book->last_number,
+                ],
+                'payableId' => $cheque->payable_id === null ? null : (int) $cheque->payable_id,
+                'receivableId' => $cheque->receivable_id === null ? null : (int) $cheque->receivable_id,
+                'direction' => (string) $cheque->direction,
+                'number' => (string) $cheque->cheque_number,
+                'bankName' => (string) $cheque->bank_name,
+                'partyName' => (string) $cheque->party_name,
+                'amount' => (string) $cheque->amount,
+                'currency' => (string) $cheque->currency,
+                'exchangeRate' => $cheque->exchange_rate === null ? null : (string) $cheque->exchange_rate,
+                'issueDate' => $cheque->issue_date,
+                'dueDate' => (string) $cheque->due_date,
+                'status' => (string) $cheque->status,
+                'reference' => $cheque->reference,
+                'note' => $cheque->note,
+                'currentHolder' => $cheque->current_holder_name,
+                'createdAt' => (string) $cheque->created_at,
+            ],
+            'events' => $events,
+            'transfers' => $transfers,
+        ];
+    }
+
     private function event(int $tenantId, int $workspaceId, int $chequeId, ?string $from, string $to, string $key, int $actorId, ?string $note): void
     {
         DB::table('financial_cheque_events')->insert([
