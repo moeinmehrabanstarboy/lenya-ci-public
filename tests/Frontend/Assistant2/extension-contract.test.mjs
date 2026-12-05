@@ -100,7 +100,9 @@ void test('BOM routing operations are editable, scoped, and finance rates are pe
     assert.match(page, /overhead_rate/);
     assert.match(service, /work_center_name/);
     assert.match(service, /canViewFinance/);
+    assert.match(service, /whereIn\('operations\.work_center_id', \$centerIds\)/);
     assert.match(service, /operation->standard_minutes/);
+    assert.match(page, /typeof value === 'string'/);
     assert.match(service, /finance\.manage/);
     assert.match(controller, /addBomOperation/);
     assert.match(routes, /boms\/\{bom\}\/operations/);
@@ -110,6 +112,10 @@ void test('BOM routing operations are editable, scoped, and finance rates are pe
     );
     assert.match(featureTests, /mfg-bom-operation-test-0001/);
     assert.match(featureTests, /70\.0000/);
+    assert.match(
+        featureTests,
+        /test_bom_routing_operations_are_branch_scoped_and_finance_rates_are_hidden/,
+    );
 });
 
 void test('production orders use shared inventory transitions and expose finance costs only by permission', () => {
