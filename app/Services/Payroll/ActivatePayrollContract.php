@@ -50,7 +50,16 @@ final class ActivatePayrollContract
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($employee->employment_status !== 'active') {
+            $isReactivation = $employee->employment_status === 'termination_scheduled';
+            if ($isReactivation) {
+                $scheduledLastDay = $employee->terminated_at?->toDateString();
+
+                if ($scheduledLastDay === null || $contract->starts_on->toDateString() <= $scheduledLastDay) {
+                    throw ValidationException::withMessages([
+                        'starts_on' => 'برای پرسنل با خاتمه زمان‌بندی‌شده، قرارداد جدید باید پس از آخرین روز همکاری فعلی آغاز شود.',
+                    ]);
+                }
+            } elseif ($employee->employment_status !== 'active') {
                 throw ValidationException::withMessages([
                     'employee_id' => 'برای پرسنل غیرفعال یا خاتمه‌یافته قرارداد فعال نمی‌شود.',
                 ]);
@@ -87,6 +96,26 @@ final class ActivatePayrollContract
             }
 
             $contract->forceFill(['status' => 'active'])->save();
+
+            if ($isReactivation) {
+                $employee->forceFill([
+                    'employment_status' => 'active',
+                    'terminated_at' => null,
+                ])->save();
+
+                $this->audit->execute(
+                    $tenant,
+                    $lockedWorkspace,
+                    $actor,
+                    'payroll.employee.reactivated',
+                    (int) $employee->getKey(),
+                    [
+                        'employee_code' => $employee->employee_code,
+                        'contract_id' => (int) $contract->getKey(),
+                        'starts_on' => $contract->starts_on->toDateString(),
+                    ],
+                );
+            }
 
             $this->audit->execute(
                 $tenant,
