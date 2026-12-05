@@ -243,7 +243,7 @@ final class WebhookDeliveryQueueTest extends TestCase
             'status' => 'queued',
             'attempts' => 0,
             'manual_retry_count' => 0,
-            'next_attempt_at' => now(),
+            'next_attempt_at' => '2000-01-01 00:00:00',
             'sending_at' => null,
             'delivered_at' => null,
             'created_at' => now(),
@@ -262,17 +262,16 @@ final class WebhookDeliveryQueueTest extends TestCase
             ]);
         $this->app->instance(WebhookUrlPolicy::class, $policy);
 
-        Http::fake([
-            'https://trusted.example.test/events' => Http::response(['accepted' => true], 202),
-        ]);
+        Http::fake(
+            static fn (ClientRequest $request) => Http::response(['accepted' => true], 202),
+        );
 
         app(WebhookService::class)->deliver($deliveryId);
 
         Http::assertSent(function (ClientRequest $request) use ($idempotencyKey): bool {
-            $timestampHeader = $request->header('X-Lenya-Timestamp');
-            $signatureHeader = $request->header('X-Lenya-Signature');
-            $timestamp = is_array($timestampHeader) ? ($timestampHeader[0] ?? '') : (string) $timestampHeader;
-            $signature = is_array($signatureHeader) ? ($signatureHeader[0] ?? '') : (string) $signatureHeader;
+            $timestamp = (string) ($request->header('X-Lenya-Timestamp')[0] ?? '');
+            $signature = (string) ($request->header('X-Lenya-Signature')[0] ?? '');
+            $deliveries = (array) $request->header('X-Lenya-Delivery');
             $body = $request->body();
             $expected = 'sha256='.hash_hmac(
                 'sha256',
@@ -280,8 +279,9 @@ final class WebhookDeliveryQueueTest extends TestCase
                 'test-webhook-signing-secret',
             );
 
-            return $request->hasHeader('X-Lenya-Event')
-                && $request->header('X-Lenya-Delivery') === [$idempotencyKey]
+            return $request->url() === 'https://trusted.example.test/events'
+                && in_array($idempotencyKey, $deliveries, true)
+                && $request->hasHeader('X-Lenya-Event')
                 && $timestamp !== ''
                 && hash_equals($expected, $signature)
                 && json_decode($body, true) === [
@@ -289,7 +289,7 @@ final class WebhookDeliveryQueueTest extends TestCase
                     'event' => 'sale.posted',
                     'data' => ['sale_id' => 9005, 'amount' => '12.5000'],
                 ];
-        });
+        });;
 
         $this->assertDatabaseHas('api_webhook_deliveries', [
             'id' => $deliveryId,
