@@ -22,6 +22,7 @@ type Book = {
 };
 type Cheque = {
     id: number;
+    current_holder_name: string | null;
     direction: 'incoming' | 'outgoing';
     cheque_number: string;
     bank_name: string;
@@ -65,6 +66,12 @@ export default function WorkspaceChequesPage() {
         series: '',
         first_number: '',
         last_number: '',
+    });
+    const holder = useForm({
+        to_holder_name: '',
+        to_holder_reference: '',
+        transfer_type: 'endorsement' as 'endorsement' | 'custody',
+        note: '',
     });
     const cheque = useForm({
         direction: 'incoming' as 'incoming' | 'outgoing',
@@ -119,6 +126,17 @@ export default function WorkspaceChequesPage() {
             },
         });
     }
+    function submitHolder(event: FormEvent<HTMLFormElement>, item: Cheque) {
+        event.preventDefault();
+        holder.post(
+            '/workspaces/' + props.workspace.id + '/cheques/' + item.id + '/holder',
+            {
+                preserveScroll: true,
+                onSuccess: () => holder.reset(),
+            },
+        );
+    }
+
     function transition(item: Cheque, status: string) {
         router.post(
             '/workspaces/' +
@@ -604,8 +622,52 @@ export default function WorkspaceChequesPage() {
                                     {statusLabels[item.status] ?? item.status} ·{' '}
                                     {item.note ?? 'بدون توضیحات'}
                                 </p>
+                                <p className="text-xs text-muted-foreground">
+                                    دارنده فعلی: {item.current_holder_name ?? 'ثبت نشده'}
+                                </p>
                             </div>
                             <div className="flex flex-wrap gap-2">
+                                {props.canManage &&
+                                    item.direction === 'incoming' &&
+                                    ['registered', 'deposited'].includes(item.status) && (
+                                        <form
+                                            onSubmit={(event) => submitHolder(event, item)}
+                                            className="flex flex-wrap gap-2"
+                                        >
+                                            <input
+                                                required
+                                                maxLength={180}
+                                                aria-label="دارنده جدید"
+                                                placeholder="نام دارنده جدید"
+                                                className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                value={holder.data.to_holder_name}
+                                                onChange={(e) => holder.setData('to_holder_name', e.target.value)}
+                                            />
+                                            <input
+                                                maxLength={120}
+                                                aria-label="شناسه دارنده"
+                                                placeholder="شناسه غیرحساس"
+                                                className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                value={holder.data.to_holder_reference}
+                                                onChange={(e) => holder.setData('to_holder_reference', e.target.value)}
+                                            />
+                                            <select
+                                                aria-label="نوع انتقال"
+                                                className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                value={holder.data.transfer_type}
+                                                onChange={(e) => holder.setData('transfer_type', e.target.value as 'endorsement' | 'custody')}
+                                            >
+                                                <option value="endorsement">ظهرنویسی</option>
+                                                <option value="custody">انتقال امانی</option>
+                                            </select>
+                                            <button
+                                                disabled={holder.processing}
+                                                className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
+                                            >
+                                                ثبت انتقال دارنده
+                                            </button>
+                                        </form>
+                                    )}
                                 {props.canManage &&
                                     (item.status === 'registered'
                                         ? item.direction === 'incoming'
