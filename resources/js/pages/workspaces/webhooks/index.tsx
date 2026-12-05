@@ -1,5 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -56,6 +56,8 @@ const eventLabels: Record<string, string> = {
     'hospitality.stay.checked_out': 'خروج مهمان',
     'hospitality.folio.payment_recorded': 'دریافت وجه اقامت',
     'loyalty.member.enrolled': 'عضویت در باشگاه مشتریان',
+    'loyalty.member.reactivated': 'فعال‌سازی مجدد عضویت باشگاه',
+    'loyalty.member.deactivated': 'غیرفعال‌سازی عضویت باشگاه',
 };
 const statusLabels: Record<string, string> = {
     queued: 'در صف',
@@ -75,6 +77,10 @@ export default function WebhooksIndex({
     flash,
 }: Props) {
     const [secretVisible, setSecretVisible] = useState(Boolean(createdSecret));
+
+    useEffect(() => {
+        if (createdSecret) setSecretVisible(true);
+    }, [createdSecret]);
     const form = useForm({
         name: '',
         url: '',
@@ -343,7 +349,7 @@ export default function WebhooksIndex({
                                     {endpoint.last_success_at ??
                                         'هنوز تحویل موفق ندارد'}
                                 </p>
-                                {endpoint.is_active ? (
+                                <div className="flex flex-wrap gap-2">
                                     <Button
                                         type="button"
                                         size="sm"
@@ -351,22 +357,48 @@ export default function WebhooksIndex({
                                         onClick={() => {
                                             if (
                                                 window.confirm(
-                                                    'این Endpoint غیرفعال شود؟ تحویل‌های قبلی نگهداری می‌شوند.',
+                                                    'Secret فعلی فوراً جایگزین می‌شود. Secret جدید فقط یک‌بار نمایش داده می‌شود و باید در مقصد نیز به‌روزرسانی شود. ادامه می‌دهید؟',
                                                 )
                                             ) {
-                                                router.delete(
+                                                router.post(
                                                     '/workspaces/' +
                                                         workspace.id +
                                                         '/webhooks/' +
-                                                        endpoint.id,
+                                                        endpoint.id +
+                                                        '/rotate-secret',
+                                                    {},
                                                     { preserveScroll: true },
                                                 );
                                             }
                                         }}
                                     >
-                                        غیرفعال‌سازی
+                                        تعویض Secret
                                     </Button>
-                                ) : null}
+                                    {endpoint.is_active ? (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => {
+                                                if (
+                                                    window.confirm(
+                                                        'این Endpoint غیرفعال شود؟ تحویل‌های قبلی نگهداری می‌شوند.',
+                                                    )
+                                                ) {
+                                                    router.delete(
+                                                        '/workspaces/' +
+                                                            workspace.id +
+                                                            '/webhooks/' +
+                                                            endpoint.id,
+                                                        { preserveScroll: true },
+                                                    );
+                                                }
+                                            }}
+                                        >
+                                            غیرفعال‌سازی
+                                        </Button>
+                                    ) : null}
+                                </div>
                             </article>
                         ))}
                         {!endpoints.length ? (
