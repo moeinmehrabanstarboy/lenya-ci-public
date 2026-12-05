@@ -1302,48 +1302,108 @@ export default function ProjectShow() {
                                                                         milestone,
                                                                     ) => (
                                                                         <div
-                                                                            key={milestone.id}
+                                                                            key={
+                                                                                milestone.id
+                                                                            }
                                                                             className="min-w-[220px] flex-1 rounded-lg border p-3"
                                                                         >
                                                                             <div className="flex flex-wrap items-center justify-between gap-2">
                                                                                 <p className="text-sm font-medium">
-                                                                                    {milestone.sequence.toLocaleString('fa-IR')}. {milestone.title}
+                                                                                    {milestone.sequence.toLocaleString(
+                                                                                        'fa-IR',
+                                                                                    )}
+                                                                                    .{' '}
+                                                                                    {
+                                                                                        milestone.title
+                                                                                    }
                                                                                 </p>
                                                                                 <Badge
                                                                                     variant={
-                                                                                        milestone.status === 'paid'
+                                                                                        milestone.status ===
+                                                                                        'paid'
                                                                                             ? 'default'
-                                                                                            : milestone.status === 'overdue'
-                                                                                                ? 'destructive'
-                                                                                                : 'secondary'
+                                                                                            : milestone.status ===
+                                                                                                'overdue'
+                                                                                              ? 'destructive'
+                                                                                              : 'secondary'
                                                                                     }
                                                                                 >
-                                                                                    {statusLabels[milestone.status] ?? milestone.status}
+                                                                                    {statusLabels[
+                                                                                        milestone
+                                                                                            .status
+                                                                                    ] ??
+                                                                                        milestone.status}
                                                                                 </Badge>
                                                                             </div>
                                                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                                                سقف {milestone.amount} {revision.currency} · سررسید {milestone.planned_on ?? 'بدون تاریخ'}
+                                                                                سقف{' '}
+                                                                                {
+                                                                                    milestone.amount
+                                                                                }{' '}
+                                                                                {
+                                                                                    revision.currency
+                                                                                }{' '}
+                                                                                ·
+                                                                                سررسید{' '}
+                                                                                {milestone.planned_on ??
+                                                                                    'بدون تاریخ'}
                                                                             </p>
                                                                             <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                                                                                 <div>
-                                                                                    <p className="text-muted-foreground">صورتحساب‌شده</p>
-                                                                                    <strong className="tabular-nums">{milestone.invoiced_amount}</strong>
+                                                                                    <p className="text-muted-foreground">
+                                                                                        صورتحساب‌شده
+                                                                                    </p>
+                                                                                    <strong className="tabular-nums">
+                                                                                        {
+                                                                                            milestone.invoiced_amount
+                                                                                        }
+                                                                                    </strong>
                                                                                 </div>
                                                                                 <div>
-                                                                                    <p className="text-muted-foreground">دریافت‌شده</p>
-                                                                                    <strong className="tabular-nums">{milestone.paid_amount}</strong>
+                                                                                    <p className="text-muted-foreground">
+                                                                                        دریافت‌شده
+                                                                                    </p>
+                                                                                    <strong className="tabular-nums">
+                                                                                        {
+                                                                                            milestone.paid_amount
+                                                                                        }
+                                                                                    </strong>
                                                                                 </div>
                                                                                 <div>
-                                                                                    <p className="text-muted-foreground">باقی‌مانده قابل صورتحساب</p>
-                                                                                    <strong className="tabular-nums">{milestone.remaining_to_invoice}</strong>
+                                                                                    <p className="text-muted-foreground">
+                                                                                        باقی‌مانده
+                                                                                        قابل
+                                                                                        صورتحساب
+                                                                                    </p>
+                                                                                    <strong className="tabular-nums">
+                                                                                        {
+                                                                                            milestone.remaining_to_invoice
+                                                                                        }
+                                                                                    </strong>
                                                                                 </div>
                                                                                 <div>
-                                                                                    <p className="text-muted-foreground">مانده قرارداد</p>
-                                                                                    <strong className="tabular-nums">{milestone.balance_amount}</strong>
+                                                                                    <p className="text-muted-foreground">
+                                                                                        مانده
+                                                                                        قرارداد
+                                                                                    </p>
+                                                                                    <strong className="tabular-nums">
+                                                                                        {
+                                                                                            milestone.balance_amount
+                                                                                        }
+                                                                                    </strong>
                                                                                 </div>
                                                                             </div>
                                                                             <p className="mt-2 text-xs text-muted-foreground">
-                                                                                دریافتنی فعلی: <strong className="tabular-nums">{milestone.remaining_to_receive}</strong> {revision.currency}
+                                                                                دریافتنی
+                                                                                فعلی:{' '}
+                                                                                <strong className="tabular-nums">
+                                                                                    {
+                                                                                        milestone.remaining_to_receive
+                                                                                    }
+                                                                                </strong>{' '}
+                                                                                {
+                                                                                    revision.currency
+                                                                                }
                                                                             </p>
                                                                         </div>
                                                                     ),
@@ -2263,14 +2323,19 @@ export default function ProjectShow() {
                                                 .contract_revision_id
                                         }
                                         onChange={(v) =>
-                                            valuationForm.setData((current) => ({
-                                                ...current,
-                                                contract_revision_id: v,
-                                                items: current.items.map((item) => ({
-                                                    ...item,
-                                                    contract_milestone_id: '',
-                                                })),
-                                            }))
+                                            valuationForm.setData(
+                                                (current) => ({
+                                                    ...current,
+                                                    contract_revision_id: v,
+                                                    items: current.items.map(
+                                                        (item) => ({
+                                                            ...item,
+                                                            contract_milestone_id:
+                                                                '',
+                                                        }),
+                                                    ),
+                                                }),
+                                            )
                                         }
                                         options={approvedRevisions.map(
                                             (revision) => ({
@@ -2466,35 +2531,57 @@ export default function ProjectShow() {
                                                 />
                                                 <SelectField
                                                     label="مرحله پرداخت قراردادی (اختیاری)"
-                                                    value={item.contract_milestone_id}
+                                                    value={
+                                                        item.contract_milestone_id
+                                                    }
                                                     onChange={(v) =>
                                                         valuationForm.setData(
                                                             'items',
-                                                            valuationForm.data.items.map((row, i) =>
-                                                                i === index
-                                                                    ? { ...row, contract_milestone_id: v }
-                                                                    : row,
+                                                            valuationForm.data.items.map(
+                                                                (row, i) =>
+                                                                    i === index
+                                                                        ? {
+                                                                              ...row,
+                                                                              contract_milestone_id:
+                                                                                  v,
+                                                                          }
+                                                                        : row,
                                                             ),
                                                         )
                                                     }
                                                     options={[
-                                                        { value: '', label: 'بدون اتصال به مرحله پرداخت' },
+                                                        {
+                                                            value: '',
+                                                            label: 'بدون اتصال به مرحله پرداخت',
+                                                        },
                                                         ...props.contractMilestones
                                                             .filter(
                                                                 (milestone) =>
                                                                     milestone.contract_revision_id ===
-                                                                        Number(valuationForm.data.contract_revision_id) &&
-                                                                    Number(milestone.remaining_to_invoice) > 0,
+                                                                        Number(
+                                                                            valuationForm
+                                                                                .data
+                                                                                .contract_revision_id,
+                                                                        ) &&
+                                                                    Number(
+                                                                        milestone.remaining_to_invoice,
+                                                                    ) > 0,
                                                             )
-                                                            .map((milestone) => ({
-                                                                value: String(milestone.id),
-                                                                label:
-                                                                    milestone.title +
-                                                                    ' · مانده قابل صورتحساب ' +
-                                                                    milestone.remaining_to_invoice +
-                                                                    ' ' +
-                                                                    project.currency,
-                                                            })),
+                                                            .map(
+                                                                (
+                                                                    milestone,
+                                                                ) => ({
+                                                                    value: String(
+                                                                        milestone.id,
+                                                                    ),
+                                                                    label:
+                                                                        milestone.title +
+                                                                        ' · مانده قابل صورتحساب ' +
+                                                                        milestone.remaining_to_invoice +
+                                                                        ' ' +
+                                                                        project.currency,
+                                                                }),
+                                                            ),
                                                     ]}
                                                 />
                                                 <Field
