@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Financial;
 
-use App\Models\FinancialAccount;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Financial\ChequeManagementService;
@@ -11,9 +10,11 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -83,7 +84,7 @@ class ChequeManagementTest extends TestCase
             );
 
             $this->fail('A cheque book must not reference another Workspace branch.');
-        } catch (\Illuminate\Validation\ValidationException $exception) {
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('branch_id', $exception->errors());
         }
 
@@ -264,7 +265,7 @@ class ChequeManagementTest extends TestCase
                 'deposited',
             );
             $this->fail('A branch manager must not change another branch cheque.');
-        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+        } catch (AuthorizationException) {
             $this->assertDatabaseHas('financial_cheques', [
                 'id' => $chequeId,
                 'status' => 'registered',
