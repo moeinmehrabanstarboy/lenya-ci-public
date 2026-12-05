@@ -431,8 +431,6 @@ final class ProjectAccountingService
                 ->values()
                 ->all();
 
-            $canManageBranches = $writeBranchIds !== [] || $organizationIds !== [];
-
             if ($directBranchIds !== [] || $organizationIds !== []) {
                 $branchIds = DB::table('branches')
                     ->where('tenant_id', $tenantId)
@@ -472,6 +470,8 @@ final class ProjectAccountingService
                     ->values()
                     ->all();
             }
+
+            $canManageBranches = $manageableBranchIds !== [];
         }
 
         $canManage = $this->permissions->allows($membership->role, 'projects.manage', $workspaceKey)
