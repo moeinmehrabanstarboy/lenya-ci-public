@@ -36,6 +36,7 @@ type WorkCenter = {
     branch_id: number | null;
     minutes_per_shift: number;
     shifts_per_day: number;
+    calendar_configured_at: string | null;
     daily_capacity_minutes: number;
     planned_backlog_minutes: string;
     estimated_capacity_days: number | null;
@@ -2452,6 +2453,11 @@ export default function ManufacturingIndex() {
                                                         روز
                                                     </p>
                                                 </div>
+                                                <Badge
+                                                    variant={center.calendar_configured_at ? 'default' : 'destructive'}
+                                                >
+                                                    {center.calendar_configured_at ? 'تقویم تأیید شده' : 'تقویم نیازمند تأیید'}
+                                                </Badge>
                                                 <Badge variant="outline">
                                                     {props.workStations
                                                         .filter(
