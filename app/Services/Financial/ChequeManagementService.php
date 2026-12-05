@@ -771,6 +771,22 @@ final class ChequeManagementService
             }
 
             $isOutgoing = $cheque->direction === 'outgoing';
+            $currency = $this->currencyPolicy->assertCurrency((string) $cheque->currency);
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency', 'currency_precision', 'rounding_mode']);
+
+            abort_unless($organization, 404);
+
+            $isBaseCurrency = strtoupper((string) $organization->currency) === $currency;
+            $allocationPrecision = $isBaseCurrency
+                ? (int) $organization->currency_precision
+                : $this->currencyPolicy->precision($currency);
+            $allocationRoundingMode = $isBaseCurrency
+                ? (string) $organization->rounding_mode
+                : 'half_up';
+
             $documentTable = $isOutgoing ? 'financial_payables' : 'financial_receivables';
             $documentType = $isOutgoing ? 'payable' : 'receivable';
             $balanceColumn = $isOutgoing ? 'paid_amount' : 'received_amount';
@@ -787,7 +803,11 @@ final class ChequeManagementService
                 }
                 $seen[$documentId] = true;
 
-                $amount = $this->currencyPolicy->normalize((string) ($allocation['amount'] ?? ''), 4);
+                $amount = $this->currencyPolicy->normalize(
+                    (string) ($allocation['amount'] ?? ''),
+                    $allocationPrecision,
+                    $allocationRoundingMode,
+                );
                 if (\App\Support\Operations\Decimal::compare($amount, '0') <= 0) {
                     throw ValidationException::withMessages([
                         "allocations.{$index}.amount" => 'مبلغ هر تخصیص باید مثبت باشد.',
@@ -875,13 +895,17 @@ final class ChequeManagementService
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('id', $paymentId)
-                    ->first(['journal_entry_id']);
+                    ->first(['journal_entry_id', 'amount', 'currency']);
 
-                if (! $payment || $payment->journal_entry_id === null) {
+                if (! $payment || $payment->journal_entry_id === null
+                    || strtoupper((string) $payment->currency) !== $currency
+                    || \App\Support\Operations\Decimal::compare((string) $payment->amount, $allocation['amount']) !== 0) {
                     throw ValidationException::withMessages([
-                        'allocations.'.$index => 'سند پرداخت دفترکل برای تخصیص ساخته نشد.',
+                        'allocations.'.$index => 'مبلغ نهایی پرداخت پس از اعمال دقت ارز با مبلغ تخصیص سازگار نیست.',
                     ]);
                 }
+
+                $allocation['amount'] = (string) $payment->amount;
 
                 $allocationId = (int) DB::table('financial_cheque_settlement_allocations')->insertGetId([
                     'tenant_id' => $tenant->getKey(),
