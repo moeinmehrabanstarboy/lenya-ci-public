@@ -4,6 +4,7 @@ namespace App\Services\Tax;
 
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Support\Facades\Crypt;
@@ -17,6 +18,7 @@ final class QueueTaxInvoiceSubmission
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
+        private readonly EntitlementService $entitlements,
     ) {}
 
     /**
@@ -90,6 +92,13 @@ final class QueueTaxInvoiceSubmission
                 ->whereKey($workspace->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($lockedWorkspace->isPersonal()) {
+                throw ValidationException::withMessages([
+                    'workspace' => 'ارسال صورتحساب مالیاتی فقط در فضای کاری کسب‌وکار فعال است.',
+                ]);
+            }
+            $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $lockedWorkspace);
 
             $membership = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
