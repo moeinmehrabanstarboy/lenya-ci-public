@@ -911,7 +911,7 @@ paths:
         - name: X-Sms-Signature
           in: header
           required: true
-          description: Lowercase hex HMAC-SHA256 of timestamp + "." + the exact raw request body, using SMS_DLR_SECRET.
+          description: Hex HMAC-SHA256 of timestamp + "." + the exact raw request body, using SMS_DLR_SECRET; comparison is case-insensitive.
           schema:
             type: string
             pattern: '^[a-f0-9]{64}$'
