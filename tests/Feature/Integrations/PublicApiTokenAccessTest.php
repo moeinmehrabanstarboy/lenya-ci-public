@@ -12,6 +12,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 final class PublicApiTokenAccessTest extends TestCase
@@ -111,7 +112,7 @@ final class PublicApiTokenAccessTest extends TestCase
                 null,
             );
             $this->fail('Unsupported API scopes must not be stored in a token.');
-        } catch (\Illuminate\Validation\ValidationException $exception) {
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('scopes', $exception->errors());
         }
 
