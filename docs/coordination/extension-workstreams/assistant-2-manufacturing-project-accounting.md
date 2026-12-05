@@ -22,8 +22,9 @@ Assigned scope:
 
 ## 2. Branch and recovery state
 
-- Current branch HEAD at this checkpoint: `4bed06c1f14a77521ab50020a1bab8a3952249d8`.
-- Current `development` base: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; branch is 175 commits ahead and 0 behind.
+- Current branch HEAD at this checkpoint: `914bcd8c4a0df55bd33507930525967ced2835a0`.
+- Current `development` base: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; branch is 195 commits ahead and 0 behind.
+- Latest manufacturing-routing work adds branch-scoped routing-operation reads and hides labor/overhead rates without finance.view.
 - The branch includes the two-parent development integration commit `d1a8e46cc738536fe08e6b92f6c6ea3ae70cce72`; no merge was made into `development`.
 - PR #64: `https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/64`, Draft, target `development`, unmerged.
 - `main` and other assistants' branches remain untouched.
@@ -36,7 +37,7 @@ Percentages are implementation estimates only and are not test-pass claims.
 |---|---:|---|
 | BOM definition, versions, units, yield, scrap, validity and multi-level formulas | 85% | More edge-case and concurrency tests; UI validation for nested alternatives |
 | BOM alternatives and per-order selection | 80% | Full nested BOM alternative selection UX |
-| Work centers, stations and routing operations | 80% | More workflow and branch-isolation tests |
+| Work centers, stations and routing operations | 88% | MySQL concurrency verification, actual cost policy and full UI interaction coverage |
 | Production order lifecycle, reservations, issues, outputs and history | 85% | MySQL 8.4 and concurrency verification; richer operation schedule |
 | Separate semi-finished production orders | 70% | Automatic parent/child production-order orchestration is not implemented |
 | Direct labor/overhead costs through shared Ledger | 70% | Planned-vs-actual cost sheets, period aggregation and cost variance report |
@@ -48,11 +49,11 @@ Percentages are implementation estimates only and are not test-pass claims.
 | Weighted physical and financial progress and daily reporting | 85% | Trend reports and planned-vs-actual progress dashboard |
 | Valuations, journal posting, corrections and partial settlements | 80% | Full accounting reconciliation, edge-case tests and MySQL verification |
 | Private project documents and downloads | 80% | File cleanup on transaction failure and attachment-permission tests |
-| RTL React/Inertia screens | 80% | Full browser-level empty/error/loading and interaction verification |
+| RTL React/Inertia screens | 85% | Full browser-level empty/error/loading and interaction verification |
 | Tenant/Workspace/Branch auth, finance permissions, audit and idempotency | 83% | Security review and MySQL concurrency proof for guarantee lifecycle and documents |
 | CI, MySQL 8.4 and full quality evidence | 45% | Exact current-SHA CI is still running; green results not yet fully confirmed |
 
-Overall implementation estimate: **approximately 78%**. This is an implementation estimate, not a test-pass percentage.
+Overall implementation estimate: **approximately 80%**. This is an implementation estimate, not a test-pass percentage.
 
 ## 4. Implemented files and architecture
 
@@ -89,6 +90,8 @@ Manufacturing stock goes through the existing `SharedOperationsService`. Financi
 - `resources/js/pages/workspaces/projects/show.tsx`
 - `resources/js/pages/workspaces/projects/report.tsx`
 - Workspace module entry points are guarded by module permissions.
+- The manufacturing BOM page now exposes standard routing-operation creation, centre/station selection, standard minutes and finance-gated rates.
+- Routing operation payloads use typed FormData reads; service queries are restricted to the user's visible branch work centres.
 - Pages are Persian, RTL and responsive.
 
 ### Tests
@@ -97,6 +100,7 @@ Manufacturing stock goes through the existing `SharedOperationsService`. Financi
 - `tests/Feature/Projects/ProjectAccountingWorkflowTest.php`
 - `tests/Frontend/Assistant2/extension-contract.test.mjs`
 - Frontend contract test is added to `npm run test:frontend:contracts`.
+- Manufacturing tests cover routing-step creation/idempotency, planned operation minutes, branch-specific visibility, and finance-rate redaction for a branch-limited member.
 - Guarantee Feature coverage checks amount caps, idempotent issuance, expiry display, idempotent release and both audit events.
 
 Feature scenarios include shared inventory movements, stock reservations/issues/receipts, BOM alternatives, separate semi-finished orders, tenant isolation, permission denial, WBS weighted progress, contract milestones, shared-ledger valuations, partial settlements and private document idempotency.
@@ -114,9 +118,10 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 
 ## 6. CI and test evidence
 
-- Latest exact-SHA workflow set on `4bed06c1f14a77521ab50020a1bab8a3952249d8`: security audit passed; frontend formatting passed; full tests, MySQL 8.4 and payment tests were still running at the last refresh.
-- SQLite migration rollback/reapply including the new guarantees table completed successfully on the previous validation attempt; the earlier named-FK SQLite rollback issue was corrected.
-- A prior static check failed only the changed-file Oxfmt check for the Assistant 2 frontend contract test. The branch frontend-format workflow subsequently completed successfully; the full static check on the current SHA must still confirm the fix.
+- Security audit passed on the prior feature SHA `5d17d82443abeced599e864dd7c8d31ac4d59bfc`; the frontend formatter workflow also succeeded and created formatting commit `914bcd8c4a0df55bd33507930525967ced2835a0`.
+- The quality check on the parent SHA failed only its changed-file Oxfmt check for `tests/Frontend/Assistant2/extension-contract.test.mjs`; that formatting change is now committed, but the complete static and build checks on `914bcd8c4a0df55bd33507930525967ced2835a0` still need a push-triggered confirmation.
+- The SQLite migration rollback/reapply path including contract guarantees succeeded; the earlier named-FK rollback error was fixed.
+- At the last refresh, the MySQL 8.4 full Laravel suite and payment suite on `5d17d82443abeced599e864dd7c8d31ac4d59bfc` were still running. The PR event on `914bcd8c4a0df55bd33507930525967ced2835a0` returned `action_required`; it is not a test result.
 - Prior PR workflow runs returned `action_required` for approval; push-triggered branch validation remains the available evidence. Do not treat queued, skipped, action-required, stale-SHA or failed checks as green.
 - Local PHP/Composer/Node/Vite/MySQL 8.4 have not been executed in this session; remote CI must be checked against the exact final branch SHA.
 - Tests must not be weakened or deleted to obtain green status.
@@ -140,6 +145,8 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 - Enforced minimum material consumption before order completion and sequential completion of production operations.
 - Added overlap protection for operator time logs.
 - Added project contract milestone editor and revision milestone display.
+- Added branch-scoped BOM routing operations, branch/centre/station selection in the manufacturing UI, standard-minute schedule display and finance permission-gating for labor/overhead rates.
+- Added tests for routing operation idempotency, calculated planned operation minutes, cross-branch read isolation and redaction of financial rates for members without finance.view.
 - Enforced finance.manage for positive project/stage budgets and nonzero financial progress.
 - Added project budget remaining calculation against allocated actual expenses.
 - Added private document upload idempotency and file existence assertion.
@@ -152,4 +159,4 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 
 ## 9. NEXT ACTION
 
-Verify the latest exact-SHA Feature tests, MySQL 8.4 migrations/suite, payment tests, security audit, static checks, frontend contracts and production build. Fix any failures without weakening tests. Then continue the remaining BOM/production costing-policy dependencies, WBS baselines and contract amendment comparisons. Keep PR #64 in Draft and do not merge until the coordinator receives a fully evidenced readiness report.
+Trigger and verify the full push-based CI against the formatter-fixed branch head, including Feature tests, MySQL 8.4 migration/full suite, payment tests, security audit, static checks, frontend contracts and production build. Fix any failures without weakening tests. Then continue the remaining BOM/production costing-policy dependencies, WBS baselines and contract amendment comparisons. Keep PR #64 in Draft and do not merge until the coordinator receives a fully evidenced readiness report.
