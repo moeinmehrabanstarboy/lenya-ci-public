@@ -28,6 +28,20 @@ final class FinalizePayrollContractTerminations extends Command
             })
             ->whereIn('employees.employment_status', ['active', 'termination_scheduled'])
             ->whereDate('terminations.last_working_day', '<', $today)
+            ->whereNotExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('payroll_contract_terminations as newer')
+                    ->whereColumn('newer.tenant_id', 'terminations.tenant_id')
+                    ->whereColumn('newer.workspace_id', 'terminations.workspace_id')
+                    ->whereColumn('newer.employee_id', 'terminations.employee_id')
+                    ->where(function ($nested): void {
+                        $nested->whereColumn('newer.last_working_day', '>', 'terminations.last_working_day')
+                            ->orWhere(function ($tie): void {
+                                $tie->whereColumn('newer.last_working_day', '=', 'terminations.last_working_day')
+                                    ->whereColumn('newer.id', '>', 'terminations.id');
+                            });
+                    });
+            })
             ->orderBy('terminations.id')
             ->limit($limit)
             ->get([
@@ -50,10 +64,24 @@ final class FinalizePayrollContractTerminations extends Command
                 $currentTenant->set($tenant);
 
                 DB::transaction(function () use ($candidate, $today, $currentTenant, $audit, &$finalized): void {
-                    $termination = DB::table('payroll_contract_terminations')
-                        ->where('tenant_id', $candidate->tenant_id)
-                        ->where('workspace_id', $candidate->workspace_id)
-                        ->where('id', $candidate->termination_id)
+                    $termination = DB::table('payroll_contract_terminations as terminations')
+                        ->where('terminations.tenant_id', $candidate->tenant_id)
+                        ->where('terminations.workspace_id', $candidate->workspace_id)
+                        ->where('terminations.id', $candidate->termination_id)
+                        ->whereNotExists(function ($query): void {
+                            $query->selectRaw('1')
+                                ->from('payroll_contract_terminations as newer')
+                                ->whereColumn('newer.tenant_id', 'terminations.tenant_id')
+                                ->whereColumn('newer.workspace_id', 'terminations.workspace_id')
+                                ->whereColumn('newer.employee_id', 'terminations.employee_id')
+                                ->where(function ($nested): void {
+                                    $nested->whereColumn('newer.last_working_day', '>', 'terminations.last_working_day')
+                                        ->orWhere(function ($tie): void {
+                                            $tie->whereColumn('newer.last_working_day', '=', 'terminations.last_working_day')
+                                                ->whereColumn('newer.id', '>', 'terminations.id');
+                                        });
+                                });
+                        })
                         ->lockForUpdate()
                         ->first();
 
