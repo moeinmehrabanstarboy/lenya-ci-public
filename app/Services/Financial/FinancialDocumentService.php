@@ -2145,9 +2145,12 @@ class FinancialDocumentService
                 $branchScope,
             );
 
-            $expectedDirection = Decimal::compare((string) $bank->amount, '0') > 0
-                ? 'incoming'
-                : 'outgoing';
+            $bankAmount = (string) $bank->amount;
+            $bankIsCredit = Decimal::compare($bankAmount, '0') > 0;
+            $absoluteBankAmount = str_starts_with($bankAmount, '-')
+                ? substr($bankAmount, 1)
+                : $bankAmount;
+            $expectedDirection = $bankIsCredit ? 'incoming' : 'outgoing';
 
             $matchingCheques = DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
@@ -2156,6 +2159,7 @@ class FinancialDocumentService
                 ->where('direction', $expectedDirection)
                 ->where('financial_account_id', $bank->financial_account_id)
                 ->where('currency', $bank->currency)
+                ->where('amount', $absoluteBankAmount)
                 ->where('status', 'cleared')
                 ->when($account->branch_id !== null, fn ($query) => $query->where('branch_id', $account->branch_id))
                 ->orderBy('id')
@@ -2177,11 +2181,6 @@ class FinancialDocumentService
 
             $cheque = $matchingCheques->first();
 
-            $bankAmount = (string) $bank->amount;
-            $bankIsCredit = Decimal::compare($bankAmount, '0') > 0;
-            $absoluteBankAmount = str_starts_with($bankAmount, '-')
-                ? substr($bankAmount, 1)
-                : $bankAmount;
             $directionMatches = ($cheque->direction === 'incoming' && $bankIsCredit)
                 || ($cheque->direction === 'outgoing' && ! $bankIsCredit);
 
