@@ -114,16 +114,17 @@ final class RevisePayrollContract
                         ->on('periods.tenant_id', '=', 'runs.tenant_id')
                         ->on('periods.workspace_id', '=', 'runs.workspace_id');
                 })
+                ->join('payroll_slips as slips', function ($join): void {
+                    $join->on('slips.run_id', '=', 'runs.id')
+                        ->on('slips.tenant_id', '=', 'runs.tenant_id')
+                        ->on('slips.workspace_id', '=', 'runs.workspace_id');
+                })
                 ->where('runs.tenant_id', $tenant->getKey())
                 ->where('runs.workspace_id', $lockedWorkspace->getKey())
+                ->where('slips.employee_id', $employee->getKey())
+                ->where('slips.contract_id', $previous->getKey())
                 ->whereIn('runs.status', ['calculated', 'approved', 'posted', 'locked'])
                 ->whereDate('periods.ends_on', '>=', $effectiveOn->toDateString())
-                ->where(function ($query) use ($previous): void {
-                    $query->whereNull('runs.branch_id');
-                    if ($previous->branch_id !== null) {
-                        $query->orWhere('runs.branch_id', $previous->branch_id);
-                    }
-                })
                 ->exists();
 
             if ($hasFinalizedRun) {
