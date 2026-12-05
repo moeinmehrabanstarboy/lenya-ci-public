@@ -104,6 +104,110 @@ class WorkspacePayrollAccessTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_finalized_payroll_report_requires_compensation_access_and_respects_branch_scope(): void
+    {
+        $scenario = $this->createPayrollScenario('Payroll finalized report');
+        [
+            $owner,
+            $tenant,
+            $workspace,
+            $mainBranch,
+            $secondaryBranch,
+            $mainSlip,
+            $secondarySlip,
+            $contractSalary,
+            $runGross,
+        ] = $scenario;
+        $periodId = (int) $scenario[9];
+        $mainRunId = (int) $scenario[10];
+
+        DB::table('payroll_periods')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $periodId)
+            ->update(['status' => 'locked']);
+
+        DB::table('payroll_runs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $mainRunId)
+            ->update(['status' => 'locked']);
+
+        DB::table('payroll_slips')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $mainSlip)
+            ->update([
+                'status' => 'issued',
+                'issued_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+        $basicViewer = $this->addWorkspaceMember(
+            $owner,
+            $tenant,
+            $workspace,
+            'payroll-report-reader',
+            ['payroll.view'],
+            $mainBranch->getKey(),
+        );
+
+        $this->actingAs($basicViewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.payroll.reports.index', $workspace))
+            ->assertForbidden();
+
+        $compensationViewer = $this->addWorkspaceMember(
+            $owner,
+            $tenant,
+            $workspace,
+            'payroll-report-compensation-reader',
+            ['payroll.view', 'payroll.compensation.view'],
+            $mainBranch->getKey(),
+        );
+
+        $this->actingAs($compensationViewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.payroll.reports.index', [
+                $workspace,
+                'group_by' => 'branch',
+                'from' => '2026-03-21',
+                'to' => '2026-04-20',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/payroll/reports/index')
+                ->where('finalizedOnly', true)
+                ->where('rows.0.dimensionType', 'branch')
+                ->where('rows.0.dimensionId', (int) $mainBranch->getKey())
+                ->where('rows.0.dimensionName', 'Main branch')
+                ->where('rows.0.slipCount', 1)
+                ->where('rows.0.grossTotal', $runGross)
+                ->where('currencyTotals.0.grossTotal', $runGross));
+
+        $this->actingAs($compensationViewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.payroll.reports.index', [
+                $workspace,
+                'group_by' => 'branch',
+                'branch_id' => $secondaryBranch->getKey(),
+            ]))
+            ->assertForbidden();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.payroll.reports.index', [
+                $workspace,
+                'group_by' => 'branch',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/payroll/reports/index')
+                ->has('rows', 1)
+                ->where('rows.0.dimensionId', (int) $mainBranch->getKey())
+                ->where('rows.0.grossTotal', $runGross));
+    }
+
     public function test_payroll_manager_without_branch_assignment_cannot_create_employee(): void
     {
         [$owner, $tenant, $workspace, $mainBranch] = $this->createPayrollScenario('Payroll write branch isolation');
@@ -134,7 +238,7 @@ class WorkspacePayrollAccessTest extends TestCase
     }
 
     /**
-     * @return array{User, Tenant, Workspace, Branch, Branch, int, int, string, string}
+     * @return array{User, Tenant, Workspace, Branch, Branch, int, int, string, string, int, int, int}
      */
     private function createPayrollScenario(string $name): array
     {
@@ -220,6 +324,9 @@ class WorkspacePayrollAccessTest extends TestCase
             (int) $secondaryRun->slips()->value('id'),
             (string) $mainEmployee->contracts()->latest('id')->value('base_salary'),
             (string) $mainRun->gross_total,
+            (int) $period->getKey(),
+            (int) $mainRun->getKey(),
+            (int) $secondaryRun->getKey(),
         ];
     }
 
