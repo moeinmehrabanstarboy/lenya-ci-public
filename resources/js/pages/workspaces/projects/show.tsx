@@ -1568,13 +1568,28 @@ export default function ProjectShow() {
                                         )}
                                     </div>
                                     <div className="sm:col-span-2">
+                                        <InputError
+                                            message={
+                                                revisionForm.errors.contract_amount ||
+                                                revisionForm.errors.advance_percent ||
+                                                revisionForm.errors.retention_percent ||
+                                                revisionForm.errors.change_summary ||
+                                                revisionForm.errors.milestones ||
+                                                revisionForm.errors.contract_revision ||
+                                                revisionForm.errors.contract_id ||
+                                                revisionForm.errors.currency ||
+                                                revisionForm.errors.idempotency_key
+                                            }
+                                        />
                                         <Button
                                             disabled={
                                                 revisionForm.processing ||
                                                 !selectedContract
                                             }
                                         >
-                                            ثبت نسخه پیش‌نویس
+                                            {revisionForm.processing
+                                                ? 'در حال ثبت…'
+                                                : 'ثبت نسخه پیش‌نویس'}
                                         </Button>
                                     </div>
                                 </form>
