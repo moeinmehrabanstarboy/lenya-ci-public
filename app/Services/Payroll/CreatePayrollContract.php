@@ -57,7 +57,17 @@ final class CreatePayrollContract
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($employee->employment_status !== 'active') {
+            $startsOn = (string) $validated['starts_on'];
+
+            if ($employee->employment_status === 'termination_scheduled') {
+                $scheduledLastDay = $employee->terminated_at?->toDateString();
+
+                if ($scheduledLastDay === null || $startsOn <= $scheduledLastDay) {
+                    throw ValidationException::withMessages([
+                        'starts_on' => 'برای پرسنل با خاتمه زمان‌بندی‌شده، قرارداد جدید باید بعد از آخرین روز همکاری فعلی شروع شود.',
+                    ]);
+                }
+            } elseif ($employee->employment_status !== 'active') {
                 throw ValidationException::withMessages([
                     'employee_id' => 'برای پرسنل غیرفعال یا خاتمه‌یافته قرارداد جدید ثبت نمی‌شود.',
                 ]);
