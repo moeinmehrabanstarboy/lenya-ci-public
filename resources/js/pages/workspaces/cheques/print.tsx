@@ -29,6 +29,35 @@ type SettlementAllocation = {
     settledAt: string;
 };
 
+type SettlementReversal = {
+    id: number;
+    settlementSequence: number;
+    direction: 'incoming' | 'outgoing';
+    paymentId: number;
+    originalJournalEntryId: number;
+    reversalJournalEntryId: number;
+    reason: string;
+    createdAt: string;
+    createdBy: string | null;
+};
+
+type BankReconciliation = {
+    id: number;
+    settlementSequence: number;
+    bankTransactionId: number;
+    direction: 'incoming' | 'outgoing';
+    allocationCount: number;
+    chequeAmount: string;
+    chequeCurrency: string;
+    bankDate: string;
+    bankReference: string | null;
+    bankDescription: string | null;
+    bankAmount: string;
+    bankCurrency: string;
+    matchedAt: string;
+    reconciledBy: string | null;
+};
+
 type PrintProps = {
     workspace: { id: number; name: string };
     cheque: {
@@ -61,6 +90,8 @@ type PrintProps = {
     events: ChequeEvent[];
     transfers: ChequeTransfer[];
     allocations: SettlementAllocation[];
+    reversals: SettlementReversal[];
+    bankReconciliations: BankReconciliation[];
 };
 
 const statusLabels: Record<string, string> = {
@@ -205,6 +236,83 @@ export default function ChequePrintPage() {
                             <p className="text-xs text-muted-foreground">
                                 هر تخصیص دارای ثبت پرداخت و سند دفترکل مستقل است. برگشت تسویه، هر تخصیص را به‌صورت جداگانه و با سند معکوس برمی‌گرداند.
                             </p>
+                        </section>
+                    ) : null}
+                    {props.bankReconciliations.length > 0 ? (
+                        <section className="space-y-3">
+                            <h2 className="font-semibold">تطبیق با گردش بانکی</h2>
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[42rem] text-xs">
+                                    <thead>
+                                        <tr className="border-b text-right">
+                                            <th className="p-2">نسخه تسویه</th>
+                                            <th className="p-2">شناسه تراکنش بانکی</th>
+                                            <th className="p-2">تاریخ بانک</th>
+                                            <th className="p-2">مرجع بانک</th>
+                                            <th className="p-2">مبلغ بانک</th>
+                                            <th className="p-2">تخصیص‌ها</th>
+                                            <th className="p-2">تطبیق توسط</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {props.bankReconciliations.map((match) => (
+                                            <tr key={match.id} className="border-b last:border-0">
+                                                <td className="p-2 tabular-nums">{match.settlementSequence}</td>
+                                                <td className="p-2 tabular-nums">#{match.bankTransactionId}</td>
+                                                <td className="p-2 tabular-nums">{printableDate(match.bankDate)}</td>
+                                                <td className="p-2">{match.bankReference ?? match.bankDescription ?? '—'}</td>
+                                                <td className="p-2 tabular-nums">{match.bankAmount} {match.bankCurrency}</td>
+                                                <td className="p-2 tabular-nums">{match.allocationCount}</td>
+                                                <td className="p-2">{match.reconciledBy ?? '—'}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p className="text-xs leading-6 text-muted-foreground">
+                                رکورد تطبیق، تراکنش بانکی را به تمام تخصیص‌های همان نسخه تسویه متصل می‌کند.
+                                مبلغ چک و مبلغ گردش بانکی در Snapshot جداگانه نگهداری شده‌اند.
+                            </p>
+                        </section>
+                    ) : null}
+
+                    {props.reversals.length > 0 ? (
+                        <section className="space-y-3">
+                            <h2 className="font-semibold">اسناد معکوس و برگشت‌های حسابداری</h2>
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[42rem] text-xs">
+                                    <thead>
+                                        <tr className="border-b text-right">
+                                            <th className="p-2">نسخه تسویه</th>
+                                            <th className="p-2">شناسه پرداخت</th>
+                                            <th className="p-2">دفترکل اصلی</th>
+                                            <th className="p-2">دفترکل معکوس</th>
+                                            <th className="p-2">زمان برگشت</th>
+                                            <th className="p-2">ثبت‌کننده</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {props.reversals.map((reversal) => (
+                                            <tr key={reversal.id} className="border-b last:border-0 align-top">
+                                                <td className="p-2 tabular-nums">{reversal.settlementSequence}</td>
+                                                <td className="p-2 tabular-nums">#{reversal.paymentId}</td>
+                                                <td className="p-2 tabular-nums">#{reversal.originalJournalEntryId}</td>
+                                                <td className="p-2 tabular-nums">#{reversal.reversalJournalEntryId}</td>
+                                                <td className="p-2 tabular-nums">{printableDate(reversal.createdAt)}</td>
+                                                <td className="p-2">{reversal.createdBy ?? '—'}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {props.reversals.map((reversal) => (
+                                <div key={'reason-' + reversal.id} className="rounded-lg border p-3">
+                                    <p className="text-xs font-semibold">
+                                        دلیل برگشت · پرداخت #{reversal.paymentId}
+                                    </p>
+                                    <p className="mt-1 whitespace-pre-wrap text-xs leading-6">{reversal.reason}</p>
+                                </div>
+                            ))}
                         </section>
                     ) : null}
                     <section className="space-y-3">
