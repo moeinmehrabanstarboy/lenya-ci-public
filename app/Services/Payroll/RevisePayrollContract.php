@@ -88,6 +88,13 @@ final class RevisePayrollContract
                 true,
             );
 
+            $this->authorization->assertBranchAccess(
+                $lockedWorkspace,
+                $actor,
+                'payroll.compensation.view',
+                $previous->branch_id === null ? null : (int) $previous->branch_id,
+            );
+
             $employee = PayrollEmployee::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
