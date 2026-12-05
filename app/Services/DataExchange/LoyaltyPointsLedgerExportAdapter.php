@@ -24,6 +24,7 @@ final class LoyaltyPointsLedgerExportAdapter implements ExportAdapter
     public function columns(): array
     {
         return [
+            'entry_id' => 'شناسه ردیف دفتر امتیاز',
             'member_number' => 'شماره عضویت',
             'customer_name' => 'نام مشتری',
             'entry_type' => 'نوع رویداد',
@@ -31,8 +32,9 @@ final class LoyaltyPointsLedgerExportAdapter implements ExportAdapter
             'balance_after' => 'مانده پس از رویداد',
             'source_type' => 'نوع منبع',
             'source_id' => 'شناسه منبع',
+            'reverses_entry_id' => 'شناسه ردیف برگشت',
             'expires_at' => 'تاریخ انقضا',
-            'created_at' => 'تاریخ ثبت',
+            'occurred_at' => 'زمان وقوع',
         ];
     }
 
@@ -63,9 +65,10 @@ final class LoyaltyPointsLedgerExportAdapter implements ExportAdapter
                         ->orWhere('memberships.member_number', 'like', $search);
                 });
             })
-            ->when(filled($filters['from'] ?? null), fn ($q) => $q->whereDate('ledger.created_at', '>=', $filters['from']))
-            ->when(filled($filters['to'] ?? null), fn ($q) => $q->whereDate('ledger.created_at', '<=', $filters['to']))
+            ->when(filled($filters['from'] ?? null), fn ($q) => $q->whereDate('ledger.occurred_at', '>=', $filters['from']))
+            ->when(filled($filters['to'] ?? null), fn ($q) => $q->whereDate('ledger.occurred_at', '<=', $filters['to']))
             ->select([
+                'ledger.id as entry_id',
                 'memberships.member_number',
                 'parties.name as customer_name',
                 'ledger.entry_type',
@@ -73,13 +76,15 @@ final class LoyaltyPointsLedgerExportAdapter implements ExportAdapter
                 'ledger.balance_after',
                 'ledger.source_type',
                 'ledger.source_id',
+                'ledger.reverses_entry_id',
                 'ledger.expires_at',
-                'ledger.created_at',
+                'ledger.occurred_at',
             ])
             ->orderBy('ledger.id');
 
         foreach ($query->cursor() as $row) {
             yield [
+                'entry_id' => (int) $row->entry_id,
                 'member_number' => $row->member_number,
                 'customer_name' => $row->customer_name,
                 'entry_type' => $row->entry_type,
@@ -87,8 +92,9 @@ final class LoyaltyPointsLedgerExportAdapter implements ExportAdapter
                 'balance_after' => (int) $row->balance_after,
                 'source_type' => $row->source_type,
                 'source_id' => $row->source_id === null ? null : (int) $row->source_id,
+                'reverses_entry_id' => $row->reverses_entry_id === null ? null : (int) $row->reverses_entry_id,
                 'expires_at' => $row->expires_at,
-                'created_at' => $row->created_at,
+                'occurred_at' => $row->occurred_at,
             ];
         }
     }
