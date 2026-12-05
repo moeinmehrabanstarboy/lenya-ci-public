@@ -37,7 +37,7 @@ final class WebhookService
         'loyalty.member.enrolled',
         'loyalty.points.earned',
         'loyalty.points.redeemed',
-        'loyalty.points.adjusted',
+        'loyalty.return.adjusted',
     ];
 
     public function __construct(
