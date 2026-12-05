@@ -2994,6 +2994,31 @@ final class ManufacturingService
             'financialAccounts' => $financialAccounts,
             'expenseCategories' => $expenseCategories,
             'order' => $order,
+            'scheduleAllocations' => DB::table('manufacturing_operation_capacity_allocations as allocations')
+                ->join('manufacturing_production_order_operations as operations', function ($join): void {
+                    $join->on('operations.id', '=', 'allocations.operation_id')
+                        ->on('operations.tenant_id', '=', 'allocations.tenant_id')
+                        ->on('operations.workspace_id', '=', 'allocations.workspace_id');
+                })
+                ->join('manufacturing_work_centers as centers', function ($join): void {
+                    $join->on('centers.id', '=', 'allocations.work_center_id')
+                        ->on('centers.tenant_id', '=', 'allocations.tenant_id')
+                        ->on('centers.workspace_id', '=', 'allocations.workspace_id');
+                })
+                ->where('allocations.tenant_id', $tenant->getKey())
+                ->where('allocations.workspace_id', $workspace->getKey())
+                ->where('allocations.production_order_id', $orderId)
+                ->where('allocations.schedule_revision', (int) $order->schedule_revision)
+                ->orderBy('allocations.allocation_date')
+                ->orderBy('operations.sequence')
+                ->get([
+                    'allocations.id',
+                    'allocations.allocation_date',
+                    'allocations.planned_minutes',
+                    'operations.sequence',
+                    'operations.name as operation_name',
+                    'centers.name as work_center_name',
+                ]),
             'materials' => DB::table('manufacturing_production_order_materials as materials')
                 ->join('operations_products as products', function ($join): void {
                     $join->on('products.id', '=', 'materials.product_id')
