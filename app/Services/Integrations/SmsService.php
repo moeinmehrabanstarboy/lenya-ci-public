@@ -711,19 +711,28 @@ final class SmsService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $message || ! in_array($message->status, ['queued', 'sending', 'retrying'], true)) {
+            // The queue's failed hook can run after a recovery worker was
+            // queued. Only the exhausted final retry may mark a retrying row.
+            if (! $message || $message->status !== 'retrying' || (int) $message->attempts < 4) {
                 return;
             }
 
-            DB::table('sms_messages')
+            $updated = DB::table('sms_messages')
+                ->where('tenant_id', $message->tenant_id)
+                ->where('workspace_id', $message->workspace_id)
                 ->where('id', $messageId)
-                ->whereIn('status', ['queued', 'sending', 'retrying'])
+                ->where('status', 'retrying')
+                ->where('attempts', (int) $message->attempts)
                 ->update([
                     'status' => 'failed',
                     'sending_at' => null,
                     'last_error' => mb_substr($reason, 0, 500),
                     'updated_at' => now(),
                 ]);
+
+            if ($updated !== 1) {
+                return;
+            }
 
             $this->audit(
                 (int) $message->tenant_id,
