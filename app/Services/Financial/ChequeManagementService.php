@@ -204,9 +204,13 @@ final class ChequeManagementService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $account || strtoupper((string) $account->currency) !== $currency) {
+            $baseCurrency = strtoupper((string) DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->value('currency'));
+            if (! $account || ! in_array(strtoupper((string) $account->currency), [$currency, $baseCurrency], true)) {
                 throw ValidationException::withMessages([
-                    'financial_account_id' => 'حساب بانکی فعال با ارز یکسان انتخاب کنید.',
+                    'financial_account_id' => 'ارز حساب باید با ارز چک یا ارز مبنای سازمان یکسان باشد.',
                 ]);
             }
 
