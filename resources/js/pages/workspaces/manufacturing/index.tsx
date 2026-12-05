@@ -2818,7 +2818,9 @@ export default function ManufacturingIndex() {
                                                                                                 !day.is_working_day
                                                                                             }
                                                                                             placeholder="مثلاً 16:00 یا 24:00"
-                                                                                                                                        value={window.end_time}
+                                                                                            value={
+                                                                                                window.end_time
+                                                                                            }
                                                                                             onChange={(
                                                                                                 event,
                                                                                             ) =>
@@ -3294,7 +3296,9 @@ export default function ManufacturingIndex() {
                                                                                                 .is_working_day
                                                                                         }
                                                                                         placeholder="مثلاً 16:00 یا 24:00"
-                                                                                                                                        value={window.end_time}
+                                                                                        value={
+                                                                                            window.end_time
+                                                                                        }
                                                                                         onChange={(
                                                                                             event,
                                                                                         ) =>
