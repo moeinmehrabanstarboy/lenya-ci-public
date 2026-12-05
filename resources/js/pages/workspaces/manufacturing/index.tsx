@@ -275,8 +275,12 @@ export default function ManufacturingIndex() {
         'orders',
     );
     const [selectedCenter, setSelectedCenter] = useState('');
-    const [operationCenterValues, setOperationCenterValues] = useState<Record<number, string>>({});
-    const [operationErrors, setOperationErrors] = useState<Record<string, string>>({});
+    const [operationCenterValues, setOperationCenterValues] = useState<
+        Record<number, string>
+    >({});
+    const [operationErrors, setOperationErrors] = useState<
+        Record<string, string>
+    >({});
     const alternativeKeys = useRef<Record<number, string>>({});
     const operationKeys = useRef<Record<number, string>>({});
 
@@ -1450,115 +1454,281 @@ export default function ManufacturingIndex() {
                                                         مراحل استاندارد خط تولید
                                                     </h3>
                                                     <Badge variant="outline">
-                                                        {props.bomOperations.filter((operation) => operation.bom_id === bom.id).length.toLocaleString('fa-IR')} مرحله
+                                                        {props.bomOperations
+                                                            .filter(
+                                                                (operation) =>
+                                                                    operation.bom_id ===
+                                                                    bom.id,
+                                                            )
+                                                            .length.toLocaleString(
+                                                                'fa-IR',
+                                                            )}{' '}
+                                                        مرحله
                                                     </Badge>
                                                 </div>
-                                                {props.bomOperations.filter((operation) => operation.bom_id === bom.id).length === 0 ? (
-                                                    <Empty>برای این نسخه مرحله عملیاتی تعریف نشده است.</Empty>
+                                                {props.bomOperations.filter(
+                                                    (operation) =>
+                                                        operation.bom_id ===
+                                                        bom.id,
+                                                ).length === 0 ? (
+                                                    <Empty>
+                                                        برای این نسخه مرحله
+                                                        عملیاتی تعریف نشده است.
+                                                    </Empty>
                                                 ) : (
                                                     <div className="grid gap-2 sm:grid-cols-2">
                                                         {props.bomOperations
-                                                            .filter((operation) => operation.bom_id === bom.id)
-                                                            .map((operation) => (
-                                                                <div key={operation.id} className="rounded-lg border bg-background p-3 text-sm">
-                                                                    <p className="font-medium">
-                                                                        {operation.sequence.toLocaleString('fa-IR')}. {operation.name}
-                                                                    </p>
-                                                                    <p className="mt-1 text-xs text-muted-foreground">
-                                                                        {operation.work_center_name}
-                                                                        {operation.work_station_name ? ' · ' + operation.work_station_name : ''}
-                                                                        {' · زمان استاندارد ' + operation.standard_minutes + ' دقیقه'}
-                                                                    </p>
-                                                                    {props.canViewFinance && operation.labor_rate !== null && operation.overhead_rate !== null && (
-                                                                        <p className="mt-1 text-xs text-muted-foreground">
-                                                                            نرخ دستمزد {operation.labor_rate} · نرخ سربار {operation.overhead_rate}
+                                                            .filter(
+                                                                (operation) =>
+                                                                    operation.bom_id ===
+                                                                    bom.id,
+                                                            )
+                                                            .map(
+                                                                (operation) => (
+                                                                    <div
+                                                                        key={
+                                                                            operation.id
+                                                                        }
+                                                                        className="rounded-lg border bg-background p-3 text-sm"
+                                                                    >
+                                                                        <p className="font-medium">
+                                                                            {operation.sequence.toLocaleString(
+                                                                                'fa-IR',
+                                                                            )}
+                                                                            .{' '}
+                                                                            {
+                                                                                operation.name
+                                                                            }
                                                                         </p>
-                                                                    )}
-                                                                </div>
-                                                            ))}
+                                                                        <p className="mt-1 text-xs text-muted-foreground">
+                                                                            {
+                                                                                operation.work_center_name
+                                                                            }
+                                                                            {operation.work_station_name
+                                                                                ? ' · ' +
+                                                                                  operation.work_station_name
+                                                                                : ''}
+                                                                            {' · زمان استاندارد ' +
+                                                                                operation.standard_minutes +
+                                                                                ' دقیقه'}
+                                                                        </p>
+                                                                        {props.canViewFinance &&
+                                                                            operation.labor_rate !==
+                                                                                null &&
+                                                                            operation.overhead_rate !==
+                                                                                null && (
+                                                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                                                    نرخ
+                                                                                    دستمزد{' '}
+                                                                                    {
+                                                                                        operation.labor_rate
+                                                                                    }{' '}
+                                                                                    ·
+                                                                                    نرخ
+                                                                                    سربار{' '}
+                                                                                    {
+                                                                                        operation.overhead_rate
+                                                                                    }
+                                                                                </p>
+                                                                            )}
+                                                                    </div>
+                                                                ),
+                                                            )}
                                                     </div>
                                                 )}
-                                                {props.canManage && bom.status === 'draft' && (
-                                                    <form
-                                                        onSubmit={(event) => submitBomOperation(event, bom.id)}
-                                                        className="grid gap-3 border-t pt-3 sm:grid-cols-2 lg:grid-cols-3"
-                                                    >
-                                                        <SelectField
-                                                            label="مرکز کاری"
-                                                            required
-                                                            value={operationCenterValues[bom.id] ?? ''}
-                                                            onChange={(value) => {
-                                                                setOperationCenterValues((current) => ({ ...current, [bom.id]: value }));
-                                                            }}
-                                                            options={props.workCenters.map((center) => ({
-                                                                value: String(center.id),
-                                                                label: center.name + ' · ' + center.code,
-                                                            }))}
-                                                        />
-                                                        <label className="grid min-w-0 gap-1.5 text-sm">
-                                                            <span className="font-medium">ایستگاه کاری (اختیاری)</span>
-                                                            <select
-                                                                name="work_station_id"
-                                                                defaultValue=""
-                                                                disabled={!operationCenterValues[bom.id]}
-                                                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                                                            >
-                                                                <option value="">بدون ایستگاه مشخص</option>
-                                                                {props.workStations
-                                                                    .filter((station) => station.work_center_id === Number(operationCenterValues[bom.id]))
-                                                                    .map((station) => (
-                                                                        <option key={station.id} value={station.id}>
-                                                                            {station.name} · {station.code}
-                                                                        </option>
-                                                                    ))}
-                                                            </select>
-                                                        </label>
-                                                        <Field
-                                                            label="عنوان مرحله"
-                                                            value=""
-                                                            onChange={() => undefined}
-                                                        />
-                                                        <Input
-                                                            name="name"
-                                                            required
-                                                            placeholder="عنوان عملیات تولید"
-                                                            aria-label="عنوان مرحله عملیاتی"
-                                                            className="hidden"
-                                                        />
-                                                        <label className="grid min-w-0 gap-1.5 text-sm">
-                                                            <span className="font-medium">زمان استاندارد (دقیقه)</span>
-                                                            <Input name="standard_minutes" type="number" min="0" step="0.0001" defaultValue="0" required />
-                                                        </label>
-                                                        {props.canManageFinance && (
-                                                            <>
-                                                                <label className="grid min-w-0 gap-1.5 text-sm">
-                                                                    <span className="font-medium">نرخ دستمزد</span>
-                                                                    <Input name="labor_rate" type="number" min="0" step="0.0001" defaultValue="0" />
-                                                                </label>
-                                                                <label className="grid min-w-0 gap-1.5 text-sm">
-                                                                    <span className="font-medium">نرخ سربار</span>
-                                                                    <Input name="overhead_rate" type="number" min="0" step="0.0001" defaultValue="0" />
-                                                                </label>
-                                                            </>
-                                                        )}
-                                                        <div className="flex items-end">
-                                                            <Button type="submit" disabled={!operationCenterValues[bom.id]}>
-                                                                افزودن مرحله به مسیر تولید
-                                                            </Button>
-                                                        </div>
-                                                        <div className="sm:col-span-2 lg:col-span-3">
-                                                            <InputError message={
-                                                                operationErrors.work_center_id ||
-                                                                operationErrors.work_station_id ||
-                                                                operationErrors.name ||
-                                                                operationErrors.standard_minutes ||
-                                                                operationErrors.labor_rate ||
-                                                                operationErrors.overhead_rate ||
-                                                                operationErrors.idempotency_key
-                                                            } />
-                                                        </div>
-                                                    </form>
-                                                )}
+                                                {props.canManage &&
+                                                    bom.status === 'draft' && (
+                                                        <form
+                                                            onSubmit={(event) =>
+                                                                submitBomOperation(
+                                                                    event,
+                                                                    bom.id,
+                                                                )
+                                                            }
+                                                            className="grid gap-3 border-t pt-3 sm:grid-cols-2 lg:grid-cols-3"
+                                                        >
+                                                            <SelectField
+                                                                label="مرکز کاری"
+                                                                required
+                                                                value={
+                                                                    operationCenterValues[
+                                                                        bom.id
+                                                                    ] ?? ''
+                                                                }
+                                                                onChange={(
+                                                                    value,
+                                                                ) => {
+                                                                    setOperationCenterValues(
+                                                                        (
+                                                                            current,
+                                                                        ) => ({
+                                                                            ...current,
+                                                                            [bom.id]:
+                                                                                value,
+                                                                        }),
+                                                                    );
+                                                                }}
+                                                                options={props.workCenters.map(
+                                                                    (
+                                                                        center,
+                                                                    ) => ({
+                                                                        value: String(
+                                                                            center.id,
+                                                                        ),
+                                                                        label:
+                                                                            center.name +
+                                                                            ' · ' +
+                                                                            center.code,
+                                                                    }),
+                                                                )}
+                                                            />
+                                                            <label className="grid min-w-0 gap-1.5 text-sm">
+                                                                <span className="font-medium">
+                                                                    ایستگاه کاری
+                                                                    (اختیاری)
+                                                                </span>
+                                                                <select
+                                                                    name="work_station_id"
+                                                                    defaultValue=""
+                                                                    disabled={
+                                                                        !operationCenterValues[
+                                                                            bom
+                                                                                .id
+                                                                        ]
+                                                                    }
+                                                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                                                >
+                                                                    <option value="">
+                                                                        بدون
+                                                                        ایستگاه
+                                                                        مشخص
+                                                                    </option>
+                                                                    {props.workStations
+                                                                        .filter(
+                                                                            (
+                                                                                station,
+                                                                            ) =>
+                                                                                station.work_center_id ===
+                                                                                Number(
+                                                                                    operationCenterValues[
+                                                                                        bom
+                                                                                            .id
+                                                                                    ],
+                                                                                ),
+                                                                        )
+                                                                        .map(
+                                                                            (
+                                                                                station,
+                                                                            ) => (
+                                                                                <option
+                                                                                    key={
+                                                                                        station.id
+                                                                                    }
+                                                                                    value={
+                                                                                        station.id
+                                                                                    }
+                                                                                >
+                                                                                    {
+                                                                                        station.name
+                                                                                    }{' '}
+                                                                                    ·{' '}
+                                                                                    {
+                                                                                        station.code
+                                                                                    }
+                                                                                </option>
+                                                                            ),
+                                                                        )}
+                                                                </select>
+                                                            </label>
+                                                            <Field
+                                                                label="عنوان مرحله"
+                                                                value=""
+                                                                onChange={() =>
+                                                                    undefined
+                                                                }
+                                                            />
+                                                            <Input
+                                                                name="name"
+                                                                required
+                                                                placeholder="عنوان عملیات تولید"
+                                                                aria-label="عنوان مرحله عملیاتی"
+                                                                className="hidden"
+                                                            />
+                                                            <label className="grid min-w-0 gap-1.5 text-sm">
+                                                                <span className="font-medium">
+                                                                    زمان
+                                                                    استاندارد
+                                                                    (دقیقه)
+                                                                </span>
+                                                                <Input
+                                                                    name="standard_minutes"
+                                                                    type="number"
+                                                                    min="0"
+                                                                    step="0.0001"
+                                                                    defaultValue="0"
+                                                                    required
+                                                                />
+                                                            </label>
+                                                            {props.canManageFinance && (
+                                                                <>
+                                                                    <label className="grid min-w-0 gap-1.5 text-sm">
+                                                                        <span className="font-medium">
+                                                                            نرخ
+                                                                            دستمزد
+                                                                        </span>
+                                                                        <Input
+                                                                            name="labor_rate"
+                                                                            type="number"
+                                                                            min="0"
+                                                                            step="0.0001"
+                                                                            defaultValue="0"
+                                                                        />
+                                                                    </label>
+                                                                    <label className="grid min-w-0 gap-1.5 text-sm">
+                                                                        <span className="font-medium">
+                                                                            نرخ
+                                                                            سربار
+                                                                        </span>
+                                                                        <Input
+                                                                            name="overhead_rate"
+                                                                            type="number"
+                                                                            min="0"
+                                                                            step="0.0001"
+                                                                            defaultValue="0"
+                                                                        />
+                                                                    </label>
+                                                                </>
+                                                            )}
+                                                            <div className="flex items-end">
+                                                                <Button
+                                                                    type="submit"
+                                                                    disabled={
+                                                                        !operationCenterValues[
+                                                                            bom
+                                                                                .id
+                                                                        ]
+                                                                    }
+                                                                >
+                                                                    افزودن مرحله
+                                                                    به مسیر
+                                                                    تولید
+                                                                </Button>
+                                                            </div>
+                                                            <div className="sm:col-span-2 lg:col-span-3">
+                                                                <InputError
+                                                                    message={
+                                                                        operationErrors.work_center_id ||
+                                                                        operationErrors.work_station_id ||
+                                                                        operationErrors.name ||
+                                                                        operationErrors.standard_minutes ||
+                                                                        operationErrors.labor_rate ||
+                                                                        operationErrors.overhead_rate ||
+                                                                        operationErrors.idempotency_key
+                                                                    }
+                                                                />
+                                                            </div>
+                                                        </form>
+                                                    )}
                                             </div>
                                             <div className="space-y-3">
                                                 {props.bomItems.filter(
