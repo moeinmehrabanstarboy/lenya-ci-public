@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Jobs\ApplySmsDeliveryReportJob;
 use App\Jobs\PrepareDataImportJob;
 use App\Jobs\ProcessDataImportJob;
 use App\Jobs\SendSmsJob;
@@ -26,10 +27,32 @@ final class RecoverStuckCustomerIntegrations extends Command
         $sms = $this->recoverSms($deliveryStaleBefore, $limit);
         $webhooks = $this->recoverWebhooks($deliveryStaleBefore, $limit);
         $imports = $this->recoverImports($importStaleBefore, $limit);
+        $reports = $this->recoverSmsDeliveryReports($limit);
 
-        $this->info("Recovered {$sms} SMS, {$webhooks} webhook and {$imports} import job(s).");
+        $this->info("Recovered {$sms} SMS, {$webhooks} webhook, {$imports} import and {$reports} pending SMS report job(s).");
 
         return self::SUCCESS;
+    }
+
+    private function recoverSmsDeliveryReports(int $limit): int
+    {
+        $providerMessageIds = DB::table('sms_delivery_reports as reports')
+            ->whereNull('reports.applied_at')
+            ->where('reports.received_at', '<=', now()->subSeconds(15))
+            ->whereExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('sms_messages')
+                    ->whereColumn('sms_messages.provider_message_id', 'reports.provider_message_id');
+            })
+            ->orderBy('reports.id')
+            ->limit($limit)
+            ->pluck('reports.provider_message_id');
+
+        foreach ($providerMessageIds as $providerMessageId) {
+            Bus::dispatch(new ApplySmsDeliveryReportJob((string) $providerMessageId));
+        }
+
+        return $providerMessageIds->count();
     }
 
     private function recoverSms(Carbon $staleBefore, int $limit): int
