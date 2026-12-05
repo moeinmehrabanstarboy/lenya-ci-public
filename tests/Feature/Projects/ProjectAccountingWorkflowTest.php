@@ -1890,6 +1890,19 @@ class ProjectAccountingWorkflowTest extends TestCase
         $branchMembers->add($firstBranch, $owner, (int) $firstBranchMember->getKey(), 'employee');
         $branchMembers->add($secondBranch, $owner, (int) $secondBranchMember->getKey(), 'employee');
 
+        $firstBranchPage = $projects->pageData($workspace->getKey(), $firstBranchMember);
+        $firstVisibleIds = collect($firstBranchPage['projects']->items())
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $secondBranchPage = $projects->pageData($workspace->getKey(), $secondBranchMember);
+        $secondVisibleIds = collect($secondBranchPage['projects']->items())
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $this->assertContains($projectId, $firstVisibleIds);
+        $this->assertNotContains($projectId, $secondVisibleIds);
+
         $visibleDocument = $projects->document(
             $workspace->getKey(),
             $documentId,
