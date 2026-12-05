@@ -606,6 +606,130 @@ class ManufacturingWorkflowTest extends TestCase
         $this->assertSame('مرکز مجاز', $visibleOperation->work_center_name);
         $this->assertNull($visibleOperation->labor_rate);
         $this->assertNull($visibleOperation->overhead_rate);
+
+        $operator = User::factory()->create();
+        $operatorRole = 'mfg-branch-operator-test';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $operatorRole,
+            'name' => 'اپراتور آزمون تولید',
+            'permissions' => json_encode(
+                ['manufacturing.manage', 'finance.manage', 'finance.view'],
+                JSON_THROW_ON_ERROR,
+            ),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $tenant->users()->attach($operator->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($operator->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $operatorRole,
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $firstBranch,
+            $owner,
+            (int) $operator->getKey(),
+            'employee',
+        );
+
+        $service->approveBom($workspace->getKey(), $owner, $bomId);
+        $operations = app(SharedOperationsService::class);
+        $otherWarehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'MFG-OTHER-BRANCH',
+            'name' => 'انبار شعبه دیگر',
+            'branch_id' => $secondBranch->getKey(),
+        ]);
+        $otherBranchOrderId = $service->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $otherWarehouseId,
+            'work_center_id' => $secondCenter,
+            'planned_quantity' => '1.0000',
+            'idempotency_key' => 'mfg-order-other-branch-scope',
+        ]);
+
+        $otherBranchDetails = $service->orderDetails(
+            $workspace->getKey(),
+            $otherBranchOrderId,
+            $owner,
+        );
+        $this->assertCount(1, $otherBranchDetails['operations']);
+        $this->assertSame('عملیات شعبه غیرمجاز', $otherBranchDetails['operations'][0]->name);
+
+        $otherMaterialId = (int) DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $otherBranchOrderId)
+            ->value('id');
+        $otherOperationId = (int) $otherBranchDetails['operations'][0]->id;
+
+        $assertBranchDenied = function (string $action, callable $callback): void {
+            try {
+                $callback();
+                $this->fail('A user assigned to another branch must not execute '.$action.'.');
+            } catch (AuthorizationException $exception) {
+                $this->assertStringContainsString('دسترسی ندارید', $exception->getMessage());
+            }
+        };
+
+        $assertBranchDenied('material reservation', fn () => $service->reserveMaterials(
+            $workspace->getKey(),
+            $otherBranchOrderId,
+            $operator,
+            ['idempotency_key' => 'mfg-other-branch-reserve-denied'],
+        ));
+        $assertBranchDenied('order transition', fn () => $service->transitionOrder(
+            $workspace->getKey(),
+            $otherBranchOrderId,
+            $operator,
+            'start',
+            ['idempotency_key' => 'mfg-other-branch-start-denied'],
+        ));
+        $assertBranchDenied('material consumption', fn () => $service->consumeMaterial(
+            $workspace->getKey(),
+            $otherBranchOrderId,
+            $otherMaterialId,
+            $operator,
+            [
+                'quantity' => '1.0000',
+                'scrap_quantity' => '0.0000',
+                'idempotency_key' => 'mfg-other-branch-consume-denied',
+            ],
+        ));
+        $assertBranchDenied('production output', fn () => $service->recordOutput(
+            $workspace->getKey(),
+            $otherBranchOrderId,
+            $operator,
+            [
+                'quantity' => '1.0000',
+                'scrap_quantity' => '0.0000',
+                'idempotency_key' => 'mfg-other-branch-output-denied',
+            ],
+        ));
+        $assertBranchDenied('operation transition', fn () => $service->updateOperationStatus(
+            $workspace->getKey(),
+            $otherBranchOrderId,
+            $otherOperationId,
+            $operator,
+            'start',
+            ['idempotency_key' => 'mfg-other-branch-operation-denied'],
+        ));
+        $assertBranchDenied('operator time log', fn () => $service->recordOperationTime(
+            $workspace->getKey(),
+            $otherBranchOrderId,
+            $otherOperationId,
+            $operator,
+            ['idempotency_key' => 'mfg-other-branch-time-denied'],
+        ));
+        $assertBranchDenied('direct cost', fn () => $service->recordDirectCost(
+            $workspace->getKey(),
+            $otherBranchOrderId,
+            $operator,
+            [],
+        ));
     }
 
     public function test_manufacturing_isolation_rejects_another_tenants_workspace(): void
