@@ -111,6 +111,7 @@ final class ProjectAccountingController extends Controller
             'issuer_name' => ['required', 'string', 'max:180'],
             'amount' => ['required', 'numeric', 'gt:0'],
             'document_id' => ['nullable', 'integer', 'min:1'],
+            'contract_milestone_id' => ['nullable', 'integer', 'min:1'],
             'issued_on' => ['required', 'date'],
             'expires_on' => ['required', 'date', 'after_or_equal:issued_on'],
             'notes' => ['nullable', 'string', 'max:5000'],
