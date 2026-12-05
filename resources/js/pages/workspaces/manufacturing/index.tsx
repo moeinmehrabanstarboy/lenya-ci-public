@@ -576,9 +576,10 @@ export default function ManufacturingIndex() {
         weekday: number,
         patch: Partial<WorkCenterCalendarDay>,
     ) {
+        const fallbackDays = calendarFor(centerId);
         setCalendarDrafts((current) => ({
             ...current,
-            [centerId]: calendarFor(centerId).map((day) =>
+            [centerId]: (current[centerId] ?? fallbackDays).map((day) =>
                 day.weekday === weekday ? { ...day, ...patch } : day,
             ),
         }));
@@ -603,7 +604,7 @@ export default function ManufacturingIndex() {
         router.post(
             base + '/work-centers/' + centerId + '/weekly-calendar',
             {
-                days: calendarFor(centerId).sort(
+                days: [...calendarFor(centerId)].sort(
                     (a, b) => a.weekday - b.weekday,
                 ),
             },
