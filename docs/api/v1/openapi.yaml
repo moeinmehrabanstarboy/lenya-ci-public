@@ -165,7 +165,7 @@ paths:
               properties:
                 resource_key:
                   type: string
-                  enum: [parties, products]
+                  enum: [parties, products, loyalty_members]
                 file:
                   type: string
                   format: binary
@@ -741,7 +741,7 @@ components:
               type: integer
             resource_key:
               type: string
-              enum: [parties, products]
+              enum: [parties, products, loyalty_members]
             format:
               type: string
               enum: [csv, xlsx]
@@ -783,7 +783,7 @@ components:
               type: integer
             resource_key:
               type: string
-              enum: [parties, products]
+              enum: [parties, products, loyalty_members]
             status:
               type: string
             headers:
@@ -826,7 +826,7 @@ components:
               description: Initial import lifecycle status, commonly uploaded or validating.
             resource_key:
               type: string
-              enum: [parties, products]
+              enum: [parties, products, loyalty_members]
             status_url:
               type: string
               format: uri
