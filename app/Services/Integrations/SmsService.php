@@ -764,7 +764,7 @@ final class SmsService
         $dispatch = false;
 
         DB::transaction(function () use ($providerMessageId, $status, $statusCode, &$dispatch): void {
-            DB::table('sms_delivery_reports')->insertOrIgnore([
+            $inserted = DB::table('sms_delivery_reports')->insertOrIgnore([
                 'provider_message_id' => $providerMessageId,
                 'status' => $status,
                 'provider_status_code' => $statusCode,
@@ -785,11 +785,18 @@ final class SmsService
 
             // Delivery is terminal and takes precedence over a delayed failure.
             if ($report->status === 'delivered' && $status === 'failed') {
+                // A delivered callback is terminal. If its first application
+                // has not completed yet, let this request finish that work.
+                $dispatch = $report->applied_at === null;
+
                 return;
             }
 
-            // Exact replays do not create a new application/audit cycle.
+            // Exact replays do not create a new application/audit cycle. They
+            // may, however, finish the first application if it is still pending.
             if ($report->status === $status) {
+                $dispatch = $report->applied_at === null;
+
                 return;
             }
 
