@@ -356,12 +356,16 @@ final class ProjectAccountingService
                 'contractors.name as contractor_name',
             ]);
 
-        $parties = DB::table('operations_parties')
+        $partiesQuery = DB::table('operations_parties')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceKey)
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get(['id', 'name', 'type']);
+            ->where('status', 'active');
+        // The partner directory is Workspace-wide and has no Branch owner.
+        // Match SharedOperationsService: Branch-scoped users do not receive the full directory.
+        if (! $canViewAllBranches) {
+            $partiesQuery->whereRaw('1 = 0');
+        }
+        $parties = $partiesQuery->orderBy('name')->get(['id', 'name', 'type']);
 
         $branchQuery = DB::table('branches')
             ->where('tenant_id', $tenantId)
@@ -3584,12 +3588,33 @@ final class ProjectAccountingService
             $visibleProject->budget_amount = null;
         }
 
-        $parties = DB::table('operations_parties')
+        $canViewAllBranches = in_array($membership->role, ['owner', 'admin', 'manager'], true);
+        $partyIds = collect([$project->client_party_id, $project->contractor_party_id])
+            ->filter()
+            ->map(static fn ($id): int => (int) $id)
+            ->merge(DB::table('project_accounting_contracts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->whereNotNull('counterparty_party_id')
+                ->pluck('counterparty_party_id')
+                ->map(static fn ($id): int => (int) $id))
+            ->unique()
+            ->values()
+            ->all();
+        $partiesQuery = DB::table('operations_parties')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get(['id', 'name', 'type']);
+            ->where('status', 'active');
+        if (! $canViewAllBranches) {
+            // A Branch-scoped member only sees partners already attached to this authorized project.
+            if ($partyIds === []) {
+                $partiesQuery->whereRaw('1 = 0');
+            } else {
+                $partiesQuery->whereIn('id', $partyIds);
+            }
+        }
+        $parties = $partiesQuery->orderBy('name')->get(['id', 'name', 'type']);
 
         $financialAccounts = $canManageFinance
             ? DB::table('financial_accounts')
