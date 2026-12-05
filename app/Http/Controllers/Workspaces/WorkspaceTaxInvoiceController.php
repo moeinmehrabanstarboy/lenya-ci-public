@@ -195,6 +195,44 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'customerName' => $order->customer_name,
             ]);
 
+        $profileEvents = DB::table('tax_invoice_profile_events as events')
+            ->join('tax_invoice_profiles as profiles', function ($join): void {
+                $join->on('profiles.id', '=', 'events.profile_id')
+                    ->on('profiles.tenant_id', '=', 'events.tenant_id')
+                    ->on('profiles.workspace_id', '=', 'events.workspace_id');
+            })
+            ->leftJoin('users', 'users.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $lockedWorkspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->where(function ($nested) use ($branchScope): void {
+                $nested->whereNull('profiles.branch_id')->orWhereIn('profiles.branch_id', $branchScope);
+            }))
+            ->orderByDesc('events.occurred_at')
+            ->orderByDesc('events.id')
+            ->limit(200)
+            ->get([
+                'events.id',
+                'events.profile_id',
+                'profiles.seller_legal_name',
+                'events.event_key',
+                'events.from_status',
+                'events.to_status',
+                'events.summary',
+                'users.name as actor_name',
+                'events.occurred_at',
+            ])
+            ->map(static fn (object $event): array => [
+                'id' => (int) $event->id,
+                'profileId' => (int) $event->profile_id,
+                'sellerLegalName' => (string) $event->seller_legal_name,
+                'eventKey' => (string) $event->event_key,
+                'fromStatus' => $event->from_status,
+                'toStatus' => (string) $event->to_status,
+                'summary' => $event->summary,
+                'actorName' => $event->actor_name,
+                'occurredAt' => $event->occurred_at,
+            ]);
+
         return Inertia::render('workspaces/tax-invoices/index', [
             'workspace' => [
                 'id' => (int) $lockedWorkspace->getKey(),
@@ -205,6 +243,7 @@ final class WorkspaceTaxInvoiceController extends Controller
             'profiles' => $profiles,
             'submissions' => $submissions,
             'salesOrders' => $salesOrders,
+            'profileEvents' => $profileEvents,
             'branches' => DB::table('branches')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
