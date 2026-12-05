@@ -17,6 +17,9 @@ Route::prefix('v1')->middleware(['api.token', 'throttle:120,1'])->group(function
 
     Route::post('/workspaces/{workspace}/loyalty/members', [PublicApiController::class, 'enrollLoyaltyMember'])
         ->middleware('api.scope:loyalty:write');
+
+    Route::patch('/workspaces/{workspace}/loyalty/members/{membership}/status', [PublicApiController::class, 'setLoyaltyMemberStatus'])
+        ->middleware('api.scope:loyalty:write');
     Route::get('/workspaces/{workspace}/loyalty/members', [PublicApiController::class, 'loyaltyMembers'])
         ->middleware('api.scope:loyalty:read');
     Route::get('/workspaces/{workspace}/loyalty/members/{membership}/ledger', [PublicApiController::class, 'loyaltyMemberLedger'])
