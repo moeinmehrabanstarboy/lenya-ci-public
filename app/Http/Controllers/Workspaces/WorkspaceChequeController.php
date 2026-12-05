@@ -256,6 +256,33 @@ final class WorkspaceChequeController extends Controller
         return back()->with('success', 'تسویه چک از مسیر سند مالی و دفترکل ثبت شد.');
     }
 
+    public function settleAllocations(
+        Workspace $workspace,
+        int $cheque,
+        Request $request,
+        ChequeManagementService $cheques,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'allocations' => ['required', 'array', 'min:2', 'max:20'],
+            'allocations.*.document_id' => ['required', 'integer', 'min:1', 'distinct'],
+            'allocations.*.amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+        ]);
+
+        $allocationIds = $cheques->settleWithAllocations(
+            (int) $workspace->getKey(),
+            $cheque,
+            $request->user(),
+            $data['allocations'],
+            $documents,
+        );
+
+        return back()->with(
+            'success',
+            'چک در '.count($allocationIds).' تخصیص مستقل و با اسناد دفترکل متوازن تسویه شد.',
+        );
+    }
+
     public function reverseSettlement(
         Workspace $workspace,
         int $cheque,
