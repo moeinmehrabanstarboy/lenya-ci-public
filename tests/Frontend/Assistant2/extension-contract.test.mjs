@@ -162,6 +162,7 @@ void test('contract guarantees enforce revision caps and expose issue, expiry an
     const service = compact(
         'app/Services/Projects/ProjectAccountingService.php',
     );
+    const audit = compact('app/Services/Audit/RecordAuditEvent.php');
     const controller = compact(
         'app/Http/Controllers/Projects/ProjectAccountingController.php',
     );
@@ -178,6 +179,9 @@ void test('contract guarantees enforce revision caps and expose issue, expiry an
     assert.match(page, /releaseGuarantee/);
     assert.match(service, /issueContractGuarantee/);
     assert.match(service, /releaseContractGuarantee/);
+    assert.match(audit, /projects\.contract\.guarantee\.issued/);
+    assert.match(audit, /projects\.contract\.guarantee\.released/);
+    assert.match(audit, /project_accounting_contract_guarantee/);
     assert.match(service, /revision->guarantee_amount/);
     assert.match(service, /whereDate\('expires_on'/);
     assert.match(controller, /issueContractGuarantee/);
