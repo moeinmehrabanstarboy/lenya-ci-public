@@ -69,10 +69,7 @@ const leaveLabels: Record<string, string> = {
 };
 
 const minutesLabel = (minutes: number) =>
-    Math.floor(minutes / 60) +
-    ' ساعت و ' +
-    (minutes % 60) +
-    ' دقیقه';
+    Math.floor(minutes / 60) + ' ساعت و ' + (minutes % 60) + ' دقیقه';
 
 export default function WorkspacePayrollTimeEntriesPage() {
     const props = usePage().props as unknown as Props;
@@ -91,9 +88,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         form.post(
-            '/workspaces/' +
-                props.workspace.id +
-                '/payroll/time-entries',
+            '/workspaces/' + props.workspace.id + '/payroll/time-entries',
             {
                 preserveScroll: true,
                 onSuccess: () => {
@@ -119,10 +114,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
     return (
         <>
             <Head title={'کارکرد و مرخصی ـ ' + props.workspace.name} />
-            <main
-                dir="rtl"
-                className="mx-auto max-w-7xl space-y-6 p-4 md:p-8"
-            >
+            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="space-y-2">
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/payroll'}
@@ -316,10 +308,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={form.data.note}
                                     onChange={(event) =>
-                                        form.setData(
-                                            'note',
-                                            event.target.value,
-                                        )
+                                        form.setData('note', event.target.value)
                                     }
                                 />
                             </label>
@@ -382,14 +371,15 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                     {entry.note ? ' · ' + entry.note : ''}
                                 </p>
                             </div>
-                            {props.canManage && entry.status === 'submitted' && (
-                                <button
-                                    onClick={() => approve(entry)}
-                                    className="rounded-md border px-3 py-2 text-sm"
-                                >
-                                    تأیید ورودی
-                                </button>
-                            )}
+                            {props.canManage &&
+                                entry.status === 'submitted' && (
+                                    <button
+                                        onClick={() => approve(entry)}
+                                        className="rounded-md border px-3 py-2 text-sm"
+                                    >
+                                        تأیید ورودی
+                                    </button>
+                                )}
                         </article>
                     ))}
                 </section>

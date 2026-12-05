@@ -40,22 +40,17 @@ export default function PayrollComponentsPage({
         default_amount: '',
         is_taxable: false,
         is_insurable: false,
-        branch_id: canManageWorkspaceScope
-            ? ''
-            : String(branches[0]?.id ?? ''),
+        branch_id: canManageWorkspaceScope ? '' : String(branches[0]?.id ?? ''),
         display_order: '0',
     });
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        form.post(
-            '/workspaces/' + workspace.id + '/payroll/components',
-            {
-                preserveScroll: true,
-                onSuccess: () =>
-                    form.reset('code', 'name', 'default_amount', 'branch_id'),
-            },
-        );
+        form.post('/workspaces/' + workspace.id + '/payroll/components', {
+            preserveScroll: true,
+            onSuccess: () =>
+                form.reset('code', 'name', 'default_amount', 'branch_id'),
+        });
     };
 
     const deactivate = (id: number) => {
@@ -65,10 +60,7 @@ export default function PayrollComponentsPage({
             )
         ) {
             router.delete(
-                '/workspaces/' +
-                    workspace.id +
-                    '/payroll/components/' +
-                    id,
+                '/workspaces/' + workspace.id + '/payroll/components/' + id,
                 {
                     preserveScroll: true,
                 },
@@ -99,7 +91,8 @@ export default function PayrollComponentsPage({
                             {workspace.name} · تعریف یکپارچه مزایا و کسورات
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            در محاسبه حقوق، کد و مبلغ از ورودی گرفته می‌شود؛ شمول مالیات و بیمه از همین کاتالوگ تعیین می‌شود.
+                            در محاسبه حقوق، کد و مبلغ از ورودی گرفته می‌شود؛ شمول
+                            مالیات و بیمه از همین کاتالوگ تعیین می‌شود.
                         </p>
                     </div>
                 </header>
@@ -142,7 +135,10 @@ export default function PayrollComponentsPage({
                                 className="h-10 w-full rounded-md border bg-background px-3"
                                 value={form.data.line_type}
                                 onChange={(event) =>
-                                    form.setData('line_type', event.target.value)
+                                    form.setData(
+                                        'line_type',
+                                        event.target.value,
+                                    )
                                 }
                             >
                                 <option value="earning">مزایا</option>
@@ -159,7 +155,10 @@ export default function PayrollComponentsPage({
                                 className="h-10 w-full rounded-md border bg-background px-3"
                                 value={form.data.branch_id}
                                 onChange={(event) =>
-                                    form.setData('branch_id', event.target.value)
+                                    form.setData(
+                                        'branch_id',
+                                        event.target.value,
+                                    )
                                 }
                             >
                                 {canManageWorkspaceScope && (
@@ -269,9 +268,7 @@ export default function PayrollComponentsPage({
                                             variant="ghost"
                                             size="icon"
                                             aria-label="غیرفعال‌سازی مولفه"
-                                            onClick={() =>
-                                                deactivate(item.id)
-                                            }
+                                            onClick={() => deactivate(item.id)}
                                         >
                                             <Trash2 className="size-4" />
                                         </Button>
