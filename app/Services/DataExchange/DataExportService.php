@@ -199,7 +199,7 @@ final class DataExportService
             throw ValidationException::withMessages(['to' => 'تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.']);
         }
 
-        if (filled($filters['branch_id'])) {
+        if (filled($filters['branch_id'] ?? null)) {
             $branchId = (int) $filters['branch_id'];
             $branchExists = DB::table('branches')
                 ->where('tenant_id', $tenant->getKey())
