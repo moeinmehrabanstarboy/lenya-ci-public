@@ -14,7 +14,7 @@ final class WorkspacePermission
         'owner' => [
             'workspace.view', 'workspace.manage', 'members.view', 'members.manage',
             'branches.view', 'branches.manage', 'finance.view', 'finance.manage',
-            'payroll.view', 'payroll.manage', 'tax_invoices.view', 'tax_invoices.manage',
+            'payroll.view', 'payroll.compensation.view', 'payroll.manage', 'tax_invoices.view', 'tax_invoices.manage',
             'cheques.view', 'cheques.manage',
             'operations.view', 'operations.manage', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'store.view', 'store.manage',
@@ -23,7 +23,7 @@ final class WorkspacePermission
         'admin' => [
             'workspace.view', 'workspace.manage', 'members.view', 'members.manage',
             'branches.view', 'branches.manage', 'finance.view', 'finance.manage',
-            'payroll.view', 'payroll.manage', 'tax_invoices.view', 'tax_invoices.manage',
+            'payroll.view', 'payroll.compensation.view', 'payroll.manage', 'tax_invoices.view', 'tax_invoices.manage',
             'cheques.view', 'cheques.manage',
             'operations.view', 'operations.manage', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'store.view', 'store.manage',
