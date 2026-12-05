@@ -167,5 +167,4 @@ final class PublicApiTokenAccessTest extends TestCase
             ['Authorization' => 'Bearer '.$revokedMembership['token']],
         )->assertUnauthorized()->assertJsonPath('error.code', 'unauthenticated');
     }
-
 }
