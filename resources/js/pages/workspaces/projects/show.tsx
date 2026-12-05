@@ -4420,6 +4420,12 @@ export default function ProjectShow() {
                                         message={
                                             valuationForm.errors.items ||
                                             valuationForm.errors
+                                                .advance_recovery ||
+                                            valuationForm.errors
+                                                .retention_amount ||
+                                            valuationForm.errors
+                                                .deductions_amount ||
+                                            valuationForm.errors
                                                 .contract_revision_id ||
                                             valuationForm.errors.idempotency_key
                                         }
