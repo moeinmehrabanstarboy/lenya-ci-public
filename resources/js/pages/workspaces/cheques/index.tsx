@@ -277,6 +277,19 @@ export default function WorkspaceChequesPage() {
                         </select>
                     </label>
                     <label className="space-y-1">
+                        <span className="text-xs text-muted-foreground">شعبه</span>
+                        <select
+                            value={filterForm.data.branch_id}
+                            onChange={(event) => filterForm.setData('branch_id', event.target.value)}
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                        >
+                            <option value="">همه شعب مجاز</option>
+                            {props.branches.map((branch) => (
+                                <option key={branch.id} value={branch.id}>{branch.name}</option>
+                            ))}
+                        </select>
+                    </label>
+                    <label className="space-y-1">
                         <span className="text-xs text-muted-foreground">تعداد در صفحه</span>
                         <select
                             value={filterForm.data.per_page}
