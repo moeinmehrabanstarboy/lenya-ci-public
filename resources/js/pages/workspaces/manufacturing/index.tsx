@@ -3024,11 +3024,11 @@ export default function ManufacturingIndex() {
                                                                                           '',
                                                                                   }
                                                                                 : {
-                                                                                      ...overrideFor(
-                                                                                          center.id,
-                                                                                      ),
-                                                                                      calendar_date:
-                                                                                          v,
+                                                                                      calendar_date: v,
+                                                                                      is_working_day: false,
+                                                                                      capacity_minutes: 0,
+                                                                                      shift_windows: null,
+                                                                                      note: '',
                                                                                   },
                                                                     }),
                                                                 );
