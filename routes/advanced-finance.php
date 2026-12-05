@@ -11,6 +11,9 @@ Route::middleware($dashboardMiddleware)
             ->name('workspaces.cheques.index');
         Route::get('/cheques/aging', [WorkspaceChequeController::class, 'aging'])
             ->name('workspaces.cheques.aging');
+        Route::get('/cheques/aging/export', [WorkspaceChequeController::class, 'exportAging'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.cheques.aging.export');
         Route::post('/cheque-books', [WorkspaceChequeController::class, 'storeBook'])
             ->middleware('throttle:10,1')
             ->name('workspaces.cheque-books.store');
