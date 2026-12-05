@@ -1876,7 +1876,10 @@ export default function ProjectShow() {
                                     label="مدرک پشتیبان (اختیاری)"
                                     value={guaranteeForm.data.document_id}
                                     onChange={(value) =>
-                                        guaranteeForm.setData('document_id', value)
+                                        guaranteeForm.setData(
+                                            'document_id',
+                                            value,
+                                        )
                                     }
                                     options={[
                                         { value: '', label: 'بدون مدرک پیوست' },
@@ -1907,7 +1910,8 @@ export default function ProjectShow() {
                                     message={
                                         guaranteeForm.errors.amount ||
                                         guaranteeForm.errors.document_id ||
-                                        guaranteeForm.errors.contract_revision_id ||
+                                        guaranteeForm.errors
+                                            .contract_revision_id ||
                                         guaranteeForm.errors.expires_on ||
                                         guaranteeForm.errors.idempotency_key
                                     }
@@ -1940,11 +1944,18 @@ export default function ProjectShow() {
                                                 guarantee.document_name && (
                                                     <p className="mt-1 text-xs">
                                                         <Link
-                                                            href={base + '/documents/' + guarantee.document_id}
+                                                            href={
+                                                                base +
+                                                                '/documents/' +
+                                                                guarantee.document_id
+                                                            }
                                                             title="دریافت فایل پیوست ضمانت‌نامه"
                                                             className="text-primary underline-offset-4 hover:underline"
                                                         >
-                                                            دریافت مدرک پشتیبان: {guarantee.document_name}
+                                                            دریافت مدرک پشتیبان:{' '}
+                                                            {
+                                                                guarantee.document_name
+                                                            }
                                                         </Link>
                                                     </p>
                                                 )}
