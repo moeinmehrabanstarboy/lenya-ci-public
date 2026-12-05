@@ -20,6 +20,7 @@ Route::middleware(['auth', 'tenant.current'])
         Route::post('/guarantees/{guarantee}/release', [ProjectAccountingController::class, 'releaseContractGuarantee'])
             ->whereNumber('guarantee')->name('guarantees.release');
 
+        Route::post('/{project}/wbs-revisions', [ProjectAccountingController::class, 'createWbsRevision'])->whereNumber('project')->name('wbs-revisions.store');
         Route::post('/{project}/stages', [ProjectAccountingController::class, 'createStage'])->whereNumber('project')->name('stages.store');
         Route::post('/{project}/stages/approve-weights', [ProjectAccountingController::class, 'approveStageWeights'])->whereNumber('project')->name('stages.approve-weights');
         Route::post('/{project}/progress', [ProjectAccountingController::class, 'submitProgress'])->whereNumber('project')->name('progress.store');
