@@ -227,6 +227,51 @@ final class WebhookService
         });
     }
 
+    public function enableEndpoint(int $workspaceId, int $endpointId, User $actor): void
+    {
+        DB::transaction(function () use ($workspaceId, $endpointId, $actor): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+
+            $endpoint = DB::table('api_webhook_endpoints')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $endpointId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($endpoint, 404);
+
+            if ($endpoint->is_active) {
+                return;
+            }
+
+            // Revalidate the destination at activation time so a previously
+            // allowed host cannot be reused after DNS or allowlist changes.
+            $resolved = $this->urlPolicy->resolve((string) $endpoint->url);
+
+            DB::table('api_webhook_endpoints')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $endpointId)
+                ->update([
+                    'url' => $resolved['url'],
+                    'is_active' => true,
+                    'disabled_at' => null,
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor->getKey(),
+                'webhook.endpoint.enabled',
+                'api_webhook_endpoint',
+                $endpointId,
+                ['host' => $resolved['host']],
+            );
+        });
+    }
+
     public function rotateSigningSecret(int $workspaceId, int $endpointId, User $actor): array
     {
         return DB::transaction(function () use ($workspaceId, $endpointId, $actor): array {
