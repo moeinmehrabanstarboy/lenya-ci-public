@@ -147,6 +147,9 @@ final class WorkspaceChequeController extends Controller
                     $row['amount'],
                     '',
                     '',
+                    '',
+                    '',
+                    '',
                 ]);
             }
 
