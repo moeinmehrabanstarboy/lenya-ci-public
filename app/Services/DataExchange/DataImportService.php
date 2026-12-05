@@ -1197,7 +1197,7 @@ final class DataImportService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $importId)
-            ->first();
+            ->first(['id', 'status', 'file_path']);
 
         abort_unless($import, 404);
         if (in_array($import->status, ['expired', 'pruning'], true) || $import->file_path === null) {
@@ -1209,8 +1209,11 @@ final class DataImportService
             throw ValidationException::withMessages(['download' => 'ساخت گزارش خطا ممکن نشد.']);
         }
 
+        $relative = 'data-exchange/'.$tenant->getKey().'/'.$workspace->getKey().'/imports/'.$importId.'-errors.csv';
+        $stored = false;
+
         try {
-            $rows = (static function () use ($tenant, $workspace, $importId): \Generator {
+            $rows = (static function () use ($tenant, $workspace, $importId): \\Generator {
                 $cursor = DB::table('data_import_rows')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -1236,21 +1239,47 @@ final class DataImportService
                 $temporaryPath,
             );
 
-            $relative = 'data-exchange/'.$tenant->getKey().'/'.$workspace->getKey().'/imports/'.$importId.'-errors.csv';
-            $stream = fopen($temporaryPath, 'rb');
-            if ($stream === false || ! Storage::disk('local')->put($relative, $stream)) {
-                if (is_resource($stream)) {
+            return DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $import, $temporaryPath, $relative, &$stored): string {
+                $locked = DB::table('data_imports')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $importId)
+                    ->lockForUpdate()
+                    ->first(['id', 'status', 'file_path']);
+
+                if (! $locked
+                    || in_array($locked->status, ['expired', 'pruning'], true)
+                    || $locked->file_path === null
+                    || $locked->file_path !== $import->file_path) {
+                    throw ValidationException::withMessages([
+                        'download' => 'دوره نگهداری این Import آغاز شده است؛ گزارش خطا دیگر در دسترس نیست.',
+                    ]);
+                }
+
+                $stream = fopen($temporaryPath, 'rb');
+                if ($stream === false) {
+                    throw ValidationException::withMessages(['download' => 'خواندن فایل موقت گزارش خطا ناموفق بود.']);
+                }
+
+                try {
+                    if (! Storage::disk('local')->put($relative, $stream)) {
+                        throw ValidationException::withMessages(['download' => 'ذخیره گزارش خطا ناموفق بود.']);
+                    }
+                    $stored = true;
+                } finally {
                     fclose($stream);
                 }
 
-                throw ValidationException::withMessages(['download' => 'ذخیره گزارش خطا ناموفق بود.']);
+                $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.error_report_downloaded', $importId);
+
+                return Storage::disk('local')->path($relative);
+            });
+        } catch (Throwable $exception) {
+            if ($stored) {
+                Storage::disk('local')->delete($relative);
             }
 
-            fclose($stream);
-            $path = Storage::disk('local')->path($relative);
-            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.error_report_downloaded', $importId);
-
-            return $path;
+            throw $exception;
         } finally {
             @unlink($temporaryPath);
         }
