@@ -3831,7 +3831,8 @@ final class ProjectAccountingService
                     'id', 'project_id', 'report_number', 'period_start', 'period_end', 'summary', 'status',
                     'weighted_physical_progress',
                     DB::raw($canViewFinance ? 'weighted_financial_progress' : 'NULL as weighted_financial_progress'),
-                    'submitted_by', 'approved_by', 'submitted_at', 'approved_at',
+                    'submitted_by', 'approved_by', 'rejected_by',
+                    'submitted_at', 'approved_at', 'rejected_at', 'rejection_reason',
                 ]),
         ];
     }
