@@ -38,6 +38,7 @@ return new class extends Migration
             $table->date('calendar_date');
             $table->boolean('is_working_day');
             $table->string('label', 120);
+            $table->boolean('is_active')->default(true);
             $table->unsignedBigInteger('created_by');
             $table->timestamps();
 
