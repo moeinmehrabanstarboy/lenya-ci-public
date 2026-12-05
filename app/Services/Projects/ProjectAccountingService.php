@@ -3045,6 +3045,34 @@ final class ProjectAccountingService
         $netIncome = Decimal::subtract($income, $reversedIncome);
         $netExpenses = Decimal::subtract($expenses, $reversedExpenses);
 
+        $wbsRevisions = DB::table('project_accounting_wbs_revisions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->orderByDesc('revision_number')
+            ->get([
+                'id', 'revision_number', 'based_on_revision_id', 'status',
+                'change_reason', 'created_at', 'approved_at',
+            ]);
+        $approvedWbsRevision = $wbsRevisions->firstWhere('status', 'approved');
+        $draftWbsRevision = $wbsRevisions->firstWhere('status', 'draft');
+        $workingWbsRevision = $draftWbsRevision ?? $approvedWbsRevision;
+
+        $wbsStages = $workingWbsRevision
+            ? DB::table('project_accounting_stages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('wbs_revision_id', $workingWbsRevision->id)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get([
+                    'id', 'project_id', 'wbs_revision_id', 'parent_stage_id', 'code', 'title', 'weight_percent',
+                    DB::raw($canViewFinance ? 'budget_amount' : 'NULL as budget_amount'),
+                    'planned_start_on', 'planned_finish_on', 'sort_order', 'status', 'approved_by', 'approved_at',
+                ])
+            : collect();
+
         $progressTrend = DB::table('project_accounting_progress_reports')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -3063,6 +3091,7 @@ final class ProjectAccountingService
             ->where('stages.tenant_id', $tenant->getKey())
             ->where('stages.workspace_id', $workspace->getKey())
             ->where('stages.project_id', $projectId)
+            ->where('stages.wbs_revision_id', $approvedWbsRevision?->id ?? 0)
             ->where('stages.status', 'approved')
             ->whereNotExists(function ($query): void {
                 $query->selectRaw('1')
@@ -3121,16 +3150,22 @@ final class ProjectAccountingService
                 ->where('project_id', $projectId)
                 ->orderByDesc('id')
                 ->get() : [],
-            'stages' => DB::table('project_accounting_stages')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('project_id', $projectId)
-                ->orderBy('sort_order')
-                ->get([
-                    'id', 'project_id', 'parent_stage_id', 'code', 'title', 'weight_percent',
-                    DB::raw($canViewFinance ? 'budget_amount' : 'NULL as budget_amount'),
-                    'planned_start_on', 'planned_finish_on', 'sort_order', 'status', 'approved_by', 'approved_at',
-                ]),
+            'wbsRevisions' => $wbsRevisions,
+            'wbsStages' => $wbsStages,
+            'stages' => $approvedWbsRevision
+                ? DB::table('project_accounting_stages')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('project_id', $projectId)
+                    ->where('wbs_revision_id', $approvedWbsRevision->id)
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->get([
+                        'id', 'project_id', 'wbs_revision_id', 'parent_stage_id', 'code', 'title', 'weight_percent',
+                        DB::raw($canViewFinance ? 'budget_amount' : 'NULL as budget_amount'),
+                        'planned_start_on', 'planned_finish_on', 'sort_order', 'status', 'approved_by', 'approved_at',
+                    ])
+                : collect(),
             'progressReports' => DB::table('project_accounting_progress_reports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
