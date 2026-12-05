@@ -664,6 +664,7 @@ class StoreVerticalRoutesTest extends TestCase
             ])
             ->assertForbidden();
     }
+
     public function test_first_store_product_can_register_with_a_new_unit_without_prior_unit_setup(): void
     {
         [$owner, $tenant, $workspace] = $this->business('فروشگاه بدون واحد اولیه');
