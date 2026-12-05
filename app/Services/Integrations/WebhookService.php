@@ -227,6 +227,45 @@ final class WebhookService
         });
     }
 
+    public function rotateSigningSecret(int $workspaceId, int $endpointId, User $actor): array
+    {
+        return DB::transaction(function () use ($workspaceId, $endpointId, $actor): array {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+
+            $endpoint = DB::table('api_webhook_endpoints')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $endpointId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($endpoint, 404);
+
+            $secret = Str::random(64);
+
+            DB::table('api_webhook_endpoints')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $endpointId)
+                ->update([
+                    'signing_secret_encrypted' => Crypt::encryptString($secret),
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor->getKey(),
+                'webhook.endpoint.secret_rotated',
+                'api_webhook_endpoint',
+                $endpointId,
+                ['name' => (string) $endpoint->name, 'host' => parse_url((string) $endpoint->url, PHP_URL_HOST)],
+            );
+
+            return ['id' => $endpointId, 'secret' => $secret];
+        });
+    }
+
     public function queueEvent(
         int $workspaceId,
         User $actor,
