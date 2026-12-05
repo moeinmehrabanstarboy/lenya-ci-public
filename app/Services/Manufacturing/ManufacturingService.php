@@ -992,6 +992,9 @@ final class ManufacturingService
             if ($normalizedDate !== $date) {
                 throw ValidationException::withMessages(['calendar_date' => 'تاریخ باید به قالب استاندارد سال-ماه-روز باشد.']);
             }
+            if ($normalizedDate < today()->toDateString()) {
+                throw ValidationException::withMessages(['calendar_date' => 'استثنای تقویم فقط برای امروز یا تاریخ آینده قابل ثبت است.']);
+            }
 
             $usedMinutes = $this->activeWorkCenterCapacityUsage(
                 (int) $tenant->getKey(),
@@ -1080,6 +1083,9 @@ final class ManufacturingService
             if ($normalizedDate !== $calendarDate) {
                 throw ValidationException::withMessages(['calendar_date' => 'تاریخ باید به قالب استاندارد سال-ماه-روز باشد.']);
             }
+            if ($normalizedDate < today()->toDateString()) {
+                throw ValidationException::withMessages(['calendar_date' => 'استثنای تاریخ‌های گذشته برای حفظ سابقه تقویم قابل تغییر نیست.']);
+            }
 
             $override = DB::table('manufacturing_work_center_date_overrides')
                 ->where('tenant_id', $tenant->getKey())
@@ -1101,12 +1107,13 @@ final class ManufacturingService
                     ->where('work_center_id', $centerId)
                     ->where('weekday', (int) (new \DateTimeImmutable($normalizedDate))->format('N'))
                     ->first(['is_working_day', 'capacity_minutes']);
-                $fallbackWorking = $weekly !== null
-                    ? (bool) $weekly->is_working_day
-                    : true;
-                $fallbackCapacity = $weekly !== null
-                    ? (string) $weekly->capacity_minutes
-                    : (string) ((int) $center->minutes_per_shift * (int) $center->shifts_per_day);
+                if ($weekly === null) {
+                    throw ValidationException::withMessages([
+                        'calendar_date' => 'تقویم هفتگی این مرکز ناقص است؛ ابتدا الگوی هفت روز را بازبینی و ذخیره کنید.',
+                    ]);
+                }
+                $fallbackWorking = (bool) $weekly->is_working_day;
+                $fallbackCapacity = (string) $weekly->capacity_minutes;
 
                 if (! $fallbackWorking || Decimal::compare($fallbackCapacity, $usedMinutes) < 0) {
                     throw ValidationException::withMessages([
@@ -1325,10 +1332,13 @@ final class ManufacturingService
                     } else {
                         $weekday = (int) $date->format('N');
                         $weekly = $weeklyMap[$centerId][$weekday] ?? null;
-                        $isWorking = $weekly !== null ? (bool) $weekly->is_working_day : true;
-                        $capacity = $weekly !== null
-                            ? (string) $weekly->capacity_minutes
-                            : (string) ((int) $centers[$centerId]->minutes_per_shift * (int) $centers[$centerId]->shifts_per_day);
+                        if ($weekly === null) {
+                            throw ValidationException::withMessages([
+                                'schedule' => 'تقویم هفتگی مرکز '.$centerId.' ناقص است؛ زمان‌بندی تا تکمیل تقویم متوقف شد.',
+                            ]);
+                        }
+                        $isWorking = (bool) $weekly->is_working_day;
+                        $capacity = (string) $weekly->capacity_minutes;
                     }
 
                     if (! $isWorking || Decimal::compare($capacity, '0') <= 0) {
