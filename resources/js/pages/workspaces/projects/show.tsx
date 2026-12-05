@@ -2352,32 +2352,97 @@ export default function ProjectShow() {
                                     می‌شود.
                                 </Empty>
                             )}
-                            <section className="space-y-3 rounded-xl border p-4" aria-labelledby="progress-trend-title">
+                            <section
+                                className="space-y-3 rounded-xl border p-4"
+                                aria-labelledby="progress-trend-title"
+                            >
                                 <div>
-                                    <h3 id="progress-trend-title" className="font-semibold">روند پیشرفت تأییدشده</h3>
-                                    <p className="text-xs text-muted-foreground">حداکثر ۲۴ گزارش آخر؛ فقط گزارش‌های تأییدشده در نمودار نمایش داده می‌شوند.</p>
+                                    <h3
+                                        id="progress-trend-title"
+                                        className="font-semibold"
+                                    >
+                                        روند پیشرفت تأییدشده
+                                    </h3>
+                                    <p className="text-xs text-muted-foreground">
+                                        حداکثر ۲۴ گزارش آخر؛ فقط گزارش‌های
+                                        تأییدشده در نمودار نمایش داده می‌شوند.
+                                    </p>
                                 </div>
                                 {props.progressTrend.length === 0 ? (
-                                    <Empty>برای نمایش روند، گزارش پیشرفت تأییدشده ثبت کنید.</Empty>
+                                    <Empty>
+                                        برای نمایش روند، گزارش پیشرفت تأییدشده
+                                        ثبت کنید.
+                                    </Empty>
                                 ) : (
                                     <div className="space-y-3">
                                         {props.progressTrend.map((point) => {
-                                            const physical = Math.min(100, Math.max(0, Number(point.weighted_physical_progress ?? 0)));
-                                            const financial = props.canViewFinance
-                                                ? Math.min(100, Math.max(0, Number(point.weighted_financial_progress ?? 0)))
-                                                : null;
+                                            const physical = Math.min(
+                                                100,
+                                                Math.max(
+                                                    0,
+                                                    Number(
+                                                        point.weighted_physical_progress ??
+                                                            0,
+                                                    ),
+                                                ),
+                                            );
+                                            const financial =
+                                                props.canViewFinance
+                                                    ? Math.min(
+                                                          100,
+                                                          Math.max(
+                                                              0,
+                                                              Number(
+                                                                  point.weighted_financial_progress ??
+                                                                      0,
+                                                              ),
+                                                          ),
+                                                      )
+                                                    : null;
                                             return (
-                                                <div key={point.id} className="space-y-1">
+                                                <div
+                                                    key={point.id}
+                                                    className="space-y-1"
+                                                >
                                                     <div className="flex flex-wrap justify-between gap-2 text-xs">
-                                                        <span>{point.period_end}</span>
-                                                        <span>فیزیکی {physical.toFixed(2)}٪{financial === null ? '' : ` · مالی ${financial.toFixed(2)}٪`}</span>
+                                                        <span>
+                                                            {point.period_end}
+                                                        </span>
+                                                        <span>
+                                                            فیزیکی{' '}
+                                                            {physical.toFixed(
+                                                                2,
+                                                            )}
+                                                            ٪
+                                                            {financial === null
+                                                                ? ''
+                                                                : ` · مالی ${financial.toFixed(2)}٪`}
+                                                        </span>
                                                     </div>
-                                                    <div className="h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`پیشرفت فیزیکی ${physical.toFixed(2)} درصد`}>
-                                                        <div className="h-full rounded-full bg-primary" style={{ width: `${physical}%` }} />
+                                                    <div
+                                                        className="h-2 overflow-hidden rounded-full bg-muted"
+                                                        role="img"
+                                                        aria-label={`پیشرفت فیزیکی ${physical.toFixed(2)} درصد`}
+                                                    >
+                                                        <div
+                                                            className="h-full rounded-full bg-primary"
+                                                            style={{
+                                                                width: `${physical}%`,
+                                                            }}
+                                                        />
                                                     </div>
                                                     {financial !== null && (
-                                                        <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`پیشرفت مالی ${financial.toFixed(2)} درصد`}>
-                                                            <div className="h-full rounded-full bg-emerald-600" style={{ width: `${financial}%` }} />
+                                                        <div
+                                                            className="h-1.5 overflow-hidden rounded-full bg-muted"
+                                                            role="img"
+                                                            aria-label={`پیشرفت مالی ${financial.toFixed(2)} درصد`}
+                                                        >
+                                                            <div
+                                                                className="h-full rounded-full bg-emerald-600"
+                                                                style={{
+                                                                    width: `${financial}%`,
+                                                                }}
+                                                            />
                                                         </div>
                                                     )}
                                                 </div>
