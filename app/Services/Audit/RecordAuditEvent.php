@@ -1447,9 +1447,12 @@ class RecordAuditEvent
                 throw new InvalidArgumentException('Invalid contract guarantee issuance audit metadata.');
             }
 
+            $milestoneId = $metadata['contract_milestone_id'] ?? null;
+
             return [
                 'contract_id' => $this->positiveIdentifier($metadata['contract_id'] ?? null),
                 'contract_revision_id' => $this->positiveIdentifier($metadata['contract_revision_id'] ?? null),
+                'contract_milestone_id' => $milestoneId === null ? null : $this->positiveIdentifier($milestoneId),
                 'guarantee_type' => $guaranteeType,
                 'amount' => $amount,
                 'currency' => $this->currency($metadata['currency'] ?? null),
