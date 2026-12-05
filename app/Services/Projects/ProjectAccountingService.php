@@ -1007,12 +1007,228 @@ final class ProjectAccountingService
         });
     }
 
+    public function createWbsRevision(int $workspaceId, int $projectId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $projectId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
+            $key = $this->key($data['idempotency_key'] ?? null);
+            $reason = trim((string) ($data['reason'] ?? ''));
+            if ($reason === '' || mb_strlen($reason) > 2000) {
+                throw ValidationException::withMessages(['reason' => 'دلیل تغییر ساختار الزامی و حداکثر ۲۰۰۰ نویسه است.']);
+            }
+
+            $baseRevision = DB::table('project_accounting_wbs_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('status', 'approved')
+                ->orderByDesc('revision_number')
+                ->lockForUpdate()
+                ->first();
+
+            $hash = hash('sha256', json_encode([
+                'project_id' => $projectId,
+                'based_on_revision_id' => $baseRevision?->id,
+                'reason' => $reason,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('project_accounting_wbs_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای نسخه دیگری از ساختار شکست استفاده شده است.']);
+                }
+
+                return (int) $existing->id;
+            }
+
+            $draftExists = DB::table('project_accounting_wbs_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('status', 'draft')
+                ->exists();
+
+            if ($draftExists) {
+                throw ValidationException::withMessages(['wbs_revision' => 'یک نسخه پیش‌نویس باز وجود دارد؛ ابتدا آن را تکمیل یا تعیین‌تکلیف کنید.']);
+            }
+
+            $revisionNumber = (int) DB::table('project_accounting_wbs_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->max('revision_number') + 1;
+
+            $revisionId = (int) DB::table('project_accounting_wbs_revisions')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'project_id' => $projectId,
+                'based_on_revision_id' => $baseRevision?->id,
+                'revision_number' => $revisionNumber,
+                'status' => 'draft',
+                'change_reason' => $reason,
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'created_by' => $actor->getKey(),
+                'approved_by' => null,
+                'approved_at' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $clonedStages = 0;
+            if ($baseRevision) {
+                $sourceStages = DB::table('project_accounting_stages')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('project_id', $projectId)
+                    ->where('wbs_revision_id', $baseRevision->id)
+                    ->orderBy('id')
+                    ->get();
+
+                $stageMap = [];
+                foreach ($sourceStages as $source) {
+                    $cloneKey = 'wbs-clone-'.substr(hash('sha256', $key.':'.$source->id), 0, 40);
+                    $cloneHash = hash('sha256', json_encode([
+                        'revision_id' => $revisionId,
+                        'source_stage_id' => (int) $source->id,
+                        'code' => $source->code,
+                        'title' => $source->title,
+                        'weight_percent' => (string) $source->weight_percent,
+                        'budget_amount' => (string) $source->budget_amount,
+                        'planned_start_on' => $source->planned_start_on,
+                        'planned_finish_on' => $source->planned_finish_on,
+                        'sort_order' => (int) $source->sort_order,
+                    ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+                    $cloneId = (int) DB::table('project_accounting_stages')->insertGetId([
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $workspace->getKey(),
+                        'project_id' => $projectId,
+                        'wbs_revision_id' => $revisionId,
+                        'parent_stage_id' => null,
+                        'code' => $source->code,
+                        'title' => $source->title,
+                        'weight_percent' => $source->weight_percent,
+                        'budget_amount' => $source->budget_amount,
+                        'planned_start_on' => $source->planned_start_on,
+                        'planned_finish_on' => $source->planned_finish_on,
+                        'sort_order' => $source->sort_order,
+                        'status' => 'draft',
+                        'approved_by' => null,
+                        'approved_at' => null,
+                        'idempotency_key' => $cloneKey,
+                        'payload_hash' => $cloneHash,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                    $stageMap[(int) $source->id] = $cloneId;
+                    $clonedStages++;
+                }
+
+                foreach ($sourceStages as $source) {
+                    if ($source->parent_stage_id === null) {
+                        continue;
+                    }
+
+                    $cloneId = $stageMap[(int) $source->id] ?? null;
+                    $parentCloneId = $stageMap[(int) $source->parent_stage_id] ?? null;
+                    if ($cloneId !== null && $parentCloneId !== null) {
+                        DB::table('project_accounting_stages')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('id', $cloneId)
+                            ->update(['parent_stage_id' => $parentCloneId, 'updated_at' => now()]);
+                    }
+                }
+            }
+
+            $this->audit($tenant, $workspace, $actor, 'projects.wbs.revision.created', $revisionId, [
+                'revision_number' => $revisionNumber,
+                'based_on_revision_id' => $baseRevision?->id,
+                'cloned_stage_count' => $clonedStages,
+                'reason' => $reason,
+            ]);
+
+            return $revisionId;
+        });
+    }
+
     public function createStage(int $workspaceId, int $projectId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $projectId, $actor, $data): int {
             [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $project = $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
             $key = $this->key($data['idempotency_key'] ?? null);
+
+            $revision = null;
+            if (isset($data['wbs_revision_id']) && $data['wbs_revision_id'] !== '') {
+                $revision = DB::table('project_accounting_wbs_revisions')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('project_id', $projectId)
+                    ->where('id', (int) $data['wbs_revision_id'])
+                    ->lockForUpdate()
+                    ->first();
+            } else {
+                $revision = DB::table('project_accounting_wbs_revisions')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('project_id', $projectId)
+                    ->where('status', 'draft')
+                    ->orderByDesc('revision_number')
+                    ->lockForUpdate()
+                    ->first();
+            }
+
+            if (! $revision) {
+                $anyRevision = DB::table('project_accounting_wbs_revisions')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('project_id', $projectId)
+                    ->exists();
+
+                if ($anyRevision) {
+                    throw ValidationException::withMessages(['wbs_revision' => 'ساختار مصوب قفل است؛ ابتدا نسخه جدیدی از ساختار شکست ایجاد کنید.']);
+                }
+
+                $initialKey = 'wbs-initial-'.substr(hash('sha256', $tenant->getKey().':'.$workspace->getKey().':'.$projectId), 0, 40);
+                $initialHash = hash('sha256', 'wbs-initial:'.$tenant->getKey().':'.$workspace->getKey().':'.$projectId);
+                $initialId = (int) DB::table('project_accounting_wbs_revisions')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'project_id' => $projectId,
+                    'based_on_revision_id' => null,
+                    'revision_number' => 1,
+                    'status' => 'draft',
+                    'change_reason' => 'نسخه اولیه ساختار شکست پروژه',
+                    'idempotency_key' => $initialKey,
+                    'payload_hash' => $initialHash,
+                    'created_by' => $actor->getKey(),
+                    'approved_by' => null,
+                    'approved_at' => null,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $revision = DB::table('project_accounting_wbs_revisions')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $initialId)
+                    ->first();
+            }
+
+            if (! $revision || $revision->status !== 'draft') {
+                throw ValidationException::withMessages(['wbs_revision' => 'فقط نسخه پیش‌نویس ساختار شکست قابل ویرایش است.']);
+            }
+
             $code = strtoupper(trim((string) ($data['code'] ?? '')));
             $title = trim((string) ($data['title'] ?? ''));
             if ($code === '' || mb_strlen($code) > 64 || $title === '' || mb_strlen($title) > 180) {
@@ -1024,10 +1240,11 @@ final class ProjectAccountingService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('project_id', $projectId)
+                ->where('wbs_revision_id', $revision->id)
                 ->where('id', $parentId)
-                ->whereIn('status', ['draft', 'approved'])
+                ->where('status', 'draft')
                 ->exists()) {
-                throw ValidationException::withMessages(['parent_stage_id' => 'مرحله والد متعلق به همین پروژه نیست.']);
+                throw ValidationException::withMessages(['parent_stage_id' => 'مرحله والد باید در همین نسخه پیش‌نویس و همین پروژه باشد.']);
             }
 
             $weight = $this->percent($data['weight_percent'] ?? '0', 'weight_percent');
@@ -1042,9 +1259,14 @@ final class ProjectAccountingService
             }
 
             $hash = hash('sha256', json_encode([
-                'project_id' => $projectId, 'parent_stage_id' => $parentId,
-                'code' => $code, 'title' => $title, 'weight' => $weight,
-                'budget_amount' => $budget, 'planned_start_on' => $startsOn,
+                'project_id' => $projectId,
+                'wbs_revision_id' => (int) $revision->id,
+                'parent_stage_id' => $parentId,
+                'code' => $code,
+                'title' => $title,
+                'weight' => $weight,
+                'budget_amount' => $budget,
+                'planned_start_on' => $startsOn,
                 'planned_finish_on' => $finishOn,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
@@ -1063,19 +1285,11 @@ final class ProjectAccountingService
                 return (int) $existing->id;
             }
 
-            if (DB::table('project_accounting_stages')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('project_id', $projectId)
-                ->where('status', 'approved')
-                ->exists()) {
-                throw ValidationException::withMessages(['stages' => 'ساختار مصوب قفل است؛ برای اصلاح آن باید نسخه جدید ساختار ایجاد شود.']);
-            }
-
             $id = (int) DB::table('project_accounting_stages')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'project_id' => $projectId,
+                'wbs_revision_id' => $revision->id,
                 'parent_stage_id' => $parentId,
                 'code' => $code,
                 'title' => $title,
@@ -1085,6 +1299,8 @@ final class ProjectAccountingService
                 'planned_finish_on' => $finishOn,
                 'sort_order' => (int) ($data['sort_order'] ?? 0),
                 'status' => 'draft',
+                'approved_by' => null,
+                'approved_at' => null,
                 'idempotency_key' => $key,
                 'payload_hash' => $hash,
                 'created_at' => now(),
@@ -1092,6 +1308,7 @@ final class ProjectAccountingService
             ]);
 
             $this->audit($tenant, $workspace, $actor, 'projects.stage.created', $id, [
+                'wbs_revision_id' => (int) $revision->id,
                 'parent_stage_id' => $parentId,
                 'weight_percent' => $weight,
             ]);
@@ -1100,24 +1317,57 @@ final class ProjectAccountingService
         });
     }
 
-    public function approveStageWeights(int $workspaceId, int $projectId, User $actor): void
+    public function approveStageWeights(int $workspaceId, int $projectId, User $actor, ?int $revisionId = null): void
     {
-        DB::transaction(function () use ($workspaceId, $projectId, $actor): void {
+        DB::transaction(function () use ($workspaceId, $projectId, $actor, $revisionId): void {
             [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
+
+            $revisionQuery = DB::table('project_accounting_wbs_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId);
+            if ($revisionId !== null) {
+                $revisionQuery->where('id', $revisionId);
+            } else {
+                $revisionQuery->where('status', 'draft')->orderByDesc('revision_number');
+            }
+            $revision = $revisionQuery->lockForUpdate()->first();
+
+            if (! $revision) {
+                if ($revisionId === null && DB::table('project_accounting_wbs_revisions')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('project_id', $projectId)
+                    ->where('status', 'approved')
+                    ->exists()) {
+                    return;
+                }
+
+                throw ValidationException::withMessages(['wbs_revision_id' => 'نسخه پیش‌نویس قابل تصویب پیدا نشد.']);
+            }
+
+            if ($revision->status === 'approved') {
+                return;
+            }
+            if ($revision->status !== 'draft') {
+                throw ValidationException::withMessages(['wbs_revision_id' => 'این نسخه دیگر قابل تصویب نیست.']);
+            }
 
             $leaves = DB::table('project_accounting_stages as stages')
                 ->where('stages.tenant_id', $tenant->getKey())
                 ->where('stages.workspace_id', $workspace->getKey())
                 ->where('stages.project_id', $projectId)
-                ->whereIn('stages.status', ['draft', 'approved'])
-                ->whereNotExists(function ($query): void {
+                ->where('stages.wbs_revision_id', $revision->id)
+                ->where('stages.status', 'draft')
+                ->whereNotExists(function ($query) use ($revision): void {
                     $query->selectRaw('1')
                         ->from('project_accounting_stages as children')
                         ->whereColumn('children.parent_stage_id', 'stages.id')
                         ->whereColumn('children.tenant_id', 'stages.tenant_id')
                         ->whereColumn('children.workspace_id', 'stages.workspace_id')
-                        ->whereIn('children.status', ['draft', 'approved']);
+                        ->where('children.wbs_revision_id', $revision->id)
+                        ->where('children.status', 'draft');
                 })
                 ->orderBy('stages.id')
                 ->lockForUpdate()
@@ -1136,22 +1386,40 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['weight_percent' => 'مجموع وزن مراحل نهایی باید دقیقاً ۱۰۰ درصد باشد.']);
             }
 
-            $draftCount = DB::table('project_accounting_stages')
+            DB::table('project_accounting_stages')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('project_id', $projectId)
+                ->where('wbs_revision_id', $revision->id)
                 ->where('status', 'draft')
-                ->count();
+                ->update([
+                    'status' => 'approved',
+                    'approved_by' => $actor->getKey(),
+                    'approved_at' => now(),
+                    'updated_at' => now(),
+                ]);
 
-            if ($draftCount === 0) {
-                return;
-            }
+            DB::table('project_accounting_wbs_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('status', 'approved')
+                ->where('id', '<>', $revision->id)
+                ->update(['status' => 'superseded', 'updated_at' => now()]);
 
             DB::table('project_accounting_stages')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('project_id', $projectId)
-                ->where('status', 'draft')
+                ->where('status', 'approved')
+                ->where('wbs_revision_id', '<>', $revision->id)
+                ->update(['status' => 'superseded', 'updated_at' => now()]);
+
+            DB::table('project_accounting_wbs_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('id', $revision->id)
                 ->update([
                     'status' => 'approved',
                     'approved_by' => $actor->getKey(),
@@ -1161,9 +1429,17 @@ final class ProjectAccountingService
 
             foreach ($leaves as $leaf) {
                 $this->audit($tenant, $workspace, $actor, 'projects.stage.approved', (int) $leaf->id, [
+                    'revision_id' => (int) $revision->id,
                     'weight_percent' => (string) $leaf->weight_percent,
                 ]);
             }
+
+            $this->audit($tenant, $workspace, $actor, 'projects.wbs.revision.approved', (int) $revision->id, [
+                'revision_number' => (int) $revision->revision_number,
+                'based_on_revision_id' => $revision->based_on_revision_id,
+                'leaf_count' => $leaves->count(),
+                'total_weight_percent' => $totalWeight,
+            ]);
         });
     }
 
