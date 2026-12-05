@@ -688,7 +688,10 @@ export default function ProjectShow() {
             preserveScroll: true,
             onSuccess: () => {
                 wbsRevisionForm.reset('reason');
-                wbsRevisionForm.setData('idempotency_key', key('project-wbs-revision'));
+                wbsRevisionForm.setData(
+                    'idempotency_key',
+                    key('project-wbs-revision'),
+                );
             },
         });
     }
@@ -2078,131 +2081,180 @@ export default function ProjectShow() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            {props.canManage && (!approvedWbsRevision || draftWbsRevision) && (
-                                <form
-                                    onSubmit={submitStage}
-                                    className="grid gap-3 sm:grid-cols-2"
-                                >
-                                    <Field
-                                        label="کد مرحله"
-                                        required
-                                        value={stageForm.data.code}
-                                        onChange={(v) =>
-                                            stageForm.setData('code', v)
-                                        }
-                                    />
-                                    <Field
-                                        label="عنوان مرحله"
-                                        required
-                                        value={stageForm.data.title}
-                                        onChange={(v) =>
-                                            stageForm.setData('title', v)
-                                        }
-                                    />
-                                    <SelectField
-                                        label="مرحله والد (اختیاری)"
-                                        value={stageForm.data.parent_stage_id}
-                                        onChange={(v) =>
-                                            stageForm.setData(
-                                                'parent_stage_id',
-                                                v,
-                                            )
-                                        }
-                                        options={props.wbsStages.map((stage) => ({
-                                            value: String(stage.id),
-                                            label:
-                                                stage.code +
-                                                ' · ' +
-                                                stage.title,
-                                        }))}
-                                    />
-                                    <Field
-                                        label="وزن (%)"
-                                        type="number"
-                                        min="0"
-                                        max="100"
-                                        step="0.0001"
-                                        value={stageForm.data.weight_percent}
-                                        onChange={(v) =>
-                                            stageForm.setData(
-                                                'weight_percent',
-                                                v,
-                                            )
-                                        }
-                                        required
-                                    />
-                                    {props.canManageFinance && (
+                            {props.canManage &&
+                                (!approvedWbsRevision || draftWbsRevision) && (
+                                    <form
+                                        onSubmit={submitStage}
+                                        className="grid gap-3 sm:grid-cols-2"
+                                    >
                                         <Field
-                                            label={
-                                                'بودجه (' +
-                                                project.currency +
-                                                ')'
+                                            label="کد مرحله"
+                                            required
+                                            value={stageForm.data.code}
+                                            onChange={(v) =>
+                                                stageForm.setData('code', v)
                                             }
-                                            type="number"
-                                            min="0"
-                                            step="0.0001"
-                                            value={stageForm.data.budget_amount}
+                                        />
+                                        <Field
+                                            label="عنوان مرحله"
+                                            required
+                                            value={stageForm.data.title}
+                                            onChange={(v) =>
+                                                stageForm.setData('title', v)
+                                            }
+                                        />
+                                        <SelectField
+                                            label="مرحله والد (اختیاری)"
+                                            value={
+                                                stageForm.data.parent_stage_id
+                                            }
                                             onChange={(v) =>
                                                 stageForm.setData(
-                                                    'budget_amount',
+                                                    'parent_stage_id',
+                                                    v,
+                                                )
+                                            }
+                                            options={props.wbsStages.map(
+                                                (stage) => ({
+                                                    value: String(stage.id),
+                                                    label:
+                                                        stage.code +
+                                                        ' · ' +
+                                                        stage.title,
+                                                }),
+                                            )}
+                                        />
+                                        <Field
+                                            label="وزن (%)"
+                                            type="number"
+                                            min="0"
+                                            max="100"
+                                            step="0.0001"
+                                            value={
+                                                stageForm.data.weight_percent
+                                            }
+                                            onChange={(v) =>
+                                                stageForm.setData(
+                                                    'weight_percent',
+                                                    v,
+                                                )
+                                            }
+                                            required
+                                        />
+                                        {props.canManageFinance && (
+                                            <Field
+                                                label={
+                                                    'بودجه (' +
+                                                    project.currency +
+                                                    ')'
+                                                }
+                                                type="number"
+                                                min="0"
+                                                step="0.0001"
+                                                value={
+                                                    stageForm.data.budget_amount
+                                                }
+                                                onChange={(v) =>
+                                                    stageForm.setData(
+                                                        'budget_amount',
+                                                        v,
+                                                    )
+                                                }
+                                            />
+                                        )}
+                                        <Field
+                                            label="شروع برنامه‌ای"
+                                            type="date"
+                                            value={
+                                                stageForm.data.planned_start_on
+                                            }
+                                            onChange={(v) =>
+                                                stageForm.setData(
+                                                    'planned_start_on',
                                                     v,
                                                 )
                                             }
                                         />
-                                    )}
-                                    <Field
-                                        label="شروع برنامه‌ای"
-                                        type="date"
-                                        value={stageForm.data.planned_start_on}
-                                        onChange={(v) =>
-                                            stageForm.setData(
-                                                'planned_start_on',
-                                                v,
-                                            )
-                                        }
-                                    />
-                                    <Field
-                                        label="پایان برنامه‌ای"
-                                        type="date"
-                                        value={stageForm.data.planned_finish_on}
-                                        onChange={(v) =>
-                                            stageForm.setData(
-                                                'planned_finish_on',
-                                                v,
-                                            )
-                                        }
-                                    />
-                                    <div className="sm:col-span-2">
-                                        <Button disabled={stageForm.processing}>
-                                            افزودن مرحله
+                                        <Field
+                                            label="پایان برنامه‌ای"
+                                            type="date"
+                                            value={
+                                                stageForm.data.planned_finish_on
+                                            }
+                                            onChange={(v) =>
+                                                stageForm.setData(
+                                                    'planned_finish_on',
+                                                    v,
+                                                )
+                                            }
+                                        />
+                                        <div className="sm:col-span-2">
+                                            <Button
+                                                disabled={stageForm.processing}
+                                            >
+                                                افزودن مرحله
+                                            </Button>
+                                        </div>
+                                    </form>
+                                )}
+                            {props.canManage &&
+                                approvedWbsRevision &&
+                                !draftWbsRevision && (
+                                    <form
+                                        onSubmit={submitWbsRevision}
+                                        className="space-y-3 rounded-xl border border-dashed p-4"
+                                    >
+                                        <div>
+                                            <p className="font-medium">
+                                                ساخت نسخه جدید WBS
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                نسخه{' '}
+                                                {approvedWbsRevision.revision_number.toLocaleString(
+                                                    'fa-IR',
+                                                )}{' '}
+                                                مصوب و قفل است. نسخه جدید از روی
+                                                آن کپی می‌شود و تا زمان تصویب،
+                                                گزارش‌های پیشرفت همچنان به نسخه
+                                                قبلی متصل می‌مانند.
+                                            </p>
+                                        </div>
+                                        <Field
+                                            label="دلیل تغییرات"
+                                            value={wbsRevisionForm.data.reason}
+                                            onChange={(v) =>
+                                                wbsRevisionForm.setData(
+                                                    'reason',
+                                                    v,
+                                                )
+                                            }
+                                            required
+                                        />
+                                        <InputError
+                                            message={
+                                                wbsRevisionForm.errors.reason ||
+                                                wbsRevisionForm.errors
+                                                    .wbs_revision
+                                            }
+                                        />
+                                        <Button
+                                            type="submit"
+                                            variant="outline"
+                                            disabled={
+                                                wbsRevisionForm.processing
+                                            }
+                                        >
+                                            ایجاد پیش‌نویس نسخه جدید
                                         </Button>
-                                    </div>
-                                </form>
-                            )}
-                            {props.canManage && approvedWbsRevision && !draftWbsRevision && (
-                                <form onSubmit={submitWbsRevision} className="space-y-3 rounded-xl border border-dashed p-4">
-                                    <div>
-                                        <p className="font-medium">ساخت نسخه جدید WBS</p>
-                                        <p className="text-xs text-muted-foreground">
-                                            نسخه {approvedWbsRevision.revision_number.toLocaleString('fa-IR')} مصوب و قفل است. نسخه جدید از روی آن کپی می‌شود و تا زمان تصویب، گزارش‌های پیشرفت همچنان به نسخه قبلی متصل می‌مانند.
-                                        </p>
-                                    </div>
-                                    <Field
-                                        label="دلیل تغییرات"
-                                        value={wbsRevisionForm.data.reason}
-                                        onChange={(v) => wbsRevisionForm.setData('reason', v)}
-                                        required
-                                    />
-                                    <InputError message={wbsRevisionForm.errors.reason || wbsRevisionForm.errors.wbs_revision} />
-                                    <Button type="submit" variant="outline" disabled={wbsRevisionForm.processing}>
-                                        ایجاد پیش‌نویس نسخه جدید
-                                    </Button>
-                                </form>
-                            )}
+                                    </form>
+                                )}
                             {draftWbsRevision && (
                                 <div className="rounded-lg border border-dashed p-3 text-sm">
                                     <p className="font-medium">
-                                        نسخه پیش‌نویس {draftWbsRevision.revision_number.toLocaleString('fa-IR')}
+                                        نسخه پیش‌نویس{' '}
+                                        {draftWbsRevision.revision_number.toLocaleString(
+                                            'fa-IR',
+                                        )}
                                     </p>
                                     <p className="text-muted-foreground">
                                         {draftWbsRevision.change_reason}
@@ -2263,7 +2315,10 @@ export default function ProjectShow() {
                                                 projectBase +
                                                     '/stages/approve-weights',
                                                 'stage-weights',
-                                                { wbs_revision_id: draftWbsRevision?.id },
+                                                {
+                                                    wbs_revision_id:
+                                                        draftWbsRevision?.id,
+                                                },
                                             )
                                         }
                                     >
