@@ -255,27 +255,23 @@ final class DataImportService
         } catch (QueryException $exception) {
             Storage::disk($disk)->delete($storedPath);
 
-            $message = $exception->getMessage();
-            $idempotencyConflict = str_contains($message, 'data_imports_idempotency_unique')
-                || str_contains($message, 'data_imports.tenant_id, data_imports.workspace_id, data_imports.idempotency_key');
+            // Do not depend on database-specific unique-index error text.
+            // If another transaction won the same idempotency key, return its row.
+            $concurrentImport = DB::table('data_imports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
 
-            if ($idempotencyConflict) {
-                $concurrentImport = DB::table('data_imports')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('idempotency_key', $idempotencyKey)
-                    ->first();
-
-                if ($concurrentImport) {
-                    if (! hash_equals((string) $concurrentImport->file_sha256, $hash)
-                        || $concurrentImport->resource_key !== $resourceKey) {
-                        throw ValidationException::withMessages([
-                            'idempotency_key' => 'این کلید هم‌زمان برای فایل یا نوع اطلاعات دیگری ثبت شده است.',
-                        ]);
-                    }
-
-                    return (int) $concurrentImport->id;
+            if ($concurrentImport) {
+                if (! hash_equals((string) $concurrentImport->file_sha256, $hash)
+                    || $concurrentImport->resource_key !== $resourceKey) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید هم‌زمان برای فایل یا نوع اطلاعات دیگری ثبت شده است.',
+                    ]);
                 }
+
+                return (int) $concurrentImport->id;
             }
 
             throw $exception;
