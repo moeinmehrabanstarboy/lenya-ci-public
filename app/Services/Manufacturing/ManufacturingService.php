@@ -314,22 +314,62 @@ final class ManufacturingService
                     ->on('orders.tenant_id', '=', 'allocations.tenant_id')
                     ->on('orders.workspace_id', '=', 'allocations.workspace_id');
             })
+            ->join('manufacturing_production_order_operations as operations', function ($join): void {
+                $join->on('operations.id', '=', 'allocations.operation_id')
+                    ->on('operations.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('operations.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('operations.production_order_id', '=', 'allocations.production_order_id');
+            })
             ->where('allocations.tenant_id', $tenant->getKey())
             ->where('allocations.workspace_id', $workspace->getKey())
             ->whereIn('allocations.work_center_id', $centerIds)
             ->whereBetween('allocations.allocation_date', [$forecastStart, $forecastEnd])
             ->whereIn('orders.status', $activeOrderStatuses)
+            ->whereIn('operations.status', ['planned', 'in_progress'])
             ->whereColumn('allocations.schedule_revision', 'orders.schedule_revision')
-            ->groupBy('allocations.work_center_id', 'allocations.allocation_date')
+            ->orderBy('operations.id')
+            ->orderBy('allocations.allocation_date')
             ->get([
                 'allocations.work_center_id',
                 'allocations.allocation_date',
-                DB::raw('SUM(allocations.planned_minutes) as used_minutes'),
+                'allocations.planned_minutes as allocated_minutes',
+                'operations.id as operation_id',
+                'operations.status as operation_status',
+                'operations.actual_minutes',
             ]);
 
+        // Actual time is consumed against the earliest daily allocations for its operation.
+        // Completed operations are omitted, and an in-progress operation only reserves its remaining planned minutes.
         $forecastUsage = [];
-        foreach ($forecastUsageRows as $usageRow) {
-            $forecastUsage[(int) $usageRow->work_center_id][(string) $usageRow->allocation_date] = (string) $usageRow->used_minutes;
+        $remainingActualByOperation = [];
+        foreach ($forecastUsageRows as $allocation) {
+            $operationId = (int) $allocation->operation_id;
+            if (! array_key_exists($operationId, $remainingActualByOperation)) {
+                $remainingActualByOperation[$operationId] = $allocation->operation_status === 'in_progress'
+                    ? Decimal::add((string) $allocation->actual_minutes, '0')
+                    : '0.0000';
+            }
+
+            $allocatedMinutes = Decimal::add((string) $allocation->allocated_minutes, '0');
+            $consumedMinutes = Decimal::compare($remainingActualByOperation[$operationId], $allocatedMinutes) >= 0
+                ? $allocatedMinutes
+                : $remainingActualByOperation[$operationId];
+            $remainingActualByOperation[$operationId] = Decimal::subtract(
+                $remainingActualByOperation[$operationId],
+                $consumedMinutes,
+            );
+            $remainingAllocatedMinutes = Decimal::subtract($allocatedMinutes, $consumedMinutes);
+
+            if (Decimal::compare($remainingAllocatedMinutes, '0') <= 0) {
+                continue;
+            }
+
+            $centerId = (int) $allocation->work_center_id;
+            $date = (string) $allocation->allocation_date;
+            $forecastUsage[$centerId][$date] = Decimal::add(
+                $forecastUsage[$centerId][$date] ?? '0.0000',
+                $remainingAllocatedMinutes,
+            );
         }
 
         $centers->transform(static function (object $center) use ($workCenterLoads, $weeklyCalendars, $capacityOverrides, $forecastUsage, $forecastStart): object {
