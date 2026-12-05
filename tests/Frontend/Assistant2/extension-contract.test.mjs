@@ -300,7 +300,7 @@ void test('contract guarantees enforce revision caps and expose issue, expiry an
     assert.match(page, /contractGuarantees/);
     assert.match(page, /contract_milestone_id/);
     assert.match(page, /contract_milestone_title/);
-    assert.match(page, /مرحله مرتبط \\(اختیاری\\)/);
+    assert.ok(page.includes('مرحله مرتبط (اختیاری)'));
     assert.match(service, /'contract_milestone_id' => \$milestoneId/);
     assert.match(service, /milestones\.contract_revision_id/);
     assert.match(
