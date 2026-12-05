@@ -2224,6 +2224,7 @@ class FinancialDocumentService
                         ->where('tenant_id', $tenant->getKey())
                         ->where('workspace_id', $workspace->getKey())
                         ->where('id', $allocation->journal_entry_id)
+                        ->lockForUpdate()
                         ->first(['branch_id']);
 
                     if (! $entry || (int) ($entry->branch_id ?? 0) !== (int) ($cheque->branch_id ?? 0)) {
