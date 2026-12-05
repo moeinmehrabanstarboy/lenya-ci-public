@@ -625,7 +625,7 @@ class ProjectAccountingWorkflowTest extends TestCase
             ]);
             $this->fail('A fully settled valuation must reject any additional receipt.');
         } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('amount', $exception->errors());
+            $this->assertArrayHasKey('valuation', $exception->errors());
         }
         $this->assertDatabaseCount('project_accounting_valuation_payments', 2);
 
