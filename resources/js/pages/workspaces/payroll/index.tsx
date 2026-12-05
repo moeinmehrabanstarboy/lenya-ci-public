@@ -39,7 +39,7 @@ type Contract = {
     jobTitle: string;
     startsOn: string;
     endsOn: string | null;
-    baseSalary: string;
+    baseSalary: string | null;
     currency: string;
     status: string;
 };
@@ -61,11 +61,11 @@ type Run = {
     status: string;
     currency: string;
     employeeCount: number;
-    grossTotal: string;
-    deductionTotal: string;
-    taxTotal: string;
-    employeeInsuranceTotal: string;
-    netTotal: string;
+    grossTotal: string | null;
+    deductionTotal: string | null;
+    taxTotal: string | null;
+    employeeInsuranceTotal: string | null;
+    netTotal: string | null;
     journalEntryId: number | null;
     taxRuleVersion: string | null;
     insuranceRuleVersion: string | null;
@@ -92,6 +92,7 @@ type ChartAccount = {
 type Props = {
     workspace: { id: number; name: string; currency: string | null };
     canManage: boolean;
+    canViewCompensation: boolean;
     employees: Employee[];
     contracts: Contract[];
     periods: Period[];
@@ -118,6 +119,9 @@ const insuranceDefaults = JSON.stringify(
     null,
     2,
 );
+const formatCompensation = (amount: string | null, currency: string): string =>
+    amount === null ? 'محرمانه' : formatCurrencyAmount(amount, currency);
+
 const statusText: Record<string, string> = {
     draft: 'پیش‌نویس',
     active: 'فعال',
@@ -488,7 +492,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                     'بدون پایان'}
                                             </p>
                                             <p className="mt-1 text-sm">
-                                                {formatCurrencyAmount(
+                                                {formatCompensation(
                                                     contract.baseSalary,
                                                     contract.currency,
                                                 )}{' '}
@@ -1121,7 +1125,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                 </p>
                                             </div>
                                             <strong>
-                                                {formatCurrencyAmount(
+                                                {formatCompensation(
                                                     run.netTotal,
                                                     run.currency,
                                                 )}
@@ -1130,21 +1134,21 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         <div className="grid gap-2 text-xs sm:grid-cols-3">
                                             <p>
                                                 ناخالص:{' '}
-                                                {formatCurrencyAmount(
+                                                {formatCompensation(
                                                     run.grossTotal,
                                                     run.currency,
                                                 )}
                                             </p>
                                             <p>
                                                 مالیات:{' '}
-                                                {formatCurrencyAmount(
+                                                {formatCompensation(
                                                     run.taxTotal,
                                                     run.currency,
                                                 )}
                                             </p>
                                             <p>
                                                 بیمه کارمند:{' '}
-                                                {formatCurrencyAmount(
+                                                {formatCompensation(
                                                     run.employeeInsuranceTotal,
                                                     run.currency,
                                                 )}
