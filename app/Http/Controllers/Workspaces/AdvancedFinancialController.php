@@ -116,6 +116,21 @@ class AdvancedFinancialController extends Controller
         return back()->with('success', 'تراکنش بانکی با ثبت دفترکل تطبیق داده شد.');
     }
 
+    public function matchBankCheque(
+        Workspace $workspace,
+        int $transaction,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $documents->matchBankTransactionToCheque(
+            (int) $workspace->getKey(),
+            $transaction,
+            $request->user(),
+        );
+
+        return back()->with('success', 'تراکنش بانکی با تسویه چک مرتبط تطبیق داده شد.');
+    }
+
     public function balances(Workspace $workspace, Request $request, FinancialDocumentService $documents): Response
     {
         return Inertia::render(
