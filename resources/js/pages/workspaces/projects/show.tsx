@@ -3195,64 +3195,92 @@ export default function ProjectShow() {
                                                     {report.weighted_financial_progress ??
                                                         '—'}
                                                 </p>
-                                                {report.status === 'rejected' && report.rejection_reason && (
-                                                    <p className="mt-1 text-xs text-destructive">
-                                                        دلیل برگشت: {report.rejection_reason}
-                                                    </p>
-                                                )}
+                                                {report.status === 'rejected' &&
+                                                    report.rejection_reason && (
+                                                        <p className="mt-1 text-xs text-destructive">
+                                                            دلیل برگشت:{' '}
+                                                            {
+                                                                report.rejection_reason
+                                                            }
+                                                        </p>
+                                                    )}
                                             </div>
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <Badge
                                                     variant={
-                                                        report.status === 'approved'
+                                                        report.status ===
+                                                        'approved'
                                                             ? 'default'
-                                                            : report.status === 'rejected'
+                                                            : report.status ===
+                                                                'rejected'
                                                               ? 'destructive'
                                                               : 'secondary'
                                                     }
                                                 >
-                                                    {statusLabels[report.status] ?? report.status}
+                                                    {statusLabels[
+                                                        report.status
+                                                    ] ?? report.status}
                                                 </Badge>
-                                                {props.canManage && report.status === 'submitted' && (
-                                                    <>
-                                                        <Button
-                                                            size="sm"
-                                                            onClick={() =>
-                                                                send(
-                                                                    base +
-                                                                        '/progress-reports/' +
-                                                                        report.id +
-                                                                        '/approve',
-                                                                    'progress-approve',
-                                                                )
-                                                            }
-                                                        >
-                                                            تأیید گزارش
-                                                        </Button>
-                                                        <Button
-                                                            size="sm"
-                                                            variant="outline"
-                                                            onClick={() => {
-                                                                const reason = window.prompt('دلیل برگشت گزارش برای اصلاح را وارد کنید:');
-                                                                if (reason === null) return;
-                                                                if (reason.trim().length < 5) {
-                                                                    window.alert('دلیل باید حداقل ۵ نویسه باشد.');
-                                                                    return;
+                                                {props.canManage &&
+                                                    report.status ===
+                                                        'submitted' && (
+                                                        <>
+                                                            <Button
+                                                                size="sm"
+                                                                onClick={() =>
+                                                                    send(
+                                                                        base +
+                                                                            '/progress-reports/' +
+                                                                            report.id +
+                                                                            '/approve',
+                                                                        'progress-approve',
+                                                                    )
                                                                 }
-                                                                router.post(
-                                                                    base +
-                                                                        '/progress-reports/' +
-                                                                        report.id +
-                                                                        '/reject',
-                                                                    { rejection_reason: reason.trim() },
-                                                                    { preserveScroll: true },
-                                                                );
-                                                            }}
-                                                        >
-                                                            برگشت برای اصلاح
-                                                        </Button>
-                                                    </>
-                                                )}
+                                                            >
+                                                                تأیید گزارش
+                                                            </Button>
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline"
+                                                                onClick={() => {
+                                                                    const reason =
+                                                                        window.prompt(
+                                                                            'دلیل برگشت گزارش برای اصلاح را وارد کنید:',
+                                                                        );
+                                                                    if (
+                                                                        reason ===
+                                                                        null
+                                                                    )
+                                                                        return;
+                                                                    if (
+                                                                        reason.trim()
+                                                                            .length <
+                                                                        5
+                                                                    ) {
+                                                                        window.alert(
+                                                                            'دلیل باید حداقل ۵ نویسه باشد.',
+                                                                        );
+                                                                        return;
+                                                                    }
+                                                                    router.post(
+                                                                        base +
+                                                                            '/progress-reports/' +
+                                                                            report.id +
+                                                                            '/reject',
+                                                                        {
+                                                                            rejection_reason:
+                                                                                reason.trim(),
+                                                                        },
+                                                                        {
+                                                                            preserveScroll: true,
+                                                                        },
+                                                                    );
+                                                                }}
+                                                            >
+                                                                برگشت برای اصلاح
+                                                            </Button>
+                                                        </>
+                                                    )}
                                             </div>
                                         </div>
                                     ))
