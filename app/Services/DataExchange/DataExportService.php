@@ -326,6 +326,31 @@ final class DataExportService
         });
     }
 
+    private function hasExportLease(object $tenant, Workspace $workspace, int $exportId, string $processingToken): bool
+    {
+        return DB::table('data_exports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $exportId)
+            ->where('status', 'processing')
+            ->where('processing_token', $processingToken)
+            ->exists();
+    }
+
+    private function touchExportLease(object $tenant, Workspace $workspace, int $exportId, string $processingToken): bool
+    {
+        return DB::table('data_exports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $exportId)
+            ->where('status', 'processing')
+            ->where('processing_token', $processingToken)
+            ->update([
+                'processing_at' => now(),
+                'updated_at' => now(),
+            ]) === 1;
+    }
+
     public function build(int $exportId): void
     {
         $export = DB::transaction(function () use ($exportId): ?object {
@@ -344,16 +369,23 @@ final class DataExportService
                 return null;
             }
 
-            DB::table('data_exports')
+            $processingToken = bin2hex(random_bytes(32));
+            $claimed = DB::table('data_exports')
                 ->where('tenant_id', $locked->tenant_id)
                 ->where('workspace_id', $locked->workspace_id)
                 ->where('id', $exportId)
+                ->whereIn('status', ['queued', 'processing'])
                 ->update([
                     'status' => 'processing',
                     'processing_at' => now(),
+                    'processing_token' => $processingToken,
                     'error_message' => null,
                     'updated_at' => now(),
                 ]);
+
+            if ($claimed !== 1) {
+                return null;
+            }
 
             return DB::table('data_exports')
                 ->where('id', $exportId)
