@@ -43,3 +43,7 @@ Schedule::command('sms:prune-delivery-reports')
 Schedule::command('api:prune-expired-idempotency-keys')
     ->dailyAt('04:45')
     ->withoutOverlapping(60);
+
+Schedule::command('data-exchange:prune-expired-imports --days=90')
+    ->dailyAt('05:15')
+    ->withoutOverlapping(120);
