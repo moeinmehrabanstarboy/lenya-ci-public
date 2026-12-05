@@ -66,12 +66,23 @@ final class LoyaltyMemberExportAdapter implements ExportAdapter
             })
             ->when(filled($filters['from'] ?? null), fn ($q) => $q->whereDate('memberships.joined_at', '>=', $filters['from']))
             ->when(filled($filters['to'] ?? null), fn ($q) => $q->whereDate('memberships.joined_at', '<=', $filters['to']))
+            ->select([
+                'memberships.member_number',
+                'parties.name as customer_name',
+                'tiers.name as tier_name',
+                'memberships.status',
+                'memberships.points_balance',
+                'memberships.lifetime_points_earned',
+                'memberships.lifetime_points_redeemed',
+                'memberships.lifetime_spend',
+                'memberships.joined_at',
+            ])
             ->orderBy('memberships.id');
 
         foreach ($query->cursor() as $row) {
             yield [
                 'member_number' => $row->member_number,
-                'customer_name' => $row->customer_name ?? $row->name,
+                'customer_name' => $row->customer_name,
                 'tier_name' => $row->tier_name ?? '',
                 'status' => $row->status,
                 'points_balance' => (int) $row->points_balance,
