@@ -170,6 +170,108 @@ class ChequeManagementTest extends TestCase
         $this->assertDatabaseHas('financial_cheque_books', ['id' => $bookId]);
     }
 
+    public function test_branch_manager_cannot_read_or_change_a_cheque_from_another_branch(): void
+    {
+        [$owner, $tenant, $workspace, $branchA] = $this->createChequeWorkspace('فضای محدودیت شعبه');
+        $branchB = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم',
+            'code' => 'CHQ2',
+            'is_main' => false,
+        ]);
+        $manager = User::factory()->create();
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->id,
+            'user_id' => $manager->id,
+            'role' => 'member',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'user_id' => $manager->id,
+            'role' => 'manager',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'branch_id' => $branchA->id,
+            'user_id' => $manager->id,
+            'role' => 'branch_manager',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $otherAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب شعبه دوم',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branchB->id,
+        ]);
+        DB::table('financial_cheques')->insert([
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'branch_id' => $branchB->id,
+            'cheque_book_id' => null,
+            'financial_account_id' => $otherAccount->id,
+            'payable_id' => null,
+            'receivable_id' => null,
+            'direction' => 'incoming',
+            'cheque_number' => 'IN-BRANCH-B',
+            'bank_name' => 'بانک آزمایشی',
+            'party_name' => 'مشتری شعبه دوم',
+            'amount' => '10.0000',
+            'currency' => 'USD',
+            'exchange_rate' => '1.0000',
+            'issue_date' => null,
+            'due_date' => now()->toDateString(),
+            'status' => 'registered',
+            'reference' => null,
+            'note' => null,
+            'idempotency_key' => 'cheque-branch-b-test',
+            'payload_hash' => hash('sha256', 'cheque-branch-b-test'),
+            'created_by' => $owner->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $chequeId = (int) DB::table('financial_cheques')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('cheque_number', 'IN-BRANCH-B')
+            ->value('id');
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->actingAs($manager)
+            ->get(route('workspaces.cheques.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/cheques/index')
+                ->has('cheques', 0)
+                ->where('canManage', true)
+            );
+
+        try {
+            app(ChequeManagementService::class)->transition(
+                (int) $workspace->getKey(),
+                $chequeId,
+                $manager,
+                'deposited',
+            );
+            $this->fail('A branch manager must not change another branch cheque.');
+        } catch (\\Illuminate\\Auth\\Access\\AuthorizationException) {
+            $this->assertDatabaseHas('financial_cheques', [
+                'id' => $chequeId,
+                'status' => 'registered',
+            ]);
+        }
+    }
+
     private function createChequeWorkspace(string $name = 'فضای چک'): array
     {
         $owner = User::factory()->create();
