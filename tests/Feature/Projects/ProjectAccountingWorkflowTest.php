@@ -1073,10 +1073,14 @@ class ProjectAccountingWorkflowTest extends TestCase
         $this->assertSame('تحویل فونداسیون', $linkedGuarantee->contract_milestone_title);
         $this->assertSame(1, (int) $linkedGuarantee->contract_milestone_sequence);
 
+        $subcontractorId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'پیمانکار فرعی آزمون ضمانت',
+            'type' => 'supplier',
+        ]);
         $otherContractId = $projects->createContract($workspace->getKey(), $projectId, $owner, [
             'contract_number' => 'GUARANTEE-SUB-01',
             'contract_type' => 'subcontract',
-            'counterparty_party_id' => $clientId,
+            'counterparty_party_id' => $subcontractorId,
             'idempotency_key' => 'project-guarantee-subcontract-01',
         ]);
         $otherRevisionId = $projects->createContractRevision($workspace->getKey(), $otherContractId, $owner, [
