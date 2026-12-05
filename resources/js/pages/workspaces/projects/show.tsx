@@ -1310,13 +1310,14 @@ export default function ProjectShow() {
                                                 project.currency +
                                                 ')'
                                             }
-                                        required
-                                        type="number"
-                                        min="0.0001"
-                                        step="0.0001"
-                                        value={
-                                            revisionForm.data.contract_amount
-                                        }
+                                            required
+                                            type="number"
+                                            min="0.0001"
+                                            step="0.0001"
+                                            value={
+                                                revisionForm.data
+                                                    .contract_amount
+                                            }
                                             onChange={(v) =>
                                                 revisionForm.setData(
                                                     'contract_amount',
@@ -1570,15 +1571,23 @@ export default function ProjectShow() {
                                     <div className="sm:col-span-2">
                                         <InputError
                                             message={
-                                                revisionForm.errors.contract_amount ||
-                                                revisionForm.errors.advance_percent ||
-                                                revisionForm.errors.retention_percent ||
-                                                revisionForm.errors.change_summary ||
-                                                revisionForm.errors.milestones ||
-                                                revisionForm.errors.contract_revision ||
-                                                revisionForm.errors.contract_id ||
+                                                revisionForm.errors
+                                                    .contract_amount ||
+                                                revisionForm.errors
+                                                    .advance_percent ||
+                                                revisionForm.errors
+                                                    .retention_percent ||
+                                                revisionForm.errors
+                                                    .change_summary ||
+                                                revisionForm.errors
+                                                    .milestones ||
+                                                revisionForm.errors
+                                                    .contract_revision ||
+                                                revisionForm.errors
+                                                    .contract_id ||
                                                 revisionForm.errors.currency ||
-                                                revisionForm.errors.idempotency_key
+                                                revisionForm.errors
+                                                    .idempotency_key
                                             }
                                         />
                                         <Button
