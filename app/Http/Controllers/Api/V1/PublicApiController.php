@@ -643,6 +643,189 @@ final class PublicApiController extends Controller
         ]);
     }
 
+    public function storeProduct(
+        Request $request,
+        int $workspace,
+        SharedOperationsService $operations,
+    ): JsonResponse {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
+
+        $data = $request->validate([
+            'sku' => ['required', 'string', 'max:80'],
+            'barcode' => ['nullable', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'attributes' => ['nullable', 'array', 'max:20'],
+            'attributes.*' => ['nullable', 'string', 'max:100'],
+            'type' => ['required', Rule::in(['product', 'service'])],
+            'unit' => ['required_without:unit_id', 'nullable', 'string', 'max:32'],
+            'unit_id' => ['required_without:unit', 'nullable', 'integer', 'min:1'],
+            'category_id' => ['nullable', 'integer', 'min:1'],
+            'track_inventory' => ['sometimes', 'boolean'],
+        ]);
+
+        $idempotencyKey = trim((string) $request->header('Idempotency-Key'));
+        if ($idempotencyKey === '' || strlen($idempotencyKey) > 100 || ! preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey)) {
+            return response()->json([
+                'error' => [
+                    'code' => 'idempotency_key_required',
+                    'message' => 'هدر Idempotency-Key معتبر برای ایجاد کالا الزامی است.',
+                ],
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        if ($data['type'] === 'service' && ($data['track_inventory'] ?? false)) {
+            throw ValidationException::withMessages([
+                'track_inventory' => 'خدمت نباید موجودی داشته باشد.',
+            ]);
+        }
+
+        $data['idempotency_key'] = $idempotencyKey;
+        $productId = $operations->storeProduct($workspace, $request->user(), $data);
+        $tenantId = app(CurrentTenant::class)->require()->getKey();
+        $product = DB::table('operations_products')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspace)
+            ->where('id', $productId)
+            ->first();
+
+        abort_unless($product, 404);
+
+        return response()->json([
+            'data' => [
+                'id' => (int) $product->id,
+                'sku' => (string) $product->sku,
+                'barcode' => $product->barcode,
+                'name' => (string) $product->name,
+                'description' => $product->description,
+                'type' => (string) $product->type,
+                'unit' => (string) $product->unit,
+                'unit_id' => (int) $product->unit_id,
+                'category_id' => $product->category_id === null ? null : (int) $product->category_id,
+                'attributes' => is_array($product->attributes)
+                    ? $product->attributes
+                    : (json_decode((string) $product->attributes, true) ?: []),
+                'track_inventory' => (bool) $product->track_inventory,
+                'status' => (string) $product->status,
+                'revision' => (int) ($product->revision ?? 1),
+                'created_at' => $product->created_at,
+                'updated_at' => $product->updated_at,
+            ],
+        ], Response::HTTP_CREATED);
+    }
+
+    public function updateProduct(
+        Request $request,
+        int $workspace,
+        int $product,
+        SharedOperationsService $operations,
+    ): JsonResponse {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
+
+        $data = $request->validate([
+            'sku' => ['required', 'string', 'max:80'],
+            'barcode' => ['nullable', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'attributes' => ['nullable', 'array', 'max:20'],
+            'attributes.*' => ['nullable', 'string', 'max:100'],
+            'type' => ['required', Rule::in(['product', 'service'])],
+            'unit' => ['required_without:unit_id', 'nullable', 'string', 'max:32'],
+            'unit_id' => ['required_without:unit', 'nullable', 'integer', 'min:1'],
+            'category_id' => ['nullable', 'integer', 'min:1'],
+            'track_inventory' => ['sometimes', 'boolean'],
+            'expected_revision' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $idempotencyKey = trim((string) $request->header('Idempotency-Key'));
+        if ($idempotencyKey === '' || strlen($idempotencyKey) > 100 || ! preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey)) {
+            return response()->json([
+                'error' => [
+                    'code' => 'idempotency_key_required',
+                    'message' => 'هدر Idempotency-Key معتبر برای ویرایش کالا الزامی است.',
+                ],
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        if ($data['type'] === 'service' && ($data['track_inventory'] ?? false)) {
+            throw ValidationException::withMessages([
+                'track_inventory' => 'خدمت نباید موجودی داشته باشد.',
+            ]);
+        }
+
+        $data['idempotency_key'] = $idempotencyKey;
+        $operations->updateProduct($workspace, $product, $request->user(), $data);
+
+        $tenantId = app(CurrentTenant::class)->require()->getKey();
+        $updated = DB::table('operations_products')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspace)
+            ->where('id', $product)
+            ->first();
+
+        abort_unless($updated, 404);
+
+        return response()->json([
+            'data' => [
+                'id' => (int) $updated->id,
+                'sku' => (string) $updated->sku,
+                'barcode' => $updated->barcode,
+                'name' => (string) $updated->name,
+                'description' => $updated->description,
+                'type' => (string) $updated->type,
+                'unit' => (string) $updated->unit,
+                'unit_id' => (int) $updated->unit_id,
+                'category_id' => $updated->category_id === null ? null : (int) $updated->category_id,
+                'attributes' => is_array($updated->attributes)
+                    ? $updated->attributes
+                    : (json_decode((string) $updated->attributes, true) ?: []),
+                'track_inventory' => (bool) $updated->track_inventory,
+                'status' => (string) $updated->status,
+                'revision' => (int) ($updated->revision ?? 1),
+                'created_at' => $updated->created_at,
+                'updated_at' => $updated->updated_at,
+            ],
+        ]);
+    }
+
+    public function setProductStatus(
+        Request $request,
+        int $workspace,
+        int $product,
+        SharedOperationsService $operations,
+    ): JsonResponse {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
+
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['active', 'inactive'])],
+        ]);
+
+        $operations->setProductStatus($workspace, $product, $request->user(), $data['status']);
+
+        $tenantId = app(CurrentTenant::class)->require()->getKey();
+        $updated = DB::table('operations_products')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspace)
+            ->where('id', $product)
+            ->first(['id', 'status', 'revision']);
+
+        abort_unless($updated, 404);
+
+        return response()->json([
+            'data' => [
+                'id' => (int) $updated->id,
+                'status' => (string) $updated->status,
+                'revision' => (int) ($updated->revision ?? 1),
+            ],
+        ]);
+    }
+
     public function sales(Request $request, int $workspace): JsonResponse
     {
         $filters = $request->validate([
