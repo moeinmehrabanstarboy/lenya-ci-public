@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Models\PayrollComponent;
 use App\Models\Workspace;
 use App\Services\Payroll\PayrollAuthorization;
@@ -51,6 +52,13 @@ final class WorkspacePayrollComponentController extends Controller
         return Inertia::render('workspaces/payroll/components', [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManage' => $canManage,
+            'branches' => Branch::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('id', $branchScope))
+                ->orderBy('name')
+                ->get(['id', 'name']),
             'components' => $components->map(fn (PayrollComponent $component): array => [
                 'id' => $component->getKey(),
                 'code' => $component->code,
