@@ -2,6 +2,7 @@
 
 namespace App\Services\Integrations;
 
+use App\Jobs\ApplySmsDeliveryReportJob;
 use App\Jobs\SendSmsJob;
 use App\Models\AuditEvent;
 use App\Models\User;
@@ -657,6 +658,11 @@ final class SmsService
                 return;
             }
 
+            $providerMessageId = $response['provider_message_id'] ?? null;
+            if (is_string($providerMessageId) && $providerMessageId !== '') {
+                ApplySmsDeliveryReportJob::dispatch($providerMessageId);
+            }
+
             $this->audit(
                 (int) $message->tenant_id,
                 (int) $message->workspace_id,
@@ -729,32 +735,115 @@ final class SmsService
 
     public function recordDeliveryReport(string $providerMessageId, bool $delivered, ?int $statusCode = null): void
     {
-        DB::transaction(function () use ($providerMessageId, $delivered, $statusCode): void {
+        $status = $delivered ? 'delivered' : 'failed';
+        $dispatch = false;
+
+        DB::transaction(function () use ($providerMessageId, $status, $statusCode, &$dispatch): void {
+            $report = DB::table('sms_delivery_reports')
+                ->where('provider_message_id', $providerMessageId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $report) {
+                DB::table('sms_delivery_reports')->insert([
+                    'provider_message_id' => $providerMessageId,
+                    'status' => $status,
+                    'provider_status_code' => $statusCode,
+                    'received_at' => now(),
+                    'applied_at' => null,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $dispatch = true;
+
+                return;
+            }
+
+            // Delivery is terminal and takes precedence over a delayed failure.
+            if ($report->status === 'delivered' && $status === 'failed') {
+                return;
+            }
+
+            // Exact replays do not create a new application/audit cycle.
+            if ($report->status === $status) {
+                return;
+            }
+
+            DB::table('sms_delivery_reports')
+                ->where('id', $report->id)
+                ->update([
+                    'status' => $status,
+                    'provider_status_code' => $statusCode,
+                    'received_at' => now(),
+                    'applied_at' => null,
+                    'updated_at' => now(),
+                ]);
+
+            $dispatch = true;
+        });
+
+        if ($dispatch) {
+            ApplySmsDeliveryReportJob::dispatch($providerMessageId);
+        }
+    }
+
+    /**
+     * Apply a signed provider callback after the outbound send has persisted
+     * the provider message ID. Early callbacks remain pending until this runs.
+     */
+    public function applyDeliveryReport(string $providerMessageId): void
+    {
+        DB::transaction(function () use ($providerMessageId): void {
+            $report = DB::table('sms_delivery_reports')
+                ->where('provider_message_id', $providerMessageId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $report || $report->applied_at !== null) {
+                return;
+            }
+
             $message = DB::table('sms_messages')
                 ->where('provider_message_id', $providerMessageId)
                 ->lockForUpdate()
                 ->first();
 
-            if (! $message || $message->status === 'delivered') {
+            if (! $message || ! in_array($message->status, ['sent', 'failed', 'delivered'], true)) {
                 return;
             }
 
-            if ($message->status === 'failed' && ! $delivered) {
+            if ($message->status === 'delivered') {
+                DB::table('sms_delivery_reports')
+                    ->where('id', $report->id)
+                    ->whereNull('applied_at')
+                    ->update(['applied_at' => now(), 'updated_at' => now()]);
+
                 return;
             }
 
-            if (! in_array($message->status, ['sent', 'failed'], true)) {
+            $status = $report->status === 'delivered' ? 'delivered' : 'failed';
+            $updated = DB::table('sms_messages')
+                ->where('tenant_id', $message->tenant_id)
+                ->where('workspace_id', $message->workspace_id)
+                ->where('id', $message->id)
+                ->whereIn('status', ['sent', 'failed'])
+                ->update([
+                    'status' => $status,
+                    'provider_status_code' => $report->provider_status_code,
+                    'delivered_at' => $status === 'delivered' ? now() : null,
+                    'sending_at' => null,
+                    'updated_at' => now(),
+                ]);
+
+            if ($updated !== 1) {
                 return;
             }
 
-            $status = $delivered ? 'delivered' : 'failed';
-            DB::table('sms_messages')->where('id', $message->id)->update([
-                'status' => $status,
-                'provider_status_code' => $statusCode,
-                'delivered_at' => $delivered ? now() : null,
-                'sending_at' => null,
-                'updated_at' => now(),
-            ]);
+            DB::table('sms_delivery_reports')
+                ->where('id', $report->id)
+                ->whereNull('applied_at')
+                ->update(['applied_at' => now(), 'updated_at' => now()]);
 
             $this->audit(
                 (int) $message->tenant_id,
@@ -763,8 +852,7 @@ final class SmsService
                 'sms.message.'.$status,
                 'sms_message',
                 (int) $message->id,
-                ['provider_status_code' => $statusCode],
+                ['provider_status_code' => $report->provider_status_code],
             );
         });
-    }
-}
+    }}
