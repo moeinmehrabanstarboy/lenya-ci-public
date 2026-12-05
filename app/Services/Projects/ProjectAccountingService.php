@@ -3274,7 +3274,6 @@ final class ProjectAccountingService
                 : Decimal::add((string) $point->weighted_physical_progress, '-'.$planned);
         }
 
-
         return [
             'project' => $visibleProject,
             'progressTrend' => $progressTrend,
