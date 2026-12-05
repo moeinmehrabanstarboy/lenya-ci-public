@@ -5,6 +5,9 @@ namespace Tests\Feature\Financial;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Financial\ChequeManagementService;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\FinancialDocumentService;
+use App\Services\Operations\SharedOperationsService;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -89,6 +92,131 @@ class ChequeManagementTest extends TestCase
         }
 
         $this->assertDatabaseCount('financial_cheque_books', 0);
+    }
+
+    public function test_incoming_cheque_partially_settles_receivable_once_through_the_ledger(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace();
+        $operations = app(SharedOperationsService::class);
+        $partyId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری چک آزمایشی',
+            'type' => 'customer',
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'cheque-test-product-0001',
+            'sku' => 'CHQ-SVC-001',
+            'name' => 'خدمت آزمایشی چک',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'CHQ-WH',
+            'name' => 'انبار خدمات چک',
+            'branch_id' => $branch->id,
+        ]);
+        $orderId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $partyId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'cheque-test-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '10.0000',
+            ]],
+        ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'دریافت چک آزمایشی',
+        );
+        $operations->postSale($workspace->getKey(), $orderId, $owner, [
+            'payment_amount' => '2.0000',
+            'financial_account_id' => $account->id,
+            'category_id' => $category->id,
+        ]);
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('sale_order_id', $orderId)
+            ->firstOrFail();
+        $this->assertSame('2.0000', $receivable->received_amount);
+        $ledgerCountBeforeCheque = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->count();
+
+        $chequeId = app(ChequeManagementService::class)->register(
+            $workspace->getKey(),
+            $owner,
+            [
+                'direction' => 'incoming',
+                'financial_account_id' => $account->id,
+                'branch_id' => $branch->id,
+                'cheque_number' => 'IN-CHQ-0001',
+                'bank_name' => 'بانک آزمایشی',
+                'party_name' => 'مشتری چک آزمایشی',
+                'amount' => '3.0000',
+                'currency' => 'USD',
+                'due_date' => now()->addDays(3)->toDateString(),
+                'receivable_id' => $receivable->id,
+                'idempotency_key' => 'cheque-test-incoming-0001',
+            ],
+        );
+
+        app(ChequeManagementService::class)->transition(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            'deposited',
+        );
+        $paymentId = app(ChequeManagementService::class)->settle(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            app(FinancialDocumentService::class),
+        );
+
+        $this->assertDatabaseHas('financial_receivable_payments', [
+            'id' => $paymentId,
+            'receivable_id' => $receivable->id,
+            'amount' => '3.0000',
+            'currency' => 'USD',
+        ]);
+        $this->assertDatabaseHas('financial_receivables', [
+            'id' => $receivable->id,
+            'received_amount' => '5.0000',
+            'status' => 'partially_paid',
+        ]);
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'status' => 'cleared',
+        ]);
+        $this->assertSame($ledgerCountBeforeCheque + 1, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->count());
+
+        try {
+            app(ChequeManagementService::class)->settle(
+                $workspace->getKey(),
+                $chequeId,
+                $owner,
+                app(FinancialDocumentService::class),
+            );
+            $this->fail('A cleared cheque must not create another payment.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('cheque', $exception->errors());
+        }
+
+        $this->assertSame('5.0000', DB::table('financial_receivables')->where('id', $receivable->id)->value('received_amount'));
+        $this->assertSame($ledgerCountBeforeCheque + 1, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->count());
     }
 
     public function test_cheque_event_history_is_append_only(): void
