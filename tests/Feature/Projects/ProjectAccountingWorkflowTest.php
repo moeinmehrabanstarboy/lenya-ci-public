@@ -781,14 +781,35 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
 
         $secondPaymentId = $projects->recordValuationSettlement($workspace->getKey(), $valuationId, $owner, [
-            'amount' => '70.0000',
+            'amount' => '65.0000',
             'financial_account_id' => $account->getKey(),
             'received_at' => '2026-07-15 10:00:00',
-            'note' => 'تسویه مانده قرارداد',
+            'note' => 'تسویه مبلغ خالص قرارداد',
             'idempotency_key' => 'project-valuation-payment-02',
         ]);
 
         $this->assertNotSame($paymentId, $secondPaymentId);
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $valuationId,
+            'received_amount' => '85.0000',
+            'status' => 'partially_paid',
+        ]);
+        $projects->releaseValuationRetention(
+            $workspace->getKey(),
+            $valuationId,
+            $owner,
+            'آزادسازی سپرده پس از تسویه کامل مبلغ خالص قرارداد',
+        );
+        $thirdPaymentId = $projects->recordValuationSettlement($workspace->getKey(), $valuationId, $owner, [
+            'amount' => '5.0000',
+            'financial_account_id' => $account->getKey(),
+            'received_at' => '2026-07-16 10:00:00',
+            'note' => 'تسویه سپرده آزادشده',
+            'idempotency_key' => 'project-valuation-payment-03',
+        ]);
+        $this->assertNotSame($secondPaymentId, $thirdPaymentId);
         $this->assertDatabaseHas('project_accounting_valuations', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -1093,6 +1114,10 @@ class ProjectAccountingWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->value('currency'));
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency_precision' => 2, 'rounding_mode' => 'half_up']);
 
         $clientId = $operations->storeParty($workspace->getKey(), $owner, [
             'name' => 'کارفرمای تطبیق چندمرحله‌ای',
@@ -1257,12 +1282,32 @@ class ProjectAccountingWorkflowTest extends TestCase
         $this->assertSame('15.7500', $secondMilestone->remaining_to_receive);
 
         $secondPaymentId = $projects->recordValuationSettlement($workspace->getKey(), $correctionId, $owner, [
-            'amount' => '40.5000',
+            'amount' => '31.5000',
             'financial_account_id' => $account->getKey(),
             'received_at' => '2026-07-15 09:00:00',
             'idempotency_key' => 'project-milestone-recon-payment-2',
         ]);
         $this->assertNotSame($firstPaymentId, $secondPaymentId);
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $correctionId,
+            'received_amount' => '72.0000',
+            'status' => 'partially_paid',
+        ]);
+        $projects->releaseValuationRetention(
+            $workspace->getKey(),
+            $correctionId,
+            $owner,
+            'آزادسازی سپرده پس از تسویه کامل مبلغ خالص صورت‌وضعیت',
+        );
+        $thirdPaymentId = $projects->recordValuationSettlement($workspace->getKey(), $correctionId, $owner, [
+            'amount' => '9.0000',
+            'financial_account_id' => $account->getKey(),
+            'received_at' => '2026-07-16 09:00:00',
+            'idempotency_key' => 'project-milestone-recon-payment-3',
+        ]);
+        $this->assertNotSame($secondPaymentId, $thirdPaymentId);
         $this->assertDatabaseHas('project_accounting_valuations', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
