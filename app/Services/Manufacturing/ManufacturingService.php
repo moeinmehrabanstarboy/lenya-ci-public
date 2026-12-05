@@ -1628,7 +1628,7 @@ final class ManufacturingService
                 $actor,
                 'manufacturing.production_order.status_changed',
                 (int) $child->id,
-                ['from' => $child->status, 'to' => 'cancelled', 'cancelled_by_parent_order_id' => $parentOrderId],
+                ['from' => $child->status, 'to' => 'cancelled'],
             );
         }
     }
