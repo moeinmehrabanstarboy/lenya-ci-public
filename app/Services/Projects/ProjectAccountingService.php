@@ -249,6 +249,13 @@ final class ProjectAccountingService
 
     private function audit($tenant, Workspace $workspace, User $actor, string $event, int $subjectId, array $metadata = []): void
     {
+        $metadata['role'] ??= DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
         $this->auditEvents->execute($tenant, $workspace, $actor, $event, $subjectId, $metadata);
     }
 
