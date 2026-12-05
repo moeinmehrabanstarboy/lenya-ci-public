@@ -198,6 +198,17 @@ class ChequeManagementTest extends TestCase
             'from_status' => 'registered',
             'to_status' => 'registered',
         ]);
+        try {
+            DB::table('financial_cheque_transfers')
+                ->where('id', $transferId)
+                ->update(['note' => 'tampered']);
+            $this->fail('Cheque endorsement history must be immutable.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('financial_cheque_transfers', [
+                'id' => $transferId,
+                'note' => 'ظهرنویسی آزمایشی',
+            ]);
+        }
 
         app(ChequeManagementService::class)->transition(
             $workspace->getKey(),
