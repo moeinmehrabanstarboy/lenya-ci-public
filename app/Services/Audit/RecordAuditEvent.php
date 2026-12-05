@@ -124,6 +124,8 @@ class RecordAuditEvent
         'projects.valuation.created' => 'project_accounting_valuation',
         'projects.valuation.approved' => 'project_accounting_valuation',
         'projects.valuation.payment_recorded' => 'project_accounting_valuation_payment',
+        'projects.contract.guarantee.issued' => 'project_accounting_contract_guarantee',
+        'projects.contract.guarantee.released' => 'project_accounting_contract_guarantee',
         'projects.ledger.allocated' => 'project_accounting_ledger_allocation',
         'gaming.waitlist.status_changed' => 'gaming_waitlist_entry',
     ];
@@ -239,6 +241,8 @@ class RecordAuditEvent
         'projects.valuation.created' => ['valuation_number', 'valuation_type', 'net_amount', 'role'],
         'projects.valuation.approved' => ['valuation_number', 'net_amount', 'role'],
         'projects.valuation.payment_recorded' => ['valuation_id', 'amount', 'currency', 'role'],
+        'projects.contract.guarantee.issued' => ['contract_id', 'contract_revision_id', 'guarantee_type', 'amount', 'currency', 'expires_on', 'role'],
+        'projects.contract.guarantee.released' => ['contract_id', 'amount', 'currency', 'role'],
         'projects.ledger.allocated' => ['allocation_type', 'allocated_amount', 'currency', 'role'],
         'gaming.waitlist.status_changed' => ['from', 'to', 'station_id'],
     ];
@@ -470,6 +474,7 @@ class RecordAuditEvent
             'project_accounting_document' => DB::table('project_accounting_documents')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
             'project_accounting_valuation' => DB::table('project_accounting_valuations')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
             'project_accounting_valuation_payment' => DB::table('project_accounting_valuation_payments')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
+            'project_accounting_contract_guarantee' => DB::table('project_accounting_contract_guarantees')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
             'project_accounting_ledger_allocation' => DB::table('project_accounting_ledger_allocations')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
             'gaming_waitlist_entry' => DB::table('gaming_waitlist_entries')
                 ->where('id', $subjectId)
@@ -1347,6 +1352,46 @@ class RecordAuditEvent
                 'tariff_id' => $tariffId,
                 'included_minutes' => $includedMinutes,
                 'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'projects.contract.guarantee.issued') {
+            $amount = $metadata['amount'] ?? null;
+            $guaranteeType = $metadata['guarantee_type'] ?? null;
+
+            if (! is_string($amount)
+                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $amount) !== 1
+                || Decimal::compare($amount, '0') <= 0
+                || ! is_string($guaranteeType)
+                || ! in_array($guaranteeType, ['advance', 'performance', 'retention', 'other'], true)) {
+                throw new InvalidArgumentException('Invalid contract guarantee issuance audit metadata.');
+            }
+
+            return [
+                'contract_id' => $this->positiveIdentifier($metadata['contract_id'] ?? null),
+                'contract_revision_id' => $this->positiveIdentifier($metadata['contract_revision_id'] ?? null),
+                'guarantee_type' => $guaranteeType,
+                'amount' => $amount,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'expires_on' => $this->date($metadata['expires_on'] ?? null),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.contract.guarantee.released') {
+            $amount = $metadata['amount'] ?? null;
+
+            if (! is_string($amount)
+                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $amount) !== 1
+                || Decimal::compare($amount, '0') <= 0) {
+                throw new InvalidArgumentException('Invalid contract guarantee release audit amount.');
+            }
+
+            return [
+                'contract_id' => $this->positiveIdentifier($metadata['contract_id'] ?? null),
+                'amount' => $amount,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
             ];
         }
 
