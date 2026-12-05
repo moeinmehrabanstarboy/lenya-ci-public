@@ -1368,143 +1368,143 @@ final class LoyaltyService
                 }
 
                 $expiredCount += DB::transaction(function () use ($tenant, $workspace, $scope): int {
-                $membership = DB::table('loyalty_memberships')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('id', $scope->membership_id)
-                    ->lockForUpdate()
-                    ->first();
+                    $membership = DB::table('loyalty_memberships')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $scope->membership_id)
+                        ->lockForUpdate()
+                        ->first();
 
-                if (! $membership) {
-                    return 0;
-                }
-
-                $ledger = DB::table('loyalty_points_ledger')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('membership_id', $membership->id)
-                    ->orderBy('occurred_at')
-                    ->orderBy('id')
-                    ->get(['id', 'points_delta', 'entry_type', 'source_type', 'source_id', 'reverses_entry_id', 'expires_at']);
-
-                $lots = [];
-                $debt = 0;
-
-                foreach ($ledger as $entry) {
-                    $delta = (int) $entry->points_delta;
-                    if ($delta > 0) {
-                        $available = $delta;
-                        if ($debt > 0) {
-                            $settled = min($debt, $available);
-                            $debt -= $settled;
-                            $available -= $settled;
-                        }
-
-                        if ($available > 0) {
-                            $lots[(int) $entry->id] = [
-                                'remaining' => $available,
-                                'expires_at' => $entry->expires_at,
-                                'source_type' => $entry->source_type,
-                                'source_id' => $entry->source_id,
-                            ];
-                        }
-
-                        continue;
+                    if (! $membership) {
+                        return 0;
                     }
 
-                    if ($delta === 0) {
-                        continue;
-                    }
-
-                    $remaining = abs($delta);
-                    $targetId = in_array($entry->entry_type, ['expiry', 'return_reversal'], true)
-                        ? (int) ($entry->reverses_entry_id ?? 0)
-                        : 0;
-
-                    if ($targetId > 0) {
-                        $available = (int) ($lots[$targetId]['remaining'] ?? 0);
-                        $used = min($available, $remaining);
-                        if ($used > 0) {
-                            $lots[$targetId]['remaining'] -= $used;
-                            $remaining -= $used;
-                        }
-                        $debt += $remaining;
-
-                        continue;
-                    }
-
-                    foreach ($lots as $lotId => $lot) {
-                        if ($remaining < 1) {
-                            break;
-                        }
-
-                        $used = min((int) $lot['remaining'], $remaining);
-                        $lots[$lotId]['remaining'] -= $used;
-                        $remaining -= $used;
-                    }
-                    $debt += $remaining;
-                }
-
-                $expired = 0;
-                foreach ($lots as $earnedId => $lot) {
-                    if ((int) $lot['remaining'] < 1
-                        || $lot['expires_at'] === null
-                        || now()->lessThanOrEqualTo($lot['expires_at'])) {
-                        continue;
-                    }
-
-                    $amount = (int) $lot['remaining'];
-                    $memberState = (object) [
-                        'id' => $membership->id,
-                        'points_balance' => (int) $membership->points_balance,
-                    ];
-
-                    $this->appendLedger(
-                        $tenant,
-                        $workspace,
-                        $memberState,
-                        'expiry',
-                        -$amount,
-                        (string) $lot['source_type'],
-                        $lot['source_id'] === null ? null : (int) $lot['source_id'],
-                        'expiry:'.$earnedId,
-                        null,
-                        (int) $earnedId,
-                        null,
-                        ['earned_entry_id' => (int) $earnedId, 'expired_points' => $amount],
-                    );
-
-                    $membership->points_balance = (int) $membership->points_balance - $amount;
-                    $expired++;
-                }
-
-                if ($expired > 0) {
-                    $expiredPoints = abs((int) DB::table('loyalty_points_ledger')
+                    $ledger = DB::table('loyalty_points_ledger')
                         ->where('tenant_id', $tenant->getKey())
                         ->where('workspace_id', $workspace->getKey())
                         ->where('membership_id', $membership->id)
-                        ->where('entry_type', 'expiry')
-                        ->whereDate('occurred_at', now()->toDateString())
-                        ->sum('points_delta'));
-                    $this->audit(
-                        $tenant->getKey(),
-                        $workspace->getKey(),
-                        null,
-                        'loyalty.points.expired',
-                        'loyalty_membership',
-                        (int) $membership->id,
-                        ['expired_lots' => $expired, 'expired_points' => $expiredPoints],
-                    );
+                        ->orderBy('occurred_at')
+                        ->orderBy('id')
+                        ->get(['id', 'points_delta', 'entry_type', 'source_type', 'source_id', 'reverses_entry_id', 'expires_at']);
 
-                    $memberState = (object) [
-                        'id' => $membership->id,
-                        'points_balance' => (int) $membership->points_balance,
-                        'lifetime_spend' => (string) $membership->lifetime_spend,
-                    ];
-                    $this->refreshTier($tenant, $workspace, $memberState);
-                }
+                    $lots = [];
+                    $debt = 0;
 
-                return $expired;
+                    foreach ($ledger as $entry) {
+                        $delta = (int) $entry->points_delta;
+                        if ($delta > 0) {
+                            $available = $delta;
+                            if ($debt > 0) {
+                                $settled = min($debt, $available);
+                                $debt -= $settled;
+                                $available -= $settled;
+                            }
+
+                            if ($available > 0) {
+                                $lots[(int) $entry->id] = [
+                                    'remaining' => $available,
+                                    'expires_at' => $entry->expires_at,
+                                    'source_type' => $entry->source_type,
+                                    'source_id' => $entry->source_id,
+                                ];
+                            }
+
+                            continue;
+                        }
+
+                        if ($delta === 0) {
+                            continue;
+                        }
+
+                        $remaining = abs($delta);
+                        $targetId = in_array($entry->entry_type, ['expiry', 'return_reversal'], true)
+                            ? (int) ($entry->reverses_entry_id ?? 0)
+                            : 0;
+
+                        if ($targetId > 0) {
+                            $available = (int) ($lots[$targetId]['remaining'] ?? 0);
+                            $used = min($available, $remaining);
+                            if ($used > 0) {
+                                $lots[$targetId]['remaining'] -= $used;
+                                $remaining -= $used;
+                            }
+                            $debt += $remaining;
+
+                            continue;
+                        }
+
+                        foreach ($lots as $lotId => $lot) {
+                            if ($remaining < 1) {
+                                break;
+                            }
+
+                            $used = min((int) $lot['remaining'], $remaining);
+                            $lots[$lotId]['remaining'] -= $used;
+                            $remaining -= $used;
+                        }
+                        $debt += $remaining;
+                    }
+
+                    $expired = 0;
+                    foreach ($lots as $earnedId => $lot) {
+                        if ((int) $lot['remaining'] < 1
+                            || $lot['expires_at'] === null
+                            || now()->lessThanOrEqualTo($lot['expires_at'])) {
+                            continue;
+                        }
+
+                        $amount = (int) $lot['remaining'];
+                        $memberState = (object) [
+                            'id' => $membership->id,
+                            'points_balance' => (int) $membership->points_balance,
+                        ];
+
+                        $this->appendLedger(
+                            $tenant,
+                            $workspace,
+                            $memberState,
+                            'expiry',
+                            -$amount,
+                            (string) $lot['source_type'],
+                            $lot['source_id'] === null ? null : (int) $lot['source_id'],
+                            'expiry:'.$earnedId,
+                            null,
+                            (int) $earnedId,
+                            null,
+                            ['earned_entry_id' => (int) $earnedId, 'expired_points' => $amount],
+                        );
+
+                        $membership->points_balance = (int) $membership->points_balance - $amount;
+                        $expired++;
+                    }
+
+                    if ($expired > 0) {
+                        $expiredPoints = abs((int) DB::table('loyalty_points_ledger')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('membership_id', $membership->id)
+                            ->where('entry_type', 'expiry')
+                            ->whereDate('occurred_at', now()->toDateString())
+                            ->sum('points_delta'));
+                        $this->audit(
+                            $tenant->getKey(),
+                            $workspace->getKey(),
+                            null,
+                            'loyalty.points.expired',
+                            'loyalty_membership',
+                            (int) $membership->id,
+                            ['expired_lots' => $expired, 'expired_points' => $expiredPoints],
+                        );
+
+                        $memberState = (object) [
+                            'id' => $membership->id,
+                            'points_balance' => (int) $membership->points_balance,
+                            'lifetime_spend' => (string) $membership->lifetime_spend,
+                        ];
+                        $this->refreshTier($tenant, $workspace, $memberState);
+                    }
+
+                    return $expired;
                 });
             } finally {
                 $this->currentTenant->set(null);
