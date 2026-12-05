@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Http\Controllers\Workspaces;
+
+use App\Http\Controllers\Controller;
+use App\Models\Workspace;
+use App\Services\Financial\ChequeManagementService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+final class WorkspaceChequeController extends Controller
+{
+    public function index(Workspace $workspace, Request $request, ChequeManagementService $cheques): Response
+    {
+        $filters = $request->validate([
+            'direction' => ['nullable', Rule::in(['incoming', 'outgoing'])],
+            'status' => ['nullable', Rule::in(['registered', 'deposited', 'issued', 'cleared', 'returned', 'voided'])],
+            'branch_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        return Inertia::render(
+            'workspaces/cheques/index',
+            $cheques->pageData((int) $workspace->getKey(), $request->user(), $filters),
+        );
+    }
+
+    public function storeBook(Workspace $workspace, Request $request, ChequeManagementService $cheques): RedirectResponse
+    {
+        $data = $request->validate([
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+            'branch_id' => ['nullable', 'integer', 'min:1'],
+            'bank_name' => ['required', 'string', 'max:120'],
+            'account_reference' => ['required', 'string', 'max:80'],
+            'series' => ['nullable', 'string', 'max:40'],
+            'first_number' => ['required', 'integer', 'min:1'],
+            'last_number' => ['required', 'integer', 'gte:first_number', 'max:999999999999'],
+        ]);
+
+        $cheques->createBook((int) $workspace->getKey(), $request->user(), $data);
+
+        return back()->with('success', 'دسته‌چک با بازه شماره کنترل‌شده ثبت شد.');
+    }
+
+    public function store(Workspace $workspace, Request $request, ChequeManagementService $cheques): RedirectResponse
+    {
+        $data = $request->validate([
+            'direction' => ['required', Rule::in(['incoming', 'outgoing'])],
+            'cheque_book_id' => ['nullable', 'integer', 'min:1', 'required_if:direction,outgoing'],
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+            'branch_id' => ['nullable', 'integer', 'min:1'],
+            'cheque_number' => ['required', 'string', 'max:80', 'regex:/^[0-9A-Za-z-]+$/'],
+            'bank_name' => ['required', 'string', 'max:120'],
+            'party_name' => ['required', 'string', 'max:180'],
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'currency' => ['required', 'string', 'size:3'],
+            'issue_date' => ['nullable', 'date_format:Y-m-d'],
+            'due_date' => ['required', 'date_format:Y-m-d'],
+            'payable_id' => ['nullable', 'integer', 'min:1', 'required_without:receivable_id'],
+            'receivable_id' => ['nullable', 'integer', 'min:1', 'required_without:payable_id'],
+            'reference' => ['nullable', 'string', 'max:120'],
+            'note' => ['nullable', 'string', 'max:255'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        if (empty($data['payable_id']) && empty($data['receivable_id'])) {
+            $data['payable_id'] = null;
+            $data['receivable_id'] = null;
+        }
+
+        $cheques->register((int) $workspace->getKey(), $request->user(), $data);
+
+        return back()->with('success', 'چک در دفتر چک‌ها ثبت شد.');
+    }
+
+    public function transition(Workspace $workspace, int $cheque, Request $request, ChequeManagementService $cheques): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['deposited', 'issued', 'cleared', 'returned', 'voided'])],
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $cheques->transition(
+            (int) $workspace->getKey(),
+            $cheque,
+            $request->user(),
+            $data['status'],
+            $data['note'] ?? null,
+        );
+
+        return back()->with('success', 'وضعیت چک همراه با تاریخچه ثبت شد.');
+    }
+}
