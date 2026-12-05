@@ -503,12 +503,21 @@ final class WebhookService
                 throw new \RuntimeException('Webhook target returned a retryable HTTP status.');
             }
         } catch (Throwable $exception) {
-            $currentStatus = DB::table('api_webhook_deliveries')->where('id', $deliveryId)->value('status');
-            if ($currentStatus === 'retrying') {
+            $current = DB::table('api_webhook_deliveries')
+                ->where('tenant_id', $delivery->tenant_id)
+                ->where('workspace_id', $delivery->workspace_id)
+                ->where('id', $deliveryId)
+                ->first(['status', 'attempts']);
+
+            if (! $current || (int) $current->attempts !== $attempt) {
+                return;
+            }
+
+            if ($current->status === 'retrying') {
                 throw $exception;
             }
 
-            if ($currentStatus === 'delivered' || $currentStatus === 'failed') {
+            if (in_array($current->status, ['delivered', 'failed'], true)) {
                 return;
             }
 
