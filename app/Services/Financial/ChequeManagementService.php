@@ -820,12 +820,10 @@ final class ChequeManagementService
                 ]);
             }
 
-            $settlementSequence = (int) ($cheque->settlement_revision ?? 0);
-            if ($settlementSequence < 1) {
-                throw ValidationException::withMessages([
-                    'cheque' => 'نسخه تسویه این چک معتبر نیست؛ امکان برگشت امن وجود ندارد.',
-                ]);
-            }
+            // Rows settled before the revision column was introduced are
+            // treated as the first settlement version. The value is persisted
+            // when the reversal succeeds so a later re-settlement uses v2.
+            $settlementSequence = max(1, (int) ($cheque->settlement_revision ?? 0));
 
             $alreadyReversed = DB::table('financial_cheque_settlement_reversals')
                 ->where('tenant_id', $tenant->getKey())
@@ -985,6 +983,7 @@ final class ChequeManagementService
                 ->where('id', $chequeId)
                 ->update([
                     'status' => 'returned',
+                    'settlement_revision' => $settlementSequence,
                     'updated_at' => now(),
                 ]);
 
