@@ -202,7 +202,7 @@ final class ProjectAccountingService
             ->where('memberships.user_id', $actorId)
             ->where('memberships.status', 'active')
             ->where(function ($query) use ($branchId, $branch): void {
-                $query->where(function ($branchQuery) use ($branchId): void {
+                $query->where(function ($branchQuery) use ($branchId, $write): void {
                     $branchQuery->where('memberships.branch_id', $branchId)
                         ->whereIn(
                             'memberships.role',
@@ -3078,29 +3078,43 @@ final class ProjectAccountingService
                 $currencyPrecision,
                 $roundingMode,
             );
-            $requestedAdvance = isset($data['advance_recovery'])
-                ? $this->currencyPolicy->normalize(
-                    $this->decimal($data['advance_recovery'], 'advance_recovery'),
-                    $currencyPrecision,
-                    $roundingMode,
-                )
+            $requestedAdvanceInput = isset($data['advance_recovery'])
+                ? $this->decimal($data['advance_recovery'], 'advance_recovery')
+                : null;
+            $requestedAdvance = $requestedAdvanceInput !== null
+                ? $this->currencyPolicy->normalize($requestedAdvanceInput, $currencyPrecision, $roundingMode)
                 : (Decimal::compare($suggestedAdvance, $remainingAdvanceCap) <= 0
                     ? $suggestedAdvance
                     : $remainingAdvanceCap);
 
+            if ($requestedAdvanceInput !== null
+                && Decimal::compare($requestedAdvanceInput, '0') > 0
+                && Decimal::compare($requestedAdvance, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'advance_recovery' => 'مبلغ استهلاک پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
             if (Decimal::compare($requestedAdvance, $remainingAdvanceCap) > 0) {
                 throw ValidationException::withMessages([
                     'advance_recovery' => 'مبلغ استهلاک پیش‌پرداخت از مانده سقف تجمعی نسخه جاری قرارداد پس از کسر استهلاک‌های قبلی بیشتر است.',
                 ]);
             }
             $advance = $requestedAdvance;
+            $retentionInput = isset($data['retention_amount'])
+                ? $this->decimal($data['retention_amount'], 'retention_amount')
+                : null;
             $retention = $this->currencyPolicy->normalize(
-                isset($data['retention_amount'])
-                    ? $this->decimal($data['retention_amount'], 'retention_amount')
-                    : $this->percentOf($gross, (string) $revision->retention_percent),
+                $retentionInput ?? $this->percentOf($gross, (string) $revision->retention_percent),
                 $currencyPrecision,
                 $roundingMode,
             );
+            if ($retentionInput !== null
+                && Decimal::compare($retentionInput, '0') > 0
+                && Decimal::compare($retention, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'retention_amount' => 'مبلغ سپرده پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
             $alreadyRetained = (string) DB::table('project_accounting_valuations as valuations')
                 ->where('valuations.tenant_id', $tenant->getKey())
                 ->where('valuations.workspace_id', $workspace->getKey())
@@ -3152,11 +3166,18 @@ final class ProjectAccountingService
                     'retention_amount' => 'مبلغ سپرده از مانده سقف تجمعی سپرده نسخه جاری قرارداد بیشتر است.',
                 ]);
             }
+            $deductionsInput = $this->decimal($data['deductions_amount'] ?? '0', 'deductions_amount');
             $deductions = $this->currencyPolicy->normalize(
-                $this->decimal($data['deductions_amount'] ?? '0', 'deductions_amount'),
+                $deductionsInput,
                 $currencyPrecision,
                 $roundingMode,
             );
+            if (Decimal::compare($deductionsInput, '0') > 0
+                && Decimal::compare($deductions, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'deductions_amount' => 'مبلغ کسورات پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
 
             $deductionsTotal = Decimal::add(Decimal::add($advance, $retention), $deductions);
             if (Decimal::compare($deductionsTotal, $gross) > 0) {

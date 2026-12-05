@@ -245,7 +245,7 @@ class RecordAuditEvent
         'manufacturing.production_order.cost_recorded' => ['cost_type', 'role'],
         'manufacturing.production_order.operation_status_changed' => ['operation_id', 'to', 'role'],
         'manufacturing.production_order.time_recorded' => ['operation_id', 'operator_user_id', 'role'],
-        'manufacturing.production_order.schedule_planned' => ['revision', 'start_on', 'finish_on', 'allocation_count', 'role'],
+        'manufacturing.production_order.schedule_planned' => ['revision', 'start_on', 'start_time', 'finish_on', 'allocation_count', 'role'],
         'manufacturing.production_order.schedule_cleared' => ['revision', 'released_center_ids', 'role'],
         'projects.project.created' => ['code', 'branch_scoped', 'role'],
         'projects.contract.created' => ['contract_type', 'role'],
