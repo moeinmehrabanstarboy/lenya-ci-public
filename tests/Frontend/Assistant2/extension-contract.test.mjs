@@ -261,6 +261,34 @@ void test('contract guarantees enforce revision caps and expose issue, expiry an
     );
 });
 
+void test('manufacturing orders automatically orchestrate tenant-scoped semi-finished child orders', () => {
+    const service = compact(
+        'app/Services/Manufacturing/ManufacturingService.php',
+    );
+    const migration = compact(
+        'database/migrations/2026_12_04_180000_add_manufacturing_parent_child_orders.php',
+    );
+    const page = compact(
+        'resources/js/pages/workspaces/manufacturing/order.tsx',
+    );
+    const feature = compact(
+        'tests/Feature/Manufacturing/ManufacturingWorkflowTest.php',
+    );
+
+    assert.match(service, /'supply_mode' => \$requirement\['supply_mode'\]/);
+    assert.match(service, /createProductionOrder\(\$workspaceId, \$actor/);
+    assert.match(service, /child_production_order_id/);
+    assert.match(service, /assertManufacturedChildrenCompleted/);
+    assert.match(service, /parent_production_order_id/);
+    assert.match(migration, /mfg_orders_parent_fk/);
+    assert.match(migration, /mfg_order_material_child_fk/);
+    assert.match(migration, /getDriverName\(\) === 'sqlite'/);
+    assert.match(page, /child_order_number/);
+    assert.match(page, /ساخت داخل/);
+    assert.match(feature, /parent_production_order_id/);
+    assert.match(feature, /multi-parent-reserve-before-child/);
+});
+
 void test('finance values are redacted in backend payloads for roles without finance.view', () => {
     const projectService = compact(
         'app/Services/Projects/ProjectAccountingService.php',
