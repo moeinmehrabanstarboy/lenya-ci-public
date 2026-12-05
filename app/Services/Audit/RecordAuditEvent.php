@@ -1404,7 +1404,7 @@ class RecordAuditEvent
 
             return [
                 'revision_number' => $this->boundedCount($metadata['revision_number'] ?? null, 1, 1000000),
-                'change_summary' => $changeSummary === null || trim($changeSummary) === null || trim($changeSummary) === ''
+                'change_summary' => $changeSummary === null || trim($changeSummary) === ''
                     ? null
                     : trim($changeSummary),
                 'superseded_revision_ids' => $normalizedSupersededIds,
