@@ -17,8 +17,7 @@ class RespondToWorkspaceOwnershipTransfer
     public function __construct(
         private readonly RecordAuditEvent $auditEvents,
         private readonly EntitlementService $entitlements,
-    ) {
-    }
+    ) {}
 
     public function execute(
         WorkspaceOwnershipTransfer $transfer,

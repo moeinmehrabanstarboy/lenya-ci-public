@@ -16,6 +16,7 @@ use Illuminate\Validation\ValidationException;
 class EntitlementService
 {
     public const FEATURE_PERSONAL_FINANCE = 'personal_finance';
+
     public const QUOTA_BUSINESS_WORKSPACES = 'business_workspaces';
 
     /**
@@ -242,6 +243,7 @@ class EntitlementService
 
     /**
      * Return the current workspace member quota. The owner is included.
+     *
      * @return array{limit: int, used: int, remaining: int}
      */
     public function workspaceMemberQuota(Tenant $tenant, Workspace $workspace): array
@@ -260,6 +262,7 @@ class EntitlementService
 
     /**
      * Return the branch quota. Inactive branches still count toward the limit.
+     *
      * @return array{limit: int, used: int, remaining: int}
      */
     public function workspaceBranchQuota(Tenant $tenant, Workspace $workspace): array

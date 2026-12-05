@@ -107,6 +107,7 @@ class EntitlementTest extends TestCase
 
         $this->assertDatabaseCount('financial_accounts', 0);
     }
+
     public function test_disabling_personal_finance_blocks_all_finance_read_and_write_routes(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
@@ -231,6 +232,7 @@ class EntitlementTest extends TestCase
         $this->assertDatabaseCount('financial_budgets', 1);
         $this->assertDatabaseCount('personal_saving_goals', 1);
     }
+
     public function test_missing_personal_finance_entitlement_fails_closed(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');
@@ -246,6 +248,7 @@ class EntitlementTest extends TestCase
 
         $this->assertDatabaseCount('financial_accounts', 0);
     }
+
     public function test_personal_plan_cannot_create_a_business_workspace(): void
     {
         [$user, $tenant] = $this->provisionTenantWithPlan('personal');

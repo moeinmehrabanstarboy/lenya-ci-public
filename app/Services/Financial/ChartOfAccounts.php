@@ -14,15 +14,14 @@ class ChartOfAccounts
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
-    ) {
-    }
+    ) {}
 
     public function ensure(Workspace $workspace, User $actor): array
     {
         $tenant = $this->currentTenant->require();
         $this->authorization->assertCanView($workspace, $tenant, $actor);
 
-        return DB::transaction(function () use ($workspace, $actor, $tenant): array {
+        return DB::transaction(function () use ($workspace, $tenant): array {
             $definitions = [
                 ['code' => '1100', 'name' => 'حساب‌های دریافتنی', 'account_type' => 'asset', 'normal_side' => 'debit'],
                 ['code' => '1200', 'name' => 'موجودی کالا', 'account_type' => 'asset', 'normal_side' => 'debit'],

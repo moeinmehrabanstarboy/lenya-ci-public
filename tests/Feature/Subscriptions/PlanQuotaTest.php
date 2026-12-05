@@ -3,7 +3,9 @@
 namespace Tests\Feature\Subscriptions;
 
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -221,7 +223,7 @@ class PlanQuotaTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace}
+     * @return array{0: User, 1: Tenant, 2: Workspace}
      */
     private function businessWorkspace(string $planCode): array
     {
@@ -238,7 +240,7 @@ class PlanQuotaTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Tenant}
+     * @return array{0: User, 1: Tenant}
      */
     private function tenantWithPlan(string $planCode): array
     {

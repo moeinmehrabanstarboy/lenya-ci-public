@@ -31,7 +31,7 @@ class UpdateBranchController extends Controller
             $currentTenant->require(),
             $request->user(),
             true,
-                'branches.manage',
+            'branches.manage',
         );
 
         $validated = $request->validate([

@@ -201,7 +201,7 @@ return new class extends Migration
         if (DB::table('gaming_session_bills')->exists()
             || DB::table('gaming_session_services')->exists()
             || DB::table('gaming_session_payments')->whereNotNull('bill_id')->exists()) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 'Gaming session bills or service records exist; export and reconcile them before rolling back this migration.'
             );
         }

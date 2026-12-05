@@ -77,7 +77,6 @@ return new class extends Migration
             $table->index(['tenant_id', 'workspace_id', 'branch_id', 'order_id', 'status'], 'restaurant_bills_order_status_index');
         });
 
-
         Schema::create('restaurant_order_bill_items', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('tenant_id');
@@ -121,7 +120,7 @@ return new class extends Migration
     {
         if (DB::table('restaurant_order_bill_batches')->exists()
             || DB::table('restaurant_order_settlements')->whereNotNull('bill_id')->exists()) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 'Split restaurant bills or their payments exist; export and reconcile them before rolling back this migration.'
             );
         }

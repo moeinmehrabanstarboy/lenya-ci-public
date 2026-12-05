@@ -8,7 +8,9 @@ use Illuminate\Validation\ValidationException;
 final class CurrencyPolicy
 {
     private const ZERO_DECIMAL = ['BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW', 'PYG', 'RWF', 'UGX', 'UYI', 'VND', 'VUV', 'XAF', 'XOF', 'XPF', 'IRR'];
+
     private const THREE_DECIMAL = ['BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND'];
+
     private const FOUR_DECIMAL = ['CLF', 'UYW'];
 
     public function precision(string $currency, ?int $organizationPrecision = null): int

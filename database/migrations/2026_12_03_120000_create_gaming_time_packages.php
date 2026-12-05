@@ -56,7 +56,7 @@ return new class extends Migration
     {
         if (DB::table('gaming_sessions')->whereNotNull('time_package_id')->exists()
             || DB::table('gaming_time_packages')->exists()) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 'Gaming time packages have been used; reconcile package/session records before rolling back.'
             );
         }

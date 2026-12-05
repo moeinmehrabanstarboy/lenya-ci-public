@@ -23,8 +23,7 @@ class CreateWorkspaceInvitation
         private readonly WorkspaceAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
         private readonly WorkspacePermission $workspacePermissions,
-    ) {
-    }
+    ) {}
 
     /**
      * @return array{invitation: WorkspaceInvitation, acceptanceUrl: string}

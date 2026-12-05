@@ -3,6 +3,7 @@
 namespace Tests\Feature\Workspaces;
 
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -187,7 +188,7 @@ class BusinessWorkspaceCreationTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Tenant}
+     * @return array{0: User, 1: Tenant}
      */
     private function createOwnerTenant(): array
     {
