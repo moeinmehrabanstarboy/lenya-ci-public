@@ -12,6 +12,7 @@ use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -534,7 +535,22 @@ final class WorkspaceTaxInvoiceController extends Controller
                 ],
             );
 
-            $this->recordProfileEvent(
+            
+            $beforeProfileSnapshot = $existing === null
+                ? null
+                : $this->profileSnapshot($existing);
+            $afterProfile = DB::table('tax_invoice_profiles')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $profileId)
+                ->first([
+                    'scope_key', 'branch_id', 'seller_legal_name',
+                    'taxpayer_identifier', 'terminal_id', 'economic_code',
+                    'environment', 'provider_key', 'status',
+                ]);
+            $afterProfileSnapshot = $this->profileSnapshot($afterProfile);
+
+$this->recordProfileEvent(
                 (int) $tenant->getKey(),
                 (int) $lockedWorkspace->getKey(),
                 $profileId,
@@ -543,6 +559,8 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'draft',
                 (int) $request->user()->getKey(),
                 'profile_saved',
+                $beforeProfileSnapshot,
+                $afterProfileSnapshot,
             );
         });
 
@@ -796,7 +814,30 @@ final class WorkspaceTaxInvoiceController extends Controller
         );
     }
 
-    private function recordProfileEvent(
+    
+    /**
+     * @return array<string, int|string|null>|null
+     */
+    private function profileSnapshot(?object $profile): ?array
+    {
+        if ($profile === null) {
+            return null;
+        }
+
+        return [
+            'scope_key' => (string) $profile->scope_key,
+            'branch_id' => $profile->branch_id === null ? null : (int) $profile->branch_id,
+            'seller_legal_name' => (string) $profile->seller_legal_name,
+            'taxpayer_identifier' => (string) $profile->taxpayer_identifier,
+            'terminal_id' => (string) $profile->terminal_id,
+            'economic_code' => $profile->economic_code,
+            'environment' => (string) $profile->environment,
+            'provider_key' => (string) $profile->provider_key,
+            'status' => (string) $profile->status,
+        ];
+    }
+
+private function recordProfileEvent(
         int $tenantId,
         int $workspaceId,
         int $profileId,
@@ -806,7 +847,9 @@ final class WorkspaceTaxInvoiceController extends Controller
         int $actorUserId,
         ?string $summary,
         ?string $reviewNote = null,
-    ): void {
+        ?array $beforeSnapshot = null,
+        ?array $afterSnapshot = null,
+): void {
         DB::table('tax_invoice_profile_events')->insert([
             'tenant_id' => $tenantId,
             'workspace_id' => $workspaceId,
@@ -816,6 +859,12 @@ final class WorkspaceTaxInvoiceController extends Controller
             'to_status' => $toStatus,
             'summary' => $summary,
             'review_note' => $reviewNote,
+            'before_snapshot_ciphertext' => $beforeSnapshot === null
+                ? null
+                : Crypt::encryptString(json_encode($beforeSnapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)),
+            'after_snapshot_ciphertext' => $afterSnapshot === null
+                ? null
+                : Crypt::encryptString(json_encode($afterSnapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)),
             'actor_user_id' => $actorUserId,
             'occurred_at' => now(),
             'created_at' => now(),
