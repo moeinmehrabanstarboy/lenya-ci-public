@@ -9,7 +9,6 @@ use App\Models\Tenant;
 use App\Models\Workspace;
 use App\Services\Payroll\PayrollAuthorization;
 use App\Support\Tenancy\CurrentTenant;
-use App\Support\Operations\Decimal;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -72,10 +71,6 @@ final class WorkspacePayrollReportController extends Controller
             && ! in_array($selectedBranchId, $branchScope, true)
         ) {
             throw new AuthorizationException('به گزارش شعبه انتخاب‌شده دسترسی ندارید.');
-        }
-
-        if ($branchScope !== null && $branchScope === []) {
-            // An empty branch assignment is not workspace-wide access.
         }
 
         $groupBy = $filters['group_by'] ?? 'branch';
