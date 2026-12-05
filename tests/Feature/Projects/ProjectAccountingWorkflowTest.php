@@ -13,7 +13,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -415,7 +415,7 @@ class ProjectAccountingWorkflowTest extends TestCase
         [, , $workspaceB] = $this->business('پروژه ب');
         app(CurrentTenant::class)->set($tenantA);
 
-        $this->expectException(ModelNotFoundException::class);
+        $this->expectException(NotFoundHttpException::class);
         app(ProjectAccountingService::class)->pageData($workspaceB->getKey(), $ownerA);
     }
 
