@@ -9,6 +9,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        Schema::table('manufacturing_work_centers', function (Blueprint $table): void {
+            $table->timestamp('calendar_configured_at')->nullable();
+        });
+
         Schema::table('manufacturing_production_orders', function (Blueprint $table): void {
             $table->unsignedInteger('schedule_revision')->default(0);
             $table->timestamp('schedule_planned_at')->nullable();
@@ -141,6 +145,10 @@ return new class extends Migration
                 'schedule_idempotency_key',
                 'schedule_payload_hash',
             ]);
+        });
+
+        Schema::table('manufacturing_work_centers', function (Blueprint $table): void {
+            $table->dropColumn('calendar_configured_at');
         });
     }
 };
