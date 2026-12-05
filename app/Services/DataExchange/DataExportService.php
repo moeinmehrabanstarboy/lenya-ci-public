@@ -645,7 +645,14 @@ final class DataExportService
         [, , , $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
         $this->assertResourceScope((string) $export->resource_key, $allowedBranchIds);
 
-        $path = Storage::disk($export->disk)->path($export->file_path);
+        $expectedPrefix = 'data-exchange/'.$tenant->getKey().'/'.$workspace->getKey().'/exports/';
+        $expectedFilePattern = '#^data-exchange/'.(int) $tenant->getKey().'/'.(int) $workspace->getKey().'/exports/[a-f0-9]{32}\\.(?:csv|xlsx)$#D';
+        if (! str_starts_with((string) $export->file_path, $expectedPrefix)
+            || preg_match($expectedFilePattern, (string) $export->file_path) !== 1) {
+            throw ValidationException::withMessages(['download' => 'مسیر فایل خروجی معتبر نیست.']);
+        }
+
+        $path = Storage::disk('local')->path($export->file_path);
         if (! is_file($path)) {
             throw ValidationException::withMessages(['download' => 'فایل خروجی دیگر موجود نیست.']);
         }
