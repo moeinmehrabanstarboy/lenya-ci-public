@@ -10,6 +10,20 @@ Route::middleware($dashboardMiddleware)
         Route::get('/', [WorkspacePayrollController::class, 'index'])
             ->name('workspaces.payroll.index');
 
+        Route::get('/components', [WorkspacePayrollComponentController::class, 'index'])
+            ->name('workspaces.payroll.components.index');
+        Route::post('/components', [WorkspacePayrollComponentController::class, 'store'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.payroll.components.store');
+        Route::put('/components/{component}', [WorkspacePayrollComponentController::class, 'update'])
+            ->whereNumber('component')
+            ->middleware('throttle:20,1')
+            ->name('workspaces.payroll.components.update');
+        Route::delete('/components/{component}', [WorkspacePayrollComponentController::class, 'destroy'])
+            ->whereNumber('component')
+            ->middleware('throttle:10,1')
+            ->name('workspaces.payroll.components.destroy');
+
         Route::get('/reports', WorkspacePayrollReportController::class)
             ->middleware('throttle:30,1')
             ->name('workspaces.payroll.reports.index');
