@@ -855,4 +855,5 @@ final class SmsService
                 ['provider_status_code' => $report->provider_status_code],
             );
         });
-    }}
+    }
+}
