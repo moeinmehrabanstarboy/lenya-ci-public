@@ -1798,6 +1798,8 @@ final class ProjectAccountingService
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $workspace->getKey(),
                     'progress_report_id' => $reportId,
+                    'project_id' => $projectId,
+                    'wbs_revision_id' => $wbsRevision->id,
                     ...$item,
                     'created_at' => now(),
                     'updated_at' => now(),
@@ -1853,12 +1855,16 @@ final class ProjectAccountingService
                     $join->on('items.stage_id', '=', 'stages.id')
                         ->on('items.tenant_id', '=', 'stages.tenant_id')
                         ->on('items.workspace_id', '=', 'stages.workspace_id')
-                        ->where('items.progress_report_id', '=', $reportId);
+                        ->where('items.progress_report_id', '=', $reportId)
+                        ->whereColumn('items.project_id', '=', 'stages.project_id')
+                        ->whereColumn('items.wbs_revision_id', '=', 'stages.wbs_revision_id');
                 })
                 ->where('stages.tenant_id', $tenant->getKey())
                 ->where('stages.workspace_id', $workspace->getKey())
                 ->where('stages.project_id', $report->project_id)
                 ->where('stages.wbs_revision_id', $report->wbs_revision_id)
+                ->where('items.project_id', $report->project_id)
+                ->where('items.wbs_revision_id', $report->wbs_revision_id)
                 ->whereIn('stages.status', ['approved', 'superseded'])
                 ->whereNotExists(function ($query): void {
                     $query->selectRaw('1')
