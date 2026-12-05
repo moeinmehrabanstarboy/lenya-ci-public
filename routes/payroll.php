@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Workspaces\WorkspacePayrollComponentController;
 use App\Http\Controllers\Workspaces\WorkspacePayrollController;
+use App\Http\Controllers\Workspaces\WorkspacePayrollCorrectionController;
 use App\Http\Controllers\Workspaces\WorkspacePayrollReportController;
 use App\Http\Controllers\Workspaces\WorkspacePayrollTimeEntryController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,28 @@ Route::middleware($dashboardMiddleware)
         Route::get('/reports', WorkspacePayrollReportController::class)
             ->middleware('throttle:30,1')
             ->name('workspaces.payroll.reports.index');
+
+        Route::get('/corrections', [WorkspacePayrollCorrectionController::class, 'index'])
+            ->name('workspaces.payroll.corrections.index');
+        Route::post('/corrections', [WorkspacePayrollCorrectionController::class, 'store'])
+            ->middleware('throttle:5,1')
+            ->name('workspaces.payroll.corrections.store');
+        Route::post('/corrections/{correction}/submit', [WorkspacePayrollCorrectionController::class, 'submit'])
+            ->whereNumber('correction')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.payroll.corrections.submit');
+        Route::post('/corrections/{correction}/approve', [WorkspacePayrollCorrectionController::class, 'approve'])
+            ->whereNumber('correction')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.payroll.corrections.approve');
+        Route::post('/corrections/{correction}/reject', [WorkspacePayrollCorrectionController::class, 'reject'])
+            ->whereNumber('correction')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.payroll.corrections.reject');
+        Route::post('/corrections/{correction}/post-ledger', [WorkspacePayrollCorrectionController::class, 'post'])
+            ->whereNumber('correction')
+            ->middleware('throttle:3,1')
+            ->name('workspaces.payroll.corrections.post-ledger');
 
         Route::get('/time-entries', [WorkspacePayrollTimeEntryController::class, 'index'])
             ->name('workspaces.payroll.time-entries.index');
