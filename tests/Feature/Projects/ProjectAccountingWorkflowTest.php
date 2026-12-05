@@ -769,6 +769,46 @@ class ProjectAccountingWorkflowTest extends TestCase
         $this->assertSame('0.0000', $milestone->balance_amount);
         $this->assertSame('paid', $milestone->status);
 
+        $noDateValuationId = $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+            'contract_revision_id' => $contractRevisionTwoId,
+            'valuation_type' => 'interim',
+            'period_start' => '2026-10-01',
+            'period_end' => '2026-10-31',
+            'items' => [[
+                'description' => 'تسویه با زمان ثبت خودکار',
+                'quantity' => '1.0000',
+                'unit_rate' => '5.0000',
+            ]],
+            'idempotency_key' => 'project-valuation-no-date-01',
+        ]);
+        $projects->approveValuation($workspace->getKey(), $noDateValuationId, $owner);
+        $noDatePayment = [
+            'amount' => '1.0000',
+            'financial_account_id' => $account->getKey(),
+            'idempotency_key' => 'project-valuation-no-date-payment',
+        ];
+        $noDatePaymentId = $projects->recordValuationSettlement(
+            $workspace->getKey(),
+            $noDateValuationId,
+            $owner,
+            $noDatePayment,
+        );
+        $this->assertSame(
+            $noDatePaymentId,
+            $projects->recordValuationSettlement(
+                $workspace->getKey(),
+                $noDateValuationId,
+                $owner,
+                $noDatePayment,
+            ),
+            'Server-assigned receipt timestamps must not break idempotent retries.',
+        );
+        $this->assertNotNull(DB::table('project_accounting_valuation_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $noDatePaymentId)
+            ->value('received_at'));
+
         try {
             $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
                 'contract_revision_id' => $revisionId,
