@@ -180,6 +180,7 @@ final class ManufacturingService
         $scope = fn ($query) => $query->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey());
         $canManage = $this->permissions->allows($membership->role, 'manufacturing.manage', (int) $workspace->getKey());
+        $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey());
         $canManageFinance = $canManage && $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
         $organizationCurrency = strtoupper((string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
@@ -287,6 +288,46 @@ final class ManufacturingService
                 'alternatives.quantity_factor', 'alternatives.notes', 'products.name as product_name', 'products.sku',
             ]);
 
+        $bomOperations = collect();
+        if ($visibleBomIds !== []) {
+            $operationColumns = [
+                'operations.id',
+                'operations.bom_id',
+                'operations.work_center_id',
+                'operations.work_station_id',
+                'operations.sequence',
+                'operations.name',
+                'operations.standard_minutes',
+                'centers.name as work_center_name',
+                'stations.name as work_station_name',
+            ];
+            if ($canViewFinance) {
+                $operationColumns[] = 'operations.labor_rate';
+                $operationColumns[] = 'operations.overhead_rate';
+            } else {
+                $operationColumns[] = DB::raw('NULL as labor_rate');
+                $operationColumns[] = DB::raw('NULL as overhead_rate');
+            }
+
+            $bomOperations = DB::table('manufacturing_bom_operations as operations')
+                ->join('manufacturing_work_centers as centers', function ($join): void {
+                    $join->on('centers.id', '=', 'operations.work_center_id')
+                        ->on('centers.tenant_id', '=', 'operations.tenant_id')
+                        ->on('centers.workspace_id', '=', 'operations.workspace_id');
+                })
+                ->leftJoin('manufacturing_work_stations as stations', function ($join): void {
+                    $join->on('stations.id', '=', 'operations.work_station_id')
+                        ->on('stations.tenant_id', '=', 'operations.tenant_id')
+                        ->on('stations.workspace_id', '=', 'operations.workspace_id');
+                })
+                ->where('operations.tenant_id', $tenant->getKey())
+                ->where('operations.workspace_id', $workspace->getKey())
+                ->whereIn('operations.bom_id', $visibleBomIds)
+                ->orderBy('operations.bom_id')
+                ->orderBy('operations.sequence')
+                ->get($operationColumns);
+        }
+
         $orders = $orderQuery
             ->join('operations_products as products', function ($join): void {
                 $join->on('products.id', '=', 'orders.product_id')
@@ -328,6 +369,7 @@ final class ManufacturingService
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManage' => $canManage,
+            'canViewFinance' => $canViewFinance,
             'canManageFinance' => $canManageFinance,
             'financialAccounts' => $financialAccounts,
             'expenseCategories' => $expenseCategories,
@@ -338,6 +380,7 @@ final class ManufacturingService
             'boms' => $boms,
             'bomItems' => $bomItems,
             'bomAlternatives' => $bomAlternatives,
+            'bomOperations' => $bomOperations,
             'orders' => $orders,
             'costingPolicy' => $policy ?? (object) ['inventory_valuation_method' => 'unselected', 'selected_at' => null],
             'costingNotice' => 'بهای مواد و ارزش تولید در جریان ساخت تا زمان تصویب روش ارزش‌گذاری موجودی، قابل محاسبه و ثبت قطعی نیست.',
@@ -840,6 +883,10 @@ final class ManufacturingService
             $standardMinutes = $this->nonNegativeQuantity($data['standard_minutes'] ?? '0', 'standard_minutes');
             $laborRate = $this->nonNegativeQuantity($data['labor_rate'] ?? '0', 'labor_rate');
             $overheadRate = $this->nonNegativeQuantity($data['overhead_rate'] ?? '0', 'overhead_rate');
+            if ((! $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey()))
+                && (Decimal::compare($laborRate, '0') > 0 || Decimal::compare($overheadRate, '0') > 0)) {
+                throw new AuthorizationException('برای تعریف نرخ دستمزد و سربار عملیات، مجوز مدیریت مالی لازم است.');
+            }
             $hash = hash('sha256', json_encode([
                 'bom_id' => $bomId,
                 'work_center_id' => (int) $center->id,
