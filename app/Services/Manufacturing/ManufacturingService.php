@@ -347,7 +347,7 @@ final class ManufacturingService
                 : null;
 
             $center->capacity_forecast = [];
-            $forecastStartDate = new \\DateTimeImmutable($forecastStart);
+            $forecastStartDate = new \DateTimeImmutable($forecastStart);
             for ($offset = 0; $offset < 14; $offset++) {
                 $date = $forecastStartDate->modify('+'.$offset.' days');
                 $dateString = $date->format('Y-m-d');
