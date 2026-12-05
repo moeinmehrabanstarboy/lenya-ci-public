@@ -1845,8 +1845,12 @@ export default function ProjectShow() {
                                                                 revision.status}
                                                         </Badge>
                                                         {props.canManageFinance &&
-                                                            revision.status ===
-                                                                'approved' && (
+                                                            revision.status === 'approved' &&
+                                                            !props.contractRevisions.some(
+                                                                (candidate) =>
+                                                                    candidate.contract_id === revision.contract_id &&
+                                                                    candidate.status === 'draft',
+                                                            ) && (
                                                                 <Button
                                                                     size="sm"
                                                                     variant="outline"
