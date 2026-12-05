@@ -586,11 +586,16 @@ void test('project advance recovery carries unused allowance across approved con
         /whereIn\('valuations\.contract_revision_id', \$advanceRevisionIds\)/,
     );
     assert.match(service, /corrections\.correction_of_id/);
+    assert.match(service, /alreadyValued/);
+    assert.match(service, /alreadyRetained/);
+    assert.match(service, /revisedRetentionCap/);
+    assert.match(service, /contractCap/);
+    assert.match(service, /idempotency_key', '<>', \$key/);
     assert.match(
         feature,
         /test_unused_advance_allowance_carries_forward_to_the_next_approved_contract_revision/,
     );
-    assert.match(feature, /advance_recovery' => '220\.0000'/);
+    assert.match(feature, /advance_recovery' => '120\.0000'/);
     assert.match(
         feature,
         /cumulative carried-forward advance cap must reject recovery beyond its remaining balance/,
