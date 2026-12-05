@@ -125,6 +125,34 @@ final class Decimal
         return $result;
     }
 
+    /**
+     * Divide a decimal by a positive whole number, rounding half-up to 4 places.
+     * This is used for minute-to-hour payroll conversions without floating point.
+     */
+    public static function divideByInteger(string|int|float $value, int $divisor): string
+    {
+        if ($divisor < 1 || $divisor > 1_000_000) {
+            throw new InvalidArgumentException('Decimal divisor must be a positive bounded integer.');
+        }
+
+        [$sign, $digits] = self::scaled($value);
+        $quotient = '';
+        $remainder = 0;
+
+        foreach (str_split($digits) as $digit) {
+            $current = ($remainder * 10) + (int) $digit;
+            $quotient .= (string) intdiv($current, $divisor);
+            $remainder = $current % $divisor;
+        }
+
+        $quotient = ltrim($quotient, '0') ?: '0';
+        if (($remainder * 2) >= $divisor) {
+            $quotient = self::addDigits($quotient, '1');
+        }
+
+        return self::formatScaled($quotient, $sign);
+    }
+
     public static function multiply(string|int|float $a, string|int|float $b): string
     {
         [$leftSign, $leftValue] = self::scaled($a);
