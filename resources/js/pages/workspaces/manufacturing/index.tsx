@@ -903,31 +903,38 @@ export default function ManufacturingIndex() {
                             {[
                                 {
                                     label: 'برنامه‌ای · نیروی کار',
-                                    value: props.conversionCostSummary.planned_labor,
+                                    value: props.conversionCostSummary
+                                        .planned_labor,
                                 },
                                 {
                                     label: 'برنامه‌ای · سربار',
-                                    value: props.conversionCostSummary.planned_overhead,
+                                    value: props.conversionCostSummary
+                                        .planned_overhead,
                                 },
                                 {
                                     label: 'جمع برنامه‌ای',
-                                    value: props.conversionCostSummary.planned_total,
+                                    value: props.conversionCostSummary
+                                        .planned_total,
                                 },
                                 {
                                     label: 'واقعی · نیروی کار',
-                                    value: props.conversionCostSummary.actual_labor,
+                                    value: props.conversionCostSummary
+                                        .actual_labor,
                                 },
                                 {
                                     label: 'واقعی · سربار',
-                                    value: props.conversionCostSummary.actual_overhead,
+                                    value: props.conversionCostSummary
+                                        .actual_overhead,
                                 },
                                 {
                                     label: 'واقعی · عملیات',
-                                    value: props.conversionCostSummary.actual_operation,
+                                    value: props.conversionCostSummary
+                                        .actual_operation,
                                 },
                                 {
                                     label: 'جمع واقعی',
-                                    value: props.conversionCostSummary.actual_total,
+                                    value: props.conversionCostSummary
+                                        .actual_total,
                                 },
                                 {
                                     label: 'انحراف از برنامه',
