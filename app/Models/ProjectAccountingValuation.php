@@ -13,7 +13,7 @@ class ProjectAccountingValuation extends Model
 
     protected $fillable = [
         'tenant_id', 'workspace_id', 'project_id', 'contract_id', 'contract_revision_id',
-        'correction_of_id', 'valuation_number', 'valuation_type', 'period_start', 'period_end',
+        'correction_of_id', 'cancelled_correction_of_id', 'valuation_number', 'valuation_type', 'period_start', 'period_end',
         'currency', 'gross_amount', 'advance_recovery', 'retention_amount', 'deductions_amount',
         'net_amount', 'received_amount', 'due_on', 'journal_entry_id', 'status',
         'idempotency_key', 'payload_hash', 'created_by', 'approved_by', 'approved_at',
@@ -43,6 +43,11 @@ class ProjectAccountingValuation extends Model
     public function contract(): BelongsTo
     {
         return $this->belongsTo(ProjectAccountingContract::class, 'contract_id');
+    }
+
+    public function cancelledOriginal(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'cancelled_correction_of_id');
     }
 
     public function items(): HasMany
