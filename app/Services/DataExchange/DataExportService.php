@@ -654,26 +654,32 @@ final class DataExportService
             throw new AuthorizationException('فضای کاری یا مالک خروجی دیگر معتبر نیست.');
         }
 
-        $hasTenant = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->exists();
-        $membership = DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->first();
+        $this->currentTenant->set($tenant);
 
-        if (! $hasTenant || ! $membership) {
-            throw new AuthorizationException('عضویت مالک خروجی دیگر فعال نیست.');
+        try {
+            $hasTenant = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->exists();
+            $membership = DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->first();
+
+            if (! $hasTenant || ! $membership) {
+                throw new AuthorizationException('عضویت مالک خروجی دیگر فعال نیست.');
+            }
+
+            $permission = $export->resource_key === 'workspace_bundle'
+                ? 'finance.view'
+                : $this->adapters->get((string) $export->resource_key)->permission();
+            $this->permissions->assert((string) $membership->role, $permission, (int) $workspace->getKey());
+
+            return [$tenant, $workspace, $actor];
+        } finally {
+            $this->currentTenant->set(null);
         }
-
-        $permission = $export->resource_key === 'workspace_bundle'
-            ? 'finance.view'
-            : $this->adapters->get((string) $export->resource_key)->permission();
-        $this->permissions->assert((string) $membership->role, $permission, (int) $workspace->getKey());
-
-        return [$tenant, $workspace, $actor];
     }
 }
