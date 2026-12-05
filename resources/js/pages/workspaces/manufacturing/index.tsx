@@ -2214,8 +2214,10 @@ export default function ManufacturingIndex() {
                                             message={
                                                 centerForm.errors.code ||
                                                 centerForm.errors.name ||
-                                                centerForm.errors
-                                                    .idempotency_key
+                                                centerForm.errors.minutes_per_shift ||
+                                                centerForm.errors.shifts_per_day ||
+                                                centerForm.errors.capacity ||
+                                                centerForm.errors.idempotency_key
                                             }
                                         />
                                     </form>
