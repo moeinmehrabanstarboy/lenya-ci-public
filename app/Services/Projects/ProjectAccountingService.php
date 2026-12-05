@@ -3804,6 +3804,12 @@ final class ProjectAccountingService
         }
 
         $progressReports = DB::table('project_accounting_progress_reports as reports')
+            ->leftJoin('project_accounting_progress_reports as original_reports', function ($join): void {
+                $join->on('original_reports.id', '=', 'reports.correction_of_id')
+                    ->on('original_reports.tenant_id', '=', 'reports.tenant_id')
+                    ->on('original_reports.workspace_id', '=', 'reports.workspace_id')
+                    ->on('original_reports.project_id', '=', 'reports.project_id');
+            })
             ->leftJoin('users as submitters', 'submitters.id', '=', 'reports.submitted_by')
             ->leftJoin('users as approvers', 'approvers.id', '=', 'reports.approved_by')
             ->leftJoin('users as rejectors', 'rejectors.id', '=', 'reports.rejected_by')
@@ -3812,8 +3818,9 @@ final class ProjectAccountingService
             ->where('reports.project_id', $projectId)
             ->orderByDesc('reports.period_end')
             ->get([
-                'reports.id', 'reports.project_id', 'reports.wbs_revision_id', 'reports.report_number',
+                'reports.id', 'reports.project_id', 'reports.correction_of_id', 'reports.wbs_revision_id', 'reports.report_number',
                 'reports.period_start', 'reports.period_end', 'reports.summary', 'reports.status',
+                'original_reports.report_number as correction_of_report_number',
                 'reports.weighted_physical_progress',
                 DB::raw($canViewFinance ? 'reports.weighted_financial_progress' : 'NULL as weighted_financial_progress'),
                 'reports.submitted_by', 'reports.approved_by', 'reports.rejected_by',
