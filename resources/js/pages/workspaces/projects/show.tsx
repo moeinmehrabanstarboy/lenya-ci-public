@@ -3302,12 +3302,16 @@ export default function ProjectShow() {
                                                     report.rejection_reason && (
                                                         <p className="mt-1 text-xs text-destructive">
                                                             دلیل برگشت:{' '}
-                                                            {report.rejection_reason}
+                                                            {
+                                                                report.rejection_reason
+                                                            }
                                                             {report.rejected_by_name
-                                                                ? ' · توسط ' + report.rejected_by_name
+                                                                ? ' · توسط ' +
+                                                                  report.rejected_by_name
                                                                 : ''}
                                                             {report.rejected_at
-                                                                ? ' · ' + report.rejected_at
+                                                                ? ' · ' +
+                                                                  report.rejected_at
                                                                 : ''}
                                                         </p>
                                                     )}
