@@ -3951,6 +3951,8 @@ final class ManufacturingService
                         ->select('tenant_id', 'workspace_id', 'production_order_id', 'schedule_revision')
                         ->selectRaw('SUM(planned_minutes) as total_planned_minutes')
                         ->selectRaw('COUNT(*) as allocation_count')
+                        ->selectRaw('MIN(allocation_start_at) as first_start_at')
+                        ->selectRaw('MAX(allocation_end_at) as last_end_at')
                         ->where('tenant_id', $tenant->getKey())
                         ->where('workspace_id', $workspace->getKey())
                         ->where('production_order_id', $orderId)
@@ -3975,6 +3977,8 @@ final class ManufacturingService
                     'revisions.created_at',
                     DB::raw('COALESCE(allocations.total_planned_minutes, 0) as total_planned_minutes'),
                     DB::raw('COALESCE(allocations.allocation_count, 0) as allocation_count'),
+                    'allocations.first_start_at',
+                    'allocations.last_end_at',
                 ]),
             'scheduleAllocations' => DB::table('manufacturing_operation_capacity_allocations as allocations')
                 ->join('manufacturing_production_order_operations as operations', function ($join): void {
@@ -3996,6 +4000,8 @@ final class ManufacturingService
                 ->get([
                     'allocations.id',
                     'allocations.allocation_date',
+                    'allocations.allocation_start_at',
+                    'allocations.allocation_end_at',
                     'allocations.planned_minutes',
                     'operations.sequence',
                     'operations.name as operation_name',
