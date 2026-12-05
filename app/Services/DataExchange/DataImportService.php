@@ -426,21 +426,53 @@ final class DataImportService
             throw ValidationException::withMessages(['duplicate_policy' => 'سیاست داده تکراری معتبر نیست.']);
         }
 
-        DB::table('data_imports')->where('id', $importId)->update([
-            'column_mapping' => json_encode($mapping, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-            'options' => json_encode(['duplicate_policy' => $duplicatePolicy], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-            'status' => 'validating',
-            'rows_total' => 0,
-            'rows_valid' => 0,
-            'rows_imported' => 0,
-            'rows_rejected' => 0,
-            'rows_skipped' => 0,
-            'validated_at' => null,
-            'completed_at' => null,
-            'updated_at' => now(),
-        ]);
+        DB::transaction(function () use ($tenant, $workspace, $importId, $mapping, $duplicatePolicy): void {
+            $lockedImport = DB::table('data_imports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $importId)
+                ->lockForUpdate()
+                ->first();
 
-        DB::table('data_import_rows')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('import_id', $importId)->delete();
+            if (! $lockedImport || ! in_array($lockedImport->status, ['uploaded', 'validated', 'failed'], true)) {
+                throw ValidationException::withMessages([
+                    'import' => 'وضعیت Import تغییر کرده است؛ صفحه را تازه‌سازی کنید.',
+                ]);
+            }
+
+            $updated = DB::table('data_imports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $importId)
+                ->whereIn('status', ['uploaded', 'validated', 'failed'])
+                ->update([
+                    'column_mapping' => json_encode($mapping, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                    'options' => json_encode(['duplicate_policy' => $duplicatePolicy], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                    'status' => 'validating',
+                    'rows_total' => 0,
+                    'rows_valid' => 0,
+                    'rows_imported' => 0,
+                    'rows_rejected' => 0,
+                    'rows_skipped' => 0,
+                    'validated_at' => null,
+                    'completed_at' => null,
+                    'processing_at' => null,
+                    'processing_token' => null,
+                    'updated_at' => now(),
+                ]);
+
+            if ($updated !== 1) {
+                throw ValidationException::withMessages([
+                    'import' => 'Import هم‌زمان تغییر کرده است؛ دوباره تلاش کنید.',
+                ]);
+            }
+
+            DB::table('data_import_rows')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('import_id', $importId)
+                ->delete();
+        });
 
         Bus::dispatch(new PrepareDataImportJob($importId));
         $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.mapping_saved', $importId, [
