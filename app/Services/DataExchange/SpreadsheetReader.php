@@ -168,9 +168,60 @@ final class SpreadsheetReader
                 }
             }
 
-            $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
+            $workbookXml = $zip->getFromName('xl/workbook.xml');
+            $relationshipsXml = $zip->getFromName('xl/_rels/workbook.xml.rels');
+            if (! is_string($workbookXml) || ! is_string($relationshipsXml)) {
+                throw ValidationException::withMessages(['file' => 'ساختار Workbook فایل XLSX معتبر نیست.']);
+            }
+
+            $workbookDocument = $this->loadXml($workbookXml);
+            $workbookXpath = new DOMXPath($workbookDocument);
+            $workbookXpath->registerNamespace('x', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+            $workbookXpath->registerNamespace('r', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships');
+            $sheets = $workbookXpath->query('/x:workbook/x:sheets/x:sheet');
+            if ($sheets === false || $sheets->length !== 1) {
+                throw ValidationException::withMessages(['file' => 'برای Import، فایل XLSX باید دقیقاً یک برگه داشته باشد؛ برگه‌های اضافی را جداگانه بارگذاری کنید.']);
+            }
+
+            $relationshipId = $sheets->item(0)?->getAttributeNS(
+                'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+                'id',
+            ) ?? '';
+            if ($relationshipId === '') {
+                throw ValidationException::withMessages(['file' => 'پیوند برگه اصلی در فایل XLSX معتبر نیست.']);
+            }
+
+            $relationshipsDocument = $this->loadXml($relationshipsXml);
+            $relationshipsXpath = new DOMXPath($relationshipsDocument);
+            $relationshipsXpath->registerNamespace('p', 'http://schemas.openxmlformats.org/package/2006/relationships');
+            $relationship = null;
+            foreach ($relationshipsXpath->query('/p:Relationships/p:Relationship') ?: [] as $candidate) {
+                if ($candidate->getAttribute('Id') === $relationshipId) {
+                    $relationship = $candidate;
+                    break;
+                }
+            }
+
+            $target = $relationship?->getAttribute('Target') ?? '';
+            if (! $relationship
+                || $relationship->getAttribute('TargetMode') === 'External'
+                || $target === ''
+                || str_starts_with($target, '/')
+                || str_contains($target, '..')
+                || str_contains($target, '\\\\')) {
+                throw ValidationException::withMessages(['file' => 'مسیر برگه اصلی در فایل XLSX معتبر نیست.']);
+            }
+
+            $sheetEntry = str_starts_with($target, 'xl/')
+                ? $target
+                : 'xl/'.$target;
+            if (! str_starts_with($sheetEntry, 'xl/worksheets/')) {
+                throw ValidationException::withMessages(['file' => 'برگه اصلی باید در پوشه استاندارد Worksheets قرار داشته باشد.']);
+            }
+
+            $sheetXml = $zip->getFromName($sheetEntry);
             if (! is_string($sheetXml) || $sheetXml === '') {
-                throw ValidationException::withMessages(['file' => 'برگه اول فایل XLSX خوانده نمی‌شود.']);
+                throw ValidationException::withMessages(['file' => 'برگه اصلی فایل XLSX خوانده نمی‌شود.']);
             }
 
             $sharedStrings = [];
