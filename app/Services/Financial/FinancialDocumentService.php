@@ -1878,6 +1878,12 @@ class FinancialDocumentService
                     ]);
                 }
 
+                if (Decimal::compare((string) $rawAmount, $amount) !== 0) {
+                    throw ValidationException::withMessages([
+                        "allocations.{$index}.amount" => 'مبلغ تخصیص نباید با سیاست دقت ارز گرد شود؛ تعداد رقم اعشار مجاز را رعایت کنید.',
+                    ]);
+                }
+
                 $entry = DB::table('ledger_entries')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
