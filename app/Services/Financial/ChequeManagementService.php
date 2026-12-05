@@ -163,8 +163,8 @@ final class ChequeManagementService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
-            ->whereIn('status', ['registered', 'deposited', 'issued'])
-            ->select(['direction', 'currency'])
+            ->whereIn('status', ['registered', 'deposited', 'issued', 'returned'])
+            ->select(['direction', 'currency', 'status'])
             ->selectRaw(
                 "CASE
                     WHEN due_date < ? THEN 'overdue'
@@ -177,14 +177,16 @@ final class ChequeManagementService
             )
             ->selectRaw('COUNT(*) AS cheque_count')
             ->selectRaw('SUM(amount) AS total_amount')
-            ->groupBy('direction', 'currency', 'aging_bucket')
+            ->groupBy('direction', 'currency', 'status', 'aging_bucket')
             ->orderBy('direction')
             ->orderBy('currency')
+            ->orderBy('status')
             ->orderBy('aging_bucket')
             ->get()
             ->map(static fn (object $row): array => [
                 'direction' => (string) $row->direction,
                 'currency' => (string) $row->currency,
+                'status' => (string) $row->status,
                 'bucket' => (string) $row->aging_bucket,
                 'count' => (int) $row->cheque_count,
                 'amount' => (string) $row->total_amount,
