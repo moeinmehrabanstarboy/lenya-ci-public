@@ -110,69 +110,83 @@ final class PayrollTimeEntryService
     public function create(Workspace $workspace, User $actor, array $data): int
     {
         $tenant = $this->currentTenant->require();
-        $period = PayrollPeriod::query()
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->whereKey((int) $data['period_id'])
-            ->firstOrFail();
 
-        if ($period->status !== 'draft') {
-            throw ValidationException::withMessages(['period_id' => 'ثبت کارکرد فقط در دوره حقوق پیش‌نویس مجاز است.']);
-        }
-
-        $employee = DB::table('payroll_employees')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('id', (int) $data['employee_id'])
-            ->where('employment_status', 'active')
-            ->first(['id', 'branch_id']);
-
-        if (! $employee) {
-            throw ValidationException::withMessages(['employee_id' => 'پرسنل فعال در این فضای کاری یافت نشد.']);
-        }
-
-        $branchId = $employee->branch_id === null ? null : (int) $employee->branch_id;
-        $this->authorization->assertBranchAccess($workspace, $actor, 'payroll.manage', $branchId, true);
-
-        $entryDate = (string) $data['entry_date'];
-        if ($entryDate < $period->starts_on->toDateString() || $entryDate > $period->ends_on->toDateString()) {
-            throw ValidationException::withMessages(['entry_date' => 'تاریخ کارکرد باید داخل بازه دوره حقوق باشد.']);
-        }
-
-        $type = (string) $data['entry_type'];
-        $minutes = (int) $data['minutes'];
-        if ($minutes < ($type === 'attendance' ? 0 : 1) || $minutes > 1440) {
-            throw ValidationException::withMessages(['minutes' => 'مدت ثبت‌شده باید بین صفر تا ۱۴۴۰ دقیقه باشد.']);
-        }
-
-        if ($type === 'attendance') {
-            $duplicate = DB::table('payroll_time_entries')
+        return DB::transaction(function () use ($workspace, $actor, $data, $tenant): int {
+            $period = PayrollPeriod::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->where('employee_id', $employee->id)
-                ->where('entry_date', $entryDate)
-                ->where('entry_type', 'attendance')
-                ->exists();
-            if ($duplicate) {
-                throw ValidationException::withMessages(['entry_date' => 'برای این پرسنل در این روز، رکورد حضور قبلاً ثبت شده است.']);
+                ->whereKey((int) $data['period_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($period->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'period_id' => 'ثبت کارکرد فقط در دوره حقوق پیش‌نویس مجاز است.',
+                ]);
             }
-        }
 
-        $payload = [
-            'period_id' => (int) $period->getKey(),
-            'employee_id' => (int) $employee->id,
-            'branch_id' => $branchId,
-            'entry_type' => $type,
-            'entry_date' => $entryDate,
-            'minutes' => $minutes,
-            'leave_type' => $data['leave_type'] ?? null,
-            'is_paid' => $data['is_paid'] ?? null,
-            'note' => $data['note'] ?? null,
-        ];
-        $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
-        $idempotencyKey = trim((string) $data['idempotency_key']);
+            $employee = DB::table('payroll_employees')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', (int) $data['employee_id'])
+                ->where('employment_status', 'active')
+                ->lockForUpdate()
+                ->first(['id', 'branch_id']);
 
-        return DB::transaction(function () use ($tenant, $workspace, $actor, $payload, $payloadHash, $idempotencyKey, $type): int {
+            if (! $employee) {
+                throw ValidationException::withMessages([
+                    'employee_id' => 'پرسنل فعال در این فضای کاری یافت نشد.',
+                ]);
+            }
+
+            $branchId = $employee->branch_id === null ? null : (int) $employee->branch_id;
+            $this->authorization->assertBranchAccess(
+                $workspace,
+                $actor,
+                'payroll.manage',
+                $branchId,
+                true,
+            );
+
+            $entryDate = (string) $data['entry_date'];
+            if ($entryDate < $period->starts_on->toDateString() || $entryDate > $period->ends_on->toDateString()) {
+                throw ValidationException::withMessages([
+                    'entry_date' => 'تاریخ کارکرد باید داخل بازه دوره حقوق باشد.',
+                ]);
+            }
+
+            $type = (string) $data['entry_type'];
+            $minutes = (int) $data['minutes'];
+            if (! in_array($type, ['attendance', 'leave', 'overtime'], true)
+                || $minutes < ($type === 'attendance' ? 0 : 1)
+                || $minutes > 1440) {
+                throw ValidationException::withMessages([
+                    'minutes' => 'نوع ورودی یا مدت ثبت‌شده معتبر نیست.',
+                ]);
+            }
+
+            $leaveType = $type === 'leave' ? (string) ($data['leave_type'] ?? '') : null;
+            $isPaid = $type === 'leave' ? (bool) ($data['is_paid'] ?? false) : null;
+            if ($type === 'leave' && ! in_array($leaveType, ['annual', 'sick', 'unpaid', 'other'], true)) {
+                throw ValidationException::withMessages([
+                    'leave_type' => 'نوع مرخصی باید مشخص باشد.',
+                ]);
+            }
+
+            $payload = [
+                'period_id' => (int) $period->getKey(),
+                'employee_id' => (int) $employee->id,
+                'branch_id' => $branchId,
+                'entry_type' => $type,
+                'entry_date' => $entryDate,
+                'minutes' => $minutes,
+                'leave_type' => $leaveType,
+                'is_paid' => $isPaid,
+                'note' => $data['note'] ?? null,
+            ];
+            $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
+            $idempotencyKey = trim((string) $data['idempotency_key']);
+
             $existing = DB::table('payroll_time_entries')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -180,10 +194,27 @@ final class PayrollTimeEntryService
                 ->first(['id', 'payload_hash']);
             if ($existing) {
                 if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
-                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای ورودی کارکرد دیگری استفاده شده است.']);
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه قبلاً برای ورودی کارکرد دیگری استفاده شده است.',
+                    ]);
                 }
 
                 return (int) $existing->id;
+            }
+
+            if ($type === 'attendance') {
+                $duplicate = DB::table('payroll_time_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('employee_id', $employee->id)
+                    ->where('entry_date', $entryDate)
+                    ->where('entry_type', 'attendance')
+                    ->exists();
+                if ($duplicate) {
+                    throw ValidationException::withMessages([
+                        'entry_date' => 'برای این پرسنل در این روز، رکورد حضور قبلاً ثبت شده است.',
+                    ]);
+                }
             }
 
             $id = (int) DB::table('payroll_time_entries')->insertGetId([
@@ -201,8 +232,8 @@ final class PayrollTimeEntryService
 
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'payroll.time_entry.created', $id, [
                 'entry_type' => $type,
-                'branch_id' => $payload['branch_id'],
-                'minutes' => $payload['minutes'],
+                'branch_id' => $branchId,
+                'minutes' => $minutes,
             ]);
 
             return $id;
