@@ -25,7 +25,13 @@ type Props = {
     components: ComponentRow[];
 };
 
-export default function PayrollComponentsPage({ workspace, canManage, canManageWorkspaceScope, branches, components }: Props) {
+export default function PayrollComponentsPage({
+    workspace,
+    canManage,
+    canManageWorkspaceScope,
+    branches,
+    components,
+}: Props) {
     const form = useForm({
         code: '',
         name: '',
@@ -41,87 +47,217 @@ export default function PayrollComponentsPage({ workspace, canManage, canManageW
         event.preventDefault();
         form.post('/workspaces/' + workspace.id + '/payroll/components', {
             preserveScroll: true,
-            onSuccess: () => form.reset('code', 'name', 'default_amount', 'branch_id'),
+            onSuccess: () =>
+                form.reset('code', 'name', 'default_amount', 'branch_id'),
         });
     };
 
     const deactivate = (id: number) => {
-        if (window.confirm('این مولفه غیرفعال شود؟ سوابق فیش‌های قبلی حفظ خواهند شد.')) {
-            router.delete('/workspaces/' + workspace.id + '/payroll/components/' + id, {
-                preserveScroll: true,
-            });
+        if (
+            window.confirm(
+                'این مولفه غیرفعال شود؟ سوابق فیش‌های قبلی حفظ خواهند شد.',
+            )
+        ) {
+            router.delete(
+                '/workspaces/' + workspace.id + '/payroll/components/' + id,
+                {
+                    preserveScroll: true,
+                },
+            );
         }
     };
 
     return (
         <>
             <Head title={'مولفه‌های حقوق - ' + workspace.name} />
-            <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-8" dir="rtl">
+            <main
+                className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-8"
+                dir="rtl"
+            >
                 <header className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <Link href={'/workspaces/' + workspace.id + '/payroll'} className="mb-2 inline-flex items-center gap-2 text-sm text-muted-foreground">
-                            <ArrowLeft className="size-4" /> بازگشت به حقوق و دستمزد
+                        <Link
+                            href={'/workspaces/' + workspace.id + '/payroll'}
+                            className="mb-2 inline-flex items-center gap-2 text-sm text-muted-foreground"
+                        >
+                            <ArrowLeft className="size-4" /> بازگشت به حقوق و
+                            دستمزد
                         </Link>
-                        <h1 className="text-2xl font-semibold">کاتالوگ مولفه‌های حقوق</h1>
-                        <p className="mt-1 text-sm text-muted-foreground">{workspace.name} · تعریف یکپارچه مزایا و کسورات</p>
+                        <h1 className="text-2xl font-semibold">
+                            کاتالوگ مولفه‌های حقوق
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            {workspace.name} · تعریف یکپارچه مزایا و کسورات
+                        </p>
                     </div>
                 </header>
 
                 {canManage && (
-                    <form onSubmit={submit} className="grid gap-4 rounded-xl border bg-card p-4 md:grid-cols-2">
+                    <form
+                        onSubmit={submit}
+                        className="grid gap-4 rounded-xl border bg-card p-4 md:grid-cols-2"
+                    >
                         <div className="space-y-2">
                             <Label htmlFor="component-code">کد یکتا</Label>
-                            <Input id="component-code" value={form.data.code} onChange={e => form.setData('code', e.target.value.toUpperCase())} placeholder="MEAL_ALLOWANCE" />
+                            <Input
+                                id="component-code"
+                                value={form.data.code}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'code',
+                                        e.target.value.toUpperCase(),
+                                    )
+                                }
+                                placeholder="MEAL_ALLOWANCE"
+                            />
                             <InputError message={form.errors.code} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="component-name">عنوان</Label>
-                            <Input id="component-name" value={form.data.name} onChange={e => form.setData('name', e.target.value)} />
+                            <Input
+                                id="component-name"
+                                value={form.data.name}
+                                onChange={(e) =>
+                                    form.setData('name', e.target.value)
+                                }
+                            />
                             <InputError message={form.errors.name} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="component-type">نوع</Label>
-                            <select id="component-type" className="h-10 w-full rounded-md border bg-background px-3" value={form.data.line_type} onChange={e => form.setData('line_type', e.target.value)}>
+                            <select
+                                id="component-type"
+                                className="h-10 w-full rounded-md border bg-background px-3"
+                                value={form.data.line_type}
+                                onChange={(e) =>
+                                    form.setData('line_type', e.target.value)
+                                }
+                            >
                                 <option value="earning">مزایا</option>
                                 <option value="deduction">کسورات</option>
                             </select>
                             <InputError message={form.errors.line_type} />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="component-branch">محدوده شعبه</Label>
-                            <select id="component-branch" className="h-10 w-full rounded-md border bg-background px-3" value={form.data.branch_id} onChange={e => form.setData('branch_id', e.target.value)}>
-                                {canManageWorkspaceScope && <option value="">کل فضای کاری</option>}
-                                {branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                            <Label htmlFor="component-branch">
+                                محدوده شعبه
+                            </Label>
+                            <select
+                                id="component-branch"
+                                className="h-10 w-full rounded-md border bg-background px-3"
+                                value={form.data.branch_id}
+                                onChange={(e) =>
+                                    form.setData('branch_id', e.target.value)
+                                }
+                            >
+                                {canManageWorkspaceScope && (
+                                    <option value="">کل فضای کاری</option>
+                                )}
+                                {branches.map((branch) => (
+                                    <option key={branch.id} value={branch.id}>
+                                        {branch.name}
+                                    </option>
+                                ))}
                             </select>
                             <InputError message={form.errors.branch_id} />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="component-amount">مبلغ پیش‌فرض اختیاری</Label>
-                            <Input id="component-amount" inputMode="decimal" value={form.data.default_amount} onChange={e => form.setData('default_amount', e.target.value)} />
+                            <Label htmlFor="component-amount">
+                                مبلغ پیش‌فرض اختیاری
+                            </Label>
+                            <Input
+                                id="component-amount"
+                                inputMode="decimal"
+                                value={form.data.default_amount}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'default_amount',
+                                        e.target.value,
+                                    )
+                                }
+                            />
                             <InputError message={form.errors.default_amount} />
                         </div>
-                        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.is_taxable} onChange={e => form.setData('is_taxable', e.target.checked)} /> مشمول مالیات</label>
-                        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.is_insurable} onChange={e => form.setData('is_insurable', e.target.checked)} /> مشمول بیمه</label>
+                        <label className="flex items-center gap-2 text-sm">
+                            <input
+                                type="checkbox"
+                                checked={form.data.is_taxable}
+                                onChange={(e) =>
+                                    form.setData('is_taxable', e.target.checked)
+                                }
+                            />{' '}
+                            مشمول مالیات
+                        </label>
+                        <label className="flex items-center gap-2 text-sm">
+                            <input
+                                type="checkbox"
+                                checked={form.data.is_insurable}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'is_insurable',
+                                        e.target.checked,
+                                    )
+                                }
+                            />{' '}
+                            مشمول بیمه
+                        </label>
                         <div className="md:col-span-2">
-                            <Button type="submit" disabled={form.processing}><Plus className="me-2 size-4" /> ثبت مولفه</Button>
+                            <Button type="submit" disabled={form.processing}>
+                                <Plus className="me-2 size-4" /> ثبت مولفه
+                            </Button>
                         </div>
                     </form>
                 )}
 
                 <section className="overflow-hidden rounded-xl border">
-                    <div className="border-b px-4 py-3 font-medium">مولفه‌های فعال ({components.length})</div>
+                    <div className="border-b px-4 py-3 font-medium">
+                        مولفه‌های فعال ({components.length})
+                    </div>
                     {components.length === 0 ? (
-                        <p className="p-6 text-center text-sm text-muted-foreground">هنوز مولفه‌ای تعریف نشده است.</p>
+                        <p className="p-6 text-center text-sm text-muted-foreground">
+                            هنوز مولفه‌ای تعریف نشده است.
+                        </p>
                     ) : (
                         <div className="divide-y">
-                            {components.map(item => (
-                                <article key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                            {components.map((item) => (
+                                <article
+                                    key={item.id}
+                                    className="flex flex-wrap items-center justify-between gap-3 p-4"
+                                >
                                     <div className="min-w-0">
-                                        <div className="font-medium">{item.name}</div>
-                                        <div className="mt-1 text-xs text-muted-foreground">{item.code} · {item.lineType === 'earning' ? 'مزایا' : 'کسورات'}{item.branch ? ' · ' + item.branch : ' · کل فضای کاری'}</div>
-                                        <div className="mt-1 text-xs">{item.isTaxable ? 'مشمول مالیات' : 'غیرمشمول مالیات'} · {item.isInsurable ? 'مشمول بیمه' : 'غیرمشمول بیمه'}</div>
+                                        <div className="font-medium">
+                                            {item.name}
+                                        </div>
+                                        <div className="mt-1 text-xs text-muted-foreground">
+                                            {item.code} ·{' '}
+                                            {item.lineType === 'earning'
+                                                ? 'مزایا'
+                                                : 'کسورات'}
+                                            {item.branch
+                                                ? ' · ' + item.branch
+                                                : ' · کل فضای کاری'}
+                                        </div>
+                                        <div className="mt-1 text-xs">
+                                            {item.isTaxable
+                                                ? 'مشمول مالیات'
+                                                : 'غیرمشمول مالیات'}{' '}
+                                            ·{' '}
+                                            {item.isInsurable
+                                                ? 'مشمول بیمه'
+                                                : 'غیرمشمول بیمه'}
+                                        </div>
                                     </div>
-                                    {canManage && <Button type="button" variant="ghost" size="icon" aria-label="غیرفعال‌سازی مولفه" onClick={() => deactivate(item.id)}><Trash2 className="size-4" /></Button>}
+                                    {canManage && (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            aria-label="غیرفعال‌سازی مولفه"
+                                            onClick={() => deactivate(item.id)}
+                                        >
+                                            <Trash2 className="size-4" />
+                                        </Button>
+                                    )}
                                 </article>
                             ))}
                         </div>

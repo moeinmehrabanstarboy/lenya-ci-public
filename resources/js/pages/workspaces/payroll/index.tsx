@@ -331,13 +331,21 @@ export default function WorkspacePayrollIndex(props: Props) {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                         <Link
-                            href={'/workspaces/' + workspace.id + '/payroll/components'}
+                            href={
+                                '/workspaces/' +
+                                workspace.id +
+                                '/payroll/components'
+                            }
                             className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
                         >
                             کاتالوگ مولفه‌های حقوق
                         </Link>
                         <Link
-                            href={'/workspaces/' + workspace.id + '/payroll/time-entries'}
+                            href={
+                                '/workspaces/' +
+                                workspace.id +
+                                '/payroll/time-entries'
+                            }
                             className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
                         >
                             کارکرد و مرخصی
@@ -1248,12 +1256,13 @@ export default function WorkspacePayrollIndex(props: Props) {
                                     ورودی متغیر محاسبه
                                 </h2>
                                 <p className="text-xs text-muted-foreground">
-                                    آرایه employee_inputs را با employee_id و کدهای
-                                    ثبت‌شده در کاتالوگ مولفه‌های حقوق وارد کنید.
-                                    مبلغ می‌تواند از مبلغ پیش‌فرض مولفه استفاده کند؛
-                                    شمول مالیات و بیمه فقط از تنظیمات کاتالوگ خوانده می‌شود
-                                    و مقادیر ارسالی مرورگر معتبر نیستند. محاسبه خودکار
-                                    کارکرد و مرخصی هنوز فعال نیست.
+                                    آرایه employee_inputs را با employee_id و
+                                    کدهای ثبت‌شده در کاتالوگ مولفه‌های حقوق وارد
+                                    کنید. مبلغ می‌تواند از مبلغ پیش‌فرض مولفه
+                                    استفاده کند؛ شمول مالیات و بیمه فقط از
+                                    تنظیمات کاتالوگ خوانده می‌شود و مقادیر ارسالی
+                                    مرورگر معتبر نیستند. محاسبه خودکار کارکرد و
+                                    مرخصی هنوز فعال نیست.
                                 </p>
                                 <textarea
                                     dir="ltr"
