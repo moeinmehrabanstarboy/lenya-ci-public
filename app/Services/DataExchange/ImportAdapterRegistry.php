@@ -35,6 +35,7 @@ final class ImportAdapterRegistry
                 'label' => match ($adapter->key()) {
                     'parties' => 'مشتریان و تأمین‌کنندگان',
                     'products' => 'کالاها و خدمات',
+                    'loyalty_members' => 'اعضای باشگاه مشتریان',
                     default => $adapter->key(),
                 },
                 'fields' => $adapter->fields(),
