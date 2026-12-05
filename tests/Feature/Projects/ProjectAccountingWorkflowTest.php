@@ -11,6 +11,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Projects\ProjectAccountingService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
@@ -1834,6 +1835,81 @@ class ProjectAccountingWorkflowTest extends TestCase
             ->where('id', $documentId)
             ->value('path');
         Storage::disk('local')->assertExists($storedPath);
+    }
+
+    public function test_private_project_document_download_is_limited_to_the_assigned_branch(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('مدارک شعبه‌ای');
+        $branchService = app(CreateBranch::class);
+        $firstBranch = $branchService->execute($workspace, $owner, [
+            'name' => 'شعبه صاحب سند',
+            'code' => 'DOC-ACCESS-A',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+        $secondBranch = $branchService->execute($workspace, $owner, [
+            'name' => 'شعبه بدون دسترسی',
+            'code' => 'DOC-ACCESS-B',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+        $projects = app(ProjectAccountingService::class);
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'DOC-BRANCH-SCOPED',
+            'title' => 'پرونده محرمانه شعبه',
+            'branch_id' => $firstBranch->getKey(),
+            'budget_amount' => '0.0000',
+            'currency' => (string) DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->value('currency'),
+            'idempotency_key' => 'project-doc-branch-scope-01',
+        ]);
+
+        Storage::fake('local');
+        $documentId = $projects->attachDocument(
+            $workspace->getKey(),
+            $projectId,
+            $owner,
+            UploadedFile::fake()->create('branch-confidential.pdf', 8, 'application/pdf'),
+            'project-doc-branch-private-01',
+        );
+
+        $firstBranchMember = User::factory()->create();
+        $secondBranchMember = User::factory()->create();
+        foreach ([$firstBranchMember, $secondBranchMember] as $member) {
+            $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+            $workspace->users()->attach($member->getKey(), [
+                'tenant_id' => $tenant->getKey(),
+                'role' => 'member',
+                'status' => 'active',
+            ]);
+        }
+
+        $branchMembers = app(ManageBranchMembers::class);
+        $branchMembers->add($firstBranch, $owner, (int) $firstBranchMember->getKey(), 'employee');
+        $branchMembers->add($secondBranch, $owner, (int) $secondBranchMember->getKey(), 'employee');
+
+        $visibleDocument = $projects->document(
+            $workspace->getKey(),
+            $documentId,
+            $firstBranchMember,
+        );
+        $this->assertSame($projectId, (int) $visibleDocument['project_id']);
+        Storage::disk('local')->assertExists((string) $visibleDocument['path']);
+
+        try {
+            $projects->document($workspace->getKey(), $documentId, $secondBranchMember);
+            $this->fail('A member of another branch must not download this private project document.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('project_accounting_documents', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'id' => $documentId,
+                'project_id' => $projectId,
+                'disk' => 'local',
+            ]);
+        }
     }
 
     public function test_project_workflow_isolation_rejects_another_tenants_workspace(): void
