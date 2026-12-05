@@ -10,8 +10,26 @@ use Illuminate\Validation\Rule;
 
 final class PublicWebhookController extends Controller
 {
+    private function branchScopeUnavailable(Request $request): ?JsonResponse
+    {
+        if (! is_array($request->attributes->get('api_allowed_branch_ids'))) {
+            return null;
+        }
+
+        return response()->json([
+            'error' => [
+                'code' => 'branch_scope_unsupported',
+                'message' => 'مدیریت Webhook در سطح کل فضای کاری است و برای توکن محدود به شعبه در دسترس نیست.',
+            ],
+        ], 403);
+    }
+
     public function index(Request $request, int $workspace, WebhookService $webhooks): JsonResponse
     {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
+
         return response()->json([
             'data' => $webhooks->dashboard($workspace, $request->user()),
         ]);
@@ -19,6 +37,10 @@ final class PublicWebhookController extends Controller
 
     public function store(Request $request, int $workspace, WebhookService $webhooks): JsonResponse
     {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'url' => ['required', 'string', 'max:500', 'url'],
@@ -44,6 +66,10 @@ final class PublicWebhookController extends Controller
 
     public function destroy(Request $request, int $workspace, int $endpoint, WebhookService $webhooks): JsonResponse
     {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
+
         $webhooks->disableEndpoint($workspace, $endpoint, $request->user());
 
         return response()->json(['data' => ['id' => $endpoint, 'is_active' => false]]);
@@ -51,6 +77,10 @@ final class PublicWebhookController extends Controller
 
     public function retry(Request $request, int $workspace, int $delivery, WebhookService $webhooks): JsonResponse
     {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
+
         $webhooks->retry($workspace, $delivery, $request->user());
 
         return response()->json(['data' => ['id' => $delivery, 'status' => 'queued']], 202);
