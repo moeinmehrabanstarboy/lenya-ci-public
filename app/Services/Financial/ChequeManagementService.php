@@ -152,6 +152,55 @@ final class ChequeManagementService
         ];
     }
 
+    public function agingData(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor);
+        $today = now()->toDateString();
+        $sevenDays = now()->addDays(7)->toDateString();
+        $thirtyDays = now()->addDays(30)->toDateString();
+
+        $buckets = DB::table('financial_cheques')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->whereIn('status', ['registered', 'deposited', 'issued'])
+            ->select(['direction', 'currency'])
+            ->selectRaw(
+                "CASE
+                    WHEN due_date < ? THEN 'overdue'
+                    WHEN due_date = ? THEN 'due_today'
+                    WHEN due_date <= ? THEN 'due_7_days'
+                    WHEN due_date <= ? THEN 'due_30_days'
+                    ELSE 'later'
+                END AS aging_bucket",
+                [$today, $today, $sevenDays, $thirtyDays],
+            )
+            ->selectRaw('COUNT(*) AS cheque_count')
+            ->selectRaw('SUM(amount) AS total_amount')
+            ->groupBy('direction', 'currency', 'aging_bucket')
+            ->orderBy('direction')
+            ->orderBy('currency')
+            ->orderBy('aging_bucket')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'direction' => (string) $row->direction,
+                'currency' => (string) $row->currency,
+                'bucket' => (string) $row->aging_bucket,
+                'count' => (int) $row->cheque_count,
+                'amount' => (string) $row->total_amount,
+            ])
+            ->all();
+
+        return [
+            'workspace' => [
+                'id' => (int) $workspace->getKey(),
+                'name' => (string) $workspace->name,
+            ],
+            'asOf' => $today,
+            'buckets' => $buckets,
+        ];
+    }
+
     public function createBook(int $workspaceId, User $actor, array $data): int
     {
         [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
