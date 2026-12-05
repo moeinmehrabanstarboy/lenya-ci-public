@@ -89,6 +89,17 @@ export default function PayrollContractRevisionsPage(props: Props) {
     );
 
     useEffect(() => {
+        if (
+            !props.contracts.some(
+                (contract) => contract.id.toString() === selectedContractId,
+            ) &&
+            props.contracts[0]
+        ) {
+            setSelectedContractId(props.contracts[0].id.toString());
+        }
+    }, [props.contracts, selectedContractId]);
+
+    useEffect(() => {
         if (!selectedContract) {
             return;
         }
@@ -118,7 +129,10 @@ export default function PayrollContractRevisionsPage(props: Props) {
             '/workspaces/' + props.workspace.id + '/payroll/contracts/' + selectedContract.id + '/revise',
             {
                 preserveScroll: true,
-                onSuccess: () => form.reset('reason', 'contract_number'),
+                onSuccess: () => {
+                    form.reset('reason', 'contract_number');
+                    setSelectedContractId('');
+                },
             },
         );
     };
