@@ -231,6 +231,13 @@ final class DataExportService
             throw ValidationException::withMessages(['to' => 'تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.']);
         }
 
+        if (filled($filters['branch_id'] ?? null)
+            && in_array($resourceKey, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'workspace_bundle'], true)) {
+            throw ValidationException::withMessages([
+                'branch_id' => 'این منبع مالکیت شعبه‌ای ندارد؛ خروجی آن فقط در سطح کل فضای کاری قابل تهیه است.',
+            ]);
+        }
+
         if (filled($filters['branch_id'] ?? null)) {
             $branchId = (int) $filters['branch_id'];
             $branchExists = DB::table('branches')
