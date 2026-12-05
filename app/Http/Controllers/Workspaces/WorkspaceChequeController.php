@@ -256,6 +256,26 @@ final class WorkspaceChequeController extends Controller
         return back()->with('success', 'تسویه چک از مسیر سند مالی و دفترکل ثبت شد.');
     }
 
+    public function reverseSettlement(
+        Workspace $workspace,
+        int $cheque,
+        Request $request,
+        ChequeManagementService $cheques,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        $reversalId = $cheques->reverseSettlement(
+            (int) $workspace->getKey(),
+            $cheque,
+            $request->user(),
+            $data['reason'],
+        );
+
+        return back()->with('success', 'تسویه با ثبت سند معکوس در دفترکل برگشت داده شد؛ شناسه برگشت #'.$reversalId);
+    }
+
     public function transition(Workspace $workspace, int $cheque, Request $request, ChequeManagementService $cheques): RedirectResponse
     {
         $data = $request->validate([
