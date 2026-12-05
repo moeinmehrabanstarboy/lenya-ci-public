@@ -1,11 +1,23 @@
 <?php
 
 use App\Http\Controllers\Workspaces\AdvancedFinancialController;
+use App\Http\Controllers\Workspaces\WorkspaceChequeController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware($dashboardMiddleware)
     ->prefix('/workspaces/{workspace}')
     ->group(function (): void {
+        Route::get('/cheques', [WorkspaceChequeController::class, 'index'])
+            ->name('workspaces.cheques.index');
+        Route::post('/cheque-books', [WorkspaceChequeController::class, 'storeBook'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.cheque-books.store');
+        Route::post('/cheques', [WorkspaceChequeController::class, 'store'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.cheques.store');
+        Route::post('/cheques/{cheque}/transition', [WorkspaceChequeController::class, 'transition'])
+            ->whereNumber('cheque')->middleware('throttle:20,1')
+            ->name('workspaces.cheques.transition');
         Route::get('/financial-payables', [AdvancedFinancialController::class, 'payables'])
             ->name('workspaces.financial-payables.index');
         Route::post('/financial-payables/{payable}/post', [AdvancedFinancialController::class, 'postPayable'])
