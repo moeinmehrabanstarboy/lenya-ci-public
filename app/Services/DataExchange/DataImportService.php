@@ -311,11 +311,13 @@ final class DataImportService
         }
 
         $adapter = $this->adapters->get((string) $import->resource_key);
+        fwrite(STDERR, '[import-debug] adapter-ready'.PHP_EOL); fflush(STDERR);
         $headers = $this->reader->preview(
             Storage::disk($import->disk)->path($import->file_path),
             (string) $import->format,
         )['headers'];
 
+        fwrite(STDERR, '[import-debug] preview-ready'.PHP_EOL); fflush(STDERR);
         $unknownFields = array_diff(array_keys($mapping), array_keys($adapter->fields()));
         if ($unknownFields !== []) {
             throw ValidationException::withMessages(['mapping' => 'یکی از فیلدهای مقصد پشتیبانی نمی‌شود.']);
@@ -337,6 +339,7 @@ final class DataImportService
             throw ValidationException::withMessages(['duplicate_policy' => 'سیاست داده تکراری معتبر نیست.']);
         }
 
+        fwrite(STDERR, '[import-debug] mapping-validated'.PHP_EOL); fflush(STDERR);
         DB::table('data_imports')->where('id', $importId)->update([
             'column_mapping' => json_encode($mapping, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
             'options' => json_encode(['duplicate_policy' => $duplicatePolicy], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
@@ -353,7 +356,10 @@ final class DataImportService
 
         DB::table('data_import_rows')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('import_id', $importId)->delete();
 
+        fwrite(STDERR, '[import-debug] before-dispatch'.PHP_EOL); fflush(STDERR);
         PrepareDataImportJob::dispatch($importId)->afterCommit();
+        fwrite(STDERR, '[import-debug] after-dispatch'.PHP_EOL); fflush(STDERR);
+        fwrite(STDERR, '[import-debug] before-audit'.PHP_EOL); fflush(STDERR);
         $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.mapping_saved', $importId, [
             'resource_key' => $import->resource_key,
             'duplicate_policy' => $duplicatePolicy,
