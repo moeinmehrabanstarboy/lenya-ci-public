@@ -809,7 +809,26 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         </div>
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>حقوق پایه</Label>
+                                        <Label>دوره پرداخت قرارداد</Label>
+                                        <select
+                                            required
+                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            value={contractForm.data.pay_frequency}
+                                            onChange={(event) =>
+                                                contractForm.setData('pay_frequency', event.target.value)
+                                            }
+                                        >
+                                            <option value="monthly">ماهانه</option>
+                                            <option value="hourly">ساعتی</option>
+                                        </select>
+                                        <InputError message={contractForm.errors.pay_frequency} />
+                                        <p className="text-xs leading-5 text-muted-foreground">
+                                            در قرارداد ساعتی، مبلغ پایه نرخ هر ساعت است و محاسبه بر اساس دقایق حضور تأییدشده انجام می‌شود.
+                                            مرخصی و اضافه‌کاری تا تعیین سیاست معتبر، به‌صورت خودکار در مبلغ اعمال نمی‌شوند.
+                                        </p>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>{contractForm.data.pay_frequency === 'hourly' ? 'نرخ هر ساعت' : 'حقوق پایه دوره'}</Label>
                                         <Input
                                             required
                                             inputMode="decimal"
@@ -911,6 +930,21 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                 )
                                             }
                                         />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>دوره پرداخت</Label>
+                                        <select
+                                            required
+                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            value={periodForm.data.pay_frequency}
+                                            onChange={(event) =>
+                                                periodForm.setData('pay_frequency', event.target.value)
+                                            }
+                                        >
+                                            <option value="monthly">ماهانه</option>
+                                            <option value="hourly">ساعتی</option>
+                                        </select>
+                                        <InputError message={periodForm.errors.pay_frequency} />
                                     </div>
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="space-y-2">
