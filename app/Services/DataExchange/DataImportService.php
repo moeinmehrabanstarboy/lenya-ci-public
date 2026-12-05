@@ -368,6 +368,7 @@ final class DataImportService
 
     public function prepare(int $importId): void
     {
+        fwrite(STDERR, '[import-debug] prepare-start'.PHP_EOL); fflush(STDERR);
         $import = DB::table('data_imports')->where('id', $importId)->first();
         if (! $import || $import->status !== 'validating') {
             return;
@@ -375,6 +376,7 @@ final class DataImportService
 
         [$tenant, $workspace, $actor] = $this->jobContext($import);
         $this->currentTenant->set($tenant);
+        fwrite(STDERR, '[import-debug] prepare-context-ready'.PHP_EOL); fflush(STDERR);
 
         try {
             $adapter = $this->adapters->get((string) $import->resource_key);
