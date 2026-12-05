@@ -424,6 +424,12 @@ class ProjectAccountingWorkflowTest extends TestCase
         $this->assertSame($wbsRevisionId, (int) $dashboard['wbsStages'][0]->wbs_revision_id);
         $this->assertSame($newReportId, (int) $dashboard['progressTrend'][2]->id);
         $this->assertSame('60.0000', (string) $dashboard['progressTrend'][2]->weighted_physical_progress);
+        $this->assertSame($initialRevisionId, (int) $dashboard['progressTrend'][1]->wbs_revision_id);
+        $this->assertSame($wbsRevisionId, (int) $dashboard['progressTrend'][2]->wbs_revision_id);
+        $this->assertSame('66.5574', (string) $dashboard['progressTrend'][1]->planned_physical_progress);
+        $this->assertSame('1.4426', (string) $dashboard['progressTrend'][1]->physical_schedule_variance);
+        $this->assertSame('73.8381', (string) $dashboard['progressTrend'][2]->planned_physical_progress);
+        $this->assertSame('-13.8381', (string) $dashboard['progressTrend'][2]->physical_schedule_variance);
 
     }
 
