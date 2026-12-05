@@ -357,7 +357,7 @@ final class DataImportService
         DB::table('data_import_rows')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('import_id', $importId)->delete();
 
         fwrite(STDERR, '[import-debug] before-dispatch'.PHP_EOL); fflush(STDERR);
-        PrepareDataImportJob::dispatch($importId)->afterCommit();
+        PrepareDataImportJob::dispatch($importId);
         fwrite(STDERR, '[import-debug] after-dispatch'.PHP_EOL); fflush(STDERR);
         fwrite(STDERR, '[import-debug] before-audit'.PHP_EOL); fflush(STDERR);
         $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.mapping_saved', $importId, [
@@ -505,7 +505,7 @@ final class DataImportService
                 'updated_at' => now(),
             ]);
 
-            ProcessDataImportJob::dispatch($importId)->afterCommit();
+            ProcessDataImportJob::dispatch($importId);
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.confirmed', $importId);
         });
     }
