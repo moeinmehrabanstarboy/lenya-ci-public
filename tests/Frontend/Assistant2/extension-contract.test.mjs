@@ -100,7 +100,10 @@ void test('BOM routing operations are editable, scoped, and finance rates are pe
     assert.match(page, /overhead_rate/);
     assert.match(service, /work_center_name/);
     assert.match(service, /canViewFinance/);
-    assert.match(service, /whereIn\('operations\.work_center_id', \$centerIds\)/);
+    assert.match(
+        service,
+        /whereIn\('operations\.work_center_id', \$centerIds\)/,
+    );
     assert.match(service, /operation->standard_minutes/);
     assert.match(page, /typeof value === 'string'/);
     assert.match(service, /finance\.manage/);
