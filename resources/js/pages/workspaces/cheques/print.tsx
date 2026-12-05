@@ -1,0 +1,234 @@
+import { Head, Link, usePage } from '@inertiajs/react';
+
+import { Button } from '@/components/ui/button';
+
+type ChequeEvent = {
+    fromStatus: string | null;
+    toStatus: string;
+    event: string;
+    note: string | null;
+    occurredAt: string;
+};
+
+type ChequeTransfer = {
+    type: 'endorsement' | 'custody';
+    from: string;
+    to: string;
+    note: string | null;
+    transferredAt: string;
+};
+
+type PrintProps = {
+    workspace: { id: number; name: string };
+    cheque: {
+        id: number;
+        branchName: string | null;
+        accountName: string | null;
+        book: {
+            bankName: string;
+            series: string | null;
+            firstNumber: number;
+            lastNumber: number;
+        } | null;
+        payableId: number | null;
+        receivableId: number | null;
+        direction: 'incoming' | 'outgoing';
+        number: string;
+        bankName: string;
+        partyName: string;
+        amount: string;
+        currency: string;
+        exchangeRate: string | null;
+        issueDate: string | null;
+        dueDate: string;
+        status: string;
+        reference: string | null;
+        note: string | null;
+        currentHolder: string | null;
+        createdAt: string;
+    };
+    events: ChequeEvent[];
+    transfers: ChequeTransfer[];
+};
+
+const statusLabels: Record<string, string> = {
+    registered: 'ثبت‌شده',
+    deposited: 'واگذار به بانک',
+    issued: 'صادرشده',
+    cleared: 'تسویه‌شده',
+    returned: 'برگشتی',
+    voided: 'باطل‌شده',
+};
+
+const eventLabels: Record<string, string> = {
+    registered: 'ثبت چک',
+    deposited: 'واگذاری به بانک',
+    issued: 'صدور چک',
+    returned: 'ثبت برگشت',
+    voided: 'ابطال چک',
+    settled: 'تسویه حسابداری',
+    endorsed: 'ظهرنویسی',
+    custody_transferred: 'انتقال امانی',
+};
+
+function printableDate(value: string | null): string {
+    if (!value) {
+        return '—';
+    }
+
+    return value.replace('T', ' ').replace('Z', '');
+}
+
+export default function ChequePrintPage() {
+    const props = usePage().props as unknown as PrintProps;
+    const cheque = props.cheque;
+
+    return (
+        <>
+            <Head title={'نسخه چاپی چک ' + cheque.number} />
+            <main dir="rtl" className="mx-auto max-w-4xl space-y-6 p-4 text-sm text-foreground md:p-8 print:max-w-none print:p-0">
+                <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+                    <Link
+                        href={'/workspaces/' + props.workspace.id + '/cheques'}
+                        className="text-sm text-muted-foreground hover:underline"
+                    >
+                        بازگشت به دفتر چک‌ها
+                    </Link>
+                    <Button type="button" onClick={() => window.print()}>
+                        چاپ برگه
+                    </Button>
+                </div>
+
+                <article className="space-y-6 rounded-xl border p-6 print:rounded-none print:border-0 print:p-0">
+                    <header className="flex flex-wrap items-start justify-between gap-4 border-b pb-5">
+                        <div className="space-y-1">
+                            <p className="text-xs font-semibold tracking-wide text-muted-foreground">LENYA · FINANCIAL RECORD</p>
+                            <h1 className="text-2xl font-bold">برگه اطلاعات چک</h1>
+                            <p className="text-sm text-muted-foreground">{props.workspace.name}</p>
+                        </div>
+                        <div className="min-w-40 space-y-1 text-left">
+                            <p className="text-xs text-muted-foreground">شماره ثبت داخلی</p>
+                            <p className="font-mono text-lg font-semibold">#{cheque.id}</p>
+                            <p className="text-xs text-muted-foreground">تاریخ تهیه: {printableDate(new Date().toISOString())}</p>
+                        </div>
+                    </header>
+
+                    <section className="grid gap-3 sm:grid-cols-2">
+                        <div className="rounded-lg border p-4">
+                            <p className="text-xs text-muted-foreground">نوع چک</p>
+                            <p className="mt-1 font-semibold">{cheque.direction === 'incoming' ? 'چک دریافتی' : 'چک صادره'}</p>
+                        </div>
+                        <div className="rounded-lg border p-4">
+                            <p className="text-xs text-muted-foreground">وضعیت فعلی</p>
+                            <p className="mt-1 font-semibold">{statusLabels[cheque.status] ?? cheque.status}</p>
+                        </div>
+                        <div className="rounded-lg border p-4 sm:col-span-2">
+                            <p className="text-xs text-muted-foreground">مبلغ چک</p>
+                            <p className="mt-1 text-2xl font-bold tabular-nums">{cheque.amount} {cheque.currency}</p>
+                            {cheque.exchangeRate ? (
+                                <p className="mt-1 text-xs text-muted-foreground">نرخ تبدیل ثبت‌شده: {cheque.exchangeRate}</p>
+                            ) : null}
+                        </div>
+                    </section>
+
+                    <section className="space-y-3">
+                        <h2 className="font-semibold">مشخصات سند</h2>
+                        <dl className="grid gap-x-6 gap-y-3 rounded-lg border p-4 sm:grid-cols-2">
+                            <div><dt className="text-xs text-muted-foreground">شماره چک</dt><dd className="mt-1 font-mono">{cheque.number}</dd></div>
+                            <div><dt className="text-xs text-muted-foreground">بانک</dt><dd className="mt-1">{cheque.bankName}</dd></div>
+                            <div><dt className="text-xs text-muted-foreground">طرف حساب</dt><dd className="mt-1">{cheque.partyName}</dd></div>
+                            <div><dt className="text-xs text-muted-foreground">حساب مالی مرتبط</dt><dd className="mt-1">{cheque.accountName ?? '—'}</dd></div>
+                            <div><dt className="text-xs text-muted-foreground">شعبه</dt><dd className="mt-1">{cheque.branchName ?? 'کل فضای کاری'}</dd></div>
+                            <div><dt className="text-xs text-muted-foreground">دارنده فعلی</dt><dd className="mt-1">{cheque.currentHolder ?? '—'}</dd></div>
+                            <div><dt className="text-xs text-muted-foreground">تاریخ صدور</dt><dd className="mt-1 tabular-nums">{cheque.issueDate ?? '—'}</dd></div>
+                            <div><dt className="text-xs text-muted-foreground">تاریخ سررسید</dt><dd className="mt-1 tabular-nums">{cheque.dueDate}</dd></div>
+                            <div><dt className="text-xs text-muted-foreground">سند پرداختنی</dt><dd className="mt-1 tabular-nums">{cheque.payableId ?? '—'}</dd></div>
+                            <div><dt className="text-xs text-muted-foreground">سند دریافتنی</dt><dd className="mt-1 tabular-nums">{cheque.receivableId ?? '—'}</dd></div>
+                            <div><dt className="text-xs text-muted-foreground">مرجع</dt><dd className="mt-1">{cheque.reference ?? '—'}</dd></div>
+                            <div><dt className="text-xs text-muted-foreground">تاریخ ثبت در لنیا</dt><dd className="mt-1 tabular-nums">{printableDate(cheque.createdAt)}</dd></div>
+                        </dl>
+                        {cheque.book ? (
+                            <p className="rounded-lg border p-3 text-xs text-muted-foreground">
+                                دسته‌چک: {cheque.book.bankName} · سری {cheque.book.series ?? '—'} · بازه شماره {cheque.book.firstNumber} تا {cheque.book.lastNumber}
+                            </p>
+                        ) : null}
+                        {cheque.note ? (
+                            <div className="rounded-lg border p-3">
+                                <p className="text-xs text-muted-foreground">توضیحات</p>
+                                <p className="mt-1 whitespace-pre-wrap">{cheque.note}</p>
+                            </div>
+                        ) : null}
+                    </section>
+
+                    <section className="space-y-3">
+                        <h2 className="font-semibold">گردش وضعیت</h2>
+                        {props.events.length === 0 ? (
+                            <p className="text-xs text-muted-foreground">رویدادی ثبت نشده است.</p>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[32rem] text-xs">
+                                    <thead>
+                                        <tr className="border-b text-right">
+                                            <th className="p-2">رویداد</th>
+                                            <th className="p-2">وضعیت قبل</th>
+                                            <th className="p-2">وضعیت بعد</th>
+                                            <th className="p-2">زمان</th>
+                                            <th className="p-2">توضیح</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {props.events.map((event, index) => (
+                                            <tr key={index} className="border-b last:border-0">
+                                                <td className="p-2">{eventLabels[event.event] ?? event.event}</td>
+                                                <td className="p-2">{event.fromStatus ? statusLabels[event.fromStatus] ?? event.fromStatus : '—'}</td>
+                                                <td className="p-2">{statusLabels[event.toStatus] ?? event.toStatus}</td>
+                                                <td className="p-2 tabular-nums">{printableDate(event.occurredAt)}</td>
+                                                <td className="p-2">{event.note ?? '—'}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </section>
+
+                    <section className="space-y-3">
+                        <h2 className="font-semibold">ظهرنویسی و انتقال دارنده</h2>
+                        {props.transfers.length === 0 ? (
+                            <p className="text-xs text-muted-foreground">انتقالی ثبت نشده است.</p>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[28rem] text-xs">
+                                    <thead>
+                                        <tr className="border-b text-right">
+                                            <th className="p-2">نوع</th>
+                                            <th className="p-2">از</th>
+                                            <th className="p-2">به</th>
+                                            <th className="p-2">زمان</th>
+                                            <th className="p-2">توضیح</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {props.transfers.map((transfer, index) => (
+                                            <tr key={index} className="border-b last:border-0">
+                                                <td className="p-2">{transfer.type === 'endorsement' ? 'ظهرنویسی' : 'امانی'}</td>
+                                                <td className="p-2">{transfer.from}</td>
+                                                <td className="p-2">{transfer.to}</td>
+                                                <td className="p-2 tabular-nums">{printableDate(transfer.transferredAt)}</td>
+                                                <td className="p-2">{transfer.note ?? '—'}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </section>
+
+                    <footer className="border-t pt-4 text-center text-xs text-muted-foreground">
+                        این برگه صرفاً نسخه چاپی اطلاعات ثبت‌شده در لنیاست و به‌تنهایی جایگزین اصل چک یا تأییدیه بانک نیست.
+                    </footer>
+                </article>
+            </main>
+        </>
+    );
+}
