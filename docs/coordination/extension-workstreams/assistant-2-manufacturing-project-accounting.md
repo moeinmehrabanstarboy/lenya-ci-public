@@ -175,23 +175,28 @@ Previous code baseline `546bf1cdb24c85452697a540ad2ad20902035e2a` passed all lis
 
 ## 9. Latest work and validation status
 
-- Added automatic parent/child production-order orchestration for BOM lines with `supply_mode=manufacture`. The parent order creates child orders recursively in the same database transaction, using deterministic idempotency keys and the same tenant, workspace, branch and warehouse context.
-- Added composite tenant/workspace foreign keys for parent-order and child-order links. Parent material reservation and parent start are blocked until every manufactured child is completed.
-- The manufacturing order page now shows supply mode and the linked child order number/status.
-- Reworked the multilevel manufacturing Feature test to verify automatic child creation, parent linkage, required child quantity and the parent reservation gate. Added frontend contract assertions.
-- Fixed SQLite rollback compatibility for the new composite foreign keys. SQLite migrations, rollback/reapply and regression tests passed on the code revision before the final test-import correction; the MySQL 8.4 migration phase also passed.
-- CI exposed a PHP parse error in the new test's exception class reference. It was corrected and Laravel Pint added the matching import in commit `b830d56ec1cd9aad7b6c4a09eabd26db30f81121`. A full exact-tip validation is still required; runs for the previous test revision must not be reported as green.
-- Current branch tip before this documentation commit: `b830d56ec1cd9aad7b6c4a09eabd26db30f81121`. PR #64 remains open and Draft; no merge to `development` or `main` was performed.
-- Inventory valuation remains blocked pending explicit product-owner approval of the valuation policy. Planned-vs-actual manufacturing cost reporting must not be calculated from an assumed valuation method.
+- Added automatic parent/child production-order orchestration for BOM lines with `supply_mode=manufacture`. Child orders are created recursively inside the parent transaction with deterministic idempotency keys and matching tenant/workspace/branch/warehouse scope.
+- Parent material reservation and parent start are blocked until every manufactured child is completed. Parent cancellation recursively cancels only planned/reserved children and releases their stock reservations; cancellation is rejected if any child has started. A child attached to an active parent cannot be cancelled independently.
+- The manufacturing order page shows supply mode and the linked child order status. Feature tests cover retry safety, cascade cancellation, released child reservations and the in-progress-child guard.
+- Added planned-versus-actual conversion-cost reporting. Planned labor and overhead use BOM standard minutes multiplied by the per-minute rates; actual conversion cost aggregates posted labor, overhead and operation entries. The variance is actual minus planned. Material valuation and WIP are expressly excluded until the product owner selects an inventory valuation policy.
+- Labor/overhead rates are labeled per standard minute in the BOM UI. Cost variance values are returned only to members with `finance.view`; costs and rates remain server-side redacted for other roles.
+- Added WBS revision history with draft cloning, approval/supersession, draft-only stage editing, cycle checks, idempotency and before/after audit snapshots. Progress reports are pinned to their originating WBS revision and remain approvable against that historical revision after a newer baseline is approved.
+- Added schedule baseline-versus-actual physical progress variance using each report's own WBS revision. The trend selects the latest 24 approved reports and then presents them chronologically.
+- Added composite database constraints so a WBS parent cannot cross project/revision boundaries and a progress item cannot link a report and stage from different projects or WBS revisions. Existing progress items are backfilled from their report/stage links; the migration fails closed when legacy data is inconsistent.
+- Contract revision approvals now supersede prior approved revisions. New valuations and guarantees must use the latest approved contract revision; corrections remain pinned to their original revision. Active guarantees from superseded revisions count against the current contract guarantee cap.
+- Settlement now validates financial-account branch scope and persists the actual receipt time. Explicit receipt times are part of the idempotency payload; server-generated receipt times do not break retries. Additional Feature tests cover overpayment, branch mismatches, settlement timestamp retries, correction retries/reversals and carried-forward guarantee limits.
+- Audit subject/metadata allowlists and normalization were extended for WBS and contract revision events. WBS audit snapshots redact budget values for users without `finance.view`.
+- Current branch tip at the time of this documentation edit: `80ee7c465f07dd632c43b21ecbfb12ae32396bf5`; branch is 336 commits ahead of `development`, 0 behind. PR #64 remains open and Draft; no merge to `development` or change to `main` was performed.
+- The previous exact-SHA validation found a PHP import-order issue after adding `QueryException` to a Feature test. The branch-specific Pint workflow corrected the import in the current branch tip. Full exact-tip validation including the new WBS scope migration is still pending; earlier failures must not be interpreted as a green final run.
+- SQLite migration/rollback checks passed on the code revisions before the latest import-order-only correction and the WBS consistency migration. They must be re-run against the final exact tip. MySQL 8.4 must likewise complete migrations, full Laravel tests, and rollback/reapply on that tip.
 
-## 10. Remaining work
+## 10. Remaining work and explicit dependencies
 
-1. Re-run the full SQLite, MySQL 8.4, frontend build/contract, security and payment checks on the corrected exact branch tip.
-2. Complete WBS revision/change approval with immutable approved baselines and progress reports pinned to their applicable revision.
-3. Add schedule baseline variance to the approved progress trend.
-4. Add production planned-vs-actual cost and WIP reporting after valuation policy approval.
-5. Complete contract settlement/reconciliation and guarantee/milestone edge cases.
-6. Expand parent/child cancellation, concurrency and cross-tenant/branch isolation tests.
-7. Perform local WAMP/MySQL 8.4 validation on the user's machine after the branch is ready.
+1. Re-run the full SQLite, MySQL 8.4, frontend contract/build, security and payment workflows on the exact final branch SHA; resolve any newly exposed failures.
+2. Expand MySQL concurrency coverage for production reservation and WBS/contract revision approval races. Current database locking and unique/idempotency checks are implemented, but concurrency behavior needs dedicated parallel-connection tests.
+3. Add more parent/child nested-depth and cross-branch authorization edge cases, including full three-level cancellation/rollback scenarios.
+4. Complete contract guarantee-to-milestone traceability and additional reconciliation edge cases; existing guarantee caps and milestone valuation links are in place.
+5. Inventory valuation method is an explicit product-owner decision. FIFO, weighted average, WIP capitalization and material unit-cost reporting must remain unimplemented until that policy and posting mappings are approved.
+6. Full local WAMP/MySQL 8.4 and browser interaction validation remain outstanding on the user's machine.
 
 Keep PR #64 Draft and unmerged until all feasible tasks are complete, CI is green on the final exact SHA, and the coordinator receives the readiness report.
