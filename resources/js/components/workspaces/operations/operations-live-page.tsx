@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     useEffect,
     useMemo,
@@ -606,6 +606,146 @@ function Lines({
                 افزودن قلم
             </Button>
         </div>
+    );
+}
+
+function WeightEditCard({
+    workspaceId,
+    orderId,
+    item,
+    kind,
+}: {
+    workspaceId: number;
+    orderId: number;
+    item: Row;
+    kind: 'purchase' | 'sale';
+}) {
+    const productUnit = scalarString(item.product_unit).toLowerCase();
+    const [expanded, setExpanded] = useState(false);
+    const form = useForm({
+        weight_method:
+            item.weight_method === 'net' ? ('net' as const) : ('gross_tare' as const),
+        weight_unit: scalarString(item.weight_unit, productUnit),
+        gross_weight: scalarString(item.gross_weight),
+        tare_weight: scalarString(item.tare_weight),
+        net_weight: scalarString(item.net_weight),
+    });
+    const unitOptions =
+        productUnit === 'kg'
+            ? [
+                  { value: 'kg', label: 'کیلوگرم' },
+                  { value: 'g', label: 'گرم' },
+              ]
+            : [
+                  { value: 'g', label: 'گرم' },
+                  { value: 'kg', label: 'کیلوگرم' },
+              ];
+    const endpoint =
+        '/workspaces/' +
+        workspaceId +
+        '/operations/' +
+        (kind === 'purchase' ? 'purchasing' : 'sales') +
+        '/' +
+        orderId +
+        '/items/' +
+        String(item.id) +
+        '/weight';
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.patch(endpoint, { preserveScroll: true });
+    }
+
+    return (
+        <details
+            className="rounded-md border p-3"
+            open={expanded}
+            onToggle={(event) =>
+                setExpanded((event.currentTarget as HTMLDetailsElement).open)
+            }
+        >
+            <summary className="cursor-pointer text-sm font-medium">
+                اصلاح وزن {scalarString(item.product_name, 'قلم سند')} ·
+                مقدار فعلی: {scalarString(item.quantity)}
+            </summary>
+            {expanded ? (
+                <form onSubmit={submit} className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <SelectField
+                        label="روش ثبت وزن"
+                        value={form.data.weight_method}
+                        onChange={(value) =>
+                            form.setData(
+                                'weight_method',
+                                value as 'gross_tare' | 'net',
+                            )
+                        }
+                        options={[
+                            { value: 'gross_tare', label: 'ناخالص منهای ظرف' },
+                            { value: 'net', label: 'ورود مستقیم خالص' },
+                        ]}
+                        required
+                    />
+                    <SelectField
+                        label="واحد ورودی"
+                        value={form.data.weight_unit}
+                        onChange={(value) => form.setData('weight_unit', value)}
+                        options={unitOptions}
+                        required
+                    />
+                    {form.data.weight_method === 'gross_tare' ? (
+                        <>
+                            <Field
+                                label="وزن ناخالص"
+                                type="number"
+                                min={0.0001}
+                                step="any"
+                                value={form.data.gross_weight}
+                                onChange={(value) =>
+                                    form.setData('gross_weight', value)
+                                }
+                                required
+                            />
+                            <Field
+                                label="وزن ظرف / بسته"
+                                type="number"
+                                min={0}
+                                step="any"
+                                value={form.data.tare_weight}
+                                onChange={(value) =>
+                                    form.setData('tare_weight', value)
+                                }
+                                required
+                            />
+                        </>
+                    ) : (
+                        <Field
+                            label="وزن خالص"
+                            type="number"
+                            min={0.0001}
+                            step="any"
+                            value={form.data.net_weight}
+                            onChange={(value) =>
+                                form.setData('net_weight', value)
+                            }
+                            required
+                        />
+                    )}
+                    {Object.values(form.errors).length ? (
+                        <p className="text-sm text-destructive sm:col-span-2" role="alert">
+                            {Object.values(form.errors).join(' · ')}
+                        </p>
+                    ) : null}
+                    <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
+                        <Button type="submit" size="sm" disabled={form.processing}>
+                            ذخیره وزن و محاسبه مجدد سند
+                        </Button>
+                        <span className="text-xs text-muted-foreground">
+                            مقدار خالص و جمع سند در سرور محاسبه و ثبت می‌شود.
+                        </span>
+                    </div>
+                </form>
+            ) : null}
+        </details>
     );
 }
 
@@ -2621,6 +2761,37 @@ export default function OperationsLivePage({
                                         label: 'عملیات',
                                         render: (row) => (
                                             <div className="flex flex-wrap gap-2">
+                                                {(purchase
+                                                    ? ['draft', 'ordered'].includes(String(row.status))
+                                                    : String(row.status) === 'draft') &&
+                                                orderLines(row.id).some((line) =>
+                                                    ['g', 'kg'].includes(
+                                                        scalarString(line.product_unit).toLowerCase(),
+                                                    ),
+                                                ) ? (
+                                                    <details className="min-w-[18rem] rounded-lg border p-3">
+                                                        <summary className="cursor-pointer text-sm font-medium">
+                                                            اصلاح وزن اقلام پیش‌نویس
+                                                        </summary>
+                                                        <div className="mt-3 space-y-2">
+                                                            {orderLines(row.id)
+                                                                .filter((line) =>
+                                                                    ['g', 'kg'].includes(
+                                                                        scalarString(line.product_unit).toLowerCase(),
+                                                                    ),
+                                                                )
+                                                                .map((line) => (
+                                                                    <WeightEditCard
+                                                                        key={line.id}
+                                                                        workspaceId={workspaceId}
+                                                                        orderId={Number(row.id)}
+                                                                        item={line}
+                                                                        kind={purchase ? 'purchase' : 'sale'}
+                                                                    />
+                                                                ))}
+                                                        </div>
+                                                    </details>
+                                                ) : null}
                                                 {purchase &&
                                                 [
                                                     'draft',
