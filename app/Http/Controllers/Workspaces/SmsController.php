@@ -50,6 +50,21 @@ final class SmsController extends Controller
         return back()->with('success', 'قالب پیامک ایجاد شد.');
     }
 
+    public function updateTemplate(Request $request, int $workspace, int $template): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'category' => ['required', Rule::in(['transactional', 'marketing'])],
+            'event_key' => ['nullable', 'string', 'max:80', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'body' => ['required', 'string', 'min:3', 'max:4000'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $this->sms->updateTemplate($workspace, $template, $request->user(), $data);
+
+        return back()->with('success', 'قالب پیامک به‌روزرسانی شد.');
+    }
+
     public function setTemplateStatus(Request $request, int $workspace, int $template): RedirectResponse
     {
         $data = $request->validate([
