@@ -1326,6 +1326,7 @@ class ProjectAccountingWorkflowTest extends TestCase
             $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
                 ...$guaranteeData,
                 'contract_revision_id' => $revisionTwoId,
+                'contract_milestone_id' => null,
                 'reference_number' => 'BG-NEW-REVISION-OVER-CAP',
                 'amount' => '150.0000',
                 'idempotency_key' => 'project-guarantee-new-revision-over-cap',
@@ -1338,6 +1339,7 @@ class ProjectAccountingWorkflowTest extends TestCase
         $newRevisionGuaranteeId = $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
             ...$guaranteeData,
             'contract_revision_id' => $revisionTwoId,
+            'contract_milestone_id' => null,
             'reference_number' => 'BG-NEW-REVISION-VALID',
             'amount' => '100.0000',
             'idempotency_key' => 'project-guarantee-new-revision-valid',
@@ -1347,6 +1349,7 @@ class ProjectAccountingWorkflowTest extends TestCase
             $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
                 ...$guaranteeData,
                 'contract_revision_id' => $revisionTwoId,
+                'contract_milestone_id' => null,
                 'reference_number' => 'BG-NEW-REVISION-EXCESS',
                 'amount' => '0.0100',
                 'idempotency_key' => 'project-guarantee-new-revision-excess',
