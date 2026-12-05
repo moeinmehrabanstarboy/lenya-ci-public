@@ -77,6 +77,21 @@ type Props = {
         activeCampaigns: number;
         customerLifetimeValue: string;
     };
+    analytics: {
+        pointsOutstanding: number;
+        membersInDebt: number;
+        topMembers: {
+            id: number;
+            name: string;
+            points_balance: number;
+            lifetime_spend: string;
+        }[];
+        ledgerBreakdown: {
+            entry_type: string;
+            entries_count: number;
+            points_total: number;
+        }[];
+    };
     errors?: Record<string, string>;
     flash?: { success?: string };
 };
@@ -105,6 +120,7 @@ export default function LoyaltyIndex({
     campaigns,
     members,
     summary,
+    analytics,
     errors = {},
     flash,
 }: Props) {
@@ -299,6 +315,61 @@ export default function LoyaltyIndex({
                             {summary.activeCampaigns.toLocaleString('fa-IR')}
                         </p>
                     </article>
+                </section>
+
+                <section className="space-y-4 rounded-xl border p-5">
+                    <div>
+                        <h2 className="font-semibold">گزارش تحلیلی وفاداری</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            نمای تجمیعی دفتر امتیاز و مشتریان برتر این فضای کاری
+                        </p>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <article className="rounded-lg bg-muted/40 p-3">
+                            <p className="text-sm text-muted-foreground">مانده خالص امتیاز اعضا</p>
+                            <p className="mt-1 text-xl font-semibold">{analytics.pointsOutstanding.toLocaleString('fa-IR')}</p>
+                        </article>
+                        <article className="rounded-lg bg-muted/40 p-3">
+                            <p className="text-sm text-muted-foreground">اعضای دارای مانده منفی</p>
+                            <p className="mt-1 text-xl font-semibold">{analytics.membersInDebt.toLocaleString('fa-IR')}</p>
+                        </article>
+                    </div>
+                    <div className="grid gap-5 lg:grid-cols-2">
+                        <div>
+                            <h3 className="mb-2 text-sm font-semibold">مشتریان برتر بر اساس خرید</h3>
+                            {analytics.topMembers.length ? (
+                                <div className="divide-y rounded-lg border">
+                                    {analytics.topMembers.map((member) => (
+                                        <div key={member.id} className="flex items-center justify-between gap-3 p-3 text-sm">
+                                            <span className="font-medium">{member.name}</span>
+                                            <span className="text-muted-foreground">
+                                                {Number(member.lifetime_spend).toLocaleString('fa-IR')} · {member.points_balance.toLocaleString('fa-IR')} امتیاز
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="rounded-lg border p-3 text-sm text-muted-foreground">هنوز داده‌ای برای رتبه‌بندی وجود ندارد.</p>
+                            )}
+                        </div>
+                        <div>
+                            <h3 className="mb-2 text-sm font-semibold">گردش دفتر امتیاز</h3>
+                            {analytics.ledgerBreakdown.length ? (
+                                <div className="divide-y rounded-lg border">
+                                    {analytics.ledgerBreakdown.map((entry) => (
+                                        <div key={entry.entry_type} className="flex items-center justify-between gap-3 p-3 text-sm">
+                                            <span>{entry.entry_type}</span>
+                                            <span className="text-muted-foreground">
+                                                {entry.entries_count.toLocaleString('fa-IR')} ثبت · {Number(entry.points_total).toLocaleString('fa-IR')} امتیاز
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="rounded-lg border p-3 text-sm text-muted-foreground">دفتر امتیاز هنوز خالی است.</p>
+                            )}
+                        </div>
+                    </div>
                 </section>
 
                 <div className="grid gap-5 xl:grid-cols-2">
