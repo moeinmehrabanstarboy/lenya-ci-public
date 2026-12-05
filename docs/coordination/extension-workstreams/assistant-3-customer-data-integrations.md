@@ -376,6 +376,24 @@ Commitها:
 
 این قابلیت هنوز تست و Build نشده است.
 
+## 8.17 Adapter ورود اعضای باشگاه مشتریان
+
+- نوع منبع `loyalty_members` به Import CSV/XLSX افزوده شد و در Catalog رابط کاربری و API ظاهر می‌شود.
+- نگاشت فقط `party_id` می‌پذیرد؛ اعتبارسنجی، وجود مشتری فعال و نوع `customer/both` را در همان Tenant و Workspace بررسی می‌کند.
+- عضویت تکراری با سیاست `skip` رد نمی‌شود و شمارنده Skipped می‌گیرد؛ `reject` خطای تکراری ثبت می‌کند؛ `update` عضو غیرفعال را از مسیر سرویس اصلی وفاداری دوباره فعال می‌کند و عضو فعال را بدون تغییر Skipped می‌سازد.
+- ایجاد عضویت و فعال‌سازی مجدد به `LoyaltyService::enroll` واگذار شده تا منطق Member Number، Audit و اثرهای جانبی موجود حفظ شود.
+- پردازش Import همچنان از قفل ردیف Party در سرویس وفاداری و تراکنش اتمیک ردیف Import استفاده می‌کند؛ این منبع نیز workspace-wide است و برای کاربر branch-scoped fail-closed باقی می‌ماند.
+
+Commitها:
+- `1839225d52e4e8c8067b3daa84edd827cdfd5367` — Adapter ورود اعضای وفاداری
+- `7c4a17e12dd260ab5b24dbb9b360633f546a4b3e` — ثبت Adapter در Registry
+- `5c13f5f344942ad47fd39a47407aa753ab322806` — برچسب منبع در Catalog
+- `3e0654287fe76b4e173490b95d069e197673e7a2` — اصلاح گزارش ردیف‌های عضو فعال تکراری
+- `d6e91b66169088572b9de5da124401dc0a0ec735` — افزودن منبع به Schemaهای Import
+- `af59045a6b3982397f53517d957c77beabda08e4` — توضیح سیاست دسترسی workspace-wide در OpenAPI
+
+این Adapter هنوز تست Feature و Build نشده است.
+
 ## 9. NEXT ACTION — ادامه الزامی
 
 1. بازبینی نهایی رفتارهای لبه‌ای در workerهای هم‌زمان و callbackها، و تکمیل آزمون‌های رگرسیون متناظر.
