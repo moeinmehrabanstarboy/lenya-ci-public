@@ -633,7 +633,7 @@ final class DataImportService
                     ->where('import_id', $importId)
                     ->orderBy('row_number')
                     ->limit(100)
-                    ->get(),
+                    ->get(['id', 'row_number', 'source_data', 'errors', 'status']),
             'mapping' => is_array($import->column_mapping) ? $import->column_mapping : (json_decode((string) $import->column_mapping, true) ?: []),
             'options' => is_array($import->options) ? $import->options : (json_decode((string) $import->options, true) ?: []),
         ];
