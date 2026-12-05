@@ -656,19 +656,23 @@ final class DataExportService
     private function jobContext(object $export): array
     {
         $tenant = Tenant::query()->find((int) $export->tenant_id);
-        $workspace = Workspace::query()
-            ->where('tenant_id', (int) $export->tenant_id)
-            ->whereKey((int) $export->workspace_id)
-            ->first();
-        $actor = User::query()->find((int) $export->created_by);
-
-        if (! $tenant || ! $workspace || ! $actor || ! $workspace->isBusiness() || $workspace->isArchived()) {
+        if (! $tenant) {
             throw new AuthorizationException('فضای کاری یا مالک خروجی دیگر معتبر نیست.');
         }
 
         $this->currentTenant->set($tenant);
 
         try {
+            $workspace = Workspace::query()
+                ->where('tenant_id', (int) $export->tenant_id)
+                ->whereKey((int) $export->workspace_id)
+                ->first();
+            $actor = User::query()->find((int) $export->created_by);
+
+            if (! $workspace || ! $actor || ! $workspace->isBusiness() || $workspace->isArchived()) {
+                throw new AuthorizationException('فضای کاری یا مالک خروجی دیگر معتبر نیست.');
+            }
+
             $hasTenant = DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $actor->getKey())
@@ -681,7 +685,7 @@ final class DataExportService
                 ->first();
 
             if (! $hasTenant || ! $membership) {
-                throw new AuthorizationException('عضویت مالک خروجی دیگر فعال نیست.');
+                throw new AuthorizationException('عضویت مالک خروجی دیگر معتبر نیست.');
             }
 
             $permission = $export->resource_key === 'workspace_bundle'
@@ -693,5 +697,4 @@ final class DataExportService
         } finally {
             $this->currentTenant->set(null);
         }
-    }
-}
+    }}
