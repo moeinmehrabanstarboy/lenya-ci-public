@@ -157,6 +157,38 @@ void test('project pages support contracts, weighted WBS, progress, documents an
     assert.doesNotMatch(service, /CREATE TABLE.*project_.*ledger/i);
 });
 
+void test('contract guarantees enforce revision caps and expose issue, expiry and release controls', () => {
+    const page = compact('resources/js/pages/workspaces/projects/show.tsx');
+    const service = compact(
+        'app/Services/Projects/ProjectAccountingService.php',
+    );
+    const controller = compact(
+        'app/Http/Controllers/Projects/ProjectAccountingController.php',
+    );
+    const routes = compact('routes/projects.php');
+    const migration = compact(
+        'database/migrations/2026_12_04_170000_create_project_accounting_contract_guarantees.php',
+    );
+    const featureTests = compact(
+        'tests/Feature/Projects/ProjectAccountingWorkflowTest.php',
+    );
+
+    assert.match(page, /contractGuarantees/);
+    assert.match(page, /submitGuarantee/);
+    assert.match(page, /releaseGuarantee/);
+    assert.match(service, /issueContractGuarantee/);
+    assert.match(service, /releaseContractGuarantee/);
+    assert.match(service, /revision->guarantee_amount/);
+    assert.match(service, /whereDate\('expires_on'/);
+    assert.match(controller, /issueContractGuarantee/);
+    assert.match(controller, /releaseContractGuarantee/);
+    assert.match(routes, /contracts\/\{contract\}\/guarantees/);
+    assert.match(routes, /guarantees\/\{guarantee\}\/release/);
+    assert.match(migration, /proj_guarantees_idem_unique/);
+    assert.match(migration, /project_accounting_contract_revisions/);
+    assert.match(featureTests, /test_contract_guarantee_issue_is_capped_idempotent_and_releasable/);
+});
+
 void test('finance values are redacted in backend payloads for roles without finance.view', () => {
     const projectService = compact(
         'app/Services/Projects/ProjectAccountingService.php',
