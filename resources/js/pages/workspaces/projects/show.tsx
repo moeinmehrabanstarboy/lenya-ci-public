@@ -75,6 +75,9 @@ type ContractGuarantee = {
     id: number;
     contract_id: number;
     contract_revision_id: number;
+    contract_milestone_id: number | null;
+    contract_milestone_sequence: number | null;
+    contract_milestone_title: string | null;
     document_id: number | null;
     document_name: string | null;
     guarantee_type: string;
@@ -239,6 +242,7 @@ type RevisionForm = {
 };
 type GuaranteeForm = {
     contract_revision_id: string;
+    contract_milestone_id: string;
     guarantee_type: 'advance' | 'performance' | 'retention' | 'other';
     instrument_type:
         | 'bank_guarantee'
@@ -490,6 +494,11 @@ export default function ProjectShow() {
     const guaranteeRevisions = approvedRevisions.filter(
         (revision) => revision.contract_id === Number(guaranteeContract),
     );
+    const guaranteeMilestones = props.contractMilestones.filter(
+        (milestone) =>
+            milestone.contract_revision_id ===
+            Number(guaranteeForm.data.contract_revision_id),
+    );
     const revisionForm = useForm<RevisionForm>({
         contract_amount: '',
         currency: project.currency,
@@ -505,6 +514,7 @@ export default function ProjectShow() {
     });
     const guaranteeForm = useForm<GuaranteeForm>({
         contract_revision_id: '',
+        contract_milestone_id: '',
         guarantee_type: 'performance',
         instrument_type: 'bank_guarantee',
         reference_number: '',
@@ -693,6 +703,7 @@ export default function ProjectShow() {
                         'issuer_name',
                         'amount',
                         'document_id',
+                        'contract_milestone_id',
                         'expires_on',
                         'notes',
                     );
@@ -1831,10 +1842,11 @@ export default function ProjectShow() {
                                     value={guaranteeContract}
                                     onChange={(value) => {
                                         setGuaranteeContract(value);
-                                        guaranteeForm.setData(
-                                            'contract_revision_id',
-                                            '',
-                                        );
+                                        guaranteeForm.setData({
+                                            ...guaranteeForm.data,
+                                            contract_revision_id: '',
+                                            contract_milestone_id: '',
+                                        });
                                     }}
                                     options={props.contracts.map(
                                         (contract) => ({
@@ -1850,10 +1862,11 @@ export default function ProjectShow() {
                                         guaranteeForm.data.contract_revision_id
                                     }
                                     onChange={(value) =>
-                                        guaranteeForm.setData(
-                                            'contract_revision_id',
-                                            value,
-                                        )
+                                        guaranteeForm.setData({
+                                            ...guaranteeForm.data,
+                                            contract_revision_id: value,
+                                            contract_milestone_id: '',
+                                        })
                                     }
                                     options={guaranteeRevisions.map(
                                         (revision) => ({
@@ -1869,6 +1882,27 @@ export default function ProjectShow() {
                                                 revision.currency,
                                         }),
                                     )}
+                                />
+                                <SelectField
+                                    label="مرحله مرتبط (اختیاری)"
+                                    value={guaranteeForm.data.contract_milestone_id}
+                                    onChange={(value) =>
+                                        guaranteeForm.setData(
+                                            'contract_milestone_id',
+                                            value,
+                                        )
+                                    }
+                                    options={[
+                                        { value: '', label: 'بدون مرحله مرتبط' },
+                                        ...guaranteeMilestones.map((milestone) => ({
+                                            value: String(milestone.id),
+                                            label:
+                                                'مرحله ' +
+                                                milestone.sequence.toLocaleString('fa-IR') +
+                                                ' · ' +
+                                                milestone.title,
+                                        })),
+                                    ]}
                                 />
                                 <SelectField
                                     label="نوع ضمانت"
@@ -2017,6 +2051,7 @@ export default function ProjectShow() {
                                     message={
                                         guaranteeForm.errors.amount ||
                                         guaranteeForm.errors.document_id ||
+                                        guaranteeForm.errors.contract_milestone_id ||
                                         guaranteeForm.errors
                                             .contract_revision_id ||
                                         guaranteeForm.errors.expires_on ||
@@ -2047,6 +2082,11 @@ export default function ProjectShow() {
                                                 {guarantee.issued_on} · انقضا{' '}
                                                 {guarantee.expires_on}
                                             </p>
+                                            {guarantee.contract_milestone_title && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    مرحله مرتبط: {guarantee.contract_milestone_sequence?.toLocaleString('fa-IR')} · {guarantee.contract_milestone_title}
+                                                </p>
+                                            )}
                                             {guarantee.document_id &&
                                                 guarantee.document_name && (
                                                     <p className="mt-1 text-xs">
