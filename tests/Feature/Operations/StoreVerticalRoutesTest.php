@@ -710,5 +710,4 @@ class StoreVerticalRoutesTest extends TestCase
             'idempotency_key' => 'first-product-with-unit-0001',
         ]);
     }
-
 }
