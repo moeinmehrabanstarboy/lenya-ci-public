@@ -431,7 +431,7 @@ Commitها:
 
 ## 8.20 انتشار رویدادهای چرخه امتیاز وفاداری
 
-- سه Webhook جدید در Allowlist و OpenAPI تعریف و به مسیر واقعی دفتر امتیاز وصل شدند: `loyalty.points.earned`، `loyalty.points.redeemed` و `loyalty.points.adjusted`.
+- سه Webhook جدید در Allowlist و OpenAPI تعریف و به مسیر واقعی دفتر امتیاز وصل شدند: `loyalty.points.earned`، `loyalty.points.redeemed` و `loyalty.return.adjusted`.
 - رخداد کسب امتیاز با شناسه فروش، رخداد مصرف با شناسه Redemption و اصلاح مرجوعی با شناسه Return به‌عنوان Source ID منتشر می‌شوند؛ کلید idempotency تحویل برای هر Endpoint مستقل می‌ماند.
 - Payload فقط شناسه‌های عملیاتی، شماره عضویت، تغییر امتیاز، مانده، مبلغ/ارز یا مرجع فروش/مرجوعی را دارد؛ شماره تماس، ایمیل و Metadata دفتر امتیاز منتشر نمی‌شود.
 - صف ارسال از `afterCommit` استفاده می‌کند و پیش از Commit شدن تراکنش دفتر امتیاز Job ارسال نمی‌شود.
@@ -442,6 +442,9 @@ Commitها:
 - `cf88357a95f12cdeca028f53848dc3cf645b6a5b` — حفظ مجوز عملیات شعبه در مصرف امتیاز
 - `86a78f94b13f35ba1afd5ef71461e2a7eea27d94` — افزودن رخدادها به Allowlist
 - `8b9135e904f9276502fada80c9a919fb90275fc1` — مستندسازی رخدادها در OpenAPI
+- `c43c2f106f56544dedf356de9d09aa06ca023931` — دقیق‌سازی نام رویداد مرجوعی
+- `f0c893fa32f3cfbf8d0c08f40aa77e43db4309e3` — به‌روزرسانی Allowlist
+- `2600051d65e92e4d80c6762aeedb63372df1844d` — به‌روزرسانی OpenAPI
 
 تست ترتیب رخداد، idempotency تحویل چند Endpoint و هم‌زمانی تراکنش هنوز اجرا نشده است.
 
