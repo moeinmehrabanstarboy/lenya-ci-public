@@ -1903,31 +1903,38 @@ final class ChequeManagementService
                 ->where('id', $cheque->cheque_book_id)
                 ->first(['bank_name', 'series', 'first_number', 'last_number']);
 
-        $events = DB::table('financial_cheque_events')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('cheque_id', $chequeId)
-            ->orderBy('occurred_at')
-            ->orderBy('id')
-            ->get(['from_status', 'to_status', 'event_key', 'note', 'occurred_at'])
+        $events = DB::table('financial_cheque_events as events')
+            ->leftJoin('users', 'users.id', '=', 'events.actor_user_id')
+            ->where('events.tenant_id', $tenant->getKey())
+            ->where('events.workspace_id', $workspace->getKey())
+            ->where('events.cheque_id', $chequeId)
+            ->orderBy('events.occurred_at')
+            ->orderBy('events.id')
+            ->get(['events.from_status', 'events.to_status', 'events.event_key', 'events.note', 'events.occurred_at', 'users.name as actor_name'])
             ->map(static fn (object $event): array => [
                 'fromStatus' => $event->from_status,
                 'toStatus' => (string) $event->to_status,
                 'event' => (string) $event->event_key,
                 'note' => $event->note,
                 'occurredAt' => (string) $event->occurred_at,
+                'actorName' => $event->actor_name,
             ])
             ->all();
 
-        $transfers = DB::table('financial_cheque_transfers')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('cheque_id', $chequeId)
-            ->orderBy('transferred_at')
-            ->orderBy('id')
+        $transfers = DB::table('financial_cheque_transfers as transfers')
+            ->leftJoin('users', 'users.id', '=', 'transfers.actor_user_id')
+            ->where('transfers.tenant_id', $tenant->getKey())
+            ->where('transfers.workspace_id', $workspace->getKey())
+            ->where('transfers.cheque_id', $chequeId)
+            ->orderBy('transfers.transferred_at')
+            ->orderBy('transfers.id')
             ->get([
-                'transfer_type', 'from_holder_name', 'to_holder_name',
-                'note', 'transferred_at',
+                'transfers.transfer_type',
+                'transfers.from_holder_name',
+                'transfers.to_holder_name',
+                'transfers.note',
+                'transfers.transferred_at',
+                'users.name as actor_name',
             ])
             ->map(static fn (object $transfer): array => [
                 'type' => (string) $transfer->transfer_type,
@@ -1935,6 +1942,7 @@ final class ChequeManagementService
                 'to' => (string) $transfer->to_holder_name,
                 'note' => $transfer->note,
                 'transferredAt' => (string) $transfer->transferred_at,
+                'actorName' => $transfer->actor_name,
             ])
             ->all();
 
