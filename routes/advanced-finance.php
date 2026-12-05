@@ -43,6 +43,16 @@ Route::middleware($dashboardMiddleware)
             ->name('workspaces.tax-invoices.profiles.reject');
         Route::get('/cheques/aging', [WorkspaceChequeController::class, 'aging'])
             ->name('workspaces.cheques.aging');
+        Route::post('/cheques/working-calendar', [WorkspaceChequeController::class, 'saveWorkingCalendar'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.cheques.working-calendar.update');
+        Route::post('/cheques/working-calendar/overrides', [WorkspaceChequeController::class, 'saveWorkingCalendarOverride'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.cheques.working-calendar.overrides.store');
+        Route::post('/cheques/working-calendar/overrides/{override}/disable', [WorkspaceChequeController::class, 'disableWorkingCalendarOverride'])
+            ->whereNumber('override')
+            ->middleware('throttle:20,1')
+            ->name('workspaces.cheques.working-calendar.overrides.disable');
         Route::get('/cheque-reminders', [WorkspaceChequeController::class, 'reminders'])
             ->name('workspaces.cheque-reminders.index');
         Route::post('/cheque-reminders', [WorkspaceChequeController::class, 'storeReminder'])
