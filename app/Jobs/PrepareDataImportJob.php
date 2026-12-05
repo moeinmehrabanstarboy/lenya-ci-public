@@ -24,6 +24,7 @@ final class PrepareDataImportJob implements ShouldQueue
 
     public function handle(DataImportService $imports): void
     {
+        fwrite(STDERR, '[import-debug] prepare-job-handle'.PHP_EOL); fflush(STDERR);
         $imports->prepare($this->importId);
     }
 
