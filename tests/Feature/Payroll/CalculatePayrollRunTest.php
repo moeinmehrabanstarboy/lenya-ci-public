@@ -321,6 +321,8 @@ class CalculatePayrollRunTest extends TestCase
             ]);
 
         $employee = $this->createActiveEmployee($workspace, $owner, (int) $branch->getKey(), 'PAY-LEDGER-001');
+        $this->createPayrollComponent($workspace, $owner, 'ALLOWANCE', 'مزایای ماهانه', 'earning', false, false);
+        $this->createPayrollComponent($workspace, $owner, 'ADVANCE', 'مساعده', 'deduction', false, false);
         $this->createActiveRules($workspace, $owner);
 
         $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
