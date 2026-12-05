@@ -1201,7 +1201,7 @@ final class ProjectAccountingService
                 'revision_number' => $revisionNumber,
                 'based_on_revision_id' => $baseRevision?->id,
                 'cloned_stage_count' => $clonedStages,
-                'reason' => $reason,
+                'has_reason' => $reason !== '',
             ]);
 
             return $revisionId;
@@ -1540,8 +1540,8 @@ final class ProjectAccountingService
 
             $this->audit($tenant, $workspace, $actor, 'projects.stage.updated', $stageId, [
                 'revision_id' => (int) $revision->id,
-                'previous_values' => $previous,
-                'new_values' => $next,
+                'before' => $previous,
+                'after' => $next,
             ]);
         });
     }
