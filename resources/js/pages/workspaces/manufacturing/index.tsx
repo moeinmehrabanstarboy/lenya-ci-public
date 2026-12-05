@@ -2530,56 +2530,84 @@ export default function ManufacturingIndex() {
                                                     پیش‌بینی ظرفیت ۱۴ روز آینده
                                                 </summary>
                                                 <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-                                                    {center.capacity_forecast.map((day) => (
-                                                        <div
-                                                            key={day.date}
-                                                            className="min-w-0 rounded-md bg-muted/30 p-2"
-                                                        >
-                                                            <div className="flex items-center justify-between gap-1">
-                                                                <span className="text-xs font-medium">
-                                                                    {weekdayLabels[day.weekday]}
-                                                                </span>
-                                                                <span className="text-[11px] tabular-nums text-muted-foreground">
-                                                                    {day.date.slice(5)}
-                                                                </span>
-                                                            </div>
-                                                            <Badge
-                                                                className="mt-2"
-                                                                variant={
-                                                                    day.is_over_capacity
-                                                                        ? 'destructive'
-                                                                        : !day.is_working_day
-                                                                          ? 'outline'
-                                                                          : day.utilization_percent >= 80
-                                                                            ? 'secondary'
-                                                                            : 'default'
-                                                                }
+                                                    {center.capacity_forecast.map(
+                                                        (day) => (
+                                                            <div
+                                                                key={day.date}
+                                                                className="min-w-0 rounded-md bg-muted/30 p-2"
                                                             >
-                                                                {day.is_over_capacity
-                                                                    ? 'بیش‌ازظرفیت'
-                                                                    : !day.is_working_day
-                                                                      ? 'تعطیل'
-                                                                      : day.utilization_percent >= 80
-                                                                        ? 'ظرفیت فشرده'
-                                                                        : 'ظرفیت آزاد'}
-                                                            </Badge>
-                                                            <p className="mt-2 text-[11px] tabular-nums text-muted-foreground">
-                                                                مصرف {Number(day.used_minutes).toLocaleString('fa-IR')} از {Number(day.capacity_minutes).toLocaleString('fa-IR')} دقیقه
-                                                            </p>
-                                                            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
-                                                                <div
-                                                                    className={
+                                                                <div className="flex items-center justify-between gap-1">
+                                                                    <span className="text-xs font-medium">
+                                                                        {
+                                                                            weekdayLabels[
+                                                                                day
+                                                                                    .weekday
+                                                                            ]
+                                                                        }
+                                                                    </span>
+                                                                    <span className="text-[11px] text-muted-foreground tabular-nums">
+                                                                        {day.date.slice(
+                                                                            5,
+                                                                        )}
+                                                                    </span>
+                                                                </div>
+                                                                <Badge
+                                                                    className="mt-2"
+                                                                    variant={
                                                                         day.is_over_capacity
-                                                                            ? 'h-full rounded-full bg-destructive'
-                                                                            : 'h-full rounded-full bg-primary'
+                                                                            ? 'destructive'
+                                                                            : !day.is_working_day
+                                                                              ? 'outline'
+                                                                              : day.utilization_percent >=
+                                                                                  80
+                                                                                ? 'secondary'
+                                                                                : 'default'
                                                                     }
-                                                                    style={{
-                                                                        width: Math.min(100, day.utilization_percent) + '%',
-                                                                    }}
-                                                                />
+                                                                >
+                                                                    {day.is_over_capacity
+                                                                        ? 'بیش‌ازظرفیت'
+                                                                        : !day.is_working_day
+                                                                          ? 'تعطیل'
+                                                                          : day.utilization_percent >=
+                                                                              80
+                                                                            ? 'ظرفیت فشرده'
+                                                                            : 'ظرفیت آزاد'}
+                                                                </Badge>
+                                                                <p className="mt-2 text-[11px] text-muted-foreground tabular-nums">
+                                                                    مصرف{' '}
+                                                                    {Number(
+                                                                        day.used_minutes,
+                                                                    ).toLocaleString(
+                                                                        'fa-IR',
+                                                                    )}{' '}
+                                                                    از{' '}
+                                                                    {Number(
+                                                                        day.capacity_minutes,
+                                                                    ).toLocaleString(
+                                                                        'fa-IR',
+                                                                    )}{' '}
+                                                                    دقیقه
+                                                                </p>
+                                                                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+                                                                    <div
+                                                                        className={
+                                                                            day.is_over_capacity
+                                                                                ? 'h-full rounded-full bg-destructive'
+                                                                                : 'h-full rounded-full bg-primary'
+                                                                        }
+                                                                        style={{
+                                                                            width:
+                                                                                Math.min(
+                                                                                    100,
+                                                                                    day.utilization_percent,
+                                                                                ) +
+                                                                                '%',
+                                                                        }}
+                                                                    />
+                                                                </div>
                                                             </div>
-                                                        </div>
-                                                    ))}
+                                                        ),
+                                                    )}
                                                 </div>
                                             </details>
                                             {props.canManage && (
