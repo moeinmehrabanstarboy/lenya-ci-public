@@ -78,7 +78,7 @@ try {
             $actor,
             $payload,
         ),
-        'manufacturing-reserve' => (static function () use ($workspaceId, $payload, $actor): void {
+        'manufacturing-reserve' => (static function () use ($workspaceId, $payload, $actor) {
             app(ManufacturingService::class)->reserveMaterials(
                 (int) $workspaceId,
                 (int) $payload['order_id'],
