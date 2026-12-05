@@ -668,6 +668,34 @@ final class ManufacturingService
         });
     }
 
+    private function activeWorkCenterCapacityUsage(int $tenantId, int $workspaceId, int $centerId): array
+    {
+        $rows = DB::table('manufacturing_operation_capacity_allocations as allocations')
+            ->join('manufacturing_production_orders as orders', function ($join): void {
+                $join->on('orders.id', '=', 'allocations.production_order_id')
+                    ->on('orders.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('orders.workspace_id', '=', 'allocations.workspace_id');
+            })
+            ->where('allocations.tenant_id', $tenantId)
+            ->where('allocations.workspace_id', $workspaceId)
+            ->where('allocations.work_center_id', $centerId)
+            ->whereIn('orders.status', ['planned', 'reserved', 'in_progress', 'paused'])
+            ->whereColumn('allocations.schedule_revision', 'orders.schedule_revision')
+            ->whereDate('allocations.allocation_date', '>=', today()->toDateString())
+            ->groupBy('allocations.allocation_date')
+            ->get([
+                'allocations.allocation_date',
+                DB::raw('SUM(allocations.planned_minutes) as used_minutes'),
+            ]);
+
+        $usage = [];
+        foreach ($rows as $row) {
+            $usage[(string) $row->allocation_date] = (string) $row->used_minutes;
+        }
+
+        return $usage;
+    }
+
     public function updateWorkCenterWeeklyCalendar(int $workspaceId, int $centerId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $centerId, $actor, $data): void {
@@ -726,6 +754,34 @@ final class ManufacturingService
 
             if (count($normalized) !== 7) {
                 throw ValidationException::withMessages(['days' => 'هر یک از روزهای هفته باید دقیقاً یک‌بار ارسال شود.']);
+            }
+
+            $capacityUsage = $this->activeWorkCenterCapacityUsage(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $centerId,
+            );
+            $dateOverrides = DB::table('manufacturing_work_center_date_overrides')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('work_center_id', $centerId)
+                ->whereBetween('calendar_date', [today()->toDateString(), today()->addDays(730)->toDateString()])
+                ->pluck('calendar_date')
+                ->mapWithKeys(static fn ($date) => [(string) $date => true])
+                ->all();
+
+            foreach ($capacityUsage as $date => $usedMinutes) {
+                if (isset($dateOverrides[$date])) {
+                    continue;
+                }
+
+                $weekday = (int) (new \\DateTimeImmutable($date))->format('N');
+                $newDay = $normalized[$weekday];
+                if (! $newDay['is_working_day'] || Decimal::compare((string) $newDay['capacity_minutes'], $usedMinutes) < 0) {
+                    throw ValidationException::withMessages([
+                        'days' => 'ظرفیت روز '.$date.' از دقیقه‌های رزروشده سفارش‌های فعال کمتر می‌شود؛ ابتدا سفارش‌های مرتبط را بازبرنامه‌ریزی کنید.',
+                    ]);
+                }
             }
 
             ksort($normalized);
@@ -788,6 +844,17 @@ final class ManufacturingService
                 throw ValidationException::withMessages(['calendar_date' => 'تاریخ باید به قالب استاندارد سال-ماه-روز باشد.']);
             }
 
+            $usedMinutes = $this->activeWorkCenterCapacityUsage(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $centerId,
+            )[$normalizedDate] ?? '0.0000';
+            if (Decimal::compare($usedMinutes, (string) $capacity) > 0) {
+                throw ValidationException::withMessages([
+                    'capacity_minutes' => 'ظرفیت جدید از دقیقه‌های رزروشده سفارش‌های فعال کمتر است؛ ابتدا سفارش مربوط را بازبرنامه‌ریزی کنید.',
+                ]);
+            }
+
             $overrideQuery = DB::table('manufacturing_work_center_date_overrides')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -802,6 +869,7 @@ final class ManufacturingService
                 'updated_at' => now(),
             ];
             if ($existingOverride) {
+                unset($overrideValues['created_by']);
                 $overrideQuery->update($overrideValues);
             } else {
                 DB::table('manufacturing_work_center_date_overrides')->insert([
@@ -854,6 +922,40 @@ final class ManufacturingService
             }
             if ($normalizedDate !== $calendarDate) {
                 throw ValidationException::withMessages(['calendar_date' => 'تاریخ باید به قالب استاندارد سال-ماه-روز باشد.']);
+            }
+
+            $override = DB::table('manufacturing_work_center_date_overrides')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('work_center_id', $centerId)
+                ->where('calendar_date', $normalizedDate)
+                ->lockForUpdate()
+                ->first();
+
+            if ($override) {
+                $usedMinutes = $this->activeWorkCenterCapacityUsage(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    $centerId,
+                )[$normalizedDate] ?? '0.0000';
+                $weekly = DB::table('manufacturing_work_center_weekly_calendars')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('work_center_id', $centerId)
+                    ->where('weekday', (int) (new \\DateTimeImmutable($normalizedDate))->format('N'))
+                    ->first(['is_working_day', 'capacity_minutes']);
+                $fallbackWorking = $weekly !== null
+                    ? (bool) $weekly->is_working_day
+                    : true;
+                $fallbackCapacity = $weekly !== null
+                    ? (string) $weekly->capacity_minutes
+                    : (string) ((int) $center->minutes_per_shift * (int) $center->shifts_per_day);
+
+                if (! $fallbackWorking || Decimal::compare($fallbackCapacity, $usedMinutes) < 0) {
+                    throw ValidationException::withMessages([
+                        'calendar_date' => 'با حذف استثنا، ظرفیت الگوی هفتگی از دقیقه‌های رزروشده کمتر می‌شود؛ ابتدا سفارش‌های فعال را بازبرنامه‌ریزی کنید.',
+                    ]);
+                }
             }
 
             $deleted = DB::table('manufacturing_work_center_date_overrides')
