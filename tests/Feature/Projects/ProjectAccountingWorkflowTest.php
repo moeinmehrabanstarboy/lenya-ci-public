@@ -10,6 +10,7 @@ use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Projects\ProjectAccountingService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
@@ -531,6 +532,43 @@ class ProjectAccountingWorkflowTest extends TestCase
             'Retrying the same settlement must return its original payment record.',
         );
 
+        try {
+            $projects->recordValuationSettlement($workspace->getKey(), $valuationId, $owner, [
+                ...$firstPayment,
+                'received_at' => '2026-07-02 10:00:00',
+            ]);
+            $this->fail('A settlement retry with a changed receipt timestamp must not be accepted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('idempotency_key', $exception->errors());
+        }
+
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه تسویه نامرتبط',
+            'code' => 'VAL-BRANCH-OTHER',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+        $branchAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق شعبه دیگر',
+            'type' => 'cash',
+            'currency' => $currency,
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        try {
+            $projects->recordValuationSettlement($workspace->getKey(), $valuationId, $owner, [
+                'amount' => '5.0000',
+                'financial_account_id' => $branchAccount->getKey(),
+                'received_at' => '2026-07-03 10:00:00',
+                'idempotency_key' => 'project-valuation-wrong-branch-account',
+            ]);
+            $this->fail('A project settlement must not post to another branch account.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('financial_account_id', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('project_accounting_valuation_payments', 1);
+
         $this->assertDatabaseHas('project_accounting_valuations', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -561,6 +599,12 @@ class ProjectAccountingWorkflowTest extends TestCase
             'id' => $paymentId,
             'amount' => '20.0000',
             'ledger_entry_id' => DB::table('project_accounting_valuation_payments')->where('id', $paymentId)->value('ledger_entry_id'),
+        ]);
+        $this->assertDatabaseHas('project_accounting_valuation_payments', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $paymentId,
+            'received_at' => '2026-07-01 10:00:00',
         ]);
         $this->assertDatabaseCount('project_accounting_valuation_payments', 2);
         $dashboard = $projects->dashboard($workspace->getKey(), $projectId, $owner);
