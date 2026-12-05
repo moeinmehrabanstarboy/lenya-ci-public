@@ -270,7 +270,7 @@ final class DataExportService
                 'updated_at' => now(),
             ]);
 
-            CreateDataExportJob::dispatch($id)->afterCommit();
+            CreateDataExportJob::dispatch($id);
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.export.queued', $id, [
                 'resource_key' => $resourceKey,
                 'format' => $format,
