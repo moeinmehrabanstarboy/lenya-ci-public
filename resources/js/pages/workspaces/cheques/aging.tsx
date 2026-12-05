@@ -121,7 +121,7 @@ export default function ChequeAgingPage() {
         );
     }
 
-    function saveOverride(event: React.FormEvent<HTMLFormElement>) {
+    function saveOverride(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         overrideForm.post(
             '/workspaces/' + props.workspace.id + '/cheques/working-calendar/overrides',
