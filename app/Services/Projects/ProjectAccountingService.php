@@ -122,10 +122,57 @@ final class ProjectAccountingService
         return $project;
     }
 
+    private function canManageBranch(int $tenantId, int $workspaceId, int $actorId, string $role, ?int $branchId): bool
+    {
+        if (in_array($role, ['owner', 'admin', 'manager'], true)) {
+            return true;
+        }
+
+        if ($branchId === null) {
+            return false;
+        }
+
+        $branch = DB::table('branches')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $branchId)
+            ->where('status', 'active')
+            ->first(['id', 'organization_id']);
+
+        if (! $branch) {
+            return false;
+        }
+
+        return DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenantId)
+            ->where('memberships.workspace_id', $workspaceId)
+            ->where('memberships.user_id', $actorId)
+            ->where('memberships.status', 'active')
+            ->where(function ($query) use ($branchId, $branch): void {
+                $query->where(function ($direct) use ($branchId): void {
+                    $direct->where('memberships.branch_id', $branchId)
+                        ->where('memberships.role', 'branch_manager');
+                })->orWhere(function ($organization) use ($branch): void {
+                    $organization->where('memberships.role', 'organization_manager')
+                        ->where('branches.organization_id', $branch->organization_id);
+                });
+            })
+            ->exists();
+    }
+
     private function assertBranch(int $tenantId, int $workspaceId, int $actorId, string $role, ?int $branchId, bool $write = false): void
     {
         if ($branchId === null) {
-            return;
+            if (! $write || in_array($role, ['owner', 'admin', 'manager'], true)) {
+                return;
+            }
+
+            throw new AuthorizationException('مدیریت پروژه‌های بدون شعبه فقط برای مدیران فضای کاری مجاز است.');
         }
 
         $branch = DB::table('branches')
@@ -338,8 +385,6 @@ final class ProjectAccountingService
         [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
         $tenantId = (int) $tenant->getKey();
         $workspaceKey = (int) $workspace->getKey();
-        $canManage = $this->permissions->allows($membership->role, 'projects.manage', $workspaceKey);
-        $canManageFinance = $canManage && $this->permissions->allows($membership->role, 'finance.manage', $workspaceKey);
         $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', $workspaceKey);
         $workspaceCurrency = strtoupper((string) DB::table('organizations')
             ->where('tenant_id', $tenantId)
@@ -347,6 +392,9 @@ final class ProjectAccountingService
             ->value('currency'));
         $canViewAllBranches = in_array($membership->role, ['owner', 'admin', 'manager'], true);
         $branchIds = [];
+        $manageableBranchIds = [];
+        $canManageBranches = $canViewAllBranches;
+
         if (! $canViewAllBranches) {
             $branchMemberships = DB::table('branch_memberships as memberships')
                 ->join('branches', function ($join): void {
@@ -369,6 +417,11 @@ final class ProjectAccountingService
                 ->pluck('branch_id')
                 ->map(static fn ($id): int => (int) $id)
                 ->all();
+            $writeBranchIds = $branchMemberships
+                ->where('role', 'branch_manager')
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
             $organizationIds = $branchMemberships
                 ->where('role', 'organization_manager')
                 ->pluck('organization_id')
@@ -377,6 +430,8 @@ final class ProjectAccountingService
                 ->unique()
                 ->values()
                 ->all();
+
+            $canManageBranches = $writeBranchIds !== [] || $organizationIds !== [];
 
             if ($directBranchIds !== [] || $organizationIds !== []) {
                 $branchIds = DB::table('branches')
@@ -397,7 +452,31 @@ final class ProjectAccountingService
                     ->values()
                     ->all();
             }
+
+            if ($writeBranchIds !== [] || $organizationIds !== []) {
+                $manageableBranchIds = DB::table('branches')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceKey)
+                    ->where('status', 'active')
+                    ->where(static function ($query) use ($writeBranchIds, $organizationIds): void {
+                        if ($writeBranchIds !== []) {
+                            $query->whereIn('id', $writeBranchIds);
+                        }
+                        if ($organizationIds !== []) {
+                            $query->orWhereIn('organization_id', $organizationIds);
+                        }
+                    })
+                    ->pluck('id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->all();
+            }
         }
+
+        $canManage = $this->permissions->allows($membership->role, 'projects.manage', $workspaceKey)
+            && $canManageBranches;
+        $canManageFinance = $canManage && $this->permissions->allows($membership->role, 'finance.manage', $workspaceKey);
 
         $projects = DB::table('project_accounting_projects as projects')
             ->leftJoin('operations_parties as clients', function ($join): void {
@@ -443,7 +522,7 @@ final class ProjectAccountingService
             ->where('workspace_id', $workspaceKey)
             ->where('status', 'active');
         if (! $canViewAllBranches) {
-            $branchQuery->whereIn('id', $branchIds);
+            $branchQuery->whereIn('id', $manageableBranchIds);
         }
         $branches = $branchQuery->orderBy('name')->get(['id', 'name', 'code']);
 
@@ -452,8 +531,8 @@ final class ProjectAccountingService
             ->where('workspace_id', $workspaceKey)
             ->where('is_active', true);
         if (! $canViewAllBranches) {
-            $costCenterQuery->where(static function ($query) use ($branchIds): void {
-                $query->whereNull('branch_id')->orWhereIn('branch_id', $branchIds);
+            $costCenterQuery->where(static function ($query) use ($manageableBranchIds): void {
+                $query->whereNull('branch_id')->orWhereIn('branch_id', $manageableBranchIds);
             });
         }
         $costCenters = $costCenterQuery->orderBy('code')->get(['id', 'code', 'name', 'branch_id']);
