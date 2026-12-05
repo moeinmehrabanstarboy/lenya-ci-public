@@ -2187,19 +2187,49 @@ export default function ProjectShow() {
                                 </section>
                             )}
                             {props.wbsStageChanges.length > 0 && (
-                                <section className="space-y-2 rounded-lg border p-3" aria-label="تاریخچه تغییرات مراحل">
-                                    <p className="text-sm font-medium">تغییرات ثبت‌شده مراحل</p>
+                                <section
+                                    className="space-y-2 rounded-lg border p-3"
+                                    aria-label="تاریخچه تغییرات مراحل"
+                                >
+                                    <p className="text-sm font-medium">
+                                        تغییرات ثبت‌شده مراحل
+                                    </p>
                                     <div className="space-y-2">
                                         {props.wbsStageChanges.map((change) => (
-                                            <div key={change.id} className="rounded-md bg-muted/40 p-2 text-xs">
+                                            <div
+                                                key={change.id}
+                                                className="rounded-md bg-muted/40 p-2 text-xs"
+                                            >
                                                 <p className="font-medium">
-                                                    {String(change.previous_values.code ?? '')} · {String(change.previous_values.title ?? '')}
+                                                    {String(
+                                                        change.previous_values
+                                                            .code ?? '',
+                                                    )}{' '}
+                                                    ·{' '}
+                                                    {String(
+                                                        change.previous_values
+                                                            .title ?? '',
+                                                    )}
                                                     {' ← '}
-                                                    {String(change.new_values.title ?? '')}
+                                                    {String(
+                                                        change.new_values
+                                                            .title ?? '',
+                                                    )}
                                                 </p>
                                                 <p className="text-muted-foreground">
-                                                    وزن: {String(change.previous_values.weight_percent ?? '—')}٪ ← {String(change.new_values.weight_percent ?? '—')}٪
-                                                    {' · '}
+                                                    وزن:{' '}
+                                                    {String(
+                                                        change.previous_values
+                                                            .weight_percent ??
+                                                            '—',
+                                                    )}
+                                                    ٪ ←{' '}
+                                                    {String(
+                                                        change.new_values
+                                                            .weight_percent ??
+                                                            '—',
+                                                    )}
+                                                    ٪{' · '}
                                                     {change.created_at}
                                                 </p>
                                             </div>
