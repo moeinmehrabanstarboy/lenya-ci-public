@@ -23,6 +23,17 @@ type TaxProfile = {
     updatedAt: string;
 };
 
+type SalesOrder = {
+    id: number;
+    number: string;
+    totalAmount: string;
+    currency: string;
+    postedAt: string | null;
+    branchId: number | null;
+    branchName: string | null;
+    customerName: string | null;
+};
+
 type Submission = {
     id: number;
     branchId: number | null;
@@ -45,6 +56,7 @@ type Props = {
     canManageWorkspaceProfile: boolean;
     profiles: TaxProfile[];
     submissions: Submission[];
+    salesOrders: SalesOrder[];
     branches: Branch[];
 };
 
@@ -66,6 +78,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
     const [notice, setNotice] = useState('');
     const [selectedProfileId, setSelectedProfileId] = useState<number | null>(null);
     const [submittingProfileId, setSubmittingProfileId] = useState<number | null>(null);
+    const [snapshotOrderId, setSnapshotOrderId] = useState<number | null>(null);
 
     const profileForm = useForm({
         branch_id: props.canManageWorkspaceProfile ? '' : String(props.branches[0]?.id ?? ''),
@@ -326,6 +339,89 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                             </div>
                         </form>
                     ) : null}
+                </section>
+
+                <section className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-lg font-semibold">فروش‌های نهایی‌شده برای تهیه Snapshot</h2>
+                        <span className="text-xs text-muted-foreground">حداکثر ۱۰۰ فروش ثبت‌نشده در Outbox</span>
+                    </div>
+                    <p className="rounded-lg border p-3 text-xs leading-6 text-muted-foreground">
+                        این عملیات فقط Snapshot داخلی و رمزنگاری‌شده می‌سازد. صورتحساب به سامانه مؤدیان ارسال نمی‌شود؛
+                        نرخ و معافیت مالیاتی نیز تا زمان تأیید قواعد رسمی محاسبه نخواهد شد.
+                    </p>
+                    {props.salesOrders.length === 0 ? (
+                        <p className="rounded-xl border p-6 text-sm text-muted-foreground">
+                            فروش نهایی‌شده و واجد شرایطی برای تهیه Snapshot پیدا نشد.
+                        </p>
+                    ) : (
+                        <div className="overflow-x-auto rounded-xl border">
+                            <table className="w-full min-w-[54rem] text-sm">
+                                <thead className="bg-muted/50 text-right">
+                                    <tr>
+                                        <th className="p-3">شماره فروش</th>
+                                        <th className="p-3">مشتری</th>
+                                        <th className="p-3">شعبه</th>
+                                        <th className="p-3">مبلغ</th>
+                                        <th className="p-3">زمان نهایی‌سازی</th>
+                                        <th className="p-3">عملیات</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {props.salesOrders.map((order) => {
+                                        const hasApprovedProfile = props.profiles.some(
+                                            (profile) =>
+                                                profile.status === 'ready_for_sandbox' &&
+                                                (profile.branchId === order.branchId || profile.branchId === null),
+                                        );
+
+                                        return (
+                                            <tr key={order.id} className="border-t align-top">
+                                                <td className="p-3 font-mono">{order.number}</td>
+                                                <td className="p-3">{order.customerName ?? '—'}</td>
+                                                <td className="p-3">{order.branchName ?? 'کل فضای کاری'}</td>
+                                                <td className="p-3 tabular-nums">{order.totalAmount} {order.currency}</td>
+                                                <td className="p-3 tabular-nums">{order.postedAt ?? '—'}</td>
+                                                <td className="p-3">
+                                                    {props.canManage ? (
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            disabled={!hasApprovedProfile || snapshotOrderId === order.id}
+                                                            onClick={() => {
+                                                                setSnapshotOrderId(order.id);
+                                                                router.post(
+                                                                    '/workspaces/' +
+                                                                        props.workspace.id +
+                                                                        '/tax-invoices/sales-orders/' +
+                                                                        order.id +
+                                                                        '/snapshot',
+                                                                    {},
+                                                                    {
+                                                                        preserveScroll: true,
+                                                                        onSuccess: () => setNotice('Snapshot داخلی صورتحساب ساخته و رمزنگاری شد؛ ارسال خارجی انجام نشده است.'),
+                                                                        onError: () => setNotice('ساخت Snapshot انجام نشد. فروش، پروفایل آماده Sandbox و سطح دسترسی را بررسی کنید.'),
+                                                                        onFinish: () => setSnapshotOrderId(null),
+                                                                    },
+                                                                );
+                                                            }}
+                                                        >
+                                                            {snapshotOrderId === order.id ? 'در حال تهیه…' : 'تهیه Snapshot'}
+                                                        </Button>
+                                                    ) : (
+                                                        <span className="text-xs text-muted-foreground">فقط مشاهده</span>
+                                                    )}
+                                                    {!hasApprovedProfile ? (
+                                                        <p className="mt-1 text-xs text-muted-foreground">نیازمند پروفایل آماده Sandbox</p>
+                                                    ) : null}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
                 </section>
 
                 <section className="space-y-3">
