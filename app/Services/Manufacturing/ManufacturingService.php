@@ -528,7 +528,7 @@ final class ManufacturingService
                 'updated_at' => now(),
             ]);
 
-            $this->audit($tenant, $workspace, $actor, 'manufacturing.work_station.created', $id, ['work_center_id' => $workCenterId]);
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.work_station.created', $id, ['work_center_id' => $centerId]);
 
             return $id;
         });
@@ -778,7 +778,7 @@ final class ManufacturingService
             ->where('workspace_id', $workspaceId)
             ->where('bom_id', $bomId)
             ->orderBy('line_number')
-            ->get(['product_id', 'supply_mode']);
+            ->get(['id', 'product_id', 'supply_mode']);
 
         if ($items->isEmpty()) {
             throw ValidationException::withMessages(['items' => 'فرمول تولید باید دست‌کم یک قلم داشته باشد.']);
