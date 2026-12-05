@@ -98,6 +98,9 @@ class RecordAuditEvent
         'gaming.reservation.status_changed' => 'gaming_reservation',
         'gaming.waitlist.created' => 'gaming_waitlist_entry',
         'manufacturing.work_center.created' => 'manufacturing_work_center',
+        'manufacturing.work_center.weekly_calendar_updated' => 'manufacturing_work_center',
+        'manufacturing.work_center.date_override_set' => 'manufacturing_work_center',
+        'manufacturing.work_center.date_override_cleared' => 'manufacturing_work_center',
         'manufacturing.work_station.created' => 'manufacturing_work_station',
         'manufacturing.bom.created' => 'manufacturing_bom',
         'manufacturing.bom.alternative_added' => 'manufacturing_bom',
@@ -111,6 +114,8 @@ class RecordAuditEvent
         'manufacturing.production_order.cost_recorded' => 'manufacturing_production_order',
         'manufacturing.production_order.operation_status_changed' => 'manufacturing_production_order',
         'manufacturing.production_order.time_recorded' => 'manufacturing_production_order',
+        'manufacturing.production_order.schedule_planned' => 'manufacturing_production_order',
+        'manufacturing.production_order.schedule_cleared' => 'manufacturing_production_order',
         'projects.project.created' => 'project_accounting_project',
         'projects.contract.created' => 'project_accounting_contract',
         'projects.contract.revision.created' => 'project_accounting_contract_revision',
@@ -219,7 +224,10 @@ class RecordAuditEvent
         'gaming.reservation.confirmed' => ['station_id'],
         'gaming.reservation.status_changed' => ['from', 'to', 'station_id'],
         'gaming.waitlist.created' => ['device_type', 'party_size'],
-        'manufacturing.work_center.created' => ['branch_scoped', 'role'],
+        'manufacturing.work_center.created' => ['branch_scoped', 'minutes_per_shift', 'shifts_per_day', 'role'],
+        'manufacturing.work_center.weekly_calendar_updated' => ['working_days', 'previous', 'current', 'role'],
+        'manufacturing.work_center.date_override_set' => ['calendar_date', 'previous', 'current', 'role'],
+        'manufacturing.work_center.date_override_cleared' => ['calendar_date', 'previous', 'role'],
         'manufacturing.work_station.created' => ['work_center_id', 'role'],
         'manufacturing.bom.created' => ['version', 'line_count', 'role'],
         'manufacturing.bom.alternative_added' => ['alternative_count', 'role'],
@@ -233,6 +241,8 @@ class RecordAuditEvent
         'manufacturing.production_order.cost_recorded' => ['cost_type', 'role'],
         'manufacturing.production_order.operation_status_changed' => ['operation_id', 'to', 'role'],
         'manufacturing.production_order.time_recorded' => ['operation_id', 'operator_user_id', 'role'],
+        'manufacturing.production_order.schedule_planned' => ['revision', 'start_on', 'finish_on', 'allocation_count', 'role'],
+        'manufacturing.production_order.schedule_cleared' => ['revision', 'released_center_ids', 'role'],
         'projects.project.created' => ['code', 'branch_scoped', 'role'],
         'projects.contract.created' => ['contract_type', 'role'],
         'projects.contract.revision.created' => ['revision_number', 'change_summary', 'role'],
@@ -1480,6 +1490,77 @@ class RecordAuditEvent
             ];
         }
 
+        if ($eventKey === 'manufacturing.work_center.created') {
+            return [
+                'branch_scoped' => $this->boolean($metadata['branch_scoped'] ?? null),
+                'minutes_per_shift' => $this->boundedCount($metadata['minutes_per_shift'] ?? null, 1, 1440),
+                'shifts_per_day' => $this->boundedCount($metadata['shifts_per_day'] ?? null, 1, 4),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'manufacturing.work_center.weekly_calendar_updated') {
+            return [
+                'working_days' => $this->boundedCount($metadata['working_days'] ?? null, 0, 7),
+                'previous' => $this->workCenterWeeklyCalendarSnapshot($metadata['previous'] ?? null),
+                'current' => $this->workCenterWeeklyCalendarSnapshot($metadata['current'] ?? null),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'manufacturing.work_center.date_override_set') {
+            return [
+                'calendar_date' => $this->date($metadata['calendar_date'] ?? null),
+                'previous' => $this->workCenterDateOverrideSnapshot($metadata['previous'] ?? null, true),
+                'current' => $this->workCenterDateOverrideSnapshot($metadata['current'] ?? null, false),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'manufacturing.work_center.date_override_cleared') {
+            return [
+                'calendar_date' => $this->date($metadata['calendar_date'] ?? null),
+                'previous' => $this->workCenterDateOverrideSnapshot($metadata['previous'] ?? null, false),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'manufacturing.production_order.schedule_planned') {
+            $startOn = $this->date($metadata['start_on'] ?? null);
+            $finishOn = $this->date($metadata['finish_on'] ?? null);
+            if ($finishOn < $startOn) {
+                throw new InvalidArgumentException('Invalid manufacturing schedule date range audit metadata.');
+            }
+
+            return [
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 1000000),
+                'start_on' => $startOn,
+                'finish_on' => $finishOn,
+                'allocation_count' => $this->boundedCount($metadata['allocation_count'] ?? null, 1, 1000000),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'manufacturing.production_order.schedule_cleared') {
+            $centerIds = $metadata['released_center_ids'] ?? null;
+            if (! is_array($centerIds) || count($centerIds) < 1 || count($centerIds) > 500) {
+                throw new InvalidArgumentException('Invalid released work-center audit identifiers.');
+            }
+            $normalizedCenterIds = [];
+            foreach ($centerIds as $centerId) {
+                $normalizedCenterIds[] = $this->positiveIdentifier($centerId);
+            }
+            if (count(array_unique($normalizedCenterIds)) !== count($normalizedCenterIds)) {
+                throw new InvalidArgumentException('Duplicate released work-center audit identifiers.');
+            }
+
+            return [
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 1000000),
+                'released_center_ids' => $normalizedCenterIds,
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
         if ($eventKey === 'projects.valuation.retention_released') {
             $amount = $metadata['retention_amount'] ?? null;
             $valuationNumber = $metadata['valuation_number'] ?? null;
@@ -1645,6 +1726,76 @@ class RecordAuditEvent
         }
 
         return $value;
+    }
+
+    /**
+     * @return list<array{weekday: int, is_working_day: bool, capacity_minutes: int}>
+     */
+    private function workCenterWeeklyCalendarSnapshot(mixed $value): array
+    {
+        if (! is_array($value) || count($value) !== 7) {
+            throw new InvalidArgumentException('Invalid work-center weekly calendar audit snapshot.');
+        }
+
+        $normalized = [];
+        $seenWeekdays = [];
+        foreach ($value as $day) {
+            if (! is_array($day)) {
+                throw new InvalidArgumentException('Invalid work-center weekly calendar day snapshot.');
+            }
+
+            $weekday = $this->boundedCount($day['weekday'] ?? null, 1, 7);
+            $isWorking = $this->boolean($day['is_working_day'] ?? null);
+            $capacity = $this->boundedCount($day['capacity_minutes'] ?? null, 0, 5760);
+            if (isset($seenWeekdays[$weekday])
+                || ($isWorking && $capacity < 1)
+                || (! $isWorking && $capacity !== 0)) {
+                throw new InvalidArgumentException('Inconsistent work-center weekly calendar audit day.');
+            }
+
+            $seenWeekdays[$weekday] = true;
+            $normalized[] = [
+                'weekday' => $weekday,
+                'is_working_day' => $isWorking,
+                'capacity_minutes' => $capacity,
+            ];
+        }
+
+        if (count($seenWeekdays) !== 7) {
+            throw new InvalidArgumentException('Incomplete work-center weekly calendar audit snapshot.');
+        }
+
+        usort($normalized, static fn (array $left, array $right): int => $left['weekday'] <=> $right['weekday']);
+
+        return $normalized;
+    }
+
+    /**
+     * @return array{is_working_day: bool, capacity_minutes: int, note: ?string}|null
+     */
+    private function workCenterDateOverrideSnapshot(mixed $value, bool $nullable): ?array
+    {
+        if ($value === null && $nullable) {
+            return null;
+        }
+        if (! is_array($value)) {
+            throw new InvalidArgumentException('Invalid work-center date override audit snapshot.');
+        }
+
+        $isWorking = $this->boolean($value['is_working_day'] ?? null);
+        $capacity = $this->boundedCount($value['capacity_minutes'] ?? null, 0, 5760);
+        $note = $value['note'] ?? null;
+        if (($isWorking && $capacity < 1)
+            || (! $isWorking && $capacity !== 0)
+            || ($note !== null && (! is_string($note) || mb_strlen($note) > 500))) {
+            throw new InvalidArgumentException('Inconsistent work-center date override audit metadata.');
+        }
+
+        return [
+            'is_working_day' => $isWorking,
+            'capacity_minutes' => $capacity,
+            'note' => $note === null ? null : trim($note),
+        ];
     }
 
     private function positiveIdentifier(mixed $value): int
