@@ -163,6 +163,7 @@ final class WorkspacePayrollCorrectionController extends Controller
                     'accounts.id',
                     'accounts.code',
                     'accounts.name',
+                    'accounts.account_type',
                     'lines.side',
                 ])
                 ->unique('id')
@@ -172,6 +173,7 @@ final class WorkspacePayrollCorrectionController extends Controller
                     'code' => (string) $account->code,
                     'name' => (string) $account->name,
                     'side' => (string) $account->side,
+                    'accountType' => (string) $account->account_type,
                 ])
                 ->all();
         }
