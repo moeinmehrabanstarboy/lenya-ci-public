@@ -221,6 +221,7 @@ final class ProjectAccountingController extends Controller
         $data = $request->validate([
             'period_start' => ['required', 'date'],
             'period_end' => ['required', 'date', 'after_or_equal:period_start'],
+            'correction_of_id' => ['nullable', 'integer', 'min:1'],
             'summary' => ['nullable', 'string', 'max:5000'],
             'items' => ['required', 'array', 'min:1', 'max:200'],
             'items.*.stage_id' => ['required', 'integer', 'min:1'],
