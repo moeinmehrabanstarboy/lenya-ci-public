@@ -144,7 +144,8 @@ final class QueueTaxInvoiceSubmission
                 if (! hash_equals((string) $existingByKey->payload_hash, $payloadHash)
                     || (string) $existingByKey->invoice_uid !== $invoiceUid
                     || (string) $existingByKey->source_type !== $sourceType
-                    || (int) $existingByKey->source_id !== $sourceId) {
+                    || (int) $existingByKey->source_id !== $sourceId
+                    || (int) ($existingByKey->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
                     throw ValidationException::withMessages([
                         'idempotency_key' => 'این شناسه یکتا قبلاً برای صورتحساب دیگری استفاده شده است.',
                     ]);
@@ -161,9 +162,12 @@ final class QueueTaxInvoiceSubmission
                 ->first();
 
             if ($existingInvoice) {
-                if (! hash_equals((string) $existingInvoice->payload_hash, $payloadHash)) {
+                if (! hash_equals((string) $existingInvoice->payload_hash, $payloadHash)
+                    || (string) $existingInvoice->source_type !== $sourceType
+                    || (int) $existingInvoice->source_id !== $sourceId
+                    || (int) ($existingInvoice->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
                     throw ValidationException::withMessages([
-                        'invoice_uid' => 'برای این شناسه صورتحساب، Snapshot متفاوتی قبلاً ثبت شده است.',
+                        'invoice_uid' => 'این شناسه صورتحساب قبلاً به Snapshot یا سند مبدأ دیگری متصل شده است.',
                     ]);
                 }
 
