@@ -35,25 +35,25 @@ Percentages are implementation estimates only and are not test-pass claims.
 
 | Capability | Estimated implementation | Remaining work |
 |---|---:|---|
-| BOM definition, versions, units, yield, scrap, validity and multi-level formulas | 85% | More edge-case and concurrency tests; Additional UI edge cases and nested BOM availability beyond the visible BOM list |
-| BOM alternatives and per-order selection | 80% | Additional nested BOM UI edge cases; nested alternative selection is implemented and covered by Feature/Frontend contract tests |
-| Work centers, stations and routing operations | 92% | MySQL concurrency edge cases and full browser-level interaction coverage |
-| Production order lifecycle, reservations, issues, outputs and history | 90% | Automatic parent/child scheduling for semi-finished items and richer planned-vs-actual schedule |
-| Separate semi-finished production orders | 70% | Automatic parent/child production-order orchestration is not implemented |
-| Direct labor/overhead costs through shared Ledger | 70% | Planned-vs-actual cost sheets, period aggregation and cost variance report |
+| BOM definition, versions, units, yield, scrap, validity and multi-level formulas | 90% | Nested BOM availability and usability refinements; validation deferred until feature freeze |
+| BOM alternatives and per-order selection | 90% | Nested alternative selection is implemented; remaining work is usability refinement after feature completion |
+| Work centers, stations and routing operations | 95% | Capacity calendars and shift-level planning remain a separate enhancement; validation deferred until feature freeze |
+| Production order lifecycle, reservations, issues, outputs and history | 95% | Recursive parent/child production orders are implemented; workspace schedule overview and per-order planned-vs-actual finish variance are now surfaced |
+| Separate semi-finished production orders | 90% | Recursive child order creation, reservation/start guards and safe cancellation are implemented; deeper operational planning refinements remain |
+| Direct labor/overhead costs through shared Ledger | 80% | Per-order planned-vs-actual conversion-cost variance is implemented; workspace period aggregation remains |
 | Material cost, unit cost, WIP valuation and product profitability | 20% | Blocked pending explicit valuation-policy decision; not implemented as final accounting |
-| Projects, parties, contracts, revisions, subcontractors and guarantee lifecycle | 92% | Full amendment approval/delta trail and broader contract balance reconciliation |
-| Contract milestone schedule, invoicing and receipts | 92% | Settlement/correction reconciliation edge cases and guarantee-to-milestone traceability |
-| Contract guarantees: issue, cap, expiry, release, private documents and audit | 95% | Additional lifecycle/concurrency edge cases and guarantee-to-milestone linkage |
-| WBS hierarchy and approved weights | 80% | WBS version/change approvals and baseline revisions |
-| Weighted physical and financial progress and daily reporting | 85% | Trend reports and planned-vs-actual progress dashboard |
-| Valuations, journal posting, corrections and partial settlements | 80% | Full accounting reconciliation, edge-case tests and MySQL verification |
+| Projects, parties, contracts, revisions, subcontractors and guarantee lifecycle | 95% | Amendment approval/delta history and complex contract balance reconciliation need additional workflow polish |
+| Contract milestone schedule, invoicing and receipts | 95% | Milestone caps, invoicing/receipt balances and guarantee-to-milestone linkage are implemented; mixed correction edge cases remain |
+| Contract guarantees: issue, cap, expiry, release, private documents and audit | 98% | Core lifecycle and milestone traceability are implemented; final lifecycle review follows feature freeze |
+| WBS hierarchy and approved weights | 95% | Draft cloning, versioned stage changes, approval and historical report pinning are implemented |
+| Weighted physical and financial progress and daily reporting | 95% | Weighted trend and planned-vs-actual physical progress are implemented; reporting refinements remain |
+| Valuations, journal posting, corrections and partial settlements | 90% | Shared-ledger posting, reversals and partial settlements are implemented; remaining reconciliation work is deferred to final validation |
 | Private project documents and downloads | 92% | Additional failure-mode and attachment-permission edge cases |
-| RTL React/Inertia screens | 87% | Browser-level empty/error/loading and full interaction verification |
+| RTL React/Inertia screens | 90% | Manufacturing schedule health is visible on the overview and order detail screens; remaining UX polish follows feature completion |
 | Tenant/Workspace/Branch auth, finance permissions, audit and idempotency | 90% | Further concurrency and adversarial authorization review |
-| CI, MySQL 8.4 and full quality evidence | 100% | Exact-SHA push and PR checks are green; local WAMP/MySQL validation remains pending |
+| CI, MySQL 8.4 and full quality evidence | Deferred | Per instruction, comprehensive test and CI execution is postponed until feature implementation is frozen; local WAMP/MySQL validation remains pending |
 
-Overall implementation estimate: **approximately 84%**. This is a scope-based engineering estimate, not a test-pass percentage.
+Overall implementation estimate: **approximately 92%**. This is a scope-based engineering estimate, not a test-pass percentage. The estimate excludes the unapproved inventory valuation policy and the final test/CI phase.
 
 ## 4. Implemented files and architecture
 
@@ -141,12 +141,11 @@ Previous code baseline `546bf1cdb24c85452697a540ad2ad20902035e2a` passed all lis
 ## 7. Remaining risks and dependencies
 
 1. Product owner must approve inventory valuation method and posting mappings before material costing, WIP and final unit costs; no valuation policy has been invented or silently assumed.
-2. Additional nested BOM UI edge cases, automatic parent/child production-order orchestration, and broader parent/child lifecycle coverage.
-3. Add production cost sheets, planned-vs-actual variance and period reports after costing-policy approval.
-4. Complete guarantee-to-milestone traceability and full contract amendment approval/delta trail.
-5. Add WBS revision/change approvals and baseline comparisons; approved project progress trend chart is now implemented.
-6. Expand settlement/correction, private-document failure, tenant/branch authorization and concurrency edge-case coverage; the current full CI baseline is green.
-7. Full browser-level interaction tests and local WAMP/MySQL 8.4 verification remain outstanding.
+2. Capacity calendars and shift-level work-center scheduling are not yet modeled; current scheduling reports planned dates, overdue orders and actual finish variance.
+3. Workspace-wide planned-vs-actual production conversion-cost aggregation remains to be added; per-order variance is available.
+4. Complex contract amendment and mixed correction/retention/advance reconciliation need further workflow refinement.
+5. Browser interaction, concurrency, authorization edge-case and complete CI execution are intentionally deferred until feature implementation is frozen.
+6. Full local WAMP/MySQL 8.4 validation remains outstanding.
 
 ## 8. Latest completed work
 
@@ -194,10 +193,11 @@ Previous code baseline `546bf1cdb24c85452697a540ad2ad20902035e2a` passed all lis
 
 ## 10. Remaining work and explicit dependencies
 
-1. Re-run every SQLite, MySQL 8.4, frontend contract/build, security and payment check on the current exact branch tip after the latest test-contract fixes and documentation update.
-2. Extend lifecycle coverage to a three-level manufactured BOM and rollback when a deeper child fails to create; existing tests cover parent/child recursion and cancellation but not every depth-failure permutation.
-3. Continue contract settlement reconciliation edge-case testing, especially mixed correction/retention/advance scenarios across several milestone allocations.
-4. Inventory valuation is an explicit product-owner decision. FIFO, weighted average, WIP capitalization and material unit-cost reporting must remain unimplemented until the policy and posting mappings are approved.
-5. Full local WAMP/MySQL 8.4 and browser interaction validation remain outstanding on the user's machine.
+1. Finish remaining product capabilities first: work-center capacity/shift planning and workspace-wide production conversion-cost aggregation.
+2. Complete remaining workflow refinements for contract amendments and mixed settlement corrections.
+3. Freeze implementation scope only after the remaining feature work is complete.
+4. Then run the complete SQLite/MySQL 8.4, frontend contract/build, security, payment, concurrency and rollback/reapply test matrix on the exact final SHA.
+5. Inventory valuation is an explicit product-owner decision. FIFO, weighted average, WIP capitalization and material unit-cost reporting must remain unimplemented until the policy and posting mappings are approved.
+6. Full local WAMP/MySQL 8.4 and browser interaction validation remain outstanding on the user's machine.
 
-Keep PR #64 Draft and unmerged until all feasible tasks are complete, CI is green on the final exact SHA, and the coordinator receives the readiness report.
+Keep PR #64 Draft and unmerged until feature completion and the final validation phase are complete; no merge into `development` or `main` is requested by this assistant.
