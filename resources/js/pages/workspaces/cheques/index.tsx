@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-type Account = { id: number; name: string; currency: string; branch_id: number | null };
+type Account = { id: number; name: string; type: string; currency: string; branch_id: number | null };
 type Branch = { id: number; name: string };
 type Book = { id: number; financial_account_id: number; bank_name: string; account_reference: string; series: string | null; first_number: number; last_number: number; next_number: number; branch_id: number | null };
 type Cheque = { id: number; direction: 'incoming' | 'outgoing'; cheque_number: string; bank_name: string; party_name: string; amount: string; currency: string; due_date: string; status: string; branch_id: number | null; note: string | null };
