@@ -621,7 +621,10 @@ void test('project visibility and private downloads use the supported branch sta
         );
     }
 
-    assert.match(service, /\$branchRoles = \$write\s*\?\s*\['branch_manager'\]/);
+    assert.match(
+        service,
+        /\$branchRoles = \$write\s*\?\s*\['branch_manager'\]/,
+    );
     assert.match(service, /whereIn\('memberships\.role', \$branchRoles\)/);
     assert.match(service, /projects\.view/);
     const feature = compact(
