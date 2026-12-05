@@ -22,6 +22,12 @@ final class DataExchangeWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function mark(string $stage): void
+    {
+        fwrite(STDERR, '[data-exchange-test] '.$stage.PHP_EOL);
+        fflush(STDERR);
+    }
+
     private function business(string $name): array
     {
         $owner = User::factory()->create();
@@ -58,13 +64,16 @@ final class DataExchangeWorkflowTest extends TestCase
 
     public function test_party_import_dry_run_requires_explicit_confirmation_and_reports_invalid_rows(): void
     {
+        $this->mark('test-start');
         Storage::fake('local');
         Queue::fake();
 
         [$owner, $tenant, $workspace] = $this->business('Import workflow');
+        $this->mark('workspace-ready');
         $workspaceId = (int) $workspace->getKey();
         $imports = app(DataImportService::class);
         $importId = $this->uploadPartyImport($owner, $workspaceId, 'party-import-workflow-0001');
+        $this->mark('upload-complete');
 
         $imports->updateMapping(
             $workspaceId,
@@ -73,6 +82,7 @@ final class DataExchangeWorkflowTest extends TestCase
             ['name' => 'name', 'type' => 'type', 'email' => 'email'],
             'reject',
         );
+        $this->mark('mapping-saved');
 
         $this->assertDatabaseHas('data_imports', [
             'id' => $importId,
@@ -81,7 +91,9 @@ final class DataExchangeWorkflowTest extends TestCase
             'status' => 'validating',
         ]);
 
+        $this->mark('before-prepare');
         $imports->prepare($importId);
+        $this->mark('prepare-complete');
 
         $this->assertDatabaseHas('data_imports', [
             'id' => $importId,
@@ -113,9 +125,12 @@ final class DataExchangeWorkflowTest extends TestCase
 
         app(CurrentTenant::class)->set($tenant);
         $imports->confirm($workspaceId, $importId, $owner);
+        $this->mark('confirm-complete');
         $this->assertDatabaseHas('data_imports', ['id' => $importId, 'status' => 'processing']);
 
+        $this->mark('before-process');
         $imports->process($importId);
+        $this->mark('process-complete');
 
         $this->assertDatabaseHas('operations_parties', [
             'tenant_id' => $tenant->getKey(),
