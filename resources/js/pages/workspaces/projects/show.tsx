@@ -1276,7 +1276,9 @@ export default function ProjectShow() {
                                 <CardTitle>نسخه و الحاقیه قرارداد</CardTitle>
                                 <CardDescription>
                                     هر نسخه مستقل ذخیره و جداگانه تأیید می‌شود؛
-                                    نسخه پیشین بازنویسی نمی‌شود.
+                                    نسخه پیشین بازنویسی نمی‌شود. مبلغ هر نسخه،
+                                    مبلغ کامل قرارداد پس از اصلاح است، نه مبلغ
+                                    افزایشی الحاقیه.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent>
@@ -1301,12 +1303,13 @@ export default function ProjectShow() {
                                             }),
                                         )}
                                     />
-                                    <Field
-                                        label={
-                                            'مبلغ قرارداد (' +
-                                            project.currency +
-                                            ')'
-                                        }
+                                    <div className="space-y-1">
+                                        <Field
+                                            label={
+                                                'مبلغ کامل قرارداد پس از اصلاح (' +
+                                                project.currency +
+                                                ')'
+                                            }
                                         required
                                         type="number"
                                         min="0.0001"
@@ -1314,13 +1317,18 @@ export default function ProjectShow() {
                                         value={
                                             revisionForm.data.contract_amount
                                         }
-                                        onChange={(v) =>
-                                            revisionForm.setData(
-                                                'contract_amount',
-                                                v,
-                                            )
-                                        }
-                                    />
+                                            onChange={(v) =>
+                                                revisionForm.setData(
+                                                    'contract_amount',
+                                                    v,
+                                                )
+                                            }
+                                        />
+                                        <p className="text-xs text-muted-foreground">
+                                            سقف پیش‌پرداخت نسخه جدید نباید از
+                                            مبالغ قبلاً مستهلک‌شده کمتر باشد.
+                                        </p>
+                                    </div>
                                     <Field
                                         label="درصد پیش‌پرداخت"
                                         type="number"
