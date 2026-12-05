@@ -32,7 +32,7 @@ final class WorkspacePayrollComponentController extends Controller
         try {
             $manageBranchScope = $authorization->branchScope($workspace, $request->user(), 'payroll.manage');
             $canManage = $manageBranchScope === null || $manageBranchScope !== [];
-        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+        } catch (AuthorizationException) {
             // Read-only payroll members can inspect active component definitions.
         }
 
