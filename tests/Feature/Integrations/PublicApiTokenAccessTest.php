@@ -273,5 +273,4 @@ final class PublicApiTokenAccessTest extends TestCase
             'status' => 'completed',
         ]);
     }
-
 }
