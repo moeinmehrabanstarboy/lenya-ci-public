@@ -1084,10 +1084,11 @@ final class ManufacturingService
                 continue;
             }
 
-            $key = $componentProductId;
+            $key = $componentProductId.':'.$item->supply_mode;
             if (! isset($requirements[$key])) {
                 $requirements[$key] = [
-                    'product_id' => $key,
+                    'product_id' => $componentProductId,
+                    'supply_mode' => (string) $item->supply_mode,
                     'bom_item_id' => (int) $item->id,
                     'bom_level' => $level,
                     'required_quantity' => $quantity,
@@ -1287,15 +1288,52 @@ final class ManufacturingService
                 throw ValidationException::withMessages(['bom_id' => 'فرمول انتخاب‌شده ماده اولیه قابل برنامه‌ریزی ندارد.']);
             }
             foreach ($requirements as $requirement) {
-                DB::table('manufacturing_production_order_materials')->insert([
+                $materialId = (int) DB::table('manufacturing_production_order_materials')->insertGetId([
                     'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
                     'production_order_id' => $orderId, 'bom_item_id' => $requirement['bom_item_id'],
                     'product_id' => $requirement['product_id'], 'warehouse_id' => $warehouseId,
+                    'supply_mode' => $requirement['supply_mode'],
                     'bom_level' => $requirement['bom_level'], 'required_quantity' => $requirement['required_quantity'],
                     'allowed_scrap_quantity' => $requirement['allowed_scrap_quantity'],
                     'reserved_quantity' => '0.0000', 'consumed_quantity' => '0.0000', 'scrap_quantity' => '0.0000',
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
+
+                if ($requirement['supply_mode'] === 'manufacture') {
+                    $childBom = $this->activeBomForProduct(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        (int) $requirement['product_id'],
+                    );
+                    if (! $childBom) {
+                        throw ValidationException::withMessages(['bom_id' => 'برای ساخت کالای نیمه‌ساخته، فرمول تأییدشده و معتبر لازم است.']);
+                    }
+
+                    $childKey = 'mfg-child-'.substr(hash('sha256', $key.':'.$materialId), 0, 48);
+                    $childOrderId = $this->createProductionOrder($workspaceId, $actor, [
+                        'product_id' => (int) $requirement['product_id'],
+                        'bom_id' => (int) $childBom->id,
+                        'warehouse_id' => $warehouseId,
+                        'planned_quantity' => $requirement['required_quantity'],
+                        'planned_start_on' => $start,
+                        'planned_finish_on' => $finish,
+                        'idempotency_key' => $childKey,
+                        'notes' => 'سفارش فرزند خودکار برای سفارش '.$number,
+                    ]);
+
+                    DB::table('manufacturing_production_order_materials')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('production_order_id', $orderId)
+                        ->where('id', $materialId)
+                        ->update(['child_production_order_id' => $childOrderId, 'updated_at' => now()]);
+                    DB::table('manufacturing_production_orders')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $childOrderId)
+                        ->whereNull('parent_production_order_id')
+                        ->update(['parent_production_order_id' => $orderId, 'updated_at' => now()]);
+                }
             }
 
             $bomOperations = DB::table('manufacturing_bom_operations as operations')
@@ -1382,6 +1420,30 @@ final class ManufacturingService
         return true;
     }
 
+    private function assertManufacturedChildrenCompleted($tenant, Workspace $workspace, int $orderId): void
+    {
+        $materials = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->where('supply_mode', 'manufacture')
+            ->get(['id', 'child_production_order_id']);
+
+        foreach ($materials as $material) {
+            $child = $material->child_production_order_id === null ? null : DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $material->child_production_order_id)
+                ->first(['id', 'status']);
+
+            if (! $child || $child->status !== 'completed') {
+                throw ValidationException::withMessages([
+                    'materials' => 'برای ادامه سفارش، ابتدا تمام سفارش‌های تولید کالای نیمه‌ساخته را تکمیل کنید.',
+                ]);
+            }
+        }
+    }
+
     public function reserveMaterials(int $workspaceId, int $orderId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $orderId, $actor, $data): void {
@@ -1412,6 +1474,8 @@ final class ManufacturingService
             if (! in_array($order->status, ['planned', 'reserved'], true)) {
                 throw ValidationException::withMessages(['order' => 'این سفارش در وضعیت قابل رزرو نیست.']);
             }
+
+            $this->assertManufacturedChildrenCompleted($tenant, $workspace, $orderId);
 
             foreach ($materials as $material) {
                 $toReserve = Decimal::subtract(
@@ -1497,6 +1561,10 @@ final class ManufacturingService
             if ($this->hasRecordedOrderEvent($tenant, $workspace, $orderId, 'status_'.$action, $key)) {
                 return;
             }
+            if ($action === 'start') {
+                $this->assertManufacturedChildrenCompleted($tenant, $workspace, $orderId);
+            }
+
             if (is_array($allowed) ? ! in_array($order->status, $allowed, true) : $order->status !== $allowed) {
                 throw ValidationException::withMessages(['status' => 'تغییر وضعیت از حالت فعلی مجاز نیست.']);
             }
