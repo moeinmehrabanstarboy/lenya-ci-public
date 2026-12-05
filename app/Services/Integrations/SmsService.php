@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceWideAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
@@ -21,6 +22,7 @@ final class SmsService
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
         private readonly SmsProvider $provider,
+        private readonly WorkspaceWideAccess $workspaceWideAccess,
     ) {}
 
     private function context(int $workspaceId, User $actor, bool $write = true, bool $trustedOperation = false): array
@@ -52,10 +54,17 @@ final class SmsService
         }
 
         if (! $trustedOperation) {
+            $role = (string) $membership->role;
             $this->permissions->assert(
-                (string) $membership->role,
+                $role,
                 $write ? 'operations.manage' : 'operations.view',
                 (int) $workspace->getKey(),
+            );
+            $this->workspaceWideAccess->assert(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                $role,
             );
         }
 
