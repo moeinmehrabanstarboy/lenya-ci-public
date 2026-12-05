@@ -504,6 +504,16 @@ final class DataImportService
 
         $filePath = Storage::disk($import->disk)->path($import->file_path);
         if (! is_file($filePath)) {
+            $latest = DB::table('data_imports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $importId)
+                ->first(['status', 'file_path']);
+
+            if (! $latest || in_array($latest->status, ['expired', 'pruning'], true) || $latest->file_path === null) {
+                abort(410, 'فایل منبع این Import پس از پایان دوره نگهداری پاک شده است.');
+            }
+
             throw ValidationException::withMessages(['file' => 'فایل Import در فضای ذخیره‌سازی پیدا نشد.']);
         }
 
@@ -548,10 +558,20 @@ final class DataImportService
         if (! $sourceExpired) {
             $filePath = Storage::disk($import->disk)->path($import->file_path);
             if (! is_file($filePath)) {
-                throw ValidationException::withMessages(['file' => 'فایل Import در فضای ذخیره‌سازی پیدا نشد.']);
-            }
+                $latest = DB::table('data_imports')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $importId)
+                    ->first(['status', 'file_path']);
 
-            $preview = $this->reader->preview($filePath, (string) $import->format);
+                if (! $latest || in_array($latest->status, ['expired', 'pruning'], true) || $latest->file_path === null) {
+                    $sourceExpired = true;
+                } else {
+                    throw ValidationException::withMessages(['file' => 'فایل Import در فضای ذخیره‌سازی پیدا نشد.']);
+                }
+            } else {
+                $preview = $this->reader->preview($filePath, (string) $import->format);
+            }
         }
 
         $safeImport = collect((array) $import)
