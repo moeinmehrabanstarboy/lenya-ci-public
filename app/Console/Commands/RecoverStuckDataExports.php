@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Jobs\CreateDataExportJob;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 
 final class RecoverStuckDataExports extends Command
@@ -50,7 +51,7 @@ final class RecoverStuckDataExports extends Command
                         'updated_at' => now(),
                     ]);
 
-                CreateDataExportJob::dispatch((int) $export->id);
+                Bus::dispatch(new CreateDataExportJob((int) $export->id));
 
                 return true;
             });
