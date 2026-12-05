@@ -21,6 +21,9 @@ Route::middleware($dashboardMiddleware)
         Route::post('/cheques/{cheque}/settle', [WorkspaceChequeController::class, 'settle'])
             ->whereNumber('cheque')->middleware('throttle:10,1')
             ->name('workspaces.cheques.settle');
+        Route::post('/cheques/{cheque}/holder', [WorkspaceChequeController::class, 'transferHolder'])
+            ->whereNumber('cheque')->middleware('throttle:10,1')
+            ->name('workspaces.cheques.holder');
         Route::get('/financial-payables', [AdvancedFinancialController::class, 'payables'])
             ->name('workspaces.financial-payables.index');
         Route::post('/financial-payables/{payable}/post', [AdvancedFinancialController::class, 'postPayable'])
