@@ -138,6 +138,13 @@ type PageProps = {
         completed_late: number;
         completed_on_time: number;
     };
+    conversionCostSummary: {
+        planned_labor: string;
+        planned_overhead: string;
+        planned_total: string;
+        actual_total: string;
+        variance: string;
+    } | null;
     costingPolicy: {
         inventory_valuation_method: string;
         selected_at: string | null;
@@ -709,6 +716,31 @@ export default function ManufacturingIndex() {
                         </Card>
                     ))}
                 </section>
+
+                {props.canViewFinance && props.conversionCostSummary && (
+                    <Card>
+                        <CardHeader className="pb-2">
+                            <CardTitle className="text-base">انحراف هزینه تبدیل تولید</CardTitle>
+                            <CardDescription>
+                                جمع سفارش‌های همین فضای کاری و محدوده شعب قابل مشاهده؛ بدون ارزش مواد و WIP
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="grid gap-3 sm:grid-cols-3">
+                            {[
+                                { label: 'هزینه تبدیل برنامه‌ای', value: props.conversionCostSummary.planned_total },
+                                { label: 'هزینه تبدیل واقعی', value: props.conversionCostSummary.actual_total },
+                                { label: 'انحراف واقعی از برنامه', value: props.conversionCostSummary.variance },
+                            ].map((item) => (
+                                <div key={item.label} className="min-w-0 rounded-lg border p-3">
+                                    <p className="text-xs text-muted-foreground">{item.label}</p>
+                                    <p className="mt-1 break-all text-lg font-semibold tabular-nums" dir="ltr">
+                                        {item.value}
+                                    </p>
+                                </div>
+                            ))}
+                        </CardContent>
+                    </Card>
+                )}
 
                 <div className="flex flex-wrap gap-2 border-b pb-3">
                     {(
