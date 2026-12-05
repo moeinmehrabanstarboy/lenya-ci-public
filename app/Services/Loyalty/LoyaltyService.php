@@ -1069,6 +1069,16 @@ final class LoyaltyService
         $dueMemberships = DB::table('loyalty_points_ledger')
             ->whereNotNull('expires_at')
             ->where('expires_at', '<=', now())
+            ->where('points_delta', '>', 0)
+            ->whereNotExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('loyalty_points_ledger as prior_expiry')
+                    ->whereColumn('prior_expiry.tenant_id', 'loyalty_points_ledger.tenant_id')
+                    ->whereColumn('prior_expiry.workspace_id', 'loyalty_points_ledger.workspace_id')
+                    ->whereColumn('prior_expiry.membership_id', 'loyalty_points_ledger.membership_id')
+                    ->whereColumn('prior_expiry.reverses_entry_id', 'loyalty_points_ledger.id')
+                    ->where('prior_expiry.entry_type', 'expiry');
+            })
             ->select(['tenant_id', 'workspace_id', 'membership_id'])
             ->distinct()
             ->orderBy('tenant_id')
