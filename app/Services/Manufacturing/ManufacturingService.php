@@ -1100,6 +1100,81 @@ final class ManufacturingService
         }
     }
 
+    /**
+     * Collect alternative-bearing BOM rows reachable through exploded sub-assemblies.
+     * Each candidate alternative is traversed because choosing it can change the next BOM.
+     *
+     * @return list<int>
+     */
+    private function expandableBomItemIds(
+        int $tenantId,
+        int $workspaceId,
+        int $bomId,
+        array $productPath = [],
+        int $level = 1,
+    ): array {
+        if ($level > 12) {
+            return [];
+        }
+
+        $bom = DB::table('manufacturing_boms')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $bomId)
+            ->where('status', 'approved')
+            ->first(['id', 'product_id']);
+
+        if (! $bom || in_array((int) $bom->product_id, $productPath, true)) {
+            return [];
+        }
+
+        $productPath[] = (int) $bom->product_id;
+        $items = DB::table('manufacturing_bom_items')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('bom_id', $bomId)
+            ->where('supply_mode', 'explode')
+            ->orderBy('line_number')
+            ->get(['id', 'product_id']);
+
+        $eligibleIds = [];
+        foreach ($items as $item) {
+            $eligibleIds[] = (int) $item->id;
+
+            $candidateProductIds = [(int) $item->product_id];
+            $candidateProductIds = array_merge(
+                $candidateProductIds,
+                DB::table('manufacturing_bom_item_alternatives')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->where('bom_item_id', $item->id)
+                    ->pluck('product_id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->all(),
+            );
+
+            foreach (array_unique($candidateProductIds) as $candidateProductId) {
+                $nestedBom = $this->activeBomForProduct($tenantId, $workspaceId, $candidateProductId);
+                if (! $nestedBom || in_array($candidateProductId, $productPath, true)) {
+                    continue;
+                }
+
+                $eligibleIds = array_merge(
+                    $eligibleIds,
+                    $this->expandableBomItemIds(
+                        $tenantId,
+                        $workspaceId,
+                        (int) $nestedBom->id,
+                        $productPath,
+                        $level + 1,
+                    ),
+                );
+            }
+        }
+
+        return array_values(array_unique($eligibleIds));
+    }
+
     public function createProductionOrder(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data): int {
@@ -1141,13 +1216,11 @@ final class ManufacturingService
                 }
             }
 
-            $rootBomItems = DB::table('manufacturing_bom_items')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('bom_id', $bomId)
-                ->pluck('id')
-                ->map(static fn ($id): int => (int) $id)
-                ->all();
+            $eligibleBomItemIds = $this->expandableBomItemIds(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $bomId,
+            );
 
             $selectedAlternatives = $data['alternatives'] ?? [];
             if (! is_array($selectedAlternatives) || count($selectedAlternatives) > 100) {
@@ -1159,7 +1232,7 @@ final class ManufacturingService
                 $itemId = filter_var((string) $itemId, FILTER_VALIDATE_INT);
                 $alternativeProductId = filter_var($alternativeProductId, FILTER_VALIDATE_INT);
                 if ($itemId === false || $alternativeProductId === false
-                    || ! in_array((int) $itemId, $rootBomItems, true)
+                    || ! in_array((int) $itemId, $eligibleBomItemIds, true)
                     || (int) $alternativeProductId < 1) {
                     throw ValidationException::withMessages(['alternatives' => 'هر جایگزین باید به یک ردیف معتبر از فرمول انتخاب‌شده مربوط باشد.']);
                 }
