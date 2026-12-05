@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Workspaces\WorkspacePayrollComponentController;
 use App\Http\Controllers\Workspaces\WorkspacePayrollController;
+use App\Http\Controllers\Workspaces\WorkspacePayrollTimeEntryController;
 use App\Http\Controllers\Workspaces\WorkspacePayrollReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +29,16 @@ Route::middleware($dashboardMiddleware)
         Route::get('/reports', WorkspacePayrollReportController::class)
             ->middleware('throttle:30,1')
             ->name('workspaces.payroll.reports.index');
+
+        Route::get('/time-entries', [WorkspacePayrollTimeEntryController::class, 'index'])
+            ->name('workspaces.payroll.time-entries.index');
+        Route::post('/time-entries', [WorkspacePayrollTimeEntryController::class, 'store'])
+            ->middleware('throttle:30,1')
+            ->name('workspaces.payroll.time-entries.store');
+        Route::post('/time-entries/{entry}/approve', [WorkspacePayrollTimeEntryController::class, 'approve'])
+            ->whereNumber('entry')
+            ->middleware('throttle:20,1')
+            ->name('workspaces.payroll.time-entries.approve');
 
         Route::post('/employees', [WorkspacePayrollController::class, 'storeEmployee'])
             ->middleware('throttle:20,1')
