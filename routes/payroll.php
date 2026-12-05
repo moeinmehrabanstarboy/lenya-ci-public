@@ -51,6 +51,13 @@ Route::middleware($dashboardMiddleware)
             ->middleware('throttle:10,1')
             ->name('workspaces.payroll.contracts.activate');
 
+        Route::get('/contract-revisions', [WorkspacePayrollController::class, 'contractRevisions'])
+            ->name('workspaces.payroll.contract-revisions.index');
+        Route::post('/contracts/{contract}/revise', [WorkspacePayrollController::class, 'reviseContract'])
+            ->whereNumber('contract')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.payroll.contracts.revise');
+
         Route::post('/rule-sets', [WorkspacePayrollController::class, 'storeRuleSet'])
             ->middleware('throttle:10,1')
             ->name('workspaces.payroll.rule-sets.store');
