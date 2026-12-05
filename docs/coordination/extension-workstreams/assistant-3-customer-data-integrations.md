@@ -213,12 +213,31 @@ Commitها:
 - تاریخچه Import برای کاربران branch-scoped پنهان است.
 - تاریخچه Export منابع Parties، Products و Bundle نیز از این کاربران پنهان می‌شود؛ منابع فاقد مالکیت شعبه‌ای در فهرست گزینه‌ها نمایش داده نمی‌شوند.
 
+### 8.4 اصلاح Tenant Scope در Workerها و Scheduler
+
+- Job اعطای امتیاز کمپین، پیش از خواندن مدل `Workspace`، Tenant استخراج‌شده از رکورد کمپین را در `CurrentTenant` تنظیم می‌کند و در `finally` پاک می‌کند.
+- فرمان انقضای امتیاز برای هر Tenant پیش از خواندن `Workspace` زمینه را فعال می‌کند؛ پاک‌سازی زمینه حتی هنگام `continue` یا exception انجام می‌شود.
+- فرمان یادآوری سررسید مالی نیز همین الگو را برای query مدل Workspace به کار می‌برد.
+- وضعیت کمپین در صورت حذف Tenant/Workspace یا غیرفعال‌بودن برنامه وفاداری از حالت active خارج می‌شود تا Job موفقِ بدون اعطای امتیاز، کمپین معلق باقی نگذارد.
+
+### 8.5 سخت‌سازی Provider پیامک و Import/Export
+
+- Provider عمومی SMS فقط به URL از نوع HTTPS روی پورت 443 و میزبان دقیق ثبت‌شده در `SMS_ALLOWED_HOSTS` درخواست می‌فرستد؛ IP، localhost، دامنه‌های داخلی، credential در URL و Redirect رد می‌شوند.
+- تنظیم میزبان مجاز در `config/services.php` و `.env.example` ثبت شده است. فقط `generic_http` در حال حاضر Adapter واقعی دارد؛ Provider تجاری اختصاصی بدون تعیین سرویس‌دهنده پیاده‌سازی‌شده فرض نمی‌شود.
+- خروجی CSV/XLSX در برابر فرمول‌های صفحه‌گسترده که با whitespace/control character شروع می‌شوند هم خنثی می‌شود.
+- رقابت دو آپلود هم‌زمان با `Idempotency-Key` یکسان، در خطای قید یکتا به رکورد قبلی هم‌محتوا برمی‌گردد؛ فایل موقت درخواست دوم حذف می‌شود.
+- اسکن روزانه انقضای امتیاز، lotهایی را که قبلاً entry انقضا گرفته‌اند از candidateها کنار می‌گذارد.
+
+### 8.6 تکمیل قراردادهای API
+
+- Routeهای موجود در `routes/api.php` از نظر Path و HTTP Method با OpenAPI تطبیق داده شدند؛ endpoint پیش‌نمایش Import نیز به مستندات افزوده شده است.
+- هنوز بررسی نهایی Schema فیلدها، مثال پاسخ‌ها، Scope و کدهای خطا لازم است؛ تطبیق Path/Method به‌تنهایی تضمین قرارداد کامل نیست.
+
 ## 9. NEXT ACTION — ادامه الزامی
 
-1. تکمیل تطبیق OpenAPI با همه endpointها، Scopeها، پاسخ‌های خطا و Pagination.
-2. بازبینی Provider عمومی SMS، قرارداد پاسخ Provider و پوشش تمام event keyهای مالی، فروش، خرید و اقامت؛ اتصال Provider اختصاصی نیازمند مشخص‌شدن سرویس‌دهنده و قرارداد API آن است.
-3. بازبینی دقیق محدودیت‌های حجیم Import/Export، فایل‌های معیوب و بازیابی بعد از خاموش‌شدن Worker.
-4. بازبینی رقابت هم‌زمان در callback پیامک و ارسال Webhook، ثبت audit و Idempotency روی MySQL 8.4.
-5. در مرحله پایانی، تست کامل SQLite/MySQL، Build/Frontend، Security Audit و GitHub Actions؛ سپس گزارش برای تأیید کاربر. این شاخه به‌صورت خودکار Merge نمی‌شود و `main` دست‌نخورده می‌ماند.
+1. بازبینی دقیق حجم بالا و بازیابی Import/Export پس از توقف Worker، از جمله هم‌زمانی Claim و heartbeat.
+2. بازبینی رقابت callback پیامک و تحویل Webhook، idempotency و ثبت audit روی MySQL 8.4.
+3. تطبیق نهایی schema/response/Scope و کدهای خطا در OpenAPI و مستندکردن تنظیمات Provider پیامک.
+4. در مرحله پایانی، تست کامل SQLite/MySQL، Build/Frontend، Static Analysis، Security Audit و GitHub Actions؛ سپس گزارش برای تأیید کاربر. این شاخه به‌صورت خودکار Merge نمی‌شود و `main` دست‌نخورده می‌ماند.
 
-**آخرین کار تکمیل‌شده در این نوبت:** کنترل دسترسی Workspace-wide برای branch-scoped، هدف‌گیری کمپین Loyalty، Lease و بازیابی SMS/Webhook/Import، کنترل سقف تلاش و پالایش تاریخچه Data Exchange. تستی اجرا نشده است.
+**آخرین کار تکمیل‌شده در این نوبت:** اصلاح Tenant Scope در Jobها و فرمان‌های زمان‌بندی‌شده، هدف‌گیری و ایمنی کمپین وفاداری، بازیابی Lease، محدودسازی Provider پیامک و سخت‌سازی Import/Export. تستی اجرا نشده است.
