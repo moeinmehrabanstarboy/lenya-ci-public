@@ -410,6 +410,13 @@ final class ManufacturingService
             ->whereBetween('calendar_date', [today()->toDateString(), today()->addDays(30)->toDateString()])
             ->orderBy('calendar_date')
             ->get();
+        $capacityOverrides->transform(function (object $override): object {
+            $override->shift_windows = $override->shift_windows === null
+                ? null
+                : $this->decodeShiftWindows($override->shift_windows, (bool) $override->is_working_day);
+
+            return $override;
+        });
 
         $stations = $scope(DB::table('manufacturing_work_stations'))
             ->where('status', 'active')
