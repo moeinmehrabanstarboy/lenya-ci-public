@@ -75,6 +75,7 @@ type WorkCenterDateOverride = {
     calendar_date: string;
     is_working_day: boolean;
     capacity_minutes: number;
+    shift_windows: ShiftWindow[] | null;
     note: string | null;
 };
 type Bom = {
@@ -2991,23 +2992,28 @@ export default function ManufacturingIndex() {
                                                                     center.id,
                                                                 ).calendar_date
                                                             }
-                                                            onChange={(v) =>
-                                                                setOverrideDrafts(
-                                                                    (
-                                                                        current,
-                                                                    ) => ({
-                                                                        ...current,
-                                                                        [center.id]:
-                                                                            {
-                                                                                ...overrideFor(
-                                                                                    center.id,
-                                                                                ),
-                                                                                calendar_date:
-                                                                                    v,
-                                                                            },
-                                                                    }),
-                                                                )
-                                                            }
+                                                            onChange={(v) => {
+                                                                const existing = props.workCenterDateOverrides.find(
+                                                                    (item) =>
+                                                                        item.work_center_id === center.id &&
+                                                                        item.calendar_date === v,
+                                                                );
+                                                                setOverrideDrafts((current) => ({
+                                                                    ...current,
+                                                                    [center.id]: existing
+                                                                        ? {
+                                                                              calendar_date: v,
+                                                                              is_working_day: existing.is_working_day,
+                                                                              capacity_minutes: existing.capacity_minutes,
+                                                                              shift_windows: existing.shift_windows,
+                                                                              note: existing.note ?? '',
+                                                                          }
+                                                                        : {
+                                                                              ...overrideFor(center.id),
+                                                                              calendar_date: v,
+                                                                          },
+                                                                }));
+                                                            }}
                                                             required
                                                         />
                                                         <label className="flex items-center gap-2 text-sm">
