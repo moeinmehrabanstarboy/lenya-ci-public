@@ -2662,11 +2662,16 @@ final class ProjectAccountingService
 
             $amount = $this->decimal($data['amount'] ?? null, 'amount', false);
             $financialAccountId = (int) ($data['financial_account_id'] ?? 0);
+            $receivedAt = filled($data['received_at'] ?? null)
+                ? \\Illuminate\\Support\\Carbon::parse((string) $data['received_at'])
+                : now();
+            $receivedAtPayload = $receivedAt->toISOString();
             $hash = hash('sha256', json_encode([
                 'valuation_id' => $valuationId,
                 'financial_account_id' => $financialAccountId,
                 'amount' => $amount,
                 'currency' => $valuation->currency,
+                'received_at' => $receivedAtPayload,
                 'note' => trim((string) ($data['note'] ?? '')),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
@@ -2701,10 +2706,13 @@ final class ProjectAccountingService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $financialAccountId)
                 ->where('is_active', true)
-                ->first();
+                ->first(['currency', 'branch_id']);
 
             if (! $account || strtoupper((string) $account->currency) !== strtoupper((string) $valuation->currency)) {
                 throw ValidationException::withMessages(['financial_account_id' => 'حساب مالی فعال و هم‌ارز صورت‌وضعیت انتخاب کنید.']);
+            }
+            if ($account->branch_id !== null && (int) $account->branch_id !== (int) $project->branch_id) {
+                throw ValidationException::withMessages(['financial_account_id' => 'حساب مالی باید متعلق به شعبه پروژه یا سطح سازمان باشد.']);
             }
 
             $totalDue = Decimal::add((string) $valuation->net_amount, (string) $valuation->retention_amount);
@@ -2742,7 +2750,7 @@ final class ProjectAccountingService
             $entryId = $this->journals->execute($workspace, $actor, [
                 'currency' => $valuation->currency,
                 'description' => 'تسویه صورت‌وضعیت '.$valuation->valuation_number,
-                'occurred_at' => $data['received_at'] ?? now(),
+                'occurred_at' => $receivedAt,
                 'source_type' => 'project_valuation_payment',
                 'source_id' => $valuationId,
                 'idempotency_key' => 'project-valuation-payment-'.substr(hash('sha256', $key), 0, 48),
@@ -2761,7 +2769,7 @@ final class ProjectAccountingService
                 'idempotency_key' => $key,
                 'payload_hash' => $hash,
                 'received_by' => $actor->getKey(),
-                'received_at' => now(),
+                'received_at' => $receivedAt,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
