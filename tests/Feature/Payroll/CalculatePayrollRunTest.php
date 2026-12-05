@@ -35,6 +35,64 @@ class CalculatePayrollRunTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_workspace_and_branch_scoped_runs_cannot_overlap_for_same_period_and_currency(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll mixed scope prevention');
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->createActiveEmployee($workspace, $owner, (int) $branch->getKey(), 'PAY-MIXED-SCOPE');
+
+        $branchFirstPeriod = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-MIXED-BRANCH-FIRST',
+            'title' => 'Branch-first payroll',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+        ]);
+        app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $branchFirstPeriod->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-branch-first',
+        ]);
+
+        try {
+            app(CreateRun::class)->execute($workspace, $owner, [
+                'period_id' => $branchFirstPeriod->getKey(),
+                'currency' => 'IRR',
+                'idempotency_key' => 'payroll-workspace-after',
+            ]);
+            $this->fail('A workspace-wide run must not overlap a branch-scoped run.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('branch_id', $exception->errors());
+        }
+
+        $workspaceFirstPeriod = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-MIXED-WORKSPACE-FIRST',
+            'title' => 'Workspace-first payroll',
+            'starts_on' => '2026-04-21',
+            'ends_on' => '2026-05-20',
+        ]);
+        app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $workspaceFirstPeriod->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-workspace-first',
+        ]);
+
+        try {
+            app(CreateRun::class)->execute($workspace, $owner, [
+                'period_id' => $workspaceFirstPeriod->getKey(),
+                'branch_id' => $branch->getKey(),
+                'currency' => 'IRR',
+                'idempotency_key' => 'payroll-branch-after',
+            ]);
+            $this->fail('A branch-scoped run must not overlap a workspace-wide run.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('branch_id', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_runs', 2);
+    }
+
     public function test_run_calculates_and_persists_payslips_using_active_rule_versions(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll calculation');
