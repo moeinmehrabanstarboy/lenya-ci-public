@@ -1113,7 +1113,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/ProductInput'
         - type: object
-          required: [expected_revision]
+          required: [expected_revision, track_inventory]
           properties:
             expected_revision:
               type: integer
