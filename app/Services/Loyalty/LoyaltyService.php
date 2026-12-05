@@ -927,9 +927,9 @@ final class LoyaltyService
         }
 
         $membersQuery->orderBy('id')
-            ->chunkById(100, function ($memberships) use ($tenant, $workspace, $campaign, $expiryDays): void {
+            ->chunkById(100, function ($memberships) use ($tenant, $workspace, $campaign, $expiryDays, $tierIds, $minimumSpend, $minimumPoints): void {
                 foreach ($memberships as $membership) {
-                    DB::transaction(function () use ($tenant, $workspace, $campaign, $expiryDays, $membership): void {
+                    DB::transaction(function () use ($tenant, $workspace, $campaign, $expiryDays, $membership, $tierIds, $minimumSpend, $minimumPoints): void {
                         $locked = DB::table('loyalty_memberships')
                             ->where('tenant_id', $tenant->getKey())
                             ->where('workspace_id', $workspace->getKey())
@@ -938,6 +938,22 @@ final class LoyaltyService
                             ->first();
 
                         if (! $locked || $locked->status !== 'active') {
+                            return;
+                        }
+
+                        // Re-check the audience while holding the membership lock;
+                        // balances, spend and tier may have changed after the chunk query.
+                        if ($tierIds !== [] && ! in_array((int) $locked->tier_id, $tierIds, true)) {
+                            return;
+                        }
+                        if ($minimumSpend !== null
+                            && Decimal::compare((string) $locked->lifetime_spend, $minimumSpend) < 0) {
+                            return;
+                        }
+                        if ($minimumPoints !== null && (int) $locked->points_balance < $minimumPoints) {
+                            return;
+                        }
+                        if ($campaign->ends_at !== null && now()->greaterThanOrEqualTo($campaign->ends_at)) {
                             return;
                         }
 
@@ -962,6 +978,8 @@ final class LoyaltyService
                         ];
 
                         DB::table('loyalty_memberships')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
                             ->where('id', $locked->id)
                             ->update([
                                 'lifetime_points_earned' => (int) $locked->lifetime_points_earned + (int) $campaign->bonus_points,
