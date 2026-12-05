@@ -353,7 +353,9 @@ final class WebhookDeliveryQueueTest extends TestCase
         $this->assertNotNull($delivery->next_attempt_at);
         $this->assertSame(
             60,
-            (int) $before->diffInSeconds(Carbon::parse($delivery->next_attempt_at)),
+            (int) Carbon::parse($delivery->updated_at)->diffInSeconds(
+                Carbon::parse($delivery->next_attempt_at),
+            ),
         );
         $this->assertSame('Remote endpoint returned HTTP 503', $delivery->last_error);
     }
