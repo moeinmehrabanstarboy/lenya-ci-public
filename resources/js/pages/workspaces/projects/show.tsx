@@ -1885,7 +1885,9 @@ export default function ProjectShow() {
                                 />
                                 <SelectField
                                     label="مرحله مرتبط (اختیاری)"
-                                    value={guaranteeForm.data.contract_milestone_id}
+                                    value={
+                                        guaranteeForm.data.contract_milestone_id
+                                    }
                                     onChange={(value) =>
                                         guaranteeForm.setData(
                                             'contract_milestone_id',
@@ -1893,15 +1895,22 @@ export default function ProjectShow() {
                                         )
                                     }
                                     options={[
-                                        { value: '', label: 'بدون مرحله مرتبط' },
-                                        ...guaranteeMilestones.map((milestone) => ({
-                                            value: String(milestone.id),
-                                            label:
-                                                'مرحله ' +
-                                                milestone.sequence.toLocaleString('fa-IR') +
-                                                ' · ' +
-                                                milestone.title,
-                                        })),
+                                        {
+                                            value: '',
+                                            label: 'بدون مرحله مرتبط',
+                                        },
+                                        ...guaranteeMilestones.map(
+                                            (milestone) => ({
+                                                value: String(milestone.id),
+                                                label:
+                                                    'مرحله ' +
+                                                    milestone.sequence.toLocaleString(
+                                                        'fa-IR',
+                                                    ) +
+                                                    ' · ' +
+                                                    milestone.title,
+                                            }),
+                                        ),
                                     ]}
                                 />
                                 <SelectField
@@ -2051,7 +2060,8 @@ export default function ProjectShow() {
                                     message={
                                         guaranteeForm.errors.amount ||
                                         guaranteeForm.errors.document_id ||
-                                        guaranteeForm.errors.contract_milestone_id ||
+                                        guaranteeForm.errors
+                                            .contract_milestone_id ||
                                         guaranteeForm.errors
                                             .contract_revision_id ||
                                         guaranteeForm.errors.expires_on ||
@@ -2084,7 +2094,14 @@ export default function ProjectShow() {
                                             </p>
                                             {guarantee.contract_milestone_title && (
                                                 <p className="text-xs text-muted-foreground">
-                                                    مرحله مرتبط: {guarantee.contract_milestone_sequence?.toLocaleString('fa-IR')} · {guarantee.contract_milestone_title}
+                                                    مرحله مرتبط:{' '}
+                                                    {guarantee.contract_milestone_sequence?.toLocaleString(
+                                                        'fa-IR',
+                                                    )}{' '}
+                                                    ·{' '}
+                                                    {
+                                                        guarantee.contract_milestone_title
+                                                    }
                                                 </p>
                                             )}
                                             {guarantee.document_id &&
