@@ -10,6 +10,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -270,7 +271,7 @@ final class DataExportService
                 'updated_at' => now(),
             ]);
 
-            CreateDataExportJob::dispatch($id);
+            Bus::dispatch(new CreateDataExportJob($id));
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.export.queued', $id, [
                 'resource_key' => $resourceKey,
                 'format' => $format,
