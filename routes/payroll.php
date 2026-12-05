@@ -2,8 +2,8 @@
 
 use App\Http\Controllers\Workspaces\WorkspacePayrollComponentController;
 use App\Http\Controllers\Workspaces\WorkspacePayrollController;
-use App\Http\Controllers\Workspaces\WorkspacePayrollTimeEntryController;
 use App\Http\Controllers\Workspaces\WorkspacePayrollReportController;
+use App\Http\Controllers\Workspaces\WorkspacePayrollTimeEntryController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware($dashboardMiddleware)
