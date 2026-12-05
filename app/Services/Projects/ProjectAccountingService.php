@@ -3107,21 +3107,23 @@ final class ProjectAccountingService
                 $roundingMode,
             );
             $retentionCapAmount = (string) $revision->contract_amount;
+            $retentionCapPercent = (string) $revision->retention_percent;
             if ($correctionId !== null) {
-                $currentRevisionAmount = DB::table('project_accounting_contract_revisions')
+                $currentRevision = DB::table('project_accounting_contract_revisions')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('contract_id', $contractId)
                     ->where('status', 'approved')
                     ->orderByDesc('revision_number')
-                    ->value('contract_amount');
+                    ->first(['contract_amount', 'retention_percent']);
 
-                if ($currentRevisionAmount !== null) {
-                    $retentionCapAmount = (string) $currentRevisionAmount;
+                if ($currentRevision) {
+                    $retentionCapAmount = (string) $currentRevision->contract_amount;
+                    $retentionCapPercent = (string) $currentRevision->retention_percent;
                 }
             }
             $retentionCap = $this->currencyPolicy->normalize(
-                $this->percentOf($retentionCapAmount, (string) $revision->retention_percent),
+                $this->percentOf($retentionCapAmount, $retentionCapPercent),
                 $currencyPrecision,
                 $roundingMode,
             );
