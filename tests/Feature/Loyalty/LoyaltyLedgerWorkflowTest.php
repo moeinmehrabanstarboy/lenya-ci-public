@@ -345,4 +345,141 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
                 ->sum('points_restored'),
         );
     }
+
+    public function test_returning_an_earning_sale_after_points_are_spent_creates_debt_repaid_by_future_earnings(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Loyalty point debt workflow');
+        $workspaceId = (int) $workspace->getKey();
+        $partyId = $this->customer($owner, $workspaceId);
+        $loyalty = app(LoyaltyService::class);
+        $this->configureProgram($workspaceId, $owner);
+
+        $membershipId = $loyalty->enroll($workspaceId, $partyId, $owner);
+        $sourceSaleId = $this->postedSale($owner, $workspaceId, $partyId, 'loyalty-debt-source');
+        $loyalty->awardForPostedSale($workspaceId, $sourceSaleId, $owner);
+
+        $sourceOrder = DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $sourceSaleId)
+            ->first();
+        $sourceItem = DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('sale_order_id', $sourceSaleId)
+            ->first();
+
+        $this->assertDatabaseHas('loyalty_memberships', [
+            'id' => $membershipId,
+            'points_balance' => 60,
+        ]);
+
+        $operations = app(SharedOperationsService::class);
+        $operations->adjustInventory($workspaceId, $owner, [
+            'product_id' => $sourceItem->product_id,
+            'warehouse_id' => $sourceOrder->warehouse_id,
+            'direction' => 'in',
+            'quantity' => '4.0000',
+            'idempotency_key' => 'loyalty-debt-restock-b',
+        ]);
+
+        DB::table('loyalty_programs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->update(['base_amount' => '100.0000', 'updated_at' => now()]);
+
+        $spendingSaleId = $operations->createSale($workspaceId, $owner, [
+            'party_id' => $partyId,
+            'warehouse_id' => $sourceOrder->warehouse_id,
+            'currency' => 'USD',
+            'idempotency_key' => 'loyalty-debt-spending-sale',
+            'items' => [[
+                'product_id' => $sourceItem->product_id,
+                'quantity' => '4.0000',
+                'unit_price' => '3.0000',
+            ]],
+        ]);
+
+        $loyalty->redeemForSale(
+            $workspaceId,
+            $spendingSaleId,
+            $owner,
+            60,
+            'loyalty-debt-redemption-0001',
+        );
+        $operations->postSale($workspaceId, $spendingSaleId, $owner, []);
+        $loyalty->awardForPostedSale($workspaceId, $spendingSaleId, $owner);
+
+        $this->assertDatabaseHas('loyalty_memberships', [
+            'id' => $membershipId,
+            'points_balance' => 0,
+            'lifetime_points_earned' => 60,
+            'lifetime_points_redeemed' => 60,
+        ]);
+
+        $operations->returnSale($workspaceId, $sourceSaleId, $owner, [
+            'idempotency_key' => 'loyalty-debt-source-return-0001',
+            'items' => [[
+                'order_item_id' => $sourceItem->id,
+                'quantity' => '2.0000',
+            ]],
+        ]);
+
+        $this->assertDatabaseHas('loyalty_memberships', [
+            'id' => $membershipId,
+            'points_balance' => -60,
+            'lifetime_points_earned' => 60,
+            'lifetime_points_redeemed' => 60,
+        ]);
+        $this->assertDatabaseHas('loyalty_points_ledger', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'membership_id' => $membershipId,
+            'entry_type' => 'return_reversal',
+            'points_delta' => -60,
+            'balance_after' => -60,
+            'reverses_entry_id' => DB::table('loyalty_points_ledger')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('idempotency_key', 'sale:'.$sourceSaleId)
+                ->value('id'),
+        ]);
+
+        DB::table('loyalty_programs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->update(['base_amount' => '1.0000', 'updated_at' => now()]);
+
+        $recoverySaleId = $operations->createSale($workspaceId, $owner, [
+            'party_id' => $partyId,
+            'warehouse_id' => $sourceOrder->warehouse_id,
+            'currency' => 'USD',
+            'idempotency_key' => 'loyalty-debt-recovery-sale',
+            'items' => [[
+                'product_id' => $sourceItem->product_id,
+                'quantity' => '2.0000',
+                'unit_price' => '3.0000',
+            ]],
+        ]);
+        $operations->postSale($workspaceId, $recoverySaleId, $owner, []);
+        $loyalty->awardForPostedSale($workspaceId, $recoverySaleId, $owner);
+
+        $this->assertDatabaseHas('loyalty_memberships', [
+            'id' => $membershipId,
+            'points_balance' => 0,
+            'lifetime_points_earned' => 120,
+            'lifetime_points_redeemed' => 60,
+        ]);
+        $this->assertDatabaseHas('loyalty_points_ledger', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'membership_id' => $membershipId,
+            'entry_type' => 'earned',
+            'source_type' => 'sale',
+            'source_id' => $recoverySaleId,
+            'points_delta' => 60,
+            'balance_after' => 0,
+        ]);
+    }
+
 }
