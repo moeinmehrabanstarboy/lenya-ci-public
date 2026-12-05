@@ -16,6 +16,7 @@ type Line = {
 };
 type TimeSummary = {
     attendanceMinutes: number;
+    attendanceDays: number;
     paidLeaveMinutes: number;
     unpaidLeaveMinutes: number;
     overtimeMinutes: number;
@@ -123,6 +124,7 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                                 <div className="rounded-lg bg-muted/40 p-3">
                                     <p className="text-xs text-muted-foreground">حضور ثبت‌شده</p>
                                     <p className="mt-1 font-semibold tabular-nums">{minutesLabel(slip.timeSummary.attendanceMinutes)}</p>
+                                    <p className="mt-1 text-xs text-muted-foreground">{slip.timeSummary.attendanceDays} روز حضور</p>
                                 </div>
                                 <div className="rounded-lg bg-muted/40 p-3">
                                     <p className="text-xs text-muted-foreground">مرخصی با حقوق</p>
@@ -150,7 +152,7 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                                 <tr>
                                     <th className="p-3">شرح</th>
                                     <th className="p-3">نوع</th>
-                                    <th className="p-3">تعداد / ساعت</th>
+                                    <th className="p-3">تعداد / ساعت / روز</th>
                                     <th className="p-3">نرخ واحد</th>
                                     <th className="p-3">مبلغ</th>
                                 </tr>
