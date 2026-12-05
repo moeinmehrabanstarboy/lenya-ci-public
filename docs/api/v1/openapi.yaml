@@ -611,6 +611,31 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationError'
+  /workspaces/{workspace}/webhooks/{endpoint}/rotate-secret:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: endpoint
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      operationId: rotateWebhookSigningSecret
+      summary: Rotate a webhook endpoint signing secret
+      description: Requires webhooks:manage and workspace-wide access. The previous secret is replaced immediately; the new secret is returned exactly once and must be securely updated at the receiver before processing subsequent deliveries.
+      responses:
+        '200':
+          description: The new signing secret, displayed once.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookSecretRotated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Endpoint not found in the bound workspace.
   /workspaces/{workspace}/webhooks/{endpoint}:
     parameters:
       - $ref: '#/components/parameters/Workspace'
@@ -1309,6 +1334,22 @@ components:
             signing_secret:
               type: string
               description: Returned once at creation. Store it securely; it is never returned by list operations.
+            secret_displayed_once:
+              type: boolean
+              const: true
+    WebhookSecretRotated:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, signing_secret, secret_displayed_once]
+          properties:
+            id:
+              type: integer
+            signing_secret:
+              type: string
+              description: New signing secret. It is returned only once and replaces the previous secret immediately.
             secret_displayed_once:
               type: boolean
               const: true
