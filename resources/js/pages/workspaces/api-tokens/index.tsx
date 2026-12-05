@@ -27,6 +27,7 @@ const scopeLabels: Record<string, string> = {
     'parties:read': 'مشاهده مشتریان و طرف‌حساب‌ها',
     'parties:write': 'ایجاد مشتری و طرف‌حساب',
     'products:read': 'مشاهده کالاها',
+    'products:write': 'ایجاد و ویرایش کالاها',
     'sales:read': 'مشاهده فروش‌ها',
     'loyalty:read': 'مشاهده اعضا و گردش امتیاز باشگاه مشتریان',
     'loyalty:write': 'ثبت عضویت مشتری در باشگاه وفاداری',
