@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Workspaces\WorkspacePayrollComponentController;
 use App\Http\Controllers\Workspaces\WorkspacePayrollController;
 use App\Http\Controllers\Workspaces\WorkspacePayrollReportController;
 use Illuminate\Support\Facades\Route;
