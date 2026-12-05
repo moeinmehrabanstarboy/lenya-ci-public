@@ -1941,6 +1941,7 @@ export default function ProjectShow() {
                                                     <p className="mt-1 text-xs">
                                                         <Link
                                                             href={base + '/documents/' + guarantee.document_id}
+                                                            title="دریافت فایل پیوست ضمانت‌نامه"
                                                             className="text-primary underline-offset-4 hover:underline"
                                                         >
                                                             دریافت مدرک پشتیبان: {guarantee.document_name}
