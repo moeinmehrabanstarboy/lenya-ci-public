@@ -4333,6 +4333,61 @@ final class ProjectAccountingService
             throw ValidationException::withMessages(['ends_on' => 'بازه گزارش معتبر نیست.']);
         }
 
+        $canViewAllBranches = in_array($membership->role, ['owner', 'admin', 'manager'], true);
+        $branchIds = [];
+
+        if (! $canViewAllBranches) {
+            $branchMemberships = DB::table('branch_memberships as memberships')
+                ->join('branches', function ($join): void {
+                    $join->on('branches.id', '=', 'memberships.branch_id')
+                        ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                        ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+                })
+                ->where('memberships.tenant_id', $tenant->getKey())
+                ->where('memberships.workspace_id', $workspace->getKey())
+                ->where('memberships.user_id', $actor->getKey())
+                ->where('memberships.status', 'active')
+                ->get([
+                    'memberships.branch_id',
+                    'memberships.role',
+                    'branches.organization_id',
+                ]);
+
+            $directBranchIds = $branchMemberships
+                ->filter(static fn (object $item): bool => in_array($item->role, ['branch_manager', 'operator'], true))
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+            $organizationIds = $branchMemberships
+                ->where('role', 'organization_manager')
+                ->pluck('organization_id')
+                ->filter()
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($directBranchIds !== [] || $organizationIds !== []) {
+                $branchIds = DB::table('branches')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('status', 'active')
+                    ->where(static function ($query) use ($directBranchIds, $organizationIds): void {
+                        if ($directBranchIds !== []) {
+                            $query->whereIn('id', $directBranchIds);
+                        }
+                        if ($organizationIds !== []) {
+                            $query->orWhereIn('organization_id', $organizationIds);
+                        }
+                    })
+                    ->pluck('id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->all();
+            }
+        }
+
         return DB::table('project_accounting_ledger_allocations as allocations')
             ->join('project_accounting_projects as projects', function ($join): void {
                 $join->on('projects.id', '=', 'allocations.project_id')
@@ -4351,13 +4406,7 @@ final class ProjectAccountingService
             })
             ->where('allocations.tenant_id', $tenant->getKey())
             ->where('allocations.workspace_id', $workspace->getKey())
-            ->when(! in_array($membership->role, ['owner', 'admin', 'manager'], true), function ($query) use ($tenant, $workspace, $actor): void {
-                $branchIds = DB::table('branch_memberships')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('user_id', $actor->getKey())
-                    ->where('status', 'active')
-                    ->pluck('branch_id');
+            ->when(! $canViewAllBranches, function ($query) use ($branchIds): void {
                 $query->where(function ($scope) use ($branchIds): void {
                     $scope->whereNull('projects.branch_id')->orWhereIn('projects.branch_id', $branchIds);
                 });
