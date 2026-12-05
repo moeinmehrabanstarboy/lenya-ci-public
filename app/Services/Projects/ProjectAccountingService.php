@@ -777,6 +777,68 @@ final class ProjectAccountingService
         });
     }
 
+    public function cancelContractRevision(int $workspaceId, int $revisionId, User $actor): void
+    {
+        DB::transaction(function () use ($workspaceId, $revisionId, $actor): void {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true, true);
+            $revision = DB::table('project_accounting_contract_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $revisionId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $revision) {
+                abort(404);
+            }
+
+            $contract = DB::table('project_accounting_contracts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $revision->contract_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $contract) {
+                abort(404);
+            }
+
+            $this->project(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $contract->project_id,
+                true,
+                $actor,
+                (string) $membership->role,
+                true,
+            );
+
+            if ($revision->status === 'cancelled') {
+                return;
+            }
+            if ($revision->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'revision' => 'فقط پیش‌نویس باز قرارداد قابل لغو است؛ نسخه مصوب یا تاریخی تغییر نمی‌کند.',
+                ]);
+            }
+
+            DB::table('project_accounting_contract_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $revisionId)
+                ->update([
+                    'status' => 'cancelled',
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit($tenant, $workspace, $actor, 'projects.contract.revision.cancelled', $revisionId, [
+                'contract_id' => (int) $contract->id,
+                'revision_number' => (int) $revision->revision_number,
+                'change_summary' => $revision->change_summary,
+            ]);
+        });
+    }
+
     public function issueContractGuarantee(int $workspaceId, int $contractId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $contractId, $actor, $data): int {
