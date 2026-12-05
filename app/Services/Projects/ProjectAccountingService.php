@@ -3238,6 +3238,23 @@ final class ProjectAccountingService
         $approvedWbsRevision = $wbsRevisions->firstWhere('status', 'approved');
         $draftWbsRevision = $wbsRevisions->firstWhere('status', 'draft');
         $workingWbsRevision = $draftWbsRevision ?? $approvedWbsRevision;
+        $wbsStageChanges = DB::table('project_accounting_wbs_stage_changes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get()
+            ->map(static function (object $change) use ($canViewFinance): object {
+                $change->previous_values = json_decode((string) $change->previous_values, true, 512, JSON_THROW_ON_ERROR);
+                $change->new_values = json_decode((string) $change->new_values, true, 512, JSON_THROW_ON_ERROR);
+
+                if (! $canViewFinance) {
+                    unset($change->previous_values['budget_amount'], $change->new_values['budget_amount']);
+                }
+
+                return $change;
+            });
 
         $wbsStages = $workingWbsRevision
             ? DB::table('project_accounting_stages')
@@ -3334,6 +3351,7 @@ final class ProjectAccountingService
                 ->get() : [],
             'wbsRevisions' => $wbsRevisions,
             'wbsStages' => $wbsStages,
+            'wbsStageChanges' => $wbsStageChanges,
             'stages' => $approvedWbsRevision
                 ? DB::table('project_accounting_stages')
                     ->where('tenant_id', $tenant->getKey())
