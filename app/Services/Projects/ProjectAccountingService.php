@@ -2779,7 +2779,7 @@ final class ProjectAccountingService
             $point->planned_physical_progress = $planned;
             $point->physical_schedule_variance = $planned === null
                 ? null
-                : Decimal::subtract((string) $point->weighted_physical_progress, $planned);
+                : Decimal::add((string) $point->weighted_physical_progress, '-'.$planned);
         }
 
         return [
