@@ -22,9 +22,10 @@ final class CreateDataExportJob implements ShouldQueue
 
     public array $backoff = [60, 180, 600];
 
-    public bool $afterCommit = true;
-
-    public function __construct(public readonly int $exportId) {}
+    public function __construct(public readonly int $exportId)
+    {
+        $this->afterCommit();
+    }
 
     public function handle(DataExportService $exports): void
     {
