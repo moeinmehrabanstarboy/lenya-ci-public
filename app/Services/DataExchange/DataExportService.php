@@ -806,4 +806,5 @@ final class DataExportService
         } finally {
             $this->currentTenant->set(null);
         }
-    }}
+     }
+}
