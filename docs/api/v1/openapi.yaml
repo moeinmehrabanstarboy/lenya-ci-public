@@ -188,6 +188,111 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createProduct
+      summary: Create a product or service
+      description: Requires products:write, workspace-wide access, and an Idempotency-Key. Branch-scoped tokens are rejected with 403 because products do not yet have branch ownership. Services cannot track inventory.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+      responses:
+        '201':
+          description: The created product, or the existing product returned for an identical idempotent replay.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResourceResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /workspaces/{workspace}/products/{product}:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: product
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    patch:
+      operationId: updateProduct
+      summary: Update a product using an expected catalog revision
+      description: Requires products:write, workspace-wide access, an Idempotency-Key, and expected_revision. Historical usage locks identity, unit, inventory tracking, and category fields where changing them would rewrite past operational records.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductUpdateInput'
+      responses:
+        '200':
+          description: The updated product resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResourceResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Product not found in the bound workspace.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /workspaces/{workspace}/products/{product}/status:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: product
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    patch:
+      operationId: setProductStatus
+      summary: Activate or deactivate a product or service
+      description: Requires products:write and workspace-wide access. Status transitions are audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [active, inactive]
+      responses:
+        '200':
+          description: Product status after the requested change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Product not found in the bound workspace.
+        '422':
+          $ref: '#/components/responses/ValidationError'
   /workspaces/{workspace}/sales:
     parameters:
       - $ref: '#/components/parameters/Workspace'
@@ -965,6 +1070,114 @@ components:
           $ref: '#/components/schemas/Pagination'
         links:
           $ref: '#/components/schemas/PageLinks'
+    ProductInput:
+      type: object
+      required: [sku, name, type]
+      properties:
+        sku:
+          type: string
+          maxLength: 80
+        barcode:
+          type: [string, 'null']
+          maxLength: 100
+        name:
+          type: string
+          maxLength: 180
+        description:
+          type: [string, 'null']
+          maxLength: 5000
+        type:
+          type: string
+          enum: [product, service]
+        unit:
+          type: [string, 'null']
+          maxLength: 32
+        unit_id:
+          type: [integer, 'null']
+          minimum: 1
+        category_id:
+          type: [integer, 'null']
+          minimum: 1
+        attributes:
+          type: object
+          maxProperties: 20
+          additionalProperties:
+            type: string
+            maxLength: 100
+        track_inventory:
+          type: boolean
+      anyOf:
+        - required: [unit]
+        - required: [unit_id]
+    ProductUpdateInput:
+      allOf:
+        - $ref: '#/components/schemas/ProductInput'
+        - type: object
+          required: [expected_revision]
+          properties:
+            expected_revision:
+              type: integer
+              minimum: 1
+    ProductResource:
+      type: object
+      required: [id, sku, name, type, unit, unit_id, category_id, attributes, track_inventory, status, revision, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        sku:
+          type: string
+        barcode:
+          type: [string, 'null']
+        name:
+          type: string
+        description:
+          type: [string, 'null']
+        type:
+          type: string
+          enum: [product, service]
+        unit:
+          type: string
+        unit_id:
+          type: integer
+        category_id:
+          type: [integer, 'null']
+        attributes:
+          type: object
+          additionalProperties: true
+        track_inventory:
+          type: boolean
+        status:
+          type: string
+          enum: [active, inactive]
+        revision:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ProductResourceResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/ProductResource'
+    ProductStatus:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, status, revision]
+          properties:
+            id:
+              type: integer
+            status:
+              type: string
+              enum: [active, inactive]
+            revision:
+              type: integer
     Product:
       type: object
       required: [id, sku, name, type, unit, status, track_inventory]
