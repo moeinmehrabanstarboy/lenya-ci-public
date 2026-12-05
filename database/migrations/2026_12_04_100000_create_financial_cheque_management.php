@@ -52,6 +52,7 @@ return new class extends Migration
             $table->string('party_name', 180);
             $table->decimal('amount', 20, 4);
             $table->char('currency', 3);
+            $table->decimal('exchange_rate', 20, 4)->nullable();
             $table->date('issue_date')->nullable();
             $table->date('due_date');
             $table->string('status', 24)->default('registered');
