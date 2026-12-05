@@ -3,9 +3,7 @@
 namespace Tests\Feature\Payroll;
 
 use App\Models\Plan;
-use App\Models\Tenant;
 use App\Models\User;
-use App\Models\Workspace;
 use App\Services\Payroll\CreatePayrollEmployee;
 use App\Services\Payroll\CreatePayrollPeriod;
 use App\Services\Payroll\PayrollTimeEntryService;
