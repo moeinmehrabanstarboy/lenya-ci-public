@@ -43,6 +43,16 @@ type Order = {
         | 'overdue'
         | 'on_track';
     schedule_variance_days: number | null;
+    schedule_revision: number;
+    schedule_planned_at: string | null;
+};
+type ScheduleAllocation = {
+    id: number;
+    allocation_date: string;
+    planned_minutes: string;
+    sequence: number;
+    operation_name: string;
+    work_center_name: string;
 };
 type Material = {
     id: number;
@@ -120,6 +130,7 @@ type Props = {
     financialAccounts: { id: number; name: string; currency: string }[];
     expenseCategories: { id: number; name: string; type: string }[];
     order: Order;
+    scheduleAllocations: ScheduleAllocation[];
     materials: Material[];
     events: EventRow[];
     operations: Operation[];
@@ -235,6 +246,10 @@ export default function ManufacturingOrderPage() {
     const reserveForm = useForm<KeyForm>({
         idempotency_key: key('mfg-reserve'),
     });
+    const scheduleForm = useForm({
+        start_on: order.planned_start_on ?? '',
+        idempotency_key: key('mfg-schedule'),
+    });
     const materialForm = useForm({
         material_id: '',
         quantity: '',
@@ -271,6 +286,14 @@ export default function ManufacturingOrderPage() {
         currency: props.currency,
         idempotency_key: key('mfg-cost'),
     });
+
+    function planSchedule(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        scheduleForm.post(orderUrl + '/schedule', {
+            preserveScroll: true,
+            onSuccess: () => scheduleForm.setData('idempotency_key', key('mfg-schedule')),
+        });
+    }
 
     function reserve(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -502,6 +525,67 @@ export default function ManufacturingOrderPage() {
                         </CardContent>
                     </Card>
                 </div>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>برنامه عملیات بر اساس تقویم ظرفیت</CardTitle>
+                        <CardDescription>
+                            هر عملیات به ترتیب گردش تولید، روی روزهای کاری و ظرفیت آزاد مرکز مربوط تخصیص می‌یابد.
+                            برنامه قبلی به‌صورت نسخه تاریخی حفظ می‌شود.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        {order.schedule_revision > 0 && (
+                            <p className="text-xs text-muted-foreground">
+                                نسخه برنامه {order.schedule_revision.toLocaleString('fa-IR')}
+                                {order.schedule_planned_at ? ' · ثبت‌شده در ' + order.schedule_planned_at : ''}
+                                {order.planned_finish_on ? ' · پایان برنامه‌ای ' + order.planned_finish_on : ''}
+                            </p>
+                        )}
+                        {props.canManage && ['planned', 'reserved'].includes(order.status) && (
+                            <form onSubmit={planSchedule} className="flex flex-wrap items-end gap-3">
+                                <div className="w-full max-w-xs">
+                                    <Field
+                                        label="شروع برنامه"
+                                        type="date"
+                                        value={scheduleForm.data.start_on}
+                                        onChange={(value) => scheduleForm.setData('start_on', value)}
+                                    />
+                                </div>
+                                <Button disabled={scheduleForm.processing || props.operations.length === 0}>
+                                    {scheduleForm.processing ? 'در حال برنامه‌ریزی…' : order.schedule_revision > 0 ? 'بازبرنامه‌ریزی با ظرفیت فعلی' : 'تخصیص عملیات به ظرفیت خطوط'}
+                                </Button>
+                                <InputError message={scheduleForm.errors.start_on || scheduleForm.errors.schedule || scheduleForm.errors.operations || scheduleForm.errors.idempotency_key} />
+                            </form>
+                        )}
+                        {props.scheduleAllocations.length === 0 ? (
+                            <Empty>برای این سفارش هنوز برنامه ظرفیت ثبت نشده است.</Empty>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[560px] text-sm">
+                                    <thead className="bg-muted/50 text-right">
+                                        <tr>
+                                            <th className="px-3 py-2">تاریخ</th>
+                                            <th className="px-3 py-2">عملیات</th>
+                                            <th className="px-3 py-2">مرکز تولید</th>
+                                            <th className="px-3 py-2">زمان تخصیص‌یافته</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y">
+                                        {props.scheduleAllocations.map((allocation) => (
+                                            <tr key={allocation.id}>
+                                                <td className="px-3 py-2 tabular-nums">{allocation.allocation_date}</td>
+                                                <td className="px-3 py-2">{allocation.sequence.toLocaleString('fa-IR')} · {allocation.operation_name}</td>
+                                                <td className="px-3 py-2">{allocation.work_center_name}</td>
+                                                <td className="px-3 py-2 tabular-nums">{Number(allocation.planned_minutes).toLocaleString('fa-IR')} دقیقه</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
 
                 {props.canManage &&
                     order.status !== 'completed' &&
