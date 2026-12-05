@@ -131,7 +131,7 @@ final class SpreadsheetReader
         $bestColumnCount = 1;
 
         foreach ([',', ';', "\t"] as $delimiter) {
-            $columns = str_getcsv($line, $delimiter, '"', '\\\\');
+            $columns = str_getcsv($line, $delimiter, '"', '\\');
             $columnCount = is_array($columns) ? count($columns) : 1;
 
             if ($columnCount > $bestColumnCount) {
