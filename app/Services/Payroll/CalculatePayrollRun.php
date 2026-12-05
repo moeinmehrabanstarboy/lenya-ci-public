@@ -166,7 +166,7 @@ final class CalculatePayrollRun
             $employeesQuery = PayrollEmployee::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('employment_status', 'active')
+                ->whereIn('employment_status', ['active', 'termination_scheduled', 'terminated'])
                 ->whereDate('hired_at', '<=', $period->ends_on->toDateString())
                 ->where(function ($query) use ($period): void {
                     $query->whereNull('terminated_at')
