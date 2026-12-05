@@ -774,6 +774,8 @@ return new class extends Migration
             $table->unsignedBigInteger('created_by');
             $table->timestamps();
             $this->workspaceForeign($table, 'proj_ledger_allocations_workspace_fk');
+            // MySQL requires the scoped composite key before a self-referencing reversal FK.
+            $this->scopedId($table, 'proj_ledger_allocations_scope_id_unique');
             $table->foreign(['tenant_id', 'workspace_id', 'project_id'], 'proj_ledger_allocations_project_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('project_accounting_projects')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'ledger_entry_id'], 'proj_ledger_allocations_ledger_fk')
@@ -781,7 +783,6 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id', 'reverses_allocation_id'], 'proj_ledger_allocations_reversal_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('project_accounting_ledger_allocations')->restrictOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
-            $this->scopedId($table, 'proj_ledger_allocations_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'proj_ledger_allocations_idem_unique');
             $table->index(['tenant_id', 'workspace_id', 'project_id', 'allocation_type'], 'proj_ledger_allocations_project_type_index');
         });
