@@ -979,8 +979,7 @@ export default function ManufacturingIndex() {
                                         dir="ltr"
                                     >
                                         {item.value}{' '}
-                                        {props.conversionCostSummary
-                                            ?.currency ?? props.currency}
+                                        {props.conversionCostSummary.currency}
                                     </p>
                                 </div>
                             ))}
