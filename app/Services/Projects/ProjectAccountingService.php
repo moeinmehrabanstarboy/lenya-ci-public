@@ -2651,6 +2651,64 @@ final class ProjectAccountingService
         ];
     }
 
+    public function cancelValuationDraft(int $workspaceId, int $valuationId, User $actor): void
+    {
+        DB::transaction(function () use ($workspaceId, $valuationId, $actor): void {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true, true);
+            $valuation = DB::table('project_accounting_valuations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $valuationId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $valuation) {
+                abort(404);
+            }
+
+            $this->project(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $valuation->project_id,
+                true,
+                $actor,
+                (string) $membership->role,
+                true,
+            );
+
+            if ($valuation->status === 'cancelled') {
+                return;
+            }
+            if ($valuation->status !== 'draft'
+                || $valuation->journal_entry_id !== null
+                || Decimal::compare((string) $valuation->received_amount, '0') > 0) {
+                throw ValidationException::withMessages([
+                    'valuation' => 'فقط پیش‌نویسِ ثبت‌نشده و تسویه‌نشده قابل لغو است.',
+                ]);
+            }
+
+            $originalCorrectionId = $valuation->correction_of_id !== null
+                ? (int) $valuation->correction_of_id
+                : null;
+
+            DB::table('project_accounting_valuations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $valuationId)
+                ->update([
+                    'status' => 'cancelled',
+                    'cancelled_correction_of_id' => $originalCorrectionId,
+                    'correction_of_id' => null,
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit($tenant, $workspace, $actor, 'projects.valuation.draft_cancelled', $valuationId, [
+                'correction_of_id' => $originalCorrectionId,
+                'valuation_number' => (string) $valuation->valuation_number,
+            ]);
+        });
+    }
+
     public function approveValuation(int $workspaceId, int $valuationId, User $actor): int
     {
         return DB::transaction(function () use ($workspaceId, $valuationId, $actor): int {
