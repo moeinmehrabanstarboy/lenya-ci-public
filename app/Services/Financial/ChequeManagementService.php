@@ -944,7 +944,7 @@ final class ChequeManagementService
                 ],
             );
 
-            return $allocationIds[0];
+            return count($allocationIds);
         });
     }
 
