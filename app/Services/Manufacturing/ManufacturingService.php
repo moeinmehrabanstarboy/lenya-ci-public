@@ -793,6 +793,14 @@ final class ManufacturingService
                 throw ValidationException::withMessages(['days' => 'هر یک از روزهای هفته باید دقیقاً یک‌بار ارسال شود.']);
             }
 
+            $previousWeeklyCalendar = DB::table('manufacturing_work_center_weekly_calendars')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('work_center_id', $centerId)
+                ->orderBy('weekday')
+                ->get(['weekday', 'is_working_day', 'capacity_minutes'])
+                ->keyBy('weekday');
+
             $capacityUsage = $this->activeWorkCenterCapacityUsage(
                 (int) $tenant->getKey(),
                 (int) $workspace->getKey(),
@@ -835,6 +843,16 @@ final class ManufacturingService
 
             $this->audit($tenant, $workspace, $actor, 'manufacturing.work_center.weekly_calendar_updated', $centerId, [
                 'working_days' => collect($normalized)->where('is_working_day', true)->count(),
+                'previous' => $previousWeeklyCalendar->map(static fn (object $day): array => [
+                    'weekday' => (int) $day->weekday,
+                    'is_working_day' => (bool) $day->is_working_day,
+                    'capacity_minutes' => (int) $day->capacity_minutes,
+                ])->values()->all(),
+                'current' => collect($normalized)->map(static fn (array $day): array => [
+                    'weekday' => (int) $day['weekday'],
+                    'is_working_day' => (bool) $day['is_working_day'],
+                    'capacity_minutes' => (int) $day['capacity_minutes'],
+                ])->values()->all(),
             ]);
         });
     }
@@ -921,8 +939,16 @@ final class ManufacturingService
 
             $this->audit($tenant, $workspace, $actor, 'manufacturing.work_center.date_override_set', $centerId, [
                 'calendar_date' => $normalizedDate,
-                'is_working_day' => $isWorking,
-                'capacity_minutes' => $capacity,
+                'previous' => $existingOverride ? [
+                    'is_working_day' => (bool) $existingOverride->is_working_day,
+                    'capacity_minutes' => (int) $existingOverride->capacity_minutes,
+                    'note' => $existingOverride->note,
+                ] : null,
+                'current' => [
+                    'is_working_day' => $isWorking,
+                    'capacity_minutes' => $capacity,
+                    'note' => $overrideValues['note'],
+                ],
             ]);
         });
     }
@@ -1005,6 +1031,11 @@ final class ManufacturingService
             if ($deleted > 0) {
                 $this->audit($tenant, $workspace, $actor, 'manufacturing.work_center.date_override_cleared', $centerId, [
                     'calendar_date' => $normalizedDate,
+                    'previous' => [
+                        'is_working_day' => (bool) $override->is_working_day,
+                        'capacity_minutes' => (int) $override->capacity_minutes,
+                        'note' => $override->note,
+                    ],
                 ]);
             }
         });
