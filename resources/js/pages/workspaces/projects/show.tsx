@@ -281,6 +281,7 @@ function Field({
     type = 'text',
     required = false,
     min,
+    max,
     step,
     placeholder,
 }: {
@@ -290,6 +291,7 @@ function Field({
     type?: string;
     required?: boolean;
     min?: string;
+    max?: string;
     step?: string;
     placeholder?: string;
 }) {
@@ -300,6 +302,7 @@ function Field({
                 type={type}
                 required={required}
                 min={min}
+                max={max}
                 step={step}
                 placeholder={placeholder}
                 value={value}
