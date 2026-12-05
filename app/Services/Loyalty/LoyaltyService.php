@@ -912,6 +912,79 @@ final class LoyaltyService
         });
     }
 
+    public function setMembershipStatus(int $workspaceId, int $membershipId, User $actor, string $status): void
+    {
+        if (! in_array($status, ['active', 'inactive'], true)) {
+            throw ValidationException::withMessages(['status' => 'وضعیت عضویت معتبر نیست.']);
+        }
+
+        DB::transaction(function () use ($workspaceId, $membershipId, $actor, $status): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+
+            $member = DB::table('loyalty_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $membershipId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($member, 404);
+
+            if ($member->status === $status) {
+                return;
+            }
+
+            DB::table('loyalty_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $membershipId)
+                ->update(['status' => $status, 'updated_at' => now()]);
+
+            $event = $status === 'active'
+                ? 'loyalty.membership.reactivated'
+                : 'loyalty.membership.deactivated';
+            $integrationEvent = $status === 'active'
+                ? 'loyalty.member.reactivated'
+                : 'loyalty.member.deactivated';
+
+            $this->audit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor->getKey(),
+                $event,
+                'loyalty_membership',
+                $membershipId,
+                ['previous_status' => $member->status, 'status' => $status],
+            );
+
+            $payload = [
+                'membership_id' => $membershipId,
+                'member_number' => (string) $member->member_number,
+                'customer_id' => (int) $member->party_id,
+                $status === 'active' ? 'reactivated_at' : 'deactivated_at' => now()->toIso8601String(),
+            ];
+
+            if ($status === 'active') {
+                app(SmsService::class)->queueEvent(
+                    $workspaceId,
+                    (int) $member->party_id,
+                    $actor,
+                    $integrationEvent,
+                    $membershipId,
+                    ['member_number' => (string) $member->member_number],
+                );
+            }
+
+            app(WebhookService::class)->queueEvent(
+                $workspaceId,
+                $actor,
+                $integrationEvent,
+                $membershipId,
+                $payload,
+            );
+        });
+    }
+
     public function storeCampaign(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data): int {
