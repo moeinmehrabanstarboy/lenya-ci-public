@@ -647,6 +647,48 @@ class ProjectAccountingWorkflowTest extends TestCase
             ],
         );
         $uncorrectedEntryId = $projects->approveValuation($workspace->getKey(), $uncorrectedValuationId, $owner);
+
+        $contractRevisionTwoId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '180.0000',
+            'currency' => $currency,
+            'advance_percent' => '10.0000',
+            'retention_percent' => '5.0000',
+            'guarantee_amount' => '5.0000',
+            'change_summary' => 'اصلاح سقف قرارداد پس از ثبت صورت‌وضعیت اول',
+            'idempotency_key' => 'project-contract-revision-two-01',
+        ]);
+        $projects->approveContractRevision($workspace->getKey(), $contractRevisionTwoId, $owner);
+        $this->assertDatabaseHas('project_accounting_contract_revisions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $revisionId,
+            'status' => 'superseded',
+        ]);
+        $this->assertDatabaseHas('project_accounting_contract_revisions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $contractRevisionTwoId,
+            'status' => 'approved',
+        ]);
+
+        try {
+            $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+                'contract_revision_id' => $revisionId,
+                'valuation_type' => 'interim',
+                'period_start' => '2026-09-01',
+                'period_end' => '2026-09-30',
+                'items' => [[
+                    'description' => 'صورت‌وضعیت جدید روی نسخه منسوخ',
+                    'quantity' => '1.0000',
+                    'unit_rate' => '1.0000',
+                ]],
+                'idempotency_key' => 'project-valuation-stale-contract-revision',
+            ]);
+            $this->fail('A new valuation must use the latest approved contract revision.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('contract_revision_id', $exception->errors());
+        }
+
         $correctionData = [
             'contract_revision_id' => $revisionId,
             'valuation_type' => 'interim',
