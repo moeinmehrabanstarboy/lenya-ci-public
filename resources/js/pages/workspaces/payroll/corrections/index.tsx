@@ -40,6 +40,7 @@ type ChartAccount = {
     code: string;
     name: string;
     side: 'debit' | 'credit';
+    accountType: string;
 };
 
 type SlipSnapshot = {
@@ -250,10 +251,43 @@ export default function PayrollCorrectionsIndex(props: Props) {
     function updateLine(index: number, field: keyof DraftLine, value: string) {
         form.setData(
             'lines',
-            form.data.lines.map((line, lineIndex) =>
-                lineIndex === index ? { ...line, [field]: value } : line,
-            ),
+            form.data.lines.map((line, lineIndex) => {
+                if (lineIndex !== index) {
+                    return line;
+                }
+
+                if (field === 'correction_type' && value === 'other') {
+                    return {
+                        ...line,
+                        correction_type: value,
+                        component_code: 'NET_PAYABLE',
+                        description: 'مقابل خالص پرداختی',
+                        chart_account_id: '',
+                    };
+                }
+
+                return { ...line, [field]: value };
+            }),
         );
+    }
+
+    function availableAccountsFor(type: string): ChartAccount[] {
+        return props.accounts.filter((account) => {
+            if (type === 'earning' || type === 'employer_insurance') {
+                return account.side === 'debit' && account.accountType === 'expense';
+            }
+
+            if (type === 'deduction') {
+                return account.side === 'credit'
+                    && ['asset', 'liability'].includes(account.accountType);
+            }
+
+            if (type === 'tax' || type === 'insurance' || type === 'other') {
+                return account.side === 'credit' && account.accountType === 'liability';
+            }
+
+            return false;
+        });
     }
 
     function chooseRun(value: string) {
@@ -441,7 +475,8 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                 <Input
                                                     required
                                                     maxLength={48}
-                                                    value={line.component_code}
+                                                    value={line.correction_type === 'other' ? 'NET_PAYABLE' : line.component_code}
+                                                    disabled={line.correction_type === 'other'}
                                                     onChange={(event) => updateLine(index, 'component_code', event.target.value)}
                                                 />
                                             </div>
@@ -455,12 +490,17 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                     className="h-10 w-full rounded-md border bg-background px-2 text-sm"
                                                 >
                                                     <option value="">انتخاب حساب معین</option>
-                                                    {props.accounts.map((account) => (
+                                                    {availableAccountsFor(line.correction_type).map((account) => (
                                                         <option key={account.id} value={account.id}>
                                                             {account.code} · {account.name} · {account.side === 'debit' ? 'بدهکار' : 'بستانکار'}
                                                         </option>
                                                     ))}
                                                 </select>
+                                                {line.correction_type === 'other' ? (
+                                                    <p className="text-xs leading-5 text-muted-foreground">
+                                                        ردیف موازنه فقط از حساب بدهیِ بستانکار و کد ثابت NET_PAYABLE استفاده می‌کند.
+                                                    </p>
+                                                ) : null}
                                             </div>
 
                                             <div className="space-y-1">
