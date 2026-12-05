@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\DB;
 return new class extends Migration
 {
     private const LINE_INSERT_TRIGGER = 'payroll_run_correction_lines_draft_insert_only';
+    private const LINE_UPDATE_TRIGGER = 'payroll_run_correction_lines_no_update';
+    private const LINE_DELETE_TRIGGER = 'payroll_run_correction_lines_no_delete';
     private const HEADER_UPDATE_TRIGGER = 'payroll_run_corrections_valid_transition_only';
 
     public function up(): void
@@ -30,6 +32,44 @@ return new class extends Migration
                         SIGNAL SQLSTATE '45000'
                             SET MESSAGE_TEXT = 'Correction lines may only be added to a draft';
                     END IF;
+                END
+            SQL);
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER payroll_run_correction_lines_no_update
+                BEFORE UPDATE ON payroll_run_correction_lines
+                FOR EACH ROW
+                BEGIN
+                    SIGNAL SQLSTATE '45000'
+                        SET MESSAGE_TEXT = 'Payroll correction lines are immutable';
+                END
+            SQL);
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER payroll_run_correction_lines_no_delete
+                BEFORE DELETE ON payroll_run_correction_lines
+                FOR EACH ROW
+                BEGIN
+                    SIGNAL SQLSTATE '45000'
+                        SET MESSAGE_TEXT = 'Payroll correction lines are immutable';
+                END
+            SQL);
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER payroll_run_correction_lines_no_update
+                BEFORE UPDATE ON payroll_run_correction_lines
+                FOR EACH ROW
+                BEGIN
+                    SELECT RAISE(ABORT, 'Payroll correction lines are immutable');
+                END
+            SQL);
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER payroll_run_correction_lines_no_delete
+                BEFORE DELETE ON payroll_run_correction_lines
+                FOR EACH ROW
+                BEGIN
+                    SELECT RAISE(ABORT, 'Payroll correction lines are immutable');
                 END
             SQL);
 
@@ -160,6 +200,8 @@ return new class extends Migration
     public function down(): void
     {
         DB::unprepared('DROP TRIGGER IF EXISTS '.self::LINE_INSERT_TRIGGER);
+        DB::unprepared('DROP TRIGGER IF EXISTS '.self::LINE_UPDATE_TRIGGER);
+        DB::unprepared('DROP TRIGGER IF EXISTS '.self::LINE_DELETE_TRIGGER);
         DB::unprepared('DROP TRIGGER IF EXISTS '.self::HEADER_UPDATE_TRIGGER);
     }
 };
