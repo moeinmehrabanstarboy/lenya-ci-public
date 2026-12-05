@@ -5,7 +5,7 @@ info:
   description: |
     Workspace-scoped integration API. Tokens are issued by a workspace administrator,
     displayed once, hashed at rest, and limited to explicit scopes. The caller's current
-    tenant/workspace membership, role, and branch scope are revalidated on every request.
+    tenant/workspace membership, role, and branch scope are revalidated on every request. Workspace-wide contacts, catalog, loyalty, messaging, webhook, and import resources reject users with active branch assignments until branch ownership is supported.
 servers:
   - url: /api/v1
 security:
@@ -39,7 +39,7 @@ paths:
         - $ref: '#/components/parameters/Page'
       responses:
         '200':
-          description: A paginated list scoped to the token workspace.
+          description: Paginated workspace-wide contacts. Requests from branch-scoped users are rejected with 403 because parties do not yet have branch ownership.
           content:
             application/json:
               schema:
@@ -51,7 +51,7 @@ paths:
     post:
       operationId: createParty
       summary: Create a customer, supplier, or business partner
-      description: Requires parties:write and an Idempotency-Key. Reusing the key with a different payload returns 409.
+      description: Requires parties:write, workspace-wide access, and an Idempotency-Key. Branch-scoped users are rejected with 403. Reusing the key with a different payload returns 409.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -102,7 +102,7 @@ paths:
         - $ref: '#/components/parameters/Page'
       responses:
         '200':
-          description: Paginated products scoped to the token workspace.
+          description: Paginated workspace-wide products. Requests from branch-scoped users are rejected with 403 because products do not yet have branch ownership.
           content:
             application/json:
               schema:
@@ -152,7 +152,7 @@ paths:
     post:
       operationId: createImport
       summary: Upload a CSV or XLSX file for a queued dry-run import
-      description: Requires imports:write and Idempotency-Key. The file stays in private storage and no target rows are written until a separate confirm action is performed by an authorized user in the workspace.
+      description: Requires imports:write, workspace-wide access, and Idempotency-Key. Branch-scoped users are rejected with 403 because party/product imports affect the whole workspace. The file stays in private storage and no target rows are written until a separate confirm action is performed by an authorized user in the workspace.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -265,7 +265,7 @@ paths:
     post:
       operationId: requestExport
       summary: Queue a CSV or XLSX export
-      description: Requires exports:request and Idempotency-Key. The resource adapter applies workspace and branch visibility, and finance resources additionally require finance.view.
+      description: Requires exports:request and Idempotency-Key. Branch visibility is applied to inventory, sales, purchases, and ledger resources. Parties, products, and workspace_bundle exports are rejected for branch-scoped users because those resources do not yet have branch ownership; finance resources additionally require finance.view.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
