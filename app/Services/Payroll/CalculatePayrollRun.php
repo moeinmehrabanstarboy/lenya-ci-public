@@ -473,6 +473,7 @@ final class CalculatePayrollRun
 
                 $timeSummary = $timeSummaries[$employee->getKey()] ?? [
                     'attendance_minutes' => 0,
+                    'attendance_days' => 0,
                     'paid_leave_minutes' => 0,
                     'unpaid_leave_minutes' => 0,
                     'overtime_minutes' => 0,
