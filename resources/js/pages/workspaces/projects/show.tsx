@@ -277,6 +277,10 @@ const statusLabels: Record<string, string> = {
     cancelled: 'لغوشده',
     settled: 'تسویه‌شده',
     partially_paid: 'تسویه جزئی',
+    scheduled: 'برنامه‌ریزی‌شده',
+    invoiced: 'صورتحساب‌شده',
+    paid: 'پرداخت‌شده',
+    overdue: 'سررسید گذشته',
     interim: 'موقت',
     final: 'قطعی',
 };
