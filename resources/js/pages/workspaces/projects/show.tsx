@@ -89,6 +89,14 @@ type ContractGuarantee = {
     display_status: 'active' | 'released' | 'expired';
     release_note: string | null;
 };
+type WbsStageChange = {
+    id: number;
+    stage_id: number;
+    wbs_revision_id: number;
+    previous_values: Record<string, string | number | null>;
+    new_values: Record<string, string | number | null>;
+    created_at: string;
+};
 type WbsRevision = {
     id: number;
     revision_number: number;
@@ -198,6 +206,7 @@ type Props = {
     stages: Stage[];
     wbsStages: Stage[];
     wbsRevisions: WbsRevision[];
+    wbsStageChanges: WbsStageChange[];
     progressReports: ProgressReport[];
     progressTrend: ProgressReport[];
     documents: DocumentRow[];
@@ -2172,6 +2181,27 @@ export default function ProjectShow() {
                                                         revision.status
                                                     ] ?? revision.status}
                                                 </Badge>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </section>
+                            )}
+                            {props.wbsStageChanges.length > 0 && (
+                                <section className="space-y-2 rounded-lg border p-3" aria-label="تاریخچه تغییرات مراحل">
+                                    <p className="text-sm font-medium">تغییرات ثبت‌شده مراحل</p>
+                                    <div className="space-y-2">
+                                        {props.wbsStageChanges.map((change) => (
+                                            <div key={change.id} className="rounded-md bg-muted/40 p-2 text-xs">
+                                                <p className="font-medium">
+                                                    {String(change.previous_values.code ?? '')} · {String(change.previous_values.title ?? '')}
+                                                    {' ← '}
+                                                    {String(change.new_values.title ?? '')}
+                                                </p>
+                                                <p className="text-muted-foreground">
+                                                    وزن: {String(change.previous_values.weight_percent ?? '—')}٪ ← {String(change.new_values.weight_percent ?? '—')}٪
+                                                    {' · '}
+                                                    {change.created_at}
+                                                </p>
                                             </div>
                                         ))}
                                     </div>
