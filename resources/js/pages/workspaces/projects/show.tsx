@@ -165,6 +165,8 @@ type Valuation = {
     net_amount: string;
     retention_amount: string;
     received_amount: string;
+    retention_released_at?: string | null;
+    retention_release_note?: string | null;
     status: string;
     correction_of_id: number | null;
     cancelled_correction_of_id?: number | null;
@@ -360,6 +362,9 @@ type SettlementForm = {
     received_at: string;
     note: string;
     idempotency_key: string;
+};
+type RetentionReleaseForm = {
+    release_note: string;
 };
 type AllocationForm = {
     ledger_entry_id: string;
@@ -660,6 +665,9 @@ export default function ProjectShow() {
         note: '',
         idempotency_key: key('project-settlement'),
     });
+    const retentionReleaseForm = useForm<RetentionReleaseForm>({
+        release_note: '',
+    });
     const allocationForm = useForm<AllocationForm>({
         ledger_entry_id: '',
         allocation_type: 'expense',
@@ -943,6 +951,19 @@ export default function ProjectShow() {
                         key('project-valuation'),
                     );
                 },
+            },
+        );
+    }
+    function submitRetentionRelease(
+        event: FormEvent<HTMLFormElement>,
+        valuationId: number,
+    ) {
+        event.preventDefault();
+        retentionReleaseForm.post(
+            base + '/valuations/' + valuationId + '/retention/release',
+            {
+                preserveScroll: true,
+                onSuccess: () => retentionReleaseForm.reset('release_note'),
             },
         );
     }
@@ -4442,6 +4463,16 @@ export default function ProjectShow() {
                                                 ؛ سابقه حفظ شده است.
                                             </p>
                                         )}
+                                        {Number(valuation.retention_amount) > 0 && (
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                {valuation.retention_released_at
+                                                    ? 'سپرده آزاد شده است'
+                                                    : 'سپرده تا زمان آزادسازی مجاز، قابل دریافت نیست'}
+                                                {valuation.retention_release_note
+                                                    ? ' · ' + valuation.retention_release_note
+                                                    : ''}
+                                            </p>
+                                        )}
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <Badge
@@ -4498,6 +4529,58 @@ export default function ProjectShow() {
                                                         لغو پیش‌نویس
                                                     </Button>
                                                 </>
+                                            )}
+                                        {props.canManageFinance &&
+                                            Number(valuation.retention_amount) > 0 &&
+                                            !valuation.retention_released_at &&
+                                            Number(valuation.received_amount) >=
+                                                Number(valuation.net_amount) &&
+                                            ['approved', 'partially_paid'].includes(
+                                                valuation.status,
+                                            ) && (
+                                                <form
+                                                    onSubmit={(event) =>
+                                                        submitRetentionRelease(
+                                                            event,
+                                                            valuation.id,
+                                                        )
+                                                    }
+                                                    className="flex flex-wrap items-end gap-2"
+                                                >
+                                                    <div className="min-w-52 flex-1">
+                                                        <Field
+                                                            label="دلیل آزادسازی سپرده"
+                                                            value={
+                                                                retentionReleaseForm.data
+                                                                    .release_note
+                                                            }
+                                                            onChange={(value) =>
+                                                                retentionReleaseForm.setData(
+                                                                    'release_note',
+                                                                    value,
+                                                                )
+                                                            }
+                                                        />
+                                                    </div>
+                                                    <Button
+                                                        size="sm"
+                                                        disabled={
+                                                            retentionReleaseForm.processing ||
+                                                            retentionReleaseForm.data.release_note.trim()
+                                                                .length < 5
+                                                        }
+                                                    >
+                                                        آزادسازی سپرده
+                                                    </Button>
+                                                    <InputError
+                                                        message={
+                                                            retentionReleaseForm.errors
+                                                                .release_note ||
+                                                            retentionReleaseForm.errors
+                                                                .valuation
+                                                        }
+                                                    />
+                                                </form>
                                             )}
                                     </div>
                                 </div>
