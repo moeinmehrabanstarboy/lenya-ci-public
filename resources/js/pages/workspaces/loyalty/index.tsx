@@ -51,6 +51,8 @@ type Campaign = {
     status: string;
     starts_at: string | null;
     ends_at: string | null;
+    awarded_members: number;
+    points_awarded: number;
     audience_filters: {
         tier_ids: number[];
         minimum_lifetime_spend: string | null;
@@ -976,6 +978,9 @@ export default function LoyaltyIndex({
                                                 'fa-IR',
                                             )}{' '}
                                             امتیاز · {campaign.status}
+                                        </p>
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            {campaign.awarded_members.toLocaleString('fa-IR')} عضو دریافت‌کننده · {campaign.points_awarded.toLocaleString('fa-IR')} امتیاز صادرشده
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             {campaignAudienceLabel(campaign, tiers)}
