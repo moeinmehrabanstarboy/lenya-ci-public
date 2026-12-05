@@ -2426,6 +2426,46 @@ final class ProjectAccountingService
         return (array) $document;
     }
 
+    private function plannedPhysicalProgressForDate($stages, string $date): ?string
+    {
+        if ($stages->isEmpty()) {
+            return null;
+        }
+
+        $plannedProgress = '0.0000';
+        foreach ($stages as $stage) {
+            if (! $stage->planned_start_on || ! $stage->planned_finish_on) {
+                return null;
+            }
+
+            $start = (string) $stage->planned_start_on;
+            $finish = (string) $stage->planned_finish_on;
+            if ($finish < $start) {
+                return null;
+            }
+
+            if ($date < $start) {
+                $stageProgress = '0.0000';
+            } elseif ($date >= $finish) {
+                $stageProgress = '100.0000';
+            } else {
+                $totalDays = (new \\DateTimeImmutable($start))->diff(new \\DateTimeImmutable($finish))->days;
+                $elapsedDays = (new \\DateTimeImmutable($start))->diff(new \\DateTimeImmutable($date))->days;
+                $stageProgress = $totalDays === 0
+                    ? '100.0000'
+                    : Decimal::divide(Decimal::multiply((string) $elapsedDays, '100.0000'), (string) $totalDays);
+            }
+
+            $weighted = Decimal::divide(
+                Decimal::multiply((string) $stage->weight_percent, $stageProgress),
+                '100.0000',
+            );
+            $plannedProgress = Decimal::add($plannedProgress, $weighted);
+        }
+
+        return $plannedProgress;
+    }
+
     public function dashboard(int $workspaceId, int $projectId, User $actor): array
     {
         [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
@@ -2717,6 +2757,30 @@ final class ProjectAccountingService
                 'weighted_physical_progress',
                 DB::raw($canViewFinance ? 'weighted_financial_progress' : 'NULL as weighted_financial_progress'),
             ]);
+
+        $scheduledStages = DB::table('project_accounting_stages as stages')
+            ->where('stages.tenant_id', $tenant->getKey())
+            ->where('stages.workspace_id', $workspace->getKey())
+            ->where('stages.project_id', $projectId)
+            ->where('stages.status', 'approved')
+            ->whereNotExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('project_accounting_stages as children')
+                    ->whereColumn('children.parent_stage_id', 'stages.id')
+                    ->whereColumn('children.tenant_id', 'stages.tenant_id')
+                    ->whereColumn('children.workspace_id', 'stages.workspace_id')
+                    ->where('children.status', 'approved');
+            })
+            ->orderBy('stages.id')
+            ->get(['stages.weight_percent', 'stages.planned_start_on', 'stages.planned_finish_on']);
+
+        foreach ($progressTrend as $point) {
+            $planned = $this->plannedPhysicalProgressForDate($scheduledStages, (string) $point->period_end);
+            $point->planned_physical_progress = $planned;
+            $point->physical_schedule_variance = $planned === null
+                ? null
+                : Decimal::subtract((string) $point->weighted_physical_progress, $planned);
+        }
 
         return [
             'project' => $visibleProject,
