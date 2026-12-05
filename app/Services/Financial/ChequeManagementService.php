@@ -124,6 +124,14 @@ final class ChequeManagementService
 
         abort_unless($organization, 404);
 
+        $printLayoutRecord = DB::table('financial_cheque_print_layouts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first();
+
+        $printLayout = $this->printLayoutPayload($printLayoutRecord);
+        $canManagePrintLayout = $canManage && $branchScope === null;
+
         if (! empty($filters['direction'])) {
             $query->where('direction', $filters['direction']);
         }
@@ -167,6 +175,8 @@ final class ChequeManagementService
                 'branch_id' => $filters['branch_id'] ?? null,
             ],
             'canManage' => $canManage,
+            'canManagePrintLayout' => $canManagePrintLayout,
+            'printLayout' => $printLayout,
             'workspace' => [
                 'id' => (int) $workspace->getKey(),
                 'name' => (string) $workspace->name,
@@ -239,6 +249,138 @@ final class ChequeManagementService
                     ),
                 ])
                 ->all() : [],
+        ];
+    }
+
+    /**
+     * Save the workspace-wide cheque print template. Branch operators cannot
+     * change a template shared by the whole workspace.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function savePrintLayout(int $workspaceId, User $actor, array $data): void
+    {
+        [$tenant, $workspace, $branchScope, $canManage] = $this->scope($workspaceId, $actor, true);
+
+        if (! $canManage || $branchScope !== null) {
+            throw new AuthorizationException('فقط مدیر مالی فضای کاری می‌تواند قالب چاپ مشترک چک‌ها را تغییر دهد.');
+        }
+
+        $paperSize = strtoupper(trim((string) ($data['paper_size'] ?? 'A4')));
+        if (! in_array($paperSize, ['A4', 'A5', 'LETTER'], true)) {
+            throw ValidationException::withMessages([
+                'paper_size' => 'اندازه کاغذ باید A4، A5 یا Letter باشد.',
+            ]);
+        }
+
+        $templateName = trim((string) ($data['template_name'] ?? ''));
+        if ($templateName === '' || mb_strlen($templateName) > 80) {
+            throw ValidationException::withMessages([
+                'template_name' => 'نام قالب باید بین ۱ تا ۸۰ نویسه باشد.',
+            ]);
+        }
+
+        $headerText = filled($data['header_text'] ?? null)
+            ? trim((string) $data['header_text'])
+            : null;
+        $footerText = filled($data['footer_text'] ?? null)
+            ? trim((string) $data['footer_text'])
+            : null;
+
+        DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $actor,
+            $templateName,
+            $paperSize,
+            $headerText,
+            $footerText,
+            $data,
+        ): void {
+            DB::table('workspaces')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('id', $workspace->getKey())
+                ->lockForUpdate()
+                ->first(['id']);
+
+            $existing = DB::table('financial_cheque_print_layouts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            $values = [
+                'template_name' => $templateName,
+                'paper_size' => $paperSize,
+                'header_text' => $headerText,
+                'footer_text' => $footerText,
+                'show_branch' => (bool) ($data['show_branch'] ?? false),
+                'show_bank_account' => (bool) ($data['show_bank_account'] ?? false),
+                'show_reference' => (bool) ($data['show_reference'] ?? false),
+                'show_notes' => (bool) ($data['show_notes'] ?? false),
+                'show_status_history' => (bool) ($data['show_status_history'] ?? false),
+                'show_holder_history' => (bool) ($data['show_holder_history'] ?? false),
+                'show_settlement_allocations' => (bool) ($data['show_settlement_allocations'] ?? false),
+                'show_reversals' => (bool) ($data['show_reversals'] ?? false),
+                'show_bank_reconciliation' => (bool) ($data['show_bank_reconciliation'] ?? false),
+                'updated_by' => $actor->getKey(),
+                'updated_at' => now(),
+            ];
+
+            if ($existing) {
+                DB::table('financial_cheque_print_layouts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $existing->id)
+                    ->update($values);
+                $layoutId = (int) $existing->id;
+                $event = 'updated';
+            } else {
+                $layoutId = (int) DB::table('financial_cheque_print_layouts')->insertGetId(array_merge($values, [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'created_by' => $actor->getKey(),
+                    'created_at' => now(),
+                ]));
+                $event = 'created';
+            }
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.cheque.print_layout.'.$event,
+                'financial_cheque_print_layout',
+                $layoutId,
+                [
+                    'paper_size' => $paperSize,
+                    'template_name_length' => mb_strlen($templateName),
+                    'has_header' => $headerText !== null,
+                    'has_footer' => $footerText !== null,
+                ],
+            );
+        });
+    }
+
+    /**
+     * @return array<string, bool|string>
+     */
+    private function printLayoutPayload(?object $layout): array
+    {
+        return [
+            'templateName' => $layout === null ? 'قالب پیش‌فرض چک' : (string) $layout->template_name,
+            'paperSize' => $layout === null ? 'A4' : (string) $layout->paper_size,
+            'headerText' => $layout?->header_text,
+            'footerText' => $layout?->footer_text,
+            'showBranch' => $layout === null ? true : (bool) $layout->show_branch,
+            'showBankAccount' => $layout === null ? true : (bool) $layout->show_bank_account,
+            'showReference' => $layout === null ? true : (bool) $layout->show_reference,
+            'showNotes' => $layout === null ? true : (bool) $layout->show_notes,
+            'showStatusHistory' => $layout === null ? true : (bool) $layout->show_status_history,
+            'showHolderHistory' => $layout === null ? true : (bool) $layout->show_holder_history,
+            'showSettlementAllocations' => $layout === null ? true : (bool) $layout->show_settlement_allocations,
+            'showReversals' => $layout === null ? true : (bool) $layout->show_reversals,
+            'showBankReconciliation' => $layout === null ? true : (bool) $layout->show_bank_reconciliation,
         ];
     }
 
@@ -2634,6 +2776,13 @@ final class ChequeManagementService
             ])
             ->all();
 
+        $printLayoutRecord = DB::table('financial_cheque_print_layouts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first();
+
+        $printLayout = $this->printLayoutPayload($printLayoutRecord);
+
         $allocations = DB::table('financial_cheque_settlement_allocations as allocations')
             ->leftJoin('financial_payables as payables', function ($join): void {
                 $join->on('payables.id', '=', 'allocations.payable_id')
@@ -2786,6 +2935,7 @@ final class ChequeManagementService
                 'currentHolder' => $cheque->current_holder_name,
                 'createdAt' => (string) $cheque->created_at,
             ],
+            'printLayout' => $printLayout,
             'events' => $events,
             'transfers' => $transfers,
             'allocations' => $allocations,
