@@ -269,8 +269,10 @@ final class WebhookDeliveryQueueTest extends TestCase
         app(WebhookService::class)->deliver($deliveryId);
 
         Http::assertSent(function (ClientRequest $request) use ($idempotencyKey): bool {
-            $timestamp = (string) ($request->header('X-Lenya-Timestamp')[0] ?? '');
-            $signature = (string) ($request->header('X-Lenya-Signature')[0] ?? '');
+            $timestampHeader = $request->header('X-Lenya-Timestamp');
+            $signatureHeader = $request->header('X-Lenya-Signature');
+            $timestamp = is_array($timestampHeader) ? (string) ($timestampHeader[0] ?? '') : (string) $timestampHeader;
+            $signature = is_array($signatureHeader) ? (string) ($signatureHeader[0] ?? '') : (string) $signatureHeader;
             $deliveries = (array) $request->header('X-Lenya-Delivery');
             $body = $request->body();
             $expected = 'sha256='.hash_hmac(
