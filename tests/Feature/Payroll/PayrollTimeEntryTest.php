@@ -15,6 +15,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class PayrollTimeEntryTest extends TestCase
@@ -95,6 +96,16 @@ class PayrollTimeEntryTest extends TestCase
         $pageData = $service->pageData($workspace, $owner);
         $this->assertCount(3, $pageData['entries']);
         $this->assertTrue($pageData['canManage']);
+
+        $this->actingAs($owner)
+            ->get(route('workspaces.payroll.time-entries.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/payroll/time-entries/index')
+                ->where('canManage', true)
+                ->has('entries', 3)
+                ->has('employees', 1)
+            );
     }
 
     public function test_time_entry_creation_is_idempotent_and_duplicate_daily_attendance_is_rejected(): void
