@@ -1455,17 +1455,32 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['period_end' => 'بازه گزارش پیشرفت معتبر نیست.']);
             }
 
+            $wbsRevision = DB::table('project_accounting_wbs_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('status', 'approved')
+                ->orderByDesc('revision_number')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $wbsRevision) {
+                throw ValidationException::withMessages(['wbs_revision' => 'پیش از ثبت گزارش، نسخه‌ای از ساختار شکست را تصویب کنید.']);
+            }
+
             $stages = DB::table('project_accounting_stages as stages')
                 ->where('stages.tenant_id', $tenant->getKey())
                 ->where('stages.workspace_id', $workspace->getKey())
                 ->where('stages.project_id', $projectId)
+                ->where('stages.wbs_revision_id', $wbsRevision->id)
                 ->where('stages.status', 'approved')
-                ->whereNotExists(function ($query): void {
+                ->whereNotExists(function ($query) use ($wbsRevision): void {
                     $query->selectRaw('1')
                         ->from('project_accounting_stages as children')
                         ->whereColumn('children.parent_stage_id', 'stages.id')
                         ->whereColumn('children.tenant_id', 'stages.tenant_id')
                         ->whereColumn('children.workspace_id', 'stages.workspace_id')
+                        ->where('children.wbs_revision_id', $wbsRevision->id)
                         ->where('children.status', 'approved');
                 })
                 ->orderBy('stages.id')
@@ -1499,6 +1514,7 @@ final class ProjectAccountingService
             $reportNumber = 'PROG-'.strtoupper(substr(hash('sha256', $workspace->getKey().':'.$key), 0, 12));
             $hash = hash('sha256', json_encode([
                 'project_id' => $projectId,
+                'wbs_revision_id' => (int) $wbsRevision->id,
                 'period_start' => $periodStart,
                 'period_end' => $periodEnd,
                 'summary' => trim((string) ($data['summary'] ?? '')),
@@ -1524,6 +1540,7 @@ final class ProjectAccountingService
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'project_id' => $projectId,
+                'wbs_revision_id' => $wbsRevision->id,
                 'report_number' => $reportNumber,
                 'period_start' => $periodStart,
                 'period_end' => $periodEnd,
