@@ -42,6 +42,7 @@ type Submission = {
 type Props = {
     workspace: { id: number; name: string };
     canManage: boolean;
+    canManageWorkspaceProfile: boolean;
     profiles: TaxProfile[];
     submissions: Submission[];
     branches: Branch[];
@@ -65,7 +66,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
     const [selectedProfileId, setSelectedProfileId] = useState<number | null>(null);
 
     const profileForm = useForm({
-        branch_id: '',
+        branch_id: props.canManageWorkspaceProfile ? '' : String(props.branches[0]?.id ?? ''),
         seller_legal_name: '',
         taxpayer_identifier: '',
         terminal_id: '',
@@ -170,7 +171,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                         <div><dt className="text-muted-foreground">محیط</dt><dd>Sandbox</dd></div>
                                         <div><dt className="text-muted-foreground">Provider</dt><dd>{profile.providerKey}</dd></div>
                                     </dl>
-                                    {props.canManage && profile.status === 'draft' ? (
+                                    {props.canManage && profile.status === 'draft' && (profile.branchId !== null || props.canManageWorkspaceProfile) ? (
                                         <Button type="button" size="sm" variant="outline" onClick={() => selectProfile(profile)}>
                                             ویرایش پیش‌نویس
                                         </Button>
@@ -194,7 +195,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                         onChange={(event) => profileForm.setData('branch_id', event.target.value)}
                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                     >
-                                        <option value="">کل فضای کاری</option>
+                                        {props.canManageWorkspaceProfile ? <option value="">کل فضای کاری</option> : null}
                                         {props.branches.map((branch) => (
                                             <option key={branch.id} value={branch.id}>{branch.name}</option>
                                         ))}
