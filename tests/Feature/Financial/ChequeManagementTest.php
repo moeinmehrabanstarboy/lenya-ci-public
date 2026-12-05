@@ -172,6 +172,27 @@ class ChequeManagementTest extends TestCase
             ],
         );
 
+        $transferId = app(ChequeManagementService::class)->transferHolder(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            'دارنده بعدی چک',
+            'HOLDER-0001',
+            'endorsement',
+            'ظهرنویسی آزمایشی',
+        );
+        $this->assertDatabaseHas('financial_cheque_transfers', [
+            'id' => $transferId,
+            'cheque_id' => $chequeId,
+            'transfer_type' => 'endorsement',
+            'to_holder_name' => 'دارنده بعدی چک',
+        ]);
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'current_holder_name' => 'دارنده بعدی چک',
+            'current_holder_reference' => 'HOLDER-0001',
+        ]);
+
         app(ChequeManagementService::class)->transition(
             $workspace->getKey(),
             $chequeId,
