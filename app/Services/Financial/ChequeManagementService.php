@@ -118,7 +118,7 @@ final class ChequeManagementService
             'cheques' => $query->orderByDesc('due_date')->orderByDesc('id')->limit(200)->get([
                 'id', 'branch_id', 'cheque_book_id', 'financial_account_id', 'payable_id',
                 'receivable_id', 'direction', 'cheque_number', 'bank_name', 'party_name',
-                'amount', 'currency', 'issue_date', 'due_date', 'status', 'reference', 'note',
+                'amount', 'currency', 'issue_date', 'due_date', 'status', 'reference', 'note', 'current_holder_name', 'current_holder_reference',
             ])->map(static fn (object $cheque): array => (array) $cheque)->all(),
             'books' => DB::table('financial_cheque_books')
                 ->where('tenant_id', $tenant->getKey())
