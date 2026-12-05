@@ -268,7 +268,7 @@ final class ManufacturingService
             ->where('orders.workspace_id', $workspace->getKey());
         $applyBranchScope($orderQuery, 'orders.branch_id');
         $activeOrderStatuses = ['planned', 'reserved', 'in_progress', 'paused'];
-        $workCenterLoads = DB::table('manufacturing_production_order_operations as order_operations')
+        $workCenterOperationLoads = DB::table('manufacturing_production_order_operations as order_operations')
             ->join('manufacturing_production_orders as orders', function ($join): void {
                 $join->on('orders.id', '=', 'order_operations.production_order_id')
                     ->on('orders.tenant_id', '=', 'order_operations.tenant_id')
@@ -278,9 +278,33 @@ final class ManufacturingService
             ->where('order_operations.workspace_id', $workspace->getKey())
             ->whereIn('orders.id', (clone $orderQuery)->select('orders.id'))
             ->whereIn('orders.status', $activeOrderStatuses)
-            ->where('order_operations.status', 'planned')
-            ->groupBy('order_operations.work_center_id')
-            ->pluck(DB::raw('SUM(order_operations.planned_minutes)'), 'order_operations.work_center_id');
+            ->whereIn('order_operations.status', ['planned', 'in_progress'])
+            ->get([
+                'order_operations.work_center_id',
+                'order_operations.status',
+                'order_operations.planned_minutes',
+                'order_operations.actual_minutes',
+            ]);
+
+        $workCenterLoads = [];
+        foreach ($workCenterOperationLoads as $operationLoad) {
+            $remainingMinutes = (string) $operationLoad->planned_minutes;
+            if ($operationLoad->status === 'in_progress') {
+                $remainingMinutes = Decimal::subtract(
+                    (string) $operationLoad->planned_minutes,
+                    (string) $operationLoad->actual_minutes,
+                );
+            }
+            if (Decimal::compare($remainingMinutes, '0') <= 0) {
+                continue;
+            }
+
+            $centerId = (int) $operationLoad->work_center_id;
+            $workCenterLoads[$centerId] = Decimal::add(
+                $workCenterLoads[$centerId] ?? '0.0000',
+                $remainingMinutes,
+            );
+        }
 
         $centers->transform(static function (object $center) use ($workCenterLoads, $weeklyCalendars): object {
             $backlogMinutes = (string) ($workCenterLoads[$center->id] ?? '0');
