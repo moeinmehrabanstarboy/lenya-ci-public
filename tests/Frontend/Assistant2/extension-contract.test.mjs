@@ -590,18 +590,12 @@ void test('project advance recovery carries unused allowance across approved con
     assert.match(service, /alreadyRetained/);
     assert.match(service, /revisedRetentionCap/);
     assert.match(service, /contractCap/);
-    assert.match(
-        service,
-        /idempotency_key', '<>', \$key/,
-    );
+    assert.match(service, /idempotency_key', '<>', \$key/);
     assert.match(
         feature,
         /test_unused_advance_allowance_carries_forward_to_the_next_approved_contract_revision/,
     );
-    assert.match(
-        feature,
-        /advance_recovery' => '120\.0000'/,
-    );
+    assert.match(feature, /advance_recovery' => '120\.0000'/);
     assert.match(
         feature,
         /cumulative carried-forward advance cap must reject recovery beyond its remaining balance/,
@@ -631,10 +625,7 @@ void test('project visibility and private downloads use the supported branch sta
         service,
         /\$branchRoles = \$write\s*\?\s*\['branch_manager'\]/,
     );
-    assert.match(
-        service,
-        /whereIn\('memberships\.role', \$branchRoles\)/,
-    );
+    assert.match(service, /whereIn\('memberships\.role', \$branchRoles\)/);
     assert.match(service, /projects\.view/);
     const feature = compact(
         'tests/Feature/Projects/ProjectAccountingWorkflowTest.php',
