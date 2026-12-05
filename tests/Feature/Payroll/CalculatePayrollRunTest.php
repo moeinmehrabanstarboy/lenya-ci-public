@@ -4,6 +4,7 @@ namespace Tests\Feature\Payroll;
 
 use App\Models\AuditEvent;
 use App\Models\Branch;
+use App\Models\PayrollComponent;
 use App\Models\PayrollEmployee;
 use App\Models\PayrollRuleSet;
 use App\Models\Plan;
@@ -99,6 +100,8 @@ class CalculatePayrollRunTest extends TestCase
         app(CurrentTenant::class)->set($tenant);
 
         $employee = $this->createActiveEmployee($workspace, $owner, $branch->getKey(), 'PAY-001');
+        $this->createPayrollComponent($workspace, $owner, 'ALLOWANCE', 'مزایای ماهانه', 'earning', true, false);
+        $this->createPayrollComponent($workspace, $owner, 'ADVANCE', 'مساعده', 'deduction', false, false);
         [$taxRules, $insuranceRules] = $this->createActiveRules($workspace, $owner);
 
         $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
@@ -167,6 +170,12 @@ class CalculatePayrollRunTest extends TestCase
             'status' => 'draft',
         ]);
         $this->assertDatabaseCount('payroll_slip_lines', 3);
+        $this->assertDatabaseHas('payroll_slip_lines', [
+            'slip_id' => DB::table('payroll_slips')->where('run_id', $run->getKey())->value('id'),
+            'component_code' => 'ALLOWANCE',
+            'is_taxable' => true,
+            'is_insurable' => false,
+        ]);
 
         $event = AuditEvent::query()
             ->where('event_key', 'payroll.run.calculated')
@@ -438,6 +447,31 @@ class CalculatePayrollRunTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'event_key' => 'payroll.period.locked',
             'subject_id' => $period->getKey(),
+        ]);
+    }
+
+
+    private function createPayrollComponent(
+        Workspace $workspace,
+        User $owner,
+        string $code,
+        string $name,
+        string $lineType,
+        bool $taxable,
+        bool $insurable,
+    ): PayrollComponent {
+        return PayrollComponent::query()->create([
+            'tenant_id' => app(CurrentTenant::class)->require()->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => $code,
+            'name' => $name,
+            'line_type' => $lineType,
+            'default_amount' => null,
+            'is_taxable' => $taxable,
+            'is_insurable' => $insurable,
+            'is_active' => true,
+            'display_order' => 0,
+            'created_by' => $owner->getKey(),
         ]);
     }
 
