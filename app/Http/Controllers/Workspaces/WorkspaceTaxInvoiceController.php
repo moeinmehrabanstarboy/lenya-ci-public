@@ -1194,6 +1194,7 @@ private function recordProfileEvent(
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
             ->first([
                 'id',
+                'branch_id',
                 'invoice_uid',
                 'payload_ciphertext',
                 'payload_hash',
@@ -1208,13 +1209,13 @@ private function recordProfileEvent(
 
         try {
             $json = Crypt::decryptString((string) $record->payload_ciphertext);
-            if (! hash_equals((string) $record->payload_hash, hash('sha256', $json))) {
-                abort(409, 'هش Snapshot با محتوای رمزنگاری‌شده یکسان نیست.');
-            }
-
             $payload = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
         } catch (\Throwable) {
             abort(422, 'Snapshot رمزنگاری‌شده قابل رمزگشایی یا اعتبارسنجی نیست.');
+        }
+
+        if (! hash_equals((string) $record->payload_hash, hash('sha256', $json))) {
+            abort(409, 'هش Snapshot با محتوای رمزنگاری‌شده یکسان نیست.');
         }
 
         abort_unless(
@@ -1227,22 +1228,58 @@ private function recordProfileEvent(
         );
 
         abort_unless(
-            $record->status === 'awaiting_provider'
+            in_array((string) $record->status, ['awaiting_provider', 'cancelled'], true)
                 && $record->provider_key === 'unconfigured'
                 && $record->provider_tracking_id === null
                 && $record->submitted_at === null
                 && $record->confirmed_at === null,
             409,
-            'فقط Snapshot داخلیِ ارسال‌نشده از این مسیر قابل دریافت است.',
+            'فقط Snapshot داخلی که هرگز به Provider ارسال نشده است از این مسیر قابل دریافت است.',
         );
 
+        $exportedAt = now();
         $payload['export_metadata'] = [
-            'exported_at' => now()->toIso8601String(),
+            'exported_at' => $exportedAt->toIso8601String(),
             'exported_by' => (int) $request->user()->getKey(),
             'export_format' => 'lenya.internal.tax_invoice_snapshot.v1',
+            'original_payload_hash' => (string) $record->payload_hash,
             'official_invoice_format' => false,
             'external_submission_performed' => false,
         ];
+
+        DB::table('tax_invoice_outbox_events')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $lockedWorkspace->getKey(),
+            'submission_id' => $submission,
+            'event_key' => 'internal_snapshot_downloaded',
+            'from_status' => (string) $record->status,
+            'to_status' => (string) $record->status,
+            'response_code' => null,
+            'response_summary' => 'Snapshot داخلی توسط کاربر مجاز برای بایگانی دریافت شد؛ وضعیت ارسال تغییر نکرد.',
+            'actor_user_id' => $request->user()->getKey(),
+            'occurred_at' => $exportedAt,
+            'created_at' => $exportedAt,
+            'updated_at' => $exportedAt,
+        ]);
+
+        DB::table('audit_events')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $lockedWorkspace->getKey(),
+            'actor_user_id' => $request->user()->getKey(),
+            'event_key' => 'tax_invoice.outbox.internal_snapshot_downloaded',
+            'subject_type' => 'tax_invoice_outbox',
+            'subject_id' => $submission,
+            'metadata' => json_encode([
+                'invoice_uid' => (string) $record->invoice_uid,
+                'branch_id' => $record->branch_id === null ? null : (int) $record->branch_id,
+                'payload_hash' => (string) $record->payload_hash,
+                'status' => (string) $record->status,
+                'export_format' => 'lenya.internal.tax_invoice_snapshot.v1',
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+            'occurred_at' => $exportedAt,
+            'created_at' => $exportedAt,
+            'updated_at' => $exportedAt,
+        ]);
 
         $downloadJson = json_encode(
             $payload,
