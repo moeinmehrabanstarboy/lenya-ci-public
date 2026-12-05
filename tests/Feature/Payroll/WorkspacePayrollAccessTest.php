@@ -69,19 +69,16 @@ class WorkspacePayrollAccessTest extends TestCase
             ->get(route('workspaces.payroll.slips.show', [$workspace, $mainSlip]))
             ->assertForbidden();
 
-        DB::table('workspace_roles')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('role_key', 'payroll-reader')
-            ->update([
-                'permissions' => json_encode(
-                    ['payroll.view', 'payroll.compensation.view'],
-                    JSON_THROW_ON_ERROR,
-                ),
-                'updated_at' => now(),
-            ]);
+        $compensationViewer = $this->addWorkspaceMember(
+            $owner,
+            $tenant,
+            $workspace,
+            'payroll-compensation-viewer',
+            ['payroll.view', 'payroll.compensation.view'],
+            $mainBranch->getKey(),
+        );
 
-        $this->actingAs($viewer)
+        $this->actingAs($compensationViewer)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.payroll.index', $workspace))
             ->assertOk()
@@ -91,7 +88,7 @@ class WorkspacePayrollAccessTest extends TestCase
                 ->where('contracts.0.baseSalary', $contractSalary)
                 ->where('runs.0.grossTotal', $runGross));
 
-        $this->actingAs($viewer)
+        $this->actingAs($compensationViewer)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.payroll.slips.show', [$workspace, $mainSlip]))
             ->assertOk()
@@ -99,7 +96,7 @@ class WorkspacePayrollAccessTest extends TestCase
                 ->component('workspaces/payroll/slips/show')
                 ->where('slip.gross', $runGross));
 
-        $this->actingAs($viewer)
+        $this->actingAs($compensationViewer)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.payroll.slips.show', [$workspace, $secondarySlip]))
             ->assertForbidden();
