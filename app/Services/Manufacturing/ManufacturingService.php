@@ -854,6 +854,20 @@ final class ManufacturingService
                 'order_id' => $orderId,
                 'start_on' => $startOn,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $priorSchedule = DB::table('manufacturing_operation_capacity_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)
+                ->where('request_idempotency_key', $key)
+                ->first(['schedule_revision', 'request_payload_hash']);
+            if ($priorSchedule) {
+                if (! hash_equals((string) $priorSchedule->request_payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای زمان‌بندی متفاوتی استفاده شده است.']);
+                }
+
+                return (int) $priorSchedule->schedule_revision;
+            }
+
             if ($order->schedule_idempotency_key !== null
                 && hash_equals((string) $order->schedule_idempotency_key, $key)) {
                 if (! hash_equals((string) $order->schedule_payload_hash, $payloadHash)) {
@@ -1013,6 +1027,8 @@ final class ManufacturingService
                         'planned_minutes' => $allocationMinutes,
                         'idempotency_key' => $allocationKey,
                         'payload_hash' => hash('sha256', json_encode($allocationPayload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)),
+                        'request_idempotency_key' => $key,
+                        'request_payload_hash' => $payloadHash,
                         'created_at' => now(),
                         'updated_at' => now(),
                     ];
@@ -1032,6 +1048,12 @@ final class ManufacturingService
                     $lastFinishOn = $allocatedOn;
                 }
                 $nextOperationStart = new \DateTimeImmutable($allocatedOn);
+            }
+
+            if ($plannedAllocations === []) {
+                throw ValidationException::withMessages([
+                    'operations' => 'حداقل یک عملیات باید زمان استاندارد مثبت داشته باشد تا ظرفیت آن قابل برنامه‌ریزی باشد.',
+                ]);
             }
 
             foreach (array_chunk($plannedAllocations, 500) as $allocationChunk) {
