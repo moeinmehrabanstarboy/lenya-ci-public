@@ -101,7 +101,13 @@ type ProductionOrder = {
     status: string;
     planned_start_on: string | null;
     planned_finish_on: string | null;
-    schedule_status: 'not_scheduled' | 'late' | 'early' | 'on_time' | 'overdue' | 'on_track';
+    schedule_status:
+        | 'not_scheduled'
+        | 'late'
+        | 'early'
+        | 'on_time'
+        | 'overdue'
+        | 'on_track';
     schedule_variance_days: number | null;
     product_name: string;
     warehouse_name: string;
@@ -1044,31 +1050,55 @@ export default function ManufacturingIndex() {
                                                                 <div className="flex flex-col gap-1">
                                                                     <Badge
                                                                         variant={
-                                                                            order.schedule_status === 'late' ||
-                                                                            order.schedule_status === 'overdue'
+                                                                            order.schedule_status ===
+                                                                                'late' ||
+                                                                            order.schedule_status ===
+                                                                                'overdue'
                                                                                 ? 'destructive'
-                                                                                : order.schedule_status === 'early' ||
-                                                                                    order.schedule_status === 'on_time'
+                                                                                : order.schedule_status ===
+                                                                                        'early' ||
+                                                                                    order.schedule_status ===
+                                                                                        'on_time'
                                                                                   ? 'default'
                                                                                   : 'secondary'
                                                                         }
                                                                     >
-                                                                        {{
-                                                                            not_scheduled: 'بدون موعد',
-                                                                            late: 'اتمام با تأخیر',
-                                                                            early: 'اتمام زودتر',
-                                                                            on_time: 'اتمام به‌موقع',
-                                                                            overdue: 'عقب‌افتاده',
-                                                                            on_track: 'طبق برنامه',
-                                                                        }[order.schedule_status]}
+                                                                        {
+                                                                            {
+                                                                                not_scheduled:
+                                                                                    'بدون موعد',
+                                                                                late: 'اتمام با تأخیر',
+                                                                                early: 'اتمام زودتر',
+                                                                                on_time:
+                                                                                    'اتمام به‌موقع',
+                                                                                overdue:
+                                                                                    'عقب‌افتاده',
+                                                                                on_track:
+                                                                                    'طبق برنامه',
+                                                                            }[
+                                                                                order
+                                                                                    .schedule_status
+                                                                            ]
+                                                                        }
                                                                     </Badge>
-                                                                    {order.schedule_variance_days !== null && (
+                                                                    {order.schedule_variance_days !==
+                                                                        null && (
                                                                         <span className="text-xs text-muted-foreground tabular-nums">
-                                                                            {order.schedule_variance_days === 0
+                                                                            {order.schedule_variance_days ===
+                                                                            0
                                                                                 ? 'بدون انحراف'
-                                                                                : order.schedule_variance_days > 0
-                                                                                  ? order.schedule_variance_days.toLocaleString('fa-IR') + ' روز تأخیر'
-                                                                                  : Math.abs(order.schedule_variance_days).toLocaleString('fa-IR') + ' روز زودتر'}
+                                                                                : order.schedule_variance_days >
+                                                                                    0
+                                                                                  ? order.schedule_variance_days.toLocaleString(
+                                                                                        'fa-IR',
+                                                                                    ) +
+                                                                                    ' روز تأخیر'
+                                                                                  : Math.abs(
+                                                                                        order.schedule_variance_days,
+                                                                                    ).toLocaleString(
+                                                                                        'fa-IR',
+                                                                                    ) +
+                                                                                    ' روز زودتر'}
                                                                         </span>
                                                                     )}
                                                                 </div>
