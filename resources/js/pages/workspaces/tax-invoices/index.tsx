@@ -52,6 +52,8 @@ type Submission = {
     confirmedAt: string | null;
 };
 
+type ProfileSnapshot = Record<string, string | number | null>;
+
 type ProfileEvent = {
     id: number;
     profileId: number;
@@ -61,6 +63,8 @@ type ProfileEvent = {
     toStatus: string;
     summary: string | null;
     reviewNote: string | null;
+    beforeSnapshot: ProfileSnapshot | null;
+    afterSnapshot: ProfileSnapshot | null;
     actorName: string | null;
     occurredAt: string;
 };
@@ -75,6 +79,18 @@ type Props = {
     submissions: Submission[];
     salesOrders: SalesOrder[];
     branches: Branch[];
+};
+
+const profileSnapshotLabels: Record<string, string> = {
+    scope_key: 'دامنه پروفایل',
+    branch_id: 'شناسه شعبه',
+    seller_legal_name: 'نام قانونی فروشنده',
+    taxpayer_identifier: 'شناسه مؤدی',
+    terminal_id: 'شناسه پایانه',
+    economic_code: 'کد اقتصادی',
+    environment: 'محیط',
+    provider_key: 'درگاه اتصال',
+    status: 'وضعیت داخلی',
 };
 
 const statusLabels: Record<string, string> = {
@@ -469,8 +485,42 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                     </p>
                                     {event.reviewNote ? (
                                         <p className="mt-2 whitespace-pre-wrap rounded-lg bg-muted/40 p-3 text-sm">
-                                            **دلیل بررسی:** {event.reviewNote}
+                                            دلیل بررسی: {event.reviewNote}
                                         </p>
+                                    ) : null}
+                                    {event.afterSnapshot ? (
+                                        <details className="mt-2 rounded-lg border p-3">
+                                            <summary className="cursor-pointer text-sm font-medium">
+                                                مشاهده نسخه قبل و بعد اطلاعات پروفایل
+                                            </summary>
+                                            <div className="mt-3 space-y-2">
+                                                {Object.keys(event.afterSnapshot).map((key) => (
+                                                    <div
+                                                        key={key}
+                                                        className="grid gap-2 rounded-md bg-muted/30 p-2 sm:grid-cols-[10rem_1fr_1fr]"
+                                                    >
+                                                        <p className="text-xs font-medium">
+                                                            {profileSnapshotLabels[key] ?? key}
+                                                        </p>
+                                                        <div className="min-w-0">
+                                                            <p className="text-[11px] text-muted-foreground">نسخه قبل</p>
+                                                            <p className="break-all text-xs">
+                                                                {String(event.beforeSnapshot?.[key] ?? '—')}
+                                                            </p>
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <p className="text-[11px] text-muted-foreground">نسخه جدید</p>
+                                                            <p className="break-all text-xs">
+                                                                {String(event.afterSnapshot?.[key] ?? '—')}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                            <p className="mt-2 text-[11px] text-muted-foreground">
+                                                نسخه‌ها رمزنگاری‌شده نگهداری می‌شوند و فقط برای مالک و مدیر فضای کاری نمایش داده می‌شوند.
+                                            </p>
+                                        </details>
                                     ) : null}
                                 </article>
                             ))}
