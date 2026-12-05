@@ -2677,7 +2677,9 @@ export default function ManufacturingIndex() {
                                                                                                 .target
                                                                                                 .checked,
                                                                                         capacity_minutes:
-                                                                                            event.target.checked
+                                                                                            event
+                                                                                                .target
+                                                                                                .checked
                                                                                                 ? Math.min(
                                                                                                       1440,
                                                                                                       Math.max(
@@ -2687,11 +2689,24 @@ export default function ManufacturingIndex() {
                                                                                                       ),
                                                                                                   )
                                                                                                 : 0,
-                                                                                        shift_windows: event.target.checked
-                                                                                            ? (day.shift_windows.length > 0
-                                                                                                  ? day.shift_windows
-                                                                                                  : [{ start_time: '00:00', end_time: '24:00' }])
-                                                                                            : [],
+                                                                                        shift_windows:
+                                                                                            event
+                                                                                                .target
+                                                                                                .checked
+                                                                                                ? day
+                                                                                                      .shift_windows
+                                                                                                      .length >
+                                                                                                  0
+                                                                                                    ? day.shift_windows
+                                                                                                    : [
+                                                                                                          {
+                                                                                                              start_time:
+                                                                                                                  '00:00',
+                                                                                                              end_time:
+                                                                                                                  '24:00',
+                                                                                                          },
+                                                                                                      ]
+                                                                                                : [],
                                                                                     },
                                                                                 )
                                                                             }
@@ -2874,17 +2889,35 @@ export default function ManufacturingIndex() {
                                                                                     .shift_windows
                                                                                     .length >=
                                                                                     4 ||
-                                                                                day.shift_windows[day.shift_windows.length - 1]
+                                                                                day
+                                                                                    .shift_windows[
+                                                                                    day
+                                                                                        .shift_windows
+                                                                                        .length -
+                                                                                        1
+                                                                                ]
                                                                                     ?.end_time ===
                                                                                     '24:00' ||
-                                                                                day.shift_windows[day.shift_windows.length - 1]
+                                                                                day
+                                                                                    .shift_windows[
+                                                                                    day
+                                                                                        .shift_windows
+                                                                                        .length -
+                                                                                        1
+                                                                                ]
                                                                                     ?.end_time ===
                                                                                     '23:59'
                                                                             }
                                                                             className="text-xs font-medium text-primary underline-offset-4 hover:underline disabled:opacity-40"
                                                                             onClick={() => {
                                                                                 const lastWindow =
-                                                                                    day.shift_windows[day.shift_windows.length - 1];
+                                                                                    day
+                                                                                        .shift_windows[
+                                                                                        day
+                                                                                            .shift_windows
+                                                                                            .length -
+                                                                                            1
+                                                                                    ];
                                                                                 if (
                                                                                     !lastWindow
                                                                                 )
