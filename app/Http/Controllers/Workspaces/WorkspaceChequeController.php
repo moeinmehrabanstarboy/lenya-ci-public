@@ -21,6 +21,9 @@ final class WorkspaceChequeController extends Controller
             'direction' => ['nullable', Rule::in(['incoming', 'outgoing'])],
             'status' => ['nullable', Rule::in(['registered', 'deposited', 'issued', 'cleared', 'returned', 'voided'])],
             'branch_id' => ['nullable', 'integer', 'min:1'],
+            'search' => ['nullable', 'string', 'max:100'],
+            'page' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'per_page' => ['nullable', 'integer', Rule::in([25, 50])],
         ]);
 
         return Inertia::render(
