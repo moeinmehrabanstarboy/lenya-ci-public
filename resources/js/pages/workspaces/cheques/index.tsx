@@ -44,6 +44,21 @@ type AllocationDocument = {
     currency: string;
     remaining_amount: string;
 };
+type PrintLayout = {
+    templateName: string;
+    paperSize: 'A4' | 'A5' | 'LETTER';
+    headerText: string | null;
+    footerText: string | null;
+    showBranch: boolean;
+    showBankAccount: boolean;
+    showReference: boolean;
+    showNotes: boolean;
+    showStatusHistory: boolean;
+    showHolderHistory: boolean;
+    showSettlementAllocations: boolean;
+    showReversals: boolean;
+    showBankReconciliation: boolean;
+};
 type Props = {
     canManage: boolean;
     workspace: { id: number; name: string };
@@ -55,6 +70,8 @@ type Props = {
     branches: Branch[];
     allocatablePayables: AllocationDocument[];
     allocatableReceivables: AllocationDocument[];
+    printLayout: PrintLayout;
+    canManagePrintLayout: boolean;
     errors?: Record<string, string>;
     flash?: { success?: string };
 };
@@ -72,6 +89,21 @@ const statusLabels: Record<string, string> = {
 
 export default function WorkspaceChequesPage() {
     const props = usePage().props as unknown as Props;
+    const printLayoutForm = useForm({
+        template_name: props.printLayout.templateName,
+        paper_size: props.printLayout.paperSize,
+        header_text: props.printLayout.headerText ?? '',
+        footer_text: props.printLayout.footerText ?? '',
+        show_branch: props.printLayout.showBranch,
+        show_bank_account: props.printLayout.showBankAccount,
+        show_reference: props.printLayout.showReference,
+        show_notes: props.printLayout.showNotes,
+        show_status_history: props.printLayout.showStatusHistory,
+        show_holder_history: props.printLayout.showHolderHistory,
+        show_settlement_allocations: props.printLayout.showSettlementAllocations,
+        show_reversals: props.printLayout.showReversals,
+        show_bank_reconciliation: props.printLayout.showBankReconciliation,
+    });
     const filterForm = useForm({
         search: props.filters.search,
         direction: props.filters.direction ?? '',
@@ -113,6 +145,16 @@ export default function WorkspaceChequesPage() {
         note: '',
         idempotency_key: idempotencyKey(),
     });
+    function submitPrintLayout(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        printLayoutForm.post(
+            '/workspaces/' + props.workspace.id + '/cheques/print-layout',
+            {
+                preserveScroll: true,
+            },
+        );
+    }
+
     function submitBook(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         book.post('/workspaces/' + props.workspace.id + '/cheque-books', {
@@ -220,6 +262,89 @@ export default function WorkspaceChequesPage() {
                     </p>
                 </header>
 
+                {props.canManagePrintLayout ? (
+                    <section className="space-y-3 rounded-xl border p-4">
+                        <div>
+                            <h2 className="font-semibold">قالب چاپ چک‌ها</h2>
+                            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                تنظیمات زیر برای نسخه چاپی تمام چک‌های این فضای کاری اعمال می‌شود.
+                                اطلاعات حساس یا شماره کامل حساب بانکی در قالب چاپ قرار نمی‌گیرد.
+                            </p>
+                        </div>
+                        <form onSubmit={submitPrintLayout} className="space-y-4">
+                            <div className="grid gap-3 md:grid-cols-3">
+                                <label className="space-y-1">
+                                    <span className="text-xs text-muted-foreground">نام قالب</span>
+                                    <input
+                                        required
+                                        maxLength={80}
+                                        value={printLayoutForm.data.template_name}
+                                        onChange={(event) => printLayoutForm.setData('template_name', event.target.value)}
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    />
+                                </label>
+                                <label className="space-y-1">
+                                    <span className="text-xs text-muted-foreground">اندازه کاغذ</span>
+                                    <select
+                                        value={printLayoutForm.data.paper_size}
+                                        onChange={(event) => printLayoutForm.setData('paper_size', event.target.value as PrintLayout['paperSize'])}
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    >
+                                        <option value="A4">A4</option>
+                                        <option value="A5">A5</option>
+                                        <option value="LETTER">Letter</option>
+                                    </select>
+                                </label>
+                                <label className="space-y-1">
+                                    <span className="text-xs text-muted-foreground">عنوان سربرگ</span>
+                                    <input
+                                        maxLength={180}
+                                        value={printLayoutForm.data.header_text}
+                                        onChange={(event) => printLayoutForm.setData('header_text', event.target.value)}
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        placeholder="مثلاً واحد مالی"
+                                    />
+                                </label>
+                            </div>
+                            <label className="block space-y-1">
+                                <span className="text-xs text-muted-foreground">متن پابرگ</span>
+                                <textarea
+                                    maxLength={500}
+                                    rows={2}
+                                    value={printLayoutForm.data.footer_text}
+                                    onChange={(event) => printLayoutForm.setData('footer_text', event.target.value)}
+                                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                    placeholder="متن توضیحی یا داخلی نسخه چاپی"
+                                />
+                            </label>
+                            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                {([
+                                    ['show_branch', 'نمایش نام شعبه'],
+                                    ['show_bank_account', 'نمایش حساب مالی مرتبط'],
+                                    ['show_reference', 'نمایش شماره مرجع'],
+                                    ['show_notes', 'نمایش توضیحات'],
+                                    ['show_status_history', 'نمایش گردش وضعیت'],
+                                    ['show_holder_history', 'نمایش ظهرنویسی و انتقال دارنده'],
+                                    ['show_settlement_allocations', 'نمایش تخصیص‌های تسویه'],
+                                    ['show_reversals', 'نمایش اسناد برگشت'],
+                                    ['show_bank_reconciliation', 'نمایش تطبیق بانکی'],
+                                ] as const).map(([field, label]) => (
+                                    <label key={field} className="flex items-center gap-2 rounded-md border p-2 text-sm">
+                                        <input
+                                            type="checkbox"
+                                            checked={printLayoutForm.data[field]}
+                                            onChange={(event) => printLayoutForm.setData(field, event.target.checked)}
+                                        />
+                                        <span>{label}</span>
+                                    </label>
+                                ))}
+                            </div>
+                            <Button type="submit" disabled={printLayoutForm.processing}>
+                                {printLayoutForm.processing ? 'در حال ذخیره…' : 'ذخیره قالب چاپ'}
+                            </Button>
+                        </form>
+                    </section>
+                ) : null}
                 <form
                     onSubmit={(event) => {
                         event.preventDefault();
