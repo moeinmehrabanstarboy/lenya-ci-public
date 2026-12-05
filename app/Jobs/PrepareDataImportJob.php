@@ -18,13 +18,13 @@ final class PrepareDataImportJob implements ShouldQueue
 
     public array $backoff = [30, 120, 300];
 
-    public bool $afterCommit = true;
-
-    public function __construct(public readonly int $importId) {}
+    public function __construct(public readonly int $importId)
+    {
+        $this->afterCommit();
+    }
 
     public function handle(DataImportService $imports): void
     {
-        fwrite(STDERR, '[import-debug] prepare-job-handle'.PHP_EOL); fflush(STDERR);
         $imports->prepare($this->importId);
     }
 
