@@ -97,9 +97,9 @@ export default function DataImportReview({
         );
     }
 
-    const canConfigure = ['uploaded', 'validated', 'failed'].includes(
-        record.status,
-    );
+    const canConfigure =
+        preview !== null &&
+        ['uploaded', 'validated', 'failed'].includes(record.status);
     const canConfirm = record.status === 'validated' && record.rows_valid > 0;
 
     return (
