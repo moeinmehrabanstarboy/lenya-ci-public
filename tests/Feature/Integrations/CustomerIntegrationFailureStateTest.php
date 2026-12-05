@@ -46,7 +46,7 @@ final class CustomerIntegrationFailureStateTest extends TestCase
             'body_encrypted' => encrypt('Test message'),
             'status' => $status,
             'idempotency_key' => 'failure-state:sms:'.bin2hex(random_bytes(8)),
-            'attempts' => 1,
+            'attempts' => $status === 'retrying' ? 4 : 1,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -77,7 +77,7 @@ final class CustomerIntegrationFailureStateTest extends TestCase
             'idempotency_key' => 'failure-state:webhook:'.bin2hex(random_bytes(8)),
             'payload' => json_encode(['sale_id' => 1], JSON_THROW_ON_ERROR),
             'status' => $status,
-            'attempts' => 1,
+            'attempts' => $status === 'retrying' ? 6 : 1,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
