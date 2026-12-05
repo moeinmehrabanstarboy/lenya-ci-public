@@ -99,6 +99,15 @@ final class DataExportService
         return [$tenant, $workspace, $role, $allowedBranchIds];
     }
 
+    private function assertBundlePermissions(string $role, int $workspaceId): void
+    {
+        $this->permissions->assert($role, 'finance.view', $workspaceId);
+
+        foreach ($this->adapters->all() as $adapter) {
+            $this->permissions->assert($role, $adapter->permission(), $workspaceId);
+        }
+    }
+
     private function assertResourceScope(string $resourceKey, ?array $allowedBranchIds): void
     {
         if ($allowedBranchIds !== null && in_array($resourceKey, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'workspace_bundle'], true)) {
@@ -133,13 +142,27 @@ final class DataExportService
         $financeAllowed = $this->permissions->allows($role, 'finance.view', (int) $workspace->getKey());
         $exportResources = array_filter(
             $this->adapters->catalog(),
-            static function (array $resource, string $key) use ($financeAllowed, $allowedBranchIds): bool {
-                if ($resource['permission'] === 'finance.view' && ! $financeAllowed) {
+            function (array $resource, string $key) use ($role, $allowedBranchIds, $workspace): bool {
+                if ($key === 'workspace_bundle') {
+                    if ($allowedBranchIds !== null || ! $this->permissions->allows($role, 'finance.view', (int) $workspace->getKey())) {
+                        return false;
+                    }
+
+                    foreach ($this->adapters->all() as $adapter) {
+                        if (! $this->permissions->allows($role, $adapter->permission(), (int) $workspace->getKey())) {
+                            return false;
+                        }
+                    }
+
+                    return true;
+                }
+
+                if (! $this->permissions->allows($role, $resource['permission'], (int) $workspace->getKey())) {
                     return false;
                 }
 
                 return $allowedBranchIds === null
-                    || ! in_array($key, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'workspace_bundle'], true);
+                    || ! in_array($key, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger'], true);
             },
             ARRAY_FILTER_USE_BOTH,
         );
@@ -216,8 +239,11 @@ final class DataExportService
 
         $adapter = $resourceKey === 'workspace_bundle' ? null : $this->adapters->get($resourceKey);
         $permission = $adapter?->permission() ?? 'finance.view';
-        [$tenant, $workspace, , $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
+        [$tenant, $workspace, $role, $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
         $this->assertResourceScope($resourceKey, $allowedBranchIds);
+        if ($resourceKey === 'workspace_bundle') {
+            $this->assertBundlePermissions($role, (int) $workspace->getKey());
+        }
 
         $filters = array_filter([
             'from' => $filters['from'] ?? null,
@@ -426,8 +452,11 @@ final class DataExportService
             $permission = $resourceKey === 'workspace_bundle'
                 ? 'finance.view'
                 : $this->adapters->get($resourceKey)->permission();
-            [, , , $allowedBranchIds] = $this->context((int) $workspace->getKey(), $actor, $permission);
+            [, , $role, $allowedBranchIds] = $this->context((int) $workspace->getKey(), $actor, $permission);
             $this->assertResourceScope($resourceKey, $allowedBranchIds);
+            if ($resourceKey === 'workspace_bundle') {
+                $this->assertBundlePermissions($role, (int) $workspace->getKey());
+            }
             $adapters = $resourceKey === 'workspace_bundle'
                 ? $this->adapters->all()
                 : [$this->adapters->get($resourceKey)];
@@ -596,8 +625,11 @@ final class DataExportService
         $permission = $export->resource_key === 'workspace_bundle'
             ? 'finance.view'
             : $this->adapters->get((string) $export->resource_key)->permission();
-        [, , , $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
+        [, , $role, $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
         $this->assertResourceScope((string) $export->resource_key, $allowedBranchIds);
+        if ($export->resource_key === 'workspace_bundle') {
+            $this->assertBundlePermissions($role, $workspaceId);
+        }
 
         return ['data' => [
             'id' => (int) $export->id,
@@ -642,8 +674,11 @@ final class DataExportService
         $permission = $export->resource_key === 'workspace_bundle'
             ? 'finance.view'
             : $this->adapters->get((string) $export->resource_key)->permission();
-        [, , , $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
+        [, , $role, $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
         $this->assertResourceScope((string) $export->resource_key, $allowedBranchIds);
+        if ($export->resource_key === 'workspace_bundle') {
+            $this->assertBundlePermissions($role, $workspaceId);
+        }
 
         $expectedPrefix = 'data-exchange/'.$tenant->getKey().'/'.$workspace->getKey().'/exports/';
         $expectedFilePattern = '#^data-exchange/'.(int) $tenant->getKey().'/'.(int) $workspace->getKey().'/exports/[a-f0-9]{32}\\.(?:csv|xlsx)$#D';
