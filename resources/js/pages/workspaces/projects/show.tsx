@@ -3620,15 +3620,39 @@ export default function ProjectShow() {
                                             }
                                         />
                                     </label>
+                                    {documentForm.errors.file && (
+                                        <p className="text-sm text-destructive" role="alert">
+                                            {documentForm.errors.file}
+                                        </p>
+                                    )}
+                                    {documentForm.progress && (
+                                        <div className="space-y-1" aria-live="polite">
+                                            <div className="flex justify-between text-xs text-muted-foreground">
+                                                <span>بارگذاری فایل</span>
+                                                <span>{documentForm.progress.percentage}%</span>
+                                            </div>
+                                            <div className="h-2 overflow-hidden rounded-full bg-muted">
+                                                <div
+                                                    className="h-full rounded-full bg-primary transition-[width]"
+                                                    style={{ width: documentForm.progress.percentage + '%' }}
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
                                     <Button
                                         disabled={
                                             documentForm.processing ||
                                             !documentForm.data.file
                                         }
                                     >
-                                        افزودن مدرک
+                                        {documentForm.processing ? 'در حال بارگذاری…' : 'افزودن مدرک'}
                                     </Button>
                                 </form>
+                            )}
+                            {documentForm.errors.progress_report_id && (
+                                <p className="text-sm text-destructive" role="alert">
+                                    {documentForm.errors.progress_report_id}
+                                </p>
                             )}
                             {props.documents.length === 0 ? (
                                 <Empty>مدرکی بارگذاری نشده است.</Empty>
