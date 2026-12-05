@@ -57,6 +57,7 @@ class RecordAuditEvent
         'payroll.employee.created' => 'payroll_employee',
         'payroll.contract.activated' => 'payroll_contract',
         'payroll.contract.created' => 'payroll_contract',
+        'payroll.contract.revised' => 'payroll_contract_revision',
         'payroll.period.created' => 'payroll_period',
         'payroll.run.created' => 'payroll_run',
         'payroll.rule_set.created' => 'payroll_rule_set',
@@ -155,6 +156,7 @@ class RecordAuditEvent
         'payroll.employee.created' => ['employee_code', 'branch_id', 'cost_center_id', 'has_national_id'],
         'payroll.contract.activated' => ['contract_number', 'effective_on', 'has_end_date', 'currency'],
         'payroll.contract.created' => ['contract_number', 'employee_id', 'starts_on', 'has_end_date', 'currency', 'branch_id'],
+        'payroll.contract.revised' => ['previous_contract_id', 'replacement_contract_id', 'effective_on', 'reason_length'],
         'payroll.period.created' => ['period_code', 'starts_on', 'ends_on', 'has_payable_date'],
         'payroll.run.created' => ['period_id', 'branch_id', 'revision', 'currency'],
         'payroll.rule_set.created' => ['rule_type', 'version', 'effective_from', 'effective_to'],
@@ -310,6 +312,11 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'payroll_contract' => DB::table('payroll_contracts')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_contract_revision' => DB::table('payroll_contract_revisions')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -896,6 +903,35 @@ class RecordAuditEvent
                 'has_end_date' => $this->boolean($metadata['has_end_date'] ?? null),
                 'currency' => $this->currency($metadata['currency'] ?? null),
                 'branch_id' => $branchId,
+            ];
+        }
+
+        if ($eventKey === 'payroll.contract.revised') {
+            $previousContractId = $metadata['previous_contract_id'] ?? null;
+            $replacementContractId = $metadata['replacement_contract_id'] ?? null;
+            $reasonLength = $metadata['reason_length'] ?? null;
+
+            if (! is_int($previousContractId) || $previousContractId < 1
+                || ! is_int($replacementContractId) || $replacementContractId < 1
+                || ! is_int($reasonLength) || $reasonLength < 5 || $reasonLength > 500
+                || ! DB::table('payroll_contract_revisions')
+                    ->where('id', (int) ($metadata['revision_id'] ?? 0))
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->exists()) {
+                // Subject existence is checked centrally; validate only the public metadata here.
+                if (! is_int($previousContractId) || $previousContractId < 1
+                    || ! is_int($replacementContractId) || $replacementContractId < 1
+                    || ! is_int($reasonLength) || $reasonLength < 5 || $reasonLength > 500) {
+                    throw new InvalidArgumentException('Invalid payroll contract revision audit metadata.');
+                }
+            }
+
+            return [
+                'previous_contract_id' => $previousContractId,
+                'replacement_contract_id' => $replacementContractId,
+                'effective_on' => $this->date($metadata['effective_on'] ?? null),
+                'reason_length' => $reasonLength,
             ];
         }
 
