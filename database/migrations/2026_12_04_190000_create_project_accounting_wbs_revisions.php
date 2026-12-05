@@ -113,6 +113,10 @@ return new class extends Migration
                 ->update(['wbs_revision_id' => $revisionId, 'updated_at' => now()]);
         }
 
+        Schema::table('project_accounting_stages', function (Blueprint $table): void {
+            $table->unsignedBigInteger('wbs_revision_id')->nullable(false)->change();
+        });
+
         $reports = DB::table('project_accounting_progress_reports')
             ->whereNull('wbs_revision_id')
             ->get(['id', 'tenant_id', 'workspace_id']);
