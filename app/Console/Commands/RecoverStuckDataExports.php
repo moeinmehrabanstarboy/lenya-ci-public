@@ -59,6 +59,7 @@ final class RecoverStuckDataExports extends Command
                     ->update([
                         'status' => 'queued',
                         'processing_at' => null,
+                        'processing_token' => null,
                         'error_message' => 'پردازش قبلی متوقف شد؛ سیستم اجرای مجدد را در صف قرار داد.',
                         'updated_at' => now(),
                     ]);
