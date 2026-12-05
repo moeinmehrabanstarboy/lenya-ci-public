@@ -1010,6 +1010,9 @@ final class ManufacturingService
             if ($startDate->format('Y-m-d') !== $startOn) {
                 throw ValidationException::withMessages(['start_on' => 'تاریخ شروع باید به قالب استاندارد سال-ماه-روز باشد.']);
             }
+            if ($startOn < today()->toDateString()) {
+                throw ValidationException::withMessages(['start_on' => 'شروع برنامه جدید یا بازبرنامه‌ریزی باید از امروز به بعد باشد.']);
+            }
 
             // Hash caller input, not a mutable order fallback, to keep retries stable after later revisions.
             $payloadHash = hash('sha256', json_encode([
