@@ -565,10 +565,11 @@ final class DataImportService
 
         [$tenant, $workspace, $actor] = $this->jobContext($snapshot);
         $import = $this->claimImport($importId, 'validating');
-        if (! $import) {
+        if (! $import || ! is_string($import->processing_token) || $import->processing_token === '') {
             return;
         }
 
+        $processingToken = $import->processing_token;
         $this->currentTenant->set($tenant);
 
         try {
@@ -630,46 +631,81 @@ final class DataImportService
                 ];
 
                 if (count($batch) >= 500) {
-                    DB::table('data_import_rows')->upsert(
-                        $batch,
-                        ['tenant_id', 'workspace_id', 'import_id', 'row_number'],
-                        ['source_data', 'errors', 'status', 'resource_type', 'resource_id', 'updated_at'],
-                    );
+                    if (! $this->storePreparedRows($tenant, $workspace, $importId, $processingToken, $batch)) {
+                        return;
+                    }
+
                     $batch = [];
-                    $this->touchImportLease($tenant, $workspace, $importId, 'validating');
                 }
             }
 
-            if ($batch !== []) {
-                DB::table('data_import_rows')->upsert(
-                    $batch,
-                    ['tenant_id', 'workspace_id', 'import_id', 'row_number'],
-                    ['source_data', 'errors', 'status', 'resource_type', 'resource_id', 'updated_at'],
-                );
+            if ($batch !== [] && ! $this->storePreparedRows($tenant, $workspace, $importId, $processingToken, $batch)) {
+                return;
             }
 
-            DB::table('data_imports')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('id', $importId)->update([
-                'status' => 'validated',
-                'rows_total' => $total,
-                'rows_valid' => $valid,
-                'rows_rejected' => $rejected,
-                'validated_at' => now(),
-                'processing_at' => null,
-                'updated_at' => now(),
-            ]);
+            $completed = DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $processingToken, $total, $valid, $rejected): bool {
+                $lockedImport = DB::table('data_imports')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $importId)
+                    ->lockForUpdate()
+                    ->first();
 
-            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.dry_run_completed', $importId, [
-                'rows_total' => $total,
-                'rows_valid' => $valid,
-                'rows_rejected' => $rejected,
-            ]);
+                if (! $lockedImport
+                    || $lockedImport->status !== 'validating'
+                    || ! hash_equals($processingToken, (string) $lockedImport->processing_token)) {
+                    return false;
+                }
+
+                $updated = DB::table('data_imports')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $importId)
+                    ->where('status', 'validating')
+                    ->where('processing_token', $processingToken)
+                    ->update([
+                        'status' => 'validated',
+                        'rows_total' => $total,
+                        'rows_valid' => $valid,
+                        'rows_rejected' => $rejected,
+                        'validated_at' => now(),
+                        'processing_at' => null,
+                        'processing_token' => null,
+                        'updated_at' => now(),
+                    ]);
+
+                if ($updated !== 1) {
+                    return false;
+                }
+
+                $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.dry_run_completed', $importId, [
+                    'rows_total' => $total,
+                    'rows_valid' => $valid,
+                    'rows_rejected' => $rejected,
+                ]);
+
+                return true;
+            });
+
+            if (! $completed) {
+                return;
+            }
         } catch (Throwable $exception) {
-            DB::table('data_imports')
+            $released = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $importId)
                 ->where('status', 'validating')
-                ->update(['processing_at' => null, 'updated_at' => now()]);
+                ->where('processing_token', $processingToken)
+                ->update([
+                    'processing_at' => null,
+                    'processing_token' => null,
+                    'updated_at' => now(),
+                ]);
+
+            if ($released !== 1) {
+                return;
+            }
 
             throw $exception;
         } finally {
