@@ -40,6 +40,7 @@ final class WorkspacePayrollCorrectionController extends Controller
         abort_unless($membership, 403);
         $role = (string) $membership->role;
         $canManage = $permissions->allows($role, 'payroll.manage', (int) $workspace->getKey());
+        $canPostLedger = $permissions->allows($role, 'finance.manage', (int) $workspace->getKey());
 
         $runs = DB::table('payroll_runs as runs')
             ->join('payroll_periods as periods', function ($join): void {
@@ -314,9 +315,11 @@ final class WorkspacePayrollCorrectionController extends Controller
                 'id' => (int) $workspace->getKey(),
                 'name' => (string) $workspace->name,
                 'currency' => $workspace->organization?->currency,
+                'currencyPrecision' => (int) ($workspace->organization?->currency_precision ?? 2),
             ],
             'currentUserId' => (int) $request->user()->getKey(),
             'canManage' => $canManage,
+            'canPostLedger' => $canPostLedger,
             'runs' => $runs,
             'selectedRunId' => $selectedRun === null ? null : (int) $selectedRun['id'],
             'selectedRun' => $selectedRun,
