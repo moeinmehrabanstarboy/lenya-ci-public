@@ -1083,6 +1083,27 @@ final class ChequeManagementService
             // when the reversal succeeds so a later re-settlement uses v2.
             $settlementSequence = max(1, (int) ($cheque->settlement_revision ?? 0));
 
+            $allocations = DB::table('financial_cheque_settlement_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('cheque_id', $chequeId)
+                ->where('settlement_sequence', $settlementSequence)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($allocations->isNotEmpty()) {
+                return $this->reverseAllocatedSettlement(
+                    $tenant,
+                    $workspace,
+                    $cheque,
+                    $allocations,
+                    $settlementSequence,
+                    $actor,
+                    $reason,
+                );
+            }
+
             $alreadyReversed = DB::table('financial_cheque_settlement_reversals')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1275,6 +1296,194 @@ final class ChequeManagementService
 
             return $reversalId;
         });
+    }
+
+    /**
+     * @param \Illuminate\Support\Collection<int, object> $allocations
+     */
+    private function reverseAllocatedSettlement(
+        \App\Models\Tenant $tenant,
+        Workspace $workspace,
+        object $cheque,
+        \Illuminate\Support\Collection $allocations,
+        int $settlementSequence,
+        User $actor,
+        string $reason,
+    ): int {
+        $isOutgoing = $cheque->direction === 'outgoing';
+        $paymentTable = $isOutgoing ? 'financial_payable_payments' : 'financial_receivable_payments';
+        $documentTable = $isOutgoing ? 'financial_payables' : 'financial_receivables';
+        $documentKey = $isOutgoing ? 'payable_id' : 'receivable_id';
+        $balanceColumn = $isOutgoing ? 'paid_amount' : 'received_amount';
+        $reversalIds = [];
+        $paymentIds = [];
+        $journalIds = [];
+
+        foreach ($allocations as $allocation) {
+            $paymentId = (int) $allocation->payment_id;
+            $documentId = (int) ($allocation->{$documentKey} ?? 0);
+
+            if ($documentId < 1
+                || (string) $allocation->document_type !== ($isOutgoing ? 'payable' : 'receivable')
+                || strtoupper((string) $allocation->currency) !== strtoupper((string) $cheque->currency)
+                || \App\Support\Operations\Decimal::compare(
+                    (string) $allocation->amount,
+                    '0',
+                ) <= 0) {
+                throw ValidationException::withMessages([
+                    'allocation' => 'یکی از تخصیص‌های ثبت‌شده برای چک معتبر نیست.',
+                ]);
+            }
+
+            $payment = DB::table($paymentTable)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $paymentId)
+                ->where('financial_account_id', $cheque->financial_account_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $payment
+                || $payment->reversed_at !== null
+                || $payment->reversal_journal_entry_id !== null
+                || (int) ($payment->{$documentKey} ?? 0) !== $documentId
+                || (int) $payment->journal_entry_id !== (int) $allocation->journal_entry_id
+                || strtoupper((string) $payment->currency) !== strtoupper((string) $cheque->currency)
+                || \App\Support\Operations\Decimal::compare(
+                    (string) $payment->amount,
+                    (string) $allocation->amount,
+                ) !== 0) {
+                throw ValidationException::withMessages([
+                    'payment' => 'پرداخت یکی از تخصیص‌ها پیدا نشد یا قبلاً برگشت خورده است.',
+                ]);
+            }
+
+            $document = DB::table($documentTable)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $documentId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $document
+                || (int) ($document->branch_id ?? 0) !== (int) ($cheque->branch_id ?? 0)) {
+                throw ValidationException::withMessages([
+                    'document' => 'سند مرتبط با یکی از تخصیص‌ها در همان شعبه پیدا نشد.',
+                ]);
+            }
+
+            $newBalance = \App\Support\Operations\Decimal::subtract(
+                (string) $document->{$balanceColumn},
+                (string) $payment->amount,
+            );
+
+            if (\App\Support\Operations\Decimal::compare($newBalance, '0') < 0) {
+                throw ValidationException::withMessages([
+                    'document' => 'مانده سند با مبلغ تخصیص برگشت‌خورده سازگار نیست.',
+                ]);
+            }
+
+            $entry = LedgerEntry::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey((int) $allocation->journal_entry_id)
+                ->firstOrFail();
+
+            if ((int) ($entry->branch_id ?? 0) !== (int) ($cheque->branch_id ?? 0)) {
+                throw ValidationException::withMessages([
+                    'journal_entry_id' => 'شعبه سند دفترکل با شعبه چک یکسان نیست.',
+                ]);
+            }
+
+            $reversal = $this->financialReversals->execute(
+                $workspace,
+                $entry,
+                $actor,
+                $reason,
+            );
+
+            DB::table($paymentTable)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $paymentId)
+                ->update([
+                    'reversed_at' => now(),
+                    'reversal_journal_entry_id' => $reversal->getKey(),
+                    'updated_at' => now(),
+                ]);
+
+            DB::table($documentTable)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $documentId)
+                ->update([
+                    $balanceColumn => $newBalance,
+                    'status' => \App\Support\Operations\Decimal::compare($newBalance, '0') === 0
+                        ? 'open'
+                        : 'partially_paid',
+                    'updated_at' => now(),
+                ]);
+
+            $reversalId = (int) DB::table('financial_cheque_settlement_reversals')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $cheque->branch_id,
+                'cheque_id' => $cheque->id,
+                'settlement_sequence' => $settlementSequence,
+                'direction' => (string) $cheque->direction,
+                'payment_id' => $paymentId,
+                'original_journal_entry_id' => (int) $entry->getKey(),
+                'reversal_journal_entry_id' => (int) $reversal->getKey(),
+                'reason' => $reason,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $reversalIds[] = $reversalId;
+            $paymentIds[] = $paymentId;
+            $journalIds[] = (int) $reversal->getKey();
+        }
+
+        DB::table('financial_cheques')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $cheque->id)
+            ->update([
+                'status' => 'returned',
+                'settlement_revision' => $settlementSequence,
+                'updated_at' => now(),
+            ]);
+
+        $this->event(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $cheque->id,
+            'cleared',
+            'returned',
+            'settlement_reversed',
+            (int) $actor->getKey(),
+            'reversal_count:'.count($reversalIds),
+        );
+
+        $this->audit(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $actor->getKey(),
+            'financial.cheque.settlement_reversed',
+            'financial_cheque',
+            (int) $cheque->id,
+            [
+                'settlement_sequence' => $settlementSequence,
+                'allocation_count' => count($reversalIds),
+                'payment_ids' => $paymentIds,
+                'reversal_ids' => $reversalIds,
+                'reversal_journal_entry_ids' => $journalIds,
+                'reason_length' => mb_strlen($reason),
+            ],
+        );
+
+        return $reversalIds[0];
     }
 
     public function remindersPageData(int $workspaceId, User $actor): array
