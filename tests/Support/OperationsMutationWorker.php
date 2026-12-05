@@ -76,6 +76,12 @@ try {
             $actor,
             $payload,
         ),
+        'manufacturing-reserve' => app(\\App\\Services\\Manufacturing\\ManufacturingService::class)->reserveMaterials(
+            (int) $workspaceId,
+            (int) $payload['order_id'],
+            $actor,
+            ['idempotency_key' => $payload['idempotency_key']],
+        ),
         default => throw new InvalidArgumentException('Unknown operations concurrency scenario.'),
     };
 
