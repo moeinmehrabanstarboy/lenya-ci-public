@@ -1171,7 +1171,7 @@ final class ManufacturingService
             $date = trim((string) ($data['calendar_date'] ?? ''));
             $isWorking = filter_var($data['is_working_day'] ?? null, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
             $capacity = filter_var($data['capacity_minutes'] ?? null, FILTER_VALIDATE_INT);
-            if ($date === '' || $isWorking === null || $capacity === false || $capacity < 0 || $capacity > 5760
+            if ($date === '' || $isWorking === null || $capacity === false || $capacity < 0 || $capacity > 1440
                 || ($isWorking && $capacity < 1) || (! $isWorking && $capacity !== 0)) {
                 throw ValidationException::withMessages(['calendar_date' => 'تاریخ و ظرفیت روز استثنا معتبر نیست؛ تعطیلی باید ظرفیت صفر داشته باشد.']);
             }
@@ -1221,6 +1221,12 @@ final class ManufacturingService
             $effectiveShiftWindows = $shiftWindows ?? $this->decodeShiftWindows(
                 $weeklyForDate->shift_windows,
                 $isWorking,
+            );
+            $effectiveShiftWindows = $this->normalizeShiftWindows(
+                $effectiveShiftWindows,
+                $isWorking,
+                (int) $capacity,
+                'shift_windows',
             );
             $this->assertShiftWindowsPreserveAllocations(
                 (int) $tenant->getKey(),
