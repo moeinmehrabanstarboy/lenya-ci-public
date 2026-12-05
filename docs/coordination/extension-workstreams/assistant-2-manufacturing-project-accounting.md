@@ -40,7 +40,7 @@ Percentages are implementation estimates only and are not test-pass claims.
 | Work centers, stations and routing operations | 95% | Capacity calendars and shift-level planning remain a separate enhancement; validation deferred until feature freeze |
 | Production order lifecycle, reservations, issues, outputs and history | 95% | Recursive parent/child production orders are implemented; workspace schedule overview and per-order planned-vs-actual finish variance are now surfaced |
 | Separate semi-finished production orders | 90% | Recursive child order creation, reservation/start guards and safe cancellation are implemented; deeper operational planning refinements remain |
-| Direct labor/overhead costs through shared Ledger | 80% | Per-order planned-vs-actual conversion-cost variance is implemented; workspace period aggregation remains |
+| Direct labor/overhead costs through shared Ledger | 90% | Per-order and workspace-wide planned-vs-actual conversion-cost summaries are implemented; costing policy still excludes materials/WIP |
 | Material cost, unit cost, WIP valuation and product profitability | 20% | Blocked pending explicit valuation-policy decision; not implemented as final accounting |
 | Projects, parties, contracts, revisions, subcontractors and guarantee lifecycle | 95% | Amendment approval/delta history and complex contract balance reconciliation need additional workflow polish |
 | Contract milestone schedule, invoicing and receipts | 95% | Milestone caps, invoicing/receipt balances and guarantee-to-milestone linkage are implemented; mixed correction edge cases remain |
@@ -49,11 +49,11 @@ Percentages are implementation estimates only and are not test-pass claims.
 | Weighted physical and financial progress and daily reporting | 95% | Weighted trend and planned-vs-actual physical progress are implemented; reporting refinements remain |
 | Valuations, journal posting, corrections and partial settlements | 90% | Shared-ledger posting, reversals and partial settlements are implemented; remaining reconciliation work is deferred to final validation |
 | Private project documents and downloads | 92% | Additional failure-mode and attachment-permission edge cases |
-| RTL React/Inertia screens | 90% | Manufacturing schedule health is visible on the overview and order detail screens; remaining UX polish follows feature completion |
+| RTL React/Inertia screens | 92% | Manufacturing schedule health and workspace conversion-cost variance are visible; capacity planning UX remains |
 | Tenant/Workspace/Branch auth, finance permissions, audit and idempotency | 90% | Further concurrency and adversarial authorization review |
 | CI, MySQL 8.4 and full quality evidence | Deferred | Per instruction, comprehensive test and CI execution is postponed until feature implementation is frozen; local WAMP/MySQL validation remains pending |
 
-Overall implementation estimate: **approximately 92%**. This is a scope-based engineering estimate, not a test-pass percentage. The estimate excludes the unapproved inventory valuation policy and the final test/CI phase.
+Overall implementation estimate: **approximately 94%**. This is a scope-based engineering estimate, not a test-pass percentage. The estimate excludes the unapproved inventory valuation policy and the final test/CI phase.
 
 ## 4. Implemented files and architecture
 
@@ -142,7 +142,7 @@ Previous code baseline `546bf1cdb24c85452697a540ad2ad20902035e2a` passed all lis
 
 1. Product owner must approve inventory valuation method and posting mappings before material costing, WIP and final unit costs; no valuation policy has been invented or silently assumed.
 2. Capacity calendars and shift-level work-center scheduling are not yet modeled; current scheduling reports planned dates, overdue orders and actual finish variance.
-3. Workspace-wide planned-vs-actual production conversion-cost aggregation remains to be added; per-order variance is available.
+3. Production conversion-cost summaries now aggregate planned labor/overhead and actual labor/overhead/operation ledger costs across the visible workspace/branch scope; materials and WIP remain excluded.
 4. Complex contract amendment and mixed correction/retention/advance reconciliation need further workflow refinement.
 5. Browser interaction, concurrency, authorization edge-case and complete CI execution are intentionally deferred until feature implementation is frozen.
 6. Full local WAMP/MySQL 8.4 validation remains outstanding.
@@ -193,7 +193,7 @@ Previous code baseline `546bf1cdb24c85452697a540ad2ad20902035e2a` passed all lis
 
 ## 10. Remaining work and explicit dependencies
 
-1. Finish remaining product capabilities first: work-center capacity/shift planning and workspace-wide production conversion-cost aggregation.
+1. Finish remaining product capabilities first: work-center capacity/shift planning and any final usability refinements for schedule/cost summaries.
 2. Complete remaining workflow refinements for contract amendments and mixed settlement corrections.
 3. Freeze implementation scope only after the remaining feature work is complete.
 4. Then run the complete SQLite/MySQL 8.4, frontend contract/build, security, payment, concurrency and rollback/reapply test matrix on the exact final SHA.
