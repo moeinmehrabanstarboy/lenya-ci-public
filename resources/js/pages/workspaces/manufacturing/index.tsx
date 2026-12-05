@@ -165,6 +165,9 @@ type PageProps = {
         planned_labor: string;
         planned_overhead: string;
         planned_total: string;
+        actual_labor: string;
+        actual_overhead: string;
+        actual_operation: string;
         actual_total: string;
         variance: string;
     } | null;
@@ -896,20 +899,38 @@ export default function ManufacturingIndex() {
                                 مشاهده؛ بدون ارزش مواد و WIP
                             </CardDescription>
                         </CardHeader>
-                        <CardContent className="grid gap-3 sm:grid-cols-3">
+                        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                             {[
                                 {
-                                    label: 'هزینه تبدیل برنامه‌ای',
-                                    value: props.conversionCostSummary
-                                        .planned_total,
+                                    label: 'برنامه‌ای · نیروی کار',
+                                    value: props.conversionCostSummary.planned_labor,
                                 },
                                 {
-                                    label: 'هزینه تبدیل واقعی',
-                                    value: props.conversionCostSummary
-                                        .actual_total,
+                                    label: 'برنامه‌ای · سربار',
+                                    value: props.conversionCostSummary.planned_overhead,
                                 },
                                 {
-                                    label: 'انحراف واقعی از برنامه',
+                                    label: 'جمع برنامه‌ای',
+                                    value: props.conversionCostSummary.planned_total,
+                                },
+                                {
+                                    label: 'واقعی · نیروی کار',
+                                    value: props.conversionCostSummary.actual_labor,
+                                },
+                                {
+                                    label: 'واقعی · سربار',
+                                    value: props.conversionCostSummary.actual_overhead,
+                                },
+                                {
+                                    label: 'واقعی · عملیات',
+                                    value: props.conversionCostSummary.actual_operation,
+                                },
+                                {
+                                    label: 'جمع واقعی',
+                                    value: props.conversionCostSummary.actual_total,
+                                },
+                                {
+                                    label: 'انحراف از برنامه',
                                     value: props.conversionCostSummary.variance,
                                 },
                             ].map((item) => (
