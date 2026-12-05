@@ -19,7 +19,7 @@ type TaxProfile = {
     economicCode: string | null;
     environment: 'sandbox';
     providerKey: string;
-    status: 'draft' | 'pending_review' | 'verified' | 'rejected';
+    status: 'draft' | 'pending_review' | 'ready_for_sandbox' | 'verified' | 'rejected';
     updatedAt: string;
 };
 
@@ -50,7 +50,8 @@ type Props = {
 
 const statusLabels: Record<string, string> = {
     draft: 'پیش‌نویس',
-    pending_review: 'در انتظار بررسی',
+    pending_review: 'در انتظار بررسی داخلی',
+    ready_for_sandbox: 'آماده آزمون Sandbox',
     verified: 'تأییدشده',
     rejected: 'ردشده',
     awaiting_provider: 'در انتظار اتصال Provider',
@@ -202,6 +203,33 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                 {submittingProfileId === profile.id ? 'در حال ارسال…' : 'ارسال برای بررسی'}
                                             </Button>
                                         </div>
+                                    ) : null}
+
+                                    {props.canManageWorkspaceProfile && profile.status === 'pending_review' ? (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            disabled={submittingProfileId === profile.id}
+                                            onClick={() => {
+                                                setSubmittingProfileId(profile.id);
+                                                router.post(
+                                                    '/workspaces/' +
+                                                        props.workspace.id +
+                                                        '/tax-invoices/profiles/' +
+                                                        profile.id +
+                                                        '/approve-sandbox',
+                                                    {},
+                                                    {
+                                                        preserveScroll: true,
+                                                        onSuccess: () => setNotice('پروفایل برای آزمون Sandbox آماده شد؛ این تأیید داخلی است و پذیرش سازمان امور مالیاتی محسوب نمی‌شود.'),
+                                                        onError: () => setNotice('تأیید داخلی پروفایل انجام نشد. وضعیت و دسترسی مدیر را بررسی کنید.'),
+                                                        onFinish: () => setSubmittingProfileId(null),
+                                                    },
+                                                );
+                                            }}
+                                        >
+                                            {submittingProfileId === profile.id ? 'در حال بررسی…' : 'تأیید داخلی برای Sandbox'}
+                                        </Button>
                                     ) : null}
                                 </article>
                             ))}
