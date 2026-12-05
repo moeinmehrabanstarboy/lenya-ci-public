@@ -15,7 +15,7 @@
 - `SMS_DLR_SECRET=...` — Secret مستقل برای امضای گزارش تحویل
 - `SMS_TIMEOUT=10`
 
-Adapter فقط HTTPS روی پورت ۴۴۳، میزبان دقیقاً مجاز، IPv4 عمومی و cURL DNS pinning را می‌پذیرد؛ Redirect و Proxy محیطی غیرفعال‌اند. مقدار `SMS_ENABLED` به‌صورت پیش‌فرض خاموش است.
+Adapter فقط HTTPS روی پورت ۴۴۳، میزبان دقیقاً مجاز، IPv4 عمومی و cURL DNS pinning را می‌پذیرد؛ اطلاعات ورود در URL، Query، Fragment، Redirect و Proxy محیطی پذیرفته نمی‌شوند. مقدار `SMS_ENABLED` به‌صورت پیش‌فرض خاموش است.
 
 ## ۲. درخواست ارسال
 
