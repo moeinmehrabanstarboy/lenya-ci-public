@@ -3037,15 +3037,19 @@ export default function ManufacturingIndex() {
                                                                                             .target
                                                                                             .checked,
                                                                                     capacity_minutes:
-                                                                                        event
-                                                                                            .target
-                                                                                            .checked
-                                                                                            ? Math.max(
-                                                                                                  1,
-                                                                                                  center.minutes_per_shift *
-                                                                                                      center.shifts_per_day,
+                                                                                        event.target.checked
+                                                                                            ? Math.min(
+                                                                                                  1440,
+                                                                                                  Math.max(
+                                                                                                      1,
+                                                                                                      center.minutes_per_shift *
+                                                                                                          center.shifts_per_day,
+                                                                                                  ),
                                                                                               )
                                                                                             : 0,
+                                                                                    shift_windows: event.target.checked
+                                                                                        ? overrideFor(center.id).shift_windows
+                                                                                        : null,
                                                                                 },
                                                                         }),
                                                                     )
@@ -3057,7 +3061,7 @@ export default function ManufacturingIndex() {
                                                             label="ظرفیت روز (دقیقه)"
                                                             type="number"
                                                             min="0"
-                                                            max="5760"
+                                                            max="1440"
                                                             disabled={
                                                                 !overrideFor(
                                                                     center.id,
