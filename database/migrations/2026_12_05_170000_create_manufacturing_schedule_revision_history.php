@@ -52,6 +52,7 @@ return new class extends Migration
                         ->select('schedule_revision', 'request_idempotency_key', 'request_payload_hash')
                         ->selectRaw('MIN(allocation_date) as first_allocation_date')
                         ->selectRaw('MAX(allocation_date) as last_allocation_date')
+                        ->selectRaw('MIN(created_at) as first_created_at')
                         ->where('tenant_id', $order->tenant_id)
                         ->where('workspace_id', $order->workspace_id)
                         ->where('production_order_id', $order->id)
@@ -66,8 +67,8 @@ return new class extends Migration
 
                         $isCurrent = (int) $revision->schedule_revision === (int) $order->schedule_revision;
                         $createdAt = $isCurrent
-                            ? ($order->schedule_planned_at ?? $order->updated_at)
-                            : $order->updated_at;
+                            ? ($order->schedule_planned_at ?? $revision->first_created_at)
+                            : $revision->first_created_at;
 
                         DB::table('manufacturing_production_order_schedule_revisions')->insertOrIgnore([
                             'tenant_id' => $order->tenant_id,
