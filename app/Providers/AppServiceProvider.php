@@ -23,6 +23,7 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Facades\Date;
+use RuntimeException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
@@ -47,10 +48,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(
-            SmsProvider::class,
-            HttpSmsProvider::class,
-        );
+        $this->app->bind(SmsProvider::class, function ($app): SmsProvider {
+            $driver = (string) config('services.sms.provider', 'generic_http');
+
+            return match ($driver) {
+                'generic_http' => $app->make(HttpSmsProvider::class),
+                default => throw new RuntimeException(
+                    "SMS provider [{$driver}] is not registered. Configure SMS_PROVIDER=generic_http or register a provider adapter.",
+                ),
+            };
+        });
 
         $this->app->singleton(
             ImportAdapterRegistry::class,
