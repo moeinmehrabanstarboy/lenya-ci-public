@@ -216,7 +216,7 @@ class RecordAuditEvent
         'manufacturing.work_station.created' => ['work_center_id', 'role'],
         'manufacturing.bom.created' => ['version', 'line_count', 'role'],
         'manufacturing.bom.alternative_added' => ['alternative_count', 'role'],
-        'manufacturing.bom.operation_added' => ['sequence', 'role'],
+        'manufacturing.bom.operation_added' => ['operation_id', 'sequence', 'role'],
         'manufacturing.bom.approved' => ['version', 'role'],
         'manufacturing.production_order.created' => ['material_lines', 'role'],
         'manufacturing.production_order.reserved' => ['line_count', 'role'],
