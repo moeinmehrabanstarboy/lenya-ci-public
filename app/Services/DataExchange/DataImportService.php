@@ -513,16 +513,21 @@ final class DataImportService
         string $expectedStatus,
         string $processingToken,
     ): bool {
-        return DB::table('data_imports')
+        $query = DB::table('data_imports')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $importId)
             ->where('status', $expectedStatus)
-            ->where('processing_token', $processingToken)
-            ->update([
-                'processing_at' => now(),
-                'updated_at' => now(),
-            ]) === 1;
+            ->where('processing_token', $processingToken);
+
+        $query->update([
+            'processing_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // Some database drivers report zero changed rows when the timestamp
+        // has the same precision/value; the fencing token is the ownership fact.
+        return $query->exists();
     }
 
     private function storePreparedRows(
