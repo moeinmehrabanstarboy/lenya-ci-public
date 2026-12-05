@@ -292,7 +292,7 @@ void test('contract guarantees enforce revision caps and expose issue, expiry an
     const guaranteeScopeMigration = compact(
         'database/migrations/2026_12_05_130000_enforce_contract_guarantee_revision_milestone_scope.php',
     );
-    const audit = compact('app/Services/Audit/RecordAuditEvent.php');
+    const guaranteeAudit = compact('app/Services/Audit/RecordAuditEvent.php');
     const featureTests = compact(
         'tests/Feature/Projects/ProjectAccountingWorkflowTest.php',
     );
@@ -309,6 +309,7 @@ void test('contract guarantees enforce revision caps and expose issue, expiry an
     );
     assert.match(migration, /proj_guarantees_contract_revision_fk/);
     assert.match(migration, /proj_guarantees_milestone_fk/);
+    assert.match(guaranteeAudit, /'projects\\.contract\\.guarantee\\.issued' => \\['contract_id', 'contract_revision_id', 'contract_milestone_id'/);
     assert.match(page, /previousRevision/);
     assert.match(page, /مقایسه با نسخه قبلی/);
     assert.match(page, /previousRevision\.guarantee_amount/);
