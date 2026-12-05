@@ -8,11 +8,11 @@ The complete specialist mission was received on 2026-12-04. All requested payrol
 - Working branch: \`assistant-1-payroll-tax-banking\`
 - Integration target: \`development\`; only the coordinator may merge
 - PR #62: Draft, open and unmerged
-- Latest observed development base for PR #62: `7eb2e93f94b959acce905d9d2f8a082d5eddf240`
-- Current branch head before this documentation refresh: `b55d6b709f460019efe7193b812f3fbef355cbbf`
-- PR #62 is 356 commits ahead and 1 behind the current `development` head; the development-only commit remains intentionally unmerged into this specialist branch.
-- The branch now includes weighted maturity, CSV aging export, outgoing cheque endorsement, exact bank-to-cheque matching, immutable contract revisions, taxpayer profiles and outbox history UI, and scheduled branch-aware cheque reminders with an in-app inbox. The latest PR workflows are pending/in progress; no success is claimed for the new features until the final validation stage.
-- The one development-only commit was inspected; it changes store-operations tests/UI only and was intentionally not merged into this specialist branch.
+- Latest observed development head: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`
+- Current branch head: `a8a37eb42d16db73a12677bff9e7031cbdc74098`
+- PR #62 is 444 commits ahead and 1 behind `development`; the one development-only commit remains intentionally unmerged into this specialist branch pending final integration review.
+- The branch now includes daily/weekly/hourly payroll calculation paths with explicit fail-closed leave/overtime rules, immutable time snapshots, future-effective contract revision and termination, taxpayer profile internal review and sales-invoice snapshot creation, multi-document cheque allocation, settlement reversal, bank reconciliation and printed audit history.
+- The last observed development-only commit was unrelated to this workstream and remains out of this branch. No changes were made to `main`, `development` or another assistant's branch; no branch was deleted or force-pushed.
 - No changes were made to \`main\`, \`development\` or another assistant's branch. No branch was deleted or force-pushed.
 
 ## Progress checkpoint
@@ -21,11 +21,11 @@ Progress is an implementation estimate, not a claim that the module is productio
 
 | Workstream | Estimated progress | Implemented and still missing |
 |---|---:|---|
-| Payroll, tax and insurance | 75% | Personnel/contracts, versioned rule sets, decimal-safe monthly calculation, approvals, Ledger posting, locking, issued payslips, branch-aware compensation privacy, prevention of mixed workspace/branch runs, finalized reports, approved time-entry/leave/overtime records, trusted payroll component catalogue, and future-dated immutable contract revision history with before/after snapshots and required reason are implemented. Variable pay flags are resolved from the trusted catalogue, not browser input. Time entries are not yet prorated into salary; non-monthly proration, statutory-rule verification, contract termination and immutable retroactive payroll corrections remain outstanding. |
-| Tax Administration electronic invoices | 15% | Encrypted Tenant/Workspace/Branch-scoped outbox, UUID and idempotency protection, append-only lifecycle events, safe Audit metadata, taxpayer/terminal profile drafts, secure credential-reference-only storage, branch-aware profile management UI, outbox status table and submission history page are implemented. Records remain `awaiting_provider` with provider `unconfigured`; there is no live submission or false acceptance. Official invoice aggregate/schema mapping, independent profile review, verified current API contract, real sandbox and provider adapter remain outstanding. |
-| Cheques and cheque books | 78% | Tenant/Workspace/Branch-scoped cheque books and received/issued cheques, bounded/idempotent numbering, append-only status and endorsement/custody history, Ledger settlement, branch-scoped aging and weighted maturity, CSV export, exact bank-row reconciliation to settled cheques, and scheduled in-app due reminders with branch-restricted inbox, completion/cancellation workflow and immutable reminder events are implemented. Full transfer-chain UX, multi-document allocation, reversal/return accounting, general bank statement allocation/reconciliation and holiday-adjusted liquidity remain outstanding. |
-| Weighted maturity and liquidity | 100% | Calendar-day weighted maturity is implemented separately by cheque direction and currency, with explicit half-up whole-day rounding and an as-of date; the RTL aging page displays the weighted date and day offset. Liquidity forecasting and holiday-adjusted maturity remain outside the current scope. |
-| Overall mission | 67% | Equal weighting across payroll (75%), tax invoices (15%), cheque operations (78%) and weighted maturity (100%). This is an implementation estimate, not production readiness; the official tax connector, retroactive payroll correction and several cheque lifecycle capabilities remain incomplete. |
+| Payroll, tax and insurance | 86% | Personnel, contracts, versioned tax/insurance rule sets, compensation privacy, approvals, Ledger posting, locking, payslips, reports, trusted variable-pay catalogue and non-overlapping run scopes are implemented. Monthly calculation is supported; hourly wages use approved attendance minutes, daily wages use distinct approved attendance days, and weekly wages use a full seven-calendar-day period. Future-effective revisions and immutable contract termination history/finalization are implemented. Leave/overtime, partial-period proration, legal rule verification and retroactive payroll correction remain gated or outstanding. |
+| Tax Administration electronic invoices | 35% | Encrypted Tenant/Workspace/Branch-scoped outbox, UUID/idempotency and append-only lifecycle events, taxpayer profile drafts, independent internal approval/rejection with private review reasons, reviewer/submitter separation, and server-built snapshots from posted sales with ledger and line-total validation are implemented. The provider remains `unconfigured`; snapshots are explicitly Sandbox/internal-only, tax amounts are not guessed, and no live dispatch/acceptance is claimed. Official invoice mapping, statutory tax rules, current API contract, authorized sandbox and provider adapter remain outstanding. |
+| Cheques and cheque books | 92% | Scoped cheque books/register, sequential numbering, immutable status and transfer history, one-document and multi-document Ledger settlement, full accounting reversal for allocated settlements, bank-statement row reconciliation to every allocation, scheduled in-app reminders, weighted aging/CSV and printable allocation/reversal/bank-match/operator history are implemented. Configurable print templates, broader generic statement allocation, list search/pagination and holiday-aware liquidity remain outstanding. |
+| Weighted maturity and liquidity | 85% | Calendar-day weighted maturity is implemented separately by direction and currency, with explicit half-up whole-day rounding, an as-of date, RTL presentation and CSV export. Holiday-adjusted business-day maturity and full liquidity forecasting remain outstanding. |
+| Overall mission | 75% | Approximate equal weighting across payroll (86%), tax invoices (35%), cheque operations (92%) and weighted maturity (85%). This is an implementation estimate, not production readiness; live tax integration, verified statutory rates, retroactive payroll correction and the remaining reporting/print refinements are not complete. |
 
 ## Payroll: committed implementation
 
@@ -54,9 +54,9 @@ Dedicated permission sets include payroll.view, payroll.compensation.view and pa
 - \`app/Services/Payroll/ActivatePayrollContract.php\`
 - Related Feature tests under \`tests/Feature/Payroll\`
 
-Employee creation validates workspace/branch/cost-center scope, membership and permission, uniqueness and PII-safe Audit. Contracts are created as Draft; activation checks the employee and contract scope and prevents overlapping active contracts. Exact currency precision is enforced without silent rounding.
+Employee creation validates workspace/branch/cost-center scope, membership and permission, uniqueness and PII-safe Audit. Contracts are created as Draft; activation checks employee/contract scope and prevents overlapping active contracts. Exact currency precision is enforced without silent rounding.
 
-Contract revision/termination and immutable prior-contract history are not yet implemented.
+Future-effective contract revisions preserve before/after contract snapshots and a required reason. Contract termination is append-only, records contract and employee state snapshots, validates its effective day and blocks changes that would alter already-calculated/finalized payroll periods. Future termination remains scheduled until its effective day; the daily finalizer checks for continuing/future contracts before changing employee status. Retroactive payroll correction remains outstanding.
 
 ### Versioned statutory rules and calculation
 
@@ -91,7 +91,7 @@ Important legal gate: an allowlisted HTTPS hostname and recorded reviewer are no
 
 Payroll periods reject duplicate codes and overlapping date ranges. Runs are scoped by branch/currency, use per-scope revisions and idempotency, and snapshot the rule-set IDs used. Calculation selects active employees with one active contract covering the entire period, enforces one currency and rejects a rule-set change within a period. It stores payslip and payslip-line snapshots. An identical replay returns the prior calculated run; different inputs cannot silently overwrite it.
 
-The current complete calculation path is restricted to monthly periods and monthly contracts. Persisted attendance/leave/overtime inputs now exist, but weekly/daily/hourly contracts and salary proration still fail closed until their statutory and contractual calculation rules are explicitly verified.
+Calculation supports monthly contracts, hourly contracts based on approved attendance minutes, daily contracts based on distinct approved attendance days, and weekly contracts only for complete seven-calendar-day periods. Hourly/daily/weekly calculations fail closed if leave or overtime entries exist because no unapproved multipliers or leave policies are inferred. Contracts must cover the entire payroll period; partial-period proration is still not implemented. Approved time data is included in immutable payslip snapshots.
 
 A workspace-wide run and branch-scoped runs are now mutually exclusive for the same Tenant, Workspace, period and currency. This prevents a workspace-wide calculation (which includes all branches) from overlapping branch-level calculations and generating duplicate payslips. Separate branch-scoped runs remain allowed. Both creation orders have feature regression coverage.
 
@@ -125,7 +125,7 @@ The workspace-scoped catalogue stores unique component codes, earning/deduction 
 
 The RTL page records daily attendance minutes, paid/unpaid leave type and overtime minutes against an active employee and a draft payroll period. Entries are scoped by Tenant/Workspace/Branch, idempotent, unique per employee/date/type, and require explicit approval. The service locks period and employee rows during creation, rejects entries outside the period and refuses writes to locked periods. Creation and approval are audited. A manager with no assigned branch receives no employees or write controls.
 
-Time entries are currently a reviewed source ledger, not an automatic salary adjustment. No overtime multiplier, leave proration, absence deduction or hourly/daily contract formula is invented. Integrating approved time entries into payroll amounts remains blocked on verified legal and contractual policies.
+Approved time entries feed the supported hourly/daily paths in a deliberately bounded way: hourly rates multiply approved attendance minutes divided by 60; daily rates multiply distinct attendance days; weekly runs require exactly seven calendar days and use a fixed full-week contract rate. The slip stores an immutable hashed attendance/leave/overtime snapshot. Any leave or overtime entry stops these non-monthly paths until explicit contractual/statutory rules exist; no multiplier, leave proration or absence deduction is guessed.
 
 ### HTTP authorization and privacy regression tests
 
@@ -157,7 +157,7 @@ The branch includes a future-effective contract revision workflow:
 - `database/migrations/2026_12_05_100000_create_payroll_contract_revisions.php` and `app/Models/PayrollContractRevision.php` store immutable before/after snapshots, effective date, required reason and creator.
 - `app/Services/Payroll/RevisePayrollContract.php` validates active contract/employee scope, requires both payroll management and compensation visibility, blocks retroactive changes, creates a replacement contract, closes the previous contract at the day before the new effective date, and rejects changes affecting an already-calculated/finalized payslip for that employee and contract.
 - The controller, route and `resources/js/pages/workspaces/payroll/contract-revisions.tsx` expose the revision history and data-entry workflow.
-- Contract termination and retroactive payroll correction remain outstanding; no closed-period payslip or Ledger entry is overwritten.
+- Contract termination is implemented with required reason, immutable snapshots, append-only history and a scheduled finalizer. Retroactive payroll correction remains outstanding; no closed-period payslip or Ledger entry is overwritten.
 
 ## Tax Administration integration gate
 
@@ -198,10 +198,12 @@ The first slice provides:
 - Append-only cheque event and endorsement/custody-transfer history protected by SQLite and MySQL triggers against update/delete.
 - Incoming cheque holder tracking and endorsement/custody transfers update the current holder under a locked cheque row; transfer references are limited to non-sensitive hints. The transfer ledger records from/to holder, transfer type, actor and timestamp, and is append-only.
 - Separate cheque permissions, finance permission and branch membership checks. Branch managers see and mutate only assigned-branch cheque data; owner/admin retain workspace-wide access.
-- Settlement posts through the existing `FinancialDocumentService` payable/receivable payment paths. This reuses their idempotency, partial invoice balance updates and balanced Ledger journal; the cheque module does not write a second cash Ledger entry. The cheque itself is settled as one instrument; allocating one cheque across multiple invoices is not implemented.
-- RTL Inertia register for books and cheques, with state transitions and a settlement action.
+- Single-document and multi-document cheque settlement both use the existing `FinancialDocumentService` payment paths, preserving idempotency and balanced Ledger entries. Multi-document allocations are immutable and must sum exactly to the instrument amount; duplicate documents, branch/currency mismatches and over-allocation are rejected.
+- Settlement reversal posts one reversing journal per allocation, restores each payable/receivable balance, marks each payment reversed and records an immutable reasoned reversal. Legacy one-document settlements retain their original reversal path.
+- A single imported bank-statement row can be reconciled to all journal allocations of one multi-document cheque settlement. Header and item history are immutable and enforce one-to-one bank-row/settlement-version reconciliation.
+- The RTL cheque register, print page and reminder inbox expose status transitions, settlement allocations, reversal journals, bank reconciliation, endorsement/custody chain and the user who recorded each event.
 
-Not yet implemented: full multi-step transfer UX and chain reports, partial settlement of one cheque across multiple documents, settlement reversal/return accounting, general bank statement allocation/reconciliation, search/pagination and configurable print layouts. The aging report groups open and returned cheques by direction, currency, status and due-date bucket, and enforces the actor's branch scope. In-app reminders are scheduled every 30 minutes and delivered only to workspace users with cheque-view permission for the relevant scope; this does not send SMS or email. The module remains a first vertical slice, not production-complete banking functionality.
+Remaining work: configurable print layouts, broader generic statement allocation beyond cheque settlements, search/pagination and holiday-adjusted business-day liquidity. The aging report groups instruments by direction/currency/status/due bucket and does not add currencies. In-app reminders run every 30 minutes for users with the relevant branch permission; no SMS/email is sent.
 
 ## Tax invoice outbox and taxpayer profile: safe persistence foundation
 
@@ -212,7 +214,7 @@ Not yet implemented: full multi-step transfer UX and chain reports, partial sett
 - `resources/js/pages/workspaces/tax-invoices/index.tsx`
 - `resources/js/pages/workspaces/tax-invoices/submissions/show.tsx`
 
-The service accepts a server-built invoice snapshot only, enforces Tenant/Workspace/Branch membership and `tax_invoices.manage`, requires a matching branch/workspace taxpayer profile, encrypts the snapshot at rest, stores a SHA-256 integrity hash, and binds idempotency to invoice UUID, source reference and branch. Profile drafts store taxpayer/terminal identifiers and only a reference to a runtime-managed credential; no certificate, key or token is stored. Lifecycle events are append-only and Audit metadata contains only identifiers and the hash, never the invoice payload. New submissions remain `awaiting_provider` with provider `unconfigured`; there is deliberately no network dispatch or false `accepted` state. This is a secured persistence and tracking foundation, not a live Tax Administration integration.
+The service accepts only a server-built invoice snapshot, enforces Tenant/Workspace/Branch membership and `tax_invoices.manage`, requires a matching profile reviewed internally for Sandbox, encrypts the payload at rest, stores a SHA-256 integrity hash and binds idempotency to the invoice UUID/source/branch. Sale snapshots require a posted order with a real Ledger entry, valid customer, catalog-backed lines and exact reconciliation of computed line totals to the posted order; returned orders are rejected until correction-invoice policy is defined. Tax totals are deliberately null until verified rules exist. Profile drafts can be submitted for internal review, approved or rejected only by an independent owner/admin reviewer; the submitter cannot review their own profile, and review reasons are restricted to workspace reviewers. Profile decision history is append-only. Outbox records remain provider `unconfigured`; there is no network dispatch or false accepted state. This is not a live Tax Administration integration.
 
 ## Cheque reminders and in-app inbox: implemented first slice
 
@@ -227,7 +229,7 @@ The aging query calculates weighted maturity separately by direction and currenc
 
 ## Validation and CI checkpoint
 
-Latest fully validated feature checkpoint before the recent weighted maturity, contract revision, tax profile and reminder features: `7ff865b109037b142a48bb292108369f0e39f5bc`. The latest implementation head before this documentation refresh is `b55d6b709f460019efe7193b812f3fbef355cbbf`. The current PR workflows are automatic and pending/in progress. No manual feature test, formatter or static validation has been run during this implementation phase, per the requested order; the full test/quality pass remains the final stage.
+Latest fully validated feature checkpoint before the recent weighted maturity, contract revision, tax profile and reminder features: `7ff865b109037b142a48bb292108369f0e39f5bc`. The latest implementation head is `a8a37eb42d16db73a12677bff9e7031cbdc74098`. The newer payroll daily/weekly/hourly, termination, tax-review/snapshot and cheque multi-allocation/reversal/reconciliation changes have not yet received the final manual validation pass. Per the requested order, no manual test, formatter or static-analysis pass has been run on the latest feature work; the complete validation matrix remains reserved for the final stage.
 
 All four required pull-request workflows completed successfully on this exact head:
 
@@ -299,17 +301,17 @@ Local PHP/MySQL execution against the user's WAMP installation is not available 
 
 ## Blockers and decisions
 
-- Current official tax and insurance documents and effective values still require verification and independent approval.
-- Official current Tax Administration API contract, production provider and sandbox credentials are not confirmed.
-- Payroll attendance/leave/workday/holiday rules and proration policy need a product decision; no inferred calendar behavior is applied.
-- Payroll contract revision is implemented with future effective date, required reason, before/after snapshots and append-only trigger-protected history. Contract termination and retroactive payroll corrections remain outstanding.
-- Cheque partial settlement allocation, reversal/return accounting and transfer/endorsement delegation rules still need product validation; configurable print templates and general bank-statement reconciliation remain outstanding.
-- HR privacy roles for detailed compensation and personal profile fields should be explicitly defined before exposing more information.
+- Current official Iranian tax/insurance documents, effective values and tax invoice field mapping still require independent verification and approval.
+- Official current Tax Administration API contract, authorized sandbox credentials and production provider are not confirmed; live dispatch remains disabled.
+- Hourly/daily/weekly payroll is limited to explicit attendance arithmetic and complete-week rules. Leave/overtime treatment, partial-period proration, holiday/workday policy and retroactive payroll corrections require approved policy.
+- Contract revision and termination are implemented with immutable snapshots and audit history; retroactive payroll correction is still outstanding.
+- Cheque multi-document allocation, reversal and cheque-to-bank reconciliation are implemented. Configurable print layouts, general-purpose bank-statement allocation outside cheque workflows, search/pagination and holiday-adjusted maturity remain.
+- Compensation visibility remains separately permissioned; any additional PII exposure requires a new role/privacy review.
 
 ## NEXT ACTION
 
-1. Integrate approved attendance/leave/overtime entries with payroll calculation only after the working-day, paid-leave, overtime-rate and proration policies are explicitly approved; then support weekly/daily/hourly contracts.
-2. Add immutable contract revisions/termination and retroactive payroll corrections with required reason, before/after Audit, reversal/replacement Ledger entries and idempotent reprocessing.
-3. Verify the current official Iranian tax/insurance rules and Tax Administration technical contract with an independent reviewer. Do not activate sample statutory rates or enable dispatch before an authorized sandbox and provider contract are verified.
-4. Extend cheque lifecycle with settlement reversal/return accounting, partial multi-document allocations, complete transfer-chain UX and general bank-statement reconciliation.
-5. Add cheque aging pagination, configurable print templates and holiday-adjusted liquidity forecasting after the lifecycle accounting rules are approved.
+1. Implement retroactive payroll correction as a separate revision run with before/after snapshots, reason, idempotent reversal/replacement Ledger entries and immutable correction history; never edit a posted run.
+2. Complete official tax-rule verification and the Tax Administration integration contract with an independent reviewer. Keep sample rates disabled and outbox dispatch off until an authorized sandbox and provider contract are verified.
+3. Complete general-purpose bank statement allocation for non-cheque entries, plus search/pagination and configurable cheque print layouts.
+4. Add a verified calendar/holiday source before enabling business-day-adjusted maturity or liquidity forecasting.
+5. Run the final test, formatter, static-analysis, migration rollback/reapply and security workflow matrix after the remaining implementation work is complete.
