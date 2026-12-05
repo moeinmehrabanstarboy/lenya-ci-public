@@ -77,6 +77,28 @@ final class WorkspaceChequeController extends Controller
         return back()->with('success', 'چک در دفتر چک‌ها ثبت شد.');
     }
 
+    public function transferHolder(Workspace $workspace, int $cheque, Request $request, ChequeManagementService $cheques): RedirectResponse
+    {
+        $data = $request->validate([
+            'to_holder_name' => ['required', 'string', 'max:180'],
+            'to_holder_reference' => ['nullable', 'string', 'max:120'],
+            'transfer_type' => ['required', Rule::in(['endorsement', 'custody'])],
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $cheques->transferHolder(
+            (int) $workspace->getKey(),
+            $cheque,
+            $request->user(),
+            $data['to_holder_name'],
+            $data['to_holder_reference'] ?? null,
+            $data['transfer_type'],
+            $data['note'] ?? null,
+        );
+
+        return back()->with('success', 'انتقال دارنده و سابقه ظهرنویسی ثبت شد.');
+    }
+
     public function settle(Workspace $workspace, int $cheque, Request $request, ChequeManagementService $cheques, FinancialDocumentService $documents): RedirectResponse
     {
         $cheques->settle(
