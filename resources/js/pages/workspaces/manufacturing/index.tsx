@@ -3024,10 +3024,12 @@ export default function ManufacturingIndex() {
                                                                                           '',
                                                                                   }
                                                                                 : {
-                                                                                      calendar_date: v,
+                                                                                      calendar_date:
+                                                                                          v,
                                                                                       is_working_day: false,
                                                                                       capacity_minutes: 0,
-                                                                                      shift_windows: null,
+                                                                                      shift_windows:
+                                                                                          null,
                                                                                       note: '',
                                                                                   },
                                                                     }),

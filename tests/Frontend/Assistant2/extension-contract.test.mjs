@@ -563,7 +563,10 @@ void test('intraday manufacturing scheduling honours weekly/date shifts and acti
         /test_intraday_scheduler_splits_operations_across_shifts_without_overlapping_reservations/,
     );
     assert.match(feature, /Overlapping shift windows must be rejected/);
-    assert.match(feature, /date-specific shift change must not invalidate an active allocation/);
+    assert.match(
+        feature,
+        /date-specific shift change must not invalidate an active allocation/,
+    );
 });
 
 void test('project advance recovery carries unused allowance across approved contract revisions', () => {
@@ -578,9 +581,18 @@ void test('project advance recovery carries unused allowance across approved con
     assert.match(service, /advanceRevisionIds/);
     assert.match(service, /remainingAdvanceCap/);
     assert.match(service, /whereIn\('status', \['approved', 'superseded'\]\)/);
-    assert.match(service, /whereIn\('valuations\.contract_revision_id', \$advanceRevisionIds\)/);
+    assert.match(
+        service,
+        /whereIn\('valuations\.contract_revision_id', \$advanceRevisionIds\)/,
+    );
     assert.match(service, /corrections\.correction_of_id/);
-    assert.match(feature, /test_unused_advance_allowance_carries_forward_to_the_next_approved_contract_revision/);
+    assert.match(
+        feature,
+        /test_unused_advance_allowance_carries_forward_to_the_next_approved_contract_revision/,
+    );
     assert.match(feature, /advance_recovery' => '220\.0000'/);
-    assert.match(feature, /cumulative carried-forward advance cap must reject recovery beyond its remaining balance/);
+    assert.match(
+        feature,
+        /cumulative carried-forward advance cap must reject recovery beyond its remaining balance/,
+    );
 });
