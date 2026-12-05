@@ -523,7 +523,21 @@ final class DataImportService
         }
 
         $adapter = $this->adapters->get((string) $import->resource_key);
-        $preview = $this->reader->preview($filePath, (string) $import->format);
+        try {
+            $preview = $this->reader->preview($filePath, (string) $import->format);
+        } catch (ValidationException $exception) {
+            $latest = DB::table('data_imports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $importId)
+                ->first(['status', 'file_path']);
+
+            if (! $latest || in_array($latest->status, ['expired', 'pruning'], true) || $latest->file_path === null) {
+                abort(410, 'فایل منبع این Import پس از پایان دوره نگهداری پاک شده است.');
+            }
+
+            throw $exception;
+        }
         $options = is_array($import->options)
             ? $import->options
             : (json_decode((string) $import->options, true) ?: []);
@@ -580,7 +594,21 @@ final class DataImportService
                     throw ValidationException::withMessages(['file' => 'فایل Import در فضای ذخیره‌سازی پیدا نشد.']);
                 }
             } else {
-                $preview = $this->reader->preview($filePath, (string) $import->format);
+                try {
+                    $preview = $this->reader->preview($filePath, (string) $import->format);
+                } catch (ValidationException $exception) {
+                    $latest = DB::table('data_imports')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $importId)
+                        ->first(['status', 'file_path']);
+
+                    if (! $latest || in_array($latest->status, ['expired', 'pruning'], true) || $latest->file_path === null) {
+                        $sourceExpired = true;
+                    } else {
+                        throw $exception;
+                    }
+                }
             }
         }
 
