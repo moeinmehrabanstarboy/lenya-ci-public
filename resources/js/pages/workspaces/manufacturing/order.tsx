@@ -710,14 +710,28 @@ export default function ManufacturingOrderPage() {
                                             (allocation) => (
                                                 <tr key={allocation.id}>
                                                     <td className="px-3 py-2 tabular-nums">
-                                                        <span>{allocation.allocation_date}</span>
-                                                        {allocation.allocation_start_at && allocation.allocation_end_at && (
-                                                            <span className="block text-xs text-muted-foreground" dir="ltr">
-                                                                {allocation.allocation_start_at.slice(11, 16)}
-                                                                {' – '}
-                                                                {allocation.allocation_end_at.slice(11, 16)}
-                                                            </span>
-                                                        )}
+                                                        <span>
+                                                            {
+                                                                allocation.allocation_date
+                                                            }
+                                                        </span>
+                                                        {allocation.allocation_start_at &&
+                                                            allocation.allocation_end_at && (
+                                                                <span
+                                                                    className="block text-xs text-muted-foreground"
+                                                                    dir="ltr"
+                                                                >
+                                                                    {allocation.allocation_start_at.slice(
+                                                                        11,
+                                                                        16,
+                                                                    )}
+                                                                    {' – '}
+                                                                    {allocation.allocation_end_at.slice(
+                                                                        11,
+                                                                        16,
+                                                                    )}
+                                                                </span>
+                                                            )}
                                                     </td>
                                                     <td className="px-3 py-2">
                                                         {allocation.sequence.toLocaleString(
@@ -784,13 +798,23 @@ export default function ManufacturingOrderPage() {
                                                           ' تا ' +
                                                           (revision.planned_finish_on ??
                                                               '—')}
-                                                    {revision.first_start_at && revision.last_end_at && (
-                                                        <span className="block pt-1 text-[11px] text-muted-foreground" dir="ltr">
-                                                            {revision.first_start_at.slice(11, 16)}
-                                                            {' – '}
-                                                            {revision.last_end_at.slice(11, 16)}
-                                                        </span>
-                                                    )}
+                                                    {revision.first_start_at &&
+                                                        revision.last_end_at && (
+                                                            <span
+                                                                className="block pt-1 text-[11px] text-muted-foreground"
+                                                                dir="ltr"
+                                                            >
+                                                                {revision.first_start_at.slice(
+                                                                    11,
+                                                                    16,
+                                                                )}
+                                                                {' – '}
+                                                                {revision.last_end_at.slice(
+                                                                    11,
+                                                                    16,
+                                                                )}
+                                                            </span>
+                                                        )}
                                                 </span>
                                                 <span className="text-muted-foreground tabular-nums">
                                                     {Number(
