@@ -2972,6 +2972,72 @@ class FinancialDocumentService
 
         $issues = [];
 
+        $mismatchedPayables = DB::table('financial_cheques as cheques')
+            ->join('financial_payables as documents', function ($join): void {
+                $join->on('documents.id', '=', 'cheques.payable_id')
+                    ->on('documents.tenant_id', '=', 'cheques.tenant_id')
+                    ->on('documents.workspace_id', '=', 'cheques.workspace_id');
+            })
+            ->where('cheques.tenant_id', $tenant->getKey())
+            ->where('cheques.workspace_id', $workspace->getKey())
+            ->where('cheques.direction', 'outgoing')
+            ->whereIn('cheques.status', ['registered', 'issued'])
+            ->whereNotNull('cheques.payable_id')
+            ->where(function ($query): void {
+                $query->whereRaw('UPPER(cheques.currency) <> UPPER(documents.currency)')
+                    ->orWhereRaw('COALESCE(cheques.branch_id, 0) <> COALESCE(documents.branch_id, 0)');
+            })
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('cheques.branch_id', $branchScope))
+            ->limit(100)
+            ->get([
+                'cheques.cheque_number',
+                'cheques.currency as cheque_currency',
+                'documents.document_number',
+                'documents.currency as document_currency',
+            ]);
+
+        foreach ($mismatchedPayables as $mismatch) {
+            $issues[] = [
+                'type' => 'payable_link_mismatch',
+                'documentNumber' => (string) $mismatch->document_number,
+                'message' => 'چک '.$mismatch->cheque_number.' از نظر ارز یا شعبه با سند پرداختنی هم‌خوان نیست؛ هیچ پوششی از مانده سند کسر نشد.',
+                'currency' => (string) $mismatch->document_currency,
+            ];
+        }
+
+        $mismatchedReceivables = DB::table('financial_cheques as cheques')
+            ->join('financial_receivables as documents', function ($join): void {
+                $join->on('documents.id', '=', 'cheques.receivable_id')
+                    ->on('documents.tenant_id', '=', 'cheques.tenant_id')
+                    ->on('documents.workspace_id', '=', 'cheques.workspace_id');
+            })
+            ->where('cheques.tenant_id', $tenant->getKey())
+            ->where('cheques.workspace_id', $workspace->getKey())
+            ->where('cheques.direction', 'incoming')
+            ->whereIn('cheques.status', ['registered', 'deposited'])
+            ->whereNotNull('cheques.receivable_id')
+            ->where(function ($query): void {
+                $query->whereRaw('UPPER(cheques.currency) <> UPPER(documents.currency)')
+                    ->orWhereRaw('COALESCE(cheques.branch_id, 0) <> COALESCE(documents.branch_id, 0)');
+            })
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('cheques.branch_id', $branchScope))
+            ->limit(100)
+            ->get([
+                'cheques.cheque_number',
+                'cheques.currency as cheque_currency',
+                'documents.document_number',
+                'documents.currency as document_currency',
+            ]);
+
+        foreach ($mismatchedReceivables as $mismatch) {
+            $issues[] = [
+                'type' => 'receivable_link_mismatch',
+                'documentNumber' => (string) $mismatch->document_number,
+                'message' => 'چک '.$mismatch->cheque_number.' از نظر ارز یا شعبه با سند دریافتنی هم‌خوان نیست؛ هیچ پوششی از مانده سند کسر نشد.',
+                'currency' => (string) $mismatch->document_currency,
+            ];
+        }
+
         $openingBankBalances = [];
         foreach ($bankBalances as $bankBalance) {
             $currency = strtoupper((string) $bankBalance['currency']);
@@ -3136,6 +3202,18 @@ class FinancialDocumentService
         unset($row);
 
         $totals = [];
+        foreach ($openingBankBalances as $currency => $openingBalance) {
+            $totals[$currency] = [
+                'currency' => $currency,
+                'openingBankBalance' => $openingBalance,
+                'incoming' => '0.0000',
+                'outgoing' => '0.0000',
+                'net' => '0.0000',
+                'projectedBankBalance' => $openingBalance,
+                'sourceCount' => 0,
+            ];
+        }
+
         foreach ($rows as $row) {
             $currency = $row['currency'];
             $totals[$currency] ??= [
