@@ -348,15 +348,27 @@ final class ChequeManagementService
 
             $payableId = isset($data['payable_id']) ? (int) $data['payable_id'] : null;
             $receivableId = isset($data['receivable_id']) ? (int) $data['receivable_id'] : null;
-            if ($payableId !== null && ! DB::table('financial_payables')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('id', $payableId)->where('currency', $currency)->exists()) {
-                throw ValidationException::withMessages(['payable_id' => 'سند پرداختنی معتبر یا هم‌ارز چک نیست.']);
+            if ($payableId !== null) {
+                $payable = DB::table('financial_payables')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $payableId)
+                    ->where('currency', $currency)
+                    ->first(['branch_id']);
+                if (! $payable || (int) ($payable->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
+                    throw ValidationException::withMessages(['payable_id' => 'سند پرداختنی باید متعلق به همین شعبه و ارز چک باشد.']);
+                }
             }
-            if ($receivableId !== null && ! DB::table('financial_receivables')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('id', $receivableId)->where('currency', $currency)->exists()) {
-                throw ValidationException::withMessages(['receivable_id' => 'سند دریافتنی معتبر یا هم‌ارز چک نیست.']);
+            if ($receivableId !== null) {
+                $receivable = DB::table('financial_receivables')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $receivableId)
+                    ->where('currency', $currency)
+                    ->first(['branch_id']);
+                if (! $receivable || (int) ($receivable->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
+                    throw ValidationException::withMessages(['receivable_id' => 'سند دریافتنی باید متعلق به همین شعبه و ارز چک باشد.']);
+                }
             }
 
             $id = (int) DB::table('financial_cheques')->insertGetId([
