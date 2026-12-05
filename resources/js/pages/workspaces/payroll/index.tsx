@@ -1248,9 +1248,12 @@ export default function WorkspacePayrollIndex(props: Props) {
                                     ورودی متغیر محاسبه
                                 </h2>
                                 <p className="text-xs text-muted-foreground">
-                                    آرایه employee_inputs را با employee_id و
-                                    اقلام earnings و deductions وارد کنید. محاسبه
-                                    خودکار کارکرد و مرخصی هنوز فعال نیست.
+                                    آرایه employee_inputs را با employee_id و کدهای
+                                    ثبت‌شده در کاتالوگ مولفه‌های حقوق وارد کنید.
+                                    مبلغ می‌تواند از مبلغ پیش‌فرض مولفه استفاده کند؛
+                                    شمول مالیات و بیمه فقط از تنظیمات کاتالوگ خوانده می‌شود
+                                    و مقادیر ارسالی مرورگر معتبر نیستند. محاسبه خودکار
+                                    کارکرد و مرخصی هنوز فعال نیست.
                                 </p>
                                 <textarea
                                     dir="ltr"
