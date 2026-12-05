@@ -306,7 +306,33 @@ final class ManufacturingService
             );
         }
 
-        $centers->transform(static function (object $center) use ($workCenterLoads, $weeklyCalendars): object {
+        $forecastStart = today()->toDateString();
+        $forecastEnd = today()->addDays(13)->toDateString();
+        $forecastUsageRows = DB::table('manufacturing_operation_capacity_allocations as allocations')
+            ->join('manufacturing_production_orders as orders', function ($join): void {
+                $join->on('orders.id', '=', 'allocations.production_order_id')
+                    ->on('orders.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('orders.workspace_id', '=', 'allocations.workspace_id');
+            })
+            ->where('allocations.tenant_id', $tenant->getKey())
+            ->where('allocations.workspace_id', $workspace->getKey())
+            ->whereIn('allocations.work_center_id', $centerIds)
+            ->whereBetween('allocations.allocation_date', [$forecastStart, $forecastEnd])
+            ->whereIn('orders.status', $activeOrderStatuses)
+            ->whereColumn('allocations.schedule_revision', 'orders.schedule_revision')
+            ->groupBy('allocations.work_center_id', 'allocations.allocation_date')
+            ->get([
+                'allocations.work_center_id',
+                'allocations.allocation_date',
+                DB::raw('SUM(allocations.planned_minutes) as used_minutes'),
+            ]);
+
+        $forecastUsage = [];
+        foreach ($forecastUsageRows as $usageRow) {
+            $forecastUsage[(int) $usageRow->work_center_id][(string) $usageRow->allocation_date] = (string) $usageRow->used_minutes;
+        }
+
+        $centers->transform(static function (object $center) use ($workCenterLoads, $weeklyCalendars, $capacityOverrides, $forecastUsage, $forecastStart): object {
             $backlogMinutes = (string) ($workCenterLoads[$center->id] ?? '0');
             $workingDays = $weeklyCalendars
                 ->filter(static fn (object $day): bool => (int) $day->work_center_id === (int) $center->id && (bool) $day->is_working_day);
@@ -319,6 +345,50 @@ final class ManufacturingService
             $center->estimated_capacity_days = $dailyCapacity > 0
                 ? (int) ceil(((float) $backlogMinutes) / $dailyCapacity)
                 : null;
+
+            $center->capacity_forecast = [];
+            $forecastStartDate = new \\DateTimeImmutable($forecastStart);
+            for ($offset = 0; $offset < 14; $offset++) {
+                $date = $forecastStartDate->modify('+'.$offset.' days');
+                $dateString = $date->format('Y-m-d');
+                $override = $capacityOverrides->first(
+                    static fn (object $item): bool => (int) $item->work_center_id === (int) $center->id
+                        && (string) $item->calendar_date === $dateString,
+                );
+                if ($override !== null) {
+                    $isWorkingDay = (bool) $override->is_working_day;
+                    $capacityMinutes = (string) $override->capacity_minutes;
+                } else {
+                    $weekday = (int) $date->format('N');
+                    $weekly = $weeklyCalendars->first(
+                        static fn (object $item): bool => (int) $item->work_center_id === (int) $center->id
+                            && (int) $item->weekday === $weekday,
+                    );
+                    $isWorkingDay = $weekly !== null ? (bool) $weekly->is_working_day : true;
+                    $capacityMinutes = $weekly !== null
+                        ? (string) $weekly->capacity_minutes
+                        : (string) ((int) $center->minutes_per_shift * (int) $center->shifts_per_day);
+                }
+
+                $usedMinutes = $forecastUsage[(int) $center->id][$dateString] ?? '0.0000';
+                $remainingMinutes = Decimal::subtract($capacityMinutes, $usedMinutes);
+                $overCapacity = Decimal::compare($remainingMinutes, '0') < 0;
+                if ($overCapacity) {
+                    $remainingMinutes = '0.0000';
+                }
+                $center->capacity_forecast[] = [
+                    'date' => $dateString,
+                    'weekday' => (int) $date->format('N'),
+                    'is_working_day' => $isWorkingDay,
+                    'capacity_minutes' => $capacityMinutes,
+                    'used_minutes' => $usedMinutes,
+                    'remaining_minutes' => $remainingMinutes,
+                    'utilization_percent' => Decimal::compare($capacityMinutes, '0') > 0
+                        ? (int) round(((float) $usedMinutes / (float) $capacityMinutes) * 100)
+                        : (Decimal::compare($usedMinutes, '0') > 0 ? 100 : 0),
+                    'is_over_capacity' => $overCapacity,
+                ];
+            }
 
             return $center;
         });
