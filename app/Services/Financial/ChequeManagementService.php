@@ -511,6 +511,13 @@ final class ChequeManagementService
 
             $fromHolder = trim((string) ($cheque->current_holder_name ?: $workspace->name));
             $toHolderName = trim($toHolderName);
+            $holderReference = filled($toHolderReference) ? trim((string) $toHolderReference) : null;
+            preg_match_all('/[0-9]/', (string) $holderReference, $holderDigits);
+            if ($holderReference !== null && count($holderDigits[0]) > 4) {
+                throw ValidationException::withMessages([
+                    'to_holder_reference' => 'برای حفظ حریم خصوصی فقط شناسه غیرحساس یا حداکثر چهار رقم پایانی را ثبت کنید.',
+                ]);
+            }
             if ($toHolderName === '' || mb_strtolower($toHolderName) === mb_strtolower($fromHolder)) {
                 throw ValidationException::withMessages([
                     'to_holder_name' => 'دارنده جدید باید مشخص و با دارنده فعلی متفاوت باشد.',
@@ -525,7 +532,7 @@ final class ChequeManagementService
                 'transfer_type' => $transferType,
                 'from_holder_name' => $fromHolder,
                 'to_holder_name' => $toHolderName,
-                'to_holder_reference' => filled($toHolderReference) ? trim((string) $toHolderReference) : null,
+                'to_holder_reference' => $holderReference,
                 'note' => filled($note) ? trim((string) $note) : null,
                 'actor_user_id' => $actor->getKey(),
                 'transferred_at' => now(),
@@ -539,7 +546,7 @@ final class ChequeManagementService
                 ->where('id', $chequeId)
                 ->update([
                     'current_holder_name' => $toHolderName,
-                    'current_holder_reference' => filled($toHolderReference) ? trim((string) $toHolderReference) : null,
+                    'current_holder_reference' => $holderReference,
                     'updated_at' => now(),
                 ]);
 
