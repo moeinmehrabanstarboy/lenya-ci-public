@@ -2502,6 +2502,7 @@ final class ProjectAccountingService
                 'items.contract_milestone_id',
                 'items.amount as line_amount',
                 'valuations.gross_amount',
+                'valuations.advance_recovery',
                 'valuations.received_amount',
             ]);
 
@@ -2516,8 +2517,14 @@ final class ProjectAccountingService
 
             if (Decimal::compare((string) $invoiceItem->gross_amount, '0') > 0
                 && Decimal::compare((string) $invoiceItem->received_amount, '0') > 0) {
-                $receivedRatio = Decimal::divide(
+                // Recovered advances were collected before this valuation and count toward
+                // the milestone's paid amount alongside receipts posted after approval.
+                $creditedAmount = Decimal::add(
                     (string) $invoiceItem->received_amount,
+                    (string) $invoiceItem->advance_recovery,
+                );
+                $receivedRatio = Decimal::divide(
+                    $creditedAmount,
                     (string) $invoiceItem->gross_amount,
                 );
                 $linePaid = Decimal::multiply((string) $invoiceItem->line_amount, $receivedRatio);
