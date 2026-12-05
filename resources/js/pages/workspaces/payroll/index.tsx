@@ -207,7 +207,11 @@ export default function WorkspacePayrollIndex(props: Props) {
         let rules: JsonObject;
         try {
             const parsedRules: unknown = JSON.parse(ruleForm.data.rules_json);
-            if (!parsedRules || typeof parsedRules !== 'object' || Array.isArray(parsedRules))
+            if (
+                !parsedRules ||
+                typeof parsedRules !== 'object' ||
+                Array.isArray(parsedRules)
+            )
                 throw new Error('Invalid rules');
             rules = parsedRules as JsonObject;
         } catch {
