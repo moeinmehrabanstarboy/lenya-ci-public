@@ -482,6 +482,11 @@ final class ProjectAccountingService
             }
 
             $branchId = isset($data['branch_id']) && $data['branch_id'] !== '' ? (int) $data['branch_id'] : null;
+            if ($branchId === null && ! in_array($membership->role, ['owner', 'admin', 'manager'], true)) {
+                throw ValidationException::withMessages([
+                    'branch_id' => 'ایجاد پروژه بدون شعبه فقط برای مدیران فضای کاری مجاز است.',
+                ]);
+            }
             $this->assertBranch((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(), (string) $membership->role, $branchId, true);
 
             $clientId = isset($data['client_party_id']) && $data['client_party_id'] !== '' ? (int) $data['client_party_id'] : null;
