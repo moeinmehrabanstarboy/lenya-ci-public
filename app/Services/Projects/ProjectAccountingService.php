@@ -3082,6 +3082,73 @@ final class ProjectAccountingService
         });
     }
 
+    public function releaseValuationRetention(int $workspaceId, int $valuationId, User $actor, string $note): void
+    {
+        $normalizedNote = trim($note);
+        if (mb_strlen($normalizedNote) < 5 || mb_strlen($normalizedNote) > 500) {
+            throw ValidationException::withMessages([
+                'release_note' => 'دلیل آزادسازی سپرده باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        DB::transaction(function () use ($workspaceId, $valuationId, $actor, $normalizedNote): void {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true, true);
+            $valuation = DB::table('project_accounting_valuations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $valuationId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $valuation) {
+                abort(404);
+            }
+
+            $this->project(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $valuation->project_id,
+                true,
+                $actor,
+                (string) $membership->role,
+                true,
+            );
+
+            if ($valuation->retention_released_at !== null) {
+                return;
+            }
+            if (! in_array($valuation->status, ['approved', 'partially_paid'], true)
+                || Decimal::compare((string) $valuation->retention_amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'valuation' => 'فقط سپرده مثبتِ صورت‌وضعیت تأییدشده قابل آزادسازی است.',
+                ]);
+            }
+            if (Decimal::compare((string) $valuation->received_amount, (string) $valuation->net_amount) < 0) {
+                throw ValidationException::withMessages([
+                    'valuation' => 'آزادسازی سپرده پس از تسویه کامل مبلغ خالص صورت‌وضعیت مجاز است.',
+                ]);
+            }
+
+            DB::table('project_accounting_valuations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $valuationId)
+                ->update([
+                    'retention_released_at' => now(),
+                    'retention_released_by' => $actor->getKey(),
+                    'retention_release_note' => $normalizedNote,
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit($tenant, $workspace, $actor, 'projects.valuation.retention_released', $valuationId, [
+                'valuation_number' => (string) $valuation->valuation_number,
+                'retention_amount' => (string) $valuation->retention_amount,
+                'currency' => (string) $valuation->currency,
+                'release_note' => $normalizedNote,
+            ]);
+        });
+    }
+
     public function recordValuationSettlement(int $workspaceId, int $valuationId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $valuationId, $actor, $data): int {
@@ -3207,6 +3274,11 @@ final class ProjectAccountingService
             );
             $regularPayment = Decimal::compare($amount, $regularRemaining) <= 0 ? $amount : $regularRemaining;
             $retentionPayment = Decimal::subtract($amount, $regularPayment);
+            if (Decimal::compare($retentionPayment, '0') > 0 && $valuation->retention_released_at === null) {
+                throw ValidationException::withMessages([
+                    'amount' => 'پرداخت سپرده تا ثبت آزادسازی مجاز نیست؛ ابتدا آزادسازی سپرده را با دلیل ثبت کنید.',
+                ]);
+            }
             $lines = [];
 
             if ($contract->contract_type === 'main') {
