@@ -64,6 +64,23 @@ final class PublicWebhookController extends Controller
         ], 201);
     }
 
+    public function rotateSecret(Request $request, int $workspace, int $endpoint, WebhookService $webhooks): JsonResponse
+    {
+        if ($denied = $this->branchScopeUnavailable($request)) {
+            return $denied;
+        }
+
+        $rotated = $webhooks->rotateSigningSecret($workspace, $endpoint, $request->user());
+
+        return response()->json([
+            'data' => [
+                'id' => $rotated['id'],
+                'signing_secret' => $rotated['secret'],
+                'secret_displayed_once' => true,
+            ],
+        ]);
+    }
+
     public function destroy(Request $request, int $workspace, int $endpoint, WebhookService $webhooks): JsonResponse
     {
         if ($denied = $this->branchScopeUnavailable($request)) {
