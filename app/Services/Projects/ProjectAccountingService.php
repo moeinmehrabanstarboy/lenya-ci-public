@@ -736,6 +736,11 @@ final class ProjectAccountingService
             if (! $contract) {
                 abort(404);
             }
+            if ($contract->status === 'cancelled') {
+                throw ValidationException::withMessages([
+                    'contract_id' => 'قرارداد لغوشده قابل فعال‌سازی مجدد از طریق تأیید نسخه نیست.',
+                ]);
+            }
             $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $contract->project_id, true, $actor, (string) $membership->role, true);
 
             if (in_array($revision->status, ['approved', 'superseded'], true)) {
@@ -743,6 +748,19 @@ final class ProjectAccountingService
             }
             if ($revision->status !== 'draft') {
                 throw ValidationException::withMessages(['revision' => 'فقط نسخه پیش‌نویس قرارداد قابل تأیید است.']);
+            }
+
+            $otherOpenDraftExists = DB::table('project_accounting_contract_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('contract_id', $contract->id)
+                ->where('status', 'draft')
+                ->where('id', '<>', $revisionId)
+                ->exists();
+            if ($otherOpenDraftExists) {
+                throw ValidationException::withMessages([
+                    'revision' => 'نسخه پیش‌نویس دیگری برای این قرارداد باز است؛ ابتدا آن را لغو یا تعیین‌تکلیف کنید.',
+                ]);
             }
 
             $previousRevisions = DB::table('project_accounting_contract_revisions')
@@ -786,6 +804,8 @@ final class ProjectAccountingService
 
             $this->audit($tenant, $workspace, $actor, 'projects.contract.revision.approved', $revisionId, [
                 'revision_number' => (int) $revision->revision_number,
+                'change_summary' => $revision->change_summary,
+                'superseded_revision_ids' => $previousRevisions->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
             ]);
         });
     }
