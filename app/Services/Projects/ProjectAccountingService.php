@@ -835,6 +835,19 @@ final class ProjectAccountingService
                 return (int) $existing->id;
             }
 
+            $duplicateReference = DB::table('project_accounting_contract_guarantees')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('issuer_name', $issuerName)
+                ->where('reference_number', $referenceNumber)
+                ->exists();
+
+            if ($duplicateReference) {
+                throw ValidationException::withMessages([
+                    'reference_number' => 'این شماره ضمانت از همین صادرکننده قبلاً در فضای کاری ثبت شده است.',
+                ]);
+            }
+
             if (Decimal::compare((string) $revision->guarantee_amount, '0') <= 0) {
                 throw ValidationException::withMessages(['amount' => 'برای این نسخه قرارداد سقف ضمانت مصوب تعریف نشده است.']);
             }
