@@ -292,6 +292,13 @@ final class ProjectAccountingController extends Controller
         return back()->with('success', 'صورت‌وضعیت پیش‌نویس ثبت شد.')->with('createdValuationId', $id);
     }
 
+    public function cancelValuationDraft(Request $request, int $workspace, int $valuation): RedirectResponse
+    {
+        $this->projects->cancelValuationDraft($workspace, $valuation, $this->actor($request));
+
+        return back()->with('success', 'پیش‌نویس صورت‌وضعیت لغو شد؛ سابقه آن حفظ و ظرفیت اصلاحیه آزاد شد.');
+    }
+
     public function approveValuation(Request $request, int $workspace, int $valuation): RedirectResponse
     {
         $this->projects->approveValuation($workspace, $valuation, $this->actor($request));
