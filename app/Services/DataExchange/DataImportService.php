@@ -1223,6 +1223,9 @@ final class DataImportService
         if (in_array($import->status, ['expired', 'pruning'], true) || $import->file_path === null) {
             throw ValidationException::withMessages(['download' => 'داده اصلی گزارش این Import پس از پایان دوره نگهداری پاک شده است.']);
         }
+        if (! in_array($import->status, ['failed', 'completed', 'completed_errors'], true)) {
+            throw ValidationException::withMessages(['download' => 'گزارش خطا پس از پایان پردازش Import در دسترس است.']);
+        }
 
         $temporaryPath = tempnam(sys_get_temp_dir(), 'lenya-import-errors-');
         if (! is_string($temporaryPath)) {
