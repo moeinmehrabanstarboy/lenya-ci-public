@@ -423,6 +423,49 @@ export default function ManufacturingIndex() {
         () => props.boms.filter((bom) => bom.status === 'approved'),
         [props.boms],
     );
+    const selectableBomItems = useMemo(() => {
+        const result: Array<{ item: BomItemOption; depth: number }> = [];
+        const visitedBomIds = new Set<number>();
+
+        const visitBom = (bomId: number, depth: number) => {
+            if (depth > 12 || visitedBomIds.has(bomId)) return;
+            visitedBomIds.add(bomId);
+
+            const items = props.bomItems.filter(
+                (item) => item.bom_id === bomId,
+            );
+            for (const item of items) {
+                const alternatives = props.bomAlternatives.filter(
+                    (alternative) => alternative.bom_item_id === item.id,
+                );
+                if (alternatives.length > 0) {
+                    result.push({ item, depth });
+                }
+
+                if (item.supply_mode !== 'explode') continue;
+
+                const selectedProductId = Number(
+                    orderForm.data.alternatives[String(item.id)] ??
+                        item.product_id,
+                );
+                const nestedBom = approvedBoms.find(
+                    (bom) => bom.product_id === selectedProductId,
+                );
+                if (nestedBom) visitBom(nestedBom.id, depth + 1);
+            }
+        };
+
+        const rootBomId = Number(orderForm.data.bom_id);
+        if (rootBomId > 0) visitBom(rootBomId, 0);
+
+        return result;
+    }, [
+        approvedBoms,
+        orderForm.data.alternatives,
+        orderForm.data.bom_id,
+        props.bomAlternatives,
+        props.bomItems,
+    ]);
     const statusCounts = useMemo(
         () =>
             props.orders.data.reduce<Record<string, number>>((acc, order) => {
@@ -736,32 +779,24 @@ export default function ManufacturingIndex() {
                                                 }),
                                             )}
                                         />
-                                        {selectedBomItems.some((item) =>
-                                            props.bomAlternatives.some(
-                                                (alternative) =>
-                                                    alternative.bom_item_id ===
-                                                    item.id,
-                                            ),
-                                        ) && (
+                                        {selectableBomItems.length > 0 && (
                                             <div className="space-y-3 rounded-xl border p-3 sm:col-span-2 lg:col-span-3">
                                                 <p className="text-sm font-semibold">
                                                     انتخاب مواد جایگزین
                                                     (اختیاری)
                                                 </p>
-                                                {selectedBomItems
-                                                    .filter((item) =>
-                                                        props.bomAlternatives.some(
-                                                            (alternative) =>
-                                                                alternative.bom_item_id ===
-                                                                item.id,
-                                                        ),
-                                                    )
-                                                    .map((item) => (
+                                                {selectableBomItems.map(
+                                                    ({ item, depth }) => (
                                                         <SelectField
                                                             key={item.id}
                                                             label={
+                                                                (depth > 0
+                                                                    ? '└ '
+                                                                    : '') +
                                                                 item.component_name +
-                                                                ' · جایگزین اختیاری'
+                                                                (depth > 0
+                                                                    ? ' · زیر‌فرمول'
+                                                                    : ' · جایگزین اختیاری')
                                                             }
                                                             value={
                                                                 orderForm.data
@@ -830,12 +865,15 @@ export default function ManufacturingIndex() {
                                                                     ),
                                                             ]}
                                                         />
-                                                    ))}
+                                                    ),
+                                                )}
                                                 <p className="text-xs text-muted-foreground">
-                                                    ضریب مقدار هر جایگزین روی
-                                                    مقدار موردنیاز همان ردیف
-                                                    اعمال می‌شود؛ واحد پایه باید
-                                                    با ماده اصلی برابر باشد.
+                                                    انتخاب جایگزین در زیر‌فرمول‌ها
+                                                    فقط برای مسیر ساخت انتخاب‌شده
+                                                    اعمال می‌شود. ضریب مقدار هر
+                                                    جایگزین روی همان ردیف اثر
+                                                    می‌گذارد و واحد پایه باید
+                                                    یکسان باشد.
                                                 </p>
                                             </div>
                                         )}
