@@ -146,6 +146,78 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /workspaces/{workspace}/loyalty/members:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+    get:
+      operationId: listLoyaltyMembers
+      summary: List workspace loyalty memberships
+      description: Requires loyalty:read and workspace-wide access. Branch-scoped tokens are rejected with 403 because loyalty memberships do not yet have branch ownership. Personal contact information is never returned.
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, inactive]
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Paginated loyalty memberships without phone or email fields.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoyaltyMemberCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /workspaces/{workspace}/loyalty/members/{membership}/ledger:
+    parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: membership
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      operationId: listLoyaltyMemberLedger
+      summary: List a loyalty member's points ledger
+      description: Requires loyalty:read and workspace-wide access. Ledger rows are tenant/workspace/member constrained. Internal metadata and contact information are not exposed.
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Paginated points ledger ordered by event time, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoyaltyLedgerCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: The loyalty membership does not exist in this workspace.
+        '422':
+          $ref: '#/components/responses/ValidationError'
   /workspaces/{workspace}/imports:
     parameters:
       - $ref: '#/components/parameters/Workspace'
@@ -924,6 +996,94 @@ components:
             download_url:
               type: [string, 'null']
               format: uri
+    LoyaltyMember:
+      type: object
+      required: [id, party_id, party_name, member_number, status, points_balance, lifetime_points_earned, lifetime_points_redeemed, lifetime_spend, tier, joined_at, created_at]
+      properties:
+        id:
+          type: integer
+        party_id:
+          type: integer
+        party_name:
+          type: string
+        party_code:
+          type: [string, 'null']
+        member_number:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive]
+        points_balance:
+          type: integer
+        lifetime_points_earned:
+          type: integer
+        lifetime_points_redeemed:
+          type: integer
+        lifetime_spend:
+          type: string
+          description: Decimal amount represented as a string to avoid floating-point loss.
+        tier:
+          type: [object, 'null']
+          required: [id, name]
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        joined_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    LoyaltyMemberCollection:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoyaltyMember'
+        meta:
+          $ref: '#/components/schemas/Pagination'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    LoyaltyLedgerEntry:
+      type: object
+      required: [id, entry_type, points_delta, balance_after, source_type, occurred_at]
+      properties:
+        id:
+          type: integer
+        entry_type:
+          type: string
+        points_delta:
+          type: integer
+        balance_after:
+          type: integer
+        source_type:
+          type: string
+        source_id:
+          type: [integer, 'null']
+        reverses_entry_id:
+          type: [integer, 'null']
+        expires_at:
+          type: [string, 'null']
+          format: date-time
+        occurred_at:
+          type: string
+          format: date-time
+    LoyaltyLedgerCollection:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoyaltyLedgerEntry'
+        meta:
+          $ref: '#/components/schemas/Pagination'
+        links:
+          $ref: '#/components/schemas/PageLinks'
     WebhookEndpoint:
       type: object
       required: [id, name, url, events, is_active, max_attempts, timeout_seconds, created_at]
