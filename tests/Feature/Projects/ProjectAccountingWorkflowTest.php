@@ -126,8 +126,8 @@ class ProjectAccountingWorkflowTest extends TestCase
                 'quantity' => '1.0000',
                 'unit_rate' => '300.0000',
             ]],
-            // Previous cap 100 + new cap 150 - prior draft recovery 30 = 220.
-            'advance_recovery' => '220.0000',
+            // The revised contract's total advance cap is 150; the earlier 30 reserved leaves 120.
+            'advance_recovery' => '120.0000',
             'idempotency_key' => 'project-advance-carry-valuation-02',
         ]);
 
@@ -141,7 +141,7 @@ class ProjectAccountingWorkflowTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'id' => $secondValuationId,
-            'advance_recovery' => '220.0000',
+            'advance_recovery' => '120.0000',
             'status' => 'draft',
         ]);
 
