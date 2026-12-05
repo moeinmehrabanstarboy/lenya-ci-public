@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Integrations;
 
+use App\Jobs\SendWebhookDeliveryJob;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\WebhookService;
@@ -11,6 +12,8 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 final class WebhookDeliveryQueueTest extends TestCase
@@ -127,4 +130,62 @@ final class WebhookDeliveryQueueTest extends TestCase
             true,
         );
     }
+    public function test_manual_webhook_retry_is_capped_at_three_attempts(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Webhook manual retry limit');
+        $endpointId = $this->endpoint(
+            $owner,
+            $tenant->getKey(),
+            $workspace->getKey(),
+            ['sale.posted'],
+        );
+        $deliveryId = (int) DB::table('api_webhook_deliveries')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'endpoint_id' => $endpointId,
+            'event_key' => 'sale.posted',
+            'idempotency_key' => 'webhook-manual-retry-'.str()->uuid(),
+            'payload' => json_encode(['event' => 'sale.posted'], JSON_THROW_ON_ERROR),
+            'status' => 'failed',
+            'attempts' => 6,
+            'manual_retry_count' => 0,
+            'next_attempt_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        Queue::fake();
+        $webhooks = app(WebhookService::class);
+
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
+            $webhooks->retry($workspace->getKey(), $deliveryId, $owner);
+
+            $this->assertDatabaseHas('api_webhook_deliveries', [
+                'id' => $deliveryId,
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'status' => 'queued',
+                'attempts' => 0,
+                'manual_retry_count' => $attempt,
+            ]);
+
+            DB::table('api_webhook_deliveries')->where('id', $deliveryId)->update([
+                'status' => 'failed',
+                'updated_at' => now(),
+            ]);
+        }
+
+        try {
+            $webhooks->retry($workspace->getKey(), $deliveryId, $owner);
+            $this->fail('A fourth manual retry must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('delivery', $exception->errors());
+        }
+
+        $this->assertSame(3, DB::table('api_webhook_deliveries')
+            ->where('id', $deliveryId)
+            ->value('manual_retry_count'));
+        Queue::assertPushed(SendWebhookDeliveryJob::class, 3);
+    }
+
 }
