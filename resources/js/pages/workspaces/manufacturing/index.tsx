@@ -2884,9 +2884,7 @@ export default function ManufacturingIndex() {
                                                                             className="text-xs font-medium text-primary underline-offset-4 hover:underline disabled:opacity-40"
                                                                             onClick={() => {
                                                                                 const lastWindow =
-                                                                                    day.shift_windows.at(
-                                                                                        -1,
-                                                                                    );
+                                                                                    day.shift_windows[day.shift_windows.length - 1];
                                                                                 if (
                                                                                     !lastWindow
                                                                                 )
