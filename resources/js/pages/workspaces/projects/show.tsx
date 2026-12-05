@@ -4470,7 +4470,9 @@ export default function ProjectShow() {
                                             ناخالص {valuation.gross_amount} ·
                                             خالص {valuation.net_amount} ·
                                             دریافت‌شده{' '}
-                                            {valuation.received_amount}{' '}
+                                            {valuation.received_amount} ·
+                                            مانده قابل پرداخت{' '}
+                                            {valuation.remaining_payable_amount}{' '}
                                             {valuation.currency}
                                         </p>
                                         {valuation.cancelled_correction_of_id && (
