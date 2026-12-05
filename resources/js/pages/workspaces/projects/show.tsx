@@ -695,7 +695,9 @@ export default function ProjectShow() {
 
     function cloneApprovedRevision(revision: ContractRevision) {
         const milestones = props.contractMilestones
-            .filter((milestone) => milestone.contract_revision_id === revision.id)
+            .filter(
+                (milestone) => milestone.contract_revision_id === revision.id,
+            )
             .sort((left, right) => left.sequence - right.sequence)
             .map((milestone) => ({
                 title: milestone.title,
@@ -1845,18 +1847,26 @@ export default function ProjectShow() {
                                                                 revision.status}
                                                         </Badge>
                                                         {props.canManageFinance &&
-                                                            revision.status === 'approved' &&
+                                                            revision.status ===
+                                                                'approved' &&
                                                             !props.contractRevisions.some(
                                                                 (candidate) =>
-                                                                    candidate.contract_id === revision.contract_id &&
-                                                                    candidate.status === 'draft',
+                                                                    candidate.contract_id ===
+                                                                        revision.contract_id &&
+                                                                    candidate.status ===
+                                                                        'draft',
                                                             ) && (
                                                                 <Button
                                                                     size="sm"
                                                                     variant="outline"
-                                                                    onClick={() => cloneApprovedRevision(revision)}
+                                                                    onClick={() =>
+                                                                        cloneApprovedRevision(
+                                                                            revision,
+                                                                        )
+                                                                    }
                                                                 >
-                                                                    ایجاد اصلاحیه از این نسخه
+                                                                    ایجاد اصلاحیه
+                                                                    از این نسخه
                                                                 </Button>
                                                             )}
                                                         {props.canManageFinance &&
