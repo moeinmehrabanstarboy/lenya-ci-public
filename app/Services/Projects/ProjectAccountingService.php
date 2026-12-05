@@ -3362,6 +3362,7 @@ final class ProjectAccountingService
                 'ledger_entry_id' => $entryId,
                 'amount' => $amount,
                 'currency' => $valuation->currency,
+                'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
                 'idempotency_key' => $key,
                 'payload_hash' => $hash,
                 'received_by' => $actor->getKey(),
@@ -3991,6 +3992,36 @@ final class ProjectAccountingService
             return $report;
         });
 
+        $valuationPayments = $canViewFinance
+            ? DB::table('project_accounting_valuation_payments as payments')
+                ->join('project_accounting_valuations as valuations', function ($join): void {
+                    $join->on('valuations.id', '=', 'payments.valuation_id')
+                        ->on('valuations.tenant_id', '=', 'payments.tenant_id')
+                        ->on('valuations.workspace_id', '=', 'payments.workspace_id');
+                })
+                ->join('financial_accounts as accounts', function ($join): void {
+                    $join->on('accounts.id', '=', 'payments.financial_account_id')
+                        ->on('accounts.tenant_id', '=', 'payments.tenant_id')
+                        ->on('accounts.workspace_id', '=', 'payments.workspace_id');
+                })
+                ->where('payments.tenant_id', $tenant->getKey())
+                ->where('payments.workspace_id', $workspace->getKey())
+                ->where('valuations.project_id', $projectId)
+                ->orderByDesc('payments.received_at')
+                ->orderByDesc('payments.id')
+                ->get([
+                    'payments.id',
+                    'payments.valuation_id',
+                    'valuations.valuation_number',
+                    'payments.amount',
+                    'payments.currency',
+                    'payments.received_at',
+                    'payments.note',
+                    'accounts.name as financial_account_name',
+                    'payments.ledger_entry_id',
+                ])
+            : [];
+
         return [
             'project' => $visibleProject,
             'progressTrend' => $progressTrend,
@@ -4029,6 +4060,7 @@ final class ProjectAccountingService
                 ->where('project_id', $projectId)
                 ->orderByDesc('id')
                 ->get() : [],
+            'valuationPayments' => $valuationPayments,
             'wbsRevisions' => $wbsRevisions,
             'wbsStages' => $wbsStages,
             'wbsStageChanges' => $wbsStageChanges,
