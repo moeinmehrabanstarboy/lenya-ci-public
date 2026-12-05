@@ -284,6 +284,14 @@ final class PublicApiController extends Controller
                 ];
             }
 
+            DB::table('api_idempotency_keys')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspace)
+                ->where('api_token_id', (int) $token->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->where('expires_at', '<=', now())
+                ->delete();
+
             $existing = DB::table('api_idempotency_keys')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspace)
