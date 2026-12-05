@@ -226,8 +226,8 @@ export default function DataExchangeIndex({
                                 required
                             />
                             <p className="mt-1 text-xs text-muted-foreground">
-                                حداکثر ۱۰ مگابایت؛ Macro و Formula ورودی پذیرفته
-                                نمی‌شود.
+                                حداکثر ۱۰ مگابایت؛ فقط یک برگه در XLSX مجاز
+                                است و Macro، Formula و پیوند خارجی پذیرفته نمی‌شود.
                             </p>
                         </div>
                         <div className="flex items-end">
