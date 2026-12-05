@@ -37,7 +37,7 @@ Percentages are implementation estimates only and are not test-pass claims.
 |---|---:|---|
 | BOM definition, versions, units, yield, scrap, validity and multi-level formulas | 90% | Nested BOM availability and usability refinements; validation deferred until feature freeze |
 | BOM alternatives and per-order selection | 90% | Nested alternative selection is implemented; remaining work is usability refinement after feature completion |
-| Work centers, stations and routing operations | 95% | Capacity calendars and shift-level planning remain a separate enhancement; validation deferred until feature freeze |
+| Work centers, stations and routing operations | 96% | Per-shift capacity, shifts/day and open-order workload estimates are implemented; date-specific calendars and conflict-aware allocation remain |
 | Production order lifecycle, reservations, issues, outputs and history | 95% | Recursive parent/child production orders are implemented; workspace schedule overview and per-order planned-vs-actual finish variance are now surfaced |
 | Separate semi-finished production orders | 90% | Recursive child order creation, reservation/start guards and safe cancellation are implemented; deeper operational planning refinements remain |
 | Direct labor/overhead costs through shared Ledger | 90% | Per-order and workspace-wide planned-vs-actual conversion-cost summaries are implemented; costing policy still excludes materials/WIP |
@@ -141,7 +141,7 @@ Previous code baseline `546bf1cdb24c85452697a540ad2ad20902035e2a` passed all lis
 ## 7. Remaining risks and dependencies
 
 1. Product owner must approve inventory valuation method and posting mappings before material costing, WIP and final unit costs; no valuation policy has been invented or silently assumed.
-2. Capacity calendars and shift-level work-center scheduling are not yet modeled; current scheduling reports planned dates, overdue orders and actual finish variance.
+2. Date-specific capacity calendars, working-day patterns and conflict-aware operation allocation are not yet modeled; configured shift capacity and aggregate backlog-day estimates are available.
 3. Production conversion-cost summaries now aggregate planned labor/overhead and actual labor/overhead/operation ledger costs across the visible workspace/branch scope; materials and WIP remain excluded.
 4. Complex contract amendment and mixed correction/retention/advance reconciliation need further workflow refinement.
 5. Browser interaction, concurrency, authorization edge-case and complete CI execution are intentionally deferred until feature implementation is frozen.
@@ -193,7 +193,7 @@ Previous code baseline `546bf1cdb24c85452697a540ad2ad20902035e2a` passed all lis
 
 ## 10. Remaining work and explicit dependencies
 
-1. Finish remaining product capabilities first: work-center capacity/shift planning and any final usability refinements for schedule/cost summaries.
+1. Finish remaining product capabilities first: date-specific capacity calendars, working-day patterns and conflict-aware operation-minute allocation; per-shift capacity and backlog-day estimates are now implemented.
 2. Complete remaining workflow refinements for contract amendments and mixed settlement corrections.
 3. Freeze implementation scope only after the remaining feature work is complete.
 4. Then run the complete SQLite/MySQL 8.4, frontend contract/build, security, payment, concurrency and rollback/reapply test matrix on the exact final SHA.
