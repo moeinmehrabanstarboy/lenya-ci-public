@@ -1077,202 +1077,202 @@ final class LoyaltyService
                 return;
             }
 
-        if ($campaign->starts_at !== null && now()->lessThan($campaign->starts_at)) {
-            return;
-        }
+            if ($campaign->starts_at !== null && now()->lessThan($campaign->starts_at)) {
+                return;
+            }
 
-        if ($campaign->ends_at !== null && now()->greaterThanOrEqualTo($campaign->ends_at)) {
-            DB::table('loyalty_campaigns')
-                ->where('id', $campaignId)
-                ->where('status', 'active')
-                ->update(['status' => 'expired', 'updated_at' => now()]);
+            if ($campaign->ends_at !== null && now()->greaterThanOrEqualTo($campaign->ends_at)) {
+                DB::table('loyalty_campaigns')
+                    ->where('id', $campaignId)
+                    ->where('status', 'active')
+                    ->update(['status' => 'expired', 'updated_at' => now()]);
 
-            return;
-        }
+                return;
+            }
 
-        $program = DB::table('loyalty_programs')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->first();
-
-        if (! $program || ! $program->is_active) {
-            DB::table('loyalty_campaigns')
+            $program = DB::table('loyalty_programs')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->where('id', $campaignId)
-                ->where('status', 'active')
-                ->update(['status' => 'failed', 'updated_at' => now()]);
+                ->first();
 
-            $this->audit($tenant->getKey(), $workspace->getKey(), null, 'loyalty.campaign.failed', 'loyalty_campaign', $campaignId, [
-                'reason' => 'loyalty_program_inactive',
-            ]);
-
-            return;
-        }
-
-        $expiryDays = $program->points_expire_days;
-        $audienceFilters = is_array($campaign->audience_filters)
-            ? $campaign->audience_filters
-            : (json_decode((string) $campaign->audience_filters, true) ?: []);
-        $tierIds = array_values(array_unique(array_filter(
-            array_map('intval', $audienceFilters['tier_ids'] ?? []),
-            static fn (int $id): bool => $id > 0,
-        )));
-        $minimumSpend = filled($audienceFilters['minimum_lifetime_spend'] ?? null)
-            ? (string) $audienceFilters['minimum_lifetime_spend']
-            : null;
-        $minimumPoints = isset($audienceFilters['minimum_points_balance'])
-            ? (int) $audienceFilters['minimum_points_balance']
-            : null;
-
-        $membersQuery = DB::table('loyalty_memberships')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('status', 'active');
-
-        if ($tierIds !== []) {
-            $membersQuery->whereIn('tier_id', $tierIds);
-        }
-        if ($minimumSpend !== null) {
-            $membersQuery->where('lifetime_spend', '>=', $minimumSpend);
-        }
-        if ($minimumPoints !== null) {
-            $membersQuery->where('points_balance', '>=', $minimumPoints);
-        }
-
-        $membersQuery->orderBy('id')
-            ->chunkById(100, function ($memberships) use ($tenant, $workspace, $campaign, $expiryDays, $tierIds, $minimumSpend, $minimumPoints) {
-                $shouldStop = DB::table('loyalty_campaigns')
+            if (! $program || ! $program->is_active) {
+                DB::table('loyalty_campaigns')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
-                    ->where('id', $campaign->id)
+                    ->where('id', $campaignId)
                     ->where('status', 'active')
-                    ->exists() === false;
+                    ->update(['status' => 'failed', 'updated_at' => now()]);
 
-                if ($shouldStop) {
-                    return false;
-                }
+                $this->audit($tenant->getKey(), $workspace->getKey(), null, 'loyalty.campaign.failed', 'loyalty_campaign', $campaignId, [
+                    'reason' => 'loyalty_program_inactive',
+                ]);
 
-                foreach ($memberships as $membership) {
-                    DB::transaction(function () use ($tenant, $workspace, $campaign, $expiryDays, $membership, $tierIds, $minimumSpend, $minimumPoints, &$shouldStop): void {
-                        // Serialize each award against cancellation. Once the cancel
-                        // transaction commits, no later member in this run can receive points.
-                        $campaignState = DB::table('loyalty_campaigns')
-                            ->where('tenant_id', $tenant->getKey())
-                            ->where('workspace_id', $workspace->getKey())
-                            ->where('id', $campaign->id)
-                            ->lockForUpdate()
-                            ->first();
+                return;
+            }
 
-                        if (! $campaignState || $campaignState->status !== 'active') {
-                            $shouldStop = true;
+            $expiryDays = $program->points_expire_days;
+            $audienceFilters = is_array($campaign->audience_filters)
+                ? $campaign->audience_filters
+                : (json_decode((string) $campaign->audience_filters, true) ?: []);
+            $tierIds = array_values(array_unique(array_filter(
+                array_map('intval', $audienceFilters['tier_ids'] ?? []),
+                static fn (int $id): bool => $id > 0,
+            )));
+            $minimumSpend = filled($audienceFilters['minimum_lifetime_spend'] ?? null)
+                ? (string) $audienceFilters['minimum_lifetime_spend']
+                : null;
+            $minimumPoints = isset($audienceFilters['minimum_points_balance'])
+                ? (int) $audienceFilters['minimum_points_balance']
+                : null;
 
-                            return;
-                        }
+            $membersQuery = DB::table('loyalty_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active');
 
-                        $locked = DB::table('loyalty_memberships')
-                            ->where('tenant_id', $tenant->getKey())
-                            ->where('workspace_id', $workspace->getKey())
-                            ->where('id', $membership->id)
-                            ->lockForUpdate()
-                            ->first();
+            if ($tierIds !== []) {
+                $membersQuery->whereIn('tier_id', $tierIds);
+            }
+            if ($minimumSpend !== null) {
+                $membersQuery->where('lifetime_spend', '>=', $minimumSpend);
+            }
+            if ($minimumPoints !== null) {
+                $membersQuery->where('points_balance', '>=', $minimumPoints);
+            }
 
-                        if (! $locked || $locked->status !== 'active') {
-                            return;
-                        }
-
-                        // Re-check the audience while holding the membership lock;
-                        // balances, spend and tier may have changed after the chunk query.
-                        if ($tierIds !== [] && ! in_array((int) $locked->tier_id, $tierIds, true)) {
-                            return;
-                        }
-                        if ($minimumSpend !== null
-                            && Decimal::compare((string) $locked->lifetime_spend, $minimumSpend) < 0) {
-                            return;
-                        }
-                        if ($minimumPoints !== null && (int) $locked->points_balance < $minimumPoints) {
-                            return;
-                        }
-                        if ($campaignState->ends_at !== null && now()->greaterThanOrEqualTo($campaignState->ends_at)) {
-                            return;
-                        }
-
-                        $key = 'campaign:'.$campaign->id.':membership:'.$locked->id;
-                        if (DB::table('loyalty_points_ledger')
-                            ->where('tenant_id', $tenant->getKey())
-                            ->where('workspace_id', $workspace->getKey())
-                            ->where('idempotency_key', $key)
-                            ->exists()) {
-                            return;
-                        }
-
-                        $expiry = $expiryDays
-                            ? now()->addDays((int) $expiryDays)->toDateTimeString()
-                            : null;
-
-                        $memberState = (object) [
-                            'id' => $locked->id,
-                            'points_balance' => (int) $locked->points_balance,
-                            'lifetime_points_earned' => (int) $locked->lifetime_points_earned,
-                            'lifetime_spend' => (string) $locked->lifetime_spend,
-                        ];
-
-                        DB::table('loyalty_memberships')
-                            ->where('tenant_id', $tenant->getKey())
-                            ->where('workspace_id', $workspace->getKey())
-                            ->where('id', $locked->id)
-                            ->update([
-                                'lifetime_points_earned' => (int) $locked->lifetime_points_earned + (int) $campaign->bonus_points,
-                                'updated_at' => now(),
-                            ]);
-
-                        $this->appendLedger(
-                            $tenant,
-                            $workspace,
-                            $memberState,
-                            'campaign_bonus',
-                            (int) $campaign->bonus_points,
-                            'campaign',
-                            (int) $campaign->id,
-                            $key,
-                            null,
-                            null,
-                            $expiry,
-                            ['campaign_name' => $campaign->name],
-                        );
-
-                        $this->refreshTier($tenant, $workspace, $memberState);
-                    });
+            $membersQuery->orderBy('id')
+                ->chunkById(100, function ($memberships) use ($tenant, $workspace, $campaign, $expiryDays, $tierIds, $minimumSpend, $minimumPoints) {
+                    $shouldStop = DB::table('loyalty_campaigns')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $campaign->id)
+                        ->where('status', 'active')
+                        ->exists() === false;
 
                     if ($shouldStop) {
                         return false;
                     }
-                }
 
-                return true;
-            });
+                    foreach ($memberships as $membership) {
+                        DB::transaction(function () use ($tenant, $workspace, $campaign, $expiryDays, $membership, $tierIds, $minimumSpend, $minimumPoints, &$shouldStop): void {
+                            // Serialize each award against cancellation. Once the cancel
+                            // transaction commits, no later member in this run can receive points.
+                            $campaignState = DB::table('loyalty_campaigns')
+                                ->where('tenant_id', $tenant->getKey())
+                                ->where('workspace_id', $workspace->getKey())
+                                ->where('id', $campaign->id)
+                                ->lockForUpdate()
+                                ->first();
 
-        $finishedStatus = $campaign->ends_at !== null && now()->greaterThanOrEqualTo($campaign->ends_at)
-            ? 'expired'
-            : 'completed';
+                            if (! $campaignState || $campaignState->status !== 'active') {
+                                $shouldStop = true;
 
-        $finished = DB::table('loyalty_campaigns')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('id', $campaignId)
-            ->where('status', 'active')
-            ->update(['status' => $finishedStatus, 'updated_at' => now()]);
+                                return;
+                            }
 
-        if ($finished > 0) {
-            $this->audit(
-                $tenant->getKey(),
-                $workspace->getKey(),
-                null,
-                $finishedStatus === 'expired' ? 'loyalty.campaign.expired' : 'loyalty.campaign.completed',
-                'loyalty_campaign',
-                $campaignId,
-            );
-        }
+                            $locked = DB::table('loyalty_memberships')
+                                ->where('tenant_id', $tenant->getKey())
+                                ->where('workspace_id', $workspace->getKey())
+                                ->where('id', $membership->id)
+                                ->lockForUpdate()
+                                ->first();
+
+                            if (! $locked || $locked->status !== 'active') {
+                                return;
+                            }
+
+                            // Re-check the audience while holding the membership lock;
+                            // balances, spend and tier may have changed after the chunk query.
+                            if ($tierIds !== [] && ! in_array((int) $locked->tier_id, $tierIds, true)) {
+                                return;
+                            }
+                            if ($minimumSpend !== null
+                                && Decimal::compare((string) $locked->lifetime_spend, $minimumSpend) < 0) {
+                                return;
+                            }
+                            if ($minimumPoints !== null && (int) $locked->points_balance < $minimumPoints) {
+                                return;
+                            }
+                            if ($campaignState->ends_at !== null && now()->greaterThanOrEqualTo($campaignState->ends_at)) {
+                                return;
+                            }
+
+                            $key = 'campaign:'.$campaign->id.':membership:'.$locked->id;
+                            if (DB::table('loyalty_points_ledger')
+                                ->where('tenant_id', $tenant->getKey())
+                                ->where('workspace_id', $workspace->getKey())
+                                ->where('idempotency_key', $key)
+                                ->exists()) {
+                                return;
+                            }
+
+                            $expiry = $expiryDays
+                                ? now()->addDays((int) $expiryDays)->toDateTimeString()
+                                : null;
+
+                            $memberState = (object) [
+                                'id' => $locked->id,
+                                'points_balance' => (int) $locked->points_balance,
+                                'lifetime_points_earned' => (int) $locked->lifetime_points_earned,
+                                'lifetime_spend' => (string) $locked->lifetime_spend,
+                            ];
+
+                            DB::table('loyalty_memberships')
+                                ->where('tenant_id', $tenant->getKey())
+                                ->where('workspace_id', $workspace->getKey())
+                                ->where('id', $locked->id)
+                                ->update([
+                                    'lifetime_points_earned' => (int) $locked->lifetime_points_earned + (int) $campaign->bonus_points,
+                                    'updated_at' => now(),
+                                ]);
+
+                            $this->appendLedger(
+                                $tenant,
+                                $workspace,
+                                $memberState,
+                                'campaign_bonus',
+                                (int) $campaign->bonus_points,
+                                'campaign',
+                                (int) $campaign->id,
+                                $key,
+                                null,
+                                null,
+                                $expiry,
+                                ['campaign_name' => $campaign->name],
+                            );
+
+                            $this->refreshTier($tenant, $workspace, $memberState);
+                        });
+
+                        if ($shouldStop) {
+                            return false;
+                        }
+                    }
+
+                    return true;
+                });
+
+            $finishedStatus = $campaign->ends_at !== null && now()->greaterThanOrEqualTo($campaign->ends_at)
+                ? 'expired'
+                : 'completed';
+
+            $finished = DB::table('loyalty_campaigns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $campaignId)
+                ->where('status', 'active')
+                ->update(['status' => $finishedStatus, 'updated_at' => now()]);
+
+            if ($finished > 0) {
+                $this->audit(
+                    $tenant->getKey(),
+                    $workspace->getKey(),
+                    null,
+                    $finishedStatus === 'expired' ? 'loyalty.campaign.expired' : 'loyalty.campaign.completed',
+                    'loyalty_campaign',
+                    $campaignId,
+                );
+            }
         } finally {
             $this->currentTenant->set(null);
         }
