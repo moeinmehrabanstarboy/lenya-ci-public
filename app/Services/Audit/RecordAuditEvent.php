@@ -1409,6 +1409,7 @@ class RecordAuditEvent
 
         if ($eventKey === 'projects.stage.created') {
             $parentId = $metadata['parent_stage_id'] ?? null;
+
             return [
                 'wbs_revision_id' => $this->positiveIdentifier($metadata['wbs_revision_id'] ?? null),
                 'parent_stage_id' => $parentId === null ? null : $this->positiveIdentifier($parentId),
