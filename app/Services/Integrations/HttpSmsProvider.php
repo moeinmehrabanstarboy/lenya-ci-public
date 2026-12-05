@@ -96,8 +96,12 @@ final class HttpSmsProvider implements SmsProvider
             ? ($payload['message_id'] ?? $payload['id'] ?? null)
             : null;
 
+        $normalizedProviderId = is_string($providerId) || is_int($providerId)
+            ? trim((string) $providerId)
+            : '';
+
         return [
-            'provider_message_id' => is_string($providerId) ? substr($providerId, 0, 120) : null,
+            'provider_message_id' => $normalizedProviderId !== '' ? substr($normalizedProviderId, 0, 120) : null,
             'status_code' => $response->status(),
         ];
     }
