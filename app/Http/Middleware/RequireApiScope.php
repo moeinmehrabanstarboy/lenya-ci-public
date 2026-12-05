@@ -29,7 +29,7 @@ final class RequireApiScope
         $role = (string) $request->attributes->get('api_workspace_role', '');
         $workspaceId = (int) $request->attributes->get('api_workspace_id', 0);
         $requiredPermission = match ($scope) {
-            'parties:write', 'imports:write', 'webhooks:manage' => 'operations.manage',
+            'parties:write', 'products:write', 'imports:write', 'webhooks:manage' => 'operations.manage',
             'sales:read' => 'finance.view',
             'loyalty:write' => 'operations.manage',
             'loyalty:read' => 'operations.view',
