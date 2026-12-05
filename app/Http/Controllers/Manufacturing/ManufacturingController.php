@@ -72,7 +72,7 @@ final class ManufacturingController extends Controller
         $data = $request->validate([
             'calendar_date' => ['required', 'date'],
             'is_working_day' => ['required', 'boolean'],
-            'capacity_minutes' => ['required', 'integer', 'between:0,5760'],
+            'capacity_minutes' => ['required', 'integer', 'between:0,1440'],
             'shift_windows' => ['nullable', 'array', 'max:4'],
             'shift_windows.*.start_time' => ['required', 'string', 'regex:/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/'],
             'shift_windows.*.end_time' => ['required', 'string', 'regex:/^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$/'],
