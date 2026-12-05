@@ -723,7 +723,7 @@ final class ChequeManagementService
                         try {
                             $decoded = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
                             return is_array($decoded) ? $decoded : null;
-                        } catch (\\Throwable) {
+                        } catch (\Throwable) {
                             return null;
                         }
                     };
