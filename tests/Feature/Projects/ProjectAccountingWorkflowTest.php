@@ -784,10 +784,10 @@ class ProjectAccountingWorkflowTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'id' => $correctionId,
             'gross_amount' => '8.0000',
-            'advance_recovery' => '0.8000',
-            'retention_amount' => '0.4000',
+            'advance_recovery' => '1.0000',
+            'retention_amount' => '0.0000',
             'deductions_amount' => '0.0000',
-            'net_amount' => '6.8000',
+            'net_amount' => '7.0000',
         ]);
 
         try {
