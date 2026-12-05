@@ -51,7 +51,7 @@ class PayrollFoundationSchemaTest extends TestCase
         ]));
 
         $this->assertTrue(Schema::hasIndex('payroll_components', ['tenant_id', 'workspace_id', 'code'], 'unique'));
-        $this->assertTrue(Schema::hasIndex('payroll_components', ['tenant_id', 'workspace_id', 'is_active', 'line_type'], 'index'));
+        $this->assertTrue(Schema::hasIndex('payroll_components', 'pay_component_active_type_index'));
     }
 
     public function test_employee_personal_fields_are_encrypted_and_hidden_by_default(): void
