@@ -785,6 +785,12 @@ export default function WorkspaceChequesPage() {
                                             ثبت تسویه در دفترکل
                                         </button>
                                     )}
+                                {props.canManage && item.status === 'cleared' ? (
+                                    <ReverseChequeSettlementForm
+                                        workspaceId={props.workspace.id}
+                                        chequeId={item.id}
+                                    />
+                                ) : null}
                             </div>
                         </article>
                     ))}
@@ -793,3 +799,62 @@ export default function WorkspaceChequesPage() {
         </>
     );
 }
+
+function ReverseChequeSettlementForm({
+    workspaceId,
+    chequeId,
+}: {
+    workspaceId: number;
+    chequeId: number;
+}) {
+    const form = useForm({ reason: '' });
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.post(
+            '/workspaces/' +
+                workspaceId +
+                '/cheques/' +
+                chequeId +
+                '/reverse-settlement',
+            {
+                preserveScroll: true,
+                onSuccess: () => form.reset(),
+            },
+        );
+    }
+
+    return (
+        <form onSubmit={submit} className="flex flex-wrap items-end gap-2 rounded-lg border border-destructive/30 p-2">
+            <label className="min-w-48 flex-1 space-y-1">
+                <span className="block text-xs text-muted-foreground">دلیل برگشت تسویه</span>
+                <input
+                    required
+                    minLength={5}
+                    maxLength={500}
+                    value={form.data.reason}
+                    onChange={(event) => form.setData('reason', event.target.value)}
+                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                    placeholder="دلیل برگشت بانکی یا اصلاح حسابداری"
+                />
+                {form.errors.reason ? (
+                    <span className="block text-xs text-destructive">{form.errors.reason}</span>
+                ) : null}
+            </label>
+            <button
+                type="submit"
+                disabled={form.processing}
+                className="rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive disabled:opacity-50"
+            >
+                {form.processing ? 'در حال برگشت…' : 'برگشت تسویه و سند'}
+            </button>
+            {form.errors.cheque ? (
+                <span className="w-full text-xs text-destructive">{form.errors.cheque}</span>
+            ) : null}
+            {form.errors.payment ? (
+                <span className="w-full text-xs text-destructive">{form.errors.payment}</span>
+            ) : null}
+        </form>
+    );
+}
+
