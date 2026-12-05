@@ -41,6 +41,7 @@ type Props = {
     rows: ReportRow[];
     currencyTotals: Totals[];
     finalizedOnly: boolean;
+    postedCorrectionsIncluded: boolean;
 };
 
 const amount = (value: string, currency: string) =>
@@ -62,6 +63,7 @@ export default function WorkspacePayrollReportsIndex({
     costCenters,
     rows,
     currencyTotals,
+    postedCorrectionsIncluded,
 }: Props) {
     const reportUrl = '/workspaces/' + workspace.id + '/payroll/reports';
 
@@ -177,6 +179,13 @@ export default function WorkspacePayrollReportsIndex({
                         </div>
                     </form>
                 </section>
+
+                {postedCorrectionsIncluded ? (
+                    <p className="rounded-lg border p-3 text-xs leading-6 text-muted-foreground">
+                        مبالغ این گزارش علاوه بر فیش‌های اصلی، اصلاحیه‌هایی را هم دربرمی‌گیرد که به‌طور مستقل تأیید و در دفترکل ثبت شده‌اند.
+                        نسخه اصلی فیش و اجرای حقوق دست‌نخورده باقی می‌مانند؛ جمع‌ها بر مبنای نسخه مؤثر اصلاح‌شده محاسبه شده‌اند.
+                    </p>
+                ) : null}
 
                 <section className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
