@@ -1604,6 +1604,24 @@ final class ChequeManagementService
 
             $isOutgoing = $cheque->direction === 'outgoing';
             $currency = $this->currencyPolicy->assertCurrency((string) $cheque->currency);
+            $bankAccount = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $cheque->financial_account_id)
+                ->where('type', 'bank')
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first(['branch_id', 'currency']);
+
+            if (! $bankAccount
+                || strtoupper((string) $bankAccount->currency) !== $currency
+                || ($bankAccount->branch_id !== null
+                    && (int) $bankAccount->branch_id !== (int) ($cheque->branch_id ?? 0))) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'حساب بانکی چک باید فعال، هم‌ارز چک و در همان محدوده شعبه باشد.',
+                ]);
+            }
+
             $organization = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1635,11 +1653,18 @@ final class ChequeManagementService
                 }
                 $seen[$documentId] = true;
 
+                $rawAmount = trim((string) ($allocation['amount'] ?? ''));
                 $amount = $this->currencyPolicy->normalize(
-                    (string) ($allocation['amount'] ?? ''),
+                    $rawAmount,
                     $allocationPrecision,
                     $allocationRoundingMode,
                 );
+                if (\App\Support\Operations\Decimal::compare($rawAmount, $amount) !== 0) {
+                    throw ValidationException::withMessages([
+                        "allocations.{$index}.amount" => 'مبلغ تخصیص نباید با سیاست دقت ارز گرد شود؛ تعداد رقم اعشار مجاز را رعایت کنید.',
+                    ]);
+                }
+
                 if (\App\Support\Operations\Decimal::compare($amount, '0') <= 0) {
                     throw ValidationException::withMessages([
                         "allocations.{$index}.amount" => 'مبلغ هر تخصیص باید مثبت باشد.',
@@ -1828,6 +1853,44 @@ final class ChequeManagementService
             }
             if ($cheque->status !== $expectedStatus) {
                 throw ValidationException::withMessages(['status' => 'چک باید ابتدا به بانک واگذار یا صادر شده باشد.']);
+            }
+
+            $isOutgoing = $cheque->direction === 'outgoing';
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $cheque->financial_account_id)
+                ->where('type', 'bank')
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first(['branch_id', 'currency']);
+
+            if (! $account
+                || strtoupper((string) $account->currency) !== strtoupper((string) $cheque->currency)
+                || ($account->branch_id !== null
+                    && (int) $account->branch_id !== (int) ($cheque->branch_id ?? 0))) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'حساب بانکی چک باید فعال، هم‌ارز چک و در همان محدوده شعبه باشد.',
+                ]);
+            }
+
+            $documentTable = $isOutgoing ? 'financial_payables' : 'financial_receivables';
+            $documentId = (int) ($isOutgoing ? ($cheque->payable_id ?? 0) : ($cheque->receivable_id ?? 0));
+            $document = $documentId > 0
+                ? DB::table($documentTable)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $documentId)
+                    ->lockForUpdate()
+                    ->first(['branch_id', 'currency'])
+                : null;
+
+            if (! $document
+                || strtoupper((string) $document->currency) !== strtoupper((string) $cheque->currency)
+                || (int) ($document->branch_id ?? 0) !== (int) ($cheque->branch_id ?? 0)) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'سند مالی متصل به چک باید هم‌ارز و متعلق به همان شعبه باشد.',
+                ]);
             }
 
             $settlementSequence = ((int) ($cheque->settlement_revision ?? 0)) + 1;
