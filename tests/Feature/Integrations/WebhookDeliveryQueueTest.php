@@ -289,7 +289,7 @@ final class WebhookDeliveryQueueTest extends TestCase
                     'event' => 'sale.posted',
                     'data' => ['sale_id' => 9005, 'amount' => '12.5000'],
                 ];
-        });;
+        });
 
         $this->assertDatabaseHas('api_webhook_deliveries', [
             'id' => $deliveryId,
