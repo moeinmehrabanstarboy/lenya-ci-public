@@ -521,7 +521,7 @@ final class SmsService
                     ['attempts' => (int) $message->attempts],
                 );
 
-                return null;
+                return;
             }
 
             DB::table('sms_messages')->where('id', $messageId)->update([
