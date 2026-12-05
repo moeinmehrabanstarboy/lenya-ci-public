@@ -21,6 +21,8 @@ final class PayrollContractTermination extends Model
         'reason',
         'before_snapshot',
         'after_snapshot',
+        'employee_before_snapshot',
+        'employee_after_snapshot',
         'created_by',
     ];
 
@@ -35,6 +37,8 @@ final class PayrollContractTermination extends Model
             'last_working_day' => 'date',
             'before_snapshot' => 'array',
             'after_snapshot' => 'array',
+            'employee_before_snapshot' => 'array',
+            'employee_after_snapshot' => 'array',
         ];
     }
 
