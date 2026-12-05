@@ -154,7 +154,7 @@ final class ProjectAccountingService
             ->where('memberships.workspace_id', $workspaceId)
             ->where('memberships.user_id', $actorId)
             ->where('memberships.status', 'active')
-            ->where(function ($query) use ($branchId, $branch, $write): void {
+            ->where(function ($query) use ($branchId, $branch): void {
                 $query->where(function ($direct) use ($branchId): void {
                     $direct->where('memberships.branch_id', $branchId)
                         ->where('memberships.role', 'branch_manager');
