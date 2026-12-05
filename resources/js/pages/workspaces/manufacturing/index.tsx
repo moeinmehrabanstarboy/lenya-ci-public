@@ -131,6 +131,13 @@ type PageProps = {
         last_page: number;
         total: number;
     };
+    scheduleSummary: {
+        active: number;
+        overdue: number;
+        due_soon: number;
+        completed_late: number;
+        completed_on_time: number;
+    };
     costingPolicy: {
         inventory_valuation_method: string;
         selected_at: string | null;
@@ -647,6 +654,25 @@ export default function ManufacturingIndex() {
                         </Card>
                     )}
                 </div>
+
+                <section aria-label="خلاصه زمان‌بندی تولید" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    {[
+                        { key: 'active', label: 'سفارش باز', value: props.scheduleSummary.active, warning: false },
+                        { key: 'overdue', label: 'عقب‌افتاده', value: props.scheduleSummary.overdue, warning: true },
+                        { key: 'due_soon', label: 'سررسید تا ۷ روز', value: props.scheduleSummary.due_soon, warning: false },
+                        { key: 'completed_on_time', label: 'اتمام به‌موقع', value: props.scheduleSummary.completed_on_time, warning: false },
+                        { key: 'completed_late', label: 'اتمام با تأخیر', value: props.scheduleSummary.completed_late, warning: true },
+                    ].map((item) => (
+                        <Card key={item.key}>
+                            <CardContent className="flex items-center justify-between gap-2 p-4">
+                                <span className="text-sm text-muted-foreground">{item.label}</span>
+                                <strong className={item.warning && item.value > 0 ? 'text-xl tabular-nums text-destructive' : 'text-xl tabular-nums'}>
+                                    {item.value.toLocaleString('fa-IR')}
+                                </strong>
+                            </CardContent>
+                        </Card>
+                    ))}
+                </section>
 
                 <div className="flex flex-wrap gap-2 border-b pb-3">
                     {(
