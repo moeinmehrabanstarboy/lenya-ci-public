@@ -751,16 +751,21 @@ final class DataExportService
                 continue;
             }
 
-            DB::table('data_exports')
+            $updated = DB::table('data_exports')
                 ->where('tenant_id', $export->tenant_id)
                 ->where('workspace_id', $export->workspace_id)
                 ->where('id', $export->id)
                 ->where('status', 'completed')
+                ->where('file_path', $relative)
                 ->update([
                     'status' => 'expired',
                     'file_path' => null,
                     'updated_at' => now(),
                 ]);
+
+            if ($updated !== 1) {
+                continue;
+            }
 
             $this->audit(
                 (int) $export->tenant_id,
