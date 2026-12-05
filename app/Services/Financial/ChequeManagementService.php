@@ -199,6 +199,9 @@ final class ChequeManagementService
         $dayOffsetExpression = DB::getDriverName() === 'sqlite'
             ? 'CAST(julianday(due_date) - julianday(?) AS INTEGER)'
             : 'DATEDIFF(due_date, ?)';
+        $weightedOffsetExpression = DB::getDriverName() === 'sqlite'
+            ? 'CAST(ROUND(SUM(amount * ('.$dayOffsetExpression.')) / NULLIF(SUM(amount), 0), 0) AS INTEGER)'
+            : 'CAST(ROUND(SUM(amount * ('.$dayOffsetExpression.')) / NULLIF(SUM(amount), 0), 0) AS SIGNED)';
 
         $weightedMaturities = DB::table('financial_cheques')
             ->where('tenant_id', $tenant->getKey())
@@ -209,20 +212,13 @@ final class ChequeManagementService
             ->select(['direction', 'currency'])
             ->selectRaw('COUNT(*) AS cheque_count')
             ->selectRaw('SUM(amount) AS total_amount')
-            ->selectRaw(
-                'SUM(amount * ('.$dayOffsetExpression.')) / NULLIF(SUM(amount), 0) AS weighted_day_offset',
-                [$today],
-            )
+            ->selectRaw($weightedOffsetExpression.' AS weighted_day_offset', [$today])
             ->groupBy('direction', 'currency')
             ->orderBy('direction')
             ->orderBy('currency')
             ->get()
             ->map(static function (object $row) use ($today): array {
-                $roundedOffset = (int) round(
-                    (float) $row->weighted_day_offset,
-                    0,
-                    PHP_ROUND_HALF_UP,
-                );
+                $roundedOffset = (int) $row->weighted_day_offset;
 
                 return [
                     'direction' => (string) $row->direction,
