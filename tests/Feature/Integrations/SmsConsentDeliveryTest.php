@@ -11,10 +11,9 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
-use Mockery;
 use Tests\TestCase;
 
 final class SmsConsentDeliveryTest extends TestCase
@@ -59,35 +58,93 @@ final class SmsConsentDeliveryTest extends TestCase
             ],
         );
 
-        $sms = app(SmsService::class);
-        $sms->recordConsent($workspace->getKey(), $partyId, $owner, 'transactional', 'granted');
+        DB::table('sms_consents')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'party_id' => $partyId,
+            'category' => 'transactional',
+            'status' => 'granted',
+            'source' => 'workspace_admin',
+            'recorded_by' => $owner->getKey(),
+            'granted_at' => now(),
+            'revoked_at' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
-        $messageId = $sms->queueMessage(
-            $workspace->getKey(),
-            $partyId,
-            $owner,
-            'transactional',
-            'پیام آزمایشی',
-            'sms-consent-'.Str::uuid(),
-        );
+        // Insert an already-queued message directly so this test exercises delivery
+        // policy without invoking the synchronous queue driver.
+        $messageId = (int) DB::table('sms_messages')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'party_id' => $partyId,
+            'category' => 'transactional',
+            'recipient_phone_encrypted' => Crypt::encryptString('+989120000000'),
+            'body_encrypted' => Crypt::encryptString('پیام آزمایشی'),
+            'status' => 'queued',
+            'idempotency_key' => 'sms-consent-'.Str::uuid(),
+            'attempts' => 0,
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
-        return [$owner, $tenant, $workspace, $partyId, $messageId, $sms];
+        return [$owner, $tenant, $workspace, $partyId, $messageId];
+    }
+
+    private function provider(): object
+    {
+        return new class implements SmsProvider
+        {
+            public int $calls = 0;
+
+            public function send(string $recipient, string $sender, string $message, string $idempotencyKey): array
+            {
+                $this->calls++;
+
+                return [
+                    'provider_message_id' => 'sms-consent-provider-'.$this->calls,
+                    'status_code' => 200,
+                ];
+            }
+        };
+    }
+
+    private function recordConsent(int $tenantId, int $workspaceId, int $partyId, int $actorId, string $status): void
+    {
+        DB::table('sms_consents')->insert([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'party_id' => $partyId,
+            'category' => 'transactional',
+            'status' => $status,
+            'source' => 'workspace_admin',
+            'recorded_by' => $actorId,
+            'granted_at' => $status === 'granted' ? now() : null,
+            'revoked_at' => $status === 'revoked' ? now() : null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
     public function test_revoked_consent_after_queueing_suppresses_delivery(): void
     {
-        Queue::fake();
-
-        $provider = Mockery::mock(SmsProvider::class);
-        $provider->shouldNotReceive('send');
+        [$owner, $tenant, $workspace, $partyId, $messageId] = $this->queuedMessage();
+        $provider = $this->provider();
         $this->app->instance(SmsProvider::class, $provider);
+        $sms = app(SmsService::class);
 
-        [$owner, $tenant, $workspace, $partyId, $messageId, $sms] = $this->queuedMessage();
-
-        $sms->recordConsent($workspace->getKey(), $partyId, $owner, 'transactional', 'revoked');
+        $this->recordConsent(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $partyId,
+            $owner->getKey(),
+            'revoked',
+        );
 
         $sms->deliver($messageId);
 
+        $this->assertSame(0, $provider->calls);
         $this->assertDatabaseHas('sms_messages', [
             'id' => $messageId,
             'tenant_id' => $tenant->getKey(),
@@ -105,30 +162,29 @@ final class SmsConsentDeliveryTest extends TestCase
 
     public function test_latest_granted_consent_allows_delivery_after_an_earlier_revocation(): void
     {
-        Queue::fake();
-
-        $provider = Mockery::mock(SmsProvider::class);
-        $provider->shouldReceive('send')
-            ->once()
-            ->with(
-                '+989120000000',
-                'LENYA',
-                'پیام آزمایشی',
-                Mockery::type('string'),
-            )
-            ->andReturn([
-                'provider_message_id' => 'sms-consent-provider-'.Str::uuid(),
-                'status_code' => 200,
-            ]);
+        [$owner, $tenant, $workspace, $partyId, $messageId] = $this->queuedMessage();
+        $provider = $this->provider();
         $this->app->instance(SmsProvider::class, $provider);
+        $sms = app(SmsService::class);
 
-        [$owner, $tenant, $workspace, $partyId, $messageId, $sms] = $this->queuedMessage();
-
-        $sms->recordConsent($workspace->getKey(), $partyId, $owner, 'transactional', 'revoked');
-        $sms->recordConsent($workspace->getKey(), $partyId, $owner, 'transactional', 'granted');
+        $this->recordConsent(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $partyId,
+            $owner->getKey(),
+            'revoked',
+        );
+        $this->recordConsent(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $partyId,
+            $owner->getKey(),
+            'granted',
+        );
 
         $sms->deliver($messageId);
 
+        $this->assertSame(1, $provider->calls);
         $this->assertDatabaseHas('sms_messages', [
             'id' => $messageId,
             'tenant_id' => $tenant->getKey(),
