@@ -743,6 +743,235 @@ final class ProjectAccountingService
         });
     }
 
+    public function issueContractGuarantee(int $workspaceId, int $contractId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $contractId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true, true);
+            $contract = DB::table('project_accounting_contracts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $contractId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $contract || $contract->status !== 'active') {
+                throw ValidationException::withMessages(['contract_id' => 'ضمانت فقط برای قرارداد فعال ثبت می‌شود.']);
+            }
+
+            $this->project(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $contract->project_id,
+                true,
+                $actor,
+                (string) $membership->role,
+                true,
+            );
+
+            $revisionId = (int) ($data['contract_revision_id'] ?? 0);
+            $revision = DB::table('project_accounting_contract_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('contract_id', $contractId)
+                ->where('id', $revisionId)
+                ->where('status', 'approved')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $revision) {
+                throw ValidationException::withMessages(['contract_revision_id' => 'نسخه مصوب همین قرارداد را انتخاب کنید.']);
+            }
+
+            $key = $this->key($data['idempotency_key'] ?? null);
+            $guaranteeType = (string) ($data['guarantee_type'] ?? '');
+            $instrumentType = (string) ($data['instrument_type'] ?? '');
+            if (! in_array($guaranteeType, ['advance', 'performance', 'retention', 'other'], true)) {
+                throw ValidationException::withMessages(['guarantee_type' => 'نوع ضمانت معتبر نیست.']);
+            }
+            if (! in_array($instrumentType, ['bank_guarantee', 'cash', 'check', 'promissory_note', 'other'], true)) {
+                throw ValidationException::withMessages(['instrument_type' => 'نوع سند تضمین معتبر نیست.']);
+            }
+
+            $referenceNumber = trim((string) ($data['reference_number'] ?? ''));
+            $issuerName = trim((string) ($data['issuer_name'] ?? ''));
+            $issuedOn = (string) ($data['issued_on'] ?? '');
+            $expiresOn = (string) ($data['expires_on'] ?? '');
+            $amount = $this->decimal($data['amount'] ?? null, 'amount', false);
+            $notes = trim((string) ($data['notes'] ?? ''));
+
+            if ($referenceNumber === '' || mb_strlen($referenceNumber) > 100
+                || $issuerName === '' || mb_strlen($issuerName) > 180) {
+                throw ValidationException::withMessages(['reference_number' => 'شماره ضمانت و نام صادرکننده الزامی است.']);
+            }
+            if ($issuedOn === '' || $expiresOn === '' || $expiresOn < $issuedOn) {
+                throw ValidationException::withMessages(['expires_on' => 'تاریخ انقضای ضمانت باید برابر یا بعد از تاریخ صدور باشد.']);
+            }
+
+            $hash = hash('sha256', json_encode([
+                'contract_id' => $contractId,
+                'revision_id' => $revisionId,
+                'guarantee_type' => $guaranteeType,
+                'instrument_type' => $instrumentType,
+                'reference_number' => $referenceNumber,
+                'issuer_name' => $issuerName,
+                'amount' => $amount,
+                'issued_on' => $issuedOn,
+                'expires_on' => $expiresOn,
+                'notes' => $notes,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('project_accounting_contract_guarantees')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای ضمانت دیگری استفاده شده است.']);
+                }
+
+                return (int) $existing->id;
+            }
+
+            if (Decimal::compare((string) $revision->guarantee_amount, '0') <= 0) {
+                throw ValidationException::withMessages(['amount' => 'برای این نسخه قرارداد سقف ضمانت مصوب تعریف نشده است.']);
+            }
+
+            $outstanding = DB::table('project_accounting_contract_guarantees')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('contract_revision_id', $revisionId)
+                ->where('status', 'active')
+                ->whereDate('expires_on', '>=', today()->toDateString())
+                ->lockForUpdate()
+                ->get(['amount'])
+                ->reduce(
+                    static fn (string $total, object $guarantee): string => Decimal::add($total, (string) $guarantee->amount),
+                    '0.0000',
+                );
+
+            $available = Decimal::subtract((string) $revision->guarantee_amount, $outstanding);
+            if (Decimal::compare($amount, $available) > 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ ضمانت از سقف تضمین باقی‌مانده در نسخه مصوب قرارداد بیشتر است.',
+                ]);
+            }
+
+            $id = (int) DB::table('project_accounting_contract_guarantees')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'contract_id' => $contractId,
+                'contract_revision_id' => $revisionId,
+                'guarantee_type' => $guaranteeType,
+                'instrument_type' => $instrumentType,
+                'reference_number' => $referenceNumber,
+                'issuer_name' => $issuerName,
+                'amount' => $amount,
+                'currency' => strtoupper((string) $revision->currency),
+                'issued_on' => $issuedOn,
+                'expires_on' => $expiresOn,
+                'status' => 'active',
+                'notes' => $notes !== '' ? $notes : null,
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->projectEvent($tenant, $workspace, $actor, (int) $contract->project_id, 'contract_guarantee_issued', $key, [
+                'guarantee_id' => $id,
+                'contract_id' => $contractId,
+                'contract_revision_id' => $revisionId,
+                'guarantee_type' => $guaranteeType,
+                'amount' => $amount,
+                'currency' => strtoupper((string) $revision->currency),
+                'expires_on' => $expiresOn,
+            ]);
+            $this->audit($tenant, $workspace, $actor, 'projects.contract.guarantee.issued', $id, [
+                'contract_id' => $contractId,
+                'contract_revision_id' => $revisionId,
+                'guarantee_type' => $guaranteeType,
+                'amount' => $amount,
+                'currency' => strtoupper((string) $revision->currency),
+                'expires_on' => $expiresOn,
+            ]);
+
+            return $id;
+        });
+    }
+
+    public function releaseContractGuarantee(int $workspaceId, int $guaranteeId, User $actor, ?string $releaseNote = null): void
+    {
+        DB::transaction(function () use ($workspaceId, $guaranteeId, $actor, $releaseNote): void {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true, true);
+            $guarantee = DB::table('project_accounting_contract_guarantees')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $guaranteeId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $guarantee) {
+                abort(404);
+            }
+
+            $contract = DB::table('project_accounting_contracts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $guarantee->contract_id)
+                ->first();
+
+            if (! $contract) {
+                abort(404);
+            }
+
+            $this->project(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $contract->project_id,
+                true,
+                $actor,
+                (string) $membership->role,
+                true,
+            );
+
+            if ($guarantee->status === 'released') {
+                return;
+            }
+            if ($guarantee->status !== 'active') {
+                throw ValidationException::withMessages(['guarantee' => 'وضعیت این ضمانت قابل آزادسازی نیست.']);
+            }
+
+            $note = trim((string) $releaseNote);
+            DB::table('project_accounting_contract_guarantees')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $guaranteeId)
+                ->update([
+                    'status' => 'released',
+                    'released_at' => now(),
+                    'released_by' => $actor->getKey(),
+                    'release_note' => $note !== '' ? mb_substr($note, 0, 500) : null,
+                    'updated_at' => now(),
+                ]);
+
+            $this->projectEvent($tenant, $workspace, $actor, (int) $contract->project_id, 'contract_guarantee_released', 'guarantee-release-'.$guaranteeId, [
+                'guarantee_id' => $guaranteeId,
+                'contract_id' => (int) $contract->id,
+                'amount' => (string) $guarantee->amount,
+                'currency' => (string) $guarantee->currency,
+            ]);
+            $this->audit($tenant, $workspace, $actor, 'projects.contract.guarantee.released', $guaranteeId, [
+                'contract_id' => (int) $contract->id,
+                'amount' => (string) $guarantee->amount,
+                'currency' => (string) $guarantee->currency,
+            ]);
+        });
+    }
+
     public function createStage(int $workspaceId, int $projectId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $projectId, $actor, $data): int {
@@ -2228,6 +2457,21 @@ final class ProjectAccountingService
             : collect();
 
         $contractRevisionIds = $contractRevisions->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $contractGuarantees = $contractRevisionIds === [] ? collect() : DB::table('project_accounting_contract_guarantees')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('contract_revision_id', $contractRevisionIds)
+            ->orderByDesc('issued_on')
+            ->orderByDesc('id')
+            ->get()
+            ->map(static function (object $guarantee): object {
+                $guarantee->display_status = $guarantee->status === 'active'
+                    && $guarantee->expires_on < today()->toDateString()
+                    ? 'expired'
+                    : $guarantee->status;
+
+                return $guarantee;
+            });
         $contractMilestones = $contractRevisionIds === [] ? collect() : DB::table('project_accounting_contract_milestones')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -2429,6 +2673,7 @@ final class ProjectAccountingService
             'contracts' => $contracts,
             'contractRevisions' => $contractRevisions,
             'contractMilestones' => $contractMilestones,
+            'contractGuarantees' => $contractGuarantees,
             'documents' => $documents,
             'dailyLogs' => $dailyLogs,
             'valuations' => $canViewFinance ? DB::table('project_accounting_valuations')
