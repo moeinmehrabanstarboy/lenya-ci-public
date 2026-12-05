@@ -193,13 +193,59 @@ final class ChequeManagementService
             ])
             ->all();
 
+        // Weighted maturity follows the calendar-day formula, independently by
+        // direction and currency. Cleared, voided and returned cheques are excluded.
+        // The day offset is rounded half-up to the nearest whole calendar day.
+        $dayOffsetExpression = DB::getDriverName() === 'sqlite'
+            ? 'CAST(julianday(due_date) - julianday(?) AS INTEGER)'
+            : 'DATEDIFF(due_date, ?)';
+
+        $weightedMaturities = DB::table('financial_cheques')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->whereIn('status', ['registered', 'deposited', 'issued'])
+            ->where('amount', '>', 0)
+            ->select(['direction', 'currency'])
+            ->selectRaw('COUNT(*) AS cheque_count')
+            ->selectRaw('SUM(amount) AS total_amount')
+            ->selectRaw(
+                'SUM(amount * ('.$dayOffsetExpression.')) / NULLIF(SUM(amount), 0) AS weighted_day_offset',
+                [$today],
+            )
+            ->groupBy('direction', 'currency')
+            ->orderBy('direction')
+            ->orderBy('currency')
+            ->get()
+            ->map(static function (object $row) use ($today): array {
+                $roundedOffset = (int) round(
+                    (float) $row->weighted_day_offset,
+                    0,
+                    PHP_ROUND_HALF_UP,
+                );
+
+                return [
+                    'direction' => (string) $row->direction,
+                    'currency' => (string) $row->currency,
+                    'count' => (int) $row->cheque_count,
+                    'amount' => (string) $row->total_amount,
+                    'weightedDayOffset' => $roundedOffset,
+                    'weightedDate' => now()->parse($today)->startOfDay()->addDays($roundedOffset)->toDateString(),
+                ];
+            })
+            ->all();
+
         return [
             'workspace' => [
                 'id' => (int) $workspace->getKey(),
                 'name' => (string) $workspace->name,
             ],
             'asOf' => $today,
+            'dayCountBasis' => 'calendar_days',
+            'roundingPolicy' => 'half_up_to_whole_day',
+            'excludedStatuses' => ['cleared', 'returned', 'voided'],
             'buckets' => $buckets,
+            'weightedMaturities' => $weightedMaturities,
         ];
     }
 
