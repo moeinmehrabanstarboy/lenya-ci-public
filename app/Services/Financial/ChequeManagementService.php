@@ -10,6 +10,7 @@ use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -239,6 +240,323 @@ final class ChequeManagementService
                 ])
                 ->all() : [],
         ];
+    }
+
+    public function workingCalendarData(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace, $branchScope, $canManage] = $this->scope($workspaceId, $actor);
+
+        return $this->workingCalendarPayload($tenant, $workspace, $branchScope, $canManage);
+    }
+
+    /**
+     * @param list<int|string> $days ISO weekdays: Monday=1 through Sunday=7.
+     */
+    public function saveWorkingDays(int $workspaceId, User $actor, array $days): void
+    {
+        [$tenant, $workspace, $branchScope, $canManage] = $this->scope($workspaceId, $actor, true);
+
+        if (! $canManage || $branchScope !== null) {
+            throw new AuthorizationException('فقط مدیر مالی فضای کاری می‌تواند تقویم مشترک سررسیدها را تغییر دهد.');
+        }
+
+        $workingDays = array_values(array_unique(array_map(static fn ($day): int => (int) $day, $days)));
+        sort($workingDays);
+
+        if ($workingDays === [] || count($workingDays) > 7
+            || array_diff($workingDays, [1, 2, 3, 4, 5, 6, 7]) !== []) {
+            throw ValidationException::withMessages([
+                'working_days' => 'حداقل یک روز کاری و حداکثر هفت روز معتبر انتخاب کنید.',
+            ]);
+        }
+
+        DB::transaction(function () use ($tenant, $workspace, $actor, $workingDays): void {
+            DB::table('workspaces')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('id', $workspace->getKey())
+                ->lockForUpdate()
+                ->first(['id']);
+
+            $calendar = DB::table('financial_working_calendars')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->lockForUpdate()
+                ->first(['id', 'working_days']);
+
+            $before = $calendar === null
+                ? null
+                : ['working_days' => $this->decodeWorkingDays($calendar->working_days)];
+
+            $now = now();
+            if ($calendar === null) {
+                $calendarId = (int) DB::table('financial_working_calendars')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'working_days' => json_encode($workingDays, JSON_THROW_ON_ERROR),
+                    'created_by' => $actor->getKey(),
+                    'updated_by' => $actor->getKey(),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+                $eventKey = 'created';
+            } else {
+                $calendarId = (int) $calendar->id;
+                DB::table('financial_working_calendars')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $calendarId)
+                    ->update([
+                        'working_days' => json_encode($workingDays, JSON_THROW_ON_ERROR),
+                        'updated_by' => $actor->getKey(),
+                        'updated_at' => $now,
+                    ]);
+                $eventKey = 'working_days_updated';
+            }
+
+            $after = ['working_days' => $workingDays];
+            $this->recordWorkingCalendarEvent(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $calendarId,
+                null,
+                $eventKey,
+                $before,
+                $after,
+                $actor,
+                ['working_day_count' => count($workingDays)],
+            );
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.working_calendar.'.$eventKey,
+                'financial_working_calendar',
+                $calendarId,
+                ['working_day_count' => count($workingDays)],
+            );
+        });
+    }
+
+    /**
+     * Add or replace one explicit workspace-wide date override.
+     *
+     * @param array{calendar_date:string,is_working_day:bool,label:string} $data
+     */
+    public function saveCalendarOverride(int $workspaceId, User $actor, array $data): int
+    {
+        [$tenant, $workspace, $branchScope, $canManage] = $this->scope($workspaceId, $actor, true);
+
+        if (! $canManage || $branchScope !== null) {
+            throw new AuthorizationException('فقط مدیر مالی فضای کاری می‌تواند تعطیلات و استثناهای تقویم را تغییر دهد.');
+        }
+
+        $date = trim((string) ($data['calendar_date'] ?? ''));
+        $label = trim((string) ($data['label'] ?? ''));
+        $isWorkingDay = $data['is_working_day'] ?? null;
+
+        try {
+            $parsedDate = Carbon::createFromFormat('!Y-m-d', $date);
+        } catch (\Throwable) {
+            $parsedDate = false;
+        }
+
+        if ($parsedDate === false || $parsedDate->format('Y-m-d') !== $date) {
+            throw ValidationException::withMessages([
+                'calendar_date' => 'تاریخ باید در قالب سال-ماه-روز معتبر باشد.',
+            ]);
+        }
+
+        if (! is_bool($isWorkingDay) || mb_strlen($label) < 1 || mb_strlen($label) > 120) {
+            throw ValidationException::withMessages([
+                'label' => 'عنوان روز و وضعیت کاری آن معتبر نیست.',
+            ]);
+        }
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $actor,
+            $date,
+            $label,
+            $isWorkingDay,
+        ): int {
+            DB::table('workspaces')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('id', $workspace->getKey())
+                ->lockForUpdate()
+                ->first(['id']);
+
+            $calendar = DB::table('financial_working_calendars')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->lockForUpdate()
+                ->first(['id', 'working_days']);
+
+            if (! $calendar) {
+                throw ValidationException::withMessages([
+                    'working_days' => 'ابتدا روزهای کاری هفته را ذخیره کنید.',
+                ]);
+            }
+
+            $existing = DB::table('financial_working_calendar_overrides')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('calendar_date', $date)
+                ->lockForUpdate()
+                ->first(['id', 'is_working_day', 'label', 'is_active']);
+
+            $before = $existing === null ? null : [
+                'calendar_date' => $date,
+                'is_working_day' => (bool) $existing->is_working_day,
+                'label' => (string) $existing->label,
+                'is_active' => (bool) $existing->is_active,
+            ];
+
+            $now = now();
+            if ($existing === null) {
+                $overrideId = (int) DB::table('financial_working_calendar_overrides')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'calendar_id' => $calendar->id,
+                    'calendar_date' => $date,
+                    'is_working_day' => $isWorkingDay,
+                    'label' => $label,
+                    'is_active' => true,
+                    'created_by' => $actor->getKey(),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+                $eventKey = 'override_created';
+            } else {
+                $overrideId = (int) $existing->id;
+                DB::table('financial_working_calendar_overrides')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $overrideId)
+                    ->update([
+                        'is_working_day' => $isWorkingDay,
+                        'label' => $label,
+                        'is_active' => true,
+                        'updated_at' => $now,
+                    ]);
+                $eventKey = (bool) $existing->is_active ? 'override_updated' : 'override_reactivated';
+            }
+
+            $after = [
+                'calendar_date' => $date,
+                'is_working_day' => $isWorkingDay,
+                'label' => $label,
+                'is_active' => true,
+            ];
+
+            $this->recordWorkingCalendarEvent(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $calendar->id,
+                $overrideId,
+                $eventKey,
+                $before,
+                $after,
+                $actor,
+                [
+                    'calendar_date' => $date,
+                    'is_working_day' => $isWorkingDay,
+                    'label_length' => mb_strlen($label),
+                ],
+            );
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.working_calendar.'.$eventKey,
+                'financial_working_calendar',
+                (int) $calendar->id,
+                [
+                    'calendar_date' => $date,
+                    'is_working_day' => $isWorkingDay,
+                    'label_length' => mb_strlen($label),
+                ],
+            );
+
+            return $overrideId;
+        });
+    }
+
+    public function disableCalendarOverride(int $workspaceId, int $overrideId, User $actor): void
+    {
+        [$tenant, $workspace, $branchScope, $canManage] = $this->scope($workspaceId, $actor, true);
+
+        if (! $canManage || $branchScope !== null) {
+            throw new AuthorizationException('فقط مدیر مالی فضای کاری می‌تواند استثنای تقویم را غیرفعال کند.');
+        }
+
+        DB::transaction(function () use ($tenant, $workspace, $overrideId, $actor): void {
+            DB::table('workspaces')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('id', $workspace->getKey())
+                ->lockForUpdate()
+                ->first(['id']);
+
+            $override = DB::table('financial_working_calendar_overrides')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $overrideId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($override, 404);
+            if (! (bool) $override->is_active) {
+                throw ValidationException::withMessages([
+                    'override' => 'این استثنا قبلاً غیرفعال شده است.',
+                ]);
+            }
+
+            DB::table('financial_working_calendar_overrides')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $overrideId)
+                ->update([
+                    'is_active' => false,
+                    'updated_at' => now(),
+                ]);
+
+            $this->recordWorkingCalendarEvent(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $override->calendar_id,
+                $overrideId,
+                'override_disabled',
+                [
+                    'calendar_date' => (string) $override->calendar_date,
+                    'is_working_day' => (bool) $override->is_working_day,
+                    'label' => (string) $override->label,
+                    'is_active' => true,
+                ],
+                [
+                    'calendar_date' => (string) $override->calendar_date,
+                    'is_working_day' => (bool) $override->is_working_day,
+                    'label' => (string) $override->label,
+                    'is_active' => false,
+                ],
+                $actor,
+                [
+                    'calendar_date' => (string) $override->calendar_date,
+                    'is_working_day' => (bool) $override->is_working_day,
+                ],
+            );
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.working_calendar.override_disabled',
+                'financial_working_calendar',
+                (int) $override->calendar_id,
+                ['calendar_date' => (string) $override->calendar_date],
+            );
+        });
     }
 
     public function agingData(int $workspaceId, User $actor): array
