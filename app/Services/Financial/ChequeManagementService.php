@@ -828,6 +828,15 @@ final class ChequeManagementService
                 ];
             }
 
+            $legacyDocumentId = (int) ($isOutgoing
+                ? ($cheque->payable_id ?? 0)
+                : ($cheque->receivable_id ?? 0));
+            if ($legacyDocumentId > 0 && ! isset($seen[$legacyDocumentId])) {
+                throw ValidationException::withMessages([
+                    'allocations' => 'سند پایه متصل به چک باید در فهرست تخصیص‌ها وجود داشته باشد.',
+                ]);
+            }
+
             if (\App\Support\Operations\Decimal::compare($total, (string) $cheque->amount) !== 0) {
                 throw ValidationException::withMessages([
                     'allocations' => 'جمع تخصیص‌ها باید دقیقاً برابر مبلغ چک باشد.',
