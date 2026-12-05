@@ -378,6 +378,7 @@ final class WorkspacePayrollController extends Controller
                 'employeeName' => $termination->employee?->full_name,
                 'contractNumber' => $termination->contract?->contract_number,
                 'jobTitle' => $termination->contract?->job_title,
+                'employeeStatusAfter' => $termination->employee_after_snapshot['employment_status'] ?? null,
                 'lastWorkingDay' => $termination->last_working_day?->toDateString(),
                 'reason' => $termination->reason,
                 'createdBy' => $termination->creator?->name,
