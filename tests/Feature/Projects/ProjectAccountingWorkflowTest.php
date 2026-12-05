@@ -16,6 +16,7 @@ use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -264,7 +265,7 @@ class ProjectAccountingWorkflowTest extends TestCase
                 ->where('id', $clonedRoot->id)
                 ->update(['parent_stage_id' => $stageA]);
             $this->fail('A WBS parent cannot reference a stage from another revision.');
-        } catch (\\Illuminate\\Database\\QueryException) {
+        } catch (QueryException) {
             $this->assertDatabaseHas('project_accounting_stages', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -399,7 +400,7 @@ class ProjectAccountingWorkflowTest extends TestCase
                 'updated_at' => now(),
             ]);
             $this->fail('A progress item cannot reference a stage from another WBS revision.');
-        } catch (\\Illuminate\\Database\\QueryException) {
+        } catch (QueryException) {
             $this->assertDatabaseMissing('project_accounting_progress_items', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
