@@ -195,6 +195,8 @@ void test('project pages support contracts, weighted WBS, progress, documents an
     assert.match(page, /انحراف/);
     assert.match(service, /plannedPhysicalProgressForDate/);
     assert.match(service, /physical_schedule_variance/);
+    assert.match(service, /orderByDesc\('period_end'\)/);
+    assert.match(service, /->reverse\(\)/);
     assert.match(service, /'progressTrend'\s*=>\s*\$progressTrend/);
     assert.match(page, /contract_revision_id/);
     assert.match(page, /contract_milestone_id/);
