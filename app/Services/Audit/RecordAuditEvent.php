@@ -61,6 +61,7 @@ class RecordAuditEvent
         'payroll.contract.terminated' => 'payroll_contract_termination',
         'tax_invoice.profile.saved' => 'tax_invoice_profile',
         'tax_invoice.profile.submitted' => 'tax_invoice_profile',
+        'tax_invoice.profile.approved_for_sandbox' => 'tax_invoice_profile',
         'payroll.period.created' => 'payroll_period',
         'payroll.run.created' => 'payroll_run',
         'payroll.rule_set.created' => 'payroll_rule_set',
@@ -163,6 +164,7 @@ class RecordAuditEvent
         'payroll.contract.terminated' => ['contract_id', 'employee_id', 'last_working_day', 'reason_length'],
         'tax_invoice.profile.saved' => ['branch_id', 'environment'], 
         'tax_invoice.profile.submitted' => ['branch_id', 'environment'],
+        'tax_invoice.profile.approved_for_sandbox' => ['branch_id', 'environment'],
         'payroll.period.created' => ['period_code', 'starts_on', 'ends_on', 'has_payable_date'],
         'payroll.run.created' => ['period_id', 'branch_id', 'revision', 'currency'],
         'payroll.rule_set.created' => ['rule_type', 'version', 'effective_from', 'effective_to'],
@@ -958,6 +960,21 @@ class RecordAuditEvent
             if (($branchId !== null && (! is_int($branchId) || $branchId < 1))
                 || $environment !== 'sandbox') {
                 throw new InvalidArgumentException('Invalid tax invoice profile submission audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'environment' => $environment,
+            ];
+        }
+
+        if ($eventKey === 'tax_invoice.profile.approved_for_sandbox') {
+            $branchId = $metadata['branch_id'] ?? null;
+            $environment = $metadata['environment'] ?? null;
+
+            if (($branchId !== null && (! is_int($branchId) || $branchId < 1))
+                || $environment !== 'sandbox') {
+                throw new InvalidArgumentException('Invalid tax invoice profile approval audit metadata.');
             }
 
             return [
