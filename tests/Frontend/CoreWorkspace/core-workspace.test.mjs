@@ -231,16 +231,13 @@ await test('personal workspace cards enter the dedicated Personal Finance experi
     assert.ok(source.includes('financial-accounts'));
 });
 
-await test('workspace budget dates default to the browser local calendar day', () => {
+await test('workspace budget dates come from the organization-local server date', () => {
     const source = compact('resources/js/pages/workspaces/budgets/index.tsx');
-    assert.match(source, /function localDateString\(\): string/);
-    assert.match(source, /getFullYear\(\)/);
-    assert.match(source, /getMonth\(\)/);
-    assert.match(source, /getDate\(\)/);
-    assert.doesNotMatch(
-        source,
-        /new Date\(\)\.toISOString\(\)\.slice\(0, 10\)/,
-    );
+    assert.match(source, /today: string/);
+    assert.match(source, /canManageWorkspaceWide: boolean/);
+    assert.match(source, /today, }: Props/);
+    assert.doesNotMatch(source, /function localDateString\\(\\): string/);
+    assert.doesNotMatch(source, /new Date\\(\\)\\.toISOString\\(\\)\\.slice\\(0, 10\\)/);
     assert.match(source, /starts_on: today/);
     assert.match(source, /ends_on: today/);
 });
