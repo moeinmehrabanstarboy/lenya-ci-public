@@ -62,7 +62,8 @@ class ShowPlansController extends Controller
                 $businessWorkspaceMode = ($businessEntitlement['mode'] ?? null) === 'multi'
                     ? 'multi'
                     : (((int) ($businessEntitlement['limit'] ?? 0)) > 0 ? 'limited' : 'none');
-                $vandarPurchasable = (int) $plan->price_amount >= 1000
+                $vandarPurchasable = config('services.vandar.checkout_enabled') === true
+                    && (int) $plan->price_amount >= 1000
                     && strtoupper((string) $plan->price_currency) === 'IRR'
                     && filled(config('services.vandar.api_key'))
                     && config('services.vandar.tax_policy_confirmed') === true;
@@ -77,8 +78,10 @@ class ShowPlansController extends Controller
                     'yearlyPriceAmount' => $plan->yearly_price_amount,
                     'priceCurrency' => strtoupper((string) ($plan->price_currency ?: 'IRR')),
                     'purchasable' => $vandarPurchasable,
-                    'stripeMonthlyPurchasable' => filled(config('services.stripe.secret')) && filled($plan->stripe_price_id),
-                    'stripeYearlyPurchasable' => filled(config('services.stripe.secret'))
+                    'stripeMonthlyPurchasable' => config('services.stripe.checkout_enabled') === true
+                        && filled(config('services.stripe.secret')) && filled($plan->stripe_price_id),
+                    'stripeYearlyPurchasable' => config('services.stripe.checkout_enabled') === true
+                        && filled(config('services.stripe.secret'))
                         && filled($plan->stripe_yearly_price_id)
                         && (int) $plan->yearly_price_amount > 0,
                     'personalFinanceEnabled' => (bool) ($personalFinanceEntitlement['enabled'] ?? false),

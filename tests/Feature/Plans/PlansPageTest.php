@@ -101,4 +101,38 @@ class PlansPageTest extends TestCase
             'description' => '???????? ????????????',
         ]);
     }
+
+    public function test_provider_payment_options_stay_hidden_until_checkout_activation_is_approved(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+            'services.vandar.checkout_enabled' => false,
+            'services.stripe.secret' => 'sk_test_fake',
+            'services.stripe.checkout_enabled' => false,
+            'services.vandar.direct_debit_enabled' => false,
+        ]);
+
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        $businessPlan->forceFill([
+            'stripe_price_id' => 'price_test_month',
+            'stripe_yearly_price_id' => 'price_test_year',
+            'yearly_price_amount' => 12000000,
+        ])->save();
+
+        $user = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($user);
+
+        $this->actingAs($user)
+            ->get(route('plans.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('plans.1.purchasable', false)
+                ->where('plans.1.stripeMonthlyPurchasable', false)
+                ->where('plans.1.stripeYearlyPurchasable', false)
+                ->where('directDebitEnabled', false)
+            );
+    }
+
+
 }

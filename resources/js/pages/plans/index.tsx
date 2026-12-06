@@ -340,7 +340,7 @@ export default function PlansIndex({
                                                 {isCurrent
                                                     ? 'پلن فعال'
                                                     : !plan.purchasable
-                                                      ? 'تغییر پلن به‌زودی'
+                                                      ? 'پرداخت پس از تأیید پذیرنده فعال می‌شود'
                                                       : checkout.processing
                                                         ? 'در حال انتقال...'
                                                         : 'پرداخت آنلاین'}
