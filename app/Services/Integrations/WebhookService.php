@@ -344,19 +344,22 @@ final class WebhookService
                 }
 
                 $idempotencyKey = 'webhook:'.$endpoint->id.':'.$eventKey.':'.$sourceId;
+                $payloadJson = json_encode([
+                    'id' => (string) Str::uuid(),
+                    'event' => $eventKey,
+                    'occurred_at' => now()->toIso8601String(),
+                    'workspace' => ['id' => (int) $workspace->getKey()],
+                    'data' => $payload,
+                ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
                 $inserted = DB::table('api_webhook_deliveries')->insertOrIgnore([
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $workspace->getKey(),
                     'endpoint_id' => $endpoint->id,
                     'event_key' => $eventKey,
                     'idempotency_key' => $idempotencyKey,
-                    'payload' => json_encode([
-                        'id' => (string) Str::uuid(),
-                        'event' => $eventKey,
-                        'occurred_at' => now()->toIso8601String(),
-                        'workspace' => ['id' => (int) $workspace->getKey()],
-                        'data' => $payload,
-                    ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                    'payload' => json_encode(['encrypted' => true], JSON_THROW_ON_ERROR),
+                    'payload_ciphertext' => Crypt::encryptString($payloadJson),
                     'status' => 'queued',
                     'attempts' => 0,
                     'manual_retry_count' => 0,
@@ -519,7 +522,10 @@ final class WebhookService
 
         try {
             $resolved = $this->urlPolicy->resolve((string) $endpoint->url);
-            $payload = json_decode((string) $delivery->payload, true, 512, JSON_THROW_ON_ERROR);
+            $payloadJson = $delivery->payload_ciphertext !== null
+                ? Crypt::decryptString((string) $delivery->payload_ciphertext)
+                : (string) $delivery->payload;
+            $payload = json_decode($payloadJson, true, 512, JSON_THROW_ON_ERROR);
             $body = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
             $timestamp = (string) now()->timestamp;
             $signature = hash_hmac(
