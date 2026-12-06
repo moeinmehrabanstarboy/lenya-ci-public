@@ -427,6 +427,18 @@
 - Added regression contract `Restaurant dine-in order locks the arrived reservation before its dining table` to `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`.
 - Commits: `439105d957b2a9b43b6fb8bc23422c57b021a606` (align reservation/table lock order), `53679639349797d62db0a1970e1e8baad0fca239` (lock-order regression contract), followed by this progress checkpoint.
 - Reviewed the existing Restaurant Feature test files: `RestaurantBranchAccessTest.php`, `RestaurantReservationWorkflowTest.php`, and `RestaurantWorkflowTest.php`. No concurrency test was added or executed in this checkpoint; the static regression contract is added but remains unrun until Feature Freeze.
-- Current overall implementation estimate: **34%**. This reflects the code-level lock-order correction plus recent Hospitality precision and Store accessibility work; it does not represent verified concurrency safety or passing CI.
+- Current overall implementation estimate: **35%**. This reflects the code-level lock-order correction plus recent Hospitality precision and Store accessibility work; it does not represent verified concurrency safety or passing CI.
 - Next: inspect the remaining Restaurant reservation/order transition lock paths for inversions, then complete the Gaming session/reservation concurrency audit and common-operation party filter review. Keep PR #67 Draft and unmerged.
+
+## Recovery checkpoint — Hospitality check-out lock-order correction (2026-12-06)
+
+- Continued the vertical concurrency audit after the Restaurant reservation/table lock-order change.
+- Identified an InnoDB lock-order inversion between an active-stay date extension and check-out: date extension locks reservation → room → Folio; check-out previously locked stay → room → Folio → reservation. Both requests could hold one side of the reservation/room dependency and wait for the other.
+- Corrected `HospitalityService::checkOut()`: after locking and validating the stay, it now locks the linked reservation and verifies it is still `checked_in` before locking the room, then proceeds to Folio. The locked reservation object is reused throughout journal recognition and guest event publication; the late reservation SELECT/lock was removed. The existing stay, room and Folio state checks remain.
+- Added regression contract `Hospitality check-out locks stay reservation room and Folio in a consistent order` to `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`.
+- Commits: `1f672b507c42a792d69ae8e8d17fbb5a3bf77c65` (align Hospitality check-out lock order), `01041507824dcab579da963a91ce6cd6b18089fe` (regression contract), followed by this progress checkpoint.
+- Source was re-read after the change: the check-out method contains the stay lock, reservation lock, room lock, then Folio lock in that order. The new static contract is present but has not been run.
+- No tests, CI, or concurrency simulation were run. This is a source-level prevention of the identified lock cycle, not proof of deadlock-free behavior under production load.
+- Current overall implementation estimate: **35%**. This reflects the recent Store/Hospitality UX and Restaurant/Hospitality lock-order improvements only.
+- Next: complete Gaming session/station lock-flow review and inspect common-operation party filter/query update behavior; then review all four verticals' UI error/loading/empty states and responsive constraints. Keep PR #67 Draft and unmerged; run full CI only after Feature Freeze.
 
