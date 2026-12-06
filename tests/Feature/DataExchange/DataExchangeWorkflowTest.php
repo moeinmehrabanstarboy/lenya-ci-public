@@ -342,7 +342,8 @@ final class DataExchangeWorkflowTest extends TestCase
             'party-export-lost-dispatch-0001',
         );
 
-        $original = DB::table('data_exports')->where('id', $exportId)->firstOrFail();
+        $original = DB::table('data_exports')->where('id', $exportId)->first();
+        $this->assertNotNull($original);
         $originalIdempotencyKey = $original->idempotency_key;
 
         DB::table('data_exports')->where('id', $exportId)->update([
@@ -361,14 +362,15 @@ final class DataExchangeWorkflowTest extends TestCase
             fn (CreateDataExportJob $job): bool => $job->exportId === $exportId,
         );
 
-        $recovered = DB::table('data_exports')->where('id', $exportId)->firstOrFail();
+        $recovered = DB::table('data_exports')->where('id', $exportId)->first();
+        $this->assertNotNull($recovered);
         $this->assertSame('queued', $recovered->status);
         $this->assertNull($recovered->processing_at);
         $this->assertNull($recovered->processing_token);
         $this->assertSame($originalIdempotencyKey, $recovered->idempotency_key);
         $this->assertGreaterThan(
-            now()->subHour()->toDateTimeString(),
-            $recovered->updated_at,
+            now()->subHour()->timestamp,
+            strtotime((string) $recovered->updated_at),
         );
         $this->assertSame(
             1,
@@ -378,8 +380,9 @@ final class DataExchangeWorkflowTest extends TestCase
                 ->where('idempotency_key', 'party-export-lost-dispatch-0001')
                 ->count(),
         );
-        Storage::disk('local')->assertDirectoryEmpty(
-            'data-exchange/'.$tenant->getKey().'/'.$workspaceId.'/exports',
+        $this->assertSame(
+            [],
+            Storage::disk('local')->allFiles('data-exchange/'.$tenant->getKey().'/'.$workspaceId.'/exports'),
         );
     }
 
