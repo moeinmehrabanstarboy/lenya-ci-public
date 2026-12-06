@@ -137,7 +137,10 @@ export default function ApiTokensIndex({
                                     type="datetime-local"
                                     value={form.data.expires_at}
                                     onChange={(e) =>
-                                        form.setData('expires_at', e.target.value)
+                                        form.setData(
+                                            'expires_at',
+                                            e.target.value,
+                                        )
                                     }
                                 />
                                 {form.errors.expires_at ? (
@@ -165,16 +168,20 @@ export default function ApiTokensIndex({
                                                     'scopes',
                                                     e.target.checked
                                                         ? [
-                                                              ...form.data.scopes,
+                                                              ...form.data
+                                                                  .scopes,
                                                               scope,
                                                           ]
                                                         : form.data.scopes.filter(
-                                                              (v) => v !== scope,
+                                                              (v) =>
+                                                                  v !== scope,
                                                           ),
                                                 )
                                             }
                                         />
-                                        <span>{scopeLabels[scope] ?? scope}</span>
+                                        <span>
+                                            {scopeLabels[scope] ?? scope}
+                                        </span>
                                     </label>
                                 ))}
                             </fieldset>
@@ -186,7 +193,8 @@ export default function ApiTokensIndex({
                             <Button
                                 type="submit"
                                 disabled={
-                                    form.processing || form.data.scopes.length === 0
+                                    form.processing ||
+                                    form.data.scopes.length === 0
                                 }
                             >
                                 ایجاد توکن
@@ -198,7 +206,8 @@ export default function ApiTokensIndex({
                         role="status"
                         className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground"
                     >
-                        دسترسی شما به این بخش فقط برای مشاهده توکن‌های صادرشده است.
+                        دسترسی شما به این بخش فقط برای مشاهده توکن‌های صادرشده
+                        است.
                     </p>
                 )}
                 <section className="overflow-hidden rounded-xl border">
