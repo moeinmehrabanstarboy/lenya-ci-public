@@ -410,9 +410,13 @@ final class ManufacturingService
                     'memberships.branch_id',
                     'memberships.role',
                     'assigned_branches.organization_id',
+                    'assigned_branches.status as assigned_branch_status',
                 ]);
 
+            // Direct branch roles only expose active branches. An organization
+            // manager's organization-wide designation is resolved separately.
             $branchIds = $branchMemberships
+                ->filter(static fn (object $item): bool => $item->assigned_branch_status === 'active')
                 ->pluck('branch_id')
                 ->map(static fn ($id): int => (int) $id)
                 ->all();
