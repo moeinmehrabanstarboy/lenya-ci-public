@@ -243,6 +243,83 @@ class FinancialReportTest extends TestCase
         $this->assertSame('no_automatic_fx_conversion', $analytics['cashFlowForecast']['currencyPolicy']);
     }
 
+    public function test_cash_flow_forecast_warns_when_an_open_cheque_makes_projected_bank_balance_negative(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createFinancialWorkspace();
+
+        $bankAccount = app(CreateFinancialAccount::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'حساب بانکی پیش‌بینی کسری',
+                'type' => 'bank',
+                'currency' => 'USD',
+                'branch_id' => $branch->getKey(),
+            ],
+        );
+        $incomeCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'افزایش موجودی بانکی',
+        );
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $bankAccount, $incomeCategory, $branch),
+                'amount' => '5.0000',
+                'idempotency_key' => 'negative-forecast-opening-0001',
+            ],
+        );
+
+        DB::table('financial_cheques')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'cheque_book_id' => null,
+            'financial_account_id' => $bankAccount->getKey(),
+            'payable_id' => null,
+            'receivable_id' => null,
+            'direction' => 'outgoing',
+            'cheque_number' => 'OUT-NEGATIVE-FORECAST-001',
+            'bank_name' => 'بانک آزمایشی',
+            'party_name' => 'ذی‌نفع پرداخت',
+            'amount' => '10.0000',
+            'currency' => 'USD',
+            'exchange_rate' => '1.0000',
+            'issue_date' => now()->toDateString(),
+            'due_date' => now()->addDays(2)->toDateString(),
+            'status' => 'issued',
+            'reference' => null,
+            'note' => null,
+            'idempotency_key' => 'negative-forecast-cheque-0001',
+            'payload_hash' => hash('sha256', 'negative-forecast-cheque-0001'),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $forecast = app(FinancialDocumentService::class)->analytics(
+            $workspace->getKey(),
+            $owner,
+        )['cashFlowForecast'];
+
+        $negativeRow = collect($forecast['rows'])
+            ->first(fn (array $row): bool => $row['currency'] === 'USD'
+                && $row['projectedBankBalance'] !== null
+                && $row['projectedBankBalance'] === '-5.0000');
+
+        $this->assertNotNull($negativeRow);
+        $this->assertTrue(collect($forecast['issues'])
+            ->contains(fn (array $issue): bool => $issue['type'] === 'negative_projected_bank_balance'
+                && $issue['documentNumber'] === $negativeRow['date']
+                && $issue['currency'] === 'USD'));
+        $this->assertTrue(collect($forecast['issues'])
+            ->contains(fn (array $issue): bool => $issue['type'] === 'unlinked_cheque'
+                && $issue['documentNumber'] === 'OUT-NEGATIVE-FORECAST-001'));
+    }
+
     public function test_cash_flow_forecast_export_is_a_private_utf8_csv(): void
     {
         [$owner, , $workspace] = $this->createFinancialWorkspace();
