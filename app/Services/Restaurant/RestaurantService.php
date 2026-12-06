@@ -2087,10 +2087,37 @@ class RestaurantService
             ->get(['id', 'order_item_id', 'modifier_name'])
             ->groupBy('order_item_id');
 
+        $ingredientReservations = DB::table('restaurant_order_ingredient_reservations as reservations')
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'reservations.product_id')
+                    ->on('products.tenant_id', '=', 'reservations.tenant_id')
+                    ->on('products.workspace_id', '=', 'reservations.workspace_id');
+            })
+            ->where('reservations.tenant_id', $tenant->getKey())
+            ->where('reservations.workspace_id', $workspace->getKey())
+            ->where('reservations.branch_id', $branch->id)
+            ->whereIn('reservations.order_item_id', $items->flatten()->pluck('id'))
+            ->orderBy('reservations.product_id')
+            ->get([
+                'reservations.order_item_id',
+                'reservations.required_quantity',
+                'reservations.unit_snapshot',
+                'reservations.status',
+                'products.name as product_name',
+            ])
+            ->groupBy('order_item_id');
+
+        $inventoryConfigured = DB::table('restaurant_inventory_settings')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->exists();
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'branch' => ['id' => (int) $branch->id, 'name' => $branch->name],
             'canManage' => $canManage,
+            'inventoryConfigured' => $inventoryConfigured,
             'serverTime' => now()->toIso8601String(),
             'orders' => $orders->map(fn (object $order): array => [
                 'id' => (int) $order->id,
@@ -2108,6 +2135,14 @@ class RestaurantService
                     'notes' => $item->notes,
                     'modifiers' => $modifiers->get($item->id, collect())
                         ->pluck('modifier_name')
+                        ->values(),
+                    'ingredients' => $ingredientReservations->get($item->id, collect())
+                        ->map(fn (object $ingredient): array => [
+                            'name' => (string) $ingredient->product_name,
+                            'quantity' => (string) $ingredient->required_quantity,
+                            'unit' => (string) $ingredient->unit_snapshot,
+                            'status' => (string) $ingredient->status,
+                        ])
                         ->values(),
                 ])->values(),
             ])->values(),
@@ -3720,6 +3755,24 @@ class RestaurantService
                     ->where('status', 'seated')
                     ->lockForUpdate()
                     ->first();
+            }
+
+            if ($normalized['next_status'] === 'completed') {
+                $this->operations->consumeRestaurantOrderIngredients(
+                    $workspaceId,
+                    (int) $branch->id,
+                    (int) $order->id,
+                    $actor,
+                    hash('sha256', 'restaurant-order-inventory:'.$data['idempotency_key'].':consumed'),
+                );
+            } elseif ($normalized['next_status'] === 'cancelled') {
+                $this->operations->releaseRestaurantOrderIngredients(
+                    $workspaceId,
+                    (int) $branch->id,
+                    (int) $order->id,
+                    $actor,
+                    hash('sha256', 'restaurant-order-inventory:'.$data['idempotency_key'].':released'),
+                );
             }
 
             $nextRevision = (int) $order->revision + 1;
