@@ -265,3 +265,14 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 5. Full local WAMP/MySQL 8.4 and browser interaction validation remain outstanding on the user's machine.
 
 Keep PR #64 Draft and unmerged until feature completion and the final validation phase are complete; no merge into `development` or `main` is requested by this assistant.
+
+
+## 11. Continuation checkpoint — 2026-12-06
+
+- Latest implementation commit: `2cc92ca7a03f5c7611f9de86f002998a6ccb018f` — `fix(manufacturing): honor organization-scoped branch membership`.
+- Security review found that manufacturing branch authorization required an `organization_manager` membership row on every target branch, unlike project accounting. The authorization query now recognizes an active organization-manager membership on any branch within the same organization, while retaining direct branch-role rules for other members.
+- The target branch is now explicitly required to be active and scoped to the current tenant and workspace before manufacturing access is granted.
+- The preceding exact-SHA validation recorded in PR #64 was for `f3a133999594025320d2cea4a371fbd3b58f699d`: MySQL 8.4 suite 542 passed / 1 skipped / 4,108 assertions; SQLite migration regression, frontend contracts/build, static checks, security audit, payment gateway and formatting all passed. Those results do not validate the subsequent authorization fix.
+- No tests/build/CI were started for commit `2cc92ca`; they remain reserved for the final validation stage as instructed.
+- Final validation must add/verify organization-manager cross-branch access within the same organization, rejection across organizations, and rejection of inactive or foreign-workspace branches. Then rerun the complete SQLite/MySQL 8.4, frontend, security, formatting and CI matrix against the final exact SHA.
+- PR #64 remains Draft and unmerged. `development`, `main`, and other assistant branches remain untouched.
