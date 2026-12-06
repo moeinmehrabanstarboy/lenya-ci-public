@@ -799,6 +799,7 @@ final class ChequeManagementService
             'workspace' => [
                 'id' => (int) $workspace->getKey(),
                 'name' => (string) $workspace->name,
+                'timezone' => $timezone,
             ],
             'asOf' => $today,
             'dayCountBasis' => 'calendar_days',
@@ -892,7 +893,7 @@ final class ChequeManagementService
                         'before' => $decode($event->before_snapshot),
                         'after' => $decode($event->after_snapshot),
                         'metadata' => $decode($event->metadata),
-                        'occurredAt' => (string) $event->occurred_at,
+                        'occurredAt' => Carbon::parse((string) $event->occurred_at, (string) config('app.timezone', 'UTC'))->toIso8601String(),
                         'actorName' => $event->actor_name,
                     ];
                 })
@@ -903,7 +904,9 @@ final class ChequeManagementService
             'workingDays' => $workingDays,
             'overrides' => $overrides,
             'events' => $events,
-            'updatedAt' => $calendar?->updated_at,
+            'updatedAt' => $calendar?->updated_at === null
+                ? null
+                : Carbon::parse((string) $calendar->updated_at, (string) config('app.timezone', 'UTC'))->toIso8601String(),
             'canManage' => $canManage && $branchScope === null,
             'scope' => 'workspace',
             'defaultPolicy' => 'all_calendar_days_until_configured',
