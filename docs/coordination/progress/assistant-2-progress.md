@@ -390,3 +390,14 @@ Before the next implementation checkpoint:
 - The MySQL run for the earlier pre-audit-fix SHA `368cee5e137b13364d2ffaf9dfbd36aafbfa0268` failed with the reproduced `Unsupported audit event` exception in `RecordAuditEvent::execute`; both Audit allowlist entries have since been added.
 - The current exact-SHA validation must re-run the full quality, MySQL, payment, and security jobs after this formatting correction. No final pass is claimed yet.
 - Current implementation scope in this checkpoint: policy audit whitelist, finance-only approval permission separation, active Organization validation, inconsistent-policy fail-closed guard, and regression tests.
+
+
+## Checkpoint plan — complete Audit subject workspace validation
+
+- Exact code SHA tested: `5ab463d8602da809eb3b4d86e38465f649104f76` (Actions run `47698007803`).
+- Results: quality passed; payment passed; security passed; MySQL 8.4 migrations passed, but the full suite failed with 658 passed, 3 failed, 1 skipped.
+- Two Manufacturing failures share one cause: the new event key and subject type are allowlisted, but `RecordAuditEvent::execute` still has no tenant + workspace scoped subject-existence case for `manufacturing_costing_policy`.
+- Next edit: add the explicit scoped existence query against `manufacturing_costing_policies` to the central Audit subject validator, keeping the Tenant and Workspace predicates mandatory; add/retain approval regression coverage.
+- The third failure is `Financial/ChequeManagementTest::aging report group`, where the expected `-9` calendar-day offset was returned as `-10`. This is outside the assigned manufacturing/project-accounting scope; do not modify cheque/payroll/other workstream code.
+- Planned files: `app/Services/Audit/RecordAuditEvent.php`, `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`, and this Progress file.
+- No migration is planned. The frontend formatter, PHP Pint, static checks, TypeScript, frontend contracts, build, payment tests and security audit passed on the preceding tested SHA.
