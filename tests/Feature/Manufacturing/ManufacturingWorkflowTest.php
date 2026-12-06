@@ -1532,6 +1532,73 @@ class ManufacturingWorkflowTest extends TestCase
             ->count());
     }
 
+    public function test_inventory_control_account_cannot_be_reassigned_while_physical_stock_remains(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('ثبات حساب کنترل موجودی');
+
+        $chartAccounts = app(ChartOfAccounts::class)->ensure($workspace, $owner);
+        $inventoryDefault = collect($chartAccounts)->firstWhere('code', '1200');
+        $alternateAsset = collect($chartAccounts)->firstWhere('code', '1300');
+        $this->assertNotNull($inventoryDefault);
+        $this->assertNotNull($alternateAsset);
+
+        $productId = $this->product($owner, $workspace->getKey(), 'MAPPING-STOCK-GUARD');
+        $warehouseId = app(SharedOperationsService::class)->storeWarehouse(
+            $workspace->getKey(),
+            $owner,
+            ['code' => 'MAP-GUARD-WH', 'name' => 'انبار کنترل نگاشت'],
+        );
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+
+        app(SharedOperationsService::class)->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'unit_cost' => '2.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'mfg-map-stock-seed-0001',
+        ]);
+
+        $service = app(ManufacturingLedgerAccountMappingService::class);
+        $service->createRevision($workspace->getKey(), $owner, [
+            'mapping_role' => 'inventory_asset',
+            'chart_account_id' => (int) $inventoryDefault->id,
+            'reason' => 'ثبت رسمی حساب پیش‌فرض موجودی',
+            'idempotency_key' => 'mfg-map-stock-default-001',
+        ]);
+
+        try {
+            $service->createRevision($workspace->getKey(), $owner, [
+                'mapping_role' => 'inventory_asset',
+                'chart_account_id' => (int) $alternateAsset->id,
+                'reason' => 'تغییر حساب دارای موجودی باز',
+                'idempotency_key' => 'mfg-map-stock-change-001',
+            ]);
+            $this->fail('Inventory control account must not change while positive physical stock remains.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('chart_account_id', $exception->errors());
+        }
+
+        $this->assertSame(
+            (int) $inventoryDefault->id,
+            (int) DB::table('manufacturing_ledger_account_mappings')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('mapping_role', 'inventory_asset')
+                ->orderByDesc('revision')
+                ->value('chart_account_id'),
+        );
+        $this->assertSame(1, DB::table('manufacturing_ledger_account_mappings')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('mapping_role', 'inventory_asset')
+            ->count());
+    }
+
     public function test_multilevel_manufacturing_can_produce_semi_finished_stock_before_final_order(): void
     {
         [$owner, $tenant, $workspace] = $this->business('تولید چندمرحله‌ای');

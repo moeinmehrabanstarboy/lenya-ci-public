@@ -700,3 +700,16 @@ Base HEAD for this implementation: `e26bebc11dd5a2d56a6c97c4ecadb621c5b24ebb`.
 - No tests/CI were executed by this step; all remain deferred until feature freeze as instructed.
 - Exact implementation parent: `e80fef98736eae98aaaeea536d8aae0ae99cd926`.
 - Next: inspect and harden inventory/WIP account mapping revision semantics when valued stock or WIP balances already exist; review FX and legacy-sale edge cases, then complete remaining production/project development before final test run.
+
+
+## Implementation checkpoint — prevent control-account changes against open balances
+
+- Inventory account remapping now checks the current effective account. Before an explicit mapping exists, the official system inventory control account `1200` is the effective baseline. A first mapping to that same account is allowed while stock exists; selecting a different account while any physical stock remains is rejected.
+- After an explicit inventory mapping exists, changing it while physical stock is positive is rejected. This avoids silently moving the accounting control account while historical stock balances remain in place.
+- WIP control account revision is rejected while any currency-specific WIP debit-minus-credit balance remains non-zero. COGS expense mapping remains revisable because historical sale/return links snapshot the exact accounts used.
+- Added Feature coverage with a real priced stock balance proving a first mapping to system account `1200` is allowed and a subsequent change to `1300` is rejected without creating a second revision.
+- No migration, financial journal or historical row was altered.
+- No tests/CI were executed; validation remains deferred until the final feature-freeze phase.
+- Files changed: `ManufacturingLedgerAccountMappingService.php`, `ManufacturingWorkflowTest.php`, this Progress file.
+- Exact implementation parent: `388c3721f9d5f423da70cbe9e3e2fe4a126b9bc2`.
+- Next: review opening stock valuation and WIP GL bridge semantics, then continue remaining production/project gaps before the final test matrix.

@@ -258,6 +258,52 @@ final class ManufacturingLedgerAccountMappingService
                 ]);
             }
 
+            if ($mappingRole === 'inventory_asset') {
+                $effectiveCurrentAccountId = $currentForRole !== null
+                    ? (int) $currentForRole->chart_account_id
+                    : (int) DB::table('financial_chart_accounts')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('code', '1200')
+                        ->value('id');
+
+                $hasPhysicalStock = DB::table('operations_stock_balances')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('quantity', '>', '0')
+                    ->exists();
+
+                if ($hasPhysicalStock && $effectiveCurrentAccountId !== $accountId) {
+                    throw ValidationException::withMessages([
+                        'chart_account_id' => 'تا وقتی موجودی فیزیکی در انبار باقی است، تغییر حساب کنترل موجودی مجاز نیست؛ ابتدا فرآیند رسمی تجدید طبقه‌بندی و تطبیق افتتاحیه انجام شود.',
+                    ]);
+                }
+            }
+
+            if ($mappingRole === 'work_in_progress_asset' && $currentForRole !== null) {
+                $wipBalances = DB::table('manufacturing_wip_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->select('currency')
+                    ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE 0 END) AS debit_total")
+                    ->selectRaw("SUM(CASE WHEN entry_type = 'credit' THEN amount ELSE 0 END) AS credit_total")
+                    ->groupBy('currency')
+                    ->get();
+
+                $hasOpenWipBalance = $wipBalances->contains(
+                    static fn (object $balance): bool => Decimal::compare(
+                        Decimal::subtract((string) $balance->debit_total, (string) $balance->credit_total),
+                        '0',
+                    ) !== 0,
+                );
+
+                if ($hasOpenWipBalance) {
+                    throw ValidationException::withMessages([
+                        'chart_account_id' => 'تا زمان تعیین‌تکلیف مانده WIP، تغییر حساب کنترل تولید در جریان ساخت مجاز نیست.',
+                    ]);
+                }
+            }
+
             foreach (self::MAPPING_ROLES as $otherRole) {
                 if ($otherRole === $mappingRole) {
                     continue;
