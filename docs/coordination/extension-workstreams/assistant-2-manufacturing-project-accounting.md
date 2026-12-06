@@ -458,3 +458,12 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Preserved that behavior. The final restriction is specifically that branch-limited roles cannot use a branchless Workspace-wide center in a new order or schedule allocation. It does not reject other branches' alternative routing rows in the shared BOM.
 - Restored the original branch-routing filter in service commit `dbd2a6f6ae4e648f753aabb4f5c3cdbefa808935`; final service content is back to the intended branch-specific selection semantics while retaining shared-center authorization checks.
 - The existing Feature regression `test_bom_routing_operations_are_branch_scoped_and_finance_rates_are_hidden` already verifies that orders on a given branch receive the matching branch's operation and not another branch's operation.
+
+
+## 29. Draft correction cancellation restores source payable balance — 2026-12-06
+
+- Extended the multi-milestone valuation correction Feature scenario to create a draft correction, verify the original valuation is temporarily unpayable, cancel the draft, and then assert the original source valuation's payable balance returns to `80.0000`.
+- The test also asserts the cancelled correction is retained for audit/history with `status=cancelled`, `correction_of_id=NULL`, and `cancelled_correction_of_id` pointing to the original. It then creates a fresh correction against that source and continues the approved correction/settlement flow, proving the unique active correction link is reusable.
+- Feature test commit: `eb2e214f32741ac026632639644231bb8a573386`.
+- Frontend source-contract commit: `5d6872b5177f21b15a120f4eb16490fbba2df1e1`; regex literal escaping correction: `df1df62856f4ab6442609cedee6020c1f21b12a7`.
+- This confirms the existing service cancellation logic clears the active link rather than deleting audit history. These tests are authored but not executed.
