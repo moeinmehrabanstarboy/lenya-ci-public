@@ -6,6 +6,8 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\ChartOfAccounts;
+use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -308,6 +310,31 @@ class StoreVerticalRoutesTest extends TestCase
         [$owner, $tenant, $workspace] = $this->business();
         app(CurrentTenant::class)->set($tenant);
 
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $chartAccounts = collect(app(ChartOfAccounts::class)->ensure($workspace, $owner))
+            ->keyBy('code');
+        $mappingService = app(ManufacturingLedgerAccountMappingService::class);
+        foreach ([
+            ['inventory_asset', '1200', 'store-pos-inventory-map-0001'],
+            ['cost_of_goods_sold_expense', '5000', 'store-pos-cogs-map-000001'],
+        ] as [$role, $code, $idempotencyKey]) {
+            $account = $chartAccounts->get($code);
+            if (! $account) {
+                throw new \\RuntimeException('Required POS chart account '.$code.' is missing.');
+            }
+
+            $mappingService->createRevision($workspace->getKey(), $owner, [
+                'mapping_role' => $role,
+                'chart_account_id' => (int) $account->id,
+                'reason' => 'Explicit POS inventory costing test mapping',
+                'idempotency_key' => $idempotencyKey,
+            ]);
+        }
+
         $operations = app(SharedOperationsService::class);
         $productId = $operations->storeProduct($workspace->id, $owner, [
             'idempotency_key' => 'store-pos-product-0001',
@@ -326,6 +353,8 @@ class StoreVerticalRoutesTest extends TestCase
             'warehouse_id' => $warehouseId,
             'direction' => 'in',
             'quantity' => '5.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'USD',
             'idempotency_key' => 'store-pos-opening-stock',
         ]);
 
