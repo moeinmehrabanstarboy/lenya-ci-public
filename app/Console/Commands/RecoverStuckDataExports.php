@@ -18,13 +18,20 @@ final class RecoverStuckDataExports extends Command
     {
         $staleBefore = now()->subHour();
         $ids = DB::table('data_exports')
-            ->where('status', 'processing')
             ->where(function ($query) use ($staleBefore): void {
                 $query->where(function ($nested) use ($staleBefore): void {
-                    $nested->whereNotNull('processing_at')
-                        ->where('processing_at', '<=', $staleBefore);
+                    $nested->where('status', 'processing')
+                        ->where(function ($activity) use ($staleBefore): void {
+                            $activity->where(function ($withLease) use ($staleBefore): void {
+                                $withLease->whereNotNull('processing_at')
+                                    ->where('processing_at', '<=', $staleBefore);
+                            })->orWhere(function ($withoutLease) use ($staleBefore): void {
+                                $withoutLease->whereNull('processing_at')
+                                    ->where('updated_at', '<=', $staleBefore);
+                            });
+                        });
                 })->orWhere(function ($nested) use ($staleBefore): void {
-                    $nested->whereNull('processing_at')
+                    $nested->where('status', 'queued')
                         ->where('updated_at', '<=', $staleBefore);
                 });
             })
@@ -40,31 +47,55 @@ final class RecoverStuckDataExports extends Command
                     ->lockForUpdate()
                     ->first();
 
-                if (! $export || $export->status !== 'processing') {
+                if (! $export || ! in_array($export->status, ['queued', 'processing'], true)) {
                     return false;
                 }
 
-                $lastActivity = $export->processing_at !== null
-                    ? Carbon::parse($export->processing_at)
-                    : Carbon::parse($export->updated_at);
+                if ($export->status === 'processing') {
+                    $lastActivity = $export->processing_at !== null
+                        ? Carbon::parse($export->processing_at)
+                        : Carbon::parse($export->updated_at);
 
+                    if ($lastActivity->greaterThan($staleBefore)) {
+                        return false;
+                    }
+
+                    $updated = DB::table('data_exports')
+                        ->where('tenant_id', $export->tenant_id)
+                        ->where('workspace_id', $export->workspace_id)
+                        ->where('id', $export->id)
+                        ->where('status', 'processing')
+                        ->where('processing_token', $export->processing_token)
+                        ->update([
+                            'status' => 'queued',
+                            'processing_at' => null,
+                            'processing_token' => null,
+                            'error_message' => 'پردازش قبلی متوقف شد؛ سیستم اجرای مجدد را در صف قرار داد.',
+                            'updated_at' => now(),
+                        ]);
+
+                    return $updated === 1;
+                }
+
+                // A queued row older than the recovery threshold indicates that
+                // its initial after-commit dispatch was lost or never picked up.
+                // Refresh the timestamp as a cooldown and dispatch the same export
+                // ID; do not create a replacement record or artifact.
+                $lastActivity = Carbon::parse($export->updated_at);
                 if ($lastActivity->greaterThan($staleBefore)) {
                     return false;
                 }
 
-                DB::table('data_exports')
+                return DB::table('data_exports')
                     ->where('tenant_id', $export->tenant_id)
                     ->where('workspace_id', $export->workspace_id)
                     ->where('id', $export->id)
+                    ->where('status', 'queued')
+                    ->where('updated_at', $export->updated_at)
+                    ->where('processing_token', $export->processing_token)
                     ->update([
-                        'status' => 'queued',
-                        'processing_at' => null,
-                        'processing_token' => null,
-                        'error_message' => 'پردازش قبلی متوقف شد؛ سیستم اجرای مجدد را در صف قرار داد.',
                         'updated_at' => now(),
-                    ]);
-
-                return true;
+                    ]) === 1;
             });
 
             if ($didRecover) {

@@ -308,6 +308,7 @@ final class DataExchangeWorkflowTest extends TestCase
         ]);
 
         $this->artisan('data-exchange:recover-stuck-exports')->assertExitCode(0);
+        Bus::assertDispatchedTimes(CreateDataExportJob::class, 2);
         Bus::assertDispatched(CreateDataExportJob::class, fn ($job): bool => $job->exportId === $exportId);
 
         $this->assertDatabaseHas('data_exports', [
@@ -321,6 +322,65 @@ final class DataExchangeWorkflowTest extends TestCase
             'id' => $exportId,
             'error_message' => 'پردازش قبلی متوقف شد؛ سیستم اجرای مجدد را در صف قرار داد.',
         ]);
+    }
+
+    public function test_stale_queued_export_is_redispatched_when_the_initial_queue_dispatch_is_lost(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Lost initial export dispatch');
+        $workspaceId = (int) $workspace->getKey();
+
+        $exportId = app(DataExportService::class)->create(
+            $workspaceId,
+            $owner,
+            'parties',
+            'csv',
+            [],
+            [],
+            'party-export-lost-dispatch-0001',
+        );
+
+        $original = DB::table('data_exports')->where('id', $exportId)->firstOrFail();
+        $originalIdempotencyKey = $original->idempotency_key;
+
+        DB::table('data_exports')->where('id', $exportId)->update([
+            'status' => 'queued',
+            'processing_at' => null,
+            'processing_token' => null,
+            'updated_at' => now()->subHours(2),
+        ]);
+
+        $this->artisan('data-exchange:recover-stuck-exports')->assertExitCode(0);
+
+        // One dispatch came from create(); the second must come from recovery.
+        Bus::assertDispatchedTimes(CreateDataExportJob::class, 2);
+        Bus::assertDispatched(
+            CreateDataExportJob::class,
+            fn (CreateDataExportJob $job): bool => $job->exportId === $exportId,
+        );
+
+        $recovered = DB::table('data_exports')->where('id', $exportId)->firstOrFail();
+        $this->assertSame('queued', $recovered->status);
+        $this->assertNull($recovered->processing_at);
+        $this->assertNull($recovered->processing_token);
+        $this->assertSame($originalIdempotencyKey, $recovered->idempotency_key);
+        $this->assertGreaterThan(
+            now()->subHour()->toDateTimeString(),
+            $recovered->updated_at,
+        );
+        $this->assertSame(
+            1,
+            DB::table('data_exports')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('idempotency_key', 'party-export-lost-dispatch-0001')
+                ->count(),
+        );
+        Storage::disk('local')->assertDirectoryEmpty(
+            'data-exchange/'.$tenant->getKey().'/'.$workspaceId.'/exports',
+        );
     }
 
     public function test_completed_export_cannot_be_downloaded_after_creator_loses_branch_access(): void
