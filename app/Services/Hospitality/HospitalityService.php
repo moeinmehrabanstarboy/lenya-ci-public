@@ -2057,6 +2057,16 @@ class HospitalityService
                 ]);
             }
 
+            if (
+                $reservation->deposit_ledger_entry_id === null
+                || $reservation->deposit_financial_account_id === null
+                || Decimal::compare((string) $reservation->deposit_amount, '0') <= 0
+            ) {
+                throw ValidationException::withMessages([
+                    'reservation' => 'سند و حساب دریافت پیش‌پرداخت اولیه برای این رزرو پیدا نشد.',
+                ]);
+            }
+
             $remainingRefundable = (string) $reservation->deposit_refundable_amount;
             if (Decimal::compare($remainingRefundable, '0') <= 0) {
                 throw ValidationException::withMessages([
