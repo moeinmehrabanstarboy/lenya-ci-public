@@ -4257,6 +4257,344 @@ final class ManufacturingService
         });
     }
 
+    /**
+     * Reverse a source-backed WIP capitalization. Supported source corrections
+     * are finished-good receipts (with a matching stock issue) and posted direct
+     * costs. Material-issue reversal stays blocked until reservation/scrap
+     * allocations can be reversed at their original source granularity.
+     */
+    public function reverseWipEntry(int $workspaceId, int $orderId, int $wipEntryId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $orderId, $wipEntryId, $actor, $data): int {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
+            $reason = trim((string) ($data['reason'] ?? ''));
+
+            if (mb_strlen($reason) < 10 || mb_strlen($reason) > 255) {
+                throw ValidationException::withMessages([
+                    'reason' => 'علت برگشت باید حداقل ۱۰ و حداکثر ۲۵۵ نویسه باشد.',
+                ]);
+            }
+
+            if (! $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey())) {
+                throw new AuthorizationException('برای برگشت WIP مجوز مدیریت مالی لازم است.');
+            }
+
+            $order = DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $order) {
+                abort(404);
+            }
+
+            $this->assertBranchAccess(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                (string) $membership->role,
+                $order->branch_id === null ? null : (int) $order->branch_id,
+                true,
+            );
+
+            if (! in_array($order->status, ['in_progress', 'paused'], true)) {
+                throw ValidationException::withMessages([
+                    'order' => 'برگشت WIP فقط پیش از تکمیل یا لغو سفارش تولید مجاز است.',
+                ]);
+            }
+
+            $original = DB::table('manufacturing_wip_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)
+                ->where('id', $wipEntryId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $original) {
+                abort(404);
+            }
+
+            if (! in_array($original->source_type, ['production_output', 'direct_cost'], true)
+                || ($original->source_type === 'production_output' && $original->entry_type !== 'credit')
+                || ($original->source_type === 'direct_cost' && $original->entry_type !== 'debit')) {
+                throw ValidationException::withMessages([
+                    'wip' => 'این منبع هنوز برگشت ایمن و کامل ندارد؛ منبع اصلی و دفترکل بدون تغییر باقی ماند.',
+                ]);
+            }
+
+            $originalLink = DB::table('manufacturing_cost_ledger_links')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('wip_entry_id', $wipEntryId)
+                ->where('source_type', 'wip_entry')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $originalLink
+                || Decimal::compare((string) $originalLink->amount, (string) $original->amount) !== 0
+                || strtoupper((string) $originalLink->currency) !== strtoupper((string) $original->currency)) {
+                throw ValidationException::withMessages([
+                    'wip' => 'سند منبع هنوز پیوند قطعی و منطبق با دفترکل ندارد؛ برگشت خودکار مجاز نیست.',
+                ]);
+            }
+
+            $quantity = '0.0000';
+            $reversalAmount = '0.0000';
+            $unitCost = '0.0000';
+            $sourceId = (int) $original->source_id;
+            $originalMovementId = null;
+            $reversalMovementId = null;
+
+            if ($original->source_type === 'production_output') {
+                $output = DB::table('manufacturing_production_outputs')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $sourceId)
+                    ->where('production_order_id', $orderId)
+                    ->lockForUpdate()
+                    ->first();
+
+                $movement = $output
+                    ? DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $output->inventory_movement_id)
+                        ->first()
+                    : null;
+
+                if (! $output || ! $movement
+                    || (int) $output->created_by !== (int) $original->created_by
+                    || (int) $movement->created_by !== (int) $original->created_by
+                    || $movement->type !== 'manufacturing_output'
+                    || $movement->unit_cost === null
+                    || $movement->total_cost === null
+                    || $movement->valuation_currency === null
+                    || Decimal::compare((string) $original->quantity, (string) $output->quantity) !== 0
+                    || Decimal::compare((string) $original->unit_cost, (string) $movement->unit_cost) !== 0
+                    || Decimal::compare((string) $original->amount, (string) $movement->total_cost) !== 0
+                    || strtoupper((string) $original->currency) !== strtoupper((string) $movement->valuation_currency)) {
+                    throw ValidationException::withMessages([
+                        'wip' => 'رسید محصول و ردیف WIP اصلی قابل تطبیق نیستند.',
+                    ]);
+                }
+
+                $quantity = trim((string) ($data['quantity'] ?? ''));
+                if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $quantity)
+                    || Decimal::compare($quantity, '0') <= 0) {
+                    throw ValidationException::withMessages(['quantity' => 'مقدار برگشت خروجی باید مثبت و معتبر باشد.']);
+                }
+
+                $unitCost = (string) $movement->unit_cost;
+                $reversalAmount = Decimal::multiply($quantity, $unitCost);
+                $originalMovementId = (int) $movement->id;
+            } else {
+                $cost = DB::table('manufacturing_production_cost_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $sourceId)
+                    ->where('production_order_id', $orderId)
+                    ->lockForUpdate()
+                    ->first(['amount', 'currency', 'ledger_entry_id', 'created_by']);
+
+                if (! $cost
+                    || (int) $cost->created_by !== (int) $original->created_by
+                    || Decimal::compare((string) $cost->amount, (string) $original->amount) !== 0
+                    || strtoupper((string) $cost->currency) !== strtoupper((string) $original->currency)) {
+                    throw ValidationException::withMessages([
+                        'wip' => 'هزینه واقعی اصلی و ردیف WIP قابل تطبیق نیستند.',
+                    ]);
+                }
+
+                $amount = trim((string) ($data['amount'] ?? ''));
+                if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $amount)
+                    || Decimal::compare($amount, '0') <= 0) {
+                    throw ValidationException::withMessages(['amount' => 'مبلغ برگشت هزینه باید مثبت و معتبر باشد.']);
+                }
+
+                $reversalAmount = $amount;
+                $unitCost = $amount;
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'order_id' => $orderId,
+                'original_wip_entry_id' => $wipEntryId,
+                'source_type' => $original->source_type,
+                'quantity' => $quantity,
+                'amount' => $reversalAmount,
+                'reason' => $reason,
+                'actor_id' => $actor->getKey(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('manufacturing_wip_reversals')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first(['id', 'payload_hash']);
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه قبلاً برای برگشت متفاوتی استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existing->id;
+            }
+
+            $previous = DB::table('manufacturing_wip_reversals')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('original_wip_entry_id', $wipEntryId)
+                ->lockForUpdate()
+                ->get(['quantity', 'amount']);
+
+            $alreadyReversedAmount = '0.0000';
+            $alreadyReversedQuantity = '0.0000';
+            foreach ($previous as $reversal) {
+                $alreadyReversedAmount = Decimal::add($alreadyReversedAmount, (string) $reversal->amount);
+                $alreadyReversedQuantity = Decimal::add($alreadyReversedQuantity, (string) $reversal->quantity);
+            }
+
+            if (Decimal::compare(
+                Decimal::add($alreadyReversedAmount, $reversalAmount),
+                (string) $original->amount,
+            ) > 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مجموع برگشت‌ها نمی‌تواند از مبلغ منبع اصلی بیشتر شود.',
+                ]);
+            }
+
+            if ($original->source_type === 'production_output') {
+                if (Decimal::compare(
+                    Decimal::add($alreadyReversedQuantity, $quantity),
+                    (string) $original->quantity,
+                ) > 0) {
+                    throw ValidationException::withMessages([
+                        'quantity' => 'مجموع مقدار برگشتی نمی‌تواند از مقدار رسید اصلی بیشتر شود.',
+                    ]);
+                }
+
+                $reversalMovementKey = 'mfg-out-reversal-'.substr(hash('sha256', $key), 0, 40);
+                $reversalMovementId = $this->operations->reverseManufacturingOutputStock(
+                    $workspaceId,
+                    $actor,
+                    $sourceId,
+                    $quantity,
+                    $reversalMovementKey,
+                    $reason,
+                );
+            } else {
+                $wipBalance = (string) (DB::table('manufacturing_wip_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('production_order_id', $orderId)
+                    ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
+                    ->value('balance') ?? '0.0000');
+
+                if (Decimal::compare($reversalAmount, $wipBalance) > 0) {
+                    throw ValidationException::withMessages([
+                        'amount' => 'مبلغ برگشت از مانده قابل‌استفاده WIP بیشتر است؛ ابتدا خروجی‌های مرتبط را به‌صورت منبع‌محور اصلاح کنید.',
+                    ]);
+                }
+            }
+
+            $reversalWipKey = 'mfg-wip-reversal-'.substr(hash('sha256', $key), 0, 40);
+            $reversalWipEntryId = (int) DB::table('manufacturing_wip_entries')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'production_order_id' => $orderId,
+                'entry_type' => $original->source_type === 'production_output' ? 'debit' : 'credit',
+                'quantity' => $quantity,
+                'unit_cost' => $unitCost,
+                'amount' => $reversalAmount,
+                'currency' => $original->currency,
+                'source_type' => 'wip_reversal',
+                'source_id' => $wipEntryId,
+                'idempotency_key' => $reversalWipKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'occurred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $reversalId = (int) DB::table('manufacturing_wip_reversals')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'source_type' => $original->source_type,
+                'source_id' => $sourceId,
+                'production_order_id' => $orderId,
+                'original_wip_entry_id' => $wipEntryId,
+                'reversal_wip_entry_id' => $reversalWipEntryId,
+                'original_inventory_movement_id' => $originalMovementId,
+                'reversal_inventory_movement_id' => $reversalMovementId,
+                'quantity' => $quantity,
+                'unit_cost' => $unitCost,
+                'amount' => $reversalAmount,
+                'currency' => $original->currency,
+                'reason' => $reason,
+                'idempotency_key' => $key,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'reversed_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->costingLedger->postWipEntry($workspace, $actor, $reversalWipEntryId);
+
+            if ($original->source_type === 'production_output') {
+                $nextProduced = Decimal::subtract((string) $order->produced_quantity, $quantity);
+                if (Decimal::compare($nextProduced, '0') < 0) {
+                    throw ValidationException::withMessages([
+                        'quantity' => 'مقدار برگشت از مقدار تولید ثبت‌شده بیشتر است.',
+                    ]);
+                }
+
+                DB::table('manufacturing_production_orders')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $orderId)
+                    ->update(['produced_quantity' => $nextProduced, 'updated_at' => now()]);
+            }
+
+            $this->recordOrderEvent(
+                $tenant,
+                $workspace,
+                $actor,
+                $orderId,
+                'wip_source_reversed',
+                $order->status,
+                $order->status,
+                $key,
+                [
+                    'reversal_id' => $reversalId,
+                    'original_wip_entry_id' => $wipEntryId,
+                    'source_type' => $original->source_type,
+                    'quantity' => $quantity,
+                    'amount' => $reversalAmount,
+                    'currency' => $original->currency,
+                ],
+            );
+            $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.wip_source_reversed', $orderId, [
+                'reversal_id' => $reversalId,
+                'original_wip_entry_id' => $wipEntryId,
+                'source_type' => $original->source_type,
+                'quantity' => $quantity,
+                'amount' => $reversalAmount,
+                'currency' => $original->currency,
+                'reason' => $reason,
+            ]);
+
+            return $reversalId;
+        });
+    }
+
     public function recordDirectCost(int $workspaceId, int $orderId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $orderId, $actor, $data): int {
