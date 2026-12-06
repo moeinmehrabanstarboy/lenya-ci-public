@@ -67,6 +67,8 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
             'warehouse_id' => $warehouseId,
             'direction' => 'in',
             'quantity' => '2.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'USD',
             'idempotency_key' => $key.'-stock',
         ]);
 
@@ -250,6 +252,8 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
             'warehouse_id' => $warehouseId,
             'direction' => 'in',
             'quantity' => '2.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'USD',
             'idempotency_key' => 'loyalty-redemption-stock',
         ]);
 
@@ -380,6 +384,8 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
             'warehouse_id' => $sourceOrder->warehouse_id,
             'direction' => 'in',
             'quantity' => '4.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'USD',
             'idempotency_key' => 'loyalty-debt-restock-b',
         ]);
 
