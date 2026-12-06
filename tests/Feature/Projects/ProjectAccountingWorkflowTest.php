@@ -2446,6 +2446,14 @@ class ProjectAccountingWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->value('currency'));
 
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
         $clientId = $operations->storeParty($workspace->getKey(), $owner, [
             'name' => 'کارفرمای سقف ضمانت',
             'type' => 'customer',
@@ -2472,13 +2480,25 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
         $projects->approveContractRevision($workspace->getKey(), $firstRevisionId, $owner);
 
+        try {
+            $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
+                ...$guaranteeData,
+                'amount' => '0.0040',
+                'reference_number' => 'BG-CAP-ROUNDS-TO-ZERO',
+                'idempotency_key' => 'guarantee-cap-rounding-zero',
+            ]);
+            $this->fail('A guarantee amount that rounds to zero in the organization currency must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('amount', $exception->errors());
+        }
+
         $guaranteeId = $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
             'contract_revision_id' => $firstRevisionId,
             'guarantee_type' => 'performance',
             'instrument_type' => 'bank_guarantee',
             'reference_number' => 'BG-CAP-0001',
             'issuer_name' => 'بانک سقف ضمانت',
-            'amount' => '300.0000',
+            'amount' => '300.0050',
             'issued_on' => '2026-01-01',
             'expires_on' => '2027-12-31',
             'idempotency_key' => 'guarantee-cap-issue-0001',
@@ -2517,7 +2537,7 @@ class ProjectAccountingWorkflowTest extends TestCase
             'id' => $guaranteeId,
             'contract_id' => $contractId,
             'contract_revision_id' => $firstRevisionId,
-            'amount' => '300.0000',
+            'amount' => '300.0100',
             'status' => 'active',
         ]);
     }
