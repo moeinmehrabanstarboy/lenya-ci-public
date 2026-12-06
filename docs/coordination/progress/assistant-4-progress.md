@@ -304,6 +304,12 @@
 - Added visible inline validation errors for report date ranges, aria-invalid/aria-describedby, and success/error announcements for applying or clearing the range.
 - Added a Frontend source-contract regression. No tests/CI were executed.
 
+## Active POS checkpoint — Remove ignored revenue category control
+
+- Audited the POS submit path against its actual controller and FinancialDocumentService contract. The UI exposed a required income-category selector and sent category_id, but neither the controller nor recordSale consumed it; revenue is posted to the configured chart-of-accounts sales revenue account.
+- Removed the inert selector and payload, retaining the required payment account and exact order amount. The UI now explains that the revenue account follows the Workspace chart of accounts instead of implying a per-sale category choice.
+- Added a source-contract regression. No tests/CI were executed.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.

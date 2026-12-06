@@ -2773,21 +2773,14 @@ export default function OperationsLivePage({
                 <>
                     {section === 'pos'
                         ? panel(
-                              'حساب و دسته دریافت POS',
-                              'برای ثبت فروش از صندوق، حساب مالی و دسته درآمد را انتخاب کنید؛ مبلغ دقیقاً برابر جمع سند خواهد بود.',
-                              <div className="grid gap-3 md:grid-cols-2">
+                              'حساب دریافت POS',
+                              'حساب دریافت را انتخاب کنید؛ مبلغ برابر جمع سند خواهد بود و سرفصل درآمد مطابق کدینگ مالی Workspace ثبت می‌شود.',
+                              <div className="grid gap-3">
                                   <SelectField
                                       label="حساب دریافت"
                                       value={val('pos_account')}
                                       onChange={(v) => set('pos_account', v)}
                                       options={optionRows(accounts)}
-                                      required
-                                  />
-                                  <SelectField
-                                      label="دسته درآمد"
-                                      value={val('pos_category')}
-                                      onChange={(v) => set('pos_category', v)}
-                                      options={optionRows(incomeCategories)}
                                       required
                                   />
                               </div>,
@@ -3490,12 +3483,6 @@ export default function OperationsLivePage({
                                                                               Number(
                                                                                   val(
                                                                                       'pos_account',
-                                                                                  ),
-                                                                              ),
-                                                                          category_id:
-                                                                              Number(
-                                                                                  val(
-                                                                                      'pos_category',
                                                                                   ),
                                                                               ),
                                                                           ...(val(

@@ -51,6 +51,19 @@ void test('Store operations use server pagination and guarded live mutations', (
     }
 });
 
+void test('POS only exposes inputs consumed by the server financial contract', () => {
+    const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+    const controller = read('app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php');
+    const financial = read('app/Services/Financial/FinancialDocumentService.php');
+
+    assert.ok(page.includes('حساب دریافت را انتخاب کنید'));
+    assert.ok(!page.includes("val('pos_category')"));
+    assert.ok(!page.includes("'pos_category'"));
+    assert.ok(controller.includes("'payment_amount' => ['required'"));
+    assert.ok(controller.includes("'financial_account_id' => ['required'"));
+    assert.ok(financial.includes("'4000'"));
+});
+
 void test('Operational reports expose finance totals to finance managers and display date validation errors', () => {
     const service = read('app/Services/Workspaces/BuildVerticalOperationalReport.php');
     const page = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
