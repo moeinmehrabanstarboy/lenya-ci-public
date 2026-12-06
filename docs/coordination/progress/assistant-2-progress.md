@@ -713,3 +713,21 @@ Base HEAD for this implementation: `e26bebc11dd5a2d56a6c97c4ecadb621c5b24ebb`.
 - Files changed: `ManufacturingLedgerAccountMappingService.php`, `ManufacturingWorkflowTest.php`, this Progress file.
 - Exact implementation parent: `388c3721f9d5f423da70cbe9e3e2fe4a126b9bc2`.
 - Next: review opening stock valuation and WIP GL bridge semantics, then continue remaining production/project gaps before the final test matrix.
+
+
+## Planned implementation checkpoint — production WIP and opening-valuation general-ledger bridge
+
+- Plan recorded at branch HEAD `7789039ed198054cfd12052f32a76a255d15a2a6` before implementation.
+- Verified gap: `manufacturing_wip_entries` is append-only and stores actual material / output / approved direct-cost values, but those entries do not yet link to balanced general-ledger journals. The costing policy document explicitly records this bridge as outstanding.
+- Verified shared writer: `PostFinancialJournalEntry` validates Finance Manage, Tenant + Workspace, organization functional currency, exact Debit/Credit equality, active chart accounts, optional active branch, and idempotency. It must remain the only journal writer.
+- Verified available control roles: `inventory_asset`, `work_in_progress_asset`, and `cost_of_goods_sold_expense`. Opening valuation currently records a zero-quantity movement and updates only the cost/currency snapshot; it does not change quantity or post a journal.
+- Planned first slice:
+  1. Add immutable, tenant/workspace-scoped source links between manufacturing WIP entries / opening-valuation movements and official ledger entries, with historical chart-account snapshots and unique source/idempotency constraints.
+  2. Add a Finance-managed, immutable opening-balance offset account mapping restricted to active credit-normal equity leaf accounts. No generic equity account will be silently selected.
+  3. Add a dedicated manufacturing costing ledger bridge service. Material issues post Debit WIP / Credit Inventory; finished output posts Debit Inventory / Credit WIP; approved actual labor/overhead/operation costs reclassify Debit WIP / Credit the exact expense category account used by the source transaction; opening valuation posts Debit Inventory / Credit the explicitly mapped opening-balance account.
+  4. Invoke the bridge inside the existing surrounding inventory / manufacturing transactions so a failed journal rolls back the source movement and WIP mutation. Reuse shared writer, shared tenant context and Finance authorization; do not create a ledger or balance projection.
+  5. Add focused Feature assertions for links, account snapshots, idempotent retries, cross-workspace rejection, unpriced legacy values, and no physical quantity change on opening valuation. Keep full suite / CI / security run deferred until feature freeze.
+- Planned files: new `ManufacturingCostingLedgerService.php`; new immutable-link migration; `ManufacturingService.php`; `SharedOperationsService.php`; `ManufacturingLedgerAccountMappingService.php`; manufacturing controller/routes/UI mapping projection; focused manufacturing tests; costing policy docs; this Progress file.
+- Accounting boundary: do not auto-post WIP variance / abnormal scrap until an explicitly approved offset account and policy exist. Do not invent a default offset or FX rate. WIP reversal remains a separate source-aware workflow because physical inventory and downstream output must be corrected together; do not issue a GL-only reversal.
+- No tests or CI have been run for this slice. No code change has been made yet.
+- Exact next step: finish reading the mapping validation / controller contract and shared journal source requirements, then implement the immutable link migration and bridge service as one small checkpoint.
