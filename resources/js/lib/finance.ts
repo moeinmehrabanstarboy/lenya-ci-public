@@ -3,7 +3,7 @@ const DECIMAL_SCALE = 10000n;
 
 export function compareDecimalAmounts(left: string, right: string): number | null {
     const toUnits = (value: string): bigint | null => {
-        const match = /^(0|[1-9][0-9]{0,15})(?:\\.([0-9]{1,4}))?$/.exec(
+        const match = /^(0|[1-9][0-9]{0,15})(?:\.([0-9]{1,4}))?$/.exec(
             value.trim(),
         );
 
