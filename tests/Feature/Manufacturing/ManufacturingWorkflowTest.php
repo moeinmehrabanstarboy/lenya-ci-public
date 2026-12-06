@@ -1438,8 +1438,8 @@ class ManufacturingWorkflowTest extends TestCase
             $this->assertArrayHasKey('chart_account_id', $exception->errors());
         }
 
-        [, , $otherWorkspace] = $this->business('فضای کاری دیگر برای آزمون جداسازی');
-        app(ChartOfAccounts::class)->ensure($otherWorkspace, $owner);
+        [$otherOwner, , $otherWorkspace] = $this->business('فضای کاری دیگر برای آزمون جداسازی');
+        app(ChartOfAccounts::class)->ensure($otherWorkspace, $otherOwner);
         $foreignAccountId = (int) DB::table('financial_chart_accounts')
             ->where('workspace_id', $otherWorkspace->getKey())
             ->where('account_type', 'asset')

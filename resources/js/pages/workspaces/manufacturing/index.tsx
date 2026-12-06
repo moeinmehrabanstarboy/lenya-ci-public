@@ -370,6 +370,14 @@ export default function ManufacturingIndex() {
         reason: '',
         idempotency_key: key('mfg-ledger-mapping'),
     });
+    const availableLedgerAssetAccounts = props.ledgerAssetAccounts.filter(
+        (account) =>
+            !props.ledgerAccountMappings.some(
+                (mapping) =>
+                    mapping.is_current === 1 &&
+                    mapping.chart_account_id === account.id,
+            ),
+    );
 
     function submitLedgerAccountMapping(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -1003,7 +1011,7 @@ export default function ManufacturingIndex() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            {props.ledgerAssetAccounts.length > 0 ? (
+                            {availableLedgerAssetAccounts.length > 0 ? (
                                 <form
                                     onSubmit={submitLedgerAccountMapping}
                                     className="grid gap-3 rounded-xl border p-4 lg:grid-cols-2"
@@ -1014,12 +1022,16 @@ export default function ManufacturingIndex() {
                                             ledgerAccountMappingForm.data
                                                 .mapping_role
                                         }
-                                        onChange={(value) =>
+                                        onChange={(value) => {
                                             ledgerAccountMappingForm.setData(
                                                 'mapping_role',
                                                 value,
-                                            )
-                                        }
+                                            );
+                                            ledgerAccountMappingForm.setData(
+                                                'chart_account_id',
+                                                '',
+                                            );
+                                        }}
                                         required
                                         options={[
                                             {
@@ -1045,7 +1057,7 @@ export default function ManufacturingIndex() {
                                             )
                                         }
                                         required
-                                        options={props.ledgerAssetAccounts.map(
+                                        options={availableLedgerAssetAccounts.map(
                                             (account) => ({
                                                 value: String(account.id),
                                                 label:
@@ -1117,10 +1129,11 @@ export default function ManufacturingIndex() {
                                 </form>
                             ) : (
                                 <Empty>
-                                    حساب دارایی فعالی در سرفصل مالی این فضای
-                                    کاری وجود ندارد. ابتدا حساب را در ماژول مالی
-                                    تعریف و فعال کنید؛ هیچ حساب پیش‌فرضی به‌صورت
-                                    خودکار انتخاب نمی‌شود.
+                                    حساب دارایی فعال و مستقلی برای نگاشت جدید وجود
+                                    ندارد. اگر هر دو نقش قبلاً حساب جاری دارند،
+                                    ابتدا یک سرفصل دارایی مستقل در کدینگ مالی همین
+                                    فضای کاری تعریف کنید؛ هیچ حسابی خودکار انتخاب
+                                    نمی‌شود.
                                 </Empty>
                             )}
 

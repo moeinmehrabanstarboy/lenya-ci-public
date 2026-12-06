@@ -551,3 +551,14 @@ Base branch HEAD: `fe207422ab5c9977b0589a1c09fa03f748e8e3d6`
 - Existing explicit account selection, immutable revisions, reason, Finance Manage authorization, Workspace lock, idempotency and Audit semantics are unchanged.
 - No migration, account code, default mapping, financial journal or ledger-side behavior changed.
 - CI/tests remain intentionally deferred until the end of the development phase, per owner instruction.
+
+
+## Follow-up — exact test fixture correction and account selector UX
+
+- The latest MySQL run on the account-mapping UI SHA reported 662 passed, 2 failed and 1 skipped. The mapping failure was isolated to the cross-Workspace test fixture: it discarded the owner returned by the second `business()` fixture and incorrectly called `ChartOfAccounts::ensure` using the first Workspace's owner. The financial authorization rejection was correct; the fixture now uses the second Workspace's own owner and then restores the original Tenant before testing rejection of the foreign account.
+- The other MySQL failure remains the pre-existing time-dependent Cheque aging test owned by Assistant 1; Assistant 2 has not modified its service or test.
+- Improved the UI account picker so accounts already used by the current Inventory or WIP mapping are excluded from the available options. Changing mapping role clears the prior account selection; when no unused eligible asset account exists, the page asks Finance to define a separate asset account instead of presenting unusable options.
+- No backend authorization was relaxed; immutable history, active asset leaf eligibility, Tenant/Workspace scope, Finance Manage and Audit remain enforced.
+- Exact base for the prepared follow-up code: `ab1c7732a410861b29e399a97b2f29e36cfddd67`.
+- Files changed: `resources/js/pages/workspaces/manufacturing/index.tsx`, `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`, this Progress file.
+- Run `47700267326` is the current validation run on the base SHA; do not move the branch ref until it completes so the run is not cancelled.
