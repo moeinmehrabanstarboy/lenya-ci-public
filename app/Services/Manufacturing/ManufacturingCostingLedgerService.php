@@ -501,13 +501,32 @@ final class ManufacturingCostingLedgerService
                 ->where('production_order_id', $reversal->production_order_id)
                 ->first(['ledger_entry_id', 'amount', 'currency', 'created_by']);
 
-            if (! $cost
+            $sourceExpenseLine = $cost
+                ? DB::table('ledger_lines')
+                    ->join('financial_chart_accounts as accounts', function ($join): void {
+                        $join->on('accounts.id', '=', 'ledger_lines.chart_account_id')
+                            ->on('accounts.tenant_id', '=', 'ledger_lines.tenant_id')
+                            ->on('accounts.workspace_id', '=', 'ledger_lines.workspace_id');
+                    })
+                    ->where('ledger_lines.tenant_id', $tenantId)
+                    ->where('ledger_lines.workspace_id', $workspaceId)
+                    ->where('ledger_lines.ledger_entry_id', $cost->ledger_entry_id)
+                    ->where('ledger_lines.side', 'debit')
+                    ->where('ledger_lines.chart_account_id', $originalLink->credit_chart_account_id)
+                    ->where('ledger_lines.amount', $original->amount)
+                    ->where('accounts.account_type', 'expense')
+                    ->where('accounts.is_active', true)
+                    ->first(['ledger_lines.chart_account_id', 'ledger_lines.amount'])
+                : null;
+
+            if (! $cost || ! $sourceExpenseLine
                 || (int) $cost->created_by !== (int) $original->created_by
-                || (int) $cost->ledger_entry_id !== (int) $originalLink->ledger_entry_id
                 || Decimal::compare((string) $cost->amount, (string) $original->amount) !== 0
-                || strtoupper((string) $cost->currency) !== strtoupper((string) $original->currency)) {
+                || strtoupper((string) $cost->currency) !== strtoupper((string) $original->currency)
+                || (int) $sourceExpenseLine->chart_account_id !== (int) $originalLink->credit_chart_account_id
+                || Decimal::compare((string) $sourceExpenseLine->amount, (string) $original->amount) !== 0) {
                 throw ValidationException::withMessages([
-                    'wip' => 'هزینه واقعی منبع با سند دفترکل اصلی تطبیق ندارد؛ برگشت خودکار مجاز نیست.',
+                    'wip' => 'هزینه واقعی منبع باید با حساب هزینه و مبلغ Snapshot‌شده در پیوند WIP تطبیق داشته باشد؛ برگشت خودکار مجاز نیست.',
                 ]);
             }
         } elseif ($reversal->source_type === 'material_issue') {
