@@ -708,7 +708,25 @@ class GamingCenterService
             })
             ->orderBy('device_type')
             ->orderBy('name')
-            ->get(['id', 'code', 'name', 'device_type', 'rate_amount', 'currency', 'billing_unit_minutes', 'minimum_units', 'branch_id', 'revision', 'is_active']);
+            ->get([
+                'id', 'code', 'name', 'device_type',
+                ...($canViewFinance ? ['rate_amount'] : []),
+                'currency', 'billing_unit_minutes', 'minimum_units', 'branch_id', 'revision', 'is_active',
+            ])
+            ->map(fn (object $tariff): array => [
+                'id' => (int) $tariff->id,
+                'code' => $tariff->code,
+                'name' => $tariff->name,
+                'device_type' => $tariff->device_type,
+                'rate_amount' => $canViewFinance && isset($tariff->rate_amount) ? (string) $tariff->rate_amount : null,
+                'currency' => $tariff->currency,
+                'billing_unit_minutes' => (int) $tariff->billing_unit_minutes,
+                'minimum_units' => (int) $tariff->minimum_units,
+                'branch_id' => $tariff->branch_id === null ? null : (int) $tariff->branch_id,
+                'revision' => (int) $tariff->revision,
+                'is_active' => (bool) $tariff->is_active,
+            ])
+            ->values();
 
         $timePackages = DB::table('gaming_time_packages')
             ->where('tenant_id', $tenant->getKey())
@@ -718,7 +736,22 @@ class GamingCenterService
             ->orderBy('device_type')
             ->orderBy('included_minutes')
             ->orderBy('name')
-            ->get(['id', 'tariff_id', 'code', 'name', 'device_type', 'included_minutes', 'package_price', 'currency', 'revision']);
+            ->get([
+                'id', 'tariff_id', 'code', 'name', 'device_type', 'included_minutes',
+                ...($canViewFinance ? ['package_price'] : []),
+                'currency', 'revision',
+            ])
+            ->map(fn (object $package): array => [
+                'id' => (int) $package->id,
+                'tariff_id' => (int) $package->tariff_id,
+                'code' => $package->code,
+                'name' => $package->name,
+                'device_type' => $package->device_type,
+                'included_minutes' => (int) $package->included_minutes,
+                'package_price' => $canViewFinance && isset($package->package_price) ? (string) $package->package_price : null,
+                'currency' => $package->currency,
+            ])
+            ->values();
 
         $catalogServices = DB::table('gaming_catalog_services')
             ->where('tenant_id', $tenant->getKey())
@@ -727,7 +760,21 @@ class GamingCenterService
             ->where('is_active', true)
             ->orderBy('category')
             ->orderBy('name')
-            ->get(['id', 'code', 'name', 'category', 'unit_name', 'unit_price', 'currency']);
+            ->get([
+                'id', 'code', 'name', 'category', 'unit_name',
+                ...($canViewFinance ? ['unit_price'] : []),
+                'currency',
+            ])
+            ->map(fn (object $service): array => [
+                'id' => (int) $service->id,
+                'code' => $service->code,
+                'name' => $service->name,
+                'category' => $service->category,
+                'unit_name' => $service->unit_name,
+                'unit_price' => $canViewFinance && isset($service->unit_price) ? (string) $service->unit_price : null,
+                'currency' => $service->currency,
+            ])
+            ->values();
 
         $workspaceRole = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
@@ -747,15 +794,18 @@ class GamingCenterService
                 ->orderBy('device_type')
                 ->orderBy('name')
                 ->get([
-                    'id', 'code', 'name', 'device_type', 'rate_amount', 'currency',
-                    'billing_unit_minutes', 'minimum_units', 'branch_id', 'revision', 'is_active',
+                    'id', 'code', 'name', 'device_type',
+                    ...($canViewFinance ? ['rate_amount'] : []),
+                    'currency', 'billing_unit_minutes', 'minimum_units', 'branch_id', 'revision', 'is_active',
                 ])
                 ->map(fn (object $tariff): array => [
                     'id' => (int) $tariff->id,
                     'code' => $tariff->code,
                     'name' => $tariff->name,
                     'device_type' => $tariff->device_type,
-                    'rate_amount' => (string) $tariff->rate_amount,
+                    'rate_amount' => $canViewFinance && isset($tariff->rate_amount)
+                        ? (string) $tariff->rate_amount
+                        : null,
                     'currency' => $tariff->currency,
                     'billing_unit_minutes' => (int) $tariff->billing_unit_minutes,
                     'minimum_units' => (int) $tariff->minimum_units,
