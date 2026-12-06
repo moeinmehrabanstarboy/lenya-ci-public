@@ -5,8 +5,8 @@
 **Work branch:** `assistant-1-compliance-operations`  
 **Target branch:** `development` (PR only; do not merge until owner approval)  
 **Baseline:** `development@77be2108a658aa12c58c828d0fa9e76277bc105c`  
-**Last implementation commit before this checkpoint update:** `ba8f13e1fba1f4c86918b164b854b9b64ab7e3bc` (payable payment reversal history UI)  
-**Branch comparison before checkpoint update:** 52 commits ahead, 0 behind `development`.  
+**Last implementation commit before this checkpoint update:** `fedd488b7f6d6d6a680485a83e83c8bc11461fa8` (payroll contract details in the workspace UI)  
+**Current comparison:** 92 commits ahead and 2 commits behind `development@d9c1f05c54cc0e32863f85e79b450eac05482c2a`; the two development-only commits add `AGENTS.md` and `docs/coordination/branch-governance.md`. They have not been merged or cherry-picked.  
 **Main:** untouched.
 
 ## Assignment
@@ -15,11 +15,14 @@ Payroll, social insurance, tax administration/e-invoicing, cheque and due-date o
 
 ## Current status
 
-- **Overall workstream estimate: 68%.** This includes implementation and operational preparation, but not final acceptance. The estimate is not a test pass rate.
+- **Overall workstream estimate: 74%.** This includes implementation and operational preparation, but not final acceptance. The estimate is not a test pass rate.
 - **Test/CI validation: 0%.** No local test suite, static analysis, frontend build or CI workflow has been run on this branch. The owner explicitly requested that test execution remain deferred until feature freeze.
 - **Current branch CI:** no Actions run was returned for this branch during the latest inspection.
 - **PR:** none opened yet. Open a Draft PR to `development` only after implementation freeze and the final validation stage.
 - **No changes** have been made to `main`, `development`, or another assistant's work branch.
+- **Latest checked main SHA:** `b76c84292493a9a5f5baa17396952be5247ae864`; this workstream has not written to main.
+- **Latest branch SHA before this checkpoint commit:** `fedd488b7f6d6d6a680485a83e83c8bc11461fa8`.
+- **GitHub Actions:** no workflow runs returned for this branch. **PR:** none exists for this branch.
 
 ## Completed implementation in this workstream
 
@@ -79,6 +82,26 @@ The inherited code already includes payroll employees/contracts/periods/runs/pay
 - Tests remain deferred; this change has not been executed in a test/runtime environment.
 - Current branch head before this checkpoint update: `ba8f13e1fba1f4c86918b164b854b9b64ab7e3bc`.
 
+## Completed checkpoint — immutable payroll calculation audit trail and contract data
+
+- Added `payroll_slip_calculation_snapshots` with tenant/workspace composite foreign keys, one snapshot per payslip, version, encrypted payload, SHA-256 hash, run/employee/contract/branch/period scope and MySQL/SQLite triggers that reject update and delete.
+- `CalculatePayrollRun` now writes the snapshot in the same transaction as the payslip. The encrypted content records period and contract terms, currency precision/rounding, source/effective dates and reviewer metadata for tax/insurance rule sets, exact rule JSON, submitted and resolved inputs (including YTD taxable income and tax paid), approved time-entry details/hash, and calculation outputs.
+- Added authorized snapshot download from the payslip: requires `payroll.compensation.view` on the payslip branch, validates ciphertext/hash/schema and tenant/workspace/slip/run/employee/contract/period scope, and streams JSON with `private, no-store` and `nosniff`. The Inertia page exposes only snapshot version/hash/time, never plaintext snapshot content.
+- Added test coverage for encrypted YTD inputs, snapshot/hash integrity, database update/delete rejection, replay idempotency, and branch-scoped download access. Not executed yet.
+- Tightened outgoing cheque-book numbering: outgoing numbers must contain digits only and exactly match the locked next number. Added regression coverage asserting invalid alphanumeric input does not create a cheque or advance the book.
+- Completed the payroll contract UI's department, weekly-hours and cost-center inputs. Contract overview now shows department/cost center; weekly hours are returned only to viewers with compensation permission.
+- Added branch-safe cost-center changes to future-effective contract revisions. Workspace-wide centers are allowed; branch-specific centers must match the source contract branch. Added regression coverage for previous/replacement snapshots and rejected cross-branch changes.
+- The existing `payroll_contract_revisions` migration already has append-only update/delete triggers on SQLite and MySQL; that invariant is retained.
+- Commits in this checkpoint include: `b434d2de612808fc78843bb78ac2f3dbe8f92676`, `be043399038fceb52ecbe89bedcb394dd7a4b081`, `41164b9e596deb0d78dbef98f59c73287ca85bbc`, `bd59bd621d84c4c303639acd978bb0d9616edbb8`, `6d1a8db74bab2b43027397773720bc5c7b7da230`, `a76c6ae95f2fe08d30d719a6729f42a0f47ad6b5`, `dfb7d5c6dd672675b29b04871201d129a070fbf4`, `35295893b828bf83aed411a84849d14daab70159`, `d5323e9a5c36013bf6d6cb865f36be701b1f9d7f`, `eb1126fd8c7865e300df5580eb8c8ed4c1eda5dd`, `5f325bc6328c710eb32f985769147f135f8559e3`, `936d251438910853d8373a675016172462aae3cc`, `cb69735d65c1fdc8feacaa4e6cce6248a5a22a1b`, `446e87aa19e51781260c0de5d09a715638fd61bf`, `8173a69967f966ba6d30adc40036859a4bacd414`, `251b28fee3f42c60601072452b8275f580645a44`, `942aafddf74980ebfc4051d7202d90d4e52873d4`, `2d1a2cb7138d8c07ff3d9318648f69637000a18e`, `5e3b57520913b0ab2894997c459ddc73a5a38fe4`, `c8b6f3adc089cb96e7c32bbad419a839cbbcd3ee`, `51acb431cbcc8b648129018ae4f2130f61e948e9`, `24d96d4cec7b934d0f3babc30a6d75183dc04eb3`, and `fedd488b7f6d6d6a680485a83e83c8bc11461fa8`.
+- All new test code remains unexecuted by design; no pass claim is made.
+
+## Next active checkpoint
+
+- Review remaining UI data contracts and branch-scoped query behaviour for payroll, tax and financial reports.
+- Audit cheque and bank settlement reversals, including repeated settlement, duplicate matching, partial allocations, and cash forecast source coverage.
+- Review legal/provider/FX decision gates and record explicit owner blockers.
+- Update this file before feature freeze; only then run the requested validation matrix.
+
 ## Next active checkpoint
 
 - Continue bank reconciliation and cheque lifecycle audit, focusing on duplicate import protection, allocation reversal integrity, branch filters and CSV injection boundaries.
@@ -87,9 +110,9 @@ The inherited code already includes payroll employees/contracts/periods/runs/pay
 
 ## Remaining engineering work
 
-- Finish the end-to-end privacy and branch-scope review for employees, contracts, departments, cost centres, payroll reports, correction flows, tax profiles, cheques and bank accounts.
+- Finish the remaining end-to-end privacy and branch-scope review for employee/contract read models, payroll reports and correction flows, tax profiles, cheques and bank accounts.
 - Review monthly/weekly/daily/hourly payroll calculation boundaries and partial-period behaviour. Do not enable proration until an approved day-count and effective-date policy exists.
-- Complete cheque lifecycle and bank reconciliation audit, including import edge cases, allocations, partial settlement/reversals, reminder delivery, branch scoping and export surfaces.
+- Complete cheque lifecycle and bank reconciliation audit, including import edge cases, allocations, partial settlement/reversals, reminder delivery, branch scoping and export surfaces. A basic audit confirms duplicate fingerprints, exact decimal matching, and existing append-only cheque settlement allocation/reversal records; edge-case coverage is still pending.
 - Finish UI/TypeScript contract review for payroll and tax pages, responsive/RTL layouts, keyboard navigation, labels/focus behaviour and accessible validation messages.
 - Confirm the approved shared FX-rate contract (source, effective date, reviewer and audit trail). The existing shared FX service accepts a caller-supplied positive rate; this must not be presented as an approved rate. Coordinate before changing shared finance APIs.
 - Keep provider-specific tax transmission disabled until the current official technical contract, payload/schema version, signing/certificate requirements and authorized Sandbox are verified. The current public-web search did not surface a usable authoritative 2026 specification, so no adapter behaviour or successful delivery is asserted.
@@ -121,6 +144,8 @@ After feature freeze, run and fix failures in this order:
 - `tests/Feature/Payroll/PayrollRuleSetLifecycleTest.php`
 - `tests/Feature/Payroll/PayrollTimeEntryTest.php`
 - `tests/Feature/Payroll/WorkspacePayrollAccessTest.php`
+- `tests/Feature/Payroll/RevisePayrollContractTest.php`
+- `tests/Feature/Financial/ChequeManagementTest.php`
 - `tests/Feature/Queue/QueueAfterCommitDispatchTest.php`
 - `tests/Feature/Tax/SalesTaxInvoiceSnapshotTest.php`
 
@@ -130,4 +155,4 @@ After feature freeze, run and fix failures in this order:
 2. Query current `development`, `main` and `assistant-1-compliance-operations` refs and compare the work branch against development; never rely only on the SHAs in this checkpoint.
 3. Work only on `assistant-1-compliance-operations`; preserve all other branches and PRs.
 4. Keep test/CI execution deferred until feature freeze unless the owner explicitly changes that instruction.
-5. Resume from: **finish the remaining payroll/cheque/bank/privacy/UI audit, then update this checkpoint before starting final validation**.
+5. Resume from: **complete the remaining payroll/cheque/bank/privacy/UI audit and decision-gate documentation, then feature-freeze and run final validation**.
