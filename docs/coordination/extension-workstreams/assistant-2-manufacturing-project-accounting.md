@@ -440,3 +440,13 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Feature regression extends `test_branch_scoped_organization_manager_cannot_change_workspace_wide_boms`: create a BOM operation on a shared center as the owner; assert the branch manager cannot create a branch order using it; create an owner-authorized order on that same center; then assert the branch manager cannot schedule shared capacity and no schedule revision/allocation is inserted. Feature test commits: `5fc396587cc2c6fe1fe64c0c528f32e234c67ec4` and import correction `3860ca0c35a3570e3a601c3046dce01544f5bc931`.
 - Frontend source-contract regression: `81887e738ed3c9e2772616613f26a6f31ef97e5d`.
 - Tests are authored but not executed; final MySQL 8.4 and SQLite exact-SHA validation must include the new branch-order and shared-capacity denial cases.
+
+
+## 27. Branch-scoped order creation and scheduling on shared work centers — 2026-12-06
+
+- Completed both sides of the Workspace-wide work-center boundary: a branch-scoped user cannot create a production order whose BOM uses a branchless shared center, and cannot reserve capacity on a branchless center through `planOrderSchedule` even if an owner created the source order.
+- The service now filters branch-specific BOM operation snapshots to the order branch for limited roles; workspace-wide roles retain the prior shared-center behavior. The optional primary `work_center_id` is subject to the same scope check.
+- Feature test adds an owner-created shared-center BOM operation, verifies order creation fails for the branch-scoped organization manager with no order row, then creates the order as owner and verifies branch-manager scheduling fails with no revision/allocation rows.
+- Current test code uses the already-imported `SharedOperationsService` class name (no fully-qualified namespace expression).
+- Service implementation: `33954767b841c8b530a2bfb7c1be0521ad6500fe`; Feature coverage: `5fc396587cc2c6fe1fe64c0c528f32e234c67ec4` and correction `3860ca0c35a3570e3a601c3046dce01544f5bc931`; frontend contract: `81887e738ed3c9e2772616613f26a6f31ef97e5d`.
+- Tests are authored but not executed. Exact-SHA SQLite/MySQL 8.4 and frontend validation remain pending.
