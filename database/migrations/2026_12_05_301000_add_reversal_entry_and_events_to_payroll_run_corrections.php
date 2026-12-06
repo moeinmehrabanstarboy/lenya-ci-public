@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     private const UPDATE_TRIGGER = 'payroll_run_correction_events_no_update';
+
     private const DELETE_TRIGGER = 'payroll_run_correction_events_no_delete';
 
     public function up(): void

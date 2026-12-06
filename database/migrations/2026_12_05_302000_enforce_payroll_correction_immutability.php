@@ -6,8 +6,11 @@ use Illuminate\Support\Facades\DB;
 return new class extends Migration
 {
     private const LINE_INSERT_TRIGGER = 'payroll_run_correction_lines_draft_insert_only';
+
     private const LINE_UPDATE_TRIGGER = 'payroll_run_correction_lines_no_update';
+
     private const LINE_DELETE_TRIGGER = 'payroll_run_correction_lines_no_delete';
+
     private const HEADER_UPDATE_TRIGGER = 'payroll_run_corrections_valid_transition_only';
 
     public function up(): void

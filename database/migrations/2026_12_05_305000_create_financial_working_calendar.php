@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     private const EVENT_UPDATE = 'financial_working_calendar_events_no_update';
+
     private const EVENT_DELETE = 'financial_working_calendar_events_no_delete';
 
     public function up(): void

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     private const LINE_UPDATE_TRIGGER = 'payroll_run_correction_lines_draft_update_only';
+
     private const LINE_DELETE_TRIGGER = 'payroll_run_correction_lines_draft_delete_only';
 
     public function up(): void
