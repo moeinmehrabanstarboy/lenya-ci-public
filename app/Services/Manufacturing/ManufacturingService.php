@@ -79,8 +79,7 @@ final class ManufacturingService
 
     private function assertWorkspaceWideManagement(string $role, int $workspaceId): void
     {
-        if (in_array($role, ['owner', 'admin', 'manager'], true)
-            || $this->permissions->allows($role, 'workspace.manage', $workspaceId)) {
+        if (in_array($role, ['owner', 'admin', 'manager'], true)) {
             return;
         }
 
