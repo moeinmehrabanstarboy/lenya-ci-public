@@ -390,6 +390,64 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseCount('operations_inventory_movements', 1);
     }
 
+    public function test_legacy_stock_can_receive_one_controlled_opening_valuation_without_quantity_change(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('ارزش‌گذاری افتتاحیه موجودی');
+        $product = $this->product($owner, $workspace, 'OPENING-VALUATION-PRODUCT');
+        $warehouse = $this->warehouse($owner, $workspace, 'OPENING-VALUATION-WH');
+        $operations = app(SharedOperationsService::class);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'reason' => 'ثبت موجودی فیزیکی قدیمی',
+            'idempotency_key' => 'opening-stock-physical-0001',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouse,
+            'product_id' => $product,
+            'quantity' => '5.0000',
+            'average_unit_cost' => null,
+            'valuation_currency' => null,
+        ]);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'opening_valuation' => true,
+            'unit_cost' => '2.5000',
+            'currency' => 'EUR',
+            'reason' => 'ارزش‌گذاری افتتاحیه با تأیید مالی',
+            'idempotency_key' => 'opening-stock-valuation-0001',
+        ]);
+
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouse,
+            'product_id' => $product,
+            'quantity' => '5.0000',
+            'average_unit_cost' => '2.5000',
+            'valuation_currency' => 'EUR',
+        ]);
+        $this->assertDatabaseHas('operations_inventory_movements', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouse,
+            'product_id' => $product,
+            'type' => 'opening_valuation',
+            'quantity' => '0.0000',
+            'unit_cost' => '2.5000',
+            'total_cost' => '12.5000',
+            'valuation_currency' => 'EUR',
+        ]);
+    }
+
     public function test_purchase_receipts_update_perpetual_moving_weighted_average_cost(): void
     {
         [$owner, $tenant, $workspace] = $this->business('میانگین موزون موجودی');
