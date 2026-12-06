@@ -2813,6 +2813,16 @@ final class ProjectAccountingService
                 ->lockForUpdate()
                 ->first();
 
+            $existingRetryCandidate = DB::table('project_accounting_valuations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            $hasMatchingExistingRetry = $existingRetryCandidate !== null
+                && (int) $existingRetryCandidate->contract_id === $contractId;
+
             if (! $contract) {
                 throw ValidationException::withMessages(['contract_id' => 'قرارداد معتبر همین پروژه انتخاب کنید.']);
             }
@@ -2847,13 +2857,15 @@ final class ProjectAccountingService
             } else {
                 $revisionId = isset($data['contract_revision_id'])
                     ? (int) $data['contract_revision_id']
-                    : (int) DB::table('project_accounting_contract_revisions')
-                        ->where('tenant_id', $tenant->getKey())
-                        ->where('workspace_id', $workspace->getKey())
-                        ->where('contract_id', $contractId)
-                        ->where('status', 'approved')
-                        ->orderByDesc('revision_number')
-                        ->value('id');
+                    : ($hasMatchingExistingRetry
+                        ? (int) $existingRetryCandidate->contract_revision_id
+                        : (int) DB::table('project_accounting_contract_revisions')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('contract_id', $contractId)
+                            ->where('status', 'approved')
+                            ->orderByDesc('revision_number')
+                            ->value('id'));
             }
 
             $revision = DB::table('project_accounting_contract_revisions')
@@ -2919,7 +2931,7 @@ final class ProjectAccountingService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('project_id', $projectId)
                     ->where('id', $stageId)
-                    ->whereIn('status', $correctionId !== null ? ['approved', 'superseded'] : ['approved'])
+                    ->whereIn('status', ($correctionId !== null || $hasMatchingExistingRetry) ? ['approved', 'superseded'] : ['approved'])
                     ->exists()) {
                     throw ValidationException::withMessages(['items.'.$index.'.stage_id' => 'مرحله صورت‌وضعیت معتبر یا تصویب‌شده نیست.']);
                 }
@@ -2978,12 +2990,7 @@ final class ProjectAccountingService
             // Resolve an idempotent retry before re-evaluating current cumulative
             // caps. Later valuations or amendments must not invalidate an operation
             // that already committed under the same key and payload.
-            $existingRetry = DB::table('project_accounting_valuations')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $key)
-                ->lockForUpdate()
-                ->first();
+            $existingRetry = $existingRetryCandidate;
 
             if ($existingRetry) {
                 $requestedAdvanceInput = isset($data['advance_recovery'])
@@ -3092,6 +3099,22 @@ final class ProjectAccountingService
 
             if (! $contractIsActive) {
                 throw ValidationException::withMessages(['contract_id' => 'قرارداد فعال همین پروژه انتخاب کنید.']);
+            }
+
+            if ($correctionId === null) {
+                $latestApprovedRevisionId = (int) DB::table('project_accounting_contract_revisions')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('contract_id', $contractId)
+                    ->where('status', 'approved')
+                    ->orderByDesc('revision_number')
+                    ->value('id');
+
+                if ($revision->status !== 'approved' || $latestApprovedRevisionId !== $revisionId) {
+                    throw ValidationException::withMessages([
+                        'contract_revision_id' => 'صورت‌وضعیت جدید باید بر اساس آخرین نسخه مصوب قرارداد ثبت شود.',
+                    ]);
+                }
             }
 
             $alreadyValued = DB::table('project_accounting_valuations as valuations')
@@ -3332,22 +3355,6 @@ final class ProjectAccountingService
                 }
 
                 return (int) $existing->id;
-            }
-
-            if ($correctionId === null) {
-                $latestApprovedRevisionId = (int) DB::table('project_accounting_contract_revisions')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('contract_id', $contractId)
-                    ->where('status', 'approved')
-                    ->orderByDesc('revision_number')
-                    ->value('id');
-
-                if ($revision->status !== 'approved' || $latestApprovedRevisionId !== $revisionId) {
-                    throw ValidationException::withMessages([
-                        'contract_revision_id' => 'صورت‌وضعیت جدید باید بر اساس آخرین نسخه مصوب قرارداد ثبت شود.',
-                    ]);
-                }
             }
 
             if ($correctionId !== null && DB::table('project_accounting_valuations')
