@@ -360,14 +360,18 @@ void test('Customer and supplier directories use server filtering and revision-s
 
     assert.ok(customerPage.includes('partyKind="customer"'));
     assert.ok(supplierPage.includes('partyKind="supplier"'));
-    assert.ok(operationsPage.includes("type PartyKind = 'customer' | 'supplier'"));
+    assert.ok(
+        operationsPage.includes("type PartyKind = 'customer' | 'supplier'"),
+    );
     assert.ok(operationsPage.includes('const partyListUrl = partyKind'));
     assert.ok(operationsPage.includes('const filteredParties = parties;'));
     assert.ok(operationsPage.includes('فهرست با فیلتر نوع'));
     assert.ok(operationsPage.includes('ویرایش طرف تجاری'));
     assert.ok(operationsPage.includes('expected_revision: Number('));
     assert.ok(operationsPage.includes('idempotency_key: val('));
-    assert.ok(!operationsPage.includes('API ویرایش مشخصات هنوز ارائه نشده است'));
+    assert.ok(
+        !operationsPage.includes('API ویرایش مشخصات هنوز ارائه نشده است'),
+    );
     assert.ok(controller.includes("$filters['party_kind'] = 'customer'"));
     assert.ok(controller.includes("$filters['party_kind'] = 'supplier'"));
     assert.ok(service.includes("->whereIn('type', [$partyKind, 'both'])"));
