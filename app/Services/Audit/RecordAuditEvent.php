@@ -106,6 +106,10 @@ class RecordAuditEvent
         'restaurant.modifier_group.created' => 'restaurant_modifier_group',
         'restaurant.modifier.created' => 'restaurant_modifier',
         'restaurant.menu_item.modifier_group_attached' => 'restaurant_menu_item',
+        'restaurant.menu.entity_updated' => 'restaurant_menu_entity',
+        'restaurant.menu.state_changed' => 'restaurant_menu_entity',
+        'restaurant.dining_table.updated' => 'restaurant_dining_table',
+        'restaurant.dining_table.status_changed' => 'restaurant_dining_table',
         'restaurant.reservation.created' => 'restaurant_reservation',
         'restaurant.reservation.confirmed' => 'restaurant_reservation',
         'restaurant.reservation.status_changed' => 'restaurant_reservation',
@@ -271,6 +275,10 @@ class RecordAuditEvent
         'restaurant.modifier_group.created' => ['min_selections', 'max_selections'],
         'restaurant.modifier.created' => ['currency'],
         'restaurant.menu_item.modifier_group_attached' => ['modifier_group_id'],
+        'restaurant.menu.entity_updated' => ['subject_type', 'revision', 'name', 'sort_order', 'category_id', 'description', 'price', 'currency', 'min_selections', 'max_selections', 'group_id', 'price_delta'],
+        'restaurant.menu.state_changed' => ['subject_type', 'from', 'to'],
+        'restaurant.dining_table.updated' => ['area_id', 'table_number', 'capacity', 'previous_revision'],
+        'restaurant.dining_table.status_changed' => ['before', 'after', 'reason'],
         'restaurant.reservation.created' => ['party_size', 'starts_at'],
         'restaurant.reservation.confirmed' => ['table_id'],
         'restaurant.reservation.status_changed' => ['from', 'to', 'table_id'],
@@ -537,6 +545,16 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
+            'restaurant_menu_entity' => match ($metadata['subject_type'] ?? null) {
+                'menu_category' => DB::table('restaurant_menu_categories'),
+                'menu_item' => DB::table('restaurant_menu_items'),
+                'modifier_group' => DB::table('restaurant_modifier_groups'),
+                'modifier' => DB::table('restaurant_modifiers'),
+                default => null,
+            }?->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists() ?? false,
             'restaurant_reservation' => DB::table('restaurant_reservations')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
@@ -1666,6 +1684,87 @@ class RecordAuditEvent
                 'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'session_id' => $this->positiveIdentifier($metadata['session_id'] ?? null),
                 'revision' => $this->positiveIdentifier($metadata['revision'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'restaurant.menu.entity_updated') {
+            $subjectType = $metadata['subject_type'] ?? null;
+            $revision = $metadata['revision'] ?? null;
+            $allowedFields = [
+                'menu_category' => ['name', 'sort_order'],
+                'menu_item' => ['category_id', 'name', 'description', 'price', 'currency'],
+                'modifier_group' => ['name', 'min_selections', 'max_selections'],
+                'modifier' => ['group_id', 'name', 'price_delta', 'currency'],
+            ];
+
+            if (! is_string($subjectType) || ! isset($allowedFields[$subjectType])
+                || ! is_int($revision) || $revision < 2) {
+                throw new InvalidArgumentException('Invalid restaurant menu entity audit metadata.');
+            }
+
+            $changedFields = array_values(array_intersect(
+                array_keys($metadata),
+                $allowedFields[$subjectType],
+            ));
+
+            if ($changedFields === []) {
+                throw new InvalidArgumentException('Restaurant menu entity audit must describe changed fields.');
+            }
+
+            return [
+                'subject_type' => $subjectType,
+                'revision' => $revision,
+                'changed_fields' => $changedFields,
+            ];
+        }
+
+        if ($eventKey === 'restaurant.menu.state_changed') {
+            $subjectType = $metadata['subject_type'] ?? null;
+            $from = $metadata['from'] ?? null;
+            $to = $metadata['to'] ?? null;
+            $allowedStates = [
+                'menu_category' => ['active', 'inactive'],
+                'menu_item' => ['available', 'unavailable'],
+                'modifier_group' => ['active', 'inactive'],
+                'modifier' => ['available', 'unavailable'],
+            ];
+
+            if (! is_string($subjectType) || ! isset($allowedStates[$subjectType])
+                || ! is_string($from) || ! in_array($from, $allowedStates[$subjectType], true)
+                || ! is_string($to) || ! in_array($to, $allowedStates[$subjectType], true)) {
+                throw new InvalidArgumentException('Invalid restaurant menu state audit metadata.');
+            }
+
+            return ['subject_type' => $subjectType, 'from' => $from, 'to' => $to];
+        }
+
+        if ($eventKey === 'restaurant.dining_table.updated') {
+            $previousRevision = $metadata['previous_revision'] ?? null;
+
+            if (! is_int($previousRevision) || $previousRevision < 1) {
+                throw new InvalidArgumentException('Invalid restaurant dining table revision metadata.');
+            }
+
+            return [
+                'area_id' => $this->positiveIdentifier($metadata['area_id'] ?? null),
+                'capacity' => $this->boundedCount($metadata['capacity'] ?? null, 1, 100),
+                'previous_revision' => $previousRevision,
+            ];
+        }
+
+        if ($eventKey === 'restaurant.dining_table.status_changed') {
+            $before = $metadata['before'] ?? null;
+            $after = $metadata['after'] ?? null;
+
+            if (! is_string($before) || ! in_array($before, ['available', 'reserved', 'occupied', 'cleaning', 'maintenance'], true)
+                || ! is_string($after) || ! in_array($after, ['available', 'reserved', 'occupied', 'cleaning', 'maintenance'], true)) {
+                throw new InvalidArgumentException('Invalid restaurant dining table status audit metadata.');
+            }
+
+            return [
+                'before' => $before,
+                'after' => $after,
+                'has_reason' => $this->boolean(isset($metadata['reason']) && $metadata['reason'] !== ''),
             ];
         }
 

@@ -109,6 +109,14 @@
 - Comprehensive CI is intentionally deferred until Feature Freeze per owner instruction. This Audit fix has not yet been executed against SQLite/MySQL; validate it in the final CI stage.
 - Next: continue auditing Restaurant/Store/Gaming/Hospitality service-to-Audit event coverage and frontend operation contracts, then update CI blockers before final test stage.
 
+## Active workstream checkpoint — Restaurant configuration Audit coverage
+
+- The service-to-Audit scan found four additional Restaurant configuration events that were emitted by live service methods but missing from the central registry: menu entity update, menu state change, dining-table update and dining-table operational status change.
+- Registered all four event keys and their subject resolvers. Menu entity subject lookup is selected from a strict four-value type allowlist and is tenant/workspace-scoped.
+- Added metadata normalization that records changed field names and revision/state transitions, not raw menu descriptions/prices/names, table identifiers, or free-form status reasons.
+- Together with the preceding checkpoint, all currently discovered Restaurant service Audit event keys are registered. Final CI remains deferred until Feature Freeze; these new Audit paths have not yet been executed in CI.
+- Next: scan Hospitality and Store service event keys (including indirect audit wrappers), then continue frontend/backend audit.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.
