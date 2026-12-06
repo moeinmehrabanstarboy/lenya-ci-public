@@ -1337,8 +1337,23 @@ final class ProjectAccountingService
                 || $issuerName === '' || mb_strlen($issuerName) > 180) {
                 throw ValidationException::withMessages(['reference_number' => 'شماره ضمانت و نام صادرکننده الزامی است.']);
             }
-            if ($issuedOn === '' || $expiresOn === '' || $expiresOn < $issuedOn) {
-                throw ValidationException::withMessages(['expires_on' => 'تاریخ انقضای ضمانت باید برابر یا بعد از تاریخ صدور باشد.']);
+            try {
+                $issuedDate = Carbon::createFromFormat('!Y-m-d', $issuedOn);
+                $expiresDate = Carbon::createFromFormat('!Y-m-d', $expiresOn);
+            } catch (\\Throwable) {
+                $issuedDate = false;
+                $expiresDate = false;
+            }
+
+            if (! $issuedDate
+                || ! $expiresDate
+                || $issuedDate->format('Y-m-d') !== $issuedOn
+                || $expiresDate->format('Y-m-d') !== $expiresOn
+                || $expiresDate->lessThan($issuedDate)) {
+                throw ValidationException::withMessages(['expires_on' => 'تاریخ صدور و انقضای ضمانت باید معتبر و انقضا برابر یا بعد از صدور باشد.']);
+            }
+            if ($notes !== '' && mb_strlen($notes) > 5000) {
+                throw ValidationException::withMessages(['notes' => 'یادداشت ضمانت نباید بیش از ۵۰۰۰ نویسه باشد.']);
             }
 
             $hash = hash('sha256', json_encode([
