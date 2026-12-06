@@ -1956,7 +1956,8 @@ export default function ManufacturingOrderPage() {
                                             ) : (
                                                 <Field
                                                     label={
-                                                        selected.source_type === 'material_issue'
+                                                        selected.source_type ===
+                                                        'material_issue'
                                                             ? 'مقدار کامل برگشت مصرف مواد'
                                                             : 'مقدار برگشت محصول'
                                                     }
@@ -1979,13 +1980,16 @@ export default function ManufacturingOrderPage() {
                                         })()}
                                         {props.wipEntries.some(
                                             (entry) =>
-                                                entry.id === selectedWipEntryId &&
-                                                entry.source_type === 'material_issue',
+                                                entry.id ===
+                                                    selectedWipEntryId &&
+                                                entry.source_type ===
+                                                    'material_issue',
                                         ) ? (
                                             <p className="text-xs text-muted-foreground">
-                                                برگشت مصرف مواد فقط برای کل سند اصلی
-                                                انجام می‌شود و موجودی رزروشده، مقدار
-                                                مصرف و ضایعات همان تخصیص‌ها را بازمی‌گرداند.
+                                                برگشت مصرف مواد فقط برای کل سند
+                                                اصلی انجام می‌شود و موجودی
+                                                رزروشده، مقدار مصرف و ضایعات
+                                                همان تخصیص‌ها را بازمی‌گرداند.
                                             </p>
                                         ) : null}
                                         <Field
