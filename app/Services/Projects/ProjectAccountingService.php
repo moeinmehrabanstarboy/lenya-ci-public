@@ -3026,6 +3026,20 @@ final class ProjectAccountingService
                         && Decimal::compare($requestedRetention, (string) $existingRetry->retention_amount) === 0;
                 }
 
+                $retryRevisionId = $revisionId;
+                if ($correctionId === null && ! isset($data['contract_revision_id'])) {
+                    $retryRevisionId = (int) $existingRetry->contract_revision_id;
+                }
+                $retryRevision = $retryRevisionId === $revisionId
+                    ? $revision
+                    : DB::table('project_accounting_contract_revisions')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('contract_id', $contractId)
+                        ->where('id', $retryRevisionId)
+                        ->whereIn('status', ['approved', 'superseded'])
+                        ->first();
+
                 $existingAdvance = (string) $existingRetry->advance_recovery;
                 $existingRetention = (string) $existingRetry->retention_amount;
                 $existingNet = Decimal::subtract(
@@ -3035,7 +3049,7 @@ final class ProjectAccountingService
                 $retryHash = hash('sha256', json_encode([
                     'project_id' => $projectId,
                     'contract_id' => $contractId,
-                    'revision_id' => $revisionId,
+                    'revision_id' => $retryRevisionId,
                     'type' => $type,
                     'period_start' => $periodStart,
                     'period_end' => $periodEnd,
@@ -3050,11 +3064,12 @@ final class ProjectAccountingService
 
                 $identityMatches = (int) $existingRetry->project_id === $projectId
                     && (int) $existingRetry->contract_id === $contractId
-                    && (int) $existingRetry->contract_revision_id === $revisionId
+                    && $retryRevision !== null
+                    && (int) $existingRetry->contract_revision_id === $retryRevisionId
                     && (string) $existingRetry->valuation_type === $type
                     && (string) $existingRetry->period_start === $periodStart
                     && (string) $existingRetry->period_end === $periodEnd
-                    && strtoupper((string) $existingRetry->currency) === strtoupper((string) $revision->currency)
+                    && strtoupper((string) $existingRetry->currency) === strtoupper((string) ($retryRevision?->currency ?? ''))
                     && ($existingRetry->correction_of_id === null
                         ? null
                         : (int) $existingRetry->correction_of_id) === $correctionId
