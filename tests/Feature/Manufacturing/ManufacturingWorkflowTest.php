@@ -1251,7 +1251,6 @@ class ManufacturingWorkflowTest extends TestCase
         ]);
     }
 
-
     public function test_finance_managed_manufacturing_account_mappings_keep_immutable_revisions_and_idempotent_audit(): void
     {
         [$owner, $tenant, $workspace] = $this->business('نسخه‌بندی نگاشت حساب کارخانه');

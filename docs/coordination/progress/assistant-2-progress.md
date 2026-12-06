@@ -562,3 +562,12 @@ Base branch HEAD: `fe207422ab5c9977b0589a1c09fa03f748e8e3d6`
 - Exact base for the prepared follow-up code: `ab1c7732a410861b29e399a97b2f29e36cfddd67`.
 - Files changed: `resources/js/pages/workspaces/manufacturing/index.tsx`, `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`, this Progress file.
 - Run `47700267326` is the current validation run on the base SHA; do not move the branch ref until it completes so the run is not cancelled.
+
+
+## Exact test/style follow-up details
+
+- Validation run `47700267326` on SHA `ab1c7732a410861b29e399a97b2f29e36cfddd67` completed with 662 passed, 2 failed, 1 skipped (5,005 assertions).
+- MySQL failures: (1) the known cross-workstream Cheque aging fixture midnight drift (`-10` vs `-9`); (2) mapping cross-Workspace test used the first Workspace's owner when initializing the second Workspace's chart. The latter is corrected in prepared commit `38ca5bd766218085f55154b34d9fcf1efb2a1584`.
+- Quality failure was Pint formatting only: one extra blank line between Feature methods. Removed in the follow-up commit; no assertion or test was changed/removed.
+- The account selector follow-up in `38ca5bd766218085f55154b34d9fcf1efb2a1584` excludes every account already used by a current mapping, clears selected account when role changes, and provides a useful empty state.
+- Next: publish the prepared commits fast-forward only; let Oxfmt validate the modified TSX; run the full workflow on the final formatted SHA. Cross-workstream cheque remains the only known unrelated suite failure.
