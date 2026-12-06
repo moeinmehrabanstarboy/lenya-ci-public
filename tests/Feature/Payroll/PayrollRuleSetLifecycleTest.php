@@ -12,7 +12,9 @@ use App\Services\Payroll\CreatePayrollRuleSet;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -185,6 +187,130 @@ class PayrollRuleSetLifecycleTest extends TestCase
             'status' => 'draft',
         ]);
         $this->assertSame(1, AuditEvent::query()->where('event_key', 'payroll.rule_set.activated')->count());
+    }
+
+    public function test_database_rejects_direct_activation_without_review_evidence_or_active_inserts(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('Payroll database rule insert guard');
+        app(CurrentTenant::class)->set($tenant);
+
+        $draft = app(CreatePayrollRuleSet::class)->execute($workspace, $owner, [
+            'rule_type' => 'social_insurance',
+            'version' => 'database-draft-transition',
+            'name' => 'قواعد پیش‌نویس بیمه',
+            'effective_from' => '2026-03-21',
+            'rules' => [
+                'base_salary_insurable' => true,
+                'employee_rate' => '0',
+                'employer_rate' => '0',
+            ],
+        ]);
+
+        try {
+            DB::table('payroll_rule_sets')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $draft->getKey())
+                ->update(['status' => 'active']);
+            $this->fail('A draft cannot be activated by a raw database write without reviewer and official source evidence.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('reviewed', strtolower($exception->getMessage()));
+        }
+
+        $this->assertDatabaseHas('payroll_rule_sets', [
+            'id' => $draft->getKey(),
+            'status' => 'draft',
+            'reviewed_by' => null,
+        ]);
+
+        try {
+            DB::table('payroll_rule_sets')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'rule_type' => 'income_tax',
+                'version' => 'database-direct-active-insert',
+                'name' => 'ثبت مستقیم نسخه فعال',
+                'effective_from' => '2026-03-21',
+                'source_authority' => 'Official authority',
+                'source_reference' => 'OFFICIAL-1',
+                'source_url' => 'https://tax.gov.ir/official-rule',
+                'source_document_date' => '2026-03-21',
+                'rules' => json_encode([
+                    'basis' => 'period',
+                    'exemption' => '0',
+                    'base_salary_taxable' => true,
+                    'brackets' => [['up_to' => null, 'rate' => '0']],
+                ], JSON_THROW_ON_ERROR),
+                'status' => 'active',
+                'reviewed_by' => $owner->getKey(),
+                'reviewed_at' => now(),
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->fail('Statutory rule sets must be inserted as drafts even if a raw writer supplies active status.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('draft', strtolower($exception->getMessage()));
+        }
+
+        $this->assertDatabaseMissing('payroll_rule_sets', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'version' => 'database-direct-active-insert',
+        ]);
+    }
+
+    public function test_database_prevents_raw_updates_and_deletes_of_active_rule_sets(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('Payroll database rule immutability');
+        app(CurrentTenant::class)->set($tenant);
+
+        $ruleSet = app(CreatePayrollRuleSet::class)->execute($workspace, $owner, [
+            'rule_type' => 'social_insurance',
+            'version' => 'database-immutable-active',
+            'name' => 'قواعد بیمه فعال',
+            'effective_from' => '2026-03-21',
+            'source_authority' => 'سازمان تأمین اجتماعی',
+            'source_reference' => '5000/1405/database',
+            'source_document_date' => '2026-03-21',
+            'source_url' => 'https://tamin.ir/official-rule',
+            'rules' => [
+                'base_salary_insurable' => true,
+                'employee_rate' => '0',
+                'employer_rate' => '0',
+            ],
+        ]);
+
+        $active = app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $ruleSet->getKey());
+        $this->assertSame('active', $active->status);
+
+        try {
+            DB::table('payroll_rule_sets')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $ruleSet->getKey())
+                ->update(['name' => 'تغییر غیرمجاز مستقیم']);
+            $this->fail('An active statutory rule set must not be changed by a raw database update.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('immutable', strtolower($exception->getMessage()));
+        }
+
+        try {
+            DB::table('payroll_rule_sets')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $ruleSet->getKey())
+                ->delete();
+            $this->fail('An active statutory rule set must not be deleted by a raw database write.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('immutable', strtolower($exception->getMessage()));
+        }
+
+        $this->assertDatabaseHas('payroll_rule_sets', [
+            'id' => $ruleSet->getKey(),
+            'status' => 'active',
+            'name' => 'قواعد بیمه فعال',
+        ]);
     }
 
     public function test_invalid_tax_brackets_are_rejected_before_persistence(): void
