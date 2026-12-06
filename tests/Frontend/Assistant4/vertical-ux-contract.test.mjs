@@ -783,3 +783,24 @@ void test('Purchase receipts and returns reject duplicate order-item references 
 
     assert.ok(service.includes('count(array_unique($ids)) !== count($ids)'));
 });
+
+void test('Restaurant and Gaming payment guards compare exact decimal strings', () => {
+    const finance = read('resources/js/lib/finance.ts');
+    const restaurant = read('resources/js/pages/verticals/restaurant/live/index.tsx');
+    const gaming = read('resources/js/pages/verticals/gaming/live/index.tsx');
+
+    assert.ok(finance.includes('export function compareDecimalAmounts('));
+    assert.ok(finance.includes('BigInt(match[1]) * DECIMAL_SCALE'));
+    assert.ok(finance.includes('if (leftUnits === null || rightUnits === null)'));
+    assert.ok(finance.includes('return leftUnits === rightUnits ? 0 : leftUnits < rightUnits ? -1 : 1;'));
+
+    assert.ok(restaurant.includes("import { compareDecimalAmounts } from '@/lib/finance';"));
+    assert.ok(restaurant.includes("compareDecimalAmounts(amount, '0')"));
+    assert.ok(restaurant.includes('compareDecimalAmounts(\n            amount,\n            bill.remainingAmount,'));
+    assert.ok(!restaurant.includes('Number(amount) > Number(bill.remainingAmount)'));
+
+    assert.ok(gaming.includes("import { compareDecimalAmounts } from '@/lib/finance';"));
+    assert.ok(gaming.includes("compareDecimalAmounts(amount, '0')"));
+    assert.ok(gaming.includes('compareDecimalAmounts(amount, bill.remainingAmount)'));
+    assert.ok(!gaming.includes('Number(amount) > Number(bill.remainingAmount)'));
+});
