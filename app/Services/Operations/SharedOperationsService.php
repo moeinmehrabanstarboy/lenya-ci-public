@@ -2106,6 +2106,12 @@ class SharedOperationsService
                         $tenant->id, $workspace->id, $productId, $warehouseId, $difference,
                         hash('sha256', 'stocktake:'.$stocktakeId.':'.$productId), $actor->id,
                         'stocktake_adjustment', 'stocktake', $stocktakeId, $reason,
+                        Decimal::compare($difference, '0') > 0 && $balance->average_unit_cost !== null
+                            ? (string) $balance->average_unit_cost
+                            : null,
+                        Decimal::compare($difference, '0') > 0 && $balance->valuation_currency !== null
+                            ? (string) $balance->valuation_currency
+                            : null,
                     );
                     $adjustedCount++;
                 }
