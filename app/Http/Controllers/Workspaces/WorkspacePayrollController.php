@@ -86,13 +86,14 @@ final class WorkspacePayrollController extends Controller
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('employee_id', $employees->modelKeys())
-            ->with('employee:id,employee_code,full_name,branch_id')
+            ->with(['employee:id,employee_code,full_name,branch_id', 'costCenter:id,name,branch_id'])
             ->orderByDesc('starts_on')
             ->limit(100)
             ->get([
                 'id', 'tenant_id', 'workspace_id', 'employee_id', 'contract_number',
-                'employment_type', 'job_title', 'starts_on', 'ends_on',
+                'employment_type', 'job_title', 'department_name', 'starts_on', 'ends_on',
                 'pay_frequency', 'base_salary', 'currency', 'status', 'branch_id',
+                'cost_center_id', 'weekly_working_hours',
             ]);
 
         $periods = PayrollPeriod::query()
@@ -174,6 +175,11 @@ final class WorkspacePayrollController extends Controller
                     'employeeName' => $contract->employee?->full_name,
                     'number' => $contract->contract_number,
                     'jobTitle' => $contract->job_title,
+                    'departmentName' => $contract->department_name,
+                    'costCenterName' => $contract->costCenter?->name,
+                    'weeklyWorkingHours' => $canViewContractCompensation && $contract->weekly_working_hours !== null
+                        ? (string) $contract->weekly_working_hours
+                        : null,
                     'startsOn' => $contract->starts_on?->toDateString(),
                     'endsOn' => $contract->ends_on?->toDateString(),
                     'payFrequency' => $contract->pay_frequency,
