@@ -234,8 +234,47 @@ class SharedOperationsService
         }
     }
 
+    private function branchIdForWarehouse(int $tenantId, int $workspaceId, int $warehouseId): ?int
+    {
+        $branchId = DB::table('operations_warehouses')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $warehouseId)
+            ->value('branch_id');
+
+        return $branchId === null ? null : (int) $branchId;
+    }
+
     private function audit(int $tenantId, int $workspaceId, int $actorId, string $event, string $subject, int $id, array $metadata = []): void
     {
+        $branchIds = [];
+
+        foreach (['branch_id', 'from_branch_id', 'to_branch_id'] as $key) {
+            if (array_key_exists($key, $metadata) && $metadata[$key] !== null) {
+                $branchIds[] = $metadata[$key];
+            }
+        }
+
+        if (array_key_exists('branch_ids', $metadata)) {
+            if (! is_array($metadata['branch_ids'])) {
+                throw new AuthorizationException('Audit branch references must be a list.');
+            }
+
+            array_push($branchIds, ...$metadata['branch_ids']);
+        }
+
+        foreach (array_unique($branchIds) as $branchId) {
+            $branchId = filter_var($branchId, FILTER_VALIDATE_INT);
+
+            if ($branchId === false || $branchId < 1 || ! DB::table('branches')
+                ->where('id', $branchId)
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->exists()) {
+                throw new AuthorizationException('Audit branch does not belong to the active Tenant and Workspace.');
+            }
+        }
+
         AuditEvent::query()->create([
             'tenant_id' => $tenantId, 'workspace_id' => $workspaceId,
             'actor_user_id' => $actorId, 'event_key' => $event,
@@ -1647,6 +1686,8 @@ class SharedOperationsService
                     'updated_at' => now(),
                 ]);
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.warehouse.updated', 'operations_warehouse', $warehouseId, [
+                'from_branch_id' => $warehouse->branch_id === null ? null : (int) $warehouse->branch_id,
+                'to_branch_id' => isset($data['branch_id']) ? (int) $data['branch_id'] : null,
                 'branch_changed' => $branchChanged,
             ]);
         });
@@ -1690,6 +1731,7 @@ class SharedOperationsService
             DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
                 ->where('id', $warehouseId)->update(['status' => $status, 'updated_at' => now()]);
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.warehouse.status_changed', 'operations_warehouse', $warehouseId, [
+                'branch_id' => $warehouse->branch_id === null ? null : (int) $warehouse->branch_id,
                 'before' => $warehouse->status,
                 'after' => $status,
             ]);
@@ -1949,6 +1991,7 @@ class SharedOperationsService
                     'created_by' => $actor->getKey(), 'created_at' => now(), 'updated_at' => now(),
                 ]);
                 $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'operations.inventory.opening_valued', 'operations_product', (int) $data['product_id'], [
+                    'branch_id' => $branchIds[0] ?? null,
                     'warehouse_id' => (int) $data['warehouse_id'], 'has_reason' => true,
                 ]);
 
@@ -1961,6 +2004,7 @@ class SharedOperationsService
                 $delta, $data['idempotency_key'], $actor->id, 'adjustment', 'manual_adjustment', null, $reason, $unitCost, $currency,
             );
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.adjusted', 'operations_product', (int) $data['product_id'], [
+                'branch_id' => $branchIds[0] ?? null,
                 'direction' => $data['direction'], 'has_reason' => $reason !== null, 'has_valuation' => $unitCost !== null,
             ]);
         });
@@ -2075,6 +2119,7 @@ class SharedOperationsService
             );
 
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.transferred', 'operations_inventory_transfer', $transferId, [
+                'branch_ids' => $branchIds,
                 'product_id' => $productId,
                 'quantity' => $quantity,
                 'from_warehouse_id' => $fromWarehouseId,
@@ -2266,6 +2311,7 @@ class SharedOperationsService
             }
 
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.stocktake_recorded', 'operations_stocktake', $stocktakeId, [
+                'branch_ids' => $branchIds,
                 'item_count' => $items->count(),
                 'adjusted_count' => $adjustedCount,
             ]);
@@ -2408,7 +2454,7 @@ class SharedOperationsService
                 $phase === 'ship' ? 'operations.branch_transfer.shipped' : 'operations.branch_transfer.received',
                 'branch_operation_transfer',
                 $transferId,
-                ['item_count' => count($items)],
+                ['branch_ids' => $branchIds, 'item_count' => count($items)],
             );
         });
     }
@@ -2550,7 +2596,9 @@ class SharedOperationsService
                     $kind.'_order_id' => $id, ...$line, 'created_at' => now(), 'updated_at' => now(),
                 ]);
             }
-            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.'.$kind.'.draft_created', 'operations_'.$kind.'_order', $id);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.'.$kind.'.draft_created', 'operations_'.$kind.'_order', $id, [
+                'branch_id' => $this->branchIdForWarehouse($tenant->id, $workspace->id, (int) $data['warehouse_id']),
+            ]);
 
             return $id;
         });
@@ -2653,7 +2701,12 @@ class SharedOperationsService
                 'operations.'.$kind.'.weight_updated',
                 'operations_'.$kind.'_order_item',
                 $itemId,
-                ['order_id' => $orderId, 'quantity' => $weight['quantity'], 'weight_method' => $weight['weight_method']],
+                [
+                    'branch_id' => $this->branchIdForWarehouse($tenant->getKey(), $workspace->getKey(), (int) $order->warehouse_id),
+                    'order_id' => $orderId,
+                    'quantity' => $weight['quantity'],
+                    'weight_method' => $weight['weight_method'],
+                ],
             );
         });
     }
@@ -2762,7 +2815,9 @@ class SharedOperationsService
                 $orderId,
                 $receiptId,
             );
-            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.received', 'operations_purchase_order', $orderId);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.received', 'operations_purchase_order', $orderId, [
+                'branch_id' => $this->branchIdForWarehouse($tenant->id, $workspace->id, (int) $order->warehouse_id),
+            ]);
 
             app(WebhookService::class)->queueEvent(
                 $workspaceId,
@@ -3024,7 +3079,9 @@ class SharedOperationsService
                 );
             }
 
-            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.posted', 'operations_sale_order', $orderId);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.posted', 'operations_sale_order', $orderId, [
+                'branch_id' => $this->branchIdForWarehouse($tenant->id, $workspace->id, (int) $order->warehouse_id),
+            ]);
         });
     }
 
@@ -3105,7 +3162,10 @@ class SharedOperationsService
                 $ledger = $this->financialTransactions->execute($workspace, $actor, ['type' => 'income', 'amount' => $data['refund_amount'], 'currency' => $order->currency, 'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id, 'branch_id' => DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->value('branch_id'), 'description' => 'دریافت برگشت خرید '.$order->number, 'occurred_at' => now(), 'idempotency_key' => hash('sha256', 'operations.purchase-return:'.$returnId)]);
                 DB::table('operations_purchase_returns')->where('id', $returnId)->update(['ledger_entry_id' => $ledger->id]);
             }
-            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.returned', 'operations_purchase_return', $returnId, ['has_financial_entry' => isset($data['refund_amount'])]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.returned', 'operations_purchase_return', $returnId, [
+                'branch_id' => $this->branchIdForWarehouse($tenant->id, $workspace->id, (int) $order->warehouse_id),
+                'has_financial_entry' => isset($data['refund_amount']),
+            ]);
         });
     }
 
@@ -3214,7 +3274,10 @@ class SharedOperationsService
                 );
             }
 
-            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.returned', 'operations_sales_return', $returnId, ['has_financial_entry' => isset($data['refund_amount'])]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.returned', 'operations_sales_return', $returnId, [
+                'branch_id' => $this->branchIdForWarehouse($tenant->id, $workspace->id, (int) $order->warehouse_id),
+                'has_financial_entry' => isset($data['refund_amount']),
+            ]);
         });
     }
 
@@ -3243,7 +3306,9 @@ class SharedOperationsService
                 'financial_account_id' => $account->id, 'opened_by' => $actor->id, 'opening_amount' => $data['opening_amount'],
                 'status' => 'open', 'opened_at' => now(), 'created_at' => now(), 'updated_at' => now(),
             ]);
-            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_shift.opened', 'operations_cash_shift', $id);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_shift.opened', 'operations_cash_shift', $id, [
+                'branch_id' => isset($data['branch_id']) ? (int) $data['branch_id'] : null,
+            ]);
 
             return $id;
         });
@@ -3304,7 +3369,10 @@ class SharedOperationsService
                     'idempotency_key' => 'این پرداخت قبلاً ثبت شده است.',
                 ]);
             }
-            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_movement.recorded', 'operations_cash_shift', $shiftId, ['direction' => $data['direction']]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_movement.recorded', 'operations_cash_shift', $shiftId, [
+                'branch_id' => $shift->branch_id === null ? null : (int) $shift->branch_id,
+                'direction' => $data['direction'],
+            ]);
         });
     }
 
@@ -3325,7 +3393,9 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['shift' => 'این شیفت قبلاً بسته شده است.']);
             }
             DB::table('operations_cash_shifts')->where('id', $shiftId)->update(['status' => 'closed', 'closing_amount' => $data['closing_amount'], 'closed_by' => $actor->id, 'closed_at' => now(), 'updated_at' => now()]);
-            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_shift.closed', 'operations_cash_shift', $shiftId);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_shift.closed', 'operations_cash_shift', $shiftId, [
+                'branch_id' => $shift->branch_id === null ? null : (int) $shift->branch_id,
+            ]);
         });
     }
 }

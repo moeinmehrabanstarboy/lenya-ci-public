@@ -251,6 +251,13 @@
 - The service-level Audit writer now rejects missing or cross-Tenant/Workspace branch IDs before inserting an AuditEvent.
 - Test code is committed but intentionally not executed until Feature Freeze.
 
+## Active security checkpoint — Shared Operations Audit branch references
+
+- Added Tenant + Workspace validation for any branch IDs present in Shared Operations Audit metadata, including source/destination and multi-branch transfer references.
+- Added branch metadata to warehouse changes, inventory opening valuation/adjustment/transfers/stocktakes, purchase/sale draft and posting/receipt/return events, branch transfers and cash shift lifecycle/movements.
+- Workspace-wide product, party, category and unit events remain branch-neutral. Global warehouses and workspace-wide cash shifts may retain a null branch.
+- No tests/CI were executed; branch metadata assertions will be added before Feature Freeze.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.
