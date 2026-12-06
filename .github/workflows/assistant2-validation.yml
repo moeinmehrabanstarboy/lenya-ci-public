@@ -5,6 +5,8 @@ on:
     branches:
       - assistant-2-manufacturing-project-accounting
       - assistant-2-manufacturing-costing
+    paths-ignore:
+      - 'docs/coordination/progress/**'
   workflow_dispatch:
 
 permissions:

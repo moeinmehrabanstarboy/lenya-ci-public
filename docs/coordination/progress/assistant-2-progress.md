@@ -193,7 +193,7 @@
 - Estimated capability completion: 40% (preliminary static estimate; not a test-pass percentage).
 - Test / validation completion on current assigned branch: 0%.
 - Latest validated SHA: none. Latest source-audit SHA: `5e6ccd115c3ccc6a0c4a49a7e26d5fc274d70c64`.
-- Exact next step: update `.github/workflows/assistant2-validation.yml` branch filter and trigger CI on this dedicated branch.
+- CI branch trigger completed; exact validation result recorded below. Next: push and validate the prepared partial-output WIP rounding fix.
 
 
 ## Checkpoint plan — enable CI for the assigned branch
@@ -215,11 +215,13 @@ Before changing the validation workflow:
 - Workflow file changed: `.github/workflows/assistant2-validation.yml`.
 - Workflow commit: `25df5255e230a273d1e00d7ede9e6c25a3120fea`.
 - Branch HEAD verified at the same SHA immediately after the workflow commit.
-- GitHub Actions run created for this exact push: `47696120774`, workflow `assistant-2-validation`, currently `queued` at the time of this checkpoint.
-- No test result is claimed while the run is queued.
-- Latest validated SHA remains none; latest source/workflow SHA is `25df5255e230a273d1e00d7ede9e6c25a3120fea`.
-- Capability estimate remains 40% preliminary static estimate; exact-HEAD validation remains 0%.
-- Next step: inspect exact DB chart-account schema and financial authorization, then checkpoint and implement explicit finance-managed manufacturing account mappings with no guessed defaults.
+- Initial run `47696120774` was cancelled when the follow-up Progress commit entered the shared concurrency group; it is not counted as a test failure or a pass.
+- Successful complete run for exact HEAD `b411d882eee8f2b1ac618b815e5b69a43822d845`: run `47696145927`, workflow `assistant-2-validation`, conclusion `success`; all four jobs (`quality`, `mysql`, `payment`, `security`) succeeded.
+- Validation on `b411d882eee8f2b1ac618b815e5b69a43822d845` passed: SQLite receipt test; SQLite migration rollback/reapply; Wayfinder generation; PHP/ESLint/TypeScript/Oxfmt static checks; frontend contract tests; frontend build; MySQL 8.4 migrations; full MySQL 8.4 Laravel suite; MySQL migration rollback/reapply; payment gateway tests/formatting; Composer and npm security audits.
+- This successful run predates the prepared WIP rounding change and is not a pass claim for it.
+- Latest validated SHA: `b411d882eee8f2b1ac618b815e5b69a43822d845`; current code-fix validation is pending.
+- Capability estimate: 41% preliminary static estimate; validation of the upcoming code-fix SHA is 0% until its new Actions run finishes.
+- Next step: publish and validate the prepared rounding reconciliation commit.
 
 
 ## Checkpoint plan — four-decimal partial-output reconciliation
@@ -233,3 +235,28 @@ Before implementation:
 - The difference between the proportional target and the actual four-decimal receipt value remains in WIP; the finished-stock value and WIP credit reconcile exactly.
 - Regression setup: WIP 10.0000, planned output 7, partial output 3; expected unit cost 1.4286, stock total / WIP credit 4.2858 and remaining WIP 5.7142.
 - Files planned: ManufacturingService, ManufacturingWorkflowTest and this Progress file only.
+
+
+## CI validation for the pre-fix branch head
+
+- Exact SHA: `b411d882eee8f2b1ac618b815e5b69a43822d845`
+- GitHub Actions run: `47696145927` — `success`
+- Successful jobs: `quality`, `mysql`, `payment`, `security`.
+- Quality checks passed: SQLite purchase receipt integrity tests; SQLite migration rollback/reapply; Wayfinder TypeScript generation; static PHP, ESLint, TypeScript and Oxfmt checks; frontend contract tests; frontend build.
+- MySQL 8.4 checks passed: all migrations, complete Laravel test suite, rollback/reapply.
+- Payment tests and payment formatting passed.
+- Security checks passed: Composer dependency audit and npm audit at `--audit-level=high`.
+- This result is explicitly limited to the pre-fix SHA above.
+
+## Prepared implementation — partial-output WIP reconciliation
+
+- Prepared commit: `c37b5bb97dff76a25447287c68a823786f92cff3` (parent `b411d882eee8f2b1ac618b815e5b69a43822d845`); not yet moved to the branch ref.
+- `ManufacturingService::recordOutput` now validates a non-zero rounded output unit cost, reads the authoritative shared inventory movement cost, rejects missing/mismatched currency or a capitalization amount exceeding WIP, and writes the WIP credit using the actual receipt `total_cost` and unit cost.
+- The rounding difference stays in WIP instead of allowing finished-stock value and WIP credit to diverge.
+- Added regression test `test_partial_output_keeps_wip_and_finished_stock_values_reconciled_at_four_decimal_places`: input WIP 10.0000, planned quantity 7, output quantity 3; expected stock total and WIP credit 4.2858, residual WIP 5.7142.
+- The new code and regression test are not yet executed; the test remains pending.
+
+## Progress-only commit CI behavior
+
+- Updated the same validation workflow to ignore pushes that change only `docs/coordination/progress/**`. This prevents a routine durable checkpoint from cancelling a full validation run under the shared `cancel-in-progress` concurrency group.
+- The assigned branch and legacy branch push filters remain; `workflow_dispatch` remains. No jobs or assertions are removed.
