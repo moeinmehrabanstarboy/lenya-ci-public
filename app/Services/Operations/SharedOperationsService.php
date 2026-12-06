@@ -1784,16 +1784,6 @@ class SharedOperationsService
                 if ($unitCost === null || Decimal::compare($unitCost, '0') <= 0 || $reason === null) {
                     throw ValidationException::withMessages(['unit_cost' => 'برای ارزش‌گذاری افتتاحیه، بهای مثبت، ارز و دلیل ثبت لازم است.']);
                 }
-                $balance = DB::table('operations_stock_balances')
-                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                    ->where('product_id', (int) $data['product_id'])->where('warehouse_id', (int) $data['warehouse_id'])
-                    ->lockForUpdate()->first();
-                if (! $balance || Decimal::compare((string) $balance->quantity, '0') <= 0) {
-                    throw ValidationException::withMessages(['quantity' => 'برای ارزش‌گذاری افتتاحیه باید موجودی فیزیکی مثبت از قبل ثبت شده باشد.']);
-                }
-                if ($balance->average_unit_cost !== null || $balance->valuation_currency !== null) {
-                    throw ValidationException::withMessages(['unit_cost' => 'این موجودی قبلاً ارزش‌گذاری شده است و ارزش‌گذاری مجدد مستقیم مجاز نیست.']);
-                }
                 $existingValuation = DB::table('operations_inventory_movements')
                     ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                     ->where('idempotency_key', $data['idempotency_key'])->first();
@@ -1808,6 +1798,16 @@ class SharedOperationsService
                     }
 
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای ارزش‌گذاری متفاوتی استفاده شده است.']);
+                }
+                $balance = DB::table('operations_stock_balances')
+                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', (int) $data['product_id'])->where('warehouse_id', (int) $data['warehouse_id'])
+                    ->lockForUpdate()->first();
+                if (! $balance || Decimal::compare((string) $balance->quantity, '0') <= 0) {
+                    throw ValidationException::withMessages(['quantity' => 'برای ارزش‌گذاری افتتاحیه باید موجودی فیزیکی مثبت از قبل ثبت شده باشد.']);
+                }
+                if ($balance->average_unit_cost !== null || $balance->valuation_currency !== null) {
+                    throw ValidationException::withMessages(['unit_cost' => 'این موجودی قبلاً ارزش‌گذاری شده است و ارزش‌گذاری مجدد مستقیم مجاز نیست.']);
                 }
                 DB::table('operations_stock_balances')->where('id', $balance->id)->update([
                     'average_unit_cost' => $unitCost,
