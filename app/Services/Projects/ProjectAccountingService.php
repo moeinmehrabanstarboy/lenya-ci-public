@@ -2844,23 +2844,15 @@ final class ProjectAccountingService
                     throw ValidationException::withMessages(['contract_revision_id' => 'صورت‌وضعیت اصلاحی باید به همان نسخه قرارداد اصلی متصل بماند.']);
                 }
             } else {
-                $latestApprovedRevisionId = (int) DB::table('project_accounting_contract_revisions')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('contract_id', $contractId)
-                    ->where('status', 'approved')
-                    ->orderByDesc('revision_number')
-                    ->value('id');
-
                 $revisionId = isset($data['contract_revision_id'])
                     ? (int) $data['contract_revision_id']
-                    : $latestApprovedRevisionId;
-
-                if ($latestApprovedRevisionId < 1 || $revisionId !== $latestApprovedRevisionId) {
-                    throw ValidationException::withMessages([
-                        'contract_revision_id' => 'صورت‌وضعیت جدید فقط باید به آخرین نسخه مصوب قرارداد متصل شود؛ نسخه‌های تاریخی فقط برای اصلاح صورت‌وضعیت قبلی قابل استفاده‌اند.',
-                    ]);
-                }
+                    : (int) DB::table('project_accounting_contract_revisions')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('contract_id', $contractId)
+                        ->where('status', 'approved')
+                        ->orderByDesc('revision_number')
+                        ->value('id');
             }
 
             $revision = DB::table('project_accounting_contract_revisions')
