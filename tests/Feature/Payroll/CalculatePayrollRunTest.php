@@ -577,7 +577,7 @@ class CalculatePayrollRunTest extends TestCase
         $this->assertSame((int) $branch->getKey(), (int) $payable->branch_id);
         $this->assertSame('open', $payable->status);
         $this->assertDatabaseCount('financial_payables', 1);
-        $this->assertDatabaseCount('ledger_entries', 1, 'The payable must reuse the posted payroll liability journal, not create another journal.');
+        $this->assertDatabaseCount('ledger_entries', 1);
 
         $this->assertDatabaseHas('payroll_payable_events', [
             'tenant_id' => $tenant->getKey(),
