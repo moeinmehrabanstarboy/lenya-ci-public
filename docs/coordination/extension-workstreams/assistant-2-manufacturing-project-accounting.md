@@ -558,3 +558,12 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Initial CI exposed a migration namespace escaping error, which was corrected. A later test run exposed purchase fixtures whose currency differed from the Workspace functional currency; fixtures were corrected to model the intended currency policy. The newest exact-SHA validation is pending; no pass claim is made until all jobs complete.
 - Not yet implemented: approved FX conversion, WIP reversal/variance workflow, automated abnormal-scrap accounting, and local WAMP/browser smoke testing.
 - PR #64 remains Draft and unmerged. `development`, `main`, and other assistant branches remain untouched; no branches were deleted.
+
+
+### 18.1 WIP completion controls and UI follow-up
+
+- Production-order detail now displays WIP debit total, credit total, balance and immutable entries only to finance-view users.
+- Completion with residual WIP is allowed only after the full planned good output is recorded, with `finance.manage` and a mandatory variance reason; the variance is posted as an append-only WIP credit and audited.
+- Completion with unsettled WIP while planned output remains is blocked. Cancellation with non-zero WIP is also blocked.
+- Actual conversion costs must be posted before the final planned output so they can be allocated to remaining good units.
+- The WIP ledger remains a subledger. General-ledger journal reclassification, reversal workflow, approved FX conversion, abnormal-scrap accounting, and local WAMP/browser smoke testing remain outstanding.
