@@ -392,6 +392,26 @@ class WorkspacePayrollAccessTest extends TestCase
 
         $this->assertSame($expectedAdjustedAmount, (string) $adjustedPayable->total_amount);
         $this->assertSame((int) $postedCorrection->journal_entry_id, (int) $adjustedPayable->journal_entry_id);
+
+        $payrollSlipIdentity = DB::table('payroll_slips')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $mainSlip)
+            ->first(['employee_id', 'branch_id']);
+
+        $expectedPayableHash = hash('sha256', json_encode([
+            'payroll_slip_id' => (int) $mainSlip,
+            'run_id' => $mainRunId,
+            'employee_id' => (int) $payrollSlipIdentity->employee_id,
+            'branch_id' => $payrollSlipIdentity->branch_id === null ? null : (int) $payrollSlipIdentity->branch_id,
+            'journal_entry_id' => (int) $postedCorrection->journal_entry_id,
+            'currency' => strtoupper((string) $adjustedPayable->currency),
+            'net_amount' => $expectedAdjustedAmount,
+            'due_date' => (string) $adjustedPayable->due_date,
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+        $this->assertSame($expectedPayableHash, (string) $adjustedPayable->payload_hash);
+
         $this->assertDatabaseHas('payroll_payable_events', [
             'payable_id' => $adjustedPayable->id,
             'payroll_slip_id' => $mainSlip,
