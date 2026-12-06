@@ -756,6 +756,7 @@ class SharedOperationsService
             'partyKind' => $partyKind,
             'filters' => ['search' => $search, 'status' => $status],
             'canManage' => $canManageWorkspaceOperations,
+            'canViewFinancials' => $canViewFinancials,
             'canManageFinancials' => $isWorkspaceWritable && $canManageFinancials,
             'canManageInventory' => $canManageInventory,
             'inventoryManageBranchIds' => $inventoryManageBranchIds->all(),
