@@ -458,7 +458,8 @@ final class ManufacturingCostingLedgerService
                 ->where('workspace_id', $workspaceId)
                 ->where('id', $reversal->original_inventory_movement_id)
                 ->where('type', 'manufacturing_output')
-                ->where('reference_id', $reversal->source_id)
+                ->where('reference_type', 'manufacturing_order')
+                ->where('reference_id', $reversal->production_order_id)
                 ->first();
 
             $reversalMovement = DB::table('operations_inventory_movements')
