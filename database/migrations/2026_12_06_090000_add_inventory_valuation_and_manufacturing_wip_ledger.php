@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     private const UPDATE_TRIGGER = 'mfg_wip_entries_immutable_update';
+
     private const DELETE_TRIGGER = 'mfg_wip_entries_immutable_delete';
 
     private function addImmutableTriggers(): void
@@ -17,15 +18,15 @@ return new class extends Migration
         if ($driver === 'mysql') {
             DB::unprepared('DROP TRIGGER IF EXISTS '.self::UPDATE_TRIGGER);
             DB::unprepared('DROP TRIGGER IF EXISTS '.self::DELETE_TRIGGER);
-            DB::unprepared("CREATE TRIGGER ".self::UPDATE_TRIGGER." BEFORE UPDATE ON manufacturing_wip_entries FOR EACH ROW BEGIN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Manufacturing WIP entries are immutable'; END");
-            DB::unprepared("CREATE TRIGGER ".self::DELETE_TRIGGER." BEFORE DELETE ON manufacturing_wip_entries FOR EACH ROW BEGIN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Manufacturing WIP entries are immutable'; END");
+            DB::unprepared('CREATE TRIGGER '.self::UPDATE_TRIGGER." BEFORE UPDATE ON manufacturing_wip_entries FOR EACH ROW BEGIN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Manufacturing WIP entries are immutable'; END");
+            DB::unprepared('CREATE TRIGGER '.self::DELETE_TRIGGER." BEFORE DELETE ON manufacturing_wip_entries FOR EACH ROW BEGIN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Manufacturing WIP entries are immutable'; END");
         }
 
         if ($driver === 'sqlite') {
             DB::unprepared('DROP TRIGGER IF EXISTS '.self::UPDATE_TRIGGER);
             DB::unprepared('DROP TRIGGER IF EXISTS '.self::DELETE_TRIGGER);
-            DB::unprepared("CREATE TRIGGER ".self::UPDATE_TRIGGER." BEFORE UPDATE ON manufacturing_wip_entries FOR EACH ROW BEGIN SELECT RAISE(ABORT, 'Manufacturing WIP entries are immutable'); END");
-            DB::unprepared("CREATE TRIGGER ".self::DELETE_TRIGGER." BEFORE DELETE ON manufacturing_wip_entries FOR EACH ROW BEGIN SELECT RAISE(ABORT, 'Manufacturing WIP entries are immutable'); END");
+            DB::unprepared('CREATE TRIGGER '.self::UPDATE_TRIGGER." BEFORE UPDATE ON manufacturing_wip_entries FOR EACH ROW BEGIN SELECT RAISE(ABORT, 'Manufacturing WIP entries are immutable'); END");
+            DB::unprepared('CREATE TRIGGER '.self::DELETE_TRIGGER." BEFORE DELETE ON manufacturing_wip_entries FOR EACH ROW BEGIN SELECT RAISE(ABORT, 'Manufacturing WIP entries are immutable'); END");
         }
     }
 
