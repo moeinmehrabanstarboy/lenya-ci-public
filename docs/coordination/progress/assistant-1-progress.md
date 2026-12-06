@@ -5,8 +5,8 @@
 **Work branch:** `assistant-1-compliance-operations`  
 **Target branch:** `development` (PR only; do not merge until owner approval)  
 **Baseline:** `development@77be2108a658aa12c58c828d0fa9e76277bc105c`  
-**Last implementation commit before this checkpoint update:** `fedd488b7f6d6d6a680485a83e83c8bc11461fa8` (payroll contract details in the workspace UI)  
-**Current comparison:** 92 commits ahead and 2 commits behind `development@d9c1f05c54cc0e32863f85e79b450eac05482c2a`; the two development-only commits add `AGENTS.md` and `docs/coordination/branch-governance.md`. They have not been merged or cherry-picked.  
+**Last implementation commit before this checkpoint update:** `99a69554f387fd62b94ca7374037645e5e18bf52` (portable assertions for multi-entry bank reconciliation test)  
+**Current comparison:** 100 commits ahead and 2 commits behind `development@d9c1f05c54cc0e32863f85e79b450eac05482c2a`; the two development-only commits add `AGENTS.md` and `docs/coordination/branch-governance.md`. They have not been merged or cherry-picked.  
 **Main:** untouched.
 
 ## Assignment
@@ -15,13 +15,13 @@ Payroll, social insurance, tax administration/e-invoicing, cheque and due-date o
 
 ## Current status
 
-- **Overall workstream estimate: 74%.** This includes implementation and operational preparation, but not final acceptance. The estimate is not a test pass rate.
+- **Overall workstream estimate: 76%.** This includes implementation and operational preparation, but not final acceptance. The estimate is not a test pass rate.
 - **Test/CI validation: 0%.** No local test suite, static analysis, frontend build or CI workflow has been run on this branch. The owner explicitly requested that test execution remain deferred until feature freeze.
 - **Current branch CI:** no Actions run was returned for this branch during the latest inspection.
 - **PR:** none opened yet. Open a Draft PR to `development` only after implementation freeze and the final validation stage.
 - **No changes** have been made to `main`, `development`, or another assistant's work branch.
 - **Latest checked main SHA:** `b76c84292493a9a5f5baa17396952be5247ae864`; this workstream has not written to main.
-- **Latest branch SHA before this checkpoint commit:** `fedd488b7f6d6d6a680485a83e83c8bc11461fa8`.
+- **Latest branch SHA before this checkpoint commit:** `99a69554f387fd62b94ca7374037645e5e18bf52`.
 - **GitHub Actions:** no workflow runs returned for this branch. **PR:** none exists for this branch.
 
 ## Completed implementation in this workstream
@@ -95,9 +95,24 @@ The inherited code already includes payroll employees/contracts/periods/runs/pay
 - Commits in this checkpoint include: `b434d2de612808fc78843bb78ac2f3dbe8f92676`, `be043399038fceb52ecbe89bedcb394dd7a4b081`, `41164b9e596deb0d78dbef98f59c73287ca85bbc`, `bd59bd621d84c4c303639acd978bb0d9616edbb8`, `6d1a8db74bab2b43027397773720bc5c7b7da230`, `a76c6ae95f2fe08d30d719a6729f42a0f47ad6b5`, `dfb7d5c6dd672675b29b04871201d129a070fbf4`, `35295893b828bf83aed411a84849d14daab70159`, `d5323e9a5c36013bf6d6cb865f36be701b1f9d7f`, `eb1126fd8c7865e300df5580eb8c8ed4c1eda5dd`, `5f325bc6328c710eb32f985769147f135f8559e3`, `936d251438910853d8373a675016172462aae3cc`, `cb69735d65c1fdc8feacaa4e6cce6248a5a22a1b`, `446e87aa19e51781260c0de5d09a715638fd61bf`, `8173a69967f966ba6d30adc40036859a4bacd414`, `251b28fee3f42c60601072452b8275f580645a44`, `942aafddf74980ebfc4051d7202d90d4e52873d4`, `2d1a2cb7138d8c07ff3d9318648f69637000a18e`, `5e3b57520913b0ab2894997c459ddc73a5a38fe4`, `c8b6f3adc089cb96e7c32bbad419a839cbbcd3ee`, `51acb431cbcc8b648129018ae4f2130f61e948e9`, `24d96d4cec7b934d0f3babc30a6d75183dc04eb3`, and `fedd488b7f6d6d6a680485a83e83c8bc11461fa8`.
 - All new test code remains unexecuted by design; no pass claim is made.
 
+## Completed checkpoint — cheque reversal and bank reconciliation regression coverage
+
+- Extended the incoming cheque lifecycle regression to cover one full accounting reversal, restoration of the receivable balance, duplicate-reversal rejection, and a later re-settlement with a new settlement sequence and idempotency key.
+- Added a multi-document cheque regression: one cheque allocates to two receivables, and reversal must reverse both linked payments and restore both documents within the same transaction. The allocation and reversal histories remain append-only.
+- Added bank statement import regression for duplicate rows within one CSV and the same CSV imported again. The fingerprint includes account, local date, signed exact amount, currency, description and reference; the database unique key is tenant/workspace scoped.
+- Added a bank reconciliation regression for a single imported bank line allocated to two independent Ledger entries. It checks rejection of an incorrect total without partial writes, exact allocation amounts on success, and prevention of a second allocation after matching.
+- Added regression coverage for outgoing cheque-book numbers containing digits only and exactly the next number. The invalid input must not advance the cheque book.
+- These tests are code additions only. They remain unexecuted until the final validation stage; no passing result is claimed.
+
+## Current legal-source verification
+
+- The Social Security Organization's official page [دستمزد مبنای کسر حق‌بیمه سال ۱۴۰۵](https://tamin.ir/news/item/197716) is dated 1405/02/08 and was updated 1405/02/10. It lists the circular PDF and separate PDFs for fixed daily wages and occupation guidance. The primary page is verified, but the linked circular PDF was not retrievable during this review; statutory insurance values must remain inactive until the actual circular and its tables are reviewed and approved.
+- A July 1405 repost describing Tax Administration invoice specification version 7.9 was found outside the official Tax Administration domain. It is not sufficient evidence for provider implementation. The provider adapter remains unconfigured, and no outbound transmission, acceptance or polling is claimed.
+- Income-tax salary exemptions/brackets for 1405 still require the primary official budget/tax circulars, full applicability rules, and owner-approved interpretation. No rates are copied from secondary summaries into active rule sets.
+
 ## Next active checkpoint
 
-- Review remaining UI data contracts and branch-scoped query behaviour for payroll, tax and financial reports.
+- Review remaining UI data contracts and branch-scoped query behaviour for payroll, tax and financial reports. Current bank import/reconciliation and cheque reversal regression tests are now authored but still unexecuted.
 - Audit cheque and bank settlement reversals, including repeated settlement, duplicate matching, partial allocations, and cash forecast source coverage.
 - Review legal/provider/FX decision gates and record explicit owner blockers.
 - Update this file before feature freeze; only then run the requested validation matrix.
@@ -146,6 +161,7 @@ After feature freeze, run and fix failures in this order:
 - `tests/Feature/Payroll/WorkspacePayrollAccessTest.php`
 - `tests/Feature/Payroll/RevisePayrollContractTest.php`
 - `tests/Feature/Financial/ChequeManagementTest.php`
+- `tests/Feature/Financial/BankReconciliationTest.php`
 - `tests/Feature/Queue/QueueAfterCommitDispatchTest.php`
 - `tests/Feature/Tax/SalesTaxInvoiceSnapshotTest.php`
 
