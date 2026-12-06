@@ -58,13 +58,21 @@ export default function TaxInvoiceSubmissionHistoryPage() {
             <main dir="rtl" className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
                 <header className="space-y-2">
                     <Link
-                        href={'/workspaces/' + props.workspace.id + '/tax-invoices'}
+                        href={
+                            '/workspaces/' +
+                            props.workspace.id +
+                            '/tax-invoices'
+                        }
                         className="text-sm text-muted-foreground hover:underline"
                     >
                         بازگشت به صورتحساب‌های مالیاتی
                     </Link>
-                    <h1 className="text-2xl font-bold md:text-3xl">تاریخچه صورتحساب #{item.id}</h1>
-                    <p className="text-sm text-muted-foreground">{props.workspace.name}</p>
+                    <h1 className="text-2xl font-bold md:text-3xl">
+                        تاریخچه صورتحساب #{item.id}
+                    </h1>
+                    <p className="text-sm text-muted-foreground">
+                        {props.workspace.name}
+                    </p>
                     {props.canDownloadSnapshot ? (
                         <a
                             href={
@@ -82,52 +90,142 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                 </header>
 
                 <section className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2">
-                    <div><p className="text-xs text-muted-foreground">شناسه یکتای صورتحساب</p><p className="break-all font-mono text-sm">{item.invoiceUid}</p></div>
-                    <div><p className="text-xs text-muted-foreground">وضعیت فعلی</p><p className="font-semibold">{labels[item.status] ?? item.status}</p></div>
-                    <div><p className="text-xs text-muted-foreground">سند مبدأ</p><p>{item.sourceType} #{item.sourceId}</p></div>
-                    <div><p className="text-xs text-muted-foreground">Provider</p><p>{item.providerKey}</p></div>
-                    <div><p className="text-xs text-muted-foreground">کد پیگیری</p><p>{item.providerTrackingId ?? 'هنوز تخصیص نیافته'}</p></div>
-                    <div><p className="text-xs text-muted-foreground">تعداد تلاش</p><p className="tabular-nums">{item.attempts}</p></div>
-                    <div className="sm:col-span-2"><p className="text-xs text-muted-foreground">هش رمزنگاری‌شده Snapshot</p><p className="break-all font-mono text-xs">{item.payloadHash}</p></div>
-                    {item.lastErrorCode ? <div><p className="text-xs text-muted-foreground">کد خطای آخر</p><p>{item.lastErrorCode}</p></div> : null}
+                    <div>
+                        <p className="text-xs text-muted-foreground">
+                            شناسه یکتای صورتحساب
+                        </p>
+                        <p className="font-mono text-sm break-all">
+                            {item.invoiceUid}
+                        </p>
+                    </div>
+                    <div>
+                        <p className="text-xs text-muted-foreground">
+                            وضعیت فعلی
+                        </p>
+                        <p className="font-semibold">
+                            {labels[item.status] ?? item.status}
+                        </p>
+                    </div>
+                    <div>
+                        <p className="text-xs text-muted-foreground">
+                            سند مبدأ
+                        </p>
+                        <p>
+                            {item.sourceType} #{item.sourceId}
+                        </p>
+                    </div>
+                    <div>
+                        <p className="text-xs text-muted-foreground">
+                            Provider
+                        </p>
+                        <p>{item.providerKey}</p>
+                    </div>
+                    <div>
+                        <p className="text-xs text-muted-foreground">
+                            کد پیگیری
+                        </p>
+                        <p>{item.providerTrackingId ?? 'هنوز تخصیص نیافته'}</p>
+                    </div>
+                    <div>
+                        <p className="text-xs text-muted-foreground">
+                            تعداد تلاش
+                        </p>
+                        <p className="tabular-nums">{item.attempts}</p>
+                    </div>
+                    <div className="sm:col-span-2">
+                        <p className="text-xs text-muted-foreground">
+                            هش رمزنگاری‌شده Snapshot
+                        </p>
+                        <p className="font-mono text-xs break-all">
+                            {item.payloadHash}
+                        </p>
+                    </div>
+                    {item.lastErrorCode ? (
+                        <div>
+                            <p className="text-xs text-muted-foreground">
+                                کد خطای آخر
+                            </p>
+                            <p>{item.lastErrorCode}</p>
+                        </div>
+                    ) : null}
                 </section>
 
                 <section className="rounded-xl border p-4 text-sm leading-7">
                     <h2 className="font-semibold">محدودیت فعلی اتصال</h2>
                     <p className="text-muted-foreground">
-                        جزئیات Snapshot در این صفحه نمایش داده نمی‌شود. کاربران دارای دسترسی مدیریت مالیاتی
-                        می‌توانند نسخه داخلی رمزگشایی‌شده را برای بایگانی دریافت کنند؛ فایل خروجی قالب رسمی تأییدشده نیست.
-                        Provider این رکورد هنوز پیکربندی نشده؛ بنابراین وضعیت فعلی به معنی ارسال یا تأیید
-                        در سامانه مؤدیان نیست.
+                        جزئیات Snapshot در این صفحه نمایش داده نمی‌شود. کاربران
+                        دارای دسترسی مدیریت مالیاتی می‌توانند نسخه داخلی
+                        رمزگشایی‌شده را برای بایگانی دریافت کنند؛ فایل خروجی قالب
+                        رسمی تأییدشده نیست. Provider این رکورد هنوز پیکربندی
+                        نشده؛ بنابراین وضعیت فعلی به معنی ارسال یا تأیید در
+                        سامانه مؤدیان نیست.
                     </p>
                     {item.cancelledAt ? (
                         <section className="rounded-xl border p-4 text-sm">
-                            <h2 className="font-semibold">لغو Snapshot داخلی</h2>
-                            <p className="mt-1 text-xs text-muted-foreground">زمان لغو: {item.cancelledAt}</p>
-                            {item.cancelledBy ? <p className="mt-1 text-xs text-muted-foreground">ثبت‌کننده: #{item.cancelledBy}</p> : null}
-                            {item.cancelReason ? <p className="mt-2 whitespace-pre-wrap rounded-lg bg-muted/40 p-3">{item.cancelReason}</p> : null}
+                            <h2 className="font-semibold">
+                                لغو Snapshot داخلی
+                            </h2>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                زمان لغو: {item.cancelledAt}
+                            </p>
+                            {item.cancelledBy ? (
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    ثبت‌کننده: #{item.cancelledBy}
+                                </p>
+                            ) : null}
+                            {item.cancelReason ? (
+                                <p className="mt-2 rounded-lg bg-muted/40 p-3 whitespace-pre-wrap">
+                                    {item.cancelReason}
+                                </p>
+                            ) : null}
                         </section>
                     ) : null}
                 </section>
 
                 <section className="space-y-3">
-                    <h2 className="text-lg font-semibold">رویدادهای تغییر وضعیت</h2>
+                    <h2 className="text-lg font-semibold">
+                        رویدادهای تغییر وضعیت
+                    </h2>
                     {props.events.length === 0 ? (
-                        <p className="rounded-xl border p-6 text-sm text-muted-foreground">رویدادی ثبت نشده است.</p>
+                        <p className="rounded-xl border p-6 text-sm text-muted-foreground">
+                            رویدادی ثبت نشده است.
+                        </p>
                     ) : (
                         <ol className="space-y-3">
                             {props.events.map((event) => (
-                                <li key={event.id} className="rounded-xl border p-4">
+                                <li
+                                    key={event.id}
+                                    className="rounded-xl border p-4"
+                                >
                                     <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <p className="font-semibold">{event.eventKey}</p>
-                                        <time className="text-xs tabular-nums text-muted-foreground">{event.occurredAt}</time>
+                                        <p className="font-semibold">
+                                            {event.eventKey}
+                                        </p>
+                                        <time className="text-xs text-muted-foreground tabular-nums">
+                                            {event.occurredAt}
+                                        </time>
                                     </div>
                                     <p className="mt-2 text-sm">
-                                        {event.fromStatus ?? 'شروع'} <span aria-hidden="true">←</span> {labels[event.toStatus] ?? event.toStatus}
+                                        {event.fromStatus ?? 'شروع'}{' '}
+                                        <span aria-hidden="true">←</span>{' '}
+                                        {labels[event.toStatus] ??
+                                            event.toStatus}
                                     </p>
-                                    {event.responseCode ? <p className="mt-1 text-xs text-muted-foreground">کد پاسخ: {event.responseCode}</p> : null}
-                                    {event.responseSummary ? <p className="mt-1 text-xs leading-5 text-muted-foreground">{event.responseSummary}</p> : null}
-                                    {event.actorUserId ? <p className="mt-1 text-xs text-muted-foreground">کاربر: #{event.actorUserId}</p> : null}
+                                    {event.responseCode ? (
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            کد پاسخ: {event.responseCode}
+                                        </p>
+                                    ) : null}
+                                    {event.responseSummary ? (
+                                        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                            {event.responseSummary}
+                                        </p>
+                                    ) : null}
+                                    {event.actorUserId ? (
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            کاربر: #{event.actorUserId}
+                                        </p>
+                                    ) : null}
                                 </li>
                             ))}
                         </ol>

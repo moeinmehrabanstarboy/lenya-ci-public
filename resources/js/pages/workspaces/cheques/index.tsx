@@ -64,8 +64,18 @@ type Props = {
     canManage: boolean;
     workspace: { id: number; name: string };
     cheques: Cheque[];
-    pagination: { currentPage: number; perPage: number; total: number; lastPage: number };
-    filters: { search: string; direction: string | null; status: string | null; branch_id: number | null };
+    pagination: {
+        currentPage: number;
+        perPage: number;
+        total: number;
+        lastPage: number;
+    };
+    filters: {
+        search: string;
+        direction: string | null;
+        status: string | null;
+        branch_id: number | null;
+    };
     books: Book[];
     accounts: Account[];
     branches: Branch[];
@@ -101,7 +111,8 @@ export default function WorkspaceChequesPage() {
         show_notes: props.printLayout.showNotes,
         show_status_history: props.printLayout.showStatusHistory,
         show_holder_history: props.printLayout.showHolderHistory,
-        show_settlement_allocations: props.printLayout.showSettlementAllocations,
+        show_settlement_allocations:
+            props.printLayout.showSettlementAllocations,
         show_reversals: props.printLayout.showReversals,
         show_bank_reconciliation: props.printLayout.showBankReconciliation,
     });
@@ -192,21 +203,25 @@ export default function WorkspaceChequesPage() {
     }
     function submitHolder(event: FormEvent<HTMLFormElement>, item: Cheque) {
         event.preventDefault();
-        holder.transform((data) => ({
-            ...data,
-            transfer_type:
-                item.direction === 'outgoing' ? 'endorsement' : data.transfer_type,
-        })).post(
-            '/workspaces/' +
-                props.workspace.id +
-                '/cheques/' +
-                item.id +
-                '/holder',
-            {
-                preserveScroll: true,
-                onSuccess: () => holder.reset(),
-            },
-        );
+        holder
+            .transform((data) => ({
+                ...data,
+                transfer_type:
+                    item.direction === 'outgoing'
+                        ? 'endorsement'
+                        : data.transfer_type,
+            }))
+            .post(
+                '/workspaces/' +
+                    props.workspace.id +
+                    '/cheques/' +
+                    item.id +
+                    '/holder',
+                {
+                    preserveScroll: true,
+                    onSuccess: () => holder.reset(),
+                },
+            );
     }
 
     function transition(item: Cheque, status: string) {
@@ -252,7 +267,11 @@ export default function WorkspaceChequesPage() {
                         گزارش سررسید و چک‌های معوق
                     </Link>
                     <Link
-                        href={'/workspaces/' + props.workspace.id + '/cheque-reminders'}
+                        href={
+                            '/workspaces/' +
+                            props.workspace.id +
+                            '/cheque-reminders'
+                        }
                         className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted"
                     >
                         یادآوری سررسیدها
@@ -268,27 +287,48 @@ export default function WorkspaceChequesPage() {
                         <div>
                             <h2 className="font-semibold">قالب چاپ چک‌ها</h2>
                             <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                                تنظیمات زیر برای نسخه چاپی تمام چک‌های این فضای کاری اعمال می‌شود.
-                                اطلاعات حساس یا شماره کامل حساب بانکی در قالب چاپ قرار نمی‌گیرد.
+                                تنظیمات زیر برای نسخه چاپی تمام چک‌های این فضای
+                                کاری اعمال می‌شود. اطلاعات حساس یا شماره کامل حساب
+                                بانکی در قالب چاپ قرار نمی‌گیرد.
                             </p>
                         </div>
-                        <form onSubmit={submitPrintLayout} className="space-y-4">
+                        <form
+                            onSubmit={submitPrintLayout}
+                            className="space-y-4"
+                        >
                             <div className="grid gap-3 md:grid-cols-3">
                                 <label className="space-y-1">
-                                    <span className="text-xs text-muted-foreground">نام قالب</span>
+                                    <span className="text-xs text-muted-foreground">
+                                        نام قالب
+                                    </span>
                                     <input
                                         required
                                         maxLength={80}
-                                        value={printLayoutForm.data.template_name}
-                                        onChange={(event) => printLayoutForm.setData('template_name', event.target.value)}
+                                        value={
+                                            printLayoutForm.data.template_name
+                                        }
+                                        onChange={(event) =>
+                                            printLayoutForm.setData(
+                                                'template_name',
+                                                event.target.value,
+                                            )
+                                        }
                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                     />
                                 </label>
                                 <label className="space-y-1">
-                                    <span className="text-xs text-muted-foreground">اندازه کاغذ</span>
+                                    <span className="text-xs text-muted-foreground">
+                                        اندازه کاغذ
+                                    </span>
                                     <select
                                         value={printLayoutForm.data.paper_size}
-                                        onChange={(event) => printLayoutForm.setData('paper_size', event.target.value as PrintLayout['paperSize'])}
+                                        onChange={(event) =>
+                                            printLayoutForm.setData(
+                                                'paper_size',
+                                                event.target
+                                                    .value as PrintLayout['paperSize'],
+                                            )
+                                        }
                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="A4">A4</option>
@@ -297,51 +337,97 @@ export default function WorkspaceChequesPage() {
                                     </select>
                                 </label>
                                 <label className="space-y-1">
-                                    <span className="text-xs text-muted-foreground">عنوان سربرگ</span>
+                                    <span className="text-xs text-muted-foreground">
+                                        عنوان سربرگ
+                                    </span>
                                     <input
                                         maxLength={180}
                                         value={printLayoutForm.data.header_text}
-                                        onChange={(event) => printLayoutForm.setData('header_text', event.target.value)}
+                                        onChange={(event) =>
+                                            printLayoutForm.setData(
+                                                'header_text',
+                                                event.target.value,
+                                            )
+                                        }
                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                         placeholder="مثلاً واحد مالی"
                                     />
                                 </label>
                             </div>
                             <label className="block space-y-1">
-                                <span className="text-xs text-muted-foreground">متن پابرگ</span>
+                                <span className="text-xs text-muted-foreground">
+                                    متن پابرگ
+                                </span>
                                 <textarea
                                     maxLength={500}
                                     rows={2}
                                     value={printLayoutForm.data.footer_text}
-                                    onChange={(event) => printLayoutForm.setData('footer_text', event.target.value)}
+                                    onChange={(event) =>
+                                        printLayoutForm.setData(
+                                            'footer_text',
+                                            event.target.value,
+                                        )
+                                    }
                                     className="w-full rounded-md border bg-background px-3 py-2 text-sm"
                                     placeholder="متن توضیحی یا داخلی نسخه چاپی"
                                 />
                             </label>
                             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                                {([
-                                    ['show_branch', 'نمایش نام شعبه'],
-                                    ['show_bank_account', 'نمایش حساب مالی مرتبط'],
-                                    ['show_reference', 'نمایش شماره مرجع'],
-                                    ['show_notes', 'نمایش توضیحات'],
-                                    ['show_status_history', 'نمایش گردش وضعیت'],
-                                    ['show_holder_history', 'نمایش ظهرنویسی و انتقال دارنده'],
-                                    ['show_settlement_allocations', 'نمایش تخصیص‌های تسویه'],
-                                    ['show_reversals', 'نمایش اسناد برگشت'],
-                                    ['show_bank_reconciliation', 'نمایش تطبیق بانکی'],
-                                ] as const).map(([field, label]) => (
-                                    <label key={field} className="flex items-center gap-2 rounded-md border p-2 text-sm">
+                                {(
+                                    [
+                                        ['show_branch', 'نمایش نام شعبه'],
+                                        [
+                                            'show_bank_account',
+                                            'نمایش حساب مالی مرتبط',
+                                        ],
+                                        ['show_reference', 'نمایش شماره مرجع'],
+                                        ['show_notes', 'نمایش توضیحات'],
+                                        [
+                                            'show_status_history',
+                                            'نمایش گردش وضعیت',
+                                        ],
+                                        [
+                                            'show_holder_history',
+                                            'نمایش ظهرنویسی و انتقال دارنده',
+                                        ],
+                                        [
+                                            'show_settlement_allocations',
+                                            'نمایش تخصیص‌های تسویه',
+                                        ],
+                                        ['show_reversals', 'نمایش اسناد برگشت'],
+                                        [
+                                            'show_bank_reconciliation',
+                                            'نمایش تطبیق بانکی',
+                                        ],
+                                    ] as const
+                                ).map(([field, label]) => (
+                                    <label
+                                        key={field}
+                                        className="flex items-center gap-2 rounded-md border p-2 text-sm"
+                                    >
                                         <input
                                             type="checkbox"
-                                            checked={printLayoutForm.data[field]}
-                                            onChange={(event) => printLayoutForm.setData(field, event.target.checked)}
+                                            checked={
+                                                printLayoutForm.data[field]
+                                            }
+                                            onChange={(event) =>
+                                                printLayoutForm.setData(
+                                                    field,
+                                                    event.target.checked,
+                                                )
+                                            }
                                         />
                                         <span>{label}</span>
                                     </label>
                                 ))}
                             </div>
-                            <Button type="submit" disabled={printLayoutForm.processing}>
-                                {printLayoutForm.processing ? 'در حال ذخیره…' : 'ذخیره قالب چاپ'}
+                            <Button
+                                type="submit"
+                                disabled={printLayoutForm.processing}
+                            >
+                                {printLayoutForm.processing
+                                    ? 'در حال ذخیره…'
+                                    : 'ذخیره قالب چاپ'}
                             </Button>
                         </form>
                     </section>
@@ -353,32 +439,49 @@ export default function WorkspaceChequesPage() {
                             '/workspaces/' + props.workspace.id + '/cheques',
                             {
                                 search: filterForm.data.search,
-                                direction: filterForm.data.direction || undefined,
+                                direction:
+                                    filterForm.data.direction || undefined,
                                 status: filterForm.data.status || undefined,
-                                branch_id: filterForm.data.branch_id || undefined,
+                                branch_id:
+                                    filterForm.data.branch_id || undefined,
                                 per_page: filterForm.data.per_page,
                                 page: 1,
                             },
-                            { preserveState: true, preserveScroll: true, replace: true },
+                            {
+                                preserveState: true,
+                                preserveScroll: true,
+                                replace: true,
+                            },
                         );
                     }}
                     className="grid gap-3 rounded-xl border p-4 md:grid-cols-[minmax(12rem,2fr)_1fr_1fr_1fr_auto]"
                 >
                     <label className="space-y-1">
-                        <span className="text-xs text-muted-foreground">جست‌وجو در شماره، طرف حساب، بانک یا مرجع</span>
+                        <span className="text-xs text-muted-foreground">
+                            جست‌وجو در شماره، طرف حساب، بانک یا مرجع
+                        </span>
                         <input
                             value={filterForm.data.search}
-                            onChange={(event) => filterForm.setData('search', event.target.value)}
+                            onChange={(event) =>
+                                filterForm.setData('search', event.target.value)
+                            }
                             maxLength={100}
                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                             placeholder="عبارت جست‌وجو"
                         />
                     </label>
                     <label className="space-y-1">
-                        <span className="text-xs text-muted-foreground">جهت چک</span>
+                        <span className="text-xs text-muted-foreground">
+                            جهت چک
+                        </span>
                         <select
                             value={filterForm.data.direction}
-                            onChange={(event) => filterForm.setData('direction', event.target.value)}
+                            onChange={(event) =>
+                                filterForm.setData(
+                                    'direction',
+                                    event.target.value,
+                                )
+                            }
                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                         >
                             <option value="">همه</option>
@@ -387,10 +490,14 @@ export default function WorkspaceChequesPage() {
                         </select>
                     </label>
                     <label className="space-y-1">
-                        <span className="text-xs text-muted-foreground">وضعیت</span>
+                        <span className="text-xs text-muted-foreground">
+                            وضعیت
+                        </span>
                         <select
                             value={filterForm.data.status}
-                            onChange={(event) => filterForm.setData('status', event.target.value)}
+                            onChange={(event) =>
+                                filterForm.setData('status', event.target.value)
+                            }
                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                         >
                             <option value="">همه</option>
@@ -403,23 +510,39 @@ export default function WorkspaceChequesPage() {
                         </select>
                     </label>
                     <label className="space-y-1">
-                        <span className="text-xs text-muted-foreground">شعبه</span>
+                        <span className="text-xs text-muted-foreground">
+                            شعبه
+                        </span>
                         <select
                             value={filterForm.data.branch_id}
-                            onChange={(event) => filterForm.setData('branch_id', event.target.value)}
+                            onChange={(event) =>
+                                filterForm.setData(
+                                    'branch_id',
+                                    event.target.value,
+                                )
+                            }
                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                         >
                             <option value="">همه شعب مجاز</option>
                             {props.branches.map((branch) => (
-                                <option key={branch.id} value={branch.id}>{branch.name}</option>
+                                <option key={branch.id} value={branch.id}>
+                                    {branch.name}
+                                </option>
                             ))}
                         </select>
                     </label>
                     <label className="space-y-1">
-                        <span className="text-xs text-muted-foreground">تعداد در صفحه</span>
+                        <span className="text-xs text-muted-foreground">
+                            تعداد در صفحه
+                        </span>
                         <select
                             value={filterForm.data.per_page}
-                            onChange={(event) => filterForm.setData('per_page', event.target.value)}
+                            onChange={(event) =>
+                                filterForm.setData(
+                                    'per_page',
+                                    event.target.value,
+                                )
+                            }
                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                         >
                             <option value="25">۲۵</option>
@@ -904,7 +1027,9 @@ export default function WorkspaceChequesPage() {
                                 </a>
                                 {props.canManage &&
                                     ((item.direction === 'incoming' &&
-                                        ['registered', 'deposited'].includes(item.status)) ||
+                                        ['registered', 'deposited'].includes(
+                                            item.status,
+                                        )) ||
                                         (item.direction === 'outgoing' &&
                                             item.status === 'issued')) && (
                                         <form
@@ -949,7 +1074,10 @@ export default function WorkspaceChequesPage() {
                                                 <select
                                                     aria-label="نوع انتقال"
                                                     className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                    value={holder.data.transfer_type}
+                                                    value={
+                                                        holder.data
+                                                            .transfer_type
+                                                    }
                                                     onChange={(e) =>
                                                         holder.setData(
                                                             'transfer_type',
@@ -1022,8 +1150,10 @@ export default function WorkspaceChequesPage() {
                                         </button>
                                     )}
                                 {props.canManage &&
-                                ((item.direction === 'incoming' && item.status === 'deposited') ||
-                                    (item.direction === 'outgoing' && item.status === 'issued')) ? (
+                                ((item.direction === 'incoming' &&
+                                    item.status === 'deposited') ||
+                                    (item.direction === 'outgoing' &&
+                                        item.status === 'issued')) ? (
                                     <ChequeSettlementAllocationForm
                                         workspaceId={props.workspace.id}
                                         chequeId={item.id}
@@ -1031,16 +1161,29 @@ export default function WorkspaceChequesPage() {
                                         direction={item.direction}
                                         chequeAmount={item.amount}
                                         currency={item.currency}
-                                        currencyPrecision={item.currency_precision}
-                                        initialDocumentId={item.direction === 'incoming' ? item.receivable_id : item.payable_id}
-                                        documents={(item.direction === 'incoming' ? props.allocatableReceivables : props.allocatablePayables)
-                                            .filter((document) =>
-                                                document.currency.toUpperCase() === item.currency.toUpperCase() &&
-                                                document.branch_id === item.branch_id
-                                            )}
+                                        currencyPrecision={
+                                            item.currency_precision
+                                        }
+                                        initialDocumentId={
+                                            item.direction === 'incoming'
+                                                ? item.receivable_id
+                                                : item.payable_id
+                                        }
+                                        documents={(item.direction ===
+                                        'incoming'
+                                            ? props.allocatableReceivables
+                                            : props.allocatablePayables
+                                        ).filter(
+                                            (document) =>
+                                                document.currency.toUpperCase() ===
+                                                    item.currency.toUpperCase() &&
+                                                document.branch_id ===
+                                                    item.branch_id,
+                                        )}
                                     />
                                 ) : null}
-                                {props.canManage && item.status === 'cleared' ? (
+                                {props.canManage &&
+                                item.status === 'cleared' ? (
                                     <ReverseChequeSettlementForm
                                         workspaceId={props.workspace.id}
                                         chequeId={item.id}
@@ -1051,31 +1194,61 @@ export default function WorkspaceChequesPage() {
                     ))}
                 </section>
 
-                <nav aria-label="صفحه‌بندی دفتر چک‌ها" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
+                <nav
+                    aria-label="صفحه‌بندی دفتر چک‌ها"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"
+                >
                     <p className="text-xs text-muted-foreground">
-                        {props.pagination.total} چک · صفحه {props.pagination.currentPage} از {props.pagination.lastPage}
+                        {props.pagination.total} چک · صفحه{' '}
+                        {props.pagination.currentPage} از{' '}
+                        {props.pagination.lastPage}
                     </p>
                     <div className="flex gap-2">
                         <button
                             type="button"
                             disabled={props.pagination.currentPage <= 1}
-                            onClick={() => router.get(
-                                '/workspaces/' + props.workspace.id + '/cheques',
-                                { ...props.filters, per_page: props.pagination.perPage, page: props.pagination.currentPage - 1 },
-                                { preserveState: true, preserveScroll: true },
-                            )}
+                            onClick={() =>
+                                router.get(
+                                    '/workspaces/' +
+                                        props.workspace.id +
+                                        '/cheques',
+                                    {
+                                        ...props.filters,
+                                        per_page: props.pagination.perPage,
+                                        page: props.pagination.currentPage - 1,
+                                    },
+                                    {
+                                        preserveState: true,
+                                        preserveScroll: true,
+                                    },
+                                )
+                            }
                             className="rounded-md border px-3 py-2 text-sm disabled:opacity-40"
                         >
                             قبلی
                         </button>
                         <button
                             type="button"
-                            disabled={props.pagination.currentPage >= props.pagination.lastPage}
-                            onClick={() => router.get(
-                                '/workspaces/' + props.workspace.id + '/cheques',
-                                { ...props.filters, per_page: props.pagination.perPage, page: props.pagination.currentPage + 1 },
-                                { preserveState: true, preserveScroll: true },
-                            )}
+                            disabled={
+                                props.pagination.currentPage >=
+                                props.pagination.lastPage
+                            }
+                            onClick={() =>
+                                router.get(
+                                    '/workspaces/' +
+                                        props.workspace.id +
+                                        '/cheques',
+                                    {
+                                        ...props.filters,
+                                        per_page: props.pagination.perPage,
+                                        page: props.pagination.currentPage + 1,
+                                    },
+                                    {
+                                        preserveState: true,
+                                        preserveScroll: true,
+                                    },
+                                )
+                            }
                             className="rounded-md border px-3 py-2 text-sm disabled:opacity-40"
                         >
                             بعدی
@@ -1112,20 +1285,29 @@ function ReverseChequeSettlementForm({
     }
 
     return (
-        <form onSubmit={submit} className="flex flex-wrap items-end gap-2 rounded-lg border border-destructive/30 p-2">
+        <form
+            onSubmit={submit}
+            className="flex flex-wrap items-end gap-2 rounded-lg border border-destructive/30 p-2"
+        >
             <label className="min-w-48 flex-1 space-y-1">
-                <span className="block text-xs text-muted-foreground">دلیل برگشت تسویه</span>
+                <span className="block text-xs text-muted-foreground">
+                    دلیل برگشت تسویه
+                </span>
                 <input
                     required
                     minLength={5}
                     maxLength={500}
                     value={form.data.reason}
-                    onChange={(event) => form.setData('reason', event.target.value)}
+                    onChange={(event) =>
+                        form.setData('reason', event.target.value)
+                    }
                     className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                     placeholder="دلیل برگشت بانکی یا اصلاح حسابداری"
                 />
                 {form.errors.reason ? (
-                    <span className="block text-xs text-destructive">{form.errors.reason}</span>
+                    <span className="block text-xs text-destructive">
+                        {form.errors.reason}
+                    </span>
                 ) : null}
             </label>
             <button
@@ -1136,10 +1318,14 @@ function ReverseChequeSettlementForm({
                 {form.processing ? 'در حال برگشت…' : 'برگشت تسویه و سند'}
             </button>
             {form.errors.cheque ? (
-                <span className="w-full text-xs text-destructive">{form.errors.cheque}</span>
+                <span className="w-full text-xs text-destructive">
+                    {form.errors.cheque}
+                </span>
             ) : null}
             {form.errors.payment ? (
-                <span className="w-full text-xs text-destructive">{form.errors.payment}</span>
+                <span className="w-full text-xs text-destructive">
+                    {form.errors.payment}
+                </span>
             ) : null}
         </form>
     );
@@ -1167,7 +1353,9 @@ function ChequeSettlementAllocationForm({
     documents: AllocationDocument[];
 }) {
     const form = useForm({
-        allocations: [{ document_id: initialDocumentId?.toString() ?? '', amount: '' }],
+        allocations: [
+            { document_id: initialDocumentId?.toString() ?? '', amount: '' },
+        ],
     });
 
     const selectedIds = form.data.allocations
@@ -1187,8 +1375,15 @@ function ChequeSettlementAllocationForm({
             return null;
         }
 
-        return BigInt(match[1]) * scale
-            + BigInt((fraction + '0'.repeat(currencyPrecision)).slice(0, currencyPrecision) || '0');
+        return (
+            BigInt(match[1]) * scale +
+            BigInt(
+                (fraction + '0'.repeat(currencyPrecision)).slice(
+                    0,
+                    currencyPrecision,
+                ) || '0',
+            )
+        );
     }
 
     function formatUnits(value: bigint): string {
@@ -1197,36 +1392,57 @@ function ChequeSettlementAllocationForm({
             return whole.toString();
         }
 
-        const fraction = (value % scale).toString().padStart(currencyPrecision, '0');
+        const fraction = (value % scale)
+            .toString()
+            .padStart(currencyPrecision, '0');
         return whole.toString() + '.' + fraction;
     }
 
     const chequeUnits = toUnits(chequeAmount) ?? 0n;
-    const parsedAmounts = form.data.allocations.map((allocation) => toUnits(allocation.amount));
-    const allocationsValid = parsedAmounts.every((amount) => amount !== null && amount > 0n);
+    const parsedAmounts = form.data.allocations.map((allocation) =>
+        toUnits(allocation.amount),
+    );
+    const allocationsValid = parsedAmounts.every(
+        (amount) => amount !== null && amount > 0n,
+    );
     const allocatedUnits = parsedAmounts.reduce(
         (total, amount) => total + (amount ?? 0n),
         0n,
     );
     const remainingUnits = chequeUnits - allocatedUnits;
-    const exactAllocation = allocationsValid
-        && form.data.allocations.length >= 2
-        && remainingUnits === 0n;
+    const exactAllocation =
+        allocationsValid &&
+        form.data.allocations.length >= 2 &&
+        remainingUnits === 0n;
 
-    const amountStep = currencyPrecision === 0
-        ? '1'
-        : '0.' + '0'.repeat(currencyPrecision - 1) + '1';
+    const amountStep =
+        currencyPrecision === 0
+            ? '1'
+            : '0.' + '0'.repeat(currencyPrecision - 1) + '1';
 
-    function updateAllocation(index: number, field: 'document_id' | 'amount', value: string) {
-        form.setData('allocations', form.data.allocations.map((allocation, rowIndex) =>
-            rowIndex === index ? { ...allocation, [field]: value } : allocation,
-        ));
+    function updateAllocation(
+        index: number,
+        field: 'document_id' | 'amount',
+        value: string,
+    ) {
+        form.setData(
+            'allocations',
+            form.data.allocations.map((allocation, rowIndex) =>
+                rowIndex === index
+                    ? { ...allocation, [field]: value }
+                    : allocation,
+            ),
+        );
     }
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         form.post(
-            '/workspaces/' + workspaceId + '/cheques/' + chequeId + '/settle-allocations',
+            '/workspaces/' +
+                workspaceId +
+                '/cheques/' +
+                chequeId +
+                '/settle-allocations',
             {
                 preserveScroll: true,
                 onSuccess: () => form.reset(),
@@ -1241,54 +1457,93 @@ function ChequeSettlementAllocationForm({
             </summary>
             <form onSubmit={submit} className="mt-3 space-y-3">
                 <p className="text-xs leading-5 text-muted-foreground">
-                    چک {chequeNumber} · {direction === 'incoming' ? 'دریافتی' : 'صادره'} ·
-                    جمع تمام تخصیص‌ها باید دقیقاً {chequeAmount} {currency} باشد.
-                    هر سند یک پرداخت و ثبت دفترکل جداگانه دریافت می‌کند. دقت ارز: {currencyPrecision} رقم اعشار.
+                    چک {chequeNumber} ·{' '}
+                    {direction === 'incoming' ? 'دریافتی' : 'صادره'} · جمع تمام
+                    تخصیص‌ها باید دقیقاً {chequeAmount} {currency} باشد. هر سند یک
+                    پرداخت و ثبت دفترکل جداگانه دریافت می‌کند. دقت ارز:{' '}
+                    {currencyPrecision} رقم اعشار.
                 </p>
                 {form.data.allocations.map((allocation, index) => {
-                    const options = documents.filter((document) =>
-                        document.id.toString() === allocation.document_id ||
-                        !selectedIds.includes(document.id.toString()),
+                    const options = documents.filter(
+                        (document) =>
+                            document.id.toString() === allocation.document_id ||
+                            !selectedIds.includes(document.id.toString()),
                     );
 
                     return (
-                        <div key={index} className="grid gap-2 rounded-lg bg-muted/30 p-2 md:grid-cols-[minmax(12rem,1fr)_10rem_auto]">
+                        <div
+                            key={index}
+                            className="grid gap-2 rounded-lg bg-muted/30 p-2 md:grid-cols-[minmax(12rem,1fr)_10rem_auto]"
+                        >
                             <label className="space-y-1">
                                 <span className="block text-xs text-muted-foreground">
-                                    {direction === 'incoming' ? 'سند دریافتنی' : 'سند پرداختنی'}
+                                    {direction === 'incoming'
+                                        ? 'سند دریافتنی'
+                                        : 'سند پرداختنی'}
                                 </span>
                                 <select
                                     required
                                     value={allocation.document_id}
-                                    onChange={(event) => updateAllocation(index, 'document_id', event.target.value)}
+                                    onChange={(event) =>
+                                        updateAllocation(
+                                            index,
+                                            'document_id',
+                                            event.target.value,
+                                        )
+                                    }
                                     className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                                 >
                                     <option value="">انتخاب سند</option>
                                     {options.map((document) => (
-                                        <option key={document.id} value={document.id}>
-                                            {document.document_number} · مانده {document.remaining_amount} {document.currency}
+                                        <option
+                                            key={document.id}
+                                            value={document.id}
+                                        >
+                                            {document.document_number} · مانده{' '}
+                                            {document.remaining_amount}{' '}
+                                            {document.currency}
                                         </option>
                                     ))}
                                 </select>
                             </label>
                             <label className="space-y-1">
-                                <span className="block text-xs text-muted-foreground">مبلغ تخصیص ({currency})</span>
+                                <span className="block text-xs text-muted-foreground">
+                                    مبلغ تخصیص ({currency})
+                                </span>
                                 <input
                                     required
                                     inputMode="decimal"
                                     type="number"
-                                    min={currencyPrecision === 0 ? '1' : amountStep}
+                                    min={
+                                        currencyPrecision === 0
+                                            ? '1'
+                                            : amountStep
+                                    }
                                     max="9999999999999999"
                                     step={amountStep}
                                     value={allocation.amount}
-                                    onChange={(event) => updateAllocation(index, 'amount', event.target.value)}
+                                    onChange={(event) =>
+                                        updateAllocation(
+                                            index,
+                                            'amount',
+                                            event.target.value,
+                                        )
+                                    }
                                     className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                                 />
                             </label>
                             {form.data.allocations.length > 1 ? (
                                 <button
                                     type="button"
-                                    onClick={() => form.setData('allocations', form.data.allocations.filter((_, rowIndex) => rowIndex !== index))}
+                                    onClick={() =>
+                                        form.setData(
+                                            'allocations',
+                                            form.data.allocations.filter(
+                                                (_, rowIndex) =>
+                                                    rowIndex !== index,
+                                            ),
+                                        )
+                                    }
                                     className="self-end rounded-md border px-3 py-2 text-xs"
                                 >
                                     حذف ردیف
@@ -1298,15 +1553,37 @@ function ChequeSettlementAllocationForm({
                     );
                 })}
                 <div className="grid gap-2 rounded-lg bg-muted/40 p-3 text-xs sm:grid-cols-3">
-                    <p>جمع تخصیص‌ها: <strong className="tabular-nums">{formatUnits(allocatedUnits)} {currency}</strong></p>
-                    <p>مانده تخصیص: <strong className="tabular-nums">{formatUnits(remainingUnits)} {currency}</strong></p>
-                    <p>{exactAllocation ? 'جمع تخصیص‌ها با مبلغ چک برابر است.' : 'جمع تخصیص‌ها باید دقیقاً با مبلغ چک برابر شود.'}</p>
+                    <p>
+                        جمع تخصیص‌ها:{' '}
+                        <strong className="tabular-nums">
+                            {formatUnits(allocatedUnits)} {currency}
+                        </strong>
+                    </p>
+                    <p>
+                        مانده تخصیص:{' '}
+                        <strong className="tabular-nums">
+                            {formatUnits(remainingUnits)} {currency}
+                        </strong>
+                    </p>
+                    <p>
+                        {exactAllocation
+                            ? 'جمع تخصیص‌ها با مبلغ چک برابر است.'
+                            : 'جمع تخصیص‌ها باید دقیقاً با مبلغ چک برابر شود.'}
+                    </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <button
                         type="button"
-                        disabled={form.data.allocations.length >= 20 || documents.length <= form.data.allocations.length}
-                        onClick={() => form.setData('allocations', [...form.data.allocations, { document_id: '', amount: '' }])}
+                        disabled={
+                            form.data.allocations.length >= 20 ||
+                            documents.length <= form.data.allocations.length
+                        }
+                        onClick={() =>
+                            form.setData('allocations', [
+                                ...form.data.allocations,
+                                { document_id: '', amount: '' },
+                            ])
+                        }
                         className="rounded-md border px-3 py-2 text-xs disabled:opacity-50"
                     >
                         افزودن سند دیگر
@@ -1316,14 +1593,17 @@ function ChequeSettlementAllocationForm({
                         disabled={form.processing || !exactAllocation}
                         className="rounded-md bg-primary px-3 py-2 text-xs text-primary-foreground disabled:opacity-50"
                     >
-                        {form.processing ? 'در حال تسویه…' : 'تسویه چک با تخصیص‌ها'}
+                        {form.processing
+                            ? 'در حال تسویه…'
+                            : 'تسویه چک با تخصیص‌ها'}
                     </button>
                 </div>
                 {form.errors.allocations ? (
-                    <p className="text-xs text-destructive">{form.errors.allocations}</p>
+                    <p className="text-xs text-destructive">
+                        {form.errors.allocations}
+                    </p>
                 ) : null}
             </form>
         </details>
     );
 }
-

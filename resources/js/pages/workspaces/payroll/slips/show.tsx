@@ -38,7 +38,13 @@ type EffectiveTotals = {
 type CorrectionLine = {
     id: number;
     correctionId: number;
-    type: 'earning' | 'deduction' | 'tax' | 'insurance' | 'employer_insurance' | 'other';
+    type:
+        | 'earning'
+        | 'deduction'
+        | 'tax'
+        | 'insurance'
+        | 'employer_insurance'
+        | 'other';
     componentCode: string;
     description: string;
     amountDelta: string;
@@ -136,75 +142,147 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                     {slip.timeSummary ? (
                         <section className="space-y-3 rounded-xl border p-4">
                             <div>
-                                <h2 className="font-semibold">خلاصه کارکرد تأییدشده</h2>
+                                <h2 className="font-semibold">
+                                    خلاصه کارکرد تأییدشده
+                                </h2>
                                 <p className="mt-1 text-xs text-muted-foreground">
-                                    بازه {slip.timeSummary.periodStartsOn} تا {slip.timeSummary.periodEndsOn}
-                                    {' · '}{slip.timeSummary.approvedEntryCount} ورودی تأییدشده
+                                    بازه {slip.timeSummary.periodStartsOn} تا{' '}
+                                    {slip.timeSummary.periodEndsOn}
+                                    {' · '}
+                                    {slip.timeSummary.approvedEntryCount} ورودی
+                                    تأییدشده
                                 </p>
                             </div>
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <div className="rounded-lg bg-muted/40 p-3">
-                                    <p className="text-xs text-muted-foreground">حضور ثبت‌شده</p>
-                                    <p className="mt-1 font-semibold tabular-nums">{minutesLabel(slip.timeSummary.attendanceMinutes)}</p>
-                                    <p className="mt-1 text-xs text-muted-foreground">{slip.timeSummary.attendanceDays} روز حضور</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        حضور ثبت‌شده
+                                    </p>
+                                    <p className="mt-1 font-semibold tabular-nums">
+                                        {minutesLabel(
+                                            slip.timeSummary.attendanceMinutes,
+                                        )}
+                                    </p>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        {slip.timeSummary.attendanceDays} روز
+                                        حضور
+                                    </p>
                                 </div>
                                 <div className="rounded-lg bg-muted/40 p-3">
-                                    <p className="text-xs text-muted-foreground">مرخصی با حقوق</p>
-                                    <p className="mt-1 font-semibold tabular-nums">{minutesLabel(slip.timeSummary.paidLeaveMinutes)}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        مرخصی با حقوق
+                                    </p>
+                                    <p className="mt-1 font-semibold tabular-nums">
+                                        {minutesLabel(
+                                            slip.timeSummary.paidLeaveMinutes,
+                                        )}
+                                    </p>
                                 </div>
                                 <div className="rounded-lg bg-muted/40 p-3">
-                                    <p className="text-xs text-muted-foreground">مرخصی بدون حقوق</p>
-                                    <p className="mt-1 font-semibold tabular-nums">{minutesLabel(slip.timeSummary.unpaidLeaveMinutes)}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        مرخصی بدون حقوق
+                                    </p>
+                                    <p className="mt-1 font-semibold tabular-nums">
+                                        {minutesLabel(
+                                            slip.timeSummary.unpaidLeaveMinutes,
+                                        )}
+                                    </p>
                                 </div>
                                 <div className="rounded-lg bg-muted/40 p-3">
-                                    <p className="text-xs text-muted-foreground">اضافه‌کاری تأییدشده</p>
-                                    <p className="mt-1 font-semibold tabular-nums">{minutesLabel(slip.timeSummary.overtimeMinutes)}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        اضافه‌کاری تأییدشده
+                                    </p>
+                                    <p className="mt-1 font-semibold tabular-nums">
+                                        {minutesLabel(
+                                            slip.timeSummary.overtimeMinutes,
+                                        )}
+                                    </p>
                                 </div>
                             </div>
                             <p className="text-xs leading-6 text-muted-foreground">
-                                این خلاصه، Snapshot تغییرناپذیر ورودی‌های تأییدشده در زمان محاسبه است.
-                                تا زمان تعریف و تأیید قواعد قانونی و قراردادی، این ساعات به‌صورت خودکار ضریب اضافه‌کاری،
-                                کسر غیبت یا تسهیم حقوق ایجاد نمی‌کنند.
+                                این خلاصه، Snapshot تغییرناپذیر ورودی‌های تأییدشده
+                                در زمان محاسبه است. تا زمان تعریف و تأیید قواعد
+                                قانونی و قراردادی، این ساعات به‌صورت خودکار ضریب
+                                اضافه‌کاری، کسر غیبت یا تسهیم حقوق ایجاد نمی‌کنند.
                             </p>
                         </section>
                     ) : null}
                     {slip.effectiveTotals && slip.correctionLines.length > 0 ? (
                         <section className="space-y-3 rounded-xl border-2 p-4">
                             <div>
-                                <h2 className="font-semibold">مبالغ مؤثر پس از اصلاحیه‌های ثبت‌شده</h2>
+                                <h2 className="font-semibold">
+                                    مبالغ مؤثر پس از اصلاحیه‌های ثبت‌شده
+                                </h2>
                                 <p className="mt-1 text-xs leading-6 text-muted-foreground">
-                                    مقادیر اصلی فیش تغییر نکرده‌اند. ارقام زیر بر اساس اصلاحیه‌هایی محاسبه شده‌اند که پس از بررسی مستقل در دفترکل ثبت شده‌اند.
-                                    این جمع، مرجع اصلاح‌شده است و نسخه اولیه فیش برای حفظ سابقه همچنان باقی است.
+                                    مقادیر اصلی فیش تغییر نکرده‌اند. ارقام زیر بر
+                                    اساس اصلاحیه‌هایی محاسبه شده‌اند که پس از بررسی
+                                    مستقل در دفترکل ثبت شده‌اند. این جمع، مرجع
+                                    اصلاح‌شده است و نسخه اولیه فیش برای حفظ سابقه
+                                    همچنان باقی است.
                                 </p>
                             </div>
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <div className="rounded-lg bg-muted/40 p-3">
-                                    <p className="text-xs text-muted-foreground">ناخالص مؤثر</p>
-                                    <p className="mt-1 font-semibold tabular-nums">{amount(slip.effectiveTotals.gross)}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        ناخالص مؤثر
+                                    </p>
+                                    <p className="mt-1 font-semibold tabular-nums">
+                                        {amount(slip.effectiveTotals.gross)}
+                                    </p>
                                 </div>
                                 <div className="rounded-lg bg-muted/40 p-3">
-                                    <p className="text-xs text-muted-foreground">کسورات مؤثر</p>
-                                    <p className="mt-1 font-semibold tabular-nums">{amount(slip.effectiveTotals.deductions)}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        کسورات مؤثر
+                                    </p>
+                                    <p className="mt-1 font-semibold tabular-nums">
+                                        {amount(
+                                            slip.effectiveTotals.deductions,
+                                        )}
+                                    </p>
                                 </div>
                                 <div className="rounded-lg bg-muted/40 p-3">
-                                    <p className="text-xs text-muted-foreground">مالیات مؤثر</p>
-                                    <p className="mt-1 font-semibold tabular-nums">{amount(slip.effectiveTotals.tax)}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        مالیات مؤثر
+                                    </p>
+                                    <p className="mt-1 font-semibold tabular-nums">
+                                        {amount(slip.effectiveTotals.tax)}
+                                    </p>
                                 </div>
                                 <div className="rounded-lg bg-muted/40 p-3">
-                                    <p className="text-xs text-muted-foreground">بیمه سهم کارمند مؤثر</p>
-                                    <p className="mt-1 font-semibold tabular-nums">{amount(slip.effectiveTotals.employeeInsurance)}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        بیمه سهم کارمند مؤثر
+                                    </p>
+                                    <p className="mt-1 font-semibold tabular-nums">
+                                        {amount(
+                                            slip.effectiveTotals
+                                                .employeeInsurance,
+                                        )}
+                                    </p>
                                 </div>
                                 <div className="rounded-lg bg-muted/40 p-3">
-                                    <p className="text-xs text-muted-foreground">بیمه سهم کارفرما مؤثر</p>
-                                    <p className="mt-1 font-semibold tabular-nums">{amount(slip.effectiveTotals.employerInsurance)}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        بیمه سهم کارفرما مؤثر
+                                    </p>
+                                    <p className="mt-1 font-semibold tabular-nums">
+                                        {amount(
+                                            slip.effectiveTotals
+                                                .employerInsurance,
+                                        )}
+                                    </p>
                                 </div>
                                 <div className="rounded-lg border p-3">
-                                    <p className="text-xs text-muted-foreground">خالص پرداختی مؤثر</p>
-                                    <p className="mt-1 text-lg font-bold tabular-nums">{amount(slip.effectiveTotals.net)}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        خالص پرداختی مؤثر
+                                    </p>
+                                    <p className="mt-1 text-lg font-bold tabular-nums">
+                                        {amount(slip.effectiveTotals.net)}
+                                    </p>
                                 </div>
                             </div>
                             <div className="space-y-2">
-                                <h3 className="text-sm font-semibold">سوابق اصلاح مؤثر</h3>
+                                <h3 className="text-sm font-semibold">
+                                    سوابق اصلاح مؤثر
+                                </h3>
                                 <div className="overflow-x-auto">
                                     <table className="w-full min-w-[40rem] text-xs">
                                         <thead className="border-b text-right">
@@ -218,28 +296,56 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {slip.correctionLines.map((line) => (
-                                                <tr key={line.id} className="border-b last:border-0 align-top">
-                                                    <td className="p-2">#{line.correctionId}</td>
-                                                    <td className="p-2">
-                                                        {{
-                                                            earning: 'حقوق و مزایا',
-                                                            deduction: 'کسور',
-                                                            tax: 'مالیات',
-                                                            insurance: 'بیمه سهم کارمند',
-                                                            employer_insurance: 'بیمه سهم کارفرما',
-                                                            other: 'موازنه حسابداری',
-                                                        }[line.type]}
-                                                    </td>
-                                                    <td className="p-2 font-mono">{line.componentCode}</td>
-                                                    <td className="max-w-xs whitespace-normal p-2">
-                                                        {line.description}
-                                                        <p className="mt-1 text-muted-foreground">دلیل: {line.reason}</p>
-                                                    </td>
-                                                    <td className="p-2 tabular-nums">{amount(line.amountDelta)}</td>
-                                                    <td className="p-2">{new Date(line.postedAt).toLocaleDateString('fa-IR')}</td>
-                                                </tr>
-                                            ))}
+                                            {slip.correctionLines.map(
+                                                (line) => (
+                                                    <tr
+                                                        key={line.id}
+                                                        className="border-b align-top last:border-0"
+                                                    >
+                                                        <td className="p-2">
+                                                            #{line.correctionId}
+                                                        </td>
+                                                        <td className="p-2">
+                                                            {
+                                                                {
+                                                                    earning:
+                                                                        'حقوق و مزایا',
+                                                                    deduction:
+                                                                        'کسور',
+                                                                    tax: 'مالیات',
+                                                                    insurance:
+                                                                        'بیمه سهم کارمند',
+                                                                    employer_insurance:
+                                                                        'بیمه سهم کارفرما',
+                                                                    other: 'موازنه حسابداری',
+                                                                }[line.type]
+                                                            }
+                                                        </td>
+                                                        <td className="p-2 font-mono">
+                                                            {line.componentCode}
+                                                        </td>
+                                                        <td className="max-w-xs p-2 whitespace-normal">
+                                                            {line.description}
+                                                            <p className="mt-1 text-muted-foreground">
+                                                                دلیل:{' '}
+                                                                {line.reason}
+                                                            </p>
+                                                        </td>
+                                                        <td className="p-2 tabular-nums">
+                                                            {amount(
+                                                                line.amountDelta,
+                                                            )}
+                                                        </td>
+                                                        <td className="p-2">
+                                                            {new Date(
+                                                                line.postedAt,
+                                                            ).toLocaleDateString(
+                                                                'fa-IR',
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                ),
+                                            )}
                                         </tbody>
                                     </table>
                                 </div>
@@ -275,7 +381,9 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                                                     ? 'مزایا'
                                                     : line.type}
                                         </td>
-                                        <td className="p-3 tabular-nums">{line.quantity}</td>
+                                        <td className="p-3 tabular-nums">
+                                            {line.quantity}
+                                        </td>
                                         <td className="p-3 tabular-nums">
                                             {amount(line.unitRate)}
                                         </td>

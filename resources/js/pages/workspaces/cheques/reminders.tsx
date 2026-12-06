@@ -80,7 +80,12 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
 
     function changeReminder(id: number, action: 'complete' | 'cancel') {
         router.post(
-            '/workspaces/' + props.workspace.id + '/cheque-reminders/' + id + '/' + action,
+            '/workspaces/' +
+                props.workspace.id +
+                '/cheque-reminders/' +
+                id +
+                '/' +
+                action,
             {},
             { preserveScroll: true },
         );
@@ -88,7 +93,11 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
 
     function markRead(id: number) {
         router.post(
-            '/workspaces/' + props.workspace.id + '/cheque-reminder-inbox/' + id + '/read',
+            '/workspaces/' +
+                props.workspace.id +
+                '/cheque-reminder-inbox/' +
+                id +
+                '/read',
             {},
             { preserveScroll: true },
         );
@@ -105,27 +114,36 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                     >
                         بازگشت به دفتر چک‌ها
                     </Link>
-                    <h1 className="text-2xl font-bold md:text-3xl">یادآوری سررسید چک‌ها</h1>
+                    <h1 className="text-2xl font-bold md:text-3xl">
+                        یادآوری سررسید چک‌ها
+                    </h1>
                     <p className="text-sm text-muted-foreground">
-                        {props.workspace.name} · اعلان‌های داخلی برای کاربران مجاز همان شعبه
+                        {props.workspace.name} · اعلان‌های داخلی برای کاربران مجاز
+                        همان شعبه
                     </p>
                 </header>
 
                 {props.flash?.success ? (
-                    <p role="status" className="rounded-lg border p-3 text-sm">{props.flash.success}</p>
+                    <p role="status" className="rounded-lg border p-3 text-sm">
+                        {props.flash.success}
+                    </p>
                 ) : null}
 
                 <section className="rounded-xl border p-4 text-sm leading-7">
                     <h2 className="font-semibold">نحوه کار</h2>
                     <p className="text-muted-foreground">
-                        یادآوری‌ها در تاریخ انتخاب‌شده به صندوق داخلی کاربران دارای مجوز مشاهده چک همان شعبه
-                        اضافه می‌شوند. فرمان زمان‌بندی‌شده هر ۳۰ دقیقه موارد سررسیدشده را بررسی می‌کند.
+                        یادآوری‌ها در تاریخ انتخاب‌شده به صندوق داخلی کاربران
+                        دارای مجوز مشاهده چک همان شعبه اضافه می‌شوند. فرمان
+                        زمان‌بندی‌شده هر ۳۰ دقیقه موارد سررسیدشده را بررسی می‌کند.
                         پیامک یا ایمیل از این صفحه ارسال نمی‌شود.
                     </p>
                 </section>
 
                 {props.canManage ? (
-                    <form onSubmit={createReminder} className="grid gap-4 rounded-xl border p-5 md:grid-cols-3">
+                    <form
+                        onSubmit={createReminder}
+                        className="grid gap-4 rounded-xl border p-5 md:grid-cols-3"
+                    >
                         <div className="space-y-2 md:col-span-3">
                             <h2 className="font-semibold">ثبت یادآوری جدید</h2>
                         </div>
@@ -135,15 +153,26 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                 id="reminder-cheque"
                                 required
                                 value={form.data.cheque_id}
-                                onChange={(event) => form.setData('cheque_id', event.target.value)}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'cheque_id',
+                                        event.target.value,
+                                    )
+                                }
                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                             >
                                 <option value="">انتخاب چک باز</option>
                                 {props.openCheques.map((cheque) => (
                                     <option key={cheque.id} value={cheque.id}>
-                                        {cheque.number} · {cheque.direction === 'incoming' ? 'دریافتی' : 'صادره'}
-                                        {' · '}{cheque.partyName} · {cheque.amount} {cheque.currency}
-                                        {' · '}{cheque.dueDate}
+                                        {cheque.number} ·{' '}
+                                        {cheque.direction === 'incoming'
+                                            ? 'دریافتی'
+                                            : 'صادره'}
+                                        {' · '}
+                                        {cheque.partyName} · {cheque.amount}{' '}
+                                        {cheque.currency}
+                                        {' · '}
+                                        {cheque.dueDate}
                                     </option>
                                 ))}
                             </select>
@@ -157,31 +186,50 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                 required
                                 min={props.today}
                                 value={form.data.remind_on}
-                                onChange={(event) => form.setData('remind_on', event.target.value)}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'remind_on',
+                                        event.target.value,
+                                    )
+                                }
                             />
                             <InputError message={form.errors.remind_on} />
                         </div>
                         <div className="space-y-2 md:col-span-2">
-                            <Label htmlFor="reminder-note">یادداشت (اختیاری)</Label>
+                            <Label htmlFor="reminder-note">
+                                یادداشت (اختیاری)
+                            </Label>
                             <Input
                                 id="reminder-note"
                                 maxLength={255}
                                 value={form.data.note}
-                                onChange={(event) => form.setData('note', event.target.value)}
+                                onChange={(event) =>
+                                    form.setData('note', event.target.value)
+                                }
                                 placeholder="مثلاً پیگیری با بانک یا طرف حساب"
                             />
                             <InputError message={form.errors.note} />
                         </div>
                         <div>
-                            <Button type="submit" disabled={form.processing || props.openCheques.length === 0}>
-                                {form.processing ? 'در حال ثبت…' : 'ثبت یادآوری'}
+                            <Button
+                                type="submit"
+                                disabled={
+                                    form.processing ||
+                                    props.openCheques.length === 0
+                                }
+                            >
+                                {form.processing
+                                    ? 'در حال ثبت…'
+                                    : 'ثبت یادآوری'}
                             </Button>
                         </div>
                     </form>
                 ) : null}
 
                 <section className="space-y-3">
-                    <h2 className="text-lg font-semibold">صندوق یادآوری‌های من</h2>
+                    <h2 className="text-lg font-semibold">
+                        صندوق یادآوری‌های من
+                    </h2>
                     {props.inbox.length === 0 ? (
                         <p className="rounded-xl border p-6 text-sm text-muted-foreground">
                             اعلان جدیدی برای شما ثبت نشده است.
@@ -189,18 +237,32 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                     ) : (
                         <div className="space-y-2">
                             {props.inbox.map((item) => (
-                                <article key={item.id} className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
+                                <article
+                                    key={item.id}
+                                    className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+                                >
                                     <div>
-                                        <p className="font-semibold">{item.title}</p>
-                                        <p className="mt-1 text-sm text-muted-foreground">{item.body}</p>
+                                        <p className="font-semibold">
+                                            {item.title}
+                                        </p>
+                                        <p className="mt-1 text-sm text-muted-foreground">
+                                            {item.body}
+                                        </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            تاریخ یادآوری: {item.remindOn} · ثبت: {item.createdAt}
+                                            تاریخ یادآوری: {item.remindOn} ·
+                                            ثبت: {item.createdAt}
                                         </p>
                                     </div>
                                     {item.readAt ? (
-                                        <span className="text-xs text-muted-foreground">خوانده‌شده</span>
+                                        <span className="text-xs text-muted-foreground">
+                                            خوانده‌شده
+                                        </span>
                                     ) : (
-                                        <Button size="sm" variant="outline" onClick={() => markRead(item.id)}>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => markRead(item.id)}
+                                        >
                                             علامت‌گذاری به‌عنوان خوانده‌شده
                                         </Button>
                                     )}
@@ -232,22 +294,63 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                                 </thead>
                                 <tbody>
                                     {props.reminders.map((item) => (
-                                        <tr key={item.id} className="border-t align-top">
-                                            <td className="p-3">{item.chequeNumber}</td>
-                                            <td className="p-3">{item.partyName}</td>
-                                            <td className="p-3 tabular-nums">{item.amount} {item.currency}</td>
-                                            <td className="p-3 tabular-nums">{item.dueDate}</td>
-                                            <td className="p-3 tabular-nums">{item.remindOn}</td>
-                                            <td className="p-3">{statusLabels[item.status]}</td>
+                                        <tr
+                                            key={item.id}
+                                            className="border-t align-top"
+                                        >
                                             <td className="p-3">
-                                                {props.canManage && item.status === 'pending' ? (
+                                                {item.chequeNumber}
+                                            </td>
+                                            <td className="p-3">
+                                                {item.partyName}
+                                            </td>
+                                            <td className="p-3 tabular-nums">
+                                                {item.amount} {item.currency}
+                                            </td>
+                                            <td className="p-3 tabular-nums">
+                                                {item.dueDate}
+                                            </td>
+                                            <td className="p-3 tabular-nums">
+                                                {item.remindOn}
+                                            </td>
+                                            <td className="p-3">
+                                                {statusLabels[item.status]}
+                                            </td>
+                                            <td className="p-3">
+                                                {props.canManage &&
+                                                item.status === 'pending' ? (
                                                     <div className="flex flex-wrap gap-2">
-                                                        <Button size="sm" onClick={() => changeReminder(item.id, 'complete')}>انجام شد</Button>
-                                                        <Button size="sm" variant="outline" onClick={() => changeReminder(item.id, 'cancel')}>لغو</Button>
+                                                        <Button
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                changeReminder(
+                                                                    item.id,
+                                                                    'complete',
+                                                                )
+                                                            }
+                                                        >
+                                                            انجام شد
+                                                        </Button>
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() =>
+                                                                changeReminder(
+                                                                    item.id,
+                                                                    'cancel',
+                                                                )
+                                                            }
+                                                        >
+                                                            لغو
+                                                        </Button>
                                                     </div>
                                                 ) : item.notifiedAt ? (
-                                                    <span className="text-xs text-muted-foreground">اعلان: {item.notifiedAt}</span>
-                                                ) : '—'}
+                                                    <span className="text-xs text-muted-foreground">
+                                                        اعلان: {item.notifiedAt}
+                                                    </span>
+                                                ) : (
+                                                    '—'
+                                                )}
                                             </td>
                                         </tr>
                                     ))}

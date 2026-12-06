@@ -823,38 +823,68 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         <select
                                             required
                                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                            value={contractForm.data.pay_frequency}
+                                            value={
+                                                contractForm.data.pay_frequency
+                                            }
                                             onChange={(event) =>
-                                                contractForm.setData('pay_frequency', event.target.value)
+                                                contractForm.setData(
+                                                    'pay_frequency',
+                                                    event.target.value,
+                                                )
                                             }
                                         >
-                                            <option value="monthly">ماهانه</option>
-                                            <option value="weekly">هفتگی</option>
-                                            <option value="daily">روزانه</option>
-                                            <option value="hourly">ساعتی</option>
+                                            <option value="monthly">
+                                                ماهانه
+                                            </option>
+                                            <option value="weekly">
+                                                هفتگی
+                                            </option>
+                                            <option value="daily">
+                                                روزانه
+                                            </option>
+                                            <option value="hourly">
+                                                ساعتی
+                                            </option>
                                         </select>
-                                        <InputError message={contractForm.errors.pay_frequency} />
+                                        <InputError
+                                            message={
+                                                contractForm.errors
+                                                    .pay_frequency
+                                            }
+                                        />
                                         <p className="text-xs leading-5 text-muted-foreground">
-                                            {contractForm.data.pay_frequency === 'hourly'
+                                            {contractForm.data.pay_frequency ===
+                                            'hourly'
                                                 ? 'مبلغ پایه نرخ هر ساعت است و از دقایق حضور تأییدشده محاسبه می‌شود.'
-                                                : contractForm.data.pay_frequency === 'daily'
+                                                : contractForm.data
+                                                        .pay_frequency ===
+                                                    'daily'
                                                   ? 'مبلغ پایه نرخ هر روز است و از تعداد روزهای حضور تأییدشده محاسبه می‌شود.'
-                                                  : contractForm.data.pay_frequency === 'weekly'
+                                                  : contractForm.data
+                                                          .pay_frequency ===
+                                                      'weekly'
                                                     ? 'مبلغ پایه برای یک دوره کامل هفت‌روزه است و برای دوره ناقص تسهیم نمی‌شود.'
-                                                    : 'مبلغ پایه برای یک دوره ماهانه ثبت می‌شود.'}
-                                            {' '}محاسبه مرخصی و اضافه‌کاری تا تأیید سیاست معتبر قانونی و قراردادی، به‌صورت خودکار اعمال نمی‌شود.
+                                                    : 'مبلغ پایه برای یک دوره ماهانه ثبت می‌شود.'}{' '}
+                                            محاسبه مرخصی و اضافه‌کاری تا تأیید
+                                            سیاست معتبر قانونی و قراردادی،
+                                            به‌صورت خودکار اعمال نمی‌شود.
                                         </p>
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>{
-                                            contractForm.data.pay_frequency === 'hourly'
+                                        <Label>
+                                            {contractForm.data.pay_frequency ===
+                                            'hourly'
                                                 ? 'نرخ هر ساعت'
-                                                : contractForm.data.pay_frequency === 'daily'
+                                                : contractForm.data
+                                                        .pay_frequency ===
+                                                    'daily'
                                                   ? 'نرخ هر روز'
-                                                  : contractForm.data.pay_frequency === 'weekly'
+                                                  : contractForm.data
+                                                          .pay_frequency ===
+                                                      'weekly'
                                                     ? 'نرخ یک دوره هفتگی'
-                                                    : 'حقوق پایه ماهانه'
-                                        }</Label>
+                                                    : 'حقوق پایه ماهانه'}
+                                        </Label>
                                         <Input
                                             required
                                             inputMode="decimal"
@@ -962,26 +992,52 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         <select
                                             required
                                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                            value={periodForm.data.pay_frequency}
+                                            value={
+                                                periodForm.data.pay_frequency
+                                            }
                                             onChange={(event) =>
-                                                periodForm.setData('pay_frequency', event.target.value)
+                                                periodForm.setData(
+                                                    'pay_frequency',
+                                                    event.target.value,
+                                                )
                                             }
                                         >
-                                            <option value="monthly">ماهانه</option>
-                                            <option value="hourly">ساعتی</option>
+                                            <option value="monthly">
+                                                ماهانه
+                                            </option>
+                                            <option value="hourly">
+                                                ساعتی
+                                            </option>
                                         </select>
-                                        <InputError message={periodForm.errors.pay_frequency} />
-                                        {periodForm.data.pay_frequency === 'weekly' ? (
+                                        <InputError
+                                            message={
+                                                periodForm.errors.pay_frequency
+                                            }
+                                        />
+                                        {periodForm.data.pay_frequency ===
+                                        'weekly' ? (
                                             <p className="text-xs leading-5 text-muted-foreground">
-                                                دوره هفتگی باید دقیقاً هفت روز تقویمی باشد. محاسبه دوره ناقص یا اعمال مرخصی و اضافه‌کاری تا تعیین سیاست معتبر غیرفعال است.
+                                                دوره هفتگی باید دقیقاً هفت روز
+                                                تقویمی باشد. محاسبه دوره ناقص یا
+                                                اعمال مرخصی و اضافه‌کاری تا تعیین
+                                                سیاست معتبر غیرفعال است.
                                             </p>
-                                        ) : periodForm.data.pay_frequency === 'daily' ? (
+                                        ) : periodForm.data.pay_frequency ===
+                                          'daily' ? (
                                             <p className="text-xs leading-5 text-muted-foreground">
-                                                محاسبه روزانه بر اساس تعداد روزهای حضور تأییدشده انجام می‌شود؛ مرخصی و اضافه‌کاری تا تعیین سیاست معتبر باعث توقف اجرا می‌شود.
+                                                محاسبه روزانه بر اساس تعداد
+                                                روزهای حضور تأییدشده انجام
+                                                می‌شود؛ مرخصی و اضافه‌کاری تا
+                                                تعیین سیاست معتبر باعث توقف اجرا
+                                                می‌شود.
                                             </p>
-                                        ) : periodForm.data.pay_frequency === 'hourly' ? (
+                                        ) : periodForm.data.pay_frequency ===
+                                          'hourly' ? (
                                             <p className="text-xs leading-5 text-muted-foreground">
-                                                دوره ساعتی از مجموع دقایق حضور تأییدشده استفاده می‌کند؛ مرخصی و اضافه‌کاری تا تعیین سیاست معتبر باعث توقف اجرا می‌شود.
+                                                دوره ساعتی از مجموع دقایق حضور
+                                                تأییدشده استفاده می‌کند؛ مرخصی و
+                                                اضافه‌کاری تا تعیین سیاست معتبر
+                                                باعث توقف اجرا می‌شود.
                                             </p>
                                         ) : null}
                                     </div>
