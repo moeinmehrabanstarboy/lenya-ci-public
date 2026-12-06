@@ -26,7 +26,8 @@ class VandarCheckoutService
             ? (int) $plan->yearly_price_amount
             : (int) $plan->price_amount;
 
-        if ($apiKey === '' || config('services.vandar.tax_policy_confirmed') !== true
+        if (config('services.vandar.checkout_enabled') !== true
+            || $apiKey === '' || config('services.vandar.tax_policy_confirmed') !== true
             || $plan->is_active !== true || $amount < 1000
             || strtoupper((string) $plan->price_currency) !== 'IRR'
             || in_array($billingInterval, ['month', 'year'], true) === false) {
