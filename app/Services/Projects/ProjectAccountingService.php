@@ -154,6 +154,7 @@ final class ProjectAccountingService
             ->where('memberships.workspace_id', $workspaceId)
             ->where('memberships.user_id', $actorId)
             ->where('memberships.status', 'active')
+            ->where('branches.status', 'active')
             ->where(function ($query) use ($branchId, $branch): void {
                 $query->where(function ($direct) use ($branchId): void {
                     $direct->where('memberships.branch_id', $branchId)
@@ -205,6 +206,7 @@ final class ProjectAccountingService
             ->where('memberships.workspace_id', $workspaceId)
             ->where('memberships.user_id', $actorId)
             ->where('memberships.status', 'active')
+            ->where('branches.status', 'active')
             ->where(function ($query) use ($branchId, $branch, $branchRoles): void {
                 $query->where(function ($branchQuery) use ($branchId, $branchRoles): void {
                     $branchQuery->where('memberships.branch_id', $branchId)
@@ -411,6 +413,7 @@ final class ProjectAccountingService
                 ->where('memberships.workspace_id', $workspaceKey)
                 ->where('memberships.user_id', $actor->getKey())
                 ->where('memberships.status', 'active')
+                ->where('branches.status', 'active')
                 ->get([
                     'memberships.branch_id',
                     'memberships.role',
@@ -4970,6 +4973,7 @@ final class ProjectAccountingService
                 ->where('memberships.workspace_id', $workspace->getKey())
                 ->where('memberships.user_id', $actor->getKey())
                 ->where('memberships.status', 'active')
+                ->where('branches.status', 'active')
                 ->get([
                     'memberships.branch_id',
                     'memberships.role',
