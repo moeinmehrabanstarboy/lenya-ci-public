@@ -8,13 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('restaurant_order_items', function (Blueprint $table): void {
-            $table->unique(
-                ['tenant_id', 'workspace_id', 'order_id', 'id'],
-                'restaurant_order_items_scope_order_id_unique',
-            );
-        });
-
         Schema::create('restaurant_inventory_settings', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('tenant_id');
@@ -179,8 +172,5 @@ return new class extends Migration
         Schema::dropIfExists('restaurant_inventory_setting_events');
         Schema::dropIfExists('restaurant_inventory_settings');
 
-        Schema::table('restaurant_order_items', function (Blueprint $table): void {
-            $table->dropUnique('restaurant_order_items_scope_order_id_unique');
-        });
     }
 };
