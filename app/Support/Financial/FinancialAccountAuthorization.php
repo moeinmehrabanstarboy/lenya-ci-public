@@ -98,6 +98,22 @@ class FinancialAccountAuthorization
         }
     }
 
+    /**
+     * Categories and other workspace-wide financial references affect every
+     * branch, so branch-scoped users cannot mutate them.
+     */
+    public function assertCanManageWorkspaceWide(
+        Workspace $workspace,
+        Tenant $tenant,
+        User $user,
+    ): void {
+        if ($this->branchScope($workspace, $tenant, $user) !== null) {
+            throw new AuthorizationException(
+                'Workspace-wide financial references can only be managed by workspace owners or administrators.'
+            );
+        }
+    }
+
     public function canManage(Workspace $workspace, Tenant $tenant, User $user): bool
     {
         $role = $this->membershipRole($workspace, $tenant, $user);
