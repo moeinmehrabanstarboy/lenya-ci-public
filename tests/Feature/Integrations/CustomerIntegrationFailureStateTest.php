@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Integrations;
 
-use App\Jobs\ProcessDataImportJob;
+use App\Jobs\PrepareDataImportJob;\nuse App\Jobs\ProcessDataImportJob;
 use App\Jobs\SendSmsJob;
 use App\Jobs\SendWebhookDeliveryJob;
 use App\Models\Plan;
@@ -194,10 +194,22 @@ final class CustomerIntegrationFailureStateTest extends TestCase
 
         $staleImportId = $this->importRecord($owner, $tenantId, $workspaceId, 'processing');
         $freshImportId = $this->importRecord($owner, $tenantId, $workspaceId, 'processing');
+        $staleValidationId = $this->importRecord($owner, $tenantId, $workspaceId, 'validating');
+        $freshValidationId = $this->importRecord($owner, $tenantId, $workspaceId, 'validating');
         DB::table('data_imports')->whereIn('id', [$staleImportId, $freshImportId])->update([
             'processing_at' => now()->subHours(2),
             'processing_token' => 'stale-worker-token',
             'updated_at' => now()->subHours(2),
+        ]);
+        DB::table('data_imports')->whereIn('id', [$staleValidationId, $freshValidationId])->update([
+            'processing_at' => now()->subHours(2),
+            'processing_token' => 'stale-validation-token',
+            'updated_at' => now()->subHours(2),
+        ]);
+        DB::table('data_imports')->where('id', $freshValidationId)->update([
+            'processing_at' => now()->subMinutes(10),
+            'processing_token' => 'fresh-validation-token',
+            'updated_at' => now()->subMinutes(10),
         ]);
         DB::table('data_imports')->where('id', $freshImportId)->update([
             'processing_at' => now()->subMinutes(10),
@@ -214,6 +226,8 @@ final class CustomerIntegrationFailureStateTest extends TestCase
         Bus::assertNotDispatched(SendWebhookDeliveryJob::class, fn (SendWebhookDeliveryJob $job): bool => $job->deliveryId === $freshWebhookId);
         Bus::assertDispatched(ProcessDataImportJob::class, fn (ProcessDataImportJob $job): bool => $job->importId === $staleImportId);
         Bus::assertNotDispatched(ProcessDataImportJob::class, fn (ProcessDataImportJob $job): bool => $job->importId === $freshImportId);
+        Bus::assertDispatched(PrepareDataImportJob::class, fn (PrepareDataImportJob $job): bool => $job->importId === $staleValidationId);
+        Bus::assertNotDispatched(PrepareDataImportJob::class, fn (PrepareDataImportJob $job): bool => $job->importId === $freshValidationId);
 
         $this->assertDatabaseHas('sms_messages', [
             'id' => $staleSmsId,
