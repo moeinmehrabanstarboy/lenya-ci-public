@@ -361,3 +361,7 @@ Local PHP/MySQL execution against the user's WAMP installation is not available 
 
 
 - Latest branch security review also added branch authorization to sale/receipt-derived financial records, payable posting and payment, receivable collection, balance-item creation/listing, and financial analytics. These changes prevent branch-scoped users from reading or mutating workspace-wide or another branch's financial documents. Relevant commits include `e5ba261`, `7bfc9b4`, `6edda15`, and `577f2da`.
+
+### Latest concurrency hardening
+
+- Cheque-book number ranges are protected by a workspace-row lock during creation, serializing concurrent overlap checks so simultaneous requests cannot create overlapping active ranges.
