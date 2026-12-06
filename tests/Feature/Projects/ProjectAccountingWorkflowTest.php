@@ -1824,6 +1824,14 @@ class ProjectAccountingWorkflowTest extends TestCase
             ->where('id', $documentId)
             ->value('path');
         $expectedDocumentBytes = Storage::disk('local')->get($documentPath);
+        $storedDocument = DB::table('project_accounting_documents')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $documentId)
+            ->first(['size_bytes', 'sha256']);
+        $this->assertSame(strlen($expectedDocumentBytes), (int) $storedDocument->size_bytes);
+        $this->assertSame(hash('sha256', $expectedDocumentBytes), $storedDocument->sha256);
+
         $verifiedDownload = $projects->documentDownload(
             $workspace->getKey(),
             $documentId,
