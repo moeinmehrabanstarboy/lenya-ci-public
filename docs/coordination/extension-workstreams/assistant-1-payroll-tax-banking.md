@@ -377,3 +377,6 @@ Local PHP/MySQL execution against the user's WAMP installation is not available 
 
 
 - Follow-up timezone hardening commit `ea347eebec5172de2ed045c877f30721d37f2fd5`: cheque reminder page's "today" value and rejection of past reminder dates now use the organization's configured timezone, matching the aging report and the financial forecast. This avoids inconsistent reminder eligibility around local midnight.
+
+
+- Reminder delivery worker timezone correction: commits `9883715ac5e3e78d4eeab0facaf0f1e7d786b6c1` and `365bf8fc90855c53da01b4d500b7e6b3bad0f162`. Candidate reminders are streamed in date order across the one-day UTC lookahead needed for UTC+14 workspaces, then filtered against each workspace's local date before delivery. This avoids early/late notifications near midnight and avoids loading the entire candidate set into memory. Validation remains deferred to the final phase.
