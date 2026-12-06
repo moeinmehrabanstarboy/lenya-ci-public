@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\DataExchange;
 
-use App\Services\DataExchange\SpreadsheetReader;
+use App\Services\DataExchange\SpreadsheetReader;\nuse App\Services\DataExchange\SpreadsheetWriter;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
