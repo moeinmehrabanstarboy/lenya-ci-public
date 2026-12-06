@@ -6,8 +6,8 @@
 - Dedicated branch: `assistant-1-compliance-operations`
 - Baseline commit: `fc750dadbe363bed89bd9e4562587d311f4103ad`
 - Baseline parent / development snapshot: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Last completed checkpoint commit: `326b9d70832a16e878928b95ed7dc0de919a2bf6` (progress checkpoint after zero-minute attendance hardening)
-- Status: Recovery completed; cash-flow forecast CSV and absence/fail-closed payroll slice implemented. Regression tests added but intentionally not executed before feature freeze.
+- Last completed checkpoint commit: `e7f663b011fc97428e55baf347fef64db66a71b2` (employee-name decryption fix and regression coverage)
+- Status: Recovery completed; cash-flow forecast CSV, payroll absence/fail-closed guards, zero-minute attendance validation, and encrypted employee-name read fixes implemented. Regression tests added but intentionally not executed before feature freeze.
 
 ## Verified repository state at start
 - Dedicated branch exists and pointed to `fc750dadbe363bed89bd9e4562587d311f4103ad`.
@@ -37,16 +37,16 @@
 
 ## In progress
 - Audit of inherited payroll, tax outbox, cheque, working-calendar, bank-allocation and forecast implementation continues; presence of code is not treated as full verification.
-- Privacy defect confirmed: `PayrollEmployee` encrypts `full_name` with an Eloquent cast, but raw Query Builder joins in `PayrollTimeEntryService::pageData()` and `WorkspacePayrollCorrectionController` selected that column directly, bypassing decryption. This risks sending ciphertext to the authorized UI.
-- Next slice: keep tenant/workspace/branch filters in the raw scoped queries, fetch only referenced employee IDs through `PayrollEmployee` Eloquent (so casts decrypt), and map names into time-entry/correction DTOs. Add regression assertions for plaintext names and ensure no ciphertext leaks into Inertia props.
-- Corrected the zero-minute attendance issue: controller validation, service validation and UI now require at least one minute for all time-entry types; the separate `absence` type records missed time.
-- Added regression coverage to reject zero-minute attendance and assert no entry is persisted.
-- Source audit found another gap: no explicit absence entry type exists in the time-entry API/UI/schema enum contract, and monthly payroll silently ignores approved leave/overtime inputs while non-monthly calculations fail closed. No approved legal/contract policy was found in the repository to value these entries.
-- Added `absence` to the time-entry service, controller validation and RTL UI. Absence is recorded with minutes and optional note; no paid/unpaid classification or deduction is guessed.
-- Added `absence_minutes` to immutable payroll slip time summaries through an additive migration.
+- Payroll privacy defect fixed: employee names now pass through the encrypted Eloquent cast on time-entry and correction review read models; regression assertions added.
+- Additional report discrepancy found: payroll report grouped rows include posted correction deltas, but currency totals aggregate only original payslip amounts. This makes high-level totals disagree with grouped totals once a correction is posted.
+- Next slice: apply the same posted correction impact columns to currency totals and add a focused regression if the current report test fixtures allow it.
+- Completed explicit absence support in time-entry service, controller and RTL UI; absence has minutes and optional note, with no paid/unpaid classification or deduction guessed.
+- Added `absence_minutes` to immutable payslip time summaries through an additive migration.
 - Added a common calculator guard across monthly/hourly/daily/weekly runs; any approved leave, absence or overtime blocks payroll until a versioned approved valuation policy exists.
-- Added regression coverage for absence record/approval and for monthly runs failing closed for each of leave, absence and overtime.
-- Rejected zero-minute attendance in controller/service/UI and added a regression test proving no row is persisted.
+- Added regression coverage for absence create/approval and monthly fail-closed behavior for leave, absence and overtime.
+- Corrected zero-minute attendance: service, controller and UI all require at least one minute; separate absence type records missed time. Added no-persistence regression coverage.
+- Corrected encrypted employee-name reads in `PayrollTimeEntryService::pageData()` and `WorkspacePayrollCorrectionController`: raw queries now fetch employee IDs/codes only, and scoped `PayrollEmployee` Eloquent queries decrypt names before Inertia mapping.
+- Added assertions that time-entry DTOs contain plaintext employee names and do not equal the stored ciphertext.
 - No tests executed yet; testing remains deferred to feature freeze as instructed.
 
 ## Remaining
@@ -55,7 +55,7 @@
 - Verify official electronic tax invoice provider contract and authorized sandbox; leave provider unconfigured without them.
 - Verify complete cheque/checkbook lifecycle, printing, CSV exports and due-date calendar.
 - Verify 180-day liquidity forecast, opening bank balances, currencies and no double counting.
-- Review security/privacy, tenant/workspace/branch authorization, audit and data retention.
+- Review security/privacy, tenant/workspace/branch authorization, audit and data retention; encrypted employee-name reads were corrected and need test execution.
 - Complete UI accessibility/RTL/responsive review and wiring.
 - Feature freeze, run comprehensive SQLite and MySQL 8.4 test suites, migration rollback/reapply, static/frontend/security/build checks; fix and rerun failures.
 - Create/update a Draft PR to `development`; do not merge it.
@@ -70,13 +70,13 @@
 - `app/Http/Controllers/Workspaces/WorkspacePayrollTimeEntryController.php` — accepts absence type.
 - `app/Services/Payroll/CalculatePayrollRun.php` — absence summary and common fail-closed guard.
 - `resources/js/pages/workspaces/payroll/time-entries/index.tsx` — absence UI and policy warning.
-- `tests/Feature/Payroll/PayrollTimeEntryTest.php` — absence and zero-minute attendance regressions.
-- Planned privacy fix: `app/Services/Payroll/PayrollTimeEntryService.php`, `app/Http/Controllers/Workspaces/WorkspacePayrollCorrectionController.php`, and the corresponding feature tests.
+- `tests/Feature/Payroll/PayrollTimeEntryTest.php` — absence, zero-minute attendance and encrypted-name regressions.
+- `app/Http/Controllers/Workspaces/WorkspacePayrollCorrectionController.php` — employee names read through encrypted Eloquent casts.
 - `tests/Feature/Payroll/CalculatePayrollRunTest.php` — monthly leave/absence/overtime fail-closed regression.
 - `database/migrations/2026_12_06_100000_add_absence_minutes_to_payroll_slip_time_summaries.php` — additive summary column.
 
 ## Partially changed files
-- No partial working-tree files; both feature slices are committed. Regression tests have not been executed.
+- No partial working-tree files; implementation slices are committed. Regression tests have not been executed.
 
 ## Technical decisions
 - Shared accounting must use the existing shared ledger posting service. Do not create a parallel ledger.
@@ -98,8 +98,8 @@
 - Historical PR #62 CI evidence: see above; it must not be described as a current-SHA rerun.
 - Last validation SHA: none for this new workstream yet.
 - Validation percentage: 0% (current branch SHA has not been tested or linted).
-- Development completion estimate: 25% (three concrete gaps closed; inherited modules and legal/policy gates remain under source audit).
-- Current branch head before privacy fix: `326b9d70832a16e878928b95ed7dc0de919a2bf6`.
+- Development completion estimate: 30% (four proven implementation/security gaps closed; broader module, legal and provider gates remain).
+- Current branch head: `e7f663b011fc97428e55baf347fef64db66a71b2`.
 
 ## Last successful action
 - Read repository, branch, baseline commit, development tree and merged PR #62 metadata.
@@ -108,9 +108,10 @@
 - Re-fetched the modified PHP and test ranges and confirmed corrected UTF-8/escaping literals in GitHub source.
 - Implemented and committed absence records, UI/controller/service contract, immutable summary column, fail-closed payroll guard and regression tests.
 - Rejected zero-minute attendance in all input layers and added a no-persistence regression test.
+- Replaced raw encrypted employee-name outputs with Eloquent-decrypted values in time-entry and correction read models; added a regression assertion comparing decoded values to stored ciphertext.
 
 ## Last unsuccessful action
 - Attempt to fetch this progress path before creation returned HTTP 404, confirming it did not yet exist.
 
 ## Exact next step
-- Replace raw encrypted employee-name reads with tenant/workspace-scoped Eloquent model retrieval in time-entry and correction pages, add plaintext/ciphertext regression assertions, and commit the privacy fix. Continue to defer test execution until feature freeze.
+- Fix payroll currency totals to include the same posted correction deltas as grouped rows; inspect existing report tests and add regression coverage. Continue to defer test execution until feature freeze.
