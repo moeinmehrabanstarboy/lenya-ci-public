@@ -1840,6 +1840,11 @@ class SharedOperationsService
                         ->where('workspace_id', $workspace->id)
                         ->where('warehouse_id', $warehouseId)
                         ->where('status', 'reserved')
+                        ->exists()
+                    || DB::table('restaurant_inventory_settings')
+                        ->where('tenant_id', $tenant->id)
+                        ->where('workspace_id', $workspace->id)
+                        ->where('warehouse_id', $warehouseId)
                         ->exists();
                 if ($hasPendingOrders) {
                     throw ValidationException::withMessages(['status' => 'تا تعیین تکلیف اسناد باز یا انتقال‌های بین‌شعب، انبار قابل غیرفعال‌سازی نیست.']);
