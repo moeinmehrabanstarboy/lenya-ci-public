@@ -503,8 +503,8 @@ class SharedOperationsServiceTest extends TestCase
             ->orderBy('id')
             ->get();
         $this->assertCount(2, $movements);
-        $this->assertSame('4.0000', (string) $movements[0]->total_cost);
-        $this->assertSame('8.0000', (string) $movements[1]->total_cost);
+        $this->assertSame(0, Decimal::compare((string) $movements[0]->total_cost, '4.0000'));
+        $this->assertSame(0, Decimal::compare((string) $movements[1]->total_cost, '8.0000'));
         $this->assertSame('USD', $movements[1]->valuation_currency);
 
         $destinationWarehouse = $this->warehouse($owner, $workspace, 'MOVING-AVERAGE-DEST');
