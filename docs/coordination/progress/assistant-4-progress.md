@@ -130,6 +130,13 @@
 - Replaced those stale files with compatibility re-exports to their canonical server-backed pages. This prevents a future Inertia mapping from accidentally reviving fake product, stock, purchase, sale, customer or supplier data.
 - No backend route or existing live workflow was removed. No CI/test run was started; final validation remains deferred.
 
+## Active UX checkpoint — Hospitality legacy prototype aliases
+
+- Confirmed the active branch-scoped Hospitality routes `rooms`, `room-types`, `rates` and `check-in` all resolve through `HospitalityController::show()` to `verticals/hospitality/live/index`, whose props come from the persisted `HospitalityService::pageData()`.
+- The old page files still contained local-only demo rooms, room types, rates and check-in state, including buttons that only mutated React state. They were not used by the active controller routes.
+- Replaced all four stale page files with compatibility re-exports to the canonical server-backed Hospitality live page. Existing server workflows for room setup, availability, reservation, check-in/out, folio and housekeeping remain authoritative.
+- No CI/test run was started; final validation remains deferred.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.
