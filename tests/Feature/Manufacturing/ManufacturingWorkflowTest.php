@@ -3830,4 +3830,148 @@ class ManufacturingWorkflowTest extends TestCase
     }
 
 
+    public function test_material_issue_reversal_fails_closed_after_later_stock_movement(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('جلوگیری از برگشت مصرف پس از گردش بعدی', true);
+        $manufacturing = app(ManufacturingService::class);
+        $operations = app(SharedOperationsService::class);
+
+        $finishedProductId = $this->product($owner, $workspace->getKey(), 'ISSUE-LATER-FINISHED');
+        $rawMaterialId = $this->product($owner, $workspace->getKey(), 'ISSUE-LATER-RAW');
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->firstOrFail();
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'ISSUE-LATER-WH',
+            'name' => 'انبار گردش بعدی مصرف',
+        ]);
+
+        $bomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '1.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'mfg-issue-later-bom-01',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $bomId);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'IRR',
+            'idempotency_key' => 'mfg-issue-later-receipt-01',
+        ]);
+
+        $orderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '1.0000',
+            'idempotency_key' => 'mfg-issue-later-order-01',
+        ]);
+        $materialLine = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->firstOrFail();
+
+        $manufacturing->reserveMaterials($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'mfg-issue-later-reserve-01',
+        ]);
+        $manufacturing->transitionOrder($workspace->getKey(), $orderId, $owner, 'start', [
+            'idempotency_key' => 'mfg-issue-later-start-01',
+        ]);
+        $issueId = $manufacturing->consumeMaterial(
+            $workspace->getKey(),
+            $orderId,
+            (int) $materialLine->id,
+            $owner,
+            [
+                'quantity' => '1.0000',
+                'scrap_quantity' => '0.0000',
+                'idempotency_key' => 'mfg-issue-later-issue-01',
+            ],
+        );
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'IRR',
+            'idempotency_key' => 'mfg-issue-later-followup-receipt',
+        ]);
+
+        $originalWip = DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_type', 'material_issue')
+            ->where('source_id', $issueId)
+            ->firstOrFail();
+        $balanceBefore = DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $rawMaterialId)
+            ->firstOrFail();
+        $ledgerCountBefore = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        try {
+            $manufacturing->reverseWipEntry(
+                $workspace->getKey(),
+                $orderId,
+                (int) $originalWip->id,
+                $owner,
+                [
+                    'quantity' => '1.0000',
+                    'reason' => 'تلاش برای برگشت پس از رسید خرید جدید',
+                    'idempotency_key' => 'mfg-issue-later-reversal-01',
+                ],
+            );
+            $this->fail('A material issue must not be reversed automatically after a later stock movement.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        $balanceAfter = DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $rawMaterialId)
+            ->firstOrFail();
+        $this->assertSame((string) $balanceBefore->quantity, (string) $balanceAfter->quantity);
+        $this->assertSame((string) $balanceBefore->reserved_quantity, (string) $balanceAfter->reserved_quantity);
+        $this->assertSame(0, DB::table('manufacturing_wip_reversals')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('original_wip_entry_id', $originalWip->id)
+            ->count());
+        $this->assertSame(0, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'manufacturing_consumption_reversal')
+            ->count());
+        $this->assertSame($ledgerCountBefore, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
+
 }
