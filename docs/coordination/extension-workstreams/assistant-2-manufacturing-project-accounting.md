@@ -395,3 +395,12 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Feature regression `508577b1869f557fc5b400044f1de74d5256e015` asserts that the order history resolves the recorded operator's name.
 - Frontend source-contract regression `53d4a457bf8532889ac9bc34493ddb648150b556` checks the typed operator-name field, display binding, and matching service projection.
 - Tests/build are not executed yet; final validation remains pending.
+
+
+## 22. Private document download regression coverage — 2026-12-06
+
+- Added a positive-path assertion that the bytes returned by `documentDownload()` are exactly the byte sequence already stored in the private local disk and whose digest/size the service verified; the test always closes the verified stream (`c3cdddb23a95e5f6fcffd0b0e71227d22044278f`).
+- Added a regression proving that changing a stored private file causes download rejection and writes the `projects.document.integrity_failed` audit event (`8aaeab6ab81df20bfd8af75c251fe20401faf101`).
+- Added two named Feature tests that the frontend contract expected but that did not previously exist: `test_private_project_document_download_rejects_modified_file_and_records_integrity_event` and `test_private_project_document_download_is_limited_to_the_assigned_branch`. The latter grants a viewer access only to a different branch and asserts the project document remains inaccessible (`3d6cabfe28d857d1a638828e322581e4d05aed7c`).
+- Added the explicit Symfony `NotFoundHttpException` import used by the integrity assertions.
+- These test cases are authored only; no PHPUnit, frontend contract, browser, or CI execution is claimed. Final exact-SHA validation remains pending.
