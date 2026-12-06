@@ -3384,4 +3384,186 @@ class ManufacturingWorkflowTest extends TestCase
             ]);
         }
     }
+    public function test_production_output_reversal_reconciles_stock_wip_and_original_ledger_accounts(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('برگشت منبع خروجی تولید', true);
+        $manufacturing = app(ManufacturingService::class);
+        $operations = app(SharedOperationsService::class);
+
+        $finishedProductId = $this->product($owner, $workspace->getKey(), 'REVERSAL-FINISHED');
+        $rawMaterialId = $this->product($owner, $workspace->getKey(), 'REVERSAL-RAW');
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->firstOrFail();
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'REVERSAL-WH-01',
+            'name' => 'انبار آزمون برگشت تولید',
+        ]);
+
+        $bomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '1.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'mfg-reversal-bom-000001',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $bomId);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'IRR',
+            'idempotency_key' => 'mfg-reversal-stock-receipt-01',
+        ]);
+
+        $orderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '1.0000',
+            'idempotency_key' => 'mfg-reversal-order-000001',
+        ]);
+        $material = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->firstOrFail();
+
+        $manufacturing->reserveMaterials($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'mfg-reversal-reserve-0001',
+        ]);
+        $manufacturing->transitionOrder($workspace->getKey(), $orderId, $owner, 'start', [
+            'idempotency_key' => 'mfg-reversal-start-00001',
+        ]);
+        $manufacturing->consumeMaterial($workspace->getKey(), $orderId, (int) $material->id, $owner, [
+            'quantity' => '1.0000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'mfg-reversal-issue-000001',
+        ]);
+        $outputId = $manufacturing->recordOutput($workspace->getKey(), $orderId, $owner, [
+            'quantity' => '1.0000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'mfg-reversal-output-00001',
+        ]);
+
+        $originalWip = DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_type', 'production_output')
+            ->where('source_id', $outputId)
+            ->firstOrFail();
+        $originalLink = DB::table('manufacturing_cost_ledger_links')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('wip_entry_id', $originalWip->id)
+            ->firstOrFail();
+
+        $reversalPayload = [
+            'quantity' => '1.0000',
+            'reason' => 'اصلاح رسید اشتباه محصول نهایی',
+            'idempotency_key' => 'mfg-reversal-output-request-01',
+        ];
+        $reversalId = $manufacturing->reverseWipEntry(
+            $workspace->getKey(),
+            $orderId,
+            (int) $originalWip->id,
+            $owner,
+            $reversalPayload,
+        );
+        $retryReversalId = $manufacturing->reverseWipEntry(
+            $workspace->getKey(),
+            $orderId,
+            (int) $originalWip->id,
+            $owner,
+            $reversalPayload,
+        );
+        $this->assertSame($reversalId, $retryReversalId);
+
+        $reversal = DB::table('manufacturing_wip_reversals')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $reversalId)
+            ->firstOrFail();
+        $reversalLink = DB::table('manufacturing_cost_ledger_links')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('wip_entry_id', $reversal->reversal_wip_entry_id)
+            ->firstOrFail();
+
+        $this->assertSame('production_output', $reversal->source_type);
+        $this->assertSame((int) $originalWip->id, (int) $reversal->original_wip_entry_id);
+        $this->assertSame((int) $originalLink->ledger_entry_id, (int) $originalLink->ledger_entry_id);
+        $this->assertSame('2.0000', (string) $reversal->amount);
+        $this->assertSame('2.0000', (string) $reversalLink->amount);
+        $this->assertSame((int) $reversal->reversal_inventory_movement_id, (int) $reversalLink->inventory_movement_id);
+
+        $this->assertDatabaseHas('operations_inventory_movements', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $reversal->reversal_inventory_movement_id,
+            'type' => 'manufacturing_output_reversal',
+            'quantity' => '-1.0000',
+            'total_cost' => '2.0000',
+            'valuation_currency' => 'IRR',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $finishedProductId,
+            'quantity' => '0.0000',
+            'average_unit_cost' => null,
+            'valuation_currency' => null,
+        ]);
+        $this->assertDatabaseHas('manufacturing_production_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $orderId,
+            'produced_quantity' => '0.0000',
+            'status' => 'in_progress',
+        ]);
+
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $reversalLink->ledger_entry_id,
+            'chart_account_id' => $originalLink->credit_chart_account_id,
+            'side' => 'debit',
+            'amount' => '2.0000',
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $reversalLink->ledger_entry_id,
+            'chart_account_id' => $originalLink->debit_chart_account_id,
+            'side' => 'credit',
+            'amount' => '2.0000',
+        ]);
+
+        $this->assertSame(1, DB::table('manufacturing_wip_reversals')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('original_wip_entry_id', $originalWip->id)
+            ->count());
+        $this->assertSame(1, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'manufacturing_output_reversal')
+            ->where('reference_id', $outputId)
+            ->count());
+    }
+
+
 }
