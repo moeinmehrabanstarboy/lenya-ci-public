@@ -3255,6 +3255,20 @@ class RestaurantService
                     $reservationEventKey,
                     $reservationHash,
                 );
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    'restaurant.reservation.status_changed',
+                    (int) $reservation->id,
+                    [
+                        'branch_id' => (int) $branch->id,
+                        'from' => 'seated',
+                        'to' => 'cancelled',
+                        'table_id' => $reservation->table_id === null ? null : (int) $reservation->table_id,
+                    ],
+                );
             }
 
             DB::table('restaurant_order_events')->insert([
