@@ -1075,3 +1075,34 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
   - `tests/Feature/Payments/VandarSubscriptionBillingTest.php`
 - The new Vandar ordering regression has not yet been executed.
 - Latest application code SHA: `da9655ad2f069e3c0f634da1dda9333df236ddab`.
+
+
+## CI failure triage and tenant-scope regressions — 2026-12-06
+
+### Failed CI run examined
+On PR #68, the previous check set for HEAD `2024fbc4b629b0fe481df546eebad7a430235cc0` produced:
+- Security Audit: success.
+- Tests: failure in `LoyaltyLedgerWorkflowTest::campaign audience and worker replay are idempotent after partial completion`.
+- Payment Gateway: failure in `StripeWebhookTest::older Stripe subscription event cannot regress a newer provider state` plus two VandarCheckout Feature assertions.
+- Operations MySQL: same three above plus one unrelated existing failure in `Financial/ChequeManagementTest::aging report groups open cheques by direction, currency and due bucket`.
+
+### Corrected in code commit
+- Code commit: `cc73087d88c9d18c585fbfc9b08a740260ae7656`.
+- `LoyaltyService::awardCampaign` now restores the previously active CurrentTenant context in `finally`, instead of always clearing it. Campaign Worker still sets the verified tenant while processing and restores the caller's context after completion.
+- Vandar IPG Feature assertions now read the exact subscription projection with a tenant-keyed direct query, avoiding a false ModelNotFound caused by an absent request-scoped CurrentTenant in the test itself.
+- Stripe provider transition history assertion now queries the tenant-keyed append-only table directly, avoiding a false zero caused by Eloquent TenantScope in a test with no active CurrentTenant.
+- The Vandar older-renewal failure regression passed in the previous Payment Gateway run; Stripe ordering was blocked only by its event-history assertion, not by the subscription state assertions.
+
+### Remaining unrelated MySQL test issue
+- The Cheque Management test expected `weightedDayOffset=-9` but the run observed `-10` for the same weighted-maturity setup.
+- This is a one-day date/timezone boundary in another workstream's cheque-aging test, not a billing/customer integration code path. It is not changed here to avoid modifying another assistant's assigned scope.
+- Owner of the cheque module should inspect the test's frozen clock and organization timezone assumptions.
+
+### CI for the correction
+- PR #68 checks triggered for code SHA `cc73087d88c9d18c585fbfc9b08a740260ae7656`:
+  - Tests run `47713677233`
+  - Payment Gateway run `47713677203`
+  - Operations MySQL run `47713677191`
+  - Security Audit run `47713677242`
+- These checks were queued at the time of this checkpoint; no green result is claimed yet.
+- Latest application code SHA: `cc73087d88c9d18c585fbfc9b08a740260ae7656`.
