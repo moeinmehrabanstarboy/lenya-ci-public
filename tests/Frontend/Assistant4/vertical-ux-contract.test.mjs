@@ -51,6 +51,33 @@ void test('Store operations use server pagination and guarded live mutations', (
     }
 });
 
+void test('Store party directories preserve server-side kind filters and support revision-safe edits', () => {
+    const page = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    );
+    const routes = read('routes/operations.php');
+
+    assert.ok(page.includes('const partyListUrl = partyKind'));
+    assert.ok(page.includes('router.get( partyListUrl'));
+    assert.ok(page.includes('const filteredParties = parties;'));
+    assert.ok(page.includes('ویرایش طرف تجاری'));
+    assert.ok(page.includes('send( `/parties/${editingPartyId}`'));
+    assert.ok(page.includes('expected_revision: Number(val('));
+    assert.ok(page.includes('idempotency_key: val('));
+    assert.ok(!page.includes('API ویرایش مشخصات هنوز ارائه نشده است'));
+    assert.ok(controller.includes("'expected_revision' => ['required', 'integer', 'min:1']"));
+    assert.ok(controller.includes("'idempotency_key' => ['required'"));
+    assert.ok(service.includes("->where('type', [$partyKind, 'both'])") === false);
+    assert.ok(service.includes("->whereIn('type', [$partyKind, 'both'])"));
+    assert.ok(service.includes('operations_party_events'));
+    assert.ok(service.includes('$expectedRevision !== $fromRevision'));
+    assert.ok(routes.includes("Route::patch('/parties/{party}'"));
+});
+
 void test('Restaurant menu, floor and billing URLs render dedicated live page modes', () => {
     const routes = read('routes/restaurant.php');
     const controller = read(

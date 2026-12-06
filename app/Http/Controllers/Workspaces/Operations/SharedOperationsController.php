@@ -138,6 +138,8 @@ class SharedOperationsController extends Controller
             'type' => ['required', Rule::in(['customer', 'supplier', 'both'])],
             'phone' => ['sometimes', 'nullable', 'string', 'max:40'],
             'email' => ['sometimes', 'nullable', 'email', 'max:190'],
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
         $this->operations->updateParty($workspace, $party, $request->user(), $data);

@@ -41,6 +41,7 @@ type Props = {
     records: Record<string, unknown>;
     errors?: Record<string, string>;
     flash?: { success?: string };
+    filters?: { search?: string; status?: string | null };
 };
 type DraftLine = {
     product_id: string;
@@ -780,6 +781,9 @@ export default function OperationsLivePage({
     const records = props.records ?? {};
     const workspaceId = props.workspace?.id;
     const base = `/workspaces/${workspaceId}/operations`;
+    const partyListUrl = partyKind
+        ? `/workspaces/${workspaceId}/store/${partyKind === 'customer' ? 'customers' : 'suppliers'}`
+        : `${base}/${section}`;
     const canManage = props.canManage === true;
     const canManageInventory = props.canManageInventory === true;
     const inventoryManageBranchIds = Array.isArray(
@@ -827,7 +831,8 @@ export default function OperationsLivePage({
     const [editingWarehouseId, setEditingWarehouseId] = useState<number | null>(
         null,
     );
-    const [query, setQuery] = useState('');
+    const [query, setQuery] = useState(String(props.filters?.search ?? ''));
+    const [editingPartyId, setEditingPartyId] = useState<number | null>(null);
     const [feedback, setFeedback] = useState('');
     const [feedbackType, setFeedbackType] = useState<'status' | 'alert'>(
         'status',
@@ -842,17 +847,9 @@ export default function OperationsLivePage({
             unit.status === 'active' ||
             Number(unit.id) === Number(val('unit_id')),
     );
-    const filteredParties = useMemo(
-        () =>
-            parties.filter((row) =>
-                [row.name, row.code, row.phone].some((v) =>
-                    display(v)
-                        .toLocaleLowerCase('fa')
-                        .includes(query.toLocaleLowerCase('fa')),
-                ),
-            ),
-        [parties, query],
-    );
+    // Filtering and pagination belong to the server so results are never
+    // silently restricted to the currently loaded page.
+    const filteredParties = parties;
     const send = (
         path: string,
         data: OperationPayload,
@@ -1146,20 +1143,19 @@ export default function OperationsLivePage({
                                     aria-live="polite"
                                     className="mb-3 rounded-lg border border-dashed p-3 text-sm text-muted-foreground"
                                 >
-                                    این صفحه فعلاً همه طرف‌های تجاری Workspace را
-                                    نمایش می‌دهد؛ نوع هر رکورد در ستون «نوع» مشخص
-                                    است. فیلتر سروری مستقل برای مشتری/تأمین‌کننده
-                                    و API ویرایش مشخصات هنوز ارائه نشده است.
+                                    فهرست با فیلتر نوع، جست‌وجو و صفحه‌بندی سمت سرور
+                                    بارگذاری می‌شود. رکوردهای «هر دو» در هر دو فهرست
+                                    مشتریان و تأمین‌کنندگان نمایش داده می‌شوند.
                                 </p>
                             )}
                             <form
                                 onSubmit={(event) => {
                                     event.preventDefault();
                                     router.get(
-                                        `${base}/${section}`,
+                                        partyListUrl,
                                         {
                                             search: query,
-                                            status: val('party_status'),
+                                            status: val('party_status', props.filters?.status ?? ''),
                                         },
                                         {
                                             preserveState: true,
@@ -1183,7 +1179,7 @@ export default function OperationsLivePage({
                                 <div className="min-w-[150px]">
                                     <SelectField
                                         label="وضعیت"
-                                        value={val('party_status')}
+                                        value={val('party_status', props.filters?.status ?? '')}
                                         onChange={(v) => set('party_status', v)}
                                         options={[
                                             { value: 'active', label: 'فعال' },
@@ -1198,6 +1194,85 @@ export default function OperationsLivePage({
                                     جست‌وجو
                                 </Button>
                             </form>
+                            {editingPartyId !== null
+                                ? panel(
+                                      'ویرایش طرف تجاری',
+                                      'تغییرات با کنترل نسخه و کلید جلوگیری از ثبت تکراری در سرور ذخیره می‌شوند.',
+                                      <form
+                                          onSubmit={(event) => {
+                                              event.preventDefault();
+                                              send(
+                                                  `/parties/${editingPartyId}`,
+                                                  {
+                                                      name: val('edit_party_name'),
+                                                      code: val('edit_party_code'),
+                                                      type: val('edit_party_type'),
+                                                      phone: val('edit_party_phone'),
+                                                      email: val('edit_party_email'),
+                                                      expected_revision: Number(val('edit_party_revision')),
+                                                      idempotency_key: val('edit_party_idempotency_key'),
+                                                  },
+                                                  'patch',
+                                                  false,
+                                                  () => {
+                                                      setEditingPartyId(null);
+                                                      setValues({});
+                                                  },
+                                              );
+                                          }}
+                                          className="grid gap-3 md:grid-cols-3"
+                                      >
+                                          <Field
+                                              label="نام"
+                                              value={val('edit_party_name')}
+                                              onChange={(value) => set('edit_party_name', value)}
+                                              required
+                                          />
+                                          <Field
+                                              label="کد / شناسه"
+                                              value={val('edit_party_code')}
+                                              onChange={(value) => set('edit_party_code', value)}
+                                          />
+                                          <SelectField
+                                              label="نوع"
+                                              value={val('edit_party_type', defaultPartyType)}
+                                              onChange={(value) => set('edit_party_type', value)}
+                                              options={[
+                                                  { value: 'customer', label: 'مشتری' },
+                                                  { value: 'supplier', label: 'تأمین‌کننده' },
+                                                  { value: 'both', label: 'هر دو' },
+                                              ]}
+                                          />
+                                          <Field
+                                              label="تلفن"
+                                              value={val('edit_party_phone')}
+                                              onChange={(value) => set('edit_party_phone', value)}
+                                          />
+                                          <Field
+                                              label="ایمیل"
+                                              type="email"
+                                              value={val('edit_party_email')}
+                                              onChange={(value) => set('edit_party_email', value)}
+                                          />
+                                          <div className="flex flex-wrap items-end gap-2">
+                                              <Button type="submit" disabled={!canManage || processing}>
+                                                  ذخیره تغییرات
+                                              </Button>
+                                              <Button
+                                                  type="button"
+                                                  variant="outline"
+                                                  disabled={processing}
+                                                  onClick={() => {
+                                                      setEditingPartyId(null);
+                                                      setValues({});
+                                                  }}
+                                              >
+                                                  انصراف
+                                              </Button>
+                                          </div>
+                                      </form>,
+                                  )
+                                : null}
                             <DataTable
                                 data={filteredParties}
                                 empty="طرف تجاری ثبت نشده است."
@@ -1211,7 +1286,27 @@ export default function OperationsLivePage({
                                         key: 'status',
                                         label: 'وضعیت',
                                         render: (row) => (
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={!canManage || processing}
+                                                    onClick={() => {
+                                                        setEditingPartyId(Number(row.id));
+                                                        setValues((current) => ({
+                                                            ...current,
+                                                            edit_party_name: scalarString(row.name),
+                                                            edit_party_code: scalarString(row.code),
+                                                            edit_party_type: scalarString(row.type, defaultPartyType),
+                                                            edit_party_phone: scalarString(row.phone),
+                                                            edit_party_email: scalarString(row.email),
+                                                            edit_party_revision: scalarString(row.revision ?? 1),
+                                                            edit_party_idempotency_key: key(),
+                                                        }));
+                                                    }}
+                                                >
+                                                    ویرایش
+                                                </Button>
                                                 <Badge
                                                     variant={
                                                         row.status === 'active'

@@ -605,6 +605,7 @@ class SharedOperationsService
             ],
             'section' => $section,
             'partyKind' => $partyKind,
+            'filters' => ['search' => $search, 'status' => $status],
             'canManage' => $canManageWorkspaceOperations,
             'canManageInventory' => $canManageInventory,
             'inventoryManageBranchIds' => $inventoryManageBranchIds->all(),
@@ -670,6 +671,54 @@ class SharedOperationsService
             abort_unless($party, 404);
 
             $name = trim($data['name']);
+            $code = array_key_exists('code', $data)
+                ? (filled($data['code']) ? trim($data['code']) : null)
+                : $party->code;
+            $phone = array_key_exists('phone', $data) ? $data['phone'] : $party->phone;
+            $email = array_key_exists('email', $data) ? $data['email'] : $party->email;
+            $expectedRevision = (int) $data['expected_revision'];
+            $idempotencyKey = trim((string) $data['idempotency_key']);
+
+            $payload = [
+                'actor_id' => (int) $actor->getKey(),
+                'workspace_id' => (int) $workspace->getKey(),
+                'party_id' => $partyId,
+                'expected_revision' => $expectedRevision,
+                'name' => $name,
+                'code' => $code,
+                'type' => (string) $data['type'],
+                'phone' => $phone,
+                'email' => $email,
+            ];
+            $payloadHash = hash('sha256', json_encode(
+                $payload,
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
+            ));
+
+            $existingEvent = DB::table('operations_party_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingEvent) {
+                if ((int) $existingEvent->party_id !== $partyId
+                    || ! hash_equals((string) $existingEvent->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید قبلاً برای تغییر دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return;
+            }
+
+            $fromRevision = (int) ($party->revision ?? 1);
+            if ($expectedRevision !== $fromRevision) {
+                throw ValidationException::withMessages([
+                    'expected_revision' => 'این طرف تجاری توسط کاربر دیگری تغییر کرده است. فهرست را تازه‌سازی و دوباره ویرایش کنید.',
+                ]);
+            }
+
             if (DB::table('operations_parties')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -681,9 +730,6 @@ class SharedOperationsService
                 ]);
             }
 
-            $code = array_key_exists('code', $data)
-                ? (filled($data['code']) ? trim($data['code']) : null)
-                : $party->code;
             if ($code !== null && DB::table('operations_parties')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -695,29 +741,51 @@ class SharedOperationsService
                 ]);
             }
 
-            $phone = array_key_exists('phone', $data) ? $data['phone'] : $party->phone;
-            $email = array_key_exists('email', $data) ? $data['email'] : $party->email;
+            $toRevision = $fromRevision + 1;
+            $occurredAt = now();
             $changes = [
                 'name' => $name,
                 'code' => $code,
                 'type' => $data['type'],
                 'phone' => $phone,
                 'email' => $email,
-                'updated_at' => now(),
+                'revision' => $toRevision,
+                'updated_at' => $occurredAt,
             ];
 
             DB::table('operations_parties')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $partyId)
+                ->where('revision', $fromRevision)
                 ->update($changes);
 
             $changedFields = collect($changes)
-                ->except('updated_at')
+                ->except(['updated_at', 'revision'])
                 ->filter(fn (mixed $value, string $key): bool => (string) ($party->{$key} ?? '') !== (string) ($value ?? ''))
                 ->keys()
                 ->values()
                 ->all();
+
+            DB::table('operations_party_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'party_id' => $partyId,
+                'actor_user_id' => $actor->getKey(),
+                'event_key' => 'party_updated',
+                'from_revision' => $fromRevision,
+                'to_revision' => $toRevision,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'metadata' => json_encode([
+                    'changed_fields' => $changedFields,
+                    'type_before' => $party->type,
+                    'type_after' => $data['type'],
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'occurred_at' => $occurredAt,
+                'created_at' => $occurredAt,
+                'updated_at' => $occurredAt,
+            ]);
 
             $this->audit(
                 $tenant->getKey(),
@@ -730,6 +798,8 @@ class SharedOperationsService
                     'changed_fields' => $changedFields,
                     'type_before' => $party->type,
                     'type_after' => $data['type'],
+                    'from_revision' => $fromRevision,
+                    'to_revision' => $toRevision,
                 ],
             );
         });
@@ -752,11 +822,45 @@ class SharedOperationsService
                 return;
             }
 
+            $fromRevision = (int) ($party->revision ?? 1);
+            $toRevision = $fromRevision + 1;
+            $occurredAt = now();
             DB::table('operations_parties')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $partyId)
-                ->update(['status' => $status, 'updated_at' => now()]);
+                ->where('revision', $fromRevision)
+                ->update([
+                    'status' => $status,
+                    'revision' => $toRevision,
+                    'updated_at' => $occurredAt,
+                ]);
+
+            $idempotencyKey = 'party-status-'.$partyId.'-'.$toRevision;
+            DB::table('operations_party_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'party_id' => $partyId,
+                'actor_user_id' => $actor->getKey(),
+                'event_key' => 'party_status_changed',
+                'from_revision' => $fromRevision,
+                'to_revision' => $toRevision,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => hash('sha256', json_encode([
+                    'party_id' => $partyId,
+                    'from_revision' => $fromRevision,
+                    'to_revision' => $toRevision,
+                    'before' => $party->status,
+                    'after' => $status,
+                ], JSON_THROW_ON_ERROR)),
+                'metadata' => json_encode([
+                    'before' => $party->status,
+                    'after' => $status,
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'occurred_at' => $occurredAt,
+                'created_at' => $occurredAt,
+                'updated_at' => $occurredAt,
+            ]);
 
             $this->audit(
                 $tenant->getKey(),
@@ -765,7 +869,12 @@ class SharedOperationsService
                 'operations.party.status_changed',
                 'operations_party',
                 $partyId,
-                ['before' => $party->status, 'after' => $status],
+                [
+                    'before' => $party->status,
+                    'after' => $status,
+                    'from_revision' => $fromRevision,
+                    'to_revision' => $toRevision,
+                ],
             );
         });
     }
