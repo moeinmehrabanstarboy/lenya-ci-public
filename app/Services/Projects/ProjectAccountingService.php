@@ -4874,6 +4874,8 @@ final class ProjectAccountingService
             : collect();
         $valuations = $valuations->map(static function (object $valuation): object {
             $valuation->has_active_correction = (bool) $valuation->has_active_correction;
+            $canBeSettled = ! $valuation->has_active_correction
+                && in_array($valuation->status, ['approved', 'partially_paid'], true);
             $payableTotal = Decimal::add(
                 (string) $valuation->net_amount,
                 $valuation->retention_released_at !== null
@@ -4881,7 +4883,7 @@ final class ProjectAccountingService
                     : '0.0000',
             );
             $remaining = Decimal::subtract($payableTotal, (string) $valuation->received_amount);
-            $valuation->remaining_payable_amount = ! $valuation->has_active_correction
+            $valuation->remaining_payable_amount = $canBeSettled
                 && Decimal::compare($remaining, '0') > 0
                     ? $remaining
                     : '0.0000';
