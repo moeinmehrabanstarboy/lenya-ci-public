@@ -108,9 +108,21 @@
 - On SHA `1ef3cfc4b2f0b1f2aae9b890346dcc622e1d067f`, MySQL 8.4 reached migrations but its full test job was cancelled by the subsequent formatter push; it did not validate the new Restaurant tests. The payment-gateway workflow on the previous SHA succeeded.
 - No local WAMP, manual browser, production or mobile test was executed.
 
+
+
+## Active workstream checkpoint — Frontend contract and gaming form recovery
+
+- CI on `a0b7883acbff1cab3f30ee6fcdf7ffea19a4771e`: PHP/static quality, OpenAPI lint, SQLite purchase/workflow tests and SQLite migration rollback/reapply passed; dependency audit passed.
+- Frontend contract tests: 144 passed / 2 failed of 146. Both failures are stale assertions in `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`: one expects the pre-Oxfmt formatting string for the revision token; the other expects obsolete copy saying the backend party filter/edit do not exist. Update assertions to the current source behavior; do not revert functionality.
+- MySQL 8.4 migrations passed and full Laravel suite is still running at this checkpoint.
+- Gaming live reservation and Waitlist pages currently clear guest/contact fields immediately after calling `router.post`, before the server result. This loses the user's draft on validation/authorization failures.
+- Planned files: `resources/js/pages/verticals/gaming/waitlist/index.tsx`, `resources/js/pages/verticals/gaming/reservations/index.tsx`, `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`, `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`.
+- Intended change: move draft clearing into each Inertia `onSuccess` callback; leave fields untouched on `onError`; add explicit regression tests for that behavior.
+- No changes to production gaming service or API contract are planned.
+
 ## Exact next step
 
-1. Confirm this branch cleanup commit triggers CI and that Oxfmt, TypeScript, frontend contracts, OpenAPI and production build complete.
-2. Run the new `RestaurantReservationWorkflowTest` on SQLite and MySQL 8.4; fix any demonstrated test setup or product defect without weakening assertions.
-3. Continue Store, Restaurant, Gaming and Hospitality UX, keyboard/accessibility, financial permission display and responsive audits.
-4. Run the final comprehensive suite after Feature Freeze, update this file with exact outcomes, and keep PR #67 Draft until review; never merge directly.
+1. Correct the two outdated Assistant 4 Frontend contract assertions without weakening them.
+2. Keep gaming reservation and Waitlist guest/contact drafts on server validation failure; clear only in `onSuccess`.
+3. Add focused frontend contract tests and rerun formatter, frontend contracts, TypeScript and build.
+4. Verify MySQL 8.4 suite including the new Restaurant tests, then continue remaining vertical UX/security audit.
