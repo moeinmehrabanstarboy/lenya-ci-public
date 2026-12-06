@@ -949,6 +949,12 @@ void test('Hospitality omits reservation and Folio financial columns from querie
     assert.ok(pageData.includes('$folioItems = $canViewFinance'));
     assert.ok(pageData.includes('$folioPayments = $canViewFinance'));
     assert.ok(pageData.includes("'canViewFinance' => $canViewFinance"));
+    assert.ok(pageData.includes("'depositRefunds' => $canViewFinance"));
+    assert.ok(pageData.includes("'amount' => $formatAmount($refund->amount)"));
+    assert.ok(pageData.includes("'folio_total' => $canViewFinance ? $formatAmount($stay->folio_total) : null"));
+    assert.ok(pageData.includes("'folio_paid' => $canViewFinance ? $formatAmount($stay->folio_paid) : null"));
+    assert.ok(pageData.includes("['quantity', 'unit_amount', 'subtotal_amount', 'tax_rate', 'tax_amount', 'total_amount']"));
+    assert.ok(pageData.includes("$formatted['amount'] = $formatAmount($formatted['amount'])"));
 
     assert.ok(feature.includes("->where('canViewFinance', false)"));
     assert.ok(feature.includes("->where('reservations.0.total_amount', null)"));
