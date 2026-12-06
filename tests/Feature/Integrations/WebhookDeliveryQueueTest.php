@@ -311,6 +311,71 @@ final class WebhookDeliveryQueueTest extends TestCase
         ]);
     }
 
+    public function test_stale_worker_response_cannot_overwrite_a_newer_delivery_attempt(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Webhook stale worker fencing');
+        $workspaceId = (int) $workspace->getKey();
+        $endpointId = $this->endpoint($owner, (int) $tenant->getKey(), $workspaceId, ['sale.posted']);
+        $deliveryId = (int) DB::table('api_webhook_deliveries')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'endpoint_id' => $endpointId,
+            'event_key' => 'sale.posted',
+            'idempotency_key' => 'webhook:stale-worker:'.$endpointId.':9007',
+            'payload' => json_encode([
+                'id' => 'test-event-9007',
+                'event' => 'sale.posted',
+                'data' => ['sale_id' => 9007],
+            ], JSON_THROW_ON_ERROR),
+            'status' => 'queued',
+            'attempts' => 0,
+            'manual_retry_count' => 0,
+            'next_attempt_at' => now(),
+            'sending_at' => null,
+            'delivered_at' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $policy = \\Mockery::mock(WebhookUrlPolicy::class);
+        $policy->shouldReceive('resolve')
+            ->once()
+            ->andReturn([
+                'url' => 'https://trusted.example.test/events',
+                'host' => 'trusted.example.test',
+                'ip' => '93.184.216.34',
+                'port' => 443,
+            ]);
+        $this->app->instance(WebhookUrlPolicy::class, $policy);
+
+        Http::fake(static function (ClientRequest $request) use ($deliveryId, $tenant, $workspaceId) {
+            DB::table('api_webhook_deliveries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $deliveryId)
+                ->update([
+                    'status' => 'sending',
+                    'attempts' => 2,
+                    'sending_at' => now(),
+                    'response_status' => null,
+                    'last_error' => null,
+                    'updated_at' => now(),
+                ]);
+
+            return Http::response(['accepted' => true], 202);
+        });
+
+        app(WebhookService::class)->deliver($deliveryId);
+
+        $delivery = DB::table('api_webhook_deliveries')->where('id', $deliveryId)->first();
+
+        $this->assertSame('sending', $delivery->status);
+        $this->assertSame(2, (int) $delivery->attempts);
+        $this->assertNull($delivery->response_status);
+        $this->assertNull($delivery->delivered_at);
+        $this->assertNotNull($delivery->sending_at);
+    }
+
     public function test_retryable_webhook_responses_apply_the_first_backoff_window(): void
     {
         [$owner, $tenant, $workspace] = $this->business('Webhook retry backoff');
