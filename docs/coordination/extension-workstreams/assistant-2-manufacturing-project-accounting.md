@@ -372,3 +372,12 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Feature regression `dcdde4d6dc05a8460d1b1a138e6fcfebb2a27162` asserts that the eligible member of the order's branch is present and an employee assigned only to another branch is absent.
 - Frontend source-contract regression `872bc4eb46824a838ddc5efdeb5c62259e65f217` asserts that the page consumes the server-projected operator choices and that the MySQL concurrency test/worker remain wired into the project contract.
 - These tests are authored but not executed; final Feature/frontend regression runs remain pending.
+
+
+## 21. Operator-name history presentation — 2026-12-06
+
+- Completed the time-log UI flow so the history displays the operator's name rather than a numeric internal user ID. The service joins the user record only after the order is tenant/workspace/branch-authorized, returning the display name alongside the scoped log rows.
+- Service projection commit: `52be66b843b7a52f3d98685b24979020aee1a793`; UI commit: `1be45614341a64dcd704d98789576c46ee4ac112`.
+- Feature regression `508577b1869f557fc5b400044f1de74d5256e015` asserts that the order history resolves the recorded operator's name.
+- Frontend source-contract regression `53d4a457bf8532889ac9bc34493ddb648150b556` checks the typed operator-name field, display binding, and matching service projection.
+- Tests/build are not executed yet; final validation remains pending.
