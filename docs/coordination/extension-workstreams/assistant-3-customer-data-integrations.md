@@ -658,7 +658,7 @@ HEAD تأییدشده: \`7c803494aaad08456a7c0d614fec0121d3d2b192\`.
 - ماتریس CI به اجرای \`SpreadsheetReaderResourceLimitTest\` مجهز شد.
 - GitHub Actions روی HEAD فعلی: Tests موفق؛ Static Quality، OpenAPI lint، ۱۳۱ تست قراردادی Frontend، Build و SQLite migration rollback/reapply موفق. MySQL 8.4: ۵۶۸ passed، ۱ skipped، ۴٬۰۰۲ assertions؛ migration rollback/reapply موفق. Security Audit و Payment Gateway نیز موفق‌اند.
 - هیچ اتصال زنده به سرویس‌دهنده پیامک یا Sandbox واقعی در این مرحله برقرار نشده است. تست‌های Worker، رگرسیون و crash-recovery منطقی‌اند و جایگزین تست هم‌زمانی چندپردازشی واقعی یا تست شبکه/Provider واقعی نیستند.
-- شاخه کاری در مقایسه زنده با \`development\`: ۷۴۱ Commit جلوتر و ۱ عقب‌تر است. Commit عقب‌مانده، checkpoint مستنداتی دستیار اول در development (\`23c833828eff8e2c8715e511e67c36c24d8bc126\`) است؛ مقایسه دقیق نشان داد فقط فایل مستندات تغییر کرده و هیچ کد یا Migration جدیدی وارد development نشده است. برای حفظ محدوده مسئولیت، این شاخه را خودکار rebase/merge نکردیم.
+- شاخه کاری در مقایسه زنده با \`development\`: ۷۴۴ Commit جلوتر و ۱ عقب‌تر است. Commit عقب‌مانده، checkpoint مستنداتی دستیار اول در development (\`23c833828eff8e2c8715e511e67c36c24d8bc126\`) است؛ مقایسه دقیق نشان داد فقط فایل مستندات تغییر کرده و هیچ کد یا Migration جدیدی وارد development نشده است. برای حفظ محدوده مسئولیت، این شاخه را خودکار rebase/merge نکردیم.
 - \`main=b76c84292493a9a5f5baa17396952be5247ae864\` و \`development=23c833828eff8e2c8715e511e67c36c24d8bc126\` دست‌نخورده باقی مانده‌اند. هیچ شاخه‌ای حذف نشده است. PR #63 باز و Draft است و ادغام انجام نشده است.
 
 موارد باز:
