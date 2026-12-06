@@ -578,6 +578,85 @@ class RestaurantWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_cancelling_a_reservation_linked_order_releases_the_table_and_cancels_the_seated_reservation(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $order, $table, $reservation] = $this->createOrderFixture(
+            withArrivedReservation: true,
+        );
+
+        $this->assertDatabaseHas('restaurant_reservations', [
+            'id' => $reservation->id,
+            'status' => 'seated',
+            'table_id' => $table->id,
+        ]);
+        $this->assertDatabaseHas('restaurant_orders', [
+            'id' => $order->id,
+            'reservation_id' => $reservation->id,
+            'status' => 'submitted',
+        ]);
+        $this->assertDatabaseHas('restaurant_dining_tables', [
+            'id' => $table->id,
+            'status' => 'occupied',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.restaurant.orders.status', [
+                $workspace->getKey(),
+                $branch->id,
+                $order->id,
+            ]), [
+                'expected_revision' => 1,
+                'expected_status' => 'submitted',
+                'next_status' => 'cancelled',
+                'reason' => 'مهمان پیش از آماده‌سازی سفارش را لغو کرد',
+                'idempotency_key' => 'restaurant-linked-order-cancel-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('restaurant_orders', [
+            'id' => $order->id,
+            'status' => 'cancelled',
+            'revision' => 2,
+            'reservation_id' => $reservation->id,
+        ]);
+        $this->assertDatabaseHas('restaurant_reservations', [
+            'id' => $reservation->id,
+            'status' => 'cancelled',
+            'revision' => 3,
+            'table_id' => $table->id,
+        ]);
+        $this->assertDatabaseHas('restaurant_dining_tables', [
+            'id' => $table->id,
+            'status' => 'available',
+        ]);
+        $this->assertDatabaseHas('restaurant_reservation_events', [
+            'reservation_id' => $reservation->id,
+            'from_status' => 'seated',
+            'to_status' => 'cancelled',
+            'reason' => 'مهمان پیش از آماده‌سازی سفارش را لغو کرد',
+        ]);
+        $this->assertDatabaseHas('restaurant_order_events', [
+            'order_id' => $order->id,
+            'from_status' => 'submitted',
+            'to_status' => 'cancelled',
+            'reason' => 'مهمان پیش از آماده‌سازی سفارش را لغو کرد',
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'restaurant.order.status_changed',
+            'subject_id' => $order->id,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'restaurant.reservation.status_changed',
+            'subject_id' => $reservation->id,
+        ]);
+    }
+
     public function test_completed_dine_in_order_keeps_table_awaiting_payment(): void
     {
         [, , $workspace, $branch, $order, $table] = $this->createOrderFixture();
@@ -691,7 +770,7 @@ class RestaurantWorkflowTest extends TestCase
         return [$owner, $tenant, $workspace, $branch];
     }
 
-    private function createOrderFixture(): array
+    private function createOrderFixture(bool $withArrivedReservation = false): array
     {
         [$owner, $tenant, $workspace, $branch] = $this->restaurant();
 
@@ -738,12 +817,46 @@ class RestaurantWorkflowTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        $reservationId = null;
+        if ($withArrivedReservation) {
+            DB::table('restaurant_dining_tables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $tableId)
+                ->update(['status' => 'reserved']);
+
+            $reservationId = (int) DB::table('restaurant_reservations')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'area_id' => $areaId,
+                'table_id' => $tableId,
+                'guest_name' => 'مهمان سفارش متصل',
+                'contact' => null,
+                'party_size' => 2,
+                'starts_at' => now()->subMinutes(15),
+                'ends_at' => now()->addHour(),
+                'status' => 'arrived',
+                'revision' => 2,
+                'source' => 'walk_in',
+                'idempotency_key' => 'restaurant-fixture-arrived-reservation-0001',
+                'payload_hash' => hash('sha256', 'restaurant-fixture-arrived-reservation'),
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.restaurant.orders.store', [$workspace->getKey(), $branch->id]), [
                 'channel' => 'dine_in',
                 'table_id' => $tableId,
-                'idempotency_key' => 'restaurant-fixture-order-0001',
+                ...($reservationId !== null ? ['reservation_id' => $reservationId] : []),
+                'idempotency_key' => $withArrivedReservation
+                    ? 'restaurant-fixture-order-linked-0001'
+                    : 'restaurant-fixture-order-0001',
                 'items' => [['menu_item_id' => $itemId, 'quantity' => 1]],
             ])->assertRedirect();
 
@@ -752,6 +865,14 @@ class RestaurantWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->firstOrFail();
 
-        return [$owner, $tenant, $workspace, $branch, $order, (object) ['id' => $tableId]];
+        return [
+            $owner,
+            $tenant,
+            $workspace,
+            $branch,
+            $order,
+            (object) ['id' => $tableId],
+            $reservationId === null ? null : (object) ['id' => $reservationId],
+        ];
     }
 }
