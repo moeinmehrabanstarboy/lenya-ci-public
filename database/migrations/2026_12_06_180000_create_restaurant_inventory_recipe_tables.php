@@ -158,7 +158,7 @@ return new class extends Migration
 
             $table->foreign(['tenant_id', 'workspace_id', 'reservation_id'], 'restaurant_order_ingredient_events_reservation_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('restaurant_order_ingredient_reservations')->restrictOnDelete();
-            $table->foreign('actor_user_id', 'restaurant_order_ingredient_events_actor_fk')
+            $table->foreign('actor_user_id', 'restaurant_ing_reservation_events_actor_fk')
                 ->references('id')->on('users')->nullOnDelete();
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'restaurant_order_ingredient_events_idem_unique');
             $table->index(['tenant_id', 'workspace_id', 'request_key'], 'restaurant_order_ingredient_events_request_index');
