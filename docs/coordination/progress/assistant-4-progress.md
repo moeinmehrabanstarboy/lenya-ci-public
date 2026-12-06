@@ -101,8 +101,8 @@
 - Existing Restaurant Feature tests cover menu, dining tables, order creation/idempotency, modifiers, order state transitions/cancellation, split bills/ledger payments, and basic branch authorization; they contain no dedicated reservation or Waitlist test.
 - Service contracts inspected: reservation create is branch-scoped, future-dated, UTC-normalized and payload-hash idempotent; confirmation locks reservation and table, checks table status/capacity/area, then rejects schedule overlap and active orders; transitions require revision and allowed state, cancellation/no-show reasons, and no-show only after end time. Waitlist create and transitions similarly use revisions, locks, payload hashes, event history and required cancellation reason.
 - Planned focused cases: duplicate reservation replay and mismatched-key payload rejection; table confirmation overlap defense; cancellation reason; no-show time gate; waitlist replay/state history, required cancellation reason and stale revision; branch assignment cannot access another branch.
-- Planned new file: `tests/Feature/Restaurant/RestaurantReservationWorkflowTest.php`.
-- No production Restaurant code changed at this checkpoint.
+- Added `tests/Feature/Restaurant/RestaurantReservationWorkflowTest.php` with three focused end-to-end scenarios: reservation create/confirm/cancel/no-show with idempotency and overlapping-table protection; Waitlist create/replay/ready/cancel/revision history; branch-member read/write denial for another branch.
+- No production Restaurant code changed in this checkpoint; the tests must pass on both SQLite and MySQL 8.4 before the next backend change.
 
 ## Latest CI checkpoint
 
