@@ -1875,6 +1875,17 @@ class SharedOperationsService
                 'updated_at' => now(),
             ]);
 
+            $sourceBalance = DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('warehouse_id', $fromWarehouseId)->where('product_id', $productId)
+                ->lockForUpdate()->first();
+            $transferUnitCost = $sourceBalance?->average_unit_cost !== null
+                ? (string) $sourceBalance->average_unit_cost
+                : null;
+            $transferCurrency = $sourceBalance?->valuation_currency !== null
+                ? (string) $sourceBalance->valuation_currency
+                : null;
+
             $this->applyStock(
                 $tenant->id, $workspace->id, $productId, $fromWarehouseId,
                 '-'.$quantity, hash('sha256', $idempotencyKey.':out'), $actor->id,
@@ -1883,7 +1894,7 @@ class SharedOperationsService
             $this->applyStock(
                 $tenant->id, $workspace->id, $productId, $toWarehouseId,
                 $quantity, hash('sha256', $idempotencyKey.':in'), $actor->id,
-                'transfer_in', 'warehouse_transfer', $transferId, $reason,
+                'transfer_in', 'warehouse_transfer', $transferId, $reason, $transferUnitCost, $transferCurrency,
             );
 
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.transferred', 'operations_inventory_transfer', $transferId, [
