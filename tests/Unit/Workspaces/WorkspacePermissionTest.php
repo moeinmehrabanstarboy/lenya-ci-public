@@ -17,10 +17,6 @@ class WorkspacePermissionTest extends TestCase
             'members.manage',
             'branches.manage',
             'finance.manage',
-            'payroll.manage',
-            'payroll.compensation.view',
-            'tax_invoices.manage',
-            'cheques.manage',
             'operations.manage',
             'restaurant.manage',
             'gaming.manage',
@@ -29,26 +25,17 @@ class WorkspacePermissionTest extends TestCase
         ] as $permission) {
             $this->assertTrue($permissions->allows('owner', $permission), $permission);
         }
-
-        $this->assertTrue($permissions->allows('admin', 'payroll.compensation.view'));
     }
 
     public function test_manager_can_manage_day_to_day_modules_but_not_workspace_ownership(): void
     {
         $permissions = new WorkspacePermission;
 
-        foreach ([
-            'finance.manage', 'tax_invoices.view', 'tax_invoices.manage',
-            'cheques.view', 'cheques.manage', 'operations.manage',
-            'restaurant.manage', 'gaming.manage', 'reports.view',
-        ] as $permission) {
+        foreach (['finance.manage', 'operations.manage', 'restaurant.manage', 'gaming.manage', 'reports.view'] as $permission) {
             $this->assertTrue($permissions->allows('manager', $permission), $permission);
         }
 
-        foreach ([
-            'workspace.manage', 'members.manage', 'branches.manage',
-            'subscription.manage', 'audit.view', 'payroll.view', 'payroll.compensation.view', 'payroll.manage',
-        ] as $permission) {
+        foreach (['workspace.manage', 'members.manage', 'branches.manage', 'subscription.manage', 'audit.view'] as $permission) {
             $this->assertFalse($permissions->allows('manager', $permission), $permission);
         }
     }
@@ -63,11 +50,7 @@ class WorkspacePermissionTest extends TestCase
         $this->assertTrue($permissions->allows('member', 'restaurant.view'));
         $this->assertTrue($permissions->allows('member', 'gaming.view'));
 
-        foreach ([
-            'finance.view', 'finance.manage', 'payroll.view', 'payroll.compensation.view', 'payroll.manage',
-            'tax_invoices.view', 'tax_invoices.manage', 'cheques.view', 'cheques.manage',
-            'operations.manage', 'restaurant.manage', 'gaming.manage', 'reports.view',
-        ] as $permission) {
+        foreach (['finance.view', 'finance.manage', 'operations.manage', 'restaurant.manage', 'gaming.manage', 'reports.view'] as $permission) {
             $this->assertFalse($permissions->allows('member', $permission), $permission);
         }
     }
@@ -95,13 +78,14 @@ class WorkspacePermissionTest extends TestCase
         $assignable = $catalog->assignableKeys();
 
         foreach ([
-            'store.view', 'store.manage',
-            'hospitality.view', 'hospitality.manage',
-            'restaurant.manage', 'gaming.manage',
-            'finance.manage', 'operations.manage',
-            'payroll.view', 'payroll.compensation.view', 'payroll.manage',
-            'tax_invoices.view', 'tax_invoices.manage',
-            'cheques.view', 'cheques.manage',
+            'store.view',
+            'store.manage',
+            'hospitality.view',
+            'hospitality.manage',
+            'restaurant.manage',
+            'gaming.manage',
+            'finance.manage',
+            'operations.manage',
         ] as $permission) {
             $this->assertContains($permission, $assignable);
         }
@@ -120,34 +104,16 @@ class WorkspacePermissionTest extends TestCase
             'finance.manage',
             'branches.manage',
             'hospitality.manage',
-            'payroll.manage',
-            'tax_invoices.manage',
-            'cheques.manage',
         ]);
 
         foreach ([
-            'store.view', 'finance.view', 'branches.view', 'hospitality.view',
-            'payroll.view', 'tax_invoices.view', 'cheques.view',
+            'store.view',
+            'finance.view',
+            'branches.view',
+            'hospitality.view',
         ] as $readPermission) {
             $this->assertContains($readPermission, $normalized);
         }
-    }
-
-    public function test_payroll_compensation_visibility_is_separate_and_manage_implies_full_payroll_access(): void
-    {
-        $catalog = new WorkspacePermissionCatalog;
-
-        $payrollView = $catalog->normalize(['payroll.view']);
-        $this->assertContains('payroll.view', $payrollView);
-        $this->assertNotContains('payroll.compensation.view', $payrollView);
-
-        $compensationView = $catalog->normalize(['payroll.compensation.view']);
-        $this->assertContains('payroll.view', $compensationView);
-        $this->assertContains('payroll.compensation.view', $compensationView);
-
-        $payrollManager = $catalog->normalize(['payroll.manage']);
-        $this->assertContains('payroll.view', $payrollManager);
-        $this->assertContains('payroll.compensation.view', $payrollManager);
     }
 
     public function test_unknown_roles_fail_closed(): void

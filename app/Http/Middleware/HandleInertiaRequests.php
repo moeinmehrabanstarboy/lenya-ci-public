@@ -127,6 +127,10 @@ class HandleInertiaRequests extends Middleware
                 $operationsPermission = $isStore ? 'store' : 'operations';
                 $canReadBusinessOperations = $permissions->allows($workspace['role'], $operationsPermission.'.view', (int) $workspace['id']);
                 $canWriteBusinessOperations = $permissions->allows($workspace['role'], $operationsPermission.'.manage', (int) $workspace['id']);
+                $canReadManufacturing = $permissions->allows($workspace['role'], 'manufacturing.view', (int) $workspace['id']);
+                $canWriteManufacturing = $permissions->allows($workspace['role'], 'manufacturing.manage', (int) $workspace['id']);
+                $canReadProjects = $permissions->allows($workspace['role'], 'projects.view', (int) $workspace['id']);
+                $canWriteProjects = $permissions->allows($workspace['role'], 'projects.manage', (int) $workspace['id']);
 
                 $workspace['isArchived'] = $isArchived;
                 $workspace['canRestore'] = $isArchived
@@ -159,6 +163,10 @@ class HandleInertiaRequests extends Middleware
                     && ! $isArchived
                     && $canWriteBusinessOperations
                     && ! $isReadOnly;
+                $workspace['canReadManufacturing'] = $isBusiness && ! $isArchived && $canReadManufacturing;
+                $workspace['canWriteManufacturing'] = $isBusiness && ! $isArchived && $canWriteManufacturing && ! $isReadOnly;
+                $workspace['canReadProjects'] = $isBusiness && ! $isArchived && $canReadProjects;
+                $workspace['canWriteProjects'] = $isBusiness && ! $isArchived && $canWriteProjects && ! $isReadOnly;
                 $workspace['canReadRestaurant'] = ! $isArchived
                     && $isRestaurant
                     && $permissions->allows($workspace['role'], 'restaurant.view', (int) $workspace['id']);

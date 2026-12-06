@@ -23,6 +23,10 @@ export type WorkspaceSummary = {
     canViewFinancialAccounts: boolean;
     canReadOperations: boolean;
     canWriteOperations: boolean;
+    canReadManufacturing: boolean;
+    canWriteManufacturing: boolean;
+    canReadProjects: boolean;
+    canWriteProjects: boolean;
     canReadRestaurant: boolean;
     canWriteRestaurant: boolean;
     canReadStore: boolean;
@@ -68,7 +72,12 @@ export type Tenancy = {
     tenants: TenantSummary[];
     workspaces: WorkspaceSummary[];
     currentWorkspaceId: number | null;
-    currentWorkspace: { id: number; name: string; type: 'personal' | 'business'; isArchived: boolean } | null;
+    currentWorkspace: {
+        id: number;
+        name: string;
+        type: 'personal' | 'business';
+        isArchived: boolean;
+    } | null;
     pendingOwnershipTransfers: WorkspaceOwnershipTransferSummary[];
     subscription: SubscriptionSummary | null;
 };

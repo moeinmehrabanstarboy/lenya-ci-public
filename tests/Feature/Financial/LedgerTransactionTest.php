@@ -3,22 +3,24 @@
 namespace Tests\Feature\Financial;
 
 use App\Models\AuditEvent;
+use App\Models\Branch;
 use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CreateCostCenter;
-use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
-use App\Support\Operations\Decimal;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
@@ -319,7 +321,7 @@ class LedgerTransactionTest extends TestCase
         $entry = app(RecordFinancialTransaction::class)->execute($workspace, $owner, $payload);
 
         $stored = DB::table('ledger_entries')->where('id', $entry->getKey())->first();
-        $this->assertSame('10.0000', \App\Support\Operations\Decimal::add('0', (string) $stored->amount));
+        $this->assertSame('10.0000', Decimal::add('0', (string) $stored->amount));
         $this->assertSame('2026-12-01 09:00:00', $stored->occurred_at);
     }
 
@@ -845,7 +847,7 @@ class LedgerTransactionTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Tenant, 2: Workspace, 3: \App\Models\Branch, 4: FinancialAccount}
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: FinancialAccount}
      */
     public function test_database_restricts_deleting_posted_ledger_entries_even_through_query_builder(): void
     {
@@ -928,7 +930,7 @@ class LedgerTransactionTest extends TestCase
         string $type,
         FinancialAccount $account,
         ?FinancialCategory $category,
-        \App\Models\Branch $branch,
+        Branch $branch,
     ): array {
         return [
             'type' => $type,

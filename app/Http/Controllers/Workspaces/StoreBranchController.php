@@ -27,7 +27,7 @@ class StoreBranchController extends Controller
             $currentTenant->require(),
             $request->user(),
             true,
-                'branches.manage',
+            'branches.manage',
         );
 
         $organization = $workspace->organization;

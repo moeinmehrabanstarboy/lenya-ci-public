@@ -1770,7 +1770,14 @@ export default function OperationsLivePage({
                                     product_id: Number(val('product_id')),
                                     warehouse_id: Number(val('warehouse_id')),
                                     direction: val('direction', 'in'),
-                                    quantity: val('quantity'),
+                                    opening_valuation:
+                                        val('opening_valuation', '0') === '1',
+                                    quantity:
+                                        val('opening_valuation', '0') === '1'
+                                            ? null
+                                            : val('quantity'),
+                                    unit_cost: val('opening_unit_cost') || null,
+                                    currency: val('valuation_currency') || null,
                                     reason: val('adjustment_reason'),
                                     idempotency_key: key(),
                                 }),
@@ -1801,21 +1808,83 @@ export default function OperationsLivePage({
                             <SelectField
                                 label="نوع گردش"
                                 value={val('direction', 'in')}
-                                onChange={(v) => set('direction', v)}
+                                onChange={(v) => {
+                                    set('direction', v);
+                                    if (v === 'out')
+                                        set('opening_valuation', '0');
+                                }}
                                 options={[
                                     { value: 'in', label: 'ورود' },
                                     { value: 'out', label: 'خروج' },
                                 ]}
                             />
-                            <Field
-                                label="مقدار"
-                                type="number"
-                                min={0.0001}
-                                step="any"
-                                value={val('quantity')}
-                                onChange={(v) => set('quantity', v)}
-                                required
-                            />
+                            {val('direction', 'in') === 'in' && (
+                                <SelectField
+                                    label="روش ورود"
+                                    value={val('opening_valuation', '0')}
+                                    onChange={(v) =>
+                                        set('opening_valuation', v)
+                                    }
+                                    options={[
+                                        {
+                                            value: '0',
+                                            label: 'ورود مقدار جدید',
+                                        },
+                                        {
+                                            value: '1',
+                                            label: 'ارزش‌گذاری موجودی ثبت‌شده',
+                                        },
+                                    ]}
+                                />
+                            )}
+                            {val('opening_valuation', '0') !== '1' && (
+                                <Field
+                                    label="مقدار"
+                                    type="number"
+                                    min={0.0001}
+                                    step="any"
+                                    value={val('quantity')}
+                                    onChange={(v) => set('quantity', v)}
+                                    required
+                                />
+                            )}
+                            {val('direction', 'in') === 'in' && (
+                                <>
+                                    <Field
+                                        label={
+                                            val('opening_valuation', '0') ===
+                                            '1'
+                                                ? 'بهای واحد افتتاحیه'
+                                                : 'بهای واحد ورودی (اختیاری)'
+                                        }
+                                        type="number"
+                                        min={0.0001}
+                                        step="any"
+                                        value={val('opening_unit_cost')}
+                                        onChange={(v) =>
+                                            set('opening_unit_cost', v)
+                                        }
+                                        required={
+                                            val('opening_valuation', '0') ===
+                                            '1'
+                                        }
+                                    />
+                                    <Field
+                                        label="ارز بهای ورودی (سه حرف)"
+                                        value={val('valuation_currency')}
+                                        onChange={(v) =>
+                                            set(
+                                                'valuation_currency',
+                                                v.toUpperCase(),
+                                            )
+                                        }
+                                        required={
+                                            val('opening_valuation', '0') ===
+                                            '1'
+                                        }
+                                    />
+                                </>
+                            )}
                             <Field
                                 label="دلیل تعدیل"
                                 value={val('adjustment_reason')}

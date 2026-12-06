@@ -69,6 +69,20 @@ final class WorkspacePermissionCatalog
                 'operations.manage' => 'مدیریت عملیات و موجودی',
             ],
         ],
+        'manufacturing' => [
+            'label' => 'تولید و کارخانه',
+            'permissions' => [
+                'manufacturing.view' => 'مشاهده تولید و سفارش‌ها',
+                'manufacturing.manage' => 'مدیریت فرمول‌ها و تولید',
+            ],
+        ],
+        'projects' => [
+            'label' => 'پروژه و پیمانکاری',
+            'permissions' => [
+                'projects.view' => 'مشاهده پروژه‌ها و قراردادها',
+                'projects.manage' => 'مدیریت پروژه‌ها و قراردادها',
+            ],
+        ],
         'restaurant' => [
             'label' => 'رستوران',
             'permissions' => [

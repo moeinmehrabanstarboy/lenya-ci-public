@@ -14,8 +14,10 @@ use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -75,7 +77,7 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
             'name' => 'مشتری مجاز',
         ]);
 
-        $this->assertFalse(app(\App\Support\Workspaces\WorkspacePermission::class)->allows(
+        $this->assertFalse(app(WorkspacePermission::class)->allows(
             $role,
             'finance.manage',
         ));
@@ -359,7 +361,7 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
             'status' => 'active',
         ]);
 
-        \Illuminate\Support\Facades\DB::table('branch_memberships')->insert([
+        DB::table('branch_memberships')->insert([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'branch_id' => $sourceBranch->getKey(),
@@ -449,7 +451,7 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
         } catch (AuthorizationException) {
             $this->assertSame(
                 2,
-                \Illuminate\Support\Facades\DB::table('workspace_user')
+                DB::table('workspace_user')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->count(),
@@ -490,7 +492,7 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
             $permissions,
         );
 
-        return (string) \Illuminate\Support\Facades\DB::table('workspace_roles')
+        return (string) DB::table('workspace_roles')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('name', $name)

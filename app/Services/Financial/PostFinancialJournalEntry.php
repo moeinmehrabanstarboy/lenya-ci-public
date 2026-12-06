@@ -20,8 +20,7 @@ class PostFinancialJournalEntry
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly CurrencyPolicy $currencyPolicy,
-    ) {
-    }
+    ) {}
 
     public function execute(Workspace $workspace, User $actor, array $data): int
     {
@@ -84,8 +83,13 @@ class PostFinancialJournalEntry
                     throw ValidationException::withMessages(['lines' => 'مبلغ هر ردیف باید بزرگ‌تر از صفر باشد.']);
                 }
 
+                $costCenterId = isset($line['cost_center_id']) && $line['cost_center_id'] !== '' ? (int) $line['cost_center_id'] : null;
+                if ($costCenterId !== null && $costCenterId < 1) {
+                    throw ValidationException::withMessages(['lines' => 'مرکز هزینه ردیف سند معتبر نیست.']);
+                }
                 $normalized[] = [
                     'chart_account_id' => $accountId,
+                    'cost_center_id' => $costCenterId,
                     'side' => $side,
                     'amount' => $amount,
                     'line_number' => $index + 1,
@@ -125,6 +129,25 @@ class PostFinancialJournalEntry
                 ->where('status', 'active')
                 ->exists()) {
                 throw ValidationException::withMessages(['branch_id' => 'شعبه سند فعال یا متعلق به همین فضای کاری نیست.']);
+            }
+
+            $costCenterIds = collect($normalized)->pluck('cost_center_id')->filter()->unique()->values();
+            if ($costCenterIds->isNotEmpty()) {
+                $costCenters = DB::table('cost_centers')->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())->whereIn('id', $costCenterIds)
+                    ->where('is_active', true)->lockForUpdate()->get(['id', 'branch_id'])->keyBy('id');
+                if ($costCenters->count() !== $costCenterIds->count()) {
+                    throw ValidationException::withMessages(['lines' => 'مرکز هزینه ردیف سند فعال یا متعلق به همین فضای کاری نیست.']);
+                }
+                foreach ($normalized as $line) {
+                    if ($line['cost_center_id'] === null) {
+                        continue;
+                    }
+                    $center = $costCenters[$line['cost_center_id']];
+                    if ($center->branch_id !== null && (int) $center->branch_id !== $branchId) {
+                        throw ValidationException::withMessages(['lines' => 'مرکز هزینه باید با شعبه سند یکسان باشد.']);
+                    }
+                }
             }
 
             $occurredAt = CarbonImmutable::parse(
@@ -194,7 +217,7 @@ class PostFinancialJournalEntry
                     'ledger_entry_id' => $entryId,
                     'financial_account_id' => $accounts[$line['chart_account_id']]->financial_account_id,
                     'category_id' => null,
-                    'cost_center_id' => null,
+                    'cost_center_id' => $line['cost_center_id'],
                     'chart_account_id' => $line['chart_account_id'],
                     'line_number' => $line['line_number'],
                     'side' => $line['side'],

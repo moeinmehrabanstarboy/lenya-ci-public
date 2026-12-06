@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Financial;
 
+use App\Models\Branch;
 use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\BuildFinancialReport;
@@ -15,7 +17,6 @@ use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
-use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -193,7 +194,7 @@ class FinancialReportTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Tenant, 2: Workspace, 3: \App\Models\Branch, 4: FinancialAccount}
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: FinancialAccount}
      */
     private function createFinancialWorkspace(): array
     {
@@ -242,7 +243,7 @@ class FinancialReportTest extends TestCase
         string $type,
         FinancialAccount $account,
         FinancialCategory $category,
-        \App\Models\Branch $branch,
+        Branch $branch,
     ): array {
         return [
             'type' => $type,
