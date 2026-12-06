@@ -506,3 +506,13 @@ void test('Store catalog validation errors are announced to assistive technology
     assert.ok(page.includes('aria-atomic="true"'));
     assert.ok(page.includes('Object.values(props.errors ?? {}).some(Boolean)'));
 });
+
+void test('Hospitality Folio payment compares decimal amounts without floating-point rounding', () => {
+    const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+
+    assert.ok(page.includes('const compareDecimalAmounts ='));
+    assert.ok(page.includes("compareDecimalAmounts(amount, '0')"));
+    assert.ok(page.includes("stay.folio_remaining ?? '0'"));
+    assert.ok(page.includes("padEnd(4, '0')"));
+    assert.ok(!page.includes('Number(amount) > Number(stay.folio_remaining ?? 0)'));
+});
