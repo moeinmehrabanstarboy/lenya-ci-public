@@ -3990,6 +3990,24 @@ final class ProjectAccountingService
         }
         $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $document->project_id, false, $actor, (string) $membership->role);
 
+        $extensionPattern = match ((string) $document->mime_type) {
+            'application/pdf' => 'pdf',
+            'image/jpeg' => 'jpe?g',
+            'image/png' => 'png',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
+            default => null,
+        };
+        $pathPattern = '#^tenants/'.(int) $tenant->getKey().'/workspaces/'.(int) $workspace->getKey()
+            .'/projects/'.(int) $document->project_id.'/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.'.$extensionPattern.'$#iD';
+
+        if ((string) $document->disk !== 'local'
+            || $extensionPattern === null
+            || ! is_string($document->path)
+            || preg_match($pathPattern, $document->path) !== 1) {
+            abort(404);
+        }
+
         return (array) $document;
     }
 
