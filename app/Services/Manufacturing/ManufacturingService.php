@@ -4024,6 +4024,43 @@ final class ManufacturingService
         $canManage = $this->permissions->allows($membership->role, 'manufacturing.manage', (int) $workspace->getKey());
         $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey());
         $canManageFinance = $canManage && $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
+
+        $eligibleOperatorsQuery = DB::table('workspace_user as workspace_members')
+            ->join('tenant_user as tenant_members', function ($join): void {
+                $join->on('tenant_members.tenant_id', '=', 'workspace_members.tenant_id')
+                    ->on('tenant_members.user_id', '=', 'workspace_members.user_id');
+            })
+            ->join('users as operators', 'operators.id', '=', 'workspace_members.user_id')
+            ->where('workspace_members.tenant_id', $tenant->getKey())
+            ->where('workspace_members.workspace_id', $workspace->getKey())
+            ->where('workspace_members.status', 'active');
+
+        if ($order->branch_id !== null) {
+            $eligibleOperatorsQuery
+                ->join('branch_memberships as branch_members', function ($join): void {
+                    $join->on('branch_members.tenant_id', '=', 'workspace_members.tenant_id')
+                        ->on('branch_members.workspace_id', '=', 'workspace_members.workspace_id')
+                        ->on('branch_members.user_id', '=', 'workspace_members.user_id');
+                })
+                ->join('branches as assigned_branches', function ($join): void {
+                    $join->on('assigned_branches.id', '=', 'branch_members.branch_id')
+                        ->on('assigned_branches.tenant_id', '=', 'branch_members.tenant_id')
+                        ->on('assigned_branches.workspace_id', '=', 'branch_members.workspace_id');
+                })
+                ->where('branch_members.branch_id', (int) $order->branch_id)
+                ->where('branch_members.status', 'active')
+                ->where('assigned_branches.status', 'active')
+                ->whereIn('branch_members.role', ['branch_manager', 'supervisor', 'employee', 'operator']);
+        }
+
+        $eligibleOperators = $eligibleOperatorsQuery
+            ->orderBy('operators.name')
+            ->orderBy('operators.id')
+            ->get([
+                'operators.id',
+                'operators.name',
+            ]);
+
         $currency = strtoupper((string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -4221,6 +4258,7 @@ final class ManufacturingService
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('production_order_id', $orderId)->orderBy('occurred_at')->get(),
             'operations' => $operations,
+            'operators' => $eligibleOperators,
             'timeLogs' => DB::table('manufacturing_operation_time_logs as logs')
                 ->join('manufacturing_production_order_operations as operations', function ($join): void {
                     $join->on('operations.id', '=', 'logs.operation_id')
