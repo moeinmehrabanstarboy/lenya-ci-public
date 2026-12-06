@@ -312,6 +312,105 @@ class VandarCheckoutTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_scheduled_reconciliation_verifies_and_activates_an_abandoned_ipg_payment(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+        ]);
+
+        [, $tenant, $plan] = $this->billingContext();
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_checkout_id' => 'vandar-token-reconcile-paid',
+            'status' => 'pending',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => ['vandar_flow' => 'ipg'],
+            'created_at' => now()->subMinutes(10),
+            'updated_at' => now()->subMinutes(10),
+        ]);
+
+        Http::fake([
+            'ipg.vandar.io/api/v3/transaction' => Http::response([
+                'status' => 1,
+                'code' => 1,
+                'amount' => 1200000,
+                'factorNumber' => (string) $payment->getKey(),
+                'transId' => 987654323,
+            ], 200),
+            'ipg.vandar.io/api/v3/verify' => Http::response([
+                'status' => 1,
+                'amount' => 1200000,
+                'realAmount' => 1200000,
+                'factorNumber' => (string) $payment->getKey(),
+                'transId' => 987654323,
+                'trackingCode' => 'scheduled-track-1',
+                'refnumber' => 'scheduled-ref-1',
+            ], 200),
+        ]);
+
+        $result = app(VandarCheckoutService::class)->reconcilePendingPayments();
+
+        $this->assertSame(['checked' => 1, 'paid' => 1], $result);
+        $this->assertSame('paid', $payment->fresh()->status);
+        $this->assertSame('987654323', $payment->fresh()->provider_payment_id);
+        $this->assertNotNull($payment->fresh()->tax_snapshot['vandar_last_reconciliation_at']);
+        $this->assertSame($plan->getKey(), $tenant->subscription()->firstOrFail()->fresh()->plan_id);
+        $this->assertDatabaseHas('subscription_events', [
+            'tenant_id' => $tenant->getKey(),
+            'event_type' => 'activated',
+            'metadata->provider' => 'vandar',
+            'metadata->payment_id' => $payment->getKey(),
+        ]);
+        Http::assertSentCount(2);
+    }
+
+    public function test_ambiguous_ipg_reconciliation_keeps_payment_pending_and_respects_cooldown(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+        ]);
+
+        [, $tenant, $plan] = $this->billingContext();
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_checkout_id' => 'vandar-token-reconcile-unknown',
+            'status' => 'pending',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => ['vandar_flow' => 'ipg'],
+            'created_at' => now()->subMinutes(10),
+            'updated_at' => now()->subMinutes(10),
+        ]);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'ipg.vandar.io/api/v3/transaction' => Http::response([
+                'status' => 0,
+                'code' => 0,
+            ], 200),
+        ]);
+
+        $first = app(VandarCheckoutService::class)->reconcilePendingPayments();
+        $second = app(VandarCheckoutService::class)->reconcilePendingPayments();
+
+        $this->assertSame(['checked' => 1, 'paid' => 0], $first);
+        $this->assertSame(['checked' => 0, 'paid' => 0], $second);
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertNotNull($payment->fresh()->tax_snapshot['vandar_last_reconciliation_at']);
+        $this->assertSame('personal', $tenant->subscription()->firstOrFail()->plan->code);
+        $this->assertDatabaseCount('payments', 1);
+        Http::assertSentCount(1);
+    }
+
     public function test_vandar_callback_rejects_a_mismatched_verified_amount(): void
     {
         config(['services.vandar.api_key' => 'vandar_test_key']);

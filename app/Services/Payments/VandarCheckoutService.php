@@ -137,6 +137,108 @@ class VandarCheckoutService
         }, attempts: 1);
     }
 
+
+    /**
+     * Reconcile abandoned Vandar IPG sessions using the same server-side
+     * transaction and verification flow used by the browser return.
+     *
+     * @return array{checked:int,paid:int}
+     */
+    public function reconcilePendingPayments(int $chunkSize = 100): array
+    {
+        if (! filled(config('services.vandar.api_key'))) {
+            return ['checked' => 0, 'paid' => 0];
+        }
+
+        $cutoff = now()->subMinutes(5);
+        $checked = 0;
+        $paid = 0;
+
+        Payment::query()
+            ->where('provider', 'vandar')
+            ->where('status', 'pending')
+            ->whereNotNull('provider_checkout_id')
+            ->where('created_at', '<=', $cutoff)
+            ->orderBy('id')
+            ->chunkById(max(1, min(500, $chunkSize)), function ($payments) use (
+                $cutoff,
+                &$checked,
+                &$paid,
+            ): void {
+                foreach ($payments as $candidate) {
+                    if (($candidate->tax_snapshot['vandar_flow'] ?? null) !== 'ipg') {
+                        continue;
+                    }
+
+                    $token = $this->claimPendingIpgPayment((int) $candidate->getKey(), $cutoff);
+                    if ($token === null) {
+                        continue;
+                    }
+
+                    $checked++;
+
+                    try {
+                        $payment = $this->complete($token);
+
+                        if ($payment->status === 'paid') {
+                            $paid++;
+                        }
+                    } catch (\\Throwable $exception) {
+                        // An unknown or not-yet-final Provider response must not
+                        // be translated into failed. The same Payment remains
+                        // pending and becomes eligible for another bounded check.
+                        report($exception);
+                    }
+                }
+            });
+
+        return ['checked' => $checked, 'paid' => $paid];
+    }
+
+    private function claimPendingIpgPayment(int $paymentId, \\DateTimeInterface $cutoff): ?string
+    {
+        return DB::transaction(function () use ($paymentId, $cutoff): ?string {
+            $payment = Payment::query()
+                ->whereKey($paymentId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $payment
+                || $payment->provider !== 'vandar'
+                || $payment->status !== 'pending'
+                || ! filled($payment->provider_checkout_id)
+                || ($payment->tax_snapshot['vandar_flow'] ?? null) !== 'ipg'
+                || $payment->created_at === null
+                || $payment->created_at->greaterThan($cutoff)) {
+                return null;
+            }
+
+            $snapshot = $payment->tax_snapshot ?? [];
+            $lastAttempt = $snapshot['vandar_last_reconciliation_at'] ?? null;
+
+            if (is_string($lastAttempt)) {
+                try {
+                    if (\\Illuminate\\Support\\Carbon::parse($lastAttempt)->greaterThan($cutoff)) {
+                        return null;
+                    }
+                } catch (\\Throwable) {
+                    // A malformed checkpoint must not lock the payment out of
+                    // reconciliation forever; the row lock still serializes claims.
+                }
+            }
+
+            $token = (string) $payment->provider_checkout_id;
+            $payment->forceFill([
+                'tax_snapshot' => [
+                    ...$snapshot,
+                    'vandar_last_reconciliation_at' => now()->toIso8601String(),
+                ],
+            ])->save();
+
+            return $token;
+        }, attempts: 1);
+    }
+
     public function complete(string $token): Payment
     {
         $apiKey = (string) config('services.vandar.api_key');
