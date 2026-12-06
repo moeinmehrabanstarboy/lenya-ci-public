@@ -672,3 +672,17 @@ Base HEAD for this implementation: `e26bebc11dd5a2d56a6c97c4ecadb621c5b24ebb`.
 - If the sale has unpriced legacy stock, its movement cost is missing, or the cost currency cannot be represented in base ledger precision, reject finalization with a validation error; do not post a zero or guessed cost.
 - Planned files: `app/Services/Financial/FinancialDocumentService.php`, `app/Services/Operations/SharedOperationsService.php`, `tests/Feature/Operations/SharedOperationsServiceTest.php`, this Progress file.
 - No CI/PHPUnit/Build/security workflow until feature freeze/final validation, per owner instruction. No development/main/other assistant branch changes.
+
+
+## Implementation checkpoint — shared purchases and sale COGS journal
+
+- Added shared account resolvers in `FinancialDocumentService`: Finance-approved current inventory/COGS mappings are used when configured; existing official system chart codes `1200` (inventory) and `5000` (COGS) remain compatibility defaults only when the corresponding mapping has never been configured. An existing mapping whose account is deactivated, re-parented or changed to an incompatible type fails closed instead of silently falling back.
+- Supplier payable posting now uses the approved inventory account mapping for its inventory debit.
+- Sale finalization now checks the exact set of stock-issue movements for all tracked sale lines. It rejects missing rows, missing/non-positive WAC snapshots, non-base valuation currency and costs that cannot be represented exactly at the organization's ledger currency precision.
+- When a sale contains tracked inventory, it posts a separate COGS journal through the existing shared `PostFinancialJournalEntry` (Debit mapped COGS / Credit mapped Inventory). The existing revenue/receivable journal and its amount/idempotency remain unchanged.
+- The COGS journal is linked by an immutable `sale_cogs` source row to the official ledger journal and the exact inventory + expense chart account IDs. This preserves historical accounts for future partial returns.
+- Purchase payable posting acquires the Workspace row lock before resolving mappings, serializing it with Finance mapping revision writes.
+- Tests/CI remain intentionally deferred until feature freeze; no local execution is claimed.
+- Files changed: `app/Services/Financial/FinancialDocumentService.php`, this Progress file.
+- Exact implementation parent: `1a6be52c32b5334773ecaf7c342f9fd2e75a8179`.
+- Next: implement sale-return COGS reversal using the original `sale_cogs` link's account IDs and original stock movement cost; then update priced-stock Feature fixtures.
