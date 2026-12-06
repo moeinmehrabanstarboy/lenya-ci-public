@@ -3775,6 +3775,24 @@ class RestaurantService
                 );
             }
 
+            if ($normalized['next_status'] === 'completed') {
+                $this->operations->consumeRestaurantOrderIngredients(
+                    $workspaceId,
+                    (int) $branch->id,
+                    (int) $order->id,
+                    $actor,
+                    hash('sha256', 'restaurant-order-inventory:'.$data['idempotency_key'].':consumed'),
+                );
+            } elseif ($normalized['next_status'] === 'cancelled') {
+                $this->operations->releaseRestaurantOrderIngredients(
+                    $workspaceId,
+                    (int) $branch->id,
+                    (int) $order->id,
+                    $actor,
+                    hash('sha256', 'restaurant-order-inventory:'.$data['idempotency_key'].':released'),
+                );
+            }
+
             $nextRevision = (int) $order->revision + 1;
             DB::table('restaurant_orders')
                 ->where('tenant_id', $tenant->getKey())
