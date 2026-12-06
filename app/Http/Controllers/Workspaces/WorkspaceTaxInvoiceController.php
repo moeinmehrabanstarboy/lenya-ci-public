@@ -407,15 +407,15 @@ final class WorkspaceTaxInvoiceController extends Controller
             ->where('tax_invoice_outbox_events.tenant_id', $tenant->getKey())
             ->where('tax_invoice_outbox_events.workspace_id', $lockedWorkspace->getKey())
             ->where('tax_invoice_outbox_events.submission_id', $record->id)
-            ->orderBy('occurred_at')
-            ->orderBy('id')
+            ->orderBy('tax_invoice_outbox_events.occurred_at')
+            ->orderBy('tax_invoice_outbox_events.id')
             ->get([
-                'id',
-                'event_key',
-                'from_status',
-                'to_status',
-                'response_code',
-                'response_summary',
+                'tax_invoice_outbox_events.id',
+                'tax_invoice_outbox_events.event_key',
+                'tax_invoice_outbox_events.from_status',
+                'tax_invoice_outbox_events.to_status',
+                'tax_invoice_outbox_events.response_code',
+                'tax_invoice_outbox_events.response_summary',
                 'tax_invoice_outbox_events.actor_user_id',
                 'users.name as actor_name',
                 'tax_invoice_outbox_events.occurred_at',
