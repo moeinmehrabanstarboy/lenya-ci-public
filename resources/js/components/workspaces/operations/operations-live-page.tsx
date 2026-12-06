@@ -3719,11 +3719,10 @@ export default function OperationsLivePage({
                                                     <div className="flex min-w-[15rem] flex-col gap-2">
                                                         <div className="grid gap-2 rounded-md border p-2">
                                                         {orderLines(row.id).map((line) => {
-                                                            const available = Math.max(
-                                                                0,
-                                                                Number(line.quantity ?? 0) -
-                                                                    Number(line.returned_quantity ?? 0),
-                                                            );
+                                                            const available = remainingDecimalAmount(
+                                                                scalarString(line.quantity ?? '0'),
+                                                                scalarString(line.returned_quantity ?? '0'),
+                                                            ) ?? '0.0000';
                                                             const field = `sale_return_quantity_${row.id}_${line.id}`;
 
                                                             return (
