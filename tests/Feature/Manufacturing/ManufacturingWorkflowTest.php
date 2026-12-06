@@ -228,6 +228,215 @@ class ManufacturingWorkflowTest extends TestCase
         }
     }
 
+    public function test_material_issue_ceiling_net_completion_and_unused_scrap_release(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('آزمون نیاز خالص و سقف برداشت');
+        $service = app(ManufacturingService::class);
+        $operations = app(SharedOperationsService::class);
+
+        $finishedProductId = $this->product($owner, $workspace->getKey(), 'NET-FINISHED');
+        $rawMaterialId = $this->product($owner, $workspace->getKey(), 'NET-RAW');
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->firstOrFail();
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'NET-WH-01',
+            'name' => 'انبار آزمون نیاز خالص',
+        ]);
+
+        $bomId = $service->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '5.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '1.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'mfg-net-bom-regression-001',
+        ]);
+        $service->approveBom($workspace->getKey(), $owner, $bomId);
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '30.0000',
+            'idempotency_key' => 'mfg-net-stock-regression-01',
+        ]);
+
+        $orderId = $service->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '10.0000',
+            'idempotency_key' => 'mfg-net-order-regression-001',
+        ]);
+        $material = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->firstOrFail();
+
+        $this->assertSame('10.5000', (string) $material->required_quantity);
+        $this->assertSame('0.5000', (string) $material->allowed_scrap_quantity);
+
+        $details = $service->orderDetails($workspace->getKey(), $orderId, $owner);
+        $projectedMaterial = collect($details['materials'])->firstWhere('id', $material->id);
+        $this->assertSame('10.0000', (string) $projectedMaterial->base_required_quantity);
+        $this->assertSame('10.0000', (string) $projectedMaterial->remaining_required_quantity);
+        $this->assertSame('10.5000', (string) $projectedMaterial->remaining_consumption_allowance);
+        $this->assertSame('0.5000', (string) $projectedMaterial->remaining_scrap_allowance);
+
+        $service->reserveMaterials($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'mfg-net-reserve-regression-001',
+        ]);
+        $service->transitionOrder($workspace->getKey(), $orderId, $owner, 'start', [
+            'idempotency_key' => 'mfg-net-start-regression-001',
+        ]);
+
+        try {
+            $service->consumeMaterial($workspace->getKey(), $orderId, (int) $material->id, $owner, [
+                'quantity' => '10.5001',
+                'scrap_quantity' => '0.0000',
+                'idempotency_key' => 'mfg-net-overissue-regression-01',
+            ]);
+            $this->fail('A new material issue must not exceed the gross BOM requirement and approved scrap allowance.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+        $this->assertSame(
+            0,
+            DB::table('manufacturing_material_issues')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)
+                ->count(),
+            'A rejected over-limit issue must not create an inventory issue record.',
+        );
+
+        $service->consumeMaterial($workspace->getKey(), $orderId, (int) $material->id, $owner, [
+            'quantity' => '9.9000',
+            'scrap_quantity' => '0.1000',
+            'idempotency_key' => 'mfg-net-issue-first-regression-01',
+        ]);
+        $service->recordOutput($workspace->getKey(), $orderId, $owner, [
+            'quantity' => '10.0000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'mfg-net-output-regression-001',
+        ]);
+
+        try {
+            $service->transitionOrder($workspace->getKey(), $orderId, $owner, 'complete', [
+                'idempotency_key' => 'mfg-net-incomplete-regression-01',
+            ]);
+            $this->fail('A completed output must not bypass incomplete net material consumption.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('materials', $exception->errors());
+        }
+
+        $details = $service->orderDetails($workspace->getKey(), $orderId, $owner);
+        $projectedMaterial = collect($details['materials'])->firstWhere('id', $material->id);
+        $this->assertSame('0.2000', (string) $projectedMaterial->remaining_required_quantity);
+        $this->assertSame('0.0000', (string) $projectedMaterial->over_consumed_quantity);
+        $this->assertSame('0.6000', (string) $projectedMaterial->remaining_consumption_allowance);
+
+        $service->consumeMaterial($workspace->getKey(), $orderId, (int) $material->id, $owner, [
+            'quantity' => '0.2000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'mfg-net-issue-second-regression-01',
+        ]);
+        $details = $service->orderDetails($workspace->getKey(), $orderId, $owner);
+        $projectedMaterial = collect($details['materials'])->firstWhere('id', $material->id);
+        $this->assertSame('0.0000', (string) $projectedMaterial->remaining_required_quantity);
+        $this->assertSame('0.0000', (string) $projectedMaterial->over_consumed_quantity);
+        $this->assertSame('0.4000', (string) $projectedMaterial->remaining_consumption_allowance);
+        $this->assertSame('0.4000', (string) $projectedMaterial->remaining_scrap_allowance);
+
+        $service->transitionOrder($workspace->getKey(), $orderId, $owner, 'complete', [
+            'idempotency_key' => 'mfg-net-complete-regression-001',
+        ]);
+        $this->assertDatabaseHas('manufacturing_production_order_materials', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $material->id,
+            'reserved_quantity' => '0.0000',
+        ]);
+        $this->assertDatabaseHas('manufacturing_material_reservations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'production_order_id' => $orderId,
+            'order_material_id' => $material->id,
+            'status' => 'released',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'reserved_quantity' => '0.0000',
+        ]);
+
+        $zeroScrapOrderId = $service->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '10.0000',
+            'idempotency_key' => 'mfg-zero-scrap-order-regression-01',
+        ]);
+        $zeroScrapMaterial = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $zeroScrapOrderId)
+            ->firstOrFail();
+        $service->reserveMaterials($workspace->getKey(), $zeroScrapOrderId, $owner, [
+            'idempotency_key' => 'mfg-zero-scrap-reserve-regression-01',
+        ]);
+        $service->transitionOrder($workspace->getKey(), $zeroScrapOrderId, $owner, 'start', [
+            'idempotency_key' => 'mfg-zero-scrap-start-regression-01',
+        ]);
+        $service->consumeMaterial($workspace->getKey(), $zeroScrapOrderId, (int) $zeroScrapMaterial->id, $owner, [
+            'quantity' => '10.0000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'mfg-zero-scrap-issue-regression-01',
+        ]);
+        $service->recordOutput($workspace->getKey(), $zeroScrapOrderId, $owner, [
+            'quantity' => '10.0000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'mfg-zero-scrap-output-regression-01',
+        ]);
+        $service->transitionOrder($workspace->getKey(), $zeroScrapOrderId, $owner, 'complete', [
+            'idempotency_key' => 'mfg-zero-scrap-complete-regression-01',
+        ]);
+
+        $this->assertDatabaseHas('manufacturing_production_order_materials', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $zeroScrapMaterial->id,
+            'consumed_quantity' => '10.0000',
+            'scrap_quantity' => '0.0000',
+            'reserved_quantity' => '0.0000',
+        ]);
+        $this->assertDatabaseHas('manufacturing_material_reservations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'production_order_id' => $zeroScrapOrderId,
+            'order_material_id' => $zeroScrapMaterial->id,
+            'status' => 'released',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'reserved_quantity' => '0.0000',
+        ]);
+    }
+
     public function test_bom_order_reservation_consumption_and_output_use_shared_inventory(): void
     {
         [$owner, $tenant, $workspace] = $this->business('کارخانه آزمون');

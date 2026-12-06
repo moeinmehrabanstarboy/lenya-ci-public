@@ -515,3 +515,11 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Updated the source contracts to assert the actual time-window predicate and the verified document-project equality guard, preserving the implementation's branch and private-document authorization boundaries.
 - This corrects the contract tests only; fresh CI is required to establish their pass status.
 - The guarantee document source-contract regex is aligned with the actual fail-closed condition: a document ID must be submitted, the resolved private document must have a verified project ID, and that ID must equal the locked contract project ID.
+
+## 17. Material issue and net-completion regression coverage — 2026-12-06
+
+- Added a feature scenario for a BOM with a 5% authorized scrap allowance: rejects a new issue above the gross 10.5000 ceiling without creating a material issue row; verifies that 9.9000 consumed with 0.1000 recorded scrap is still short of the 10.0000 net requirement; then verifies the additional 0.2000 usable consumption allows completion.
+- The same scenario checks the server-projected net remaining quantity, over-consumption, gross remaining issue allowance and remaining scrap allowance using exact four-place decimal values.
+- Completion assertions verify that the unused 0.4000 reservation is released through shared inventory and the reservation row transitions to released.
+- A second order in the same scenario consumes exactly the 10.0000 net BOM quantity with zero actual scrap; completion succeeds without issuing the unused 0.5000 scrap reserve and releases that reserve. This directly covers the reported zero-scrap completion regression.
+- These cases are newly authored regression coverage. They require a passing exact-SHA SQLite/MySQL execution before being treated as verified.
