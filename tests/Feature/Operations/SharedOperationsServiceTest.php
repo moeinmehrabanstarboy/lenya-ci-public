@@ -448,6 +448,33 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('4.0000', (string) $movements[0]->total_cost);
         $this->assertSame('8.0000', (string) $movements[1]->total_cost);
         $this->assertSame('USD', $movements[1]->valuation_currency);
+
+        $destinationWarehouse = $this->warehouse($owner, $workspace, 'MOVING-AVERAGE-DEST');
+        $operations->transferInventory($workspace->getKey(), $owner, [
+            'product_id' => $product,
+            'from_warehouse_id' => $warehouse,
+            'to_warehouse_id' => $destinationWarehouse,
+            'quantity' => '1.0000',
+            'idempotency_key' => 'moving-average-transfer-0001',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $destinationWarehouse,
+            'product_id' => $product,
+            'quantity' => '1.0000',
+            'average_unit_cost' => '3.0000',
+            'valuation_currency' => 'USD',
+        ]);
+        $this->assertDatabaseHas('operations_inventory_movements', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $destinationWarehouse,
+            'product_id' => $product,
+            'type' => 'transfer_in',
+            'total_cost' => '3.0000',
+            'valuation_currency' => 'USD',
+        ]);
     }
 
     public function test_purchase_receipts_are_partial_idempotent_and_returns_cannot_exceed_received_quantity(): void
