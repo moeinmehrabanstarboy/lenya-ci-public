@@ -428,8 +428,8 @@ class SharedOperationsController extends Controller
     private function returnRules(): array
     {
         return [
-            'idempotency_key' => ['required', 'string', 'max:100'],
-            'reason' => ['nullable', 'string', 'max:180'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+            'reason' => ['required', 'string', 'min:2', 'max:180'],
             'refund_amount' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             'financial_account_id' => ['nullable', 'integer', 'required_with:refund_amount'],
             'category_id' => ['nullable', 'integer', 'required_with:refund_amount'],

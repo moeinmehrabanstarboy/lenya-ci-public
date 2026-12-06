@@ -3025,21 +3025,46 @@ class SharedOperationsService
         });
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{string, string}
+     */
+    private function normalizedReturnRequest(array $data): array
+    {
+        $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+        $reason = trim((string) ($data['reason'] ?? ''));
+
+        if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'شناسه یکتای مرجوعی معتبر نیست.',
+            ]);
+        }
+
+        if (mb_strlen($reason) < 2 || mb_strlen($reason) > 180) {
+            throw ValidationException::withMessages([
+                'reason' => 'ثبت دلیل مرجوعی حداقل به دو نویسه نیاز دارد.',
+            ]);
+        }
+
+        return [$idempotencyKey, $reason];
+    }
+
     public function returnPurchase(int $workspaceId, int $orderId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
             $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_purchase_orders', $orderId) ?? [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            [$idempotencyKey, $reason] = $this->normalizedReturnRequest($data);
             $order = DB::table('operations_purchase_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
             if (! $order || ! in_array($order->status, ['partially_received', 'received'], true)) {
                 throw ValidationException::withMessages(['order' => 'فقط سفارش دریافت‌شده قابل برگشت است.']);
             }
-            if (DB::table('operations_purchase_returns')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) {
+            if (DB::table('operations_purchase_returns')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $idempotencyKey)->exists()) {
                 throw ValidationException::withMessages(['idempotency_key' => 'این برگشت خرید قبلاً ثبت شده است.']);
             }
             $returnId = DB::table('operations_purchase_returns')->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_order_id' => $orderId,
-                'idempotency_key' => $data['idempotency_key'], 'reason' => $data['reason'] ?? null,
+                'idempotency_key' => $idempotencyKey, 'reason' => $reason,
                 'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
             ]);
             $returnTotal = '0.0000';
@@ -3056,7 +3081,7 @@ class SharedOperationsService
                 $returnTotal = Decimal::add($returnTotal, Decimal::multiply((string) $line['quantity'], (string) $item->unit_price));
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
                 if ($product->track_inventory) {
-                    $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, '-'.$line['quantity'], hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'purchase_return', 'purchase_return', $returnId);
+                    $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, '-'.$line['quantity'], hash('sha256', $idempotencyKey.':'.$item->id), $actor->id, 'purchase_return', 'purchase_return', $returnId);
                 }
                 DB::table('operations_purchase_order_items')->where('id', $item->id)->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
                 DB::table('operations_purchase_return_items')->insert([
@@ -3086,16 +3111,17 @@ class SharedOperationsService
         DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
             $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_sales_orders', $orderId) ?? [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            [$idempotencyKey, $reason] = $this->normalizedReturnRequest($data);
             $order = DB::table('operations_sales_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
             if (! $order || $order->status !== 'posted') {
                 throw ValidationException::withMessages(['order' => 'فقط فروش نهایی‌شده قابل برگشت است.']);
             }
-            if (DB::table('operations_sales_returns')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) {
+            if (DB::table('operations_sales_returns')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $idempotencyKey)->exists()) {
                 throw ValidationException::withMessages(['idempotency_key' => 'این برگشت فروش قبلاً ثبت شده است.']);
             }
             $returnId = DB::table('operations_sales_returns')->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'sale_order_id' => $orderId,
-                'idempotency_key' => $data['idempotency_key'], 'reason' => $data['reason'] ?? null,
+                'idempotency_key' => $idempotencyKey, 'reason' => $reason,
                 'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
             ]);
             $returnTotal = '0.0000';
@@ -3117,7 +3143,7 @@ class SharedOperationsService
                         ->first(['unit_cost', 'valuation_currency']);
                     $this->applyStock(
                         $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
-                        (string) $line['quantity'], hash('sha256', $data['idempotency_key'].':'.$item->id),
+                        (string) $line['quantity'], hash('sha256', $idempotencyKey.':'.$item->id),
                         $actor->id, 'sale_return', 'sale_return', $returnId, null,
                         $originalSaleMovement?->unit_cost !== null ? (string) $originalSaleMovement->unit_cost : null,
                         $originalSaleMovement?->valuation_currency !== null ? (string) $originalSaleMovement->valuation_currency : null,

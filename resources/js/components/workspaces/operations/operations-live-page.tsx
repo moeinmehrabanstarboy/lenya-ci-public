@@ -3550,7 +3550,7 @@ export default function OperationsLivePage({
                                                                 )
                                                             }
                                                             placeholder="دلیل مرجوعی خرید"
-                                                            maxLength={255}
+                                                            maxLength={180}
                                                             aria-required="true"
                                                             aria-invalid={
                                                                 !val(
@@ -3647,7 +3647,7 @@ export default function OperationsLivePage({
                                                                 )
                                                             }
                                                             placeholder="دلیل مرجوعی فروش"
-                                                            maxLength={255}
+                                                            maxLength={180}
                                                             aria-required="true"
                                                             aria-invalid={
                                                                 !val(

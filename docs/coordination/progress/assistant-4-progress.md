@@ -162,6 +162,14 @@
 3. Complete Feature Freeze, then run the comprehensive CI matrix once and repair all failures without weakening tests.
 4. Update this report with final SHA, exact Workflow URLs/results and Draft PR #67 handoff; do not merge.
 
+## Active Backend/UX checkpoint — Store return validation
+
+- Return endpoints previously accepted an optional reason and any non-empty idempotency key, while the live UI already required a reason. This left direct service callers without the same business invariant.
+- Added a shared service-level return-request normalizer for both purchase and sale returns: idempotency key must match the 16–100 character allowlist; reason is trimmed and must be 2–180 characters.
+- Aligned controller validation with the service contract and reduced both live UI reason fields to the server's 180-character maximum. Added the required reason to the existing rollback regression fixture.
+- Duplicate idempotency keys still fail closed before stock/ledger changes; this checkpoint does not yet implement replay of an already-created return.
+- No CI/test run was started; comprehensive validation remains deferred until Feature Freeze.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.

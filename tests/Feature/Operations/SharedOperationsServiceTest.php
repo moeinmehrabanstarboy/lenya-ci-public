@@ -1119,6 +1119,7 @@ class SharedOperationsServiceTest extends TestCase
         try {
             app(SharedOperationsService::class)->returnPurchase($workspace->id, $orderId, $owner, [
                 'idempotency_key' => 'purchase-return-rollback',
+                'reason' => 'اقلام آسیب‌دیده',
                 'refund_amount' => '3.0000',
                 'financial_account_id' => $account->id,
                 'category_id' => $income->id,
