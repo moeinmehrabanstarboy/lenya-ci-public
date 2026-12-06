@@ -250,6 +250,126 @@ class CalculatePayrollRunTest extends TestCase
         $this->assertSame('tax-run-v1', $event->metadata['tax_rule_version']);
     }
 
+    public function test_payroll_run_fails_closed_when_contract_starts_inside_the_period(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll mid-period contract start');
+        app(CurrentTenant::class)->set($tenant);
+
+        $employee = $this->createActiveEmployee(
+            $workspace,
+            $owner,
+            (int) $branch->getKey(),
+            'PAY-MID-START',
+        );
+        $this->createActiveRules($workspace, $owner);
+
+        $contractId = (int) DB::table('payroll_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('employee_id', $employee->getKey())
+            ->where('status', 'active')
+            ->value('id');
+
+        DB::table('payroll_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $contractId)
+            ->update(['starts_on' => '2026-03-22']);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-MID-START',
+            'title' => 'Payroll mid-period contract start',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-mid-period-start',
+        ]);
+
+        try {
+            app(CalculatePayrollRun::class)->execute(
+                $workspace,
+                $owner,
+                (int) $run->getKey(),
+                [],
+            );
+
+            $this->fail('A contract that starts inside the payroll period must not be prorated without an approved policy.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('employee_inputs', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_slips', 0);
+        $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 0);
+        $this->assertDatabaseHas('payroll_runs', [
+            'id' => $run->getKey(),
+            'status' => 'draft',
+        ]);
+    }
+
+    public function test_payroll_run_fails_closed_when_contract_ends_inside_the_period(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll mid-period contract end');
+        app(CurrentTenant::class)->set($tenant);
+
+        $employee = $this->createActiveEmployee(
+            $workspace,
+            $owner,
+            (int) $branch->getKey(),
+            'PAY-MID-END',
+        );
+        $this->createActiveRules($workspace, $owner);
+
+        $contractId = (int) DB::table('payroll_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('employee_id', $employee->getKey())
+            ->where('status', 'active')
+            ->value('id');
+
+        DB::table('payroll_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $contractId)
+            ->update(['ends_on' => '2026-04-19']);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-MID-END',
+            'title' => 'Payroll mid-period contract end',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-mid-period-end',
+        ]);
+
+        try {
+            app(CalculatePayrollRun::class)->execute(
+                $workspace,
+                $owner,
+                (int) $run->getKey(),
+                [],
+            );
+
+            $this->fail('A contract that ends inside the payroll period must not be prorated without an approved policy.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('employee_inputs', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_slips', 0);
+        $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 0);
+        $this->assertDatabaseHas('payroll_runs', [
+            'id' => $run->getKey(),
+            'status' => 'draft',
+        ]);
+    }
+
     public function test_monthly_run_fails_closed_for_approved_leave_absence_and_overtime_entries(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll time policy fail closed');
