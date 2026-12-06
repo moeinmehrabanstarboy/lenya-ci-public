@@ -5,8 +5,8 @@
 **Work branch:** `assistant-1-compliance-operations`  
 **Target branch:** `development` (PR only; do not merge until owner approval)  
 **Baseline:** `development@77be2108a658aa12c58c828d0fa9e76277bc105c`  
-**Last implementation commit before this checkpoint update:** `99a69554f387fd62b94ca7374037645e5e18bf52` (portable assertions for multi-entry bank reconciliation test)  
-**Current comparison:** 100 commits ahead and 2 commits behind `development@d9c1f05c54cc0e32863f85e79b450eac05482c2a`; the two development-only commits add `AGENTS.md` and `docs/coordination/branch-governance.md`. They have not been merged or cherry-picked.  
+**Last implementation commit before this checkpoint update:** `eeb4e415400bbbfc3a454dd57b5e221f4910aecb` (extend hourly financial due-reminder scheduler lock)  
+**Current comparison before this checkpoint commit:** 119 commits ahead and 2 commits behind `development@d9c1f05c54cc0e32863f85e79b450eac05482c2a`; the two development-only commits add `AGENTS.md` and `docs/coordination/branch-governance.md`. They have not been merged or cherry-picked.  
 **Main:** untouched.
 
 ## Assignment
@@ -15,13 +15,13 @@ Payroll, social insurance, tax administration/e-invoicing, cheque and due-date o
 
 ## Current status
 
-- **Overall workstream estimate: 76%.** This includes implementation and operational preparation, but not final acceptance. The estimate is not a test pass rate.
+- **Overall workstream estimate: 80%.** This includes implementation and operational preparation, but not final acceptance. The estimate is not a test pass rate.
 - **Test/CI validation: 0%.** No local test suite, static analysis, frontend build or CI workflow has been run on this branch. The owner explicitly requested that test execution remain deferred until feature freeze.
 - **Current branch CI:** no Actions run was returned for this branch during the latest inspection.
 - **PR:** none opened yet. Open a Draft PR to `development` only after implementation freeze and the final validation stage.
 - **No changes** have been made to `main`, `development`, or another assistant's work branch.
 - **Latest checked main SHA:** `b76c84292493a9a5f5baa17396952be5247ae864`; this workstream has not written to main.
-- **Latest branch SHA before this checkpoint commit:** `99a69554f387fd62b94ca7374037645e5e18bf52`.
+- **Latest branch SHA before this checkpoint commit:** `eeb4e415400bbbfc3a454dd57b5e221f4910aecb`.
 - **GitHub Actions:** no workflow runs returned for this branch. **PR:** none exists for this branch.
 
 ## Completed implementation in this workstream
@@ -110,18 +110,26 @@ The inherited code already includes payroll employees/contracts/periods/runs/pay
 - A July 1405 repost describing Tax Administration invoice specification version 7.9 was found outside the official Tax Administration domain. It is not sufficient evidence for provider implementation. The provider adapter remains unconfigured, and no outbound transmission, acceptance or polling is claimed.
 - Income-tax salary exemptions/brackets for 1405 still require the primary official budget/tax circulars, full applicability rules, and owner-approved interpretation. No rates are copied from secondary summaries into active rule sets.
 
+## Completed checkpoint — scheduled due reminders and exact cash-flow coverage
+
+- Extended the incoming cheque regression to cover settlement reversal, document balance restoration, duplicate reversal rejection and later re-settlement with a new settlement sequence. Added a multi-document cheque allocation/reversal regression that asserts every payment and receivable is reversed in one transaction.
+- Added bank statement duplicate-import coverage (duplicate rows in one upload and repeated upload), exact multi-ledger allocation coverage, amount-mismatch rollback checks and prevention of matching a bank transaction twice.
+- Added mid-period monthly/weekly new-hire and contract-start/end guards. Monthly/weekly full-period salary is blocked when the hire date falls after the start of the pay period until an approved proration policy exists. Time entries before the hire date are rejected both by the write service and the calculation read path.
+- Unpaid leave can no longer be submitted with a paid flag; the UI forces is_paid=false and disables the checkbox for the unpaid leave type.
+- Cheque reminder delivery now has a 40-minute scheduler lock for its 30-minute schedule, and test coverage for repeat command execution. The test verifies owner and assigned branch manager receive the inbox item while an unassigned workspace manager does not.
+- Financial due reminders have a 70-minute lock for their hourly schedule. Added an integration test that freezes the workspace timezone clock at 08:15, queues a consent-checked SMS and an enabled-endpoint Webhook once per receivable, runs the command twice, and asserts both queues stay idempotent. Jobs are faked; no real providers are called.
+- Hardened 180-day cash-flow cheque coverage to aggregate each amount with the exact Decimal helper in PHP rather than database SUM(DECIMAL), which may become floating-point on SQLite. Added warning and count for legacy/unlinked cheques; such a cheque remains independently visible in forecast and is explicitly flagged for reconciliation.
+- Added regression coverage for two fractional linked cheques (0.1000 and 0.2000) so the forecast residual plus separate cheque movements equals the original open receivable exactly. Added a regression for the unlinked-cheque warning.
+- These tests and code changes are committed but **not executed**. No green test/build/CI claim is made.
+- Checkpoint commits: ac28a9698252bd53befbbf118071777eaf12adf0, f2aedd6ded41da50c6c4360319ac36696fb5a760, c592a397a664c9abda8dc7cf5de419a391585452, e1eab924c7e7642882ee616899e9d48a1cba500a, e534ff1b3e2b36d15406367ba0ffc2448ea056e3, ecf2ba525c3d3a7ff963f06e30aab60fca8e9ed0, eeb4e415400bbbfc3a454dd57b5e221f4910aecb.
+
 ## Next active checkpoint
 
-- Review remaining UI data contracts and branch-scoped query behaviour for payroll, tax and financial reports. Current bank import/reconciliation and cheque reversal regression tests are now authored but still unexecuted.
-- Audit cheque and bank settlement reversals, including repeated settlement, duplicate matching, partial allocations, and cash forecast source coverage.
-- Review legal/provider/FX decision gates and record explicit owner blockers.
-- Update this file before feature freeze; only then run the requested validation matrix.
-
-## Next active checkpoint
-
-- Continue bank reconciliation and cheque lifecycle audit, focusing on duplicate import protection, allocation reversal integrity, branch filters and CSV injection boundaries.
-- Continue forecast audit for record limits, unlinked cheques, negative/overdue balances and per-currency roll-up.
-- No payment or ledger behavior was changed in the reversal-history UI task.
+- Finish the remaining payroll, tax and financial UI contract review: responsive/RTL layouts, accessibility, keyboard focus, date/currency formatting, sensitive data visibility and branch-filter edge cases.
+- Complete final cheque/bank reconciliation edge-case review (legacy records, over-coverage, reversed settlements and unlinked sources). The code-level review and regressions are authored, but they have not been executed.
+- Verify official 1405 insurance tables, salary-tax exemption/brackets, the current official Tax Administration technical contract and approved FX-rate policy. Do not invent rates or enable provider transmission from secondary sources.
+- Record owner-controlled operational evidence: WAMP runtime versions, queue worker and scheduler configuration, backup encryption/retention/RPO/RTO, and isolated MySQL 8.4 restore rehearsal.
+- Reach feature freeze, then execute the final validation matrix below and fix failures before opening a Draft PR to development. Never merge to main.
 
 ## Remaining engineering work
 
@@ -162,6 +170,7 @@ After feature freeze, run and fix failures in this order:
 - `tests/Feature/Payroll/RevisePayrollContractTest.php`
 - `tests/Feature/Financial/ChequeManagementTest.php`
 - `tests/Feature/Financial/BankReconciliationTest.php`
+- `tests/Feature/Financial/FinancialDueReminderCommandTest.php`
 - `tests/Feature/Queue/QueueAfterCommitDispatchTest.php`
 - `tests/Feature/Tax/SalesTaxInvoiceSnapshotTest.php`
 
@@ -171,4 +180,4 @@ After feature freeze, run and fix failures in this order:
 2. Query current `development`, `main` and `assistant-1-compliance-operations` refs and compare the work branch against development; never rely only on the SHAs in this checkpoint.
 3. Work only on `assistant-1-compliance-operations`; preserve all other branches and PRs.
 4. Keep test/CI execution deferred until feature freeze unless the owner explicitly changes that instruction.
-5. Resume from: **complete the remaining payroll/cheque/bank/privacy/UI audit and decision-gate documentation, then feature-freeze and run final validation**.
+5. Resume from: **finish the remaining payroll/tax/financial UI and branch-scope review, then feature-freeze and run final validation**.
