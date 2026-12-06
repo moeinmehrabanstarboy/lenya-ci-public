@@ -3,6 +3,7 @@
 namespace App\Services\Payments;
 
 use App\Models\Payment;
+use App\Models\PaymentEvent;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Tenant;
@@ -228,12 +229,29 @@ class VandarCheckoutService
             }
 
             $token = (string) $payment->provider_checkout_id;
+            $attemptedAt = now();
+
             $payment->forceFill([
                 'tax_snapshot' => [
                     ...$snapshot,
-                    'vandar_last_reconciliation_at' => now()->toIso8601String(),
+                    'vandar_last_reconciliation_at' => $attemptedAt->toIso8601String(),
                 ],
             ])->save();
+
+            PaymentEvent::query()->create([
+                'tenant_id' => $payment->tenant_id,
+                'payment_id' => $payment->getKey(),
+                'event_type' => 'payment.reconciliation_started',
+                'from_status' => 'pending',
+                'to_status' => 'pending',
+                'actor_user_id' => null,
+                'metadata' => [
+                    'provider' => 'vandar',
+                    'flow' => 'ipg',
+                    'source' => 'payments:vandar-reconcile',
+                ],
+                'created_at' => $attemptedAt,
+            ]);
 
             return $token;
         }, attempts: 1);

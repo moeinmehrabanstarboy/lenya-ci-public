@@ -362,6 +362,15 @@ class VandarCheckoutTest extends TestCase
         $this->assertSame(['checked' => 1, 'paid' => 1], $result);
         $this->assertSame('paid', $payment->fresh()->status);
         $this->assertSame('987654323', $payment->fresh()->provider_payment_id);
+        $this->assertDatabaseHas('payment_events', [
+            'tenant_id' => $tenant->getKey(),
+            'payment_id' => $payment->getKey(),
+            'event_type' => 'payment.reconciliation_started',
+            'from_status' => 'pending',
+            'to_status' => 'pending',
+            'metadata->provider' => 'vandar',
+            'metadata->source' => 'payments:vandar-reconcile',
+        ]);
         $this->assertNotNull($payment->fresh()->tax_snapshot['vandar_last_reconciliation_at']);
         $this->assertSame($plan->getKey(), $tenant->subscription()->firstOrFail()->fresh()->plan_id);
         $this->assertDatabaseHas('subscription_events', [
@@ -414,6 +423,14 @@ class VandarCheckoutTest extends TestCase
         $this->assertSame(['checked' => 0, 'paid' => 0], $second);
         $this->assertSame('pending', $payment->fresh()->status);
         $this->assertNotNull($payment->fresh()->tax_snapshot['vandar_last_reconciliation_at']);
+        $this->assertSame(
+            1,
+            DB::table('payment_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('payment_id', $payment->getKey())
+                ->where('event_type', 'payment.reconciliation_started')
+                ->count(),
+        );
         $this->assertSame('personal', $tenant->subscription()->firstOrFail()->plan->code);
         $this->assertDatabaseCount('payments', 1);
         Http::assertSentCount(1);
