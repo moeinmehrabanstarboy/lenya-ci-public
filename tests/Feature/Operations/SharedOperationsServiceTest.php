@@ -421,7 +421,7 @@ class SharedOperationsServiceTest extends TestCase
             'direction' => 'in',
             'opening_valuation' => true,
             'unit_cost' => '2.5000',
-            'currency' => 'EUR',
+            'currency' => 'IRR',
             'reason' => 'ارزش‌گذاری افتتاحیه با تأیید مالی',
             'idempotency_key' => 'opening-stock-valuation-0001',
         ]);
@@ -431,7 +431,7 @@ class SharedOperationsServiceTest extends TestCase
             'direction' => 'in',
             'opening_valuation' => true,
             'unit_cost' => '2.5000',
-            'currency' => 'EUR',
+            'currency' => 'IRR',
             'reason' => 'ارزش‌گذاری افتتاحیه با تأیید مالی',
             'idempotency_key' => 'opening-stock-valuation-0001',
         ]);
@@ -443,7 +443,7 @@ class SharedOperationsServiceTest extends TestCase
             'product_id' => $product,
             'quantity' => '5.0000',
             'average_unit_cost' => '2.5000',
-            'valuation_currency' => 'EUR',
+            'valuation_currency' => 'IRR',
         ]);
         $this->assertDatabaseHas('operations_inventory_movements', [
             'tenant_id' => $tenant->getKey(),
@@ -454,7 +454,7 @@ class SharedOperationsServiceTest extends TestCase
             'quantity' => '0.0000',
             'unit_cost' => '2.5000',
             'total_cost' => '12.5000',
-            'valuation_currency' => 'EUR',
+            'valuation_currency' => 'IRR',
         ]);
         $this->assertSame(1, DB::table('operations_inventory_movements')
             ->where('tenant_id', $tenant->getKey())
