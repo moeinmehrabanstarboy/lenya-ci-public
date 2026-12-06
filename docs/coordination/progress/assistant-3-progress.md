@@ -340,3 +340,23 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 
 ### Next exact action
 - Continue inspecting loyalty/SMS/API/Data Exchange security and coverage. Do not rerun broad CI until the remaining feature audit reaches feature freeze.
+
+
+## Loyalty ledger database immutability — plan before implementation
+
+### Finding
+- `LoyaltyService` appends every points change through `loyalty_points_ledger`, but the schema currently has unique idempotency/reversal keys and restrictive foreign keys without database-level update/delete triggers.
+- A raw query (or future maintenance job) can therefore rewrite/delete historical points rows despite the service convention being append-only.
+- This violates the workstream requirement that points history must never be rewritten.
+
+### Planned implementation
+1. Add a dedicated migration with MySQL and SQLite `BEFORE UPDATE` and `BEFORE DELETE` triggers on `loyalty_points_ledger`.
+2. Leave INSERT as the only supported operation; preserve compensation semantics through new reversal/expiry ledger rows.
+3. Add a Feature regression test that creates a real earned-points ledger entry, attempts raw update and delete, asserts both are rejected, and verifies the original row and membership balance remain unchanged.
+4. Keep membership deletion restriction provided by the existing composite FK; do not broaden cascade behavior.
+5. Update this log and commit the migration/test as one logical checkpoint.
+
+### Constraints
+- No balance rebuild or ledger rewrite.
+- Do not change points awards, redemption, return, expiry or campaign policy during this database-hardening change.
+- Run focused Actions after feature freeze; MySQL 8.4 migration and SQLite regression evidence are required before marking complete.
