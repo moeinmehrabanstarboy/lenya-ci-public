@@ -827,6 +827,8 @@ void test('Hospitality deposit refunds require finance permission and post immut
     assert.ok(refund.includes("->where('branch_id', $branch->id)"));
     assert.ok(refund.includes("->where('id', $reservationId)"));
     assert.ok(refund.includes("$reservation->status !== 'cancelled'"));
+    assert.ok(refund.includes('$reservation->deposit_ledger_entry_id === null'));
+    assert.ok(refund.includes('$reservation->deposit_financial_account_id === null'));
     assert.ok(refund.includes('$reservation->deposit_refundable_amount'));
     assert.ok(refund.includes("['chart_account_id' => $advanceChartId, 'side' => 'debit', 'amount' => $amount]"));
     assert.ok(refund.includes("['chart_account_id' => $cashChartId, 'side' => 'credit', 'amount' => $amount]"));
