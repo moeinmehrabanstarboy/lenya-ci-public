@@ -458,6 +458,7 @@ class StripeWebhookController extends Controller
 
         if (($charge['refunded'] ?? false) !== true) {
             report(new \RuntimeException('Stripe refund total equals original amount without final refunded state.'));
+
             return;
         }
 

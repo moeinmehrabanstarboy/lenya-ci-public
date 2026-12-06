@@ -469,8 +469,6 @@ final class WebhookDeliveryQueueTest extends TestCase
         ]);
     }
 
-
-
     public function test_stale_failed_callback_cannot_mark_a_new_manual_retry_generation_failed(): void
     {
         [$owner, $tenant, $workspace] = $this->business('Webhook failed callback generation fencing');
@@ -498,6 +496,4 @@ final class WebhookDeliveryQueueTest extends TestCase
             'manual_retry_count' => 1,
         ]);
     }
-
-
 }
