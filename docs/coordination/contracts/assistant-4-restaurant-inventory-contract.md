@@ -1,15 +1,20 @@
 # Restaurant recipe and inventory integration contract
 
-Status: **required contract not yet implemented**  
+Status: **core workflow implemented in source; full acceptance and current-head CI verification pending**  
 Owner: Assistant 4 — Restaurant / shared operations boundary  
-Scope: restaurant menu recipes, order ingredient reservation/consumption, branch warehouse selection
-
-## Verified current state
+Scope: restaurant menu recipes, order ingredie## Verified current state
 
 - Restaurant menu items, modifiers, orders, KDS queue/status transitions, reservations, bills and settlements are persisted through the Restaurant backend.
-- `RestaurantService` has no references to `operations_stock_balances`, `operations_inventory_movements`, `applyStock`, recipes or ingredients.
-- The current Restaurant menu-item schema has no ingredient/recipe relation. Existing Shared Operations stock is tracked by Tenant + Workspace + Product + Warehouse, with warehouse linked to a branch.
-- Therefore current KDS completion is **not** evidence that ingredient stock has been reserved or consumed. No stock deduction is currently claimed.
+- `RestaurantService` now reads branch inventory settings and active Shared Operations stock, creates immutable recipe revisions, snapshots recipe requirements into accepted order items, and calls the shared stock reservation lifecycle.
+- `restaurant_inventory_settings` provides a branch-scoped warehouse assignment with an optimistic revision and immutable setting history. The selected warehouse is validated against the same Tenant, Workspace and Branch.
+- `restaurant_menu_item_recipes` and its ingredient rows preserve immutable recipe revisions and unit snapshots. Recipe changes use an expected revision and idempotency key.
+- Order submission resolves the active recipe and calls `SharedOperationsService::reserveRestaurantOrderIngredients()` within the same outer transaction as order and order-item creation. The shared service locks the order and stock rows, checks free quantity (physical quantity less already-reserved quantity), rejects insufficient stock, and records reservation events.
+- Order completion calls the shared consume operation; pre-completion cancellation calls the shared release operation. Shared Operations remains the owner of stock balances and inventory movements. Restaurant does not directly mutate `operations_stock_balances` or calculate inventory valuation.
+- The KDS payload joins reservation rows to the same-tenant/workspace product records and returns ingredient name, required quantity, unit snapshot and reservation status for each active order item. The current queue contains submitted, confirmed, preparing and ready orders; completed/cancelled history is persisted, but those orders are not currently retained in the active KDS queue.
+- The Restaurant menu page exposes branch warehouse selection, available stock, recipe revision selection/editing and ingredient list management. The KDS page refreshes its active queue periodically while the browser tab is visible and preserves scroll during status transitions.
+- The dedicated Feature test file covers recipe snapshot retention after edits, reserve/consume exactly once, cancellation release without physical consumption, insufficient-stock transaction rollback, and immutable history guards. These tests were added and passed in a prior SQLite CI revision; the latest branch head still requires a fresh approved CI run.
+- MySQL 8.4 successfully applied the recipe migrations in a prior CI revision. A full MySQL suite was started but was not observed completing on the latest validated revision.
+- Remaining gaps are explicit: the read-only recipe requirement preview against live availability is not implemented as a separate server operation; consumed quantity and terminal history are not shown in the active KDS queue after completion; and MySQL concurrency coverage for competing reservations, completion-vs-cancellation, and recipe-change-vs-submission is not yet demonstrated.
 
 ## Required domain contract
 
