@@ -2054,15 +2054,14 @@ class SharedOperationsService
                 }
             }
 
-            $warehouse = DB::table('operations_warehouses')
+            $warehouseCandidate = DB::table('operations_warehouses')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $warehouseId)
                 ->where('branch_id', $branchId)
                 ->where('status', 'active')
-                ->lockForUpdate()
-                ->first();
-            if (! $warehouse) {
+                ->first(['id']);
+            if (! $warehouseCandidate) {
                 throw ValidationException::withMessages([
                     'warehouse_id' => 'انبار فعال متصل به این شعبه برای رزرو مواد اولیه پیدا نشد.',
                 ]);
@@ -2148,6 +2147,21 @@ class SharedOperationsService
                         'items' => 'ماده اولیه باید کالای فعال، قابل ردیابی و دارای واحد یکسان با دستور ساخت باشد.',
                     ]);
                 }
+            }
+
+            // Use the shared inventory lock order: product -> warehouse -> balance.
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $warehouseId)
+                ->where('branch_id', $branchId)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+            if (! $warehouse) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'انبار در زمان رزرو غیرفعال یا از شعبه جدا شده است.',
+                ]);
             }
 
             $totals = [];
