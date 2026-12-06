@@ -3868,7 +3868,7 @@ final class ManufacturingService
                 return (int) $existing->id;
             }
 
-            $hasOverlappingTime = DB::table('manufacturing_operation_time_logs')
+            $overlappingTime = DB::table('manufacturing_operation_time_logs')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('operator_user_id', $operatorId)
@@ -3877,9 +3877,10 @@ final class ManufacturingService
                     $query->whereNull('ended_at')
                         ->orWhere('ended_at', '>', $startedAt->format('Y-m-d H:i:s'));
                 })
-                ->exists();
+                ->lockForUpdate()
+                ->first(['id']);
 
-            if ($hasOverlappingTime) {
+            if ($overlappingTime !== null) {
                 throw ValidationException::withMessages([
                     'started_at' => 'بازه زمانی اپراتور با ثبت زمان دیگری هم‌پوشانی دارد.',
                 ]);
