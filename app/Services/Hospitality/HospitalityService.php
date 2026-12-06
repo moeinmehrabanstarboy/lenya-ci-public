@@ -702,6 +702,29 @@ class HospitalityService
             ])
             ->groupBy('reservation_id');
 
+        $reservationDepositRefunds = $canViewFinance
+            ? $scope(DB::table('hospitality_reservation_deposit_refunds as refunds'))
+                ->leftJoin('financial_accounts as accounts', function ($join): void {
+                    $join->on('accounts.id', '=', 'refunds.financial_account_id')
+                        ->on('accounts.tenant_id', '=', 'refunds.tenant_id')
+                        ->on('accounts.workspace_id', '=', 'refunds.workspace_id');
+                })
+                ->where('refunds.branch_id', $branch->id)
+                ->whereIn('refunds.reservation_id', $reservationIds)
+                ->orderBy('refunds.id')
+                ->get([
+                    'refunds.id',
+                    'refunds.reservation_id',
+                    'refunds.amount',
+                    'refunds.currency',
+                    'refunds.financial_account_id',
+                    'refunds.ledger_entry_id',
+                    'refunds.refunded_at',
+                    'accounts.name as financial_account_name',
+                ])
+                ->groupBy('reservation_id')
+            : collect();
+
         $stays = DB::table('hospitality_stays')
             ->where('hospitality_stays.tenant_id', $tenant->getKey())
             ->where('hospitality_stays.workspace_id', $workspace->getKey())
@@ -867,6 +890,17 @@ class HospitalityService
                     'reason' => $event->reason,
                     'occurredAt' => $event->occurred_at,
                 ])->values(),
+                'depositRefunds' => $canViewFinance
+                    ? $reservationDepositRefunds->get($reservation->id, collect())->map(fn (object $refund): array => [
+                        'id' => (int) $refund->id,
+                        'amount' => (string) $refund->amount,
+                        'currency' => (string) $refund->currency,
+                        'financialAccountId' => (int) $refund->financial_account_id,
+                        'financialAccountName' => $refund->financial_account_name,
+                        'ledgerEntryId' => (int) $refund->ledger_entry_id,
+                        'refundedAt' => $refund->refunded_at,
+                    ])->values()
+                    : collect(),
             ])->values(),
             'stays' => $stays->map(fn (object $stay): array => [
                 ...(array) $stay,
