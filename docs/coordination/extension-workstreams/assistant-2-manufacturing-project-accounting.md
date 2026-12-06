@@ -525,3 +525,4 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - These cases are newly authored regression coverage. They require a passing exact-SHA SQLite/MySQL execution before being treated as verified.
 - The service-contract checks account for `compact()` preserving normalized spaces between tokens, avoiding false failures from formatting while keeping the time-window and fail-closed document ownership predicates explicit.
 - The branch-scoping source contract now matches Laravel's actual fluent query chain (`whereNotNull(...)->whereIn(...)`) rather than a stale dot separator; the authorization behavior itself was already implemented and unchanged.
+- The branch-required-field contract now allows the normalized whitespace emitted by the existing `compact()` helper while still asserting that branch-scoped managers must choose a branch.

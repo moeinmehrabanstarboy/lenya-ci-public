@@ -152,7 +152,7 @@ void test('BOM routing operations are editable, scoped, and finance rates are pe
     assert.match(service, /عملیات نوشتن روی منابع مشترک بدون شعبه/);
     assert.match(page, /canManageAllBranches/);
     assert.match(page, /centerForm\.data\.branch_id/);
-    assert.match(page, /required=!props\.canManageAllBranches/);
+    assert.match(page, /required=\{\s*!props\.canManageAllBranches\s*\}/);
     assert.match(page, /props\.branches\.map/);
     assert.match(
         featureTests,
