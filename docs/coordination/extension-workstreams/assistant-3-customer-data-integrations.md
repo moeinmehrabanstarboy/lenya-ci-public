@@ -3,8 +3,8 @@
 **مخزن:** `moeinmehrabanstarboy/lenya-ci-public`  
 **شاخه مجاز:** `assistant-3-customer-data-integrations`  
 **شاخه مبنا در ایجاد:** `development@7eb2e93f94b959acce905d9d2f8a082d5eddf240`  
-**آخرین HEAD تأییدشده در این بازبینی:** `01710ad1cce4d97678293aa5f52ef8790af677a5`.  
-**وضعیت CI روی همین HEAD:** هر چهار گردش PR موفق‌اند: Tests، MySQL 8.4، Security Audit و Payment Gateway. تست Frontend شامل Static Quality، ۱۳۱ تست قراردادی و Build موفق است؛ تست Laravel روی MySQL 8.4 شامل ۵۶۱ تست موفق، ۱ تست Skip و ۳۹۷۱ Assertion است. Migrationها و rollback/reapply نیز موفق‌اند.  
+**آخرین HEAD تأییدشده در این بازبینی:** `9b991e1d88bf809edcc45e248030d7f11a428385`.  
+**وضعیت CI روی همین HEAD:** هر چهار گردش PR موفق‌اند: Tests، MySQL 8.4، Security Audit و Payment Gateway. تست Frontend شامل Static Quality، ۱۳۱ تست قراردادی و Build موفق است؛ تست Laravel روی MySQL 8.4 شامل ۵۶۲ تست موفق، ۱ تست Skip و ۳۹۸۲ Assertion است. Migrationها و rollback/reapply نیز موفق‌اند.  
 **PR:** #63 — باز، Draft و Merge نشده است؛ ادغام به development عمداً انجام نشده و main دست‌نخورده باقی مانده است.
 
 ## 1. محدوده و قواعد مالکیت
@@ -13,7 +13,7 @@
 
 - `development`: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`
 - `main`: `b76c84292493a9a5f5baa17396952be5247ae864`
-- آخرین مقایسه زنده در این بازبینی: شاخه کاری ۷۱۲ Commit جلوتر و صفر Commit عقب‌تر از `development` است؛ `development` و `main` تغییر داده نشده‌اند.
+- آخرین مقایسه زنده در این بازبینی: شاخه کاری ۷۱۹ Commit جلوتر و صفر Commit عقب‌تر از `development` است؛ `development` و `main` تغییر داده نشده‌اند.
 - PR #63 باز، Mergeable و عمداً Draft است؛ هیچ Merge به development یا main انجام نشده است.
 
 تغییر توسعه‌ای همگام‌شده شامل امکان ساخت اولین کالای فروشگاه با تعریف مستقیم واحد اندازه‌گیری، تست رگرسیون آن و پوشش آن در SQLite CI است.
@@ -607,3 +607,19 @@ Commitهای این مرحله:
 5. اجرای مجدد CI پس از تغییرات تکمیلی و نگه‌داشتن PR در حالت Draft تا آماده‌سازی برای ادغام کنترل‌شده.
 
 تست محلی روی سیستم کاربر در این نشست اجرا نشده است. `development` و `main` نباید توسط این مأموریت تغییر کنند.
+
+
+## 11. رگرسیون‌های Worker و Callback — 2026-12-06
+
+روی HEAD `9b991e1d88bf809edcc45e248030d7f11a428385`، دو سناریوی لبه‌ای جدید اضافه و در CI کامل تأیید شدند:
+
+- Webhook: پاسخ موفق Worker قدیمی پس از آنکه تلاش جدیدتر مالک تحویل شده است، نمی‌تواند وضعیت `sending`، شمارنده تلاش یا Timestamp تلاش جدید را بازنویسی کند.
+- SMS: Callback شکست که پس از Callback موفق تحویل برسد، وضعیت نهایی `delivered` را به `failed` تنزل نمی‌دهد و Audit موفقیت را تکرار نمی‌کند.
+
+نتایج روی همین HEAD:
+- Tests: موفق؛ SQLite regression، Static Quality، ۱۳۱ تست قراردادی Frontend و Build موفق.
+- MySQL 8.4: موفق؛ ۵۶۲ تست موفق، ۱ تست Skip، ۳۹۸۲ Assertion؛ Migration و rollback/reapply موفق.
+- Security Audit: موفق.
+- Payment Gateway: موفق.
+
+این تأیید جایگزین تست هم‌زمانی چند پردازش/اتصال مستقل و تست Sandbox سرویس‌دهنده واقعی نیست. PR #63 همچنان Draft و باز است؛ ادغام به development یا main انجام نشده است.
