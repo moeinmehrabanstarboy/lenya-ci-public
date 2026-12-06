@@ -126,14 +126,24 @@ void test('BOM routing operations are editable, scoped, and finance rates are pe
     assert.match(service, /assigned_branches\.organization_id/);
     assert.match(service, /organization_manager/);
     assert.match(service, /assigned_branch_status === 'active'/);
+    assert.match(
+        service,
+        /whereIn\('memberships\.role',\s*\[/,
+    );
+    assert.match(service, /whereNotNull\(\$column\)\.whereIn\(\$column, \$branchIds\)/);
+    assert.match(service, /whereIn\('organization_id', \$organizationIds\)/);
     assert.match(service, /عملیات نوشتن روی منابع مشترک بدون شعبه/);
     assert.match(page, /canManageAllBranches/);
     assert.match(page, /centerForm\.data\.branch_id/);
+    assert.match(page, /required=!props\.canManageAllBranches/);
     assert.match(page, /props\.branches\.map/);
     assert.match(
         featureTests,
         /test_organization_manager_can_manage_active_branches_in_their_organization_only/,
     );
+    assert.match(featureTests, /MFG-ORG-GLOBAL-DENIED/);
+    assert.match(featureTests, /MFG-ORG-INACTIVE-DENIED/);
+    assert.match(featureTests, /MFG-ORG-CENTER-GLOBAL/);
 });
 
 void test('production orders use shared inventory transitions and expose finance costs only by permission', () => {
