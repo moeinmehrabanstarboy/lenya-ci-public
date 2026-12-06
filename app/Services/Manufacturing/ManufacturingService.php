@@ -4934,10 +4934,26 @@ final class ManufacturingService
                         ->where('order_material_id', $materialIssue->order_material_id)
                         ->where('id', $allocation->reservation_id)
                         ->lockForUpdate()
-                        ->first();
+                        ->first([
+                            'id',
+                            'production_order_id',
+                            'order_material_id',
+                            'product_id',
+                            'warehouse_id',
+                            'quantity',
+                            'consumed_quantity',
+                            'released_quantity',
+                            'allocation_history_complete',
+                            'status',
+                            'consumed_at',
+                        ]);
 
                     if (! $reservation
                         || ! $reservation->allocation_history_complete
+                        || (int) $reservation->production_order_id !== $orderId
+                        || (int) $reservation->order_material_id !== (int) $materialIssue->order_material_id
+                        || (int) $reservation->product_id !== (int) $materialIssue->product_id
+                        || (int) $reservation->warehouse_id !== (int) $materialIssue->warehouse_id
                         || Decimal::compare((string) $reservation->consumed_quantity, (string) $allocation->quantity) < 0
                         || $reservation->status === 'released') {
                         throw ValidationException::withMessages([

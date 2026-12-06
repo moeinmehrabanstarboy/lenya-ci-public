@@ -569,7 +569,18 @@ final class ManufacturingCostingLedgerService
                 ->where('workspace_id', $workspaceId)
                 ->where('material_issue_id', $reversal->source_id)
                 ->orderBy('id')
-                ->get(['id', 'reservation_id', 'quantity', 'scrap_quantity']);
+                ->get(['id', 'reservation_id', 'quantity', 'scrap_quantity', 'created_by']);
+            $sourceReservations = DB::table('manufacturing_material_reservations')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('production_order_id', $reversal->production_order_id)
+                ->where('order_material_id', $source->order_material_id ?? 0)
+                ->where('product_id', $source->product_id ?? 0)
+                ->where('warehouse_id', $source->warehouse_id ?? 0)
+                ->where('allocation_history_complete', true)
+                ->whereIn('id', $sourceAllocations->pluck('reservation_id')->all())
+                ->get(['id'])
+                ->keyBy('id');
             $reversalAllocations = DB::table('manufacturing_material_issue_reversal_allocations')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
@@ -590,7 +601,14 @@ final class ManufacturingCostingLedgerService
                 && $sourceAllocations->count() === $reversalAllocations->count();
             foreach ($sourceAllocations as $sourceAllocation) {
                 $reversalAllocation = $reversalAllocations->firstWhere('source_allocation_id', $sourceAllocation->id);
-                if (! $reversalAllocation
+                $sourceReservation = $sourceReservations->get((int) $sourceAllocation->reservation_id);
+
+                if (! $sourceReservation
+                    || (int) $sourceAllocation->created_by !== (int) $original->created_by
+                    || Decimal::compare((string) $sourceAllocation->quantity, '0') <= 0
+                    || Decimal::compare((string) $sourceAllocation->scrap_quantity, '0') < 0
+                    || Decimal::compare((string) $sourceAllocation->scrap_quantity, (string) $sourceAllocation->quantity) > 0
+                    || ! $reversalAllocation
                     || (int) $reversalAllocation->reservation_id !== (int) $sourceAllocation->reservation_id
                     || (int) $reversalAllocation->created_by !== (int) $reversal->created_by
                     || Decimal::compare((string) $reversalAllocation->quantity, (string) $sourceAllocation->quantity) !== 0
