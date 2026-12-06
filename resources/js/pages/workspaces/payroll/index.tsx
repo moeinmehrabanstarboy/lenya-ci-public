@@ -37,6 +37,9 @@ type Contract = {
     employeeName: string | null;
     number: string;
     jobTitle: string;
+    departmentName: string | null;
+    costCenterName: string | null;
+    weeklyWorkingHours: string | null;
     startsOn: string;
     endsOn: string | null;
     baseSalary: string | null;
@@ -540,6 +543,14 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                 {contract.startsOn} تا{' '}
                                                 {contract.endsOn ??
                                                     'بدون پایان'}
+                                            </p>
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                {contract.departmentName ?? 'بدون واحد سازمانی'}
+                                                {' · '}
+                                                {contract.costCenterName ?? 'مرکز هزینه پرسنل'}
+                                                {contract.weeklyWorkingHours !== null
+                                                    ? ' · ' + contract.weeklyWorkingHours + ' ساعت در هفته'
+                                                    : ''}
                                             </p>
                                             <p className="mt-1 text-sm">
                                                 {formatCompensation(
