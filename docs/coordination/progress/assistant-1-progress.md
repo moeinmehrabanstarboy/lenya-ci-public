@@ -259,6 +259,15 @@ After feature freeze, run and fix failures in this order:
   - `bd5281fea4be23b7d46e47af9ea907e48dcbeac1`, `ab3e5fc9a3cf08a41f62c2c30830ba5e5db659b8`, `ededa69af943c55e9ada78401cf1f20ae7f5426c`, `5030766229b5a89cf4437e6c2f3c5d13499eae93` — regression tests and no-branch UX guards.
 - All changes remain on `assistant-1-compliance-operations`. `development`, `main`, historical branches and the other assistants' branches were not modified. No PR was opened; feature freeze and final validation are still required.
 
+## Follow-up — ledger search and budget-date regression
+
+- Ledger search now limits financial-account matches to branch accounts the user may see; cost-center search is limited to shared or assigned-branch centers. Hidden account/cost-center labels can no longer be inferred by searching.
+- Workspace budget date defaults now use the organization's timezone, and the UI hides workspace-wide budget scope from branch-scoped users. Budget creation is disabled when the member has no assigned branch.
+- Added deterministic budget-date regression coverage for UTC 2026-12-06 21:00 with organization timezone Asia/Tehran (local date 2026-12-07).
+- Added ledger tests for branch-only result sets, denied foreign branch/account filters, allowed posting into the assigned branch, denied posting to another branch or shared account, denied foreign-branch reversals, and denial of workspace-wide category mutations.
+- Follow-up commits: `b53478e4c0a81d235a5f26fd01dcb3f2110950bf`, `af717a70ec31f0c4521cc038d82c42fd7273db08`, `5030766229b5a89cf4437e6c2f3c5d13499eae93`, `6621b364636fc2a2a33f2da79b22f79ea3e32597`, `ab3e5fc9a3cf08a41f62c2c30830ba5e5db659b8`.
+- Tests remain authored but not executed; final PHPUnit, PHP static analysis, TypeScript, build, security workflows and MySQL Actions are still pending.
+
 ## Recovery instructions for a restarted assistant
 
 1. Re-read this file and `docs/coordination/assigned-workstreams/assistant-1-compliance-operations.md`.
