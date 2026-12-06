@@ -4,9 +4,9 @@
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Work branch:** `assistant-1-compliance-operations`  
 **Target branch:** `development` (PR only; do not merge until owner approval)  
-**Baseline:** `development@77be2108a658aa12c58c828d0fa9e76277bc105c`  
-**Last implementation commit before this checkpoint update:** `7a63f05cad9746079000e9086d7f20376dcef383` (tax submission history event and timezone contract)  
-**Current comparison before this checkpoint commit:** 140 commits ahead and 2 commits behind `development@d9c1f05c54cc0e32863f85e79b450eac05482c2a`; the two development-only commits add `AGENTS.md` and `docs/coordination/branch-governance.md`. They have not been merged or cherry-picked.  
+**Baseline:** `development@d9c1f05c54cc0e32863f85e79b450eac05482c2a`  
+**Latest branch head:** `49147b1be2e41b16036a930b53549027f1ff0ef4`  
+**Latest comparison:** 211 commits ahead and 2 commits behind `development@d9c1f05c54cc0e32863f85e79b450eac05482c2a`, with 81 changed files. The two development-only commits add `AGENTS.md` and `docs/coordination/branch-governance.md`; they remain unmerged.  
 **Main:** untouched.
 
 ## Assignment
@@ -15,13 +15,13 @@ Payroll, social insurance, tax administration/e-invoicing, cheque and due-date o
 
 ## Current status
 
-- **Overall workstream estimate: 84%.** This includes implementation and operational preparation, but not final acceptance. The estimate is not a test pass rate.
+- **Overall workstream estimate: 87%.** This is an implementation/readiness estimate, not a test pass rate; official statutory document verification and provider onboarding are still external gates.
 - **Test/CI validation: 0%.** No local test suite, static analysis, frontend build or CI workflow has been run on this branch. The owner explicitly requested that test execution remain deferred until feature freeze.
 - **Current branch CI:** no Actions run was returned for this branch during the latest inspection.
 - **PR:** none opened yet. Open a Draft PR to `development` only after implementation freeze and the final validation stage.
 - **No changes** have been made to `main`, `development`, or another assistant's work branch.
 - **Latest checked main SHA:** `b76c84292493a9a5f5baa17396952be5247ae864`; this workstream has not written to main.
-- **Latest branch SHA before this checkpoint commit:** `7a63f05cad9746079000e9086d7f20376dcef383`.
+- **Latest branch SHA:** `49147b1be2e41b16036a930b53549027f1ff0ef4`.
 - **GitHub Actions:** no workflow runs returned for this branch. **PR:** none exists for this branch.
 
 ## Completed implementation in this workstream
