@@ -5,8 +5,8 @@ namespace App\Services\Financial;
 use App\Models\Branch;
 use App\Models\FinancialBudget;
 use App\Models\FinancialCategory;
-use App\Models\Workspace;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\DecimalAmount;
 use App\Support\Financial\FinancialAccountAuthorization;
@@ -20,8 +20,7 @@ class CreateFinancialBudget
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function execute(Workspace $workspace, User $actor, array $data): FinancialBudget
     {
