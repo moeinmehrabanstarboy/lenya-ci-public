@@ -130,7 +130,7 @@ final class RevisePayrollContract
                 $costCenterBranchId = $costCenter->branch_id === null ? null : (int) $costCenter->branch_id;
                 $previousBranchId = $previous->branch_id === null ? null : (int) $previous->branch_id;
 
-                if ($costCenterBranchId !== $previousBranchId) {
+                if ($costCenterBranchId !== null && $costCenterBranchId !== $previousBranchId) {
                     throw ValidationException::withMessages([
                         'cost_center_id' => 'مرکز هزینه جدید باید به همان شعبه قرارداد مبنا تعلق داشته باشد.',
                     ]);
