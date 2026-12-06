@@ -415,3 +415,16 @@ This section supersedes earlier checkpoint values above where they conflict. The
 - Reconfirmed workflow runs on tested code SHA `af759f0ccc532f7d31e05bef6b98a4aa0976b537`: `tests` run 529 SUCCESS and `operations-mysql` run 465 SUCCESS. No push-triggered workflow runs are attached to the documentation-only HEAD. This does not replace local smoke testing.
 - No code, migrations, secrets, or source branches were modified during this revalidation.
 - `NEXT ACTION`: user must pull `development` and run the isolated local smoke test; keep `main` untouched pending explicit approval. If further remote changes are requested, re-fetch `development` and inspect new commits first.
+
+
+## 24. Assistant 1 payroll/tax/cheque workstream revalidation — 2026-12-06
+
+- Revalidated the public repository and current branch inventory. The protected `main` branch was not modified. No source branch was deleted or force-pushed.
+- Assistant 1 specialist branch: `assistant-1-payroll-tax-banking`; PR #62 remains open, ready for review, mergeable according to GitHub, and targets `development`. It is not merged.
+- PR #62 contains payroll, tax-invoice outbox/profile, cheque/checkbook, bank allocation/reconciliation, weighted maturity and liquidity work. The branch comparison currently reports 632 commits ahead, 0 behind, and 124 changed paths. The unusually large accumulated commit delta requires complete coordinator diff review; do not merge based on the ahead/behind count alone.
+- Exact tested code commit: `54f4344c91bada0effe2cbd4473509d344bb2ca1`. The current PR head is `7a31b3bfed8bd306ebb6a6173908f5d708132f78`; its only described later change is documentation. GitHub Actions on the current PR head report all four workflows successful: `tests`, `operations-mysql`, `payment-gateway`, and `security-audit`.
+- Exact code-commit CI evidence: MySQL 8.4 full suite 576 passed / 1 skipped / 4,263 assertions; SQLite focused regressions and migration rollback/reapply passed; frontend static/contract/build checks passed; payment-gateway 25 passed / 141 assertions; dependency audit passed with npm reporting zero vulnerabilities.
+- Implementation estimate in the specialist workstream document is approximately 86% overall (payroll 96%, tax invoices 55%, cheques 98%, weighted maturity/liquidity 96%). These are implementation estimates, not production readiness.
+- External gates remain: verified current Iranian statutory tax/insurance and leave/overtime/proration policies; official Tax Administration API/schema/signature documentation and authorized sandbox/provider credentials; final local WAMP/MySQL and browser acceptance by the project owner. Tax dispatch remains disabled and statutory calculations remain fail-closed.
+- No local WAMP execution was possible in this remote GitHub review. Remote CI must not be represented as local acceptance.
+- This checkpoint is documentation-only. It does not merge PR #62, change application code, or authorize a change to `main`.
