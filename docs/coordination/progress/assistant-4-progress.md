@@ -95,8 +95,26 @@
 - Hospitality Feature tests ran against MySQL 8.4 on SHA `03e38944dfa32b8d2755391464224b754f63c50d`: two of three new scenarios passed (availability/overlap/revision/idempotency and checked-in extension/folio); the branch-access scenario initially failed because the test called `CreateBranch` directly after HTTP requests had cleared `CurrentTenant`. The test now explicitly restores the tenant context before the direct service call.
 - The full suite result on SHA `03e38944dfa32b8d2755391464224b754f63c50d` was 659 passed, 1 failed, 1 skipped (5,079 assertions); the one failure was the branch test setup issue and is fixed. On SHA `f46f487d17f480bcee3c522ae5b633bad5b85933`, static checking stopped at one Pint style issue in the new test file (`Collection` import/PHPDoc); this has been corrected in the current checkpoint. Frontend Oxfmt verification is still pending.
 
+## Active workstream checkpoint — Restaurant reservation and Waitlist
+
+- Reviewed live routes/controller/service and Frontend page. Restaurant operations use branch-scoped endpoints under `/workspaces/{workspace}/branches/{branch}/restaurant`.
+- Existing Restaurant Feature tests cover menu, dining tables, order creation/idempotency, modifiers, order state transitions/cancellation, split bills/ledger payments, and basic branch authorization; they contain no dedicated reservation or Waitlist test.
+- Service contracts inspected: reservation create is branch-scoped, future-dated, UTC-normalized and payload-hash idempotent; confirmation locks reservation and table, checks table status/capacity/area, then rejects schedule overlap and active orders; transitions require revision and allowed state, cancellation/no-show reasons, and no-show only after end time. Waitlist create and transitions similarly use revisions, locks, payload hashes, event history and required cancellation reason.
+- Planned focused cases: duplicate reservation replay and mismatched-key payload rejection; table confirmation overlap defense; cancellation reason; no-show time gate; waitlist replay/state history, required cancellation reason and stale revision; branch assignment cannot access another branch.
+- Planned new file: `tests/Feature/Restaurant/RestaurantReservationWorkflowTest.php`.
+- No production Restaurant code changed at this checkpoint.
+
+## Latest CI checkpoint
+
+- Current branch head before this checkpoint: `182e0e4e1f5695ba0fe4bd9a8e7b15b75474d538`.
+- Security Audit on this SHA: success.
+- Tests workflow: SQLite purchase receipt tests, SQLite workflow regressions, SQLite migration rollback/reapply and Laravel Pint passed. JS check passed with no warnings in 197 files. Changed-frontend Oxfmt check still fails on `resources/js/components/workspaces/operations/operations-live-page.tsx` and `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`; OpenAPI, frontend contract and build steps were skipped after this failure.
+- MySQL 8.4 full test workflow and payment-gateway workflow were still running at last observation.
+- No local WAMP, manual browser, production or mobile test was executed.
+
 ## Exact next step
 
-1. Add the above focused Hospitality Feature tests and run them through GitHub Actions on MySQL 8.4.
-2. Inspect Restaurant reservation/Waitlist/KDS contract and existing UI tests; add tests only for proven uncovered behavior.
-3. Continue Store, Gaming and vertical UX/accessibility review, then run the full suite and prepare the final Draft PR.
+1. Add `tests/Feature/Restaurant/RestaurantReservationWorkflowTest.php` with reservation and Waitlist replay, state-transition, table-overlap and branch authorization tests; keep production service unchanged unless a regression proves a defect.
+2. Resolve Oxfmt on the two changed frontend files using the formatter used by CI, then rerun the full static quality checks.
+3. Verify current MySQL 8.4 run including the corrected Hospitality branch test, then proceed to Restaurant/Gaming/Store UX and accessibility gaps.
+4. Update this progress file and commit each logical checkpoint; keep PR #67 Draft until the complete mission is validated.
