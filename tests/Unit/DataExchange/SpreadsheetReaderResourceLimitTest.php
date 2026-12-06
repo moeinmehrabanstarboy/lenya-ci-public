@@ -4,7 +4,7 @@ namespace Tests\Unit\DataExchange;
 
 use App\Services\DataExchange\SpreadsheetReader;
 use Illuminate\Validation\ValidationException;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 final class SpreadsheetReaderResourceLimitTest extends TestCase
 {
