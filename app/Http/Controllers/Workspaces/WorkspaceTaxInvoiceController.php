@@ -429,7 +429,7 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'responseCode' => $event->response_code,
                 'responseSummary' => $event->response_summary,
                 'actorName' => $event->actor_name,
-                'occurredAt' => $event->occurred_at,
+                'occurredAt' => Carbon::parse((string) $event->occurred_at, 'UTC')->toIso8601String(),
             ]);
 
         return Inertia::render('workspaces/tax-invoices/submissions/show', [
