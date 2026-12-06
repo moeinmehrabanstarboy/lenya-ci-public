@@ -9,6 +9,7 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Services\Subscriptions\ApplySubscriptionProviderTransition;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -138,7 +139,6 @@ class VandarCheckoutService
         }, attempts: 1);
     }
 
-
     /**
      * Reconcile abandoned Vandar IPG sessions using the same server-side
      * transaction and verification flow used by the browser return.
@@ -219,7 +219,7 @@ class VandarCheckoutService
 
             if (is_string($lastAttempt)) {
                 try {
-                    if (\Illuminate\Support\Carbon::parse($lastAttempt)->greaterThan($cutoff)) {
+                    if (Carbon::parse($lastAttempt)->greaterThan($cutoff)) {
                         return null;
                     }
                 } catch (\Throwable) {

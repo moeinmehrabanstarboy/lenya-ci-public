@@ -6,6 +6,7 @@ use App\Jobs\SendWebhookDeliveryJob;
 use App\Models\AuditEvent;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceWideAccess;
@@ -178,7 +179,7 @@ final class WebhookService
         }
 
         return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $resolved, $events): array {
-            app(\App\Services\Subscriptions\EntitlementService::class)
+            app(EntitlementService::class)
                 ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
             $secret = Str::random(64);

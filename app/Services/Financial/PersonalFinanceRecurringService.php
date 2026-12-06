@@ -18,14 +18,15 @@ use Illuminate\Validation\ValidationException;
 class PersonalFinanceRecurringService
 {
     private const CADENCES = ['weekly', 'biweekly', 'monthly', 'yearly'];
+
     private const TYPES = ['income', 'expense', 'transfer'];
+
     private const STATUSES = ['active', 'paused', 'cancelled', 'completed'];
 
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
-    ) {
-    }
+    ) {}
 
     private function context(User $actor, bool $write = false): array
     {
@@ -306,6 +307,7 @@ class PersonalFinanceRecurringService
                 if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای قاعده دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -326,6 +328,7 @@ class PersonalFinanceRecurringService
             $this->audit($tenant, $workspace, $actor, 'personal_finance.recurring.created', $id, [
                 'type' => $type, 'cadence' => $cadence, 'next_due_date' => $startDate,
             ]);
+
             return $id;
         });
     }
@@ -631,6 +634,7 @@ class PersonalFinanceRecurringService
                     || (int) $existing->rule_id !== $ruleId) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای موعد دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
@@ -669,6 +673,7 @@ class PersonalFinanceRecurringService
             $this->audit($tenant, $workspace, $actor, 'personal_finance.recurring.occurrence_'.$action, $ruleId, [
                 'occurrence_id' => $occurrenceId, 'due_date' => $dueDate,
             ]);
+
             return $occurrenceId;
         });
     }

@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceWideAccess;
@@ -384,7 +385,7 @@ final class DataImportService
                     throw new AuthorizationException('فضای کاری برای بارگذاری Import دیگر معتبر نیست.');
                 }
 
-                app(\App\Services\Subscriptions\EntitlementService::class)
+                app(EntitlementService::class)
                     ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
                 $existing = DB::table('data_imports')
@@ -691,7 +692,7 @@ final class DataImportService
         }
 
         DB::transaction(function () use ($tenant, $workspace, $importId, $mapping, $duplicatePolicy): void {
-            app(\App\Services\Subscriptions\EntitlementService::class)
+            app(EntitlementService::class)
                 ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
             $lockedImport = DB::table('data_imports')
