@@ -113,7 +113,7 @@
 ## Active workstream checkpoint — Frontend contract and gaming form recovery
 
 - CI on `a0b7883acbff1cab3f30ee6fcdf7ffea19a4771e`: PHP/static quality, OpenAPI lint, SQLite purchase/workflow tests and SQLite migration rollback/reapply passed; dependency audit passed.
-- Frontend contract tests on SHA `a0b7883acbff1cab3f30ee6fcdf7ffea19a4771e`: 144 passed / 2 failed of 146. Both failures are stale Assistant 4 assertions: one expects a pre-Oxfmt literal; the other expects obsolete copy claiming server filtering/edit do not exist. Both assertions are corrected in this checkpoint to verify the real current server filter and revision-safe update contract.
+- Frontend contract tests on SHA `afc3b084e2988edcb4ee2c8f4a74467995b3b3d5`: 144 passed / 2 failed of 146. Both failures were formatting-sensitive assertions introduced while adding gaming form recovery: a single-line draft-reset literal and an old single-line `transition` signature. The first attempted normalization escaped the whitespace regex incorrectly; this checkpoint replaces those checks with normalized-source string assertions.
 - MySQL 8.4 migrations passed and full Laravel suite is still running at this checkpoint.
 - Gaming live reservation and Waitlist pages now clear guest/contact drafts only in Inertia `onSuccess`; validation/authorization failures leave the entered data intact.
 - Planned files: `resources/js/pages/verticals/gaming/waitlist/index.tsx`, `resources/js/pages/verticals/gaming/reservations/index.tsx`, `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`, `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`.
@@ -144,13 +144,13 @@
 - Failure 1: the new success-only draft reset contract looked for a single-line literal, while Oxfmt wrapped the callback over multiple lines.
 - Failure 2: the older Gaming reservations contract required `function transition(reservation: Reservation` without whitespace, while Oxfmt renders the valid multiline signature.
 - This checkpoint changes those two tests to normalize whitespace and assert the behavior/API contract, not formatter layout.
-- MySQL 8.4 had passed setup dependencies and was still executing the migration step at last check; complete test count pending.
+- MySQL 8.4 run on SHA `afc3b084e2988edcb4ee2c8f4a74467995b3b3d5`: migration step pending; full Laravel suite pending at checkpoint time.
 - Payment-gateway and security results are still being monitored.
 - No local WAMP/browser tests were run.
 
 ## Exact next step
 
-1. Re-run frontend contract tests after whitespace-independent assertions; complete Oxfmt/TypeScript/build.
-2. Collect the MySQL 8.4 full-suite result, including new Hospitality and Restaurant reservation suites.
+1. Re-run frontend contract tests after correcting the whitespace-independent assertions; complete Oxfmt, TypeScript and production build.
+2. Collect MySQL 8.4 full-suite results, including the new Restaurant reservation/Waitlist Feature tests.
 3. Continue Store, Restaurant, Gaming and Hospitality UX, keyboard/accessibility, financial permission display and responsive audits.
 4. Run final comprehensive validation after Feature Freeze, update this report with exact Workflow links and counts, and keep PR #67 Draft/unmerged.

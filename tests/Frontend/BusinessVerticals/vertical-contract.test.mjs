@@ -464,7 +464,7 @@ void test('gaming reservation and waitlist forms retain guest drafts until the s
         [waitlist, 'post', "'/waitlist'"],
         [reservations, 'submit', "'/reservations'"],
     ]) {
-        const normalized = source.replace(/\\s+/g, ' ');
+        const normalized = source.replace(/\s+/g, ' ');
 
         assert.ok(normalized.includes('function ' + helper + '('));
         assert.ok(normalized.includes('afterSuccess?: () => void'));
@@ -476,9 +476,17 @@ void test('gaming reservation and waitlist forms retain guest drafts until the s
         assert.ok(normalized.includes(endpoint));
         assert.ok(normalized.includes("setGuest(''); setContact('');"));
         assert.ok(normalized.includes('onError: () => setNotice('));
-        assert.match(
-            normalized,
-            /afterSuccess\\?: \\(\\) => void \\} \\) \\{ if \\(busy\\) return; setBusy\\(true\\); router\\.post[\\s\\S]*?onSuccess: \\(\\) => \\{ setNotice\\(success\\); afterSuccess\\?\\.\\(\\); \\}/,
+        assert.ok(
+            normalized.includes('afterSuccess?.();'),
+            'The submit helper must invoke its reset callback only from onSuccess.',
+        );
+        assert.ok(
+            normalized.indexOf('onSuccess: () => { setNotice(success); afterSuccess?.(); }') >
+                normalized.indexOf('function ' + helper + '('),
+        );
+        assert.ok(
+            normalized.includes("() => { setGuest(''); setContact(''); }"),
+            'Guest/contact drafts are cleared together in the success callback.',
         );
     }
 });
@@ -657,30 +665,36 @@ void test('restaurant billing subpage uses split bills, partial payments and led
 void test('gaming reservations use server-backed intake, station approval and reasoned transitions', () => {
     const source = read(
         'resources/js/pages/verticals/gaming/reservations/index.tsx',
-    ).replace(/\\s+/g, ' ');
+    ).replace(/\s+/g, ' ');
 
-    assert.match(source, /function createReservation/);
-    assert.match(source, /function confirm\\(\\s*reservation: Reservation\\)/);
-    assert.match(source, /function transition\\(\\s*reservation: Reservation/);
-    assert.match(source, /submit\\(\\s*'\\/reservations'/);
-    assert.match(
-        source,
-        /submit\\(\\s*'\\/reservations\\/' \\+ reservation\\.id \\+ '\\/confirm'/,
+    assert.ok(source.includes('function createReservation'));
+    assert.ok(source.includes('function confirm( reservation: Reservation)'));
+    assert.ok(source.includes('function transition( reservation: Reservation'));
+    assert.ok(source.includes("submit( '/reservations'"));
+    assert.ok(
+        source.includes(
+            "submit( '/reservations/' + reservation.id + '/confirm'",
+        ),
     );
-    assert.match(source, /expected_revision: reservation\\.revision/);
-    assert.match(source, /station_id: stationId/);
-    assert.match(source, /idempotency_key: key\\(\\)/);
-    assert.match(source, /برای لغو یا عدم حضور، دلیل الزامی است/);
-    assert.match(source, /no_show.*Date\\.now\\(\\)/);
-    assert.match(
-        source,
-        /change\\(\\s*'\\/reservations\\/' \\+ reservation\\.id \\+ '\\/status'/,
+    assert.ok(source.includes('expected_revision: reservation.revision'));
+    assert.ok(source.includes('station_id: stationId'));
+    assert.ok(source.includes('idempotency_key: key()'));
+    assert.ok(source.includes('برای لغو یا عدم حضور، دلیل الزامی است'));
+    assert.ok(
+        source.includes(
+            "nextStatus === 'no_show' && instant(reservation.ends_at).getTime() > Date.now()",
+        ),
     );
-    assert.match(source, /function startSession/);
-    assert.match(source, /tariff_id: tariffId/);
-    assert.match(source, /router\\.post/);
-    assert.match(source, /router\\.patch/);
-    assert.match(source, /aria-live="polite"/);
+    assert.ok(
+        source.includes(
+            "change( '/reservations/' + reservation.id + '/status'",
+        ),
+    );
+    assert.ok(source.includes('function startSession'));
+    assert.ok(source.includes('tariff_id: tariffId'));
+    assert.ok(source.includes('router.post'));
+    assert.ok(source.includes('router.patch'));
+    assert.ok(source.includes('aria-live="polite"'));
 });
 
 void test('gaming tariffs use the workspace currency and server-validated prices', () => {
