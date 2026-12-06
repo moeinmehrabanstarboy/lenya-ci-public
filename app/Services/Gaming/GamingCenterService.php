@@ -1397,6 +1397,7 @@ class GamingCenterService
             );
 
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.station.updated', $stationId, [
+                'branch_id' => (int) $branch->id,
                 'revision' => $nextRevision,
                 'device_type' => $deviceType,
                 'capacity' => $capacity,
@@ -1547,6 +1548,7 @@ class GamingCenterService
             );
 
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.tariff.updated', $tariffId, [
+                'branch_id' => $tariff->branch_id === null ? null : (int) $tariff->branch_id,
                 'revision' => $nextRevision,
                 'device_type' => $deviceType,
                 'currency' => $currency,
@@ -1644,6 +1646,7 @@ class GamingCenterService
             );
 
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.tariff.status_changed', $tariffId, [
+                'branch_id' => $tariff->branch_id === null ? null : (int) $tariff->branch_id,
                 'is_active' => $isActive,
                 'revision' => $nextRevision,
             ]);
@@ -1747,7 +1750,7 @@ class GamingCenterService
                 $actor,
                 'gaming.station.created',
                 $id,
-                ['device_type' => $deviceType, 'capacity' => $capacity],
+                ['branch_id' => (int) $branch->id, 'device_type' => $deviceType, 'capacity' => $capacity],
             );
 
             return $id;
@@ -1903,6 +1906,7 @@ class GamingCenterService
                 'gaming.station.status_changed',
                 (int) $station->id,
                 [
+                    'branch_id' => (int) $branch->id,
                     'before' => $station->status,
                     'after' => $nextStatus,
                     'has_reason' => true,
@@ -2628,6 +2632,7 @@ class GamingCenterService
                 'gaming.session.started',
                 $sessionId,
                 [
+                    'branch_id' => (int) $branch->id,
                     'station_id' => (int) $station->id,
                     'device_type' => $station->device_type,
                 ],
@@ -3070,7 +3075,7 @@ class GamingCenterService
                 $actor,
                 'gaming.session.ended',
                 (int) $session->id,
-                ['duration_seconds' => $duration],
+                ['branch_id' => (int) $branch->id, 'duration_seconds' => $duration],
             );
         });
     }
@@ -3265,6 +3270,7 @@ class GamingCenterService
                 ]);
 
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.session.bill_paid', $billId, [
+                'branch_id' => (int) $branch->id,
                 'session_id' => $sessionId,
                 'ledger_entry_id' => $entry->getKey(),
                 'amount' => $amount,
@@ -3656,6 +3662,7 @@ class GamingCenterService
             $this->recordReservationEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $id, $actor,
                 null, 'pending', null, null, $key, $hash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.reservation.created', $id, [
+                'branch_id' => (int) $branch->id,
                 'device_type' => $deviceType, 'party_size' => $partySize,
                 'starts_at' => $startsAt->toIso8601String(), 'duration_minutes' => $durationMinutes,
             ]);
@@ -3731,6 +3738,7 @@ class GamingCenterService
             $this->recordReservationEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $reservationId, $actor,
                 'pending', 'confirmed', $stationId, null, $idempotencyKey, $hash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.reservation.confirmed', $reservationId, [
+                'branch_id' => (int) $branch->id,
                 'station_id' => $stationId,
             ]);
         });
@@ -3792,6 +3800,7 @@ class GamingCenterService
             $this->recordReservationEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $reservationId, $actor,
                 $reservation->status, $nextStatus, $reservation->station_id, $reason ?: null, $idempotencyKey, $hash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.reservation.status_changed', $reservationId, [
+                'branch_id' => (int) $branch->id,
                 'from' => $reservation->status, 'to' => $nextStatus, 'station_id' => $reservation->station_id,
             ]);
         });
@@ -3835,6 +3844,7 @@ class GamingCenterService
             $this->recordWaitlistEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $id, $actor,
                 null, 'waiting', null, null, $key, $hash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.waitlist.created', $id, [
+                'branch_id' => (int) $branch->id,
                 'device_type' => $deviceType, 'party_size' => $partySize,
             ]);
 
@@ -3935,6 +3945,7 @@ class GamingCenterService
             $this->recordWaitlistEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $entryId, $actor,
                 $entry->status, $nextStatus, $station?->id, $reason ?: null, $idempotencyKey, $hash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'gaming.waitlist.status_changed', $entryId, [
+                'branch_id' => (int) $branch->id,
                 'from' => $entry->status, 'to' => $nextStatus, 'station_id' => $station?->id,
             ]);
         });

@@ -217,6 +217,13 @@
 - The tests also assert that a branch-owned reservation Audit record carries the exact branch ID. Dining table and order event subjects now use the same Tenant + Workspace + Branch resolution contract.
 - CI remains intentionally deferred until Feature Freeze.
 
+## Active security checkpoint — Gaming Audit branch binding
+
+- Gaming operational Audit subjects were previously resolved by Tenant + Workspace only, even when the underlying station, tariff, session, bill, reservation or Waitlist row was branch-owned.
+- Added branch identifiers to station, session, payment, reservation and Waitlist Audit payloads. Tariff Audit preserves nullable branch scope for Workspace-wide tariffs.
+- Updated subject resolution to verify the exact branch for branch-owned gaming records, including the bill's payment branch, while retaining the existing branch checks for result corrections, service lines and time packages.
+- This is a source-only checkpoint; tests/CI remain deferred until Feature Freeze.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.

@@ -285,23 +285,23 @@ class RecordAuditEvent
         'restaurant.waitlist.created' => ['branch_id', 'party_size'],
         'restaurant.waitlist.status_changed' => ['branch_id', 'from', 'to'],
         'gaming.tariff.created' => ['branch_id', 'device_type', 'currency', 'billing_unit_minutes', 'minimum_units'],
-        'gaming.tariff.updated' => ['revision', 'device_type', 'currency'],
-        'gaming.tariff.status_changed' => ['is_active', 'revision'],
+        'gaming.tariff.updated' => ['branch_id', 'revision', 'device_type', 'currency'],
+        'gaming.tariff.status_changed' => ['branch_id', 'is_active', 'revision'],
         'gaming.service.created' => ['branch_id', 'category', 'currency'],
         'gaming.time_package.created' => ['branch_id', 'tariff_id', 'included_minutes', 'currency'],
-        'gaming.station.created' => ['device_type', 'capacity'],
-        'gaming.station.updated' => ['revision', 'device_type', 'capacity'],
-        'gaming.station.status_changed' => ['before', 'after', 'has_reason'],
-        'gaming.session.started' => ['station_id', 'device_type'],
+        'gaming.station.created' => ['branch_id', 'device_type', 'capacity'],
+        'gaming.station.updated' => ['branch_id', 'revision', 'device_type', 'capacity'],
+        'gaming.station.status_changed' => ['branch_id', 'before', 'after', 'has_reason'],
+        'gaming.session.started' => ['branch_id', 'station_id', 'device_type'],
         'gaming.session.service_added' => ['branch_id', 'service_line_id', 'service_id', 'quantity', 'total_amount', 'currency'],
-        'gaming.session.bill_paid' => ['session_id', 'ledger_entry_id', 'amount', 'currency', 'status'],
-        'gaming.session.ended' => ['duration_seconds'],
+        'gaming.session.bill_paid' => ['branch_id', 'session_id', 'ledger_entry_id', 'amount', 'currency', 'status'],
+        'gaming.session.ended' => ['branch_id', 'duration_seconds'],
         'gaming.session.result_recorded' => ['branch_id', 'session_id'],
         'gaming.session.result_corrected' => ['branch_id', 'session_id', 'revision'],
-        'gaming.reservation.created' => ['device_type', 'party_size', 'starts_at', 'duration_minutes'],
-        'gaming.reservation.confirmed' => ['station_id'],
-        'gaming.reservation.status_changed' => ['from', 'to', 'station_id'],
-        'gaming.waitlist.created' => ['device_type', 'party_size'],
+        'gaming.reservation.created' => ['branch_id', 'device_type', 'party_size', 'starts_at', 'duration_minutes'],
+        'gaming.reservation.confirmed' => ['branch_id', 'station_id'],
+        'gaming.reservation.status_changed' => ['branch_id', 'from', 'to', 'station_id'],
+        'gaming.waitlist.created' => ['branch_id', 'device_type', 'party_size'],
         'manufacturing.work_center.created' => ['branch_scoped', 'minutes_per_shift', 'shifts_per_day', 'role'],
         'manufacturing.work_center.weekly_calendar_updated' => ['working_days', 'previous', 'current', 'role'],
         'manufacturing.work_center.date_override_set' => ['calendar_date', 'previous', 'current', 'role'],
@@ -348,7 +348,7 @@ class RecordAuditEvent
         'projects.contract.guarantee.issued' => ['contract_id', 'contract_revision_id', 'contract_milestone_id', 'guarantee_type', 'amount', 'currency', 'expires_on', 'role'],
         'projects.contract.guarantee.released' => ['contract_id', 'amount', 'currency', 'role'],
         'projects.ledger.allocated' => ['allocation_type', 'allocated_amount', 'currency', 'role'],
-        'gaming.waitlist.status_changed' => ['from', 'to', 'station_id'],
+        'gaming.waitlist.status_changed' => ['branch_id', 'from', 'to', 'station_id'],
     ];
 
     /**
@@ -584,51 +584,61 @@ class RecordAuditEvent
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? null)
                 ->exists(),
             'gaming_catalog_service' => DB::table('gaming_catalog_services')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'gaming_catalog_service' => DB::table('gaming_catalog_services')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'gaming_time_package' => DB::table('gaming_time_packages')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'gaming_station' => DB::table('gaming_stations')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'gaming_session_bill' => DB::table('gaming_session_bills')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'gaming_session' => DB::table('gaming_sessions')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'gaming_session_result' => DB::table('gaming_session_results')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'gaming_session_result_correction' => DB::table('gaming_session_result_corrections')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'gaming_reservation' => DB::table('gaming_reservations')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'manufacturing_work_center' => DB::table('manufacturing_work_centers')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
             'manufacturing_work_station' => DB::table('manufacturing_work_stations')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
@@ -650,6 +660,7 @@ class RecordAuditEvent
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'branch_operation_transfer' => DB::table('branch_operation_transfers')
                 ->where('id', $subjectId)
@@ -759,6 +770,7 @@ class RecordAuditEvent
                 ->where('session_id', $metadata['session_id'] ?? 0)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->first();
 
             $payment = $bill ? DB::table('gaming_session_payments')
@@ -776,6 +788,7 @@ class RecordAuditEvent
                 ->exists();
 
             $paymentMatches = $payment
+                && (int) $payment->branch_id === (int) ($metadata['branch_id'] ?? 0)
                 && Decimal::compare((string) $payment->amount, (string) ($metadata['amount'] ?? '0')) === 0
                 && strtoupper((string) $payment->currency) === strtoupper((string) ($metadata['currency'] ?? ''));
 
@@ -1493,6 +1506,7 @@ class RecordAuditEvent
 
         if ($eventKey === 'gaming.tariff.updated') {
             return [
+                'branch_id' => isset($metadata['branch_id']) ? $this->positiveIdentifier($metadata['branch_id']) : null,
                 'revision' => $this->boundedCount($metadata['revision'] ?? null, 2, 4294967295),
                 'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
                 'currency' => $this->currency($metadata['currency'] ?? null),
@@ -1501,6 +1515,7 @@ class RecordAuditEvent
 
         if ($eventKey === 'gaming.tariff.status_changed') {
             return [
+                'branch_id' => isset($metadata['branch_id']) ? $this->positiveIdentifier($metadata['branch_id']) : null,
                 'is_active' => $this->boolean($metadata['is_active'] ?? null),
                 'revision' => $this->boundedCount($metadata['revision'] ?? null, 2, 4294967295),
             ];
@@ -1508,6 +1523,7 @@ class RecordAuditEvent
 
         if ($eventKey === 'gaming.station.updated') {
             return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'revision' => $this->boundedCount($metadata['revision'] ?? null, 2, 4294967295),
                 'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
                 'capacity' => $this->boundedCount($metadata['capacity'] ?? null, 1, 50),
@@ -1529,6 +1545,7 @@ class RecordAuditEvent
             }
 
             return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'before' => $before,
                 'after' => $after,
                 'has_reason' => true,
@@ -1537,6 +1554,7 @@ class RecordAuditEvent
 
         if ($eventKey === 'gaming.station.created') {
             return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
                 'capacity' => $this->boundedCount($metadata['capacity'] ?? null, 1, 50),
             ];
@@ -1544,6 +1562,7 @@ class RecordAuditEvent
 
         if ($eventKey === 'gaming.reservation.created') {
             return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
                 'party_size' => $this->boundedCount($metadata['party_size'] ?? null, 1, 50),
                 'starts_at' => $this->isoTimestamp($metadata['starts_at'] ?? null),
@@ -1552,7 +1571,10 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'gaming.reservation.confirmed') {
-            return ['station_id' => $this->positiveIdentifier($metadata['station_id'] ?? null)];
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'station_id' => $this->positiveIdentifier($metadata['station_id'] ?? null),
+            ];
         }
 
         if ($eventKey === 'gaming.reservation.status_changed') {
@@ -1574,6 +1596,7 @@ class RecordAuditEvent
             $stationId = $metadata['station_id'] ?? null;
 
             return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'from' => $from,
                 'to' => $to,
                 'station_id' => $stationId === null ? null : $this->positiveIdentifier($stationId),
@@ -1582,6 +1605,7 @@ class RecordAuditEvent
 
         if ($eventKey === 'gaming.waitlist.created') {
             return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'device_type' => $this->gamingDeviceType($metadata['device_type'] ?? null),
                 'party_size' => $this->boundedCount($metadata['party_size'] ?? null, 1, 50),
             ];
@@ -1605,6 +1629,7 @@ class RecordAuditEvent
             $stationId = $metadata['station_id'] ?? null;
 
             return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'from' => $from,
                 'to' => $to,
                 'station_id' => $stationId === null ? null : $this->positiveIdentifier($stationId),
@@ -1622,7 +1647,11 @@ class RecordAuditEvent
                 throw new InvalidArgumentException('Invalid gaming session start audit metadata.');
             }
 
-            return ['station_id' => $stationId, 'device_type' => $deviceType];
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'station_id' => $stationId,
+                'device_type' => $deviceType,
+            ];
         }
 
         if ($eventKey === 'gaming.session.bill_paid') {
@@ -1638,6 +1667,7 @@ class RecordAuditEvent
             }
 
             return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
                 'session_id' => $this->positiveIdentifier($metadata['session_id'] ?? null),
                 'ledger_entry_id' => $this->positiveIdentifier($metadata['ledger_entry_id'] ?? null),
                 'amount' => $amount,
@@ -1674,7 +1704,10 @@ class RecordAuditEvent
                 throw new InvalidArgumentException('Invalid gaming session duration audit metadata.');
             }
 
-            return ['duration_seconds' => $duration];
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'duration_seconds' => $duration,
+            ];
         }
 
         if ($eventKey === 'gaming.session.result_recorded') {
