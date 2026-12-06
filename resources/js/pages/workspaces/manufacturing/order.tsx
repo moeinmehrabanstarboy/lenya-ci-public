@@ -73,10 +73,12 @@ type Material = {
     product_name: string;
     sku: string;
     required_quantity: string;
+    base_required_quantity: string;
     allowed_scrap_quantity: string;
     reserved_quantity: string;
     consumed_quantity: string;
     remaining_required_quantity: string;
+    remaining_consumption_allowance: string;
     over_consumed_quantity: string;
     remaining_scrap_allowance: string;
     scrap_quantity: string;
@@ -434,7 +436,7 @@ export default function ManufacturingOrderPage() {
     }
 
     const remaining = (material: Material) =>
-        material.remaining_required_quantity;
+        material.remaining_consumption_allowance;
     const totalProduced = Number(order.produced_quantity);
     const planned = Number(order.planned_quantity);
     const progress =
@@ -985,8 +987,8 @@ export default function ManufacturingOrderPage() {
                             مواد موردنیاز و مصرف واقعی
                         </CardTitle>
                         <CardDescription>
-                            رزرو و مصرف از گردش مشترک موجودی عبور می‌کند؛ موجودی
-                            منفی یا تغییر دستی مانده مجاز نیست.
+                            نیاز خالص از فرمول محاسبه می‌شود؛ سقف برداشت شامل
+                            ضایعات مجاز است و مانده رزروشده پس از تکمیل آزاد می‌شود.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
@@ -1001,7 +1003,7 @@ export default function ManufacturingOrderPage() {
                                                 'ماده',
                                                 'روش تأمین / سفارش فرزند',
                                                 'سطح BOM',
-                                                'موردنیاز',
+                                                'نیاز خالص',
                                                 'رزروشده',
                                                 'مصرف‌شده',
                                                 'مانده / مازاد',
@@ -1054,7 +1056,11 @@ export default function ManufacturingOrderPage() {
                                                     )}
                                                 </td>
                                                 <td className="px-3 py-3 tabular-nums">
-                                                    {material.required_quantity}
+                                                    <div>{material.base_required_quantity}</div>
+                                                    <p className="mt-1 text-xs text-muted-foreground">
+                                                        سقف برداشت:{' '}
+                                                        {material.required_quantity}
+                                                    </p>
                                                 </td>
                                                 <td className="px-3 py-3 tabular-nums">
                                                     {material.reserved_quantity}
@@ -1120,7 +1126,7 @@ export default function ManufacturingOrderPage() {
                                             value: String(m.id),
                                             label:
                                                 m.product_name +
-                                                ' · مانده ' +
+                                                ' · سقف برداشت باقی‌مانده ' +
                                                 remaining(m),
                                         }))}
                                 />

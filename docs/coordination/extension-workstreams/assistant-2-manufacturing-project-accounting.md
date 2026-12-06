@@ -491,3 +491,11 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - No inventory valuation method, material cost or WIP posting was introduced. FIFO/weighted-average and related posting mappings remain an explicit product-owner decision.
 - Regression tests for the cumulative consumption cap, idempotent retry and historical over-consumption display are reserved for the final feature-freeze validation phase. No tests or builds were manually run for this checkpoint.
 - PR #64 remains Draft and unmerged; development, main and other assistant branches remain untouched.
+
+## 14. Net material requirement and authorized scrap — 2026-12-06
+
+- Clarified the distinction between the net BOM input requirement and the gross inventory issue ceiling. `required_quantity` remains the net requirement plus the maximum approved scrap allowance, so reservations and issue caps still protect stock availability.
+- Production completion now evaluates usable consumption (`consumed_quantity - scrap_quantity`) against the net requirement (`required_quantity - allowed_scrap_quantity`). A batch with zero actual scrap no longer has to consume its unused scrap reserve merely to complete.
+- The unused reservation is released by the existing completion transition. Actual scrap remains bounded by the approved allowance, and the gross issue ceiling is still enforced by the service before any stock movement.
+- The manufacturing order page separately shows net requirement, gross issue ceiling, remaining net need, excess usable consumption, remaining issue headroom and remaining scrap allowance using exact decimal values.
+- Regression coverage for zero-scrap completion, consumption with documented scrap, incomplete net consumption and stock reservation release is reserved for the final feature-freeze test phase; no test/build was run for this checkpoint.

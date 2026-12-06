@@ -3456,7 +3456,7 @@ final class ManufacturingService
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('production_order_id', $orderId)
-                    ->whereRaw('consumed_quantity < required_quantity')
+                    ->whereRaw('(consumed_quantity - scrap_quantity) < (required_quantity - allowed_scrap_quantity)')
                     ->exists();
 
                 if ($unconsumedMaterials) {
@@ -4308,12 +4308,22 @@ final class ManufacturingService
                     $consumed = (string) $material->consumed_quantity;
                     $allowedScrap = (string) $material->allowed_scrap_quantity;
                     $scrap = (string) $material->scrap_quantity;
-
-                    $material->remaining_required_quantity = Decimal::compare($required, $consumed) > 0
-                        ? Decimal::subtract($required, $consumed)
+                    $baseRequired = Decimal::compare($required, $allowedScrap) > 0
+                        ? Decimal::subtract($required, $allowedScrap)
                         : '0.0000';
-                    $material->over_consumed_quantity = Decimal::compare($consumed, $required) > 0
-                        ? Decimal::subtract($consumed, $required)
+                    $usableConsumed = Decimal::compare($consumed, $scrap) >= 0
+                        ? Decimal::subtract($consumed, $scrap)
+                        : '0.0000';
+
+                    $material->base_required_quantity = $baseRequired;
+                    $material->remaining_required_quantity = Decimal::compare($baseRequired, $usableConsumed) > 0
+                        ? Decimal::subtract($baseRequired, $usableConsumed)
+                        : '0.0000';
+                    $material->over_consumed_quantity = Decimal::compare($usableConsumed, $baseRequired) > 0
+                        ? Decimal::subtract($usableConsumed, $baseRequired)
+                        : '0.0000';
+                    $material->remaining_consumption_allowance = Decimal::compare($required, $consumed) > 0
+                        ? Decimal::subtract($required, $consumed)
                         : '0.0000';
                     $material->remaining_scrap_allowance = Decimal::compare($allowedScrap, $scrap) > 0
                         ? Decimal::subtract($allowedScrap, $scrap)
