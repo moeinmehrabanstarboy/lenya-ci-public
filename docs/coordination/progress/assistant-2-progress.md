@@ -274,3 +274,45 @@ Before implementation:
 - Latest validated SHA remains pre-fix baseline `b411d882eee8f2b1ac618b815e5b69a43822d845` with run `47696145927` success. New HEAD validation is pending.
 - Capability completion estimate: 41% (preliminary, static); validation for new HEAD: pending.
 - Exact next step: inspect the new Actions run and address real failures, then extend the WIP/ledger workstream.
+
+
+## Validation result — partial-output WIP reconciliation
+
+- Exact code SHA validated: `b7d14982c2090ddcb1fcc62d87066723e745b97d`.
+- GitHub Actions run `47696593069`: `success`.
+- All four jobs passed: `quality`, `mysql`, `payment`, `security`.
+- The MySQL 8.4 job completed migrations, the full Laravel test suite (including the new manufacturing regression test), and migration rollback/reapply.
+- The quality job completed SQLite receipt checks, SQLite migration rollback/reapply, Wayfinder, static PHP/ESLint/TypeScript/Oxfmt, frontend contract tests and production build.
+- The payment job completed its migrations, payment gateway tests and formatting.
+- The security job completed Composer and npm audits.
+- Latest validated implementation SHA: `b7d14982c2090ddcb1fcc62d87066723e745b97d`.
+- Current branch head also contains a subsequent Progress-only checkpoint `c1b81bf672b795b96859201434f5c7b4b9143195`; code is unchanged from the validated SHA. Progress-only path filtering prevented a redundant Actions run.
+- No migrations added for the WIP rounding fix.
+
+## Newly identified blocker — costing policy cannot be approved
+
+- `manufacturing_costing_policies` has a Workspace-scoped row with `inventory_valuation_method='unselected'` by default, plus `selected_at` and `selected_by`.
+- `ManufacturingService::pageData` reads this row and the UI explicitly says costing cannot be finalized until approval.
+- No service write method, controller endpoint, route or UI action exists to approve the adopted method. The method is therefore stuck in `unselected` for newly provisioned workspaces.
+- Product policy and the assigned workstream both prescribe Perpetual Moving Weighted Average. Do not expose competing methods or permit an unapproved alternate policy.
+- Next implementation: provide a finance-authorized, one-time, audited approval action for the only supported value `moving_weighted_average`; require a reason, preserve selected_by/selected_at, and make retries idempotent. Do not fabricate rates or accounting mappings.
+
+## Checkpoint plan — approve the adopted costing policy
+
+Files planned:
+- `app/Services/Manufacturing/ManufacturingService.php`
+- `app/Http/Controllers/Manufacturing/ManufacturingController.php`
+- `routes/manufacturing.php`
+- `resources/js/pages/workspaces/manufacturing/index.tsx`
+- `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`
+- this Progress file
+
+Required behavior:
+- Only the existing fixed policy value `moving_weighted_average` is accepted.
+- Require Finance Manage authorization and a reason; do not rely on Manufacturing Manage as a substitute for finance authorization.
+- Lock the Workspace and policy row; persist `selected_by` and `selected_at`.
+- A repeated approval is a no-op with no duplicate audit record; an already selected different value is not overwritten.
+- Record an Audit event containing the policy and reason.
+- Expose the action only to finance managers; make the page display a clear approved state after success.
+- Add feature tests for authorized approval, denial, audit and idempotent retry.
+- No migration is expected because the existing policy table already has the needed fields.
