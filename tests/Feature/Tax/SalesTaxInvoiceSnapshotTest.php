@@ -168,6 +168,15 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
         $this->assertSame((int) $mainBranch->getKey(), (int) $profile->branch_id);
         $this->assertNotSame('11122233344455', $profile->taxpayer_identifier);
 
+        $this->actingAs($branchManager)
+            ->post(route('workspaces.tax-invoices.profiles.submit', [$workspace, $profile->id]))
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('tax_invoice_profiles', [
+            'id' => $profile->id,
+            'status' => 'pending_review',
+        ]);
+
         $this->actingAs($owner)
             ->post(route('workspaces.tax-invoices.profiles.store', $workspace), [
                 'seller_legal_name' => 'پروفایل عمومی سازمان',
@@ -176,6 +185,16 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
                 'economic_code' => 'TAX-WORKSPACE-EC',
             ])
             ->assertRedirect();
+
+        $workspaceProfile = DB::table('tax_invoice_profiles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('scope_key', 'workspace')
+            ->firstOrFail();
+
+        $this->actingAs($branchManager)
+            ->post(route('workspaces.tax-invoices.profiles.submit', [$workspace, $workspaceProfile->id]))
+            ->assertForbidden();
 
         $this->actingAs($branchManager)
             ->get(route('workspaces.tax-invoices.index', $workspace))
