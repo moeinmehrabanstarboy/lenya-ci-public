@@ -249,7 +249,7 @@ final class ProjectAccountingService
         $dateValue = trim($value);
         try {
             $date = Carbon::createFromFormat('!Y-m-d', $dateValue);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             $date = false;
         }
 
