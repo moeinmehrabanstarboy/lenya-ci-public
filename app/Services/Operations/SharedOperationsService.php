@@ -2021,12 +2021,18 @@ class SharedOperationsService
             $valuationCurrency = null;
         }
 
-        DB::table('operations_stock_balances')->where('id', $balance->id)->update([
-            'quantity' => $next,
-            'average_unit_cost' => $averageUnitCost,
-            'valuation_currency' => $valuationCurrency,
-            'updated_at' => now(),
-        ]);
+        DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $productId)
+            ->where('id', $balance->id)
+            ->update([
+                'quantity' => $next,
+                'average_unit_cost' => $averageUnitCost,
+                'valuation_currency' => $valuationCurrency,
+                'updated_at' => now(),
+            ]);
         DB::table('operations_inventory_movements')->insert([
             'tenant_id' => $tenantId, 'workspace_id' => $workspaceId, 'warehouse_id' => $warehouseId, 'product_id' => $productId,
             'type' => $type, 'reason' => $reason, 'quantity' => $delta, 'reference_type' => $referenceType, 'reference_id' => $referenceId,
@@ -2085,11 +2091,17 @@ class SharedOperationsService
                 if ($balance->average_unit_cost !== null || $balance->valuation_currency !== null) {
                     throw ValidationException::withMessages(['unit_cost' => 'این موجودی قبلاً ارزش‌گذاری شده است و ارزش‌گذاری مجدد مستقیم مجاز نیست.']);
                 }
-                DB::table('operations_stock_balances')->where('id', $balance->id)->update([
-                    'average_unit_cost' => $unitCost,
-                    'valuation_currency' => $currency,
-                    'updated_at' => now(),
-                ]);
+                DB::table('operations_stock_balances')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('warehouse_id', (int) $data['warehouse_id'])
+                    ->where('product_id', (int) $data['product_id'])
+                    ->where('id', $balance->id)
+                    ->update([
+                        'average_unit_cost' => $unitCost,
+                        'valuation_currency' => $currency,
+                        'updated_at' => now(),
+                    ]);
                 DB::table('operations_inventory_movements')->insert([
                     'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
                     'warehouse_id' => (int) $data['warehouse_id'], 'product_id' => (int) $data['product_id'],
