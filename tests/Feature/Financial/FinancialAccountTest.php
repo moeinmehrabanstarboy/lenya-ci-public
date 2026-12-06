@@ -342,6 +342,172 @@ class FinancialAccountTest extends TestCase
         $this->assertStringNotContainsString('7391', $encodedAudit);
     }
 
+    public function test_branch_finance_member_only_sees_and_changes_assigned_branch_financial_data(): void
+    {
+        [$owner, $tenant, $workspace, $mainBranch] = $this->createBusinessWorkspace('جداسازی حساب‌های مالی');
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم مالی',
+            'code' => 'FIN-SECOND',
+            'is_main' => false,
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $mainAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب شعبه اول',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $mainBranch->getKey(),
+        ]);
+        $otherAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب شعبه دوم',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $otherBranch->getKey(),
+        ]);
+        $workspaceAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب مشترک سازمان',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => null,
+        ]);
+
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد شعب',
+        );
+
+        foreach ([[$mainAccount, $mainBranch, '125.0000', 'financial-branch-main-00001'],
+            [$otherAccount, $otherBranch, '900.0000', 'financial-branch-other-00001']] as [$account, $branch, $amount, $key]) {
+            app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+                'type' => 'income',
+                'amount' => $amount,
+                'currency' => 'USD',
+                'financial_account_id' => $account->getKey(),
+                'destination_account_id' => null,
+                'category_id' => $category->getKey(),
+                'cost_center_id' => null,
+                'branch_id' => $branch->getKey(),
+                'description' => 'واریز آزمایشی شعبه',
+                'idempotency_key' => $key,
+                'occurred_at' => now()->toDateTimeString(),
+            ]);
+        }
+
+        $viewer = User::factory()->create();
+        $tenant->users()->attach($viewer->getKey(), ['role' => 'member']);
+
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'branch-finance-manager',
+            'name' => 'Branch finance manager',
+            'permissions' => json_encode(
+                ['finance.view', 'finance.manage', 'reports.view'],
+                JSON_THROW_ON_ERROR,
+            ),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $workspace->users()->attach($viewer->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'branch-finance-manager',
+            'status' => 'active',
+        ]);
+
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $mainBranch->getKey(),
+            'user_id' => $viewer->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.financial-accounts.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/financial-accounts/index')
+                ->has('accounts', 1)
+                ->where('accounts.0.id', (int) $mainAccount->getKey())
+                ->where('accounts.0.balance', '125.0000')
+                ->has('branches', 1)
+                ->where('branches.0.id', (int) $mainBranch->getKey()));
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.financial-reports.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/financial-reports/index')
+                ->has('branches', 1)
+                ->where('branches.0.id', (int) $mainBranch->getKey())
+                ->where('summary.0.incomeTotal', '125.0000'));
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.financial-reports.index', [
+                $workspace,
+                'branch_id' => $otherBranch->getKey(),
+            ]))
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.financial-accounts.store', $workspace), [
+                'name' => 'حساب غیرمجاز شعبه دوم',
+                'type' => 'bank',
+                'currency' => 'USD',
+                'branch_id' => $otherBranch->getKey(),
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.financial-accounts.store', $workspace), [
+                'name' => 'حساب غیرمجاز مشترک',
+                'type' => 'bank',
+                'currency' => 'USD',
+                'branch_id' => null,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.financial-accounts.update', [$workspace, $otherAccount]), [
+                'name' => 'دستکاری حساب شعبه دوم',
+                'type' => 'bank',
+                'currency' => 'USD',
+                'branch_id' => $otherBranch->getKey(),
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.financial-accounts.status', [$workspace, $otherAccount]), [
+                'is_active' => false,
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('financial_accounts', [
+            'id' => $workspaceAccount->getKey(),
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('financial_accounts', [
+            'id' => $otherAccount->getKey(),
+            'is_active' => true,
+            'branch_id' => $otherBranch->getKey(),
+        ]);
+    }
+
     public function test_regular_workspace_member_cannot_manage_financial_accounts(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('فضای اعضا');
