@@ -6,7 +6,7 @@
 - Dedicated branch: `assistant-1-compliance-operations`
 - Baseline commit: `fc750dadbe363bed89bd9e4562587d311f4103ad`
 - Baseline parent / development snapshot: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Last completed checkpoint commit: `fbb86a9cfdcef498a3c86650f70558309b3fac3e` (absence recording and payroll fail-closed regression coverage)
+- Last completed checkpoint commit: `0613accfcdd4ea1d77391fd18b7084e596315073` (absence recording and payroll fail-closed regression coverage checkpoint)
 - Status: Recovery completed; cash-flow forecast CSV and absence/fail-closed payroll slice implemented. Regression tests added but intentionally not executed before feature freeze.
 
 ## Verified repository state at start
@@ -37,6 +37,8 @@
 
 ## In progress
 - Audit of inherited payroll, tax outbox, cheque, working-calendar, bank-allocation and forecast implementation continues; presence of code is not treated as full verification.
+- Additional payroll issue: the current attendance contract allowed `minutes = 0`, while daily payroll counts any attendance record as one attendance day. This can grant a full daily rate for a zero-minute entry.
+- Planned correction: require at least one minute for every recorded time entry at the controller and service boundaries, align the UI minimum, and add a regression test. Use the explicit `absence` type for missed time.
 - Source audit found another gap: no explicit absence entry type exists in the time-entry API/UI/schema enum contract, and monthly payroll silently ignores approved leave/overtime inputs while non-monthly calculations fail closed. No approved legal/contract policy was found in the repository to value these entries.
 - Added `absence` to the time-entry service, controller validation and RTL UI. Absence is recorded with minutes and optional note; no paid/unpaid classification or deduction is guessed.
 - Added `absence_minutes` to immutable payroll slip time summaries through an additive migration.
@@ -106,4 +108,4 @@
 - Attempt to fetch this progress path before creation returned HTTP 404, confirming it did not yet exist.
 
 ## Exact next step
-- Audit `CalculatePayrollRun` tests and payroll correction/contract snapshots for compatibility with the new guard, then inspect tax profile/outbox maker-checker behavior and provider configuration. Continue to defer test execution until feature freeze.
+- Reject zero-minute attendance consistently in controller/service/UI, add the regression test and checkpoint; then continue correction/contract and tax/outbox audits. Continue to defer test execution until feature freeze.
