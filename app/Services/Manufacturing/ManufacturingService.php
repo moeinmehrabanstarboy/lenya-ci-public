@@ -4117,6 +4117,10 @@ final class ManufacturingService
             if (! in_array($order->status, ['in_progress', 'paused'], true)) {
                 throw ValidationException::withMessages(['order' => 'هزینه واقعی فقط برای سفارش در حال اجرا یا متوقف‌شده قابل ثبت است.']);
             }
+            if (in_array($costType, ['labor', 'overhead', 'operation'], true)
+                && Decimal::compare((string) $order->produced_quantity, (string) $order->planned_quantity) >= 0) {
+                throw ValidationException::withMessages(['order' => 'هزینه سرمایه‌ای باید پیش از ثبت آخرین خروجی تولید ثبت شود؛ گردش واریانس پس از تولید هنوز در دسترس نیست.']);
+            }
             $organizationCurrency = strtoupper((string) DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->value('currency'));
