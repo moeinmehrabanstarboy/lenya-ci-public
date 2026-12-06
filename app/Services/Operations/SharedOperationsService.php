@@ -1765,12 +1765,26 @@ class SharedOperationsService
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             $delta = $data['direction'] === 'in' ? $data['quantity'] : '-'.$data['quantity'];
             $reason = filled($data['reason'] ?? null) ? trim((string) $data['reason']) : null;
+            $unitCost = isset($data['unit_cost']) ? Decimal::add((string) $data['unit_cost'], '0') : null;
+            $currency = isset($data['currency']) ? strtoupper(trim((string) $data['currency'])) : null;
+            if (($unitCost === null) !== ($currency === null) || ($unitCost !== null && $data['direction'] !== 'in')) {
+                throw ValidationException::withMessages(['unit_cost' => 'برای ارزش‌گذاری، بهای واحد و ارز را فقط در ورود موجودی با هم ثبت کنید.']);
+            }
+            if ($unitCost !== null) {
+                $this->assertFinanceWritePermission((int) $workspace->getKey(), $actor);
+                $organizationCurrency = strtoupper((string) DB::table('organizations')
+                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                    ->value('currency'));
+                if ($currency !== $organizationCurrency) {
+                    throw ValidationException::withMessages(['currency' => 'ارز ارزش‌گذاری باید با ارز عملیاتی Workspace یکسان باشد.']);
+                }
+            }
             $this->applyStock(
                 $tenant->id, $workspace->id, (int) $data['product_id'], (int) $data['warehouse_id'],
-                $delta, $data['idempotency_key'], $actor->id, 'adjustment', 'manual_adjustment', null, $reason,
+                $delta, $data['idempotency_key'], $actor->id, 'adjustment', 'manual_adjustment', null, $reason, $unitCost, $currency,
             );
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.adjusted', 'operations_product', (int) $data['product_id'], [
-                'direction' => $data['direction'], 'has_reason' => $reason !== null,
+                'direction' => $data['direction'], 'has_reason' => $reason !== null, 'has_valuation' => $unitCost !== null,
             ]);
         });
     }
