@@ -99,6 +99,7 @@ jobs:
           php artisan test tests/Feature/Gaming/GamingSessionWorkflowTest.php --filter=test_time_package_services_and_partial_payments_produce_an_itemized_bill
           php artisan test tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php --filter=test_hospitality_deposits_cancellation_tax_and_partial_folio_payments_post_balanced_ledger_entries
           php artisan test tests/Feature/DataExchange/DataExchangeWorkflowTest.php
+          php artisan test tests/Unit/DataExchange/SpreadsheetReaderResourceLimitTest.php
           php artisan test tests/Feature/Integrations/WebhookDeliveryQueueTest.php
           php artisan test tests/Feature/Integrations/PublicApiTokenAccessTest.php
           php artisan test tests/Feature/Loyalty/LoyaltyLedgerWorkflowTest.php
