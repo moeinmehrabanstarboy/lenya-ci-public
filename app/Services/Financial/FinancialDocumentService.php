@@ -2766,22 +2766,56 @@ class FinancialDocumentService
         // Advanced journal entries are always denominated in the organization's
         // base currency. Their payment records retain the actual account-currency
         // amount, which must be used when presenting a foreign-currency cash account.
-        $payableAccountMovements = DB::table('financial_payable_payments')
+        $payableMovementRows = DB::table('financial_payable_payments')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
             ->selectRaw(
-                'SUM(CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END) AS account_amount',
+                'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
             )
+            ->unionAll(
+                DB::table('financial_payable_payments')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereNotNull('reversal_journal_entry_id')
+                    ->select('tenant_id', 'workspace_id')
+                    ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('financial_account_id')
+                    ->selectRaw(
+                        'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
+                    ),
+            );
+
+        $payableAccountMovements = DB::query()
+            ->fromSub($payableMovementRows, 'payable_movement_rows')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw('SUM(account_amount) AS account_amount')
             ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
 
-        $receivableAccountMovements = DB::table('financial_receivable_payments')
+        $receivableMovementRows = DB::table('financial_receivable_payments')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
             ->selectRaw(
-                'SUM(CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END) AS account_amount',
+                'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
             )
+            ->unionAll(
+                DB::table('financial_receivable_payments')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereNotNull('reversal_journal_entry_id')
+                    ->select('tenant_id', 'workspace_id')
+                    ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('financial_account_id')
+                    ->selectRaw(
+                        'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
+                    ),
+            );
+
+        $receivableAccountMovements = DB::query()
+            ->fromSub($receivableMovementRows, 'receivable_movement_rows')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
+            ->selectRaw('SUM(account_amount) AS account_amount')
             ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
 
         $accountAmount = 'COALESCE(payable_account_movements.account_amount, receivable_account_movements.account_amount, lines.amount)';
