@@ -6,7 +6,7 @@
 - Dedicated branch: `assistant-1-compliance-operations`
 - Baseline commit: `fc750dadbe363bed89bd9e4562587d311f4103ad`
 - Baseline parent / development snapshot: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Last completed checkpoint commit: `fc750dadbe363bed89bd9e4562587d311f4103ad` (before creating this file)
+- Last completed checkpoint commit: `86872a031ade11a7e72162279c086c2a6925c554` (initial progress-file commit)
 - Status: Recovery and source audit in progress; no product-code changes made in this workstream yet.
 
 ## Verified repository state at start
@@ -33,11 +33,10 @@
 - Created this durable recovery file (this commit).
 
 ## In progress
-1. Audit payroll domain services, authorization, immutable history, ledger integration, leave/overtime/proration policy gates and branch scope.
-2. Audit tax profile/outbox/provider configuration, event immutability, maker/checker and version handling.
-3. Audit cheque lifecycle, bank transaction allocation/reconciliation, reminders, CSV exports, weighted maturity and 180-day liquidity forecasting.
-4. Identify missing features, UI/API contract gaps and migration portability risks.
-5. Implement only proven gaps with a checkpoint after each logical slice.
+- Audit of the inherited implementation is underway. The payroll, tax outbox, cheque, working-calendar, bank-allocation and 180-day cash-flow forecast artifacts are present on `development`; source-level review is still incomplete.
+- Confirmed gap: financial analytics renders the 180-day cash-flow forecast, but `routes/advanced-finance.php` exposes no forecast CSV endpoint and the analytics UI has no forecast CSV download link. The existing CSV endpoint exports cheque aging, not the forecast.
+- Next logical slice: add a branch-scoped, UTF-8 CSV export using the existing `FinancialDocumentService::analytics()` result and existing workspace authorization. Do not duplicate forecast calculations or change accounting data.
+- Planned files: `app/Http/Controllers/Workspaces/AdvancedFinancialController.php`, `routes/advanced-finance.php`, `resources/js/pages/workspaces/financial-analytics/index.tsx`, `tests/Feature/Financial/FinancialReportTest.php`.
 
 ## Remaining
 - Verify all requested payroll features and policy gates.
@@ -52,7 +51,7 @@
 
 ## Changed files
 - `docs/coordination/progress/assistant-1-progress.md` — initial recovery checkpoint only (this commit).
-- No product files changed yet.
+- Product files not yet changed; forecast CSV is the first planned implementation slice.
 
 ## Partially changed files
 - None.
@@ -63,7 +62,7 @@
 - Preserve historical payroll, invoice and cheque events; corrections use reversal/replacement records, never overwrite posted history.
 - Currency forecasts remain separated by currency unless an explicitly approved conversion rate is available.
 - Provider submissions must be idempotent and recoverable; no live-delivery claim until contract, credentials/certificate and authorized sandbox are verified.
-- No changes to `main`, `development`, other workstream branches, or shared files without clear necessity and coordination.
+- No changes to `main`, `development`, other workstream branches, or unrelated shared files. The forecast CSV will extend only the existing financial analytics controller/route/UI contracts.
 
 ## External dependencies / blockers
 - Owner approval and official current-source references for statutory rules and policies.
@@ -86,4 +85,4 @@
 - Attempt to fetch this progress path before creation returned HTTP 404, confirming it did not yet exist.
 
 ## Exact next step
-- Audit the payroll services/controllers/tests listed in the development tree and inspect the existing workstream documentation. Update this file before beginning each new capability and after each logical implementation checkpoint.
+- Implement the identified cash-flow forecast CSV download with the same workspace/branch scope as the existing analytics page, neutralize formula-like CSV text, add a feature regression test, and checkpoint the completed slice.
