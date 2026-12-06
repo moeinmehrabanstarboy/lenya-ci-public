@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Workspaces;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\FinancialAccount;
-use App\Models\LedgerLine;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\SetFinancialAccountStatus;
