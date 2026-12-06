@@ -488,7 +488,7 @@
 - Partial/uncommitted work: no partially written GitHub file is known. Local worktree/dirty status remains unavailable via the GitHub-only environment; no user-local change has been touched or discarded.
 - Tests: no new PHP, TypeScript, Node, browser, MySQL, or concurrency tests were executed in this checkpoint. The static contract count is a source count, not a pass result. No test result is claimed for the new code.
 - Last source-verified SHA before this checkpoint: `07e437eefd4cb0d800188be6a2446ae5805e9afc`. This is a source-inspection checkpoint, not a validated/tested release SHA.
-- Current overall implementation estimate: **51%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
+- Current overall implementation estimate: **52%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
 - Next: audit Store returns, receiving, cash shift, stock valuation visibility and concurrent inventory update paths; then revisit Restaurant billing/KDS and Hospitality/Gaming UI keyboard, mobile, loading, empty and error-state coverage. Continue branch and progress checkpoints. Keep PR #67 Draft and unmerged; defer the full required test matrix until Feature Freeze.
 
 ## Recovery checkpoint — Inventory scope, store returns, stocktake and cash operations (2026-12-06)
@@ -695,3 +695,24 @@
 - Files changed: app/Services/Restaurant/RestaurantService.php, resources/js/pages/verticals/restaurant/live/index.tsx, app/Services/Gaming/GamingCenterService.php, resources/js/pages/verticals/gaming/live/index.tsx, tests/Frontend/Assistant4/vertical-ux-contract.test.mjs, and this Progress file.
 - Current overall implementation estimate: **51%**. This is a scope estimate only, not validation or release-readiness.
 - Next: continue auditing Restaurant bill/split settlement UI, Gaming reservation/waitlist and station operation states, Hospitality housekeeping accessibility, and Store POS/cash/return flows. Keep PR #67 Draft/unmerged. Continue deferring the complete test matrix until Feature Freeze.
+
+
+## Recovery checkpoint — Gaming price visibility and Restaurant split-bill exact allocation (2026-12-06)
+
+- Verified branch HEAD `db56680b2099eb56dd8f38ab58287c0fd9b0f4b7`; PR #67 remains open Draft with matching head and base `development`. No merge performed.
+- Gaming price-field visibility:
+  - Tariff rate_amount, time-package package_price, and catalog service unit_price are selected only when canViewFinance is true; their response values are nullable otherwise.
+  - The managed-tariff list also excludes rate_amount for users without finance view.
+  - UI TS types are nullable and the shared financialPriceLabel() helper shows an explicit permission message. Tariff/package/service names and IDs remain present and selectable, preserving start-session and add-on operations.
+  - Added static contract to enforce conditional price fields and nullable UI labels. Gaming service/UI commits are recorded in the previous checkpoint; latest static contract file now has 37 test declarations before the Restaurant split-bill addition.
+- Restaurant split bill quantity allocation:
+  - Added sumDecimalAmounts() in resources/js/lib/finance.ts using BigInt-scaled fixed four-decimal units and strict bounded parsing; overflow or invalid input returns null.
+  - billAllocationComplete() now sums per-order-item quantities across bill drafts with exact integer arithmetic, and requires exact equality with the source order quantity. Per-bill positive quantity filtering also uses compareDecimalAmounts().
+  - The allocation summary now distinguishes complete, remaining, over-allocated and invalid quantity without floating point or tolerance. Raw validated quantity strings are sent to the server unchanged.
+  - Added static regression contract `Restaurant split-bill allocation sums quantities with exact four-decimal arithmetic`.
+  - Commits: `2f116560a0452aa4ea332e2a7cda15a4d36ae839` (exact sum helper), `129b31ddf4902f97328f19c1b33c8e99350517eb` (split-bill UI), `db56680b2099eb56dd8f38ab58287c0fd9b0f4b7` (static contract), followed by this progress checkpoint.
+- Source-only verification: branch head and PR head match; the shared helper is present; split-bill allocation block uses exact sum/compare and contains no Number()/Math.abs() quantity arithmetic; createBills payload filters positive quantities exactly and passes strings unchanged. Static Assistant-4 contract file now has 38 test declarations.
+- Tests: no PHP/Pest/PHPUnit/Node/TypeScript/browser/MySQL/concurrency tests were run. The new helper and split-bill contract are not reported as passing.
+- Files changed: resources/js/lib/finance.ts, resources/js/pages/verticals/restaurant/live/index.tsx, tests/Frontend/Assistant4/vertical-ux-contract.test.mjs, and this Progress file.
+- Current overall implementation estimate: **52%**. This is a scope estimate only, not validation or release-readiness.
+- Next: continue reviewing Restaurant bill and payment idempotency, Gaming reservation/waitlist UI and station authorization, Hospitality housekeeping/accessibility, and Store POS/cash flows. Keep PR #67 Draft/unmerged. Continue deferring the full validation matrix until Feature Freeze.
