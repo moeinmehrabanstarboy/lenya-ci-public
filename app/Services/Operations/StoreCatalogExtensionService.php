@@ -228,6 +228,20 @@ class StoreCatalogExtensionService
 
     private function audit(int $tenantId, int $workspaceId, User $actor, string $event, string $subject, int $id, array $metadata = []): void
     {
+        if (array_key_exists('branch_id', $metadata) && $metadata['branch_id'] !== null) {
+            $branchId = filter_var($metadata['branch_id'], FILTER_VALIDATE_INT);
+
+            if ($branchId === false || $branchId < 1 || ! DB::table('branches')
+                ->where('id', $branchId)
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->exists()) {
+                throw new AuthorizationException('Audit branch does not belong to the active Tenant and Workspace.');
+            }
+
+            $metadata['branch_id'] = $branchId;
+        }
+
         AuditEvent::query()->create([
             'tenant_id' => $tenantId,
             'workspace_id' => $workspaceId,
@@ -1711,6 +1725,7 @@ class StoreCatalogExtensionService
             }
 
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.price_list.item_set', 'operations_price_list', $priceListId, [
+                'branch_id' => $list->branch_id === null ? null : (int) $list->branch_id,
                 'product_id' => $productId, 'unit_price' => $price, 'currency' => $list->currency,
             ]);
         });
@@ -1876,6 +1891,7 @@ class StoreCatalogExtensionService
             }
 
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.stock.reserved', 'operations_sales_order', $orderId, [
+                'branch_id' => $order->branch_id === null ? null : (int) $order->branch_id,
                 'reservation_count' => count($records),
             ]);
 
@@ -1981,6 +1997,7 @@ class StoreCatalogExtensionService
             }
 
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.stock.reservations_released', 'operations_sales_order', $orderId, [
+                'branch_id' => $order->branch_id === null ? null : (int) $order->branch_id,
                 'reservation_count' => $reservations->count(),
             ]);
         });

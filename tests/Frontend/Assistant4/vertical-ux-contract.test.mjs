@@ -51,6 +51,16 @@ void test('Store operations use server pagination and guarded live mutations', (
     }
 });
 
+void test('Store catalog audit validates branch references for price lists and stock reservations', () => {
+    const source = read('app/Services/Operations/StoreCatalogExtensionService.php');
+
+    assert.ok(source.includes("array_key_exists('branch_id', $metadata)"));
+    assert.ok(source.includes("->where('tenant_id', $tenantId)"));
+    assert.ok(source.includes("->where('workspace_id', $workspaceId)"));
+    assert.ok(source.includes("'branch_id' => $list->branch_id === null ? null : (int) $list->branch_id"));
+    assert.ok(source.includes("'branch_id' => $order->branch_id === null ? null : (int) $order->branch_id"));
+});
+
 void test('Store variant status transitions submit revision and idempotency contracts', () => {
     const source = read('resources/js/pages/verticals/store/variants/index.tsx').replace(/\\s+/g, ' ');
     const start = source.indexOf('function toggleVariant');

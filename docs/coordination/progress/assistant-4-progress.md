@@ -284,6 +284,12 @@
 - Added a Frontend contract regression for the route, revision and idempotency payload.
 - No tests/CI were executed.
 
+## Active security checkpoint — Store catalog Audit branch validation
+
+- Store catalog Audit writes now validate any non-null branch reference against the event Tenant and Workspace.
+- Price-list item changes and stock reservation/release events now carry the relevant price-list/order branch; workspace-wide lists and global warehouses remain explicitly branch-neutral.
+- Added frontend source-contract coverage for the service-level branch guard and metadata. No tests/CI were executed.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.
