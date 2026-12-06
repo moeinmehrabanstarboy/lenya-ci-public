@@ -245,6 +245,12 @@
 - This makes every Hospitality Audit insert fail closed if its branch is missing or belongs to another Tenant/Workspace.
 - No tests/CI were executed; branch-audit assertions will be added before Feature Freeze.
 
+## Active test-contract checkpoint — Hospitality Audit branch enforcement
+
+- Added branch metadata assertions for Hospitality reservation creation/date updates, stay check-in/out, folio settlement, reservation cancellation, and housekeeping create/assign/status transitions.
+- The service-level Audit writer now rejects missing or cross-Tenant/Workspace branch IDs before inserting an AuditEvent.
+- Test code is committed but intentionally not executed until Feature Freeze.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.

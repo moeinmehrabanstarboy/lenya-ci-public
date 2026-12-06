@@ -60,12 +60,22 @@ class HospitalityReservationWorkflowTest extends TestCase
                 ->assertRedirect()
                 ->assertSessionHasNoErrors();
 
-            return DB::table('hospitality_reservations')
+            $reservation = DB::table('hospitality_reservations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $base[1])
                 ->where('idempotency_key', $key)
                 ->firstOrFail();
+
+            $this->assertHospitalityAuditBranch(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                (int) $base[1],
+                'hospitality.reservation.created',
+                (int) $reservation->id,
+            );
+
+            return $reservation;
         };
 
         // Half-open ranges permit a new stay to begin exactly when the previous one ends.
@@ -148,6 +158,14 @@ class HospitalityReservationWorkflowTest extends TestCase
             'departure_date' => '2026-12-07',
             'revision' => 2,
         ]);
+
+        $this->assertHospitalityAuditBranch(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $branch->getKey(),
+            'hospitality.reservation.dates_updated',
+            $first->id,
+        );
 
         // Replaying the same key and payload must not create another history event or revision.
         $this->actingAs($owner)
@@ -255,6 +273,14 @@ class HospitalityReservationWorkflowTest extends TestCase
 
         $this->assertSame('open', $folio->status);
         $this->assertSame('200.0000', $folio->total_amount);
+
+        $this->assertHospitalityAuditBranch(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $branch->getKey(),
+            'hospitality.stay.checked_in',
+            (int) $stay->id,
+        );
 
         $this->actingAs($owner)
             ->withSession($session)
@@ -368,6 +394,25 @@ class HospitalityReservationWorkflowTest extends TestCase
      *     base: array<int, int>
      * }
      */
+    private function assertHospitalityAuditBranch(
+        int $tenantId,
+        int $workspaceId,
+        int $branchId,
+        string $eventKey,
+        int $subjectId,
+    ): void {
+        $event = DB::table('audit_events')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('event_key', $eventKey)
+            ->where('subject_id', $subjectId)
+            ->first();
+
+        $this->assertNotNull($event, "Missing Hospitality Audit event {$eventKey}.");
+        $metadata = json_decode((string) $event->metadata, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame($branchId, (int) ($metadata['branch_id'] ?? 0));
+    }
+
     private function hospitalityFixture(string $name): array
     {
         Carbon::setTestNow('2026-12-03 13:00:00');

@@ -186,6 +186,14 @@ class HospitalityBillingWorkflowTest extends TestCase
             ->where('reservation_id', $reservation->id)
             ->firstOrFail();
 
+        $this->assertHospitalityAuditBranch(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $branch->getKey(),
+            'hospitality.stay.checked_in',
+            (int) $stay->id,
+        );
+
         $this->actingAs($owner)->withSession($session)
             ->post(route('workspaces.hospitality.folio-items.store', [
                 ...$base,
@@ -222,6 +230,14 @@ class HospitalityBillingWorkflowTest extends TestCase
         $this->assertDecimalSame('50.0000', $folio->paid_amount);
         $this->assertSame('partial', $folio->status);
         $this->assertNotNull($folio->recognition_ledger_entry_id);
+
+        $this->assertHospitalityAuditBranch(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $branch->getKey(),
+            'hospitality.stay.checked_out',
+            (int) $stay->id,
+        );
 
         $receivableChartId = (int) DB::table('financial_chart_accounts')
             ->where('tenant_id', $tenant->getKey())
@@ -323,6 +339,14 @@ class HospitalityBillingWorkflowTest extends TestCase
         ]);
         $this->assertDatabaseCount('hospitality_folio_payments', 3);
 
+        $this->assertHospitalityAuditBranch(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $branch->getKey(),
+            'hospitality.folio.payment_recorded',
+            (int) $folio->id,
+        );
+
         $this->actingAs($owner)->withSession($session)
             ->post(route('workspaces.hospitality.reservations.store', $base), [
                 'arrival_date' => '2026-12-05',
@@ -375,6 +399,14 @@ class HospitalityBillingWorkflowTest extends TestCase
         $this->assertDecimalSame('0.0000', $cancelledReservation->deposit_refundable_amount);
         $this->assertSame('cancelled', $cancelledReservation->status);
 
+        $this->assertHospitalityAuditBranch(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $branch->getKey(),
+            'hospitality.reservation.cancelled',
+            (int) $cancelledReservation->id,
+        );
+
         $this->actingAs($owner)->withSession($session)
             ->post(route('workspaces.hospitality.housekeeping.store', $base), [
                 'room_id' => $rooms['102']->id,
@@ -392,6 +424,14 @@ class HospitalityBillingWorkflowTest extends TestCase
             ->where('room_id', $rooms['102']->id)
             ->where('task_type', 'maintenance')
             ->firstOrFail();
+
+        $this->assertHospitalityAuditBranch(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $branch->getKey(),
+            'hospitality.housekeeping.created',
+            (int) $maintenanceTask->id,
+        );
 
         $this->assertSame('out_of_service', DB::table('hospitality_rooms')
             ->where('tenant_id', $tenant->getKey())
@@ -426,6 +466,14 @@ class HospitalityBillingWorkflowTest extends TestCase
                 'idempotency_key' => 'hotel-maintenance-assign-0001',
             ])->assertRedirect()->assertSessionHasNoErrors();
 
+        $this->assertHospitalityAuditBranch(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $branch->getKey(),
+            'hospitality.housekeeping.assigned',
+            (int) $maintenanceTask->id,
+        );
+
         foreach ([
             ['status' => 'in_progress', 'revision' => 2, 'key' => 'hotel-maintenance-start-0001', 'reason' => 'شروع تعمیر'],
             ['status' => 'inspection', 'revision' => 3, 'key' => 'hotel-maintenance-inspection-0001', 'reason' => 'پایان کار فنی و ورود به بازرسی'],
@@ -442,6 +490,14 @@ class HospitalityBillingWorkflowTest extends TestCase
                     'idempotency_key' => $transition['key'],
                 ])->assertRedirect()->assertSessionHasNoErrors();
         }
+
+        $this->assertHospitalityAuditBranch(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $branch->getKey(),
+            'hospitality.housekeeping.status_changed',
+            (int) $maintenanceTask->id,
+        );
 
         $this->assertDatabaseHas('hospitality_housekeeping_tasks', [
             'id' => $maintenanceTask->id,
@@ -478,6 +534,25 @@ class HospitalityBillingWorkflowTest extends TestCase
                 ->has('reservations', 2)
                 ->has('stays', 1)
             );
+    }
+
+    private function assertHospitalityAuditBranch(
+        int $tenantId,
+        int $workspaceId,
+        int $branchId,
+        string $eventKey,
+        int $subjectId,
+    ): void {
+        $event = DB::table('audit_events')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('event_key', $eventKey)
+            ->where('subject_id', $subjectId)
+            ->first();
+
+        $this->assertNotNull($event, "Missing Hospitality Audit event {$eventKey}.");
+        $metadata = json_decode((string) $event->metadata, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame($branchId, (int) ($metadata['branch_id'] ?? 0));
     }
 
     public function test_hospitality_subpages_render_the_persisted_live_component_in_the_requested_mode(): void
