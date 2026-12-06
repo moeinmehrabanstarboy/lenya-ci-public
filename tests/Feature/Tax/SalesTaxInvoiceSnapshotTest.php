@@ -72,6 +72,9 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
         $this->assertNotSame('ECONOMIC-TEST-002', $stored->economic_code);
         $this->assertNotSame('certificate.reference.2026', $stored->credential_reference);
 
+        // HTTP middleware resets request-scoped tenant context after the response.
+        app(CurrentTenant::class)->set($tenant);
+
         $profile = TaxInvoiceProfile::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -112,6 +115,13 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
         ]);
 
         $branchManager = User::factory()->create();
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $branchManager->getKey(),
+            'role' => 'member',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
         DB::table('workspace_user')->insert([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -249,6 +259,13 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
         ]);
 
         $reviewer = User::factory()->create();
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $reviewer->getKey(),
+            'role' => 'member',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
         DB::table('workspace_user')->insert([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
