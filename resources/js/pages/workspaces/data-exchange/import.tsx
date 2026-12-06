@@ -21,7 +21,11 @@ type ImportRecord = {
     rows_skipped: number;
     error_message: string | null;
 };
-type Preview = { headers: string[]; sample: string[][]; sample_count: number } | null;
+type Preview = {
+    headers: string[];
+    sample: string[][];
+    sample_count: number;
+} | null;
 type ImportRow = {
     id: number;
     row_number: number;
@@ -174,51 +178,61 @@ export default function DataImportReview({
 
                 {preview ? (
                     <section className="rounded-xl border p-5">
-                    <h2 className="font-semibold">ستون‌های فایل و پیش‌نمایش</h2>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                        {preview.headers.map((header) => (
-                            <span
-                                key={header}
-                                className="rounded-md bg-muted px-3 py-1.5 text-xs"
-                            >
-                                {header}
-                            </span>
-                        ))}
-                    </div>
-                    <div className="mt-4 overflow-x-auto rounded-lg border">
-                        <table className="w-full min-w-[640px] text-right text-sm">
-                            <thead className="bg-muted/50">
-                                <tr>
-                                    {preview.headers.map((header) => (
-                                        <th key={header} className="px-3 py-2">
-                                            {header}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y">
-                                {preview.sample.map((row, index) => (
-                                    <tr key={index}>
-                                        {preview.headers.map((header, i) => (
-                                            <td
+                        <h2 className="font-semibold">
+                            ستون‌های فایل و پیش‌نمایش
+                        </h2>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                            {preview.headers.map((header) => (
+                                <span
+                                    key={header}
+                                    className="rounded-md bg-muted px-3 py-1.5 text-xs"
+                                >
+                                    {header}
+                                </span>
+                            ))}
+                        </div>
+                        <div className="mt-4 overflow-x-auto rounded-lg border">
+                            <table className="w-full min-w-[640px] text-right text-sm">
+                                <thead className="bg-muted/50">
+                                    <tr>
+                                        {preview.headers.map((header) => (
+                                            <th
                                                 key={header}
                                                 className="px-3 py-2"
                                             >
-                                                {row[i] ?? ''}
-                                            </td>
+                                                {header}
+                                            </th>
                                         ))}
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                </thead>
+                                <tbody className="divide-y">
+                                    {preview.sample.map((row, index) => (
+                                        <tr key={index}>
+                                            {preview.headers.map(
+                                                (header, i) => (
+                                                    <td
+                                                        key={header}
+                                                        className="px-3 py-2"
+                                                    >
+                                                        {row[i] ?? ''}
+                                                    </td>
+                                                ),
+                                            )}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     </section>
                 ) : (
                     <section className="rounded-xl border p-5" role="status">
-                        <h2 className="font-semibold">دوره نگهداری داده منبع پایان یافته است</h2>
+                        <h2 className="font-semibold">
+                            دوره نگهداری داده منبع پایان یافته است
+                        </h2>
                         <p className="mt-2 text-sm text-muted-foreground">
-                            فایل اصلی و ردیف‌های جزئی این Import پس از ۹۰ روز از ذخیره‌سازی خصوصی پاک شده‌اند.
-                            خلاصه وضعیت و شمارنده‌های پردازش برای سابقه عملیاتی حفظ شده‌اند.
+                            فایل اصلی و ردیف‌های جزئی این Import پس از ۹۰ روز از
+                            ذخیره‌سازی خصوصی پاک شده‌اند. خلاصه وضعیت و شمارنده‌های
+                            پردازش برای سابقه عملیاتی حفظ شده‌اند.
                         </p>
                     </section>
                 )}
@@ -361,7 +375,10 @@ export default function DataImportReview({
                     </section>
                 ) : null}
 
-                {preview !== null && ['failed', 'completed', 'completed_errors'].includes(record.status) ? (
+                {preview !== null &&
+                ['failed', 'completed', 'completed_errors'].includes(
+                    record.status,
+                ) ? (
                     <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-5">
                         <div>
                             <h2 className="font-semibold">نتیجه پردازش</h2>
