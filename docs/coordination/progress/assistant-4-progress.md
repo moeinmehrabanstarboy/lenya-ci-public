@@ -271,6 +271,13 @@
 - Added unexecuted Hospitality and Shared Operations branch-Audit assertions. No CI/test workflows have been run since the owner-directed hold.
 - Latest commit chain after Gaming audit work: `995701a` (Hospitality branch audit enforcement), `5381035` (Hospitality branch assertions), `57bf515` (Shared Operations branch audit validation), `2ce6fb4` (Shared Operations branch tests).
 
+## Active UX checkpoint — Safe post-success return draft reset
+
+- Extended the shared confirmed-operation helper with an optional success callback. When a callback is provided, unrelated page drafts are preserved; the callback runs only after the server confirms success.
+- Purchase and sale return actions now clear only their own quantity, reason and optional settlement fields after success. Validation/server errors preserve the operator's draft.
+- Confirmation copy distinguishes a stock-only return from an optional permission-authorized financial receipt/refund.
+- Added frontend source-contract assertions; tests/CI remain deferred until Feature Freeze.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.

@@ -979,9 +979,10 @@ export default function OperationsLivePage({
         path: string,
         data: OperationPayload,
         method: 'post' | 'patch' = 'post',
+        afterSuccess?: () => void,
     ) => {
         if (!window.confirm(message)) return;
-        send(path, data, method);
+        send(path, data, method, afterSuccess === undefined, afterSuccess);
     };
     const submitConfirmedAndClear =
         (path: string, build: () => OperationPayload, message: string) =>
@@ -3705,7 +3706,7 @@ export default function OperationsLivePage({
                                                                     lines.length
                                                                 )
                                                                     confirmAndSend(
-                                                                        'مرجوعی اقلام این سفارش ثبت شود؟ اثر موجودی و سوابق مالی مرتبط طبق پاسخ سرور انجام می‌شوند.',
+                                                                        'مرجوعی اقلام این سفارش ثبت شود؟ در صورت واردکردن مبلغ و داشتن مجوز، دریافت مالی نیز ثبت می‌شود؛ در غیر این صورت فقط مرجوعی کالا ثبت خواهد شد.',
                                                                         `/purchasing/${row.id}/returns`,
                                                                         {
                                                                             idempotency_key:
@@ -3722,10 +3723,20 @@ export default function OperationsLivePage({
                                                                                   }
                                                                                 : {}),
                                                                         },
+                                                                        'post',
+                                                                        () => {
+                                                                            set(`purchase_return_reason_${row.id}`, '');
+                                                                            set(`purchase_return_refund_amount_${row.id}`, '');
+                                                                            set(`purchase_return_account_${row.id}`, '');
+                                                                            set(`purchase_return_category_${row.id}`, '');
+                                                                            orderLines(row.id).forEach((line) =>
+                                                                                set(`purchase_return_quantity_${row.id}_${line.id}`, ''),
+                                                                            );
+                                                                        },
                                                                     );
                                                                 else
                                                                     setFeedback(
-                                                                        'قلمی برای مرجوعی وجود ندارد.',
+                                                                        'قلمی برای مرجوعی انتخاب نشده است.',
                                                                     );
                                                             }}
                                                         >
@@ -3902,7 +3913,7 @@ export default function OperationsLivePage({
                                                                     lines.length
                                                                 )
                                                                     confirmAndSend(
-                                                                        'مرجوعی اقلام این فروش ثبت شود؟ اثر بازپرداخت و موجودی طبق پاسخ سرور انجام می‌شود.',
+                                                                        'مرجوعی اقلام این فروش ثبت شود؟ در صورت واردکردن مبلغ و داشتن مجوز، بازپرداخت مالی نیز ثبت می‌شود؛ در غیر این صورت فقط برگشت کالا ثبت خواهد شد.',
                                                                         `/sales/${row.id}/returns`,
                                                                         {
                                                                             idempotency_key:
@@ -3919,10 +3930,20 @@ export default function OperationsLivePage({
                                                                                   }
                                                                                 : {}),
                                                                         },
+                                                                        'post',
+                                                                        () => {
+                                                                            set(`sale_return_reason_${row.id}`, '');
+                                                                            set(`sale_return_refund_amount_${row.id}`, '');
+                                                                            set(`sale_return_account_${row.id}`, '');
+                                                                            set(`sale_return_category_${row.id}`, '');
+                                                                            orderLines(row.id).forEach((line) =>
+                                                                                set(`sale_return_quantity_${row.id}_${line.id}`, ''),
+                                                                            );
+                                                                        },
                                                                     );
                                                                 else
                                                                     setFeedback(
-                                                                        'قلمی برای مرجوعی وجود ندارد.',
+                                                                        'قلمی برای برگشت انتخاب نشده است.',
                                                                     );
                                                             }}
                                                         >

@@ -126,6 +126,10 @@ void test('Store return financial controls are permission-gated and use the matc
     assert.ok(page.includes('incomeCategories.map'));
     assert.ok(page.includes('expenseCategories.map'));
     assert.ok(page.includes('financial_account_id: Number(financialAccountId)'));
+    assert.ok(page.includes('afterSuccess?: () => void'));
+    assert.ok(page.includes('send(path, data, method, afterSuccess === undefined, afterSuccess)'));
+    assert.ok(page.includes("set(`purchase_return_reason_${row.id}`, '')"));
+    assert.ok(page.includes("set(`sale_return_reason_${row.id}`, '')"));
     assert.ok(service.includes("'canManageFinancials' => $isWorkspaceWritable && $canManageFinancials"));
     assert.ok(service.includes("$this->permissions->allows($workspaceRole, 'finance.manage'"));
     assert.ok(service.includes('|| $canManageFinancials;'));
