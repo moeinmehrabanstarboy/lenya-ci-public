@@ -88,7 +88,6 @@ final class SpreadsheetReaderResourceLimitTest extends TestCase
         }
     }
 
-
     public function test_xlsx_reader_rejects_more_than_fifty_megabytes_of_expanded_entries(): void
     {
         if (! class_exists(\ZipArchive::class)) {
@@ -127,7 +126,6 @@ final class SpreadsheetReaderResourceLimitTest extends TestCase
             @unlink($expandedPath);
         }
     }
-
 
     private function temporaryCsv(): string
     {
