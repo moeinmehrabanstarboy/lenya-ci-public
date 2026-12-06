@@ -1269,7 +1269,10 @@ function ReverseChequeSettlementForm({
     chequeId: number;
 }) {
     const form = useForm({ reason: '' });
-    const formErrors = form.errors as unknown as Record<string, string | undefined>;
+    const formErrors = form.errors as unknown as Record<
+        string,
+        string | undefined
+    >;
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();

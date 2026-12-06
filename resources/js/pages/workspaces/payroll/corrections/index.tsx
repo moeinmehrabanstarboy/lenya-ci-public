@@ -237,7 +237,10 @@ export default function PayrollCorrectionsIndex(props: Props) {
             },
         ],
     });
-    const formErrors = form.errors as unknown as Record<string, string | undefined>;
+    const formErrors = form.errors as unknown as Record<
+        string,
+        string | undefined
+    >;
 
     const scale = props.workspace.currencyPrecision;
     const accountById = new Map(
@@ -697,7 +700,11 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                             <div className="space-y-1">
                                                 <Label>
                                                     مبلغ تغییر (
-                                                    {props.selectedRun?.currency ?? props.workspace.currency ?? '—'}
+                                                    {props.selectedRun
+                                                        ?.currency ??
+                                                        props.workspace
+                                                            .currency ??
+                                                        '—'}
                                                     )
                                                 </Label>
                                                 <Input
