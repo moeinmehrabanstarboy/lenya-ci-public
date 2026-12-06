@@ -2597,13 +2597,22 @@ final class ChequeManagementService
             ])
             ->all();
 
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['timezone']);
+        abort_unless($organization, 404);
+        $timezone = filled($organization->timezone)
+            ? (string) $organization->timezone
+            : (string) config('app.timezone', 'UTC');
+
         return [
             'workspace' => [
                 'id' => (int) $workspace->getKey(),
                 'name' => (string) $workspace->name,
             ],
             'canManage' => $canManage,
-            'today' => now()->toDateString(),
+            'today' => Carbon::now($timezone)->toDateString(),
             'reminders' => $reminders,
             'inbox' => $inbox,
             'openCheques' => $openCheques,
@@ -2630,7 +2639,16 @@ final class ChequeManagementService
             ]);
         }
 
-        if ($remindDate->toDateString() < now()->toDateString()) {
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['timezone']);
+        abort_unless($organization, 404);
+        $timezone = filled($organization->timezone)
+            ? (string) $organization->timezone
+            : (string) config('app.timezone', 'UTC');
+
+        if ($remindDate->toDateString() < Carbon::now($timezone)->toDateString()) {
             throw ValidationException::withMessages([
                 'remind_on' => 'تاریخ یادآوری نمی‌تواند در گذشته باشد.',
             ]);
