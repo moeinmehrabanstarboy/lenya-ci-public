@@ -3525,6 +3525,13 @@ class SharedOperationsService
     public function cashMovement(int $workspaceId, int $shiftId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $shiftId, $actor, $data) {
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای گردش صندوق معتبر نیست.',
+                ]);
+            }
+
             $this->assertFinanceWritePermission($workspaceId, $actor);
             $tenantForShift = $this->currentTenant->require();
             $shiftBranchIds = DB::table('operations_cash_shifts')
@@ -3541,7 +3548,7 @@ class SharedOperationsService
             $existingMovement = DB::table('operations_cash_movements')
                 ->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)
-                ->where('idempotency_key', $data['idempotency_key'])
+                ->where('idempotency_key', $idempotencyKey)
                 ->lockForUpdate()
                 ->first();
 
@@ -3556,13 +3563,13 @@ class SharedOperationsService
                 'currency' => $data['currency'], 'financial_account_id' => $shift->financial_account_id,
                 'category_id' => $data['category_id'], 'branch_id' => $shift->branch_id,
                 'description' => $data['reason'] ?? null, 'occurred_at' => now(),
-                'idempotency_key' => hash('sha256', 'operations.cash-movement:'.$data['idempotency_key']),
+                'idempotency_key' => hash('sha256', 'operations.cash-movement:'.$idempotencyKey),
             ]);
             try {
                 DB::table('operations_cash_movements')->insert([
                     'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'shift_id' => $shiftId,
                     'ledger_entry_id' => $ledger->id, 'direction' => $data['direction'], 'amount' => $data['amount'], 'reason' => $data['reason'] ?? null,
-                    'idempotency_key' => $data['idempotency_key'], 'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
+                    'idempotency_key' => $idempotencyKey, 'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
                 ]);
             } catch (QueryException $exception) {
                 $duplicateCashMovementKey = $exception->getCode() === '23000'
