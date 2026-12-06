@@ -560,7 +560,6 @@ final class WorkspaceTaxInvoiceController extends Controller
                 ],
             );
 
-            
             $beforeProfileSnapshot = $existing === null
                 ? null
                 : $this->profileSnapshot($existing);
@@ -575,7 +574,7 @@ final class WorkspaceTaxInvoiceController extends Controller
                 ]);
             $afterProfileSnapshot = $this->profileSnapshot($afterProfile);
 
-$this->recordProfileEvent(
+            $this->recordProfileEvent(
                 (int) $tenant->getKey(),
                 (int) $lockedWorkspace->getKey(),
                 $profileId,
@@ -885,7 +884,7 @@ $this->recordProfileEvent(
         ];
     }
 
-private function recordProfileEvent(
+    private function recordProfileEvent(
         int $tenantId,
         int $workspaceId,
         int $profileId,
@@ -897,7 +896,7 @@ private function recordProfileEvent(
         ?string $reviewNote = null,
         ?array $beforeSnapshot = null,
         ?array $afterSnapshot = null,
-): void {
+    ): void {
         DB::table('tax_invoice_profile_events')->insert([
             'tenant_id' => $tenantId,
             'workspace_id' => $workspaceId,
