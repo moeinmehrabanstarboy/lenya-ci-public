@@ -197,9 +197,7 @@ final class ChequeManagementService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('is_active', true)
-                ->when($branchScope !== null, fn ($q) => $q->where(function ($nested) use ($branchScope): void {
-                    $nested->whereNull('branch_id')->orWhereIn('branch_id', $branchScope);
-                }))
+                ->when($branchScope !== null, fn ($q) => $q->whereIn('branch_id', $branchScope))
                 ->orderBy('name')
                 ->get(['id', 'name', 'type', 'currency', 'branch_id'])
                 ->map(static fn (object $account): array => (array) $account)
@@ -1139,6 +1137,11 @@ final class ChequeManagementService
 
             $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
             $this->assertBranchScope($branchId, $branchScope);
+            $this->assertBranchScope(
+                $account->branch_id === null ? null : (int) $account->branch_id,
+                $branchScope,
+            );
+
             if ($account->branch_id !== null && (int) $account->branch_id !== $branchId) {
                 throw ValidationException::withMessages([
                     'branch_id' => 'شعبه دسته‌چک باید با شعبه حساب بانکی یکسان باشد.',
