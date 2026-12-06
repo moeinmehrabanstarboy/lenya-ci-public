@@ -123,6 +123,13 @@
 - Updated the Audit metadata normalizers to match the actual service state machines. No CI or test run was started, in accordance with the request to defer CI until the end.
 - Remaining: review the event registry against all Restaurant call sites, then audit Store/Hospitality/Gaming and continue implementation.
 
+## Active UX checkpoint — Store legacy prototype aliases
+
+- Confirmed that the active `/workspaces/{workspace}/store/{page}` controller maps overview, products, inventory, purchases, sales, customers and suppliers to the server-backed `verticals/store/live/*` pages and loads the corresponding OperationsService section data.
+- The older non-live page files for those seven paths still contained local-only demo records and mutation state, but were not used by the active controller routes.
+- Replaced those stale files with compatibility re-exports to their canonical server-backed pages. This prevents a future Inertia mapping from accidentally reviving fake product, stock, purchase, sale, customer or supplier data.
+- No backend route or existing live workflow was removed. No CI/test run was started; final validation remains deferred.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.
