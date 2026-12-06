@@ -4909,8 +4909,6 @@ final class ManufacturingService
                 'updated_at' => now(),
             ]);
 
-            $this->costingLedger->postWipEntry($workspace, $actor, $reversalWipEntryId);
-
             if ($original->source_type === 'material_issue') {
                 $materialLine = DB::table('manufacturing_production_order_materials')
                     ->where('tenant_id', $tenant->getKey())
@@ -4998,6 +4996,8 @@ final class ManufacturingService
                         'updated_at' => now(),
                     ]);
             }
+
+            $this->costingLedger->postWipEntry($workspace, $actor, $reversalWipEntryId);
 
             if ($original->source_type === 'production_output') {
                 $nextProduced = Decimal::subtract((string) $order->produced_quantity, $quantity);
