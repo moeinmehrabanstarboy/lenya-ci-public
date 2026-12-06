@@ -336,7 +336,7 @@ class StripeWebhookController extends Controller
                                         [
                                             'provider' => 'stripe',
                                             'provider_event_id' => $event['id'],
-                                        'provider_event_created' => $event['created'] ?? null,
+                                            'provider_event_created' => $event['created'] ?? null,
                                             'provider_subscription_id' => $stripeSubscriptionId,
                                             'provider_status' => $providerStatus,
                                         ],
@@ -377,7 +377,7 @@ class StripeWebhookController extends Controller
                                     [
                                         'provider' => 'stripe',
                                         'provider_event_id' => $event['id'],
-                                            'provider_event_created' => $event['created'] ?? null,
+                                        'provider_event_created' => $event['created'] ?? null,
                                         'provider_subscription_id' => $stripeSubscriptionId,
                                     ],
                                 );
