@@ -1044,3 +1044,20 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - Never create a second Export record or duplicate artifact; the original export ID and idempotency key remain unchanged.
 - Keep the one-hour threshold and every-15-minute scheduled recovery cadence.
 - Never expose private export storage paths.
+
+
+## Stale queued export dispatch recovery checkpoint
+
+- Implementation commit: `9c097ba9c5aed6247112b9be87c7d62f538d8e22`.
+- `RecoverStuckDataExports` now scans both:
+  - `processing` rows with a stale processing lease (existing behavior).
+  - `queued` rows whose `updated_at` is older than the one-hour recovery threshold (new behavior for a lost initial queue dispatch).
+- Processing recovery still resets the lease/token and changes the row to queued. Both branches re-check the row under `FOR UPDATE` and use compare-and-swap on observed status/token or status/updated_at before dispatch.
+- A stale queued row remains queued; recovery refreshes `updated_at` as a one-hour cooldown and dispatches the same existing Export ID. No new Export record or duplicate artifact is created.
+- Strengthened `test_stale_export_processing_claim_is_recovered_to_the_queue` to assert that the original create dispatch and recovery dispatch both occurred (exactly two Jobs).
+- Added `test_stale_queued_export_is_redispatched_when_the_initial_queue_dispatch_is_lost`: verifies a stale queued record is re-dispatched, stays queued, retains its original idempotency key and export ID, and creates no file or second row.
+- Changed files:
+  - `app/Console/Commands/RecoverStuckDataExports.php`
+  - `tests/Feature/DataExchange/DataExchangeWorkflowTest.php`
+- New queued/processing recovery tests have not yet been executed.
+- Latest application code SHA: `9c097ba9c5aed6247112b9be87c7d62f538d8e22`.
