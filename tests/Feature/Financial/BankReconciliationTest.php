@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Financial;
 
+use App\Models\Branch;
+use App\Models\FinancialAccount;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -170,7 +172,7 @@ class BankReconciliationTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: Tenant, 2: Workspace, 3: \App\Models\Branch, 4: \App\Models\FinancialAccount}
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: FinancialAccount}
      */
     private function createBankWorkspace(): array
     {
