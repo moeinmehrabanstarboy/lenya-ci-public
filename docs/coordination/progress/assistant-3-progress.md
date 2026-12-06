@@ -790,3 +790,22 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
   - `app/Console/Commands/RecoverStuckCustomerIntegrations.php`
   - `tests/Feature/Integrations/CustomerIntegrationFailureStateTest.php`
 - Latest application code SHA: `4f7023d322ce7680e8fa7dda3e02cbe4096c6414`.
+
+
+## Stripe cancellation/resume response identity — plan before implementation
+
+### Finding
+- ManageSubscriptionCancellation updates Stripe's `cancel_at_period_end` using an idempotency key and rejects non-2xx responses.
+- After any 2xx response it currently persists the requested local state without verifying that the response body belongs to the expected Stripe Subscription or that the returned `cancel_at_period_end` matches the requested value.
+- A mismatched or malformed 200 response could therefore leave Lenya's cancellation state inconsistent with the Provider.
+
+### Planned correction
+1. For Stripe cancellation/resume, require a successful response with exact `id` equality to the stored provider subscription ID and a boolean `cancel_at_period_end` equal to the requested value.
+2. On any mismatch, throw ValidationException before mutating local Subscription or appending SubscriptionEvent/Audit.
+3. Keep the existing idempotency key and Provider call unchanged.
+4. Add Feature coverage for a 200 response with wrong/missing state and assert local state/event history remains unchanged, plus a matching response path.
+5. Keep real Stripe activation disabled.
+
+### Constraints
+- Never infer provider success solely from HTTP 2xx.
+- Do not retry with a new idempotency key after an ambiguous provider response.
