@@ -541,3 +541,13 @@ Base branch HEAD: `fe207422ab5c9977b0589a1c09fa03f748e8e3d6`
 - Exact validation workflow `47699942142` is running on pre-format SHA `99653aec2daf820c1dfc5a799feaeb5bf4d25b22`. Its Quality job failed solely because that pre-format page was not Oxfmt-clean; formatter commit is later than the run. Security succeeded; MySQL suite and Payment job were still running at this checkpoint.
 - A full exact-SHA validation is required on current formatted code SHA `51ff0b800878ba3bf3ca377ea393199e87c36c0d`; GitHub App formatter pushes do not automatically start a new workflow, so trigger it with the next meaningful code/test checkpoint rather than claiming the stale run validates the formatted SHA.
 - Next: improve the account selector so already-currently-mapped accounts are excluded, then run all validation on the resulting formatted head.
+
+
+## Implementation checkpoint — restrict production posting account eligibility
+
+- Tightened both the Finance-only account selector and server-side mapping validator to accept only active, debit-normal asset leaf accounts that are not linked to cash/bank accounts or financial categories.
+- This prevents a cash/bank control account or a parent account from being selected as the inventory/WIP control account merely because its broad type is `asset`.
+- Added Feature coverage creating a real financial cash account through the shared `CreateFinancialAccount` service and verifying its linked chart account cannot be mapped as inventory/WIP.
+- Existing explicit account selection, immutable revisions, reason, Finance Manage authorization, Workspace lock, idempotency and Audit semantics are unchanged.
+- No migration, account code, default mapping, financial journal or ledger-side behavior changed.
+- CI/tests remain intentionally deferred until the end of the development phase, per owner instruction.

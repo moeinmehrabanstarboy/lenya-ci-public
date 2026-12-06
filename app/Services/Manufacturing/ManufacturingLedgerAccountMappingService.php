@@ -73,11 +73,25 @@ final class ManufacturingLedgerAccountMappingService
                 DB::raw('CASE WHEN mappings.revision = latest_revisions.current_revision THEN 1 ELSE 0 END AS is_current'),
             ]);
 
-        $assetAccounts = $scope(DB::table('financial_chart_accounts'))
-            ->where('account_type', 'asset')
-            ->where('is_active', true)
-            ->orderBy('code')
-            ->get(['id', 'code', 'name']);
+        $assetAccounts = $scope(DB::table('financial_chart_accounts as accounts'))
+            ->where('accounts.account_type', 'asset')
+            ->where('accounts.normal_side', 'debit')
+            ->where('accounts.is_active', true)
+            ->whereNull('accounts.financial_account_id')
+            ->whereNull('accounts.financial_category_id')
+            ->whereNotExists(function ($children): void {
+                $children->selectRaw('1')
+                    ->from('financial_chart_accounts as child_accounts')
+                    ->whereColumn('child_accounts.tenant_id', 'accounts.tenant_id')
+                    ->whereColumn('child_accounts.workspace_id', 'accounts.workspace_id')
+                    ->whereColumn('child_accounts.parent_account_id', 'accounts.id');
+            })
+            ->orderBy('accounts.code')
+            ->get([
+                'accounts.id',
+                'accounts.code',
+                'accounts.name',
+            ]);
 
         return [
             'canManageLedgerAccountMappings' => true,
@@ -176,18 +190,28 @@ final class ManufacturingLedgerAccountMappingService
                 return (int) $existing->id;
             }
 
-            $chartAccount = DB::table('financial_chart_accounts')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('id', $accountId)
-                ->where('account_type', 'asset')
-                ->where('is_active', true)
+            $chartAccount = DB::table('financial_chart_accounts as accounts')
+                ->where('accounts.tenant_id', $tenant->getKey())
+                ->where('accounts.workspace_id', $workspace->getKey())
+                ->where('accounts.id', $accountId)
+                ->where('accounts.account_type', 'asset')
+                ->where('accounts.normal_side', 'debit')
+                ->where('accounts.is_active', true)
+                ->whereNull('accounts.financial_account_id')
+                ->whereNull('accounts.financial_category_id')
+                ->whereNotExists(function ($children): void {
+                    $children->selectRaw('1')
+                        ->from('financial_chart_accounts as child_accounts')
+                        ->whereColumn('child_accounts.tenant_id', 'accounts.tenant_id')
+                        ->whereColumn('child_accounts.workspace_id', 'accounts.workspace_id')
+                        ->whereColumn('child_accounts.parent_account_id', 'accounts.id');
+                })
                 ->lockForUpdate()
-                ->first(['id', 'account_type', 'is_active']);
+                ->first(['accounts.id', 'accounts.account_type', 'accounts.normal_side']);
 
             if ($chartAccount === null) {
                 throw ValidationException::withMessages([
-                    'chart_account_id' => 'حساب انتخاب‌شده باید فعال، از نوع دارایی و متعلق به همین فضای کاری باشد.',
+                    'chart_account_id' => 'حساب انتخاب‌شده باید حساب معین فعال، بدهکار، از نوع دارایی، فاقد اتصال به حساب نقدی یا دسته‌بندی و متعلق به همین فضای کاری باشد.',
                 ]);
             }
 

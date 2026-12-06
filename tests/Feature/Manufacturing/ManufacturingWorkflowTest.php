@@ -1409,6 +1409,35 @@ class ManufacturingWorkflowTest extends TestCase
             $this->assertArrayHasKey('chart_account_id', $exception->errors());
         }
 
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب بانکی غیرقابل نگاشت تولید',
+            'type' => 'cash',
+            'currency' => $currency,
+        ]);
+        $cashChartAccountId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $cashAccount->getKey())
+            ->value('id');
+
+        $this->assertGreaterThan(0, $cashChartAccountId);
+
+        try {
+            $service->createRevision($workspace->getKey(), $owner, [
+                'mapping_role' => 'inventory_asset',
+                'chart_account_id' => $cashChartAccountId,
+                'reason' => 'رد حساب بانکی متصل به صندوق',
+                'idempotency_key' => 'mfg-ledger-cash-account-001',
+            ]);
+            $this->fail('A cash/bank-linked chart account must not be used as an inventory or WIP posting account.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('chart_account_id', $exception->errors());
+        }
+
         [, , $otherWorkspace] = $this->business('فضای کاری دیگر برای آزمون جداسازی');
         app(ChartOfAccounts::class)->ensure($otherWorkspace, $owner);
         $foreignAccountId = (int) DB::table('financial_chart_accounts')
