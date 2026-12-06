@@ -488,7 +488,7 @@
 - Partial/uncommitted work: no partially written GitHub file is known. Local worktree/dirty status remains unavailable via the GitHub-only environment; no user-local change has been touched or discarded.
 - Tests: no new PHP, TypeScript, Node, browser, MySQL, or concurrency tests were executed in this checkpoint. The static contract count is a source count, not a pass result. No test result is claimed for the new code.
 - Last source-verified SHA before this checkpoint: `07e437eefd4cb0d800188be6a2446ae5805e9afc`. This is a source-inspection checkpoint, not a validated/tested release SHA.
-- Current overall implementation estimate: **42%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
+- Current overall implementation estimate: **43%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
 - Next: audit Store returns, receiving, cash shift, stock valuation visibility and concurrent inventory update paths; then revisit Restaurant billing/KDS and Hospitality/Gaming UI keyboard, mobile, loading, empty and error-state coverage. Continue branch and progress checkpoints. Keep PR #67 Draft and unmerged; defer the full required test matrix until Feature Freeze.
 
 ## Recovery checkpoint — Inventory scope, store returns, stocktake and cash operations (2026-12-06)
@@ -510,4 +510,17 @@
 - Last source-verified SHA: `44a0f2702b4a3dc70657b78802935914172ac7db`; branch worktree state on an external local machine is not visible from this GitHub connector, and no local changes were altered.
 - Current overall implementation estimate: **42%**. This is a scope estimate only; not a test or release-readiness score.
 - Next: inspect return validation (duplicate line IDs and strict integer/decimal constraints), reservation/stock concurrency edges, Restaurant bill settlement, Gaming session end and Hospitality room/housekeeping UX. Keep PR #67 Draft and unmerged. Defer full test matrix until Feature Freeze.
+
+## Recovery checkpoint — Duplicate receipt/return item validation (2026-12-06)
+
+- Continued audit of purchase receiving, purchase return, and sales return request validation.
+- Added `assertUniqueOrderItemLines()` to `SharedOperationsService`. It rejects empty or over-100 item arrays, malformed item rows, non-positive/invalid order-item IDs, and duplicate references. This is executed at the beginning of each transaction for `receivePurchase()`, `returnPurchase()`, and `returnSale()`, before any receipt/return mutations.
+- Updated `SharedOperationsController` rules for received and returned order-item IDs to require integer + minimum 1 + `distinct`; Service validation remains independently enforced for internal callers.
+- Added a static regression contract that checks Controller distinct rules and Service guards for all three workflows.
+- Commits: `9922c5237a63e469c63a82c8b54ed519e5868416` (service-level unique references), `60c41ec8b7083bc97a900c98d7c216622de74882` (initial controller receiving validation), `76c8edbd83c0d5f476bb7473af2a720b884eeaaf` (return validation), `fb38e39babb68241b74bb584962cd4fdf9f9ac03` (regression contract), followed by this progress checkpoint.
+- Source verification confirmed all three Service methods call the helper before mutation; both matching Controller validation rules contain `distinct`. The Assistant-4 static contract file now has 27 test declarations. They have not been executed.
+- No PHP/Node/TypeScript/browser/MySQL test was run. Duplicate references are now rejected at both validation layers by source inspection only.
+- Files changed: `app/Services/Operations/SharedOperationsService.php`, `app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php`, `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`, and this progress file.
+- Current overall implementation estimate: **43%**. This remains a scope estimate, not validation or release-readiness.
+- Next: continue Restaurant bill settlement/KDS, Gaming session end/settlement, and Hospitality reservation/check-in/housekeeping UX review. Continue adding regression contracts without running the comprehensive matrix before Feature Freeze; keep PR #67 Draft and unmerged.
 
