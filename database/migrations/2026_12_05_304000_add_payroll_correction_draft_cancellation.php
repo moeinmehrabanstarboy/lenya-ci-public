@@ -9,6 +9,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // SQLite rebuilds the parent table for these columns. Temporarily
+        // remove all child-line guards that query it, then restore them.
+        $this->dropCorrectionLineGuardsForSqlite();
+
         Schema::table('payroll_run_corrections', function (Blueprint $table): void {
             $table->timestamp('cancelled_at')->nullable()->after('posted_at');
             $table->unsignedBigInteger('cancelled_by')->nullable()->after('cancelled_at');
@@ -18,6 +22,8 @@ return new class extends Migration
                 ->on('users')
                 ->restrictOnDelete();
         });
+
+        $this->restoreCorrectionLineGuardsForSqlite();
 
         DB::unprepared('DROP TRIGGER IF EXISTS payroll_run_corrections_valid_transition_only');
 
@@ -208,11 +214,14 @@ return new class extends Migration
     public function down(): void
     {
         DB::unprepared('DROP TRIGGER IF EXISTS payroll_run_corrections_valid_transition_only');
+        $this->dropCorrectionLineGuardsForSqlite();
 
         Schema::table('payroll_run_corrections', function (Blueprint $table): void {
             $table->dropForeign(['cancelled_by']);
             $table->dropColumn(['cancelled_at', 'cancelled_by', 'cancel_reason']);
         });
+
+        $this->restoreCorrectionLineGuardsForSqlite();
 
         if (DB::getDriverName() === 'mysql') {
             DB::unprepared(<<<'SQL'
@@ -332,5 +341,83 @@ return new class extends Migration
                 END
             SQL);
         }
+    }
+
+    private function dropCorrectionLineGuardsForSqlite(): void
+    {
+        if (DB::getDriverName() !== 'sqlite') {
+            return;
+        }
+
+        foreach ([
+            'payroll_run_correction_lines_draft_update_only',
+            'payroll_run_correction_lines_draft_delete_only',
+            'payroll_run_correction_lines_draft_insert_only',
+            'payroll_run_correction_lines_no_update',
+            'payroll_run_correction_lines_no_delete',
+        ] as $trigger) {
+            DB::unprepared('DROP TRIGGER IF EXISTS '.$trigger);
+        }
+    }
+
+    private function restoreCorrectionLineGuardsForSqlite(): void
+    {
+        if (DB::getDriverName() !== 'sqlite') {
+            return;
+        }
+
+        DB::unprepared(<<<'SQL'
+            CREATE TRIGGER payroll_run_correction_lines_draft_update_only
+            BEFORE UPDATE ON payroll_run_correction_lines
+            FOR EACH ROW
+            WHEN (SELECT status FROM payroll_run_corrections
+                  WHERE tenant_id = OLD.tenant_id AND workspace_id = OLD.workspace_id
+                    AND id = OLD.correction_id) <> 'draft'
+            BEGIN
+                SELECT RAISE(ABORT, 'Submitted payroll correction lines cannot be changed');
+            END
+        SQL);
+
+        DB::unprepared(<<<'SQL'
+            CREATE TRIGGER payroll_run_correction_lines_draft_delete_only
+            BEFORE DELETE ON payroll_run_correction_lines
+            FOR EACH ROW
+            WHEN (SELECT status FROM payroll_run_corrections
+                  WHERE tenant_id = OLD.tenant_id AND workspace_id = OLD.workspace_id
+                    AND id = OLD.correction_id) <> 'draft'
+            BEGIN
+                SELECT RAISE(ABORT, 'Submitted payroll correction lines cannot be deleted');
+            END
+        SQL);
+
+        DB::unprepared(<<<'SQL'
+            CREATE TRIGGER payroll_run_correction_lines_draft_insert_only
+            BEFORE INSERT ON payroll_run_correction_lines
+            FOR EACH ROW
+            WHEN (SELECT status FROM payroll_run_corrections
+                  WHERE tenant_id = NEW.tenant_id AND workspace_id = NEW.workspace_id
+                    AND id = NEW.correction_id) <> 'draft'
+            BEGIN
+                SELECT RAISE(ABORT, 'Correction lines may only be added to a draft');
+            END
+        SQL);
+
+        DB::unprepared(<<<'SQL'
+            CREATE TRIGGER payroll_run_correction_lines_no_update
+            BEFORE UPDATE ON payroll_run_correction_lines
+            FOR EACH ROW
+            BEGIN
+                SELECT RAISE(ABORT, 'Payroll correction lines are immutable');
+            END
+        SQL);
+
+        DB::unprepared(<<<'SQL'
+            CREATE TRIGGER payroll_run_correction_lines_no_delete
+            BEFORE DELETE ON payroll_run_correction_lines
+            FOR EACH ROW
+            BEGIN
+                SELECT RAISE(ABORT, 'Payroll correction lines are immutable');
+            END
+        SQL);
     }
 };
