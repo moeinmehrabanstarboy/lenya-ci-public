@@ -6,7 +6,7 @@
 - Dedicated branch: `assistant-1-compliance-operations`
 - Baseline commit: `fc750dadbe363bed89bd9e4562587d311f4103ad`
 - Baseline parent / development snapshot: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Last completed checkpoint commit: `9406d1c657304d7b49dc1ed63ae567caef13df49` (zero-minute attendance hardening checkpoint)
+- Last completed checkpoint commit: `326b9d70832a16e878928b95ed7dc0de919a2bf6` (progress checkpoint after zero-minute attendance hardening)
 - Status: Recovery completed; cash-flow forecast CSV and absence/fail-closed payroll slice implemented. Regression tests added but intentionally not executed before feature freeze.
 
 ## Verified repository state at start
@@ -37,6 +37,8 @@
 
 ## In progress
 - Audit of inherited payroll, tax outbox, cheque, working-calendar, bank-allocation and forecast implementation continues; presence of code is not treated as full verification.
+- Privacy defect confirmed: `PayrollEmployee` encrypts `full_name` with an Eloquent cast, but raw Query Builder joins in `PayrollTimeEntryService::pageData()` and `WorkspacePayrollCorrectionController` selected that column directly, bypassing decryption. This risks sending ciphertext to the authorized UI.
+- Next slice: keep tenant/workspace/branch filters in the raw scoped queries, fetch only referenced employee IDs through `PayrollEmployee` Eloquent (so casts decrypt), and map names into time-entry/correction DTOs. Add regression assertions for plaintext names and ensure no ciphertext leaks into Inertia props.
 - Corrected the zero-minute attendance issue: controller validation, service validation and UI now require at least one minute for all time-entry types; the separate `absence` type records missed time.
 - Added regression coverage to reject zero-minute attendance and assert no entry is persisted.
 - Source audit found another gap: no explicit absence entry type exists in the time-entry API/UI/schema enum contract, and monthly payroll silently ignores approved leave/overtime inputs while non-monthly calculations fail closed. No approved legal/contract policy was found in the repository to value these entries.
@@ -69,6 +71,7 @@
 - `app/Services/Payroll/CalculatePayrollRun.php` — absence summary and common fail-closed guard.
 - `resources/js/pages/workspaces/payroll/time-entries/index.tsx` — absence UI and policy warning.
 - `tests/Feature/Payroll/PayrollTimeEntryTest.php` — absence and zero-minute attendance regressions.
+- Planned privacy fix: `app/Services/Payroll/PayrollTimeEntryService.php`, `app/Http/Controllers/Workspaces/WorkspacePayrollCorrectionController.php`, and the corresponding feature tests.
 - `tests/Feature/Payroll/CalculatePayrollRunTest.php` — monthly leave/absence/overtime fail-closed regression.
 - `database/migrations/2026_12_06_100000_add_absence_minutes_to_payroll_slip_time_summaries.php` — additive summary column.
 
@@ -96,7 +99,7 @@
 - Last validation SHA: none for this new workstream yet.
 - Validation percentage: 0% (current branch SHA has not been tested or linted).
 - Development completion estimate: 25% (three concrete gaps closed; inherited modules and legal/policy gates remain under source audit).
-- Current branch head: `9406d1c657304d7b49dc1ed63ae567caef13df49`.
+- Current branch head before privacy fix: `326b9d70832a16e878928b95ed7dc0de919a2bf6`.
 
 ## Last successful action
 - Read repository, branch, baseline commit, development tree and merged PR #62 metadata.
@@ -110,4 +113,4 @@
 - Attempt to fetch this progress path before creation returned HTTP 404, confirming it did not yet exist.
 
 ## Exact next step
-- Audit correction approval/posting, employee/contract snapshots and payroll report branch/cost-center scoping for security and immutability; then inspect tax profile/outbox lifecycle. Continue to defer test execution until feature freeze.
+- Replace raw encrypted employee-name reads with tenant/workspace-scoped Eloquent model retrieval in time-entry and correction pages, add plaintext/ciphertext regression assertions, and commit the privacy fix. Continue to defer test execution until feature freeze.
