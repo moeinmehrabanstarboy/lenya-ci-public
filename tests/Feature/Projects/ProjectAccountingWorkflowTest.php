@@ -2151,7 +2151,7 @@ class ProjectAccountingWorkflowTest extends TestCase
         $this->assertSame('active', $expiredGuarantee->status);
         $this->assertSame('expired', $expiredGuarantee->display_status);
     }
-    
+
     public function test_guarantee_issuance_uses_currency_precision_and_revision_approval_preserves_active_commitments(): void
     {
         [$owner, $tenant, $workspace] = $this->business('دقت ارز و سقف ضمانت');
