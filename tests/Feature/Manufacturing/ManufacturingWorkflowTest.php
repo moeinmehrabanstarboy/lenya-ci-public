@@ -3558,6 +3558,15 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('wip_entry_id', $originalWip->id)
             ->firstOrFail();
 
+        // Source operator and authorized reversal actor are deliberately different.
+        $reverser = User::factory()->create();
+        $tenant->users()->attach($reverser->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($reverser->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+
         $reversalPayload = [
             'quantity' => '1.0000',
             'reason' => 'اصلاح رسید اشتباه محصول نهایی',
@@ -3567,14 +3576,14 @@ class ManufacturingWorkflowTest extends TestCase
             $workspace->getKey(),
             $orderId,
             (int) $originalWip->id,
-            $owner,
+            $reverser,
             $reversalPayload,
         );
         $retryReversalId = $manufacturing->reverseWipEntry(
             $workspace->getKey(),
             $orderId,
             (int) $originalWip->id,
-            $owner,
+            $reverser,
             $reversalPayload,
         );
         $this->assertSame($reversalId, $retryReversalId);
@@ -3725,7 +3734,7 @@ class ManufacturingWorkflowTest extends TestCase
             $workspace->getKey(),
             $orderId,
             (int) $materialLine->id,
-            $owner,
+            $reverser,
             [
                 'quantity' => '1.0000',
                 'scrap_quantity' => '0.1000',
@@ -3767,6 +3776,15 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('wip_entry_id', $originalWip->id)
             ->firstOrFail();
+
+        // Source operator and authorized reversal actor are deliberately different.
+        $reverser = User::factory()->create();
+        $tenant->users()->attach($reverser->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($reverser->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
 
         try {
             $manufacturing->reverseWipEntry(
@@ -3811,14 +3829,14 @@ class ManufacturingWorkflowTest extends TestCase
             $workspace->getKey(),
             $orderId,
             (int) $originalWip->id,
-            $owner,
+            $reverser,
             $reversalPayload,
         );
         $retryReversalId = $manufacturing->reverseWipEntry(
             $workspace->getKey(),
             $orderId,
             (int) $originalWip->id,
-            $owner,
+            $reverser,
             $reversalPayload,
         );
         $this->assertSame($reversalId, $retryReversalId);
