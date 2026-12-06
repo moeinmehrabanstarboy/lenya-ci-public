@@ -873,3 +873,32 @@ void test('Gaming full-session settlement returns the original payment on an exa
     assert.ok(feature.includes("'gaming-bill-settle-0001'"));
     assert.ok(feature.includes('A retry after the bill has reached zero returns the original payment'));
 });
+
+void test('Restaurant order cancellation locks a linked seated reservation before its dining table', () => {
+    const service = read('app/Services/Restaurant/RestaurantService.php');
+
+    const transitionStart = service.indexOf('public function transitionOrder(');
+    const reservationEventMethod = service.indexOf(
+        'private function recordReservationEvent(',
+        transitionStart,
+    );
+    assert.ok(transitionStart >= 0 && reservationEventMethod > transitionStart);
+
+    const transition = service.slice(transitionStart, reservationEventMethod);
+    const reservationLock = transition.indexOf(
+        "DB::table('restaurant_reservations')",
+    );
+    const tableLock = transition.indexOf(
+        "DB::table('restaurant_dining_tables')",
+    );
+
+    assert.ok(reservationLock >= 0 && tableLock > reservationLock);
+    assert.ok(
+        transition.indexOf('->lockForUpdate()', reservationLock) < tableLock,
+    );
+    assert.ok(
+        transition.includes("$normalized['next_status'] === 'cancelled'"),
+    );
+    assert.ok(transition.includes("->where('status', 'seated')"));
+    assert.ok(transition.includes('if ($reservation !== null)'));
+});
