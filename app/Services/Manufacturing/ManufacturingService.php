@@ -4004,7 +4004,7 @@ final class ManufacturingService
 
             $wipCreditKey = 'mfg-wip-output-'.substr(hash('sha256', $key), 0, 38);
             $wipCreditHash = hash('sha256', json_encode([$orderId, $outputId, $quantity, $capitalizedWip, $organizationCurrency], JSON_THROW_ON_ERROR));
-            DB::table('manufacturing_wip_entries')->insert([
+            $wipEntryId = (int) DB::table('manufacturing_wip_entries')->insertGetId([
                 'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
                 'production_order_id' => $orderId, 'entry_type' => 'credit',
                 'quantity' => $quantity, 'unit_cost' => (string) $movement->unit_cost,

@@ -75,6 +75,12 @@ final class ManufacturingCostingLedgerService
                 abort(404);
             }
 
+            $inventoryMovementId = $this->assertWipInventorySource(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $entry,
+            );
+
             $organization = $this->organization((int) $tenant->getKey(), (int) $lockedWorkspace->getKey());
             $currency = strtoupper((string) $entry->currency);
             if ($currency !== strtoupper((string) $organization->currency)) {
@@ -180,7 +186,7 @@ final class ManufacturingCostingLedgerService
                 'source_type' => 'wip_entry',
                 'source_id' => $wipEntryId,
                 'wip_entry_id' => $wipEntryId,
-                'inventory_movement_id' => null,
+                'inventory_movement_id' => $inventoryMovementId,
                 'production_order_id' => $entry->production_order_id,
                 'ledger_entry_id' => $ledgerEntryId,
                 'debit_chart_account_id' => $debitAccountId,
@@ -332,6 +338,97 @@ final class ManufacturingCostingLedgerService
 
             return $ledgerEntryId;
         });
+    }
+
+    private function assertWipInventorySource(int $tenantId, int $workspaceId, object $entry): ?int
+    {
+        if (! in_array($entry->source_type, ['material_issue', 'production_output'], true)) {
+            return null;
+        }
+
+        if ($entry->source_type === 'material_issue') {
+            if ($entry->entry_type !== 'debit') {
+                throw ValidationException::withMessages(['wip' => 'A material issue must debit WIP.']);
+            }
+
+            $source = DB::table('manufacturing_material_issues')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $entry->source_id)
+                ->where('production_order_id', $entry->production_order_id)
+                ->first(['inventory_movement_id', 'product_id', 'warehouse_id', 'quantity', 'created_by']);
+
+            $expectedMovementType = 'manufacturing_consumption';
+        } else {
+            if ($entry->entry_type !== 'credit') {
+                throw ValidationException::withMessages(['wip' => 'A finished output must credit WIP.']);
+            }
+
+            $source = DB::table('manufacturing_production_outputs')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $entry->source_id)
+                ->where('production_order_id', $entry->production_order_id)
+                ->first(['inventory_movement_id', 'product_id', 'warehouse_id', 'quantity', 'created_by']);
+
+            $expectedMovementType = 'manufacturing_output';
+        }
+
+        if (! $source) {
+            throw ValidationException::withMessages(['wip' => 'The WIP entry has no matching manufacturing source document.']);
+        }
+
+        $movement = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $source->inventory_movement_id)
+            ->where('type', $expectedMovementType)
+            ->where('reference_type', 'manufacturing_order')
+            ->where('reference_id', $entry->production_order_id)
+            ->first([
+                'id',
+                'product_id',
+                'warehouse_id',
+                'quantity',
+                'unit_cost',
+                'total_cost',
+                'valuation_currency',
+                'created_by',
+            ]);
+
+        if (! $movement
+            || (int) $source->created_by !== (int) $entry->created_by
+            || (int) $movement->created_by !== (int) $entry->created_by
+            || (int) $source->product_id !== (int) $movement->product_id
+            || (int) $source->warehouse_id !== (int) $movement->warehouse_id
+            || $movement->unit_cost === null
+            || $movement->total_cost === null
+            || $movement->valuation_currency === null
+            || Decimal::compare((string) $source->quantity, (string) $entry->quantity) !== 0
+            || Decimal::compare((string) $entry->unit_cost, (string) $movement->unit_cost) !== 0
+            || Decimal::compare((string) $entry->amount, (string) $movement->total_cost) !== 0
+            || strtoupper((string) $entry->currency) !== strtoupper((string) $movement->valuation_currency)) {
+            throw ValidationException::withMessages([
+                'wip' => 'The WIP amount, quantity, currency or creator does not exactly match its immutable inventory movement.',
+            ]);
+        }
+
+        $movementQuantity = (string) $movement->quantity;
+        if ($entry->source_type === 'material_issue') {
+            if (! str_starts_with($movementQuantity, '-')
+                || Decimal::compare(substr($movementQuantity, 1), (string) $entry->quantity) !== 0) {
+                throw ValidationException::withMessages([
+                    'wip' => 'The material issue movement quantity does not match the WIP debit.',
+                ]);
+            }
+        } elseif (str_starts_with($movementQuantity, '-')
+            || Decimal::compare($movementQuantity, (string) $entry->quantity) !== 0) {
+            throw ValidationException::withMessages([
+                'wip' => 'The finished output movement quantity does not match the WIP credit.',
+            ]);
+        }
+
+        return (int) $movement->id;
     }
 
     private function directCostExpenseAccount(int $tenantId, int $workspaceId, int $costEntryId, string $expectedAmount): int
