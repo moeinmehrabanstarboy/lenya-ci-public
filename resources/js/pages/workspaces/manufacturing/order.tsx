@@ -107,6 +107,10 @@ type TimeLog = {
     minutes: string;
     note: string | null;
 };
+type OperatorOption = {
+    id: number;
+    name: string;
+};
 type OutputRow = {
     id: number;
     quantity: string;
@@ -148,6 +152,7 @@ type Props = {
     materials: Material[];
     events: EventRow[];
     operations: Operation[];
+    operators: OperatorOption[];
     timeLogs: TimeLog[];
     outputs: OutputRow[];
     issues: IssueRow[];
@@ -1383,8 +1388,9 @@ export default function ManufacturingOrderPage() {
                                                         label: op.name,
                                                     }))}
                                             />
-                                            <Field
-                                                label="شناسه اپراتور (اختیاری)"
+                                            <SelectField
+                                                label="اپراتور"
+                                                required
                                                 value={
                                                     timeForm.data
                                                         .operator_user_id
@@ -1395,8 +1401,14 @@ export default function ManufacturingOrderPage() {
                                                         v,
                                                     )
                                                 }
-                                                type="number"
-                                                min="1"
+                                                options={props.operators.map(
+                                                    (operator) => ({
+                                                        value: String(
+                                                            operator.id,
+                                                        ),
+                                                        label: operator.name,
+                                                    }),
+                                                )}
                                             />
                                             <Field
                                                 label="زمان شروع"
