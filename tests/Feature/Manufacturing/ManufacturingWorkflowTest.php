@@ -537,6 +537,16 @@ class ManufacturingWorkflowTest extends TestCase
             $this->assertArrayHasKey('started_at', $exception->errors());
         }
 
+        $service->transitionOrder($workspace->getKey(), $overlapOrderId, $owner, 'cancel', [
+            'idempotency_key' => 'mfg-cancel-overlap-time-test',
+        ]);
+        $this->assertDatabaseHas('manufacturing_production_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $overlapOrderId,
+            'status' => 'cancelled',
+        ]);
+
         $service->updateOperationStatus($workspace->getKey(), $orderId, $orderOperationId, $owner, 'complete', [
             'idempotency_key' => 'mfg-operation-complete-test-0001',
         ]);
@@ -1783,10 +1793,11 @@ class ManufacturingWorkflowTest extends TestCase
             'is_main' => false,
             'status' => 'active',
         ]);
+        $otherRoleKey = $roleKey.'-other-'.$otherWorkspace->getKey();
         DB::table('workspace_roles')->insert([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $otherWorkspace->getKey(),
-            'role_key' => $roleKey,
+            'role_key' => $otherRoleKey,
             'name' => 'مدیر سازمانی تولید در فضای دوم',
             'permissions' => json_encode(
                 ['manufacturing.view', 'manufacturing.manage'],
@@ -1798,7 +1809,7 @@ class ManufacturingWorkflowTest extends TestCase
         ]);
         $otherWorkspace->users()->attach($manager->getKey(), [
             'tenant_id' => $tenant->getKey(),
-            'role' => $roleKey,
+            'role' => $otherRoleKey,
             'status' => 'active',
         ]);
         app(ManageBranchMembers::class)->add(
