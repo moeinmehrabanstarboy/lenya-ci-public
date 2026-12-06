@@ -21,6 +21,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
 
 class ProjectAccountingWorkflowTest extends TestCase
@@ -1785,6 +1786,27 @@ class ProjectAccountingWorkflowTest extends TestCase
             $guaranteeDocument,
             'project-guarantee-document-01',
         );
+        $documentPath = (string) DB::table('project_accounting_documents')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $documentId)
+            ->value('path');
+        $expectedDocumentBytes = Storage::disk('local')->get($documentPath);
+        $verifiedDownload = $projects->documentDownload(
+            $workspace->getKey(),
+            $documentId,
+            $owner,
+        );
+        $this->assertIsResource($verifiedDownload['verified_stream']);
+        try {
+            $this->assertSame(
+                $expectedDocumentBytes,
+                stream_get_contents($verifiedDownload['verified_stream']),
+                'The download must stream the exact SHA-256-verified bytes.',
+            );
+        } finally {
+            fclose($verifiedDownload['verified_stream']);
+        }
 
         $guaranteeData = [
             'contract_revision_id' => $revisionId,
