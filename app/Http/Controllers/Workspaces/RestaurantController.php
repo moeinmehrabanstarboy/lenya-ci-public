@@ -272,6 +272,57 @@ class RestaurantController extends Controller
         return back()->with('status', 'restaurant-menu-item-created');
     }
 
+    public function saveInventoryWarehouse(
+        Request $request,
+        int $workspace,
+        int $branch,
+        RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'warehouse_id' => ['required', 'integer', 'min:1'],
+            'expected_revision' => ['required', 'integer', 'min:0'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $restaurant->setInventoryWarehouse(
+            $workspace,
+            $branch,
+            $request->user(),
+            (int) $data['warehouse_id'],
+            (int) $data['expected_revision'],
+            $data['idempotency_key'],
+        );
+
+        return back()->with('status', 'restaurant-inventory-warehouse-assigned');
+    }
+
+    public function saveMenuItemRecipe(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $menuItem,
+        RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:0'],
+            'is_active' => ['required', 'boolean'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+            'ingredients' => ['required', 'array', 'max:50'],
+            'ingredients.*.product_id' => ['required', 'integer', 'min:1', 'distinct'],
+            'ingredients.*.quantity_per_serving' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+        ]);
+
+        $restaurant->saveMenuItemRecipe(
+            $workspace,
+            $branch,
+            $menuItem,
+            $request->user(),
+            $data,
+        );
+
+        return back()->with('status', 'restaurant-menu-recipe-saved');
+    }
+
     public function storeModifierGroup(
         Request $request,
         int $workspace,
