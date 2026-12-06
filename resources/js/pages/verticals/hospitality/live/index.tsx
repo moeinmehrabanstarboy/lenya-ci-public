@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { compareDecimalAmounts } from '@/lib/finance';
 import type { FormDataConvertible } from '@inertiajs/core';
 import { useMemo, useState, type FormEvent } from 'react';
 import {
@@ -79,6 +80,15 @@ type ReservationEvent = {
     actorName: string | null;
     occurredAt: string;
 };
+type ReservationDepositRefund = {
+    id: number;
+    amount: string;
+    currency: string;
+    financialAccountId: number;
+    financialAccountName: string | null;
+    ledgerEntryId: number;
+    refundedAt: string;
+};
 type Reservation = {
     id: number;
     room_id: number;
@@ -105,6 +115,7 @@ type Reservation = {
     room_number: string;
     room_type_name: string;
     events: ReservationEvent[];
+    depositRefunds: ReservationDepositRefund[];
 };
 type FolioItem = {
     id: number;
@@ -334,6 +345,12 @@ export default function HospitalityLiveOperations() {
         {},
     );
     const [cancelPenalties, setCancelPenalties] = useState<
+        Record<number, string>
+    >({});
+    const [depositRefundAmounts, setDepositRefundAmounts] = useState<
+        Record<number, string>
+    >({});
+    const [depositRefundAccounts, setDepositRefundAccounts] = useState<
         Record<number, string>
     >({});
     const [folioDescriptions, setFolioDescriptions] = useState<
@@ -647,6 +664,55 @@ export default function HospitalityLiveOperations() {
             },
             'رزرو لغو شد؛ جریمه فقط از پیش‌پرداخت کسر و مانده برای بازپرداخت نمایش داده می‌شود.',
             'لغو رزرو انجام نشد؛ مبلغ جریمه یا وضعیت پیش‌پرداخت را بررسی کنید.',
+        );
+    }
+
+    function refundReservationDeposit(reservation: Reservation) {
+        const amount = (depositRefundAmounts[reservation.id] ?? '').trim();
+        const accountId = depositRefundAccounts[reservation.id] ?? '';
+        const amountComparedToZero = compareDecimalAmounts(amount, '0');
+        const amountComparedToRemaining = compareDecimalAmounts(
+            amount,
+            reservation.deposit_refundable_amount ?? '0',
+        );
+
+        if (
+            !props.canSettle ||
+            !accountId ||
+            amountComparedToZero === null ||
+            amountComparedToZero <= 0 ||
+            amountComparedToRemaining === null ||
+            amountComparedToRemaining > 0 ||
+            busy
+        ) {
+            setNotice('حساب بازپرداخت و مبلغ معتبر تا سقف مانده قابل‌استرداد را انتخاب کنید.');
+            return;
+        }
+
+        setBusy(true);
+        router.post(
+            base + '/reservations/' + reservation.id + '/deposit-refunds',
+            {
+                financial_account_id: Number(accountId),
+                amount,
+                idempotency_key: requestKey(),
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setNotice('سند بازپرداخت در دفترکل ثبت شد و مانده قابل‌استرداد به‌روزرسانی شد.');
+                    setDepositRefundAmounts((current) => ({
+                        ...current,
+                        [reservation.id]: '',
+                    }));
+                    setDepositRefundAccounts((current) => ({
+                        ...current,
+                        [reservation.id]: '',
+                    }));
+                },
+                onError: () => setNotice('بازپرداخت ثبت نشد؛ مانده، حساب مالی و مجوز را بررسی کنید.'),
+                onFinish: () => setBusy(false),
+            },
         );
     }
 
@@ -1958,6 +2024,87 @@ export default function HospitalityLiveOperations() {
                                                     </div>
                                                 </div>
                                             )}
+                                        {props.canSettle &&
+                                            reservation.status === 'cancelled' &&
+                                            compareDecimalAmounts(
+                                                reservation.deposit_refundable_amount ?? '0',
+                                                '0',
+                                            ) === 1 && (
+                                                <form
+                                                    onSubmit={(event) => {
+                                                        event.preventDefault();
+                                                        refundReservationDeposit(reservation);
+                                                    }}
+                                                    className="grid gap-2 rounded-lg border border-dashed p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+                                                >
+                                                    <label className="grid gap-1 text-xs">
+                                                        مبلغ بازپرداخت
+                                                        <input
+                                                            type="text"
+                                                            inputMode="decimal"
+                                                            value={depositRefundAmounts[reservation.id] ?? ''}
+                                                            onChange={(event) =>
+                                                                setDepositRefundAmounts((current) => ({
+                                                                    ...current,
+                                                                    [reservation.id]: event.target.value,
+                                                                }))
+                                                            }
+                                                            aria-label={'مبلغ بازپرداخت رزرو ' + reservation.id}
+                                                            placeholder={reservation.deposit_refundable_amount ?? '0'}
+                                                            className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs"
+                                                        />
+                                                    </label>
+                                                    <label className="grid gap-1 text-xs">
+                                                        حساب پرداخت
+                                                        <select
+                                                            value={depositRefundAccounts[reservation.id] ?? ''}
+                                                            onChange={(event) =>
+                                                                setDepositRefundAccounts((current) => ({
+                                                                    ...current,
+                                                                    [reservation.id]: event.target.value,
+                                                                }))
+                                                            }
+                                                            aria-label={'حساب پرداخت بازپرداخت رزرو ' + reservation.id}
+                                                            className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs"
+                                                        >
+                                                            <option value="">انتخاب حساب مالی</option>
+                                                            {props.financialAccounts.map((account) => (
+                                                                <option key={account.id} value={account.id}>
+                                                                    {account.name} · {account.currency}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                    </label>
+                                                    <div className="flex items-end">
+                                                        <Button type="submit" size="sm" disabled={busy || !props.financialAccounts.length}>
+                                                            ثبت بازپرداخت
+                                                        </Button>
+                                                    </div>
+                                                    <p className="text-xs text-muted-foreground sm:col-span-3">
+                                                        مانده قابل‌استرداد: {money(reservation.deposit_refundable_amount ?? '0', reservation.currency)} · پس از پاسخ موفق سرور و ثبت سند دفترکل کاهش می‌یابد.
+                                                    </p>
+                                                </form>
+                                            )}
+                                        {reservation.depositRefunds?.length > 0 && (
+                                            <details className="rounded-lg bg-muted/30 p-3 text-xs">
+                                                <summary className="cursor-pointer font-medium">
+                                                    تاریخچه بازپرداخت‌ها ({reservation.depositRefunds.length})
+                                                </summary>
+                                                <ol className="mt-2 space-y-1 border-r pr-3">
+                                                    {reservation.depositRefunds.map((refund) => (
+                                                        <li key={refund.id}>
+                                                            {money(refund.amount, refund.currency)}
+                                                            {' · '}
+                                                            {refund.financialAccountName ?? 'حساب مالی'}
+                                                            {' · دفترکل #'}
+                                                            {refund.ledgerEntryId.toLocaleString('fa-IR')}
+                                                            {' · '}
+                                                            {new Date(refund.refundedAt).toLocaleString('fa-IR')}
+                                                        </li>
+                                                    ))}
+                                                </ol>
+                                            </details>
+                                        )}
                                         {reservation.events?.length > 0 && (
                                             <details className="rounded-lg bg-muted/30 p-3 text-xs">
                                                 <summary className="cursor-pointer font-medium">
