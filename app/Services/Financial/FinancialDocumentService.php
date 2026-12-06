@@ -2658,6 +2658,7 @@ class FinancialDocumentService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('status', ['open', 'partially_paid'])
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
             ->orderBy('due_date')
             ->get(['id', 'document_number', 'currency', 'total_amount', 'received_amount', 'due_date'])
             ->map(fn ($row): array => [
