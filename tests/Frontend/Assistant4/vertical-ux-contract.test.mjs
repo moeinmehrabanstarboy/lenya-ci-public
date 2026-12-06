@@ -1068,27 +1068,30 @@ void test('Gaming omits actual session charge and currency snapshot from queries
     assert.ok(pageDataStart >= 0 && sessionPayloadStart > pageDataStart);
 
     const pageData = service.slice(pageDataStart, sessionPayloadStart);
-    const sessionQueryStart = pageData.indexOf(
-        '$recentSessions = DB::table(\'gaming_sessions\')',
-    );
-    const recentGet = pageData.indexOf('->get([', sessionQueryStart);
+    const sessionColumnsStart = pageData.indexOf('$sessionColumns = [');
     const financeGuard = pageData.indexOf(
         "...($canViewFinance ? ['charge_amount', 'currency_snapshot'] : [])",
-        recentGet,
+        sessionColumnsStart,
     );
-    assert.ok(sessionQueryStart >= 0 && recentGet > sessionQueryStart);
-    assert.ok(financeGuard > recentGet);
-    assert.ok(!pageData.slice(recentGet, financeGuard).includes("'charge_amount'"));
-    assert.ok(!pageData.slice(recentGet, financeGuard).includes("'currency_snapshot'"));
+    const sessionColumns = pageData.slice(sessionColumnsStart, financeGuard);
+    assert.ok(sessionColumnsStart >= 0 && financeGuard > sessionColumnsStart);
+    assert.ok(!sessionColumns.includes("'charge_amount'"));
+    assert.ok(!sessionColumns.includes("'currency_snapshot'"));
 
-    const activeQueryStart = pageData.indexOf(
-        '$activeSessions = DB::table(\'gaming_sessions\')',
+    const recentQueryStart = pageData.indexOf(
+        "$recentSessions = DB::table('gaming_sessions')",
     );
-    const activeGet = pageData.indexOf('->get([', activeQueryStart);
-    assert.ok(activeQueryStart >= 0 && activeGet > activeQueryStart);
+    const activeQueryStart = pageData.indexOf(
+        "$activeSessions = DB::table('gaming_sessions')",
+    );
+    assert.ok(recentQueryStart > financeGuard && activeQueryStart > recentQueryStart);
     assert.ok(
-        pageData.slice(activeGet, pageData.indexOf('->concat($activeSessions)', activeGet))
-            .includes('...($canViewFinance ?'),
+        pageData.slice(recentQueryStart, pageData.indexOf('$sessions =', activeQueryStart))
+            .includes('->get($sessionColumns)'),
+    );
+    assert.ok(
+        pageData.slice(activeQueryStart, pageData.indexOf('$sessions =', activeQueryStart))
+            .includes('->get($sessionColumns)'),
     );
     assert.ok(
         service.slice(sessionPayloadStart).includes(
