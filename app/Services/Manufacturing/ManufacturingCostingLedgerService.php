@@ -502,22 +502,70 @@ final class ManufacturingCostingLedgerService
                 ->where('reference_id', $reversal->source_id)
                 ->first();
 
+            $sourceAllocations = DB::table('manufacturing_material_issue_reservation_allocations')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('material_issue_id', $reversal->source_id)
+                ->orderBy('id')
+                ->get(['id', 'reservation_id', 'quantity', 'scrap_quantity']);
+            $reversalAllocations = DB::table('manufacturing_material_issue_reversal_allocations')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('wip_reversal_id', $reversal->id)
+                ->orderBy('source_allocation_id')
+                ->get(['source_allocation_id', 'reservation_id', 'quantity', 'scrap_quantity']);
+
+            $sourceAllocationQuantity = '0.0000';
+            $sourceAllocationScrap = '0.0000';
+            foreach ($sourceAllocations as $sourceAllocation) {
+                $sourceAllocationQuantity = Decimal::add($sourceAllocationQuantity, (string) $sourceAllocation->quantity);
+                $sourceAllocationScrap = Decimal::add($sourceAllocationScrap, (string) $sourceAllocation->scrap_quantity);
+            }
+
+            $reversalAllocationQuantity = '0.0000';
+            $reversalAllocationScrap = '0.0000';
+            $allocationsMatch = $sourceAllocations->isNotEmpty()
+                && $sourceAllocations->count() === $reversalAllocations->count();
+            foreach ($sourceAllocations as $sourceAllocation) {
+                $reversalAllocation = $reversalAllocations->firstWhere('source_allocation_id', $sourceAllocation->id);
+                if (! $reversalAllocation
+                    || (int) $reversalAllocation->reservation_id !== (int) $sourceAllocation->reservation_id
+                    || Decimal::compare((string) $reversalAllocation->quantity, (string) $sourceAllocation->quantity) !== 0
+                    || Decimal::compare((string) $reversalAllocation->scrap_quantity, (string) $sourceAllocation->scrap_quantity) !== 0) {
+                    $allocationsMatch = false;
+                    break;
+                }
+
+                $reversalAllocationQuantity = Decimal::add($reversalAllocationQuantity, (string) $reversalAllocation->quantity);
+                $reversalAllocationScrap = Decimal::add($reversalAllocationScrap, (string) $reversalAllocation->scrap_quantity);
+            }
+
             if (! $source || ! $sourceMovement || ! $reversalMovement
                 || ! $source->allocation_history_complete
+                || $original->source_type !== 'material_issue'
+                || $original->entry_type !== 'debit'
                 || (int) $source->created_by !== (int) $original->created_by
+                || (int) $sourceMovement->created_by !== (int) $original->created_by
                 || (int) $sourceMovement->id !== (int) $originalLink->inventory_movement_id
+                || Decimal::compare((string) $source->quantity, (string) $original->quantity) !== 0
                 || Decimal::compare((string) $source->quantity, (string) $reversal->quantity) !== 0
                 || Decimal::compare((string) $source->scrap_quantity, (string) $reversal->scrap_quantity) !== 0
                 || Decimal::compare((string) $sourceMovement->quantity, '-'.(string) $source->quantity) !== 0
                 || Decimal::compare((string) $sourceMovement->unit_cost, (string) $original->unit_cost) !== 0
                 || Decimal::compare((string) $sourceMovement->total_cost, (string) $original->amount) !== 0
+                || Decimal::compare((string) $sourceAllocationQuantity, (string) $source->quantity) !== 0
+                || Decimal::compare((string) $sourceAllocationScrap, (string) $source->scrap_quantity) !== 0
+                || ! $allocationsMatch
+                || Decimal::compare((string) $reversalAllocationQuantity, (string) $reversal->quantity) !== 0
+                || Decimal::compare((string) $reversalAllocationScrap, (string) $reversal->scrap_quantity) !== 0
                 || (int) $reversalMovement->created_by !== (int) $reversal->created_by
                 || Decimal::compare((string) $reversalMovement->quantity, (string) $reversal->quantity) !== 0
                 || Decimal::compare((string) $reversalMovement->unit_cost, (string) $reversal->unit_cost) !== 0
                 || Decimal::compare((string) $reversalMovement->total_cost, (string) $reversal->amount) !== 0
-                || strtoupper((string) $reversalMovement->valuation_currency) !== strtoupper((string) $reversal->currency)) {
+                || strtoupper((string) $reversalMovement->valuation_currency) !== strtoupper((string) $reversal->currency)
+                || strtoupper((string) $sourceMovement->valuation_currency) !== strtoupper((string) $reversal->currency)) {
                 throw ValidationException::withMessages([
-                    'wip' => 'برگشت مصرف مواد با تخصیص رزرو و حرکت موجودی اصلی تطبیق ندارد.',
+                    'wip' => 'برگشت مصرف مواد با تخصیص رزرو، WIP و حرکت موجودی اصلی تطبیق ندارد.',
                 ]);
             }
         }
