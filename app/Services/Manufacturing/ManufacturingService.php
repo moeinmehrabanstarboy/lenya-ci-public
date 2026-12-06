@@ -3654,6 +3654,7 @@ final class ManufacturingService
                         'created_by' => $actor->getKey(), 'occurred_at' => now(),
                         'created_at' => now(), 'updated_at' => now(),
                     ]);
+                    $this->costingLedger->postWipEntry($workspace, $actor, $wipEntryId);
                     $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.wip_variance_closed', $orderId, [
                         'amount' => $wipBalance, 'currency' => $wipCurrency, 'reason' => $varianceReason,
                     ]);

@@ -34,7 +34,7 @@ final class ManufacturingController extends Controller
     public function createLedgerAccountMapping(Request $request, int $workspace): RedirectResponse
     {
         $data = $request->validate([
-            'mapping_role' => ['required', 'in:inventory_asset,work_in_progress_asset,cost_of_goods_sold_expense,opening_balance_equity'],
+            'mapping_role' => ['required', 'in:inventory_asset,work_in_progress_asset,cost_of_goods_sold_expense,opening_balance_equity,wip_variance_expense'],
             'chart_account_id' => ['required', 'integer', 'min:1'],
             'reason' => ['required', 'string', 'min:10', 'max:255'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],

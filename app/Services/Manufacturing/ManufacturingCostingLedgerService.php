@@ -134,6 +134,16 @@ final class ManufacturingCostingLedgerService
                 $debitAccountId = $wipAccountId;
                 $creditAccountId = $sourceExpenseAccountId;
                 $sourceLabel = 'actual direct cost';
+            } elseif ($entry->source_type === 'wip_variance' && $entry->entry_type === 'credit') {
+                $debitAccountId = $this->mappedAccount(
+                    $tenant,
+                    $lockedWorkspace,
+                    'wip_variance_expense',
+                    'expense',
+                    'debit',
+                );
+                $creditAccountId = $wipAccountId;
+                $sourceLabel = 'approved WIP variance';
             } else {
                 throw ValidationException::withMessages([
                     'wip' => 'This WIP source type is not enabled for automatic general-ledger posting.',

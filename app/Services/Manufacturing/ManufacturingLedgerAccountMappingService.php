@@ -19,6 +19,7 @@ final class ManufacturingLedgerAccountMappingService
         'work_in_progress_asset',
         'cost_of_goods_sold_expense',
         'opening_balance_equity',
+        'wip_variance_expense',
     ];
 
     public function __construct(
@@ -237,7 +238,7 @@ final class ManufacturingLedgerAccountMappingService
             }
 
             $expectedAccountType = match ($mappingRole) {
-                'cost_of_goods_sold_expense' => 'expense',
+                'cost_of_goods_sold_expense', 'wip_variance_expense' => 'expense',
                 'opening_balance_equity' => 'equity',
                 default => 'asset',
             };
@@ -265,7 +266,7 @@ final class ManufacturingLedgerAccountMappingService
             if ($chartAccount === null) {
                 throw ValidationException::withMessages([
                     'chart_account_id' => match ($mappingRole) {
-                        'cost_of_goods_sold_expense' => 'حساب بهای تمام‌شده باید حساب معین فعال، بدهکار، از نوع هزینه و متعلق به همین فضای کاری باشد.',
+                        'cost_of_goods_sold_expense', 'wip_variance_expense' => 'حساب هزینه باید حساب معین فعال، بدهکار، از نوع هزینه و متعلق به همین فضای کاری باشد.',
                         'opening_balance_equity' => 'حساب مقابل افتتاحیه باید حساب معین فعال، بستانکار، از نوع حقوق مالکانه و متعلق به همین فضای کاری باشد.',
                         default => 'حساب انتخاب‌شده باید حساب معین فعال، بدهکار، از نوع دارایی و متعلق به همین فضای کاری باشد.',
                     },
