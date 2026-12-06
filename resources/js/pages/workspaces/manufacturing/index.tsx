@@ -2177,7 +2177,7 @@ export default function ManufacturingIndex() {
                                                                 />
                                                             </label>
                                                             {props.canManage &&
-                                                                props.canManageAllBranchesFinance && (
+                                                                props.canManageFinance && (
                                                                     <>
                                                                         <p className="text-xs text-muted-foreground sm:col-span-2">
                                                                             نرخ
