@@ -488,7 +488,7 @@
 - Partial/uncommitted work: no partially written GitHub file is known. Local worktree/dirty status remains unavailable via the GitHub-only environment; no user-local change has been touched or discarded.
 - Tests: no new PHP, TypeScript, Node, browser, MySQL, or concurrency tests were executed in this checkpoint. The static contract count is a source count, not a pass result. No test result is claimed for the new code.
 - Last source-verified SHA before this checkpoint: `07e437eefd4cb0d800188be6a2446ae5805e9afc`. This is a source-inspection checkpoint, not a validated/tested release SHA.
-- Current overall implementation estimate: **49%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
+- Current overall implementation estimate: **50%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
 - Next: audit Store returns, receiving, cash shift, stock valuation visibility and concurrent inventory update paths; then revisit Restaurant billing/KDS and Hospitality/Gaming UI keyboard, mobile, loading, empty and error-state coverage. Continue branch and progress checkpoints. Keep PR #67 Draft and unmerged; defer the full required test matrix until Feature Freeze.
 
 ## Recovery checkpoint — Inventory scope, store returns, stocktake and cash operations (2026-12-06)
@@ -659,4 +659,18 @@
 - Source-only verification: the exact helpers exist, the Operations UI imports them, all six remaining-quantity helper call sites and 11 exact comparisons exist, and no relevant quantity Float conversions remain. This is not a passing TypeScript or browser test.
 - Current overall implementation estimate: **49%**. This is a scope estimate only, not validation or release readiness.
 - Next: continue reviewing Shared Operations POS quantity validation, remaining purchase/sales financial guards, Restaurant split-bill and KDS errors, Gaming reservation/waitlist UI and Hospitality housekeeping accessibility. Keep PR #67 Draft/unmerged; defer full test matrix until Feature Freeze.
+
+## Recovery checkpoint — Gaming end-session reservation lock-order alignment (2026-12-06)
+
+- Verified branch HEAD `3bfc22a9eb6bcd4d90f1bd8104371bc754dc3fcc`; PR #67 remains open Draft with matching head and base `development`. No merge performed.
+- Identified an InnoDB lock inversion in `GamingCenterService::endSession()`: session end locked station → linked reservation, while session start locks reservation → station. A concurrent new start request using the same in-session reservation (and a new idempotency key) could hold the reservation while waiting for the busy station, while end held the station and waited for the reservation.
+- Corrected `endSession()`: after locking/validating the active session it now locks the linked reservation first, validates that the reservation is `in_session` and belongs to the same station, then locks the station. The already-locked reservation row is reused when moving it to `completed`; the late re-select/lock has been removed.
+- Added static contract `Gaming end-session locks the linked in-session reservation before the station` to `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`.
+- Commits: `acc5b80875968aa1b58f16bc730a2bd8ea120cc0` (align end-session reservation lock order), `3bfc22a9eb6bcd4d90f1bd8104371bc754dc3fcc` (regression contract), followed by this progress checkpoint.
+- Source re-read confirmed one reservation SELECT/lock before the station SELECT/lock, status/station invariants enforced, and the locked reservation reused for completion. No concurrent MySQL test was run.
+- Static Assistant-4 contract file now has 34 test declarations. They have not been executed.
+- Tests: no PHP/Pest/PHPUnit/Node/TypeScript/browser/MySQL/concurrency tests were run. The new contract is added but unrun.
+- Files changed: `app/Services/Gaming/GamingCenterService.php`, `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`, and this Progress file.
+- Current overall implementation estimate: **50%**. This is a scope estimate only, not validation or release-readiness.
+- Next: continue cross-vertical operational UX and security review, especially Restaurant split bill and settlement edge cases, Gaming station/waitlist UI and Hospitality housekeeping/room status flows. Keep PR #67 Draft/unmerged and defer full validation until Feature Freeze.
 
