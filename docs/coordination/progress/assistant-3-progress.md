@@ -278,3 +278,44 @@ PR #63 reported passing CI at its merge baseline: Tests, Static Quality, OpenAPI
 - Workstream progress: **approximately 35%**. The wider mission includes several substantial modules and provider/owner gates still open; do not report 100%.
 - Latest code SHA with green SQLite/frontend/payment/security workflows: `f2f7e304fd9275be1bd90d00ae31c2c6c6ccc29e`.
 - Latest exact next action: continue on this branch with recurring/loyalty/SMS/API/Data Exchange audit and tests, while coordinating the unrelated MySQL cheque test failure with Assistant 1. Never merge PR #68 directly.
+
+
+## Restart audit — 2026-12-06, latest branch head 26590bf
+
+### Verified repository state
+- Actual branch head: `26590bf4238c9d882ad25d245dafc205304093a7`.
+- Head parent / latest application code checkpoint: `f2f7e304fd9275be1bd90d00ae31c2c6c6ccc29e`; head commit only consolidates progress documentation.
+- Assignment base: `946bb5ef847bef892fb3a0238d37ccf7376d7309`; branch is 53 commits ahead and 0 behind this base.
+- Draft PR #68 is open, targets `development@77be2108a658aa12c58c828d0fa9e76277bc105c`, is not merged, and remains mergeable.
+- Current `development`: `77be2108a658aa12c58c828d0fa9e76277bc105c`.
+- Current `main`: `b76c84292493a9a5f5baa17396952be5247ae864`.
+- No other branch was changed.
+
+### Latest-head Actions evidence
+For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
+- Tests workflow run `47704440974`: success.
+- Payment Gateway workflow run `47704440997`: success.
+- Security Audit workflow run `47704440901`: success.
+- Operations MySQL 8.4 workflow run `47704440908`: failure.
+  - MySQL 8.4 migrations completed successfully.
+  - Full Laravel suite: 668 passed, 1 skipped, 1 failed (5,021 assertions).
+  - Sole failure remains `tests/Feature/Financial/ChequeManagementTest.php:507`: expected `weightedMaturities.0.weightedDayOffset = -9`, actual `-10`.
+  - This is Assistant 1's cheque module; do not change its implementation or test from this branch.
+  - MySQL migration rollback/reapply step was skipped because the complete suite stopped at the unrelated failure.
+- MySQL multi-process concurrency/crash-recovery remains unverified.
+- CI runs above are against the documentation-only head `26590bf`, whose parent application code is `f2f7e30`; the app changes have not changed since that validated code SHA.
+
+### Focused audit — recurring calendar behavior
+- Existing recurrence is date-only and intentionally remains reminder/review-only; no automatic Ledger posting or payment is permitted.
+- Audit found that monthly/yearly calculations advance from the previous occurrence date. A Jan-31 monthly rule therefore clamps to Feb-28 and can drift to Mar-28; a Feb-29 yearly rule can remain on Feb-28 when the next leap year arrives.
+- Planned correction: derive monthly/yearly occurrence dates from the immutable rule `start_date` anchor while advancing the target month/year. If the anchor is the last day of its month, each monthly occurrence remains the last day of the target month; otherwise preserve the anchor day and clamp only when the target month is shorter. For yearly rules, preserve anchor month/day and clamp invalid dates (for example Feb 29) to the target month's last day, allowing Feb 29 to return in leap years.
+- Weekly/biweekly rules remain relative date increments; timezone remains an IANA identifier and recurrence stays on local calendar dates, avoiding DST hour-shift arithmetic.
+- The rule's `start_date` is already immutable after occurrence history exists, so it is a stable anchor without a schema migration.
+- No code changes for this feature have been made yet.
+
+### Next exact implementation checkpoint
+1. Update `PersonalFinanceRecurringService::nextDate` to accept the immutable rule start date as its calendar anchor for monthly/yearly cadence.
+2. Update both preview and occurrence-review call sites to pass the rule start date.
+3. Add feature coverage for Jan-31 month-end progression, leap-day annual progression, and weekly dates spanning the Europe/Berlin spring DST boundary; also assert automatic posting remains disabled.
+4. Commit service and test changes with a matching progress update.
+5. Keep broad CI as the final phase; use focused Actions/workflow validation only after feature freeze.
