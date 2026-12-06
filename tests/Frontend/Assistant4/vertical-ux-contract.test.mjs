@@ -51,9 +51,7 @@ void test('Store operations use server pagination and guarded live mutations', (
     }
 });
 
-void test(
-    'Store party directories preserve server-side kind filters and support revision-safe edits',
-    () => {
+void test('Store party directories preserve server-side kind filters and support revision-safe edits', () => {
     const page = read(
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
@@ -77,14 +75,11 @@ void test(
         ),
     );
     assert.ok(controller.includes("'idempotency_key' => ['required'"));
-    assert.ok(
-        service.includes("->whereIn('type', [$partyKind, 'both'])"),
-    );
+    assert.ok(service.includes("->whereIn('type', [$partyKind, 'both'])"));
     assert.ok(service.includes('operations_party_events'));
     assert.ok(service.includes('$expectedRevision !== $fromRevision'));
     assert.ok(routes.includes("Route::patch('/parties/{party}'"));
-    },
-);
+});
 
 void test('Restaurant menu, floor and billing URLs render dedicated live page modes', () => {
     const routes = read('routes/restaurant.php');

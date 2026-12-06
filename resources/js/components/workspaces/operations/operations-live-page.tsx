@@ -780,8 +780,7 @@ export default function OperationsLivePage({
     const records = props.records ?? {};
     const workspaceId = props.workspace?.id;
     const base = `/workspaces/${workspaceId}/operations`;
-    const partyListPage =
-        partyKind === 'customer' ? 'customers' : 'suppliers';
+    const partyListPage = partyKind === 'customer' ? 'customers' : 'suppliers';
     const partyListUrl = partyKind
         ? `/workspaces/${workspaceId}/store/${partyListPage}`
         : `${base}/${section}`;
@@ -832,12 +831,8 @@ export default function OperationsLivePage({
     const [editingWarehouseId, setEditingWarehouseId] = useState<number | null>(
         null,
     );
-    const [query, setQuery] = useState(
-        String(props.filters?.search ?? ''),
-    );
-    const [editingPartyId, setEditingPartyId] = useState<number | null>(
-        null,
-    );
+    const [query, setQuery] = useState(String(props.filters?.search ?? ''));
+    const [editingPartyId, setEditingPartyId] = useState<number | null>(null);
     const [feedback, setFeedback] = useState('');
     const [feedbackType, setFeedbackType] = useState<'status' | 'alert'>(
         'status',
@@ -1148,9 +1143,10 @@ export default function OperationsLivePage({
                                     aria-live="polite"
                                     className="mb-3 rounded-lg border border-dashed p-3 text-sm text-muted-foreground"
                                 >
-                                    فهرست با فیلتر نوع، جست‌وجو و صفحه‌بندی سمت سرور
-                                    بارگذاری می‌شود. رکوردهای «هر دو» در هر دو فهرست
-                                    مشتریان و تأمین‌کنندگان نمایش داده می‌شوند.
+                                    فهرست با فیلتر نوع، جست‌وجو و صفحه‌بندی سمت
+                                    سرور بارگذاری می‌شود. رکوردهای «هر دو» در هر
+                                    دو فهرست مشتریان و تأمین‌کنندگان نمایش داده
+                                    می‌شوند.
                                 </p>
                             )}
                             <form
@@ -1274,9 +1270,18 @@ export default function OperationsLivePage({
                                                   set('edit_party_type', value)
                                               }
                                               options={[
-                                                  { value: 'customer', label: 'مشتری' },
-                                                  { value: 'supplier', label: 'تأمین‌کننده' },
-                                                  { value: 'both', label: 'هر دو' },
+                                                  {
+                                                      value: 'customer',
+                                                      label: 'مشتری',
+                                                  },
+                                                  {
+                                                      value: 'supplier',
+                                                      label: 'تأمین‌کننده',
+                                                  },
+                                                  {
+                                                      value: 'both',
+                                                      label: 'هر دو',
+                                                  },
                                               ]}
                                           />
                                           <Field
@@ -1297,7 +1302,9 @@ export default function OperationsLivePage({
                                           <div className="flex flex-wrap items-end gap-2">
                                               <Button
                                                   type="submit"
-                                                  disabled={!canManage || processing}
+                                                  disabled={
+                                                      !canManage || processing
+                                                  }
                                               >
                                                   ذخیره تغییرات
                                               </Button>
@@ -1340,37 +1347,39 @@ export default function OperationsLivePage({
                                                         setEditingPartyId(
                                                             Number(row.id),
                                                         );
-                                                        setValues((current) => ({
-                                                            ...current,
-                                                            edit_party_name:
-                                                                scalarString(
-                                                                    row.name,
-                                                                ),
-                                                            edit_party_code:
-                                                                scalarString(
-                                                                    row.code,
-                                                                ),
-                                                            edit_party_type:
-                                                                scalarString(
-                                                                    row.type,
-                                                                    defaultPartyType,
-                                                                ),
-                                                            edit_party_phone:
-                                                                scalarString(
-                                                                    row.phone,
-                                                                ),
-                                                            edit_party_email:
-                                                                scalarString(
-                                                                    row.email,
-                                                                ),
-                                                            edit_party_revision:
-                                                                scalarString(
-                                                                    row.revision ??
-                                                                        1,
-                                                                ),
-                                                            edit_party_idempotency_key:
-                                                                key(),
-                                                        }));
+                                                        setValues(
+                                                            (current) => ({
+                                                                ...current,
+                                                                edit_party_name:
+                                                                    scalarString(
+                                                                        row.name,
+                                                                    ),
+                                                                edit_party_code:
+                                                                    scalarString(
+                                                                        row.code,
+                                                                    ),
+                                                                edit_party_type:
+                                                                    scalarString(
+                                                                        row.type,
+                                                                        defaultPartyType,
+                                                                    ),
+                                                                edit_party_phone:
+                                                                    scalarString(
+                                                                        row.phone,
+                                                                    ),
+                                                                edit_party_email:
+                                                                    scalarString(
+                                                                        row.email,
+                                                                    ),
+                                                                edit_party_revision:
+                                                                    scalarString(
+                                                                        row.revision ??
+                                                                            1,
+                                                                    ),
+                                                                edit_party_idempotency_key:
+                                                                    key(),
+                                                            }),
+                                                        );
                                                     }}
                                                 >
                                                     ویرایش
