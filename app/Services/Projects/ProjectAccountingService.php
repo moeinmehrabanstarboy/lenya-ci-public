@@ -1538,6 +1538,12 @@ final class ProjectAccountingService
             }
 
             $note = trim((string) $releaseNote);
+            if (mb_strlen($note) > 500) {
+                throw ValidationException::withMessages([
+                    'release_note' => 'دلیل آزادسازی ضمانت نباید بیش از ۵۰۰ نویسه باشد.',
+                ]);
+            }
+
             DB::table('project_accounting_contract_guarantees')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1546,7 +1552,7 @@ final class ProjectAccountingService
                     'status' => 'released',
                     'released_at' => now(),
                     'released_by' => $actor->getKey(),
-                    'release_note' => $note !== '' ? mb_substr($note, 0, 500) : null,
+                    'release_note' => $note !== '' ? $note : null,
                     'updated_at' => now(),
                 ]);
 
