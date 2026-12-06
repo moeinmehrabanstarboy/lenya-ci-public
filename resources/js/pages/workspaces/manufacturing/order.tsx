@@ -1896,11 +1896,13 @@ export default function ManufacturingOrderPage() {
                                                 </p>
                                                 {entry.ledger_entry_id ? (
                                                     <p className="mt-1 text-[11px] text-muted-foreground">
-                                                        سند دفترکل #{entry.ledger_entry_id}
+                                                        سند دفترکل #
+                                                        {entry.ledger_entry_id}
                                                     </p>
                                                 ) : (
                                                     <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300">
-                                                        نیازمند تطبیق مالی؛ سند دفترکل متصل نیست
+                                                        نیازمند تطبیق مالی؛ سند
+                                                        دفترکل متصل نیست
                                                     </p>
                                                 )}
                                             </div>
