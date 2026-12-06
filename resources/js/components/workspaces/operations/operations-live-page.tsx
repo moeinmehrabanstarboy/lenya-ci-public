@@ -1838,7 +1838,11 @@ export default function OperationsLivePage({
                             {val('direction', 'in') === 'in' && (
                                 <>
                                     <Field
-                                        label={val('opening_valuation', '0') === '1' ? 'بهای واحد افتتاحیه' : 'بهای واحد ورودی (اختیاری)'}
+                                        label={
+                                            val('opening_valuation', '0') === '1'
+                                                ? 'بهای واحد افتتاحیه'
+                                                : 'بهای واحد ورودی (اختیاری)'
+                                        }
                                         type="number"
                                         min={0.0001}
                                         step="any"
