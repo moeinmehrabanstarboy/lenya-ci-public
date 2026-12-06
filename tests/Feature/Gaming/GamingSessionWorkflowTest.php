@@ -1303,6 +1303,14 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('branch_id', $branch->id)
             ->firstOrFail();
 
+        $organizationTimezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $organizationTimezone = $organizationTimezone !== ''
+            ? $organizationTimezone
+            : config('app.timezone');
+
         $reservationPayload = [
             'guest_name' => 'مهمان رزرو',
             'contact' => '09120000000',
@@ -1310,7 +1318,7 @@ class GamingSessionWorkflowTest extends TestCase
             'party_size' => 1,
             'duration_minutes' => 60,
             'preferred_station_id' => $station->id,
-            'starts_at' => now()->addHours(2)->toDateTimeString(),
+            'starts_at' => now($organizationTimezone)->addHours(2)->toDateTimeString(),
             'idempotency_key' => 'gaming-audit-reservation-0001',
         ];
 
