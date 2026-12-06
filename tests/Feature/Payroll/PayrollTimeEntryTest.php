@@ -117,6 +117,9 @@ class PayrollTimeEntryTest extends TestCase
 
         $pageData = $service->pageData($workspace, $owner);
         $this->assertCount(4, $pageData['entries']);
+        $this->assertSame('کارمند آزمون', $pageData['entries'][0]['employeeName']);
+        $this->assertSame('کارمند آزمون', $pageData['employees'][0]['name']);
+        $this->assertStringNotContainsString('eyJpdiI', $pageData['entries'][0]['employeeName']);
         $this->assertTrue($pageData['canManage']);
 
         $this->actingAs($owner)

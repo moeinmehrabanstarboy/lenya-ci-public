@@ -2,6 +2,7 @@
 
 namespace App\Services\Payroll;
 
+use App\Models\PayrollEmployee;
 use App\Models\PayrollPeriod;
 use App\Models\User;
 use App\Models\Workspace;
@@ -51,11 +52,18 @@ final class PayrollTimeEntryService
                 'entries.id', 'entries.period_id', 'entries.employee_id', 'entries.branch_id',
                 'entries.entry_type', 'entries.entry_date', 'entries.minutes', 'entries.leave_type',
                 'entries.is_paid', 'entries.status', 'entries.source', 'entries.note',
-                'entries.reviewed_at', 'employees.employee_code', 'employees.full_name',
+                'entries.reviewed_at', 'employees.employee_code',
                 'branches.name as branch_name',
             ]);
 
-        $employees = DB::table('payroll_employees')
+        $entryEmployeeNames = PayrollEmployee::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('id', $entries->pluck('employee_id')->unique()->all())
+            ->get(['id', 'full_name'])
+            ->keyBy('id');
+
+        $employees = PayrollEmployee::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('employment_status', ['active', 'termination_scheduled', 'terminated'])
@@ -74,12 +82,12 @@ final class PayrollTimeEntryService
         return [
             'workspace' => ['id' => (int) $workspace->getKey(), 'name' => (string) $workspace->name],
             'canManage' => $canManage,
-            'entries' => $entries->map(static fn (object $entry): array => [
+            'entries' => $entries->map(fn (object $entry): array => [
                 'id' => (int) $entry->id,
                 'periodId' => (int) $entry->period_id,
                 'employeeId' => (int) $entry->employee_id,
                 'employeeCode' => (string) $entry->employee_code,
-                'employeeName' => (string) $entry->full_name,
+                'employeeName' => (string) ($entryEmployeeNames->get((int) $entry->employee_id)?->full_name ?? ''),
                 'branchId' => $entry->branch_id === null ? null : (int) $entry->branch_id,
                 'branchName' => $entry->branch_name,
                 'type' => (string) $entry->entry_type,

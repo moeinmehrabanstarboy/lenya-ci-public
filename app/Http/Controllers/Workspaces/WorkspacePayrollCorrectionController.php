@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
+use App\Models\PayrollEmployee;
 use App\Models\Workspace;
 use App\Services\Payroll\PayrollAuthorization;
 use App\Services\Payroll\PayrollRunCorrectionService;
@@ -115,7 +116,7 @@ final class WorkspacePayrollCorrectionController extends Controller
 
             $effectiveJournalId = (int) ($latestCorrection?->journal_entry_id ?? $selectedRun['journalEntryId']);
 
-            $slips = DB::table('payroll_slips as slips')
+            $slipRows = DB::table('payroll_slips as slips')
                 ->join('payroll_employees as employees', function ($join): void {
                     $join->on('employees.id', '=', 'slips.employee_id')
                         ->on('employees.tenant_id', '=', 'slips.tenant_id')
@@ -133,13 +134,21 @@ final class WorkspacePayrollCorrectionController extends Controller
                     'slips.gross_amount',
                     'slips.net_amount',
                     'employees.employee_code',
-                    'employees.full_name',
-                ])
-                ->map(static fn (object $slip): array => [
+                ]);
+
+            $slipEmployeeNames = PayrollEmployee::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $slipRows->pluck('employee_id')->unique()->all())
+                ->get(['id', 'full_name'])
+                ->keyBy('id');
+
+            $slips = $slipRows
+                ->map(fn (object $slip): array => [
                     'id' => (int) $slip->id,
                     'employeeId' => (int) $slip->employee_id,
                     'employeeCode' => (string) $slip->employee_code,
-                    'employeeName' => (string) $slip->full_name,
+                    'employeeName' => (string) ($slipEmployeeNames->get((int) $slip->employee_id)?->full_name ?? ''),
                     'branchId' => $slip->branch_id === null ? null : (int) $slip->branch_id,
                     'currency' => (string) $slip->currency,
                     'grossAmount' => (string) $slip->gross_amount,
@@ -259,8 +268,8 @@ final class WorkspacePayrollCorrectionController extends Controller
             ->all();
 
         $correctionIds = array_column($corrections, 'id');
-        $correctionLines = $correctionIds === []
-            ? []
+        $correctionLineRows = $correctionIds === []
+            ? collect()
             : DB::table('payroll_run_correction_lines as lines')
                 ->join('payroll_employees as employees', function ($join): void {
                     $join->on('employees.id', '=', 'lines.employee_id')
@@ -273,6 +282,7 @@ final class WorkspacePayrollCorrectionController extends Controller
                 ->orderBy('lines.id')
                 ->get([
                     'lines.id',
+                    'lines.employee_id',
                     'lines.correction_id',
                     'lines.original_slip_id',
                     'lines.correction_type',
@@ -280,20 +290,28 @@ final class WorkspacePayrollCorrectionController extends Controller
                     'lines.description',
                     'lines.amount_delta',
                     'employees.employee_code',
-                    'employees.full_name',
-                ])
-                ->map(static fn (object $line): array => [
-                    'id' => (int) $line->id,
-                    'correctionId' => (int) $line->correction_id,
-                    'originalSlipId' => (int) $line->original_slip_id,
-                    'type' => (string) $line->correction_type,
-                    'componentCode' => (string) $line->component_code,
-                    'description' => (string) $line->description,
-                    'amountDelta' => (string) $line->amount_delta,
-                    'employeeCode' => (string) $line->employee_code,
-                    'employeeName' => (string) $line->full_name,
-                ])
-                ->all();
+                ]);
+
+        $correctionLineEmployeeNames = PayrollEmployee::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('id', $correctionLineRows->pluck('employee_id')->unique()->all())
+            ->get(['id', 'full_name'])
+            ->keyBy('id');
+
+        $correctionLines = $correctionLineRows
+            ->map(fn (object $line): array => [
+                'id' => (int) $line->id,
+                'correctionId' => (int) $line->correction_id,
+                'originalSlipId' => (int) $line->original_slip_id,
+                'type' => (string) $line->correction_type,
+                'componentCode' => (string) $line->component_code,
+                'description' => (string) $line->description,
+                'amountDelta' => (string) $line->amount_delta,
+                'employeeCode' => (string) $line->employee_code,
+                'employeeName' => (string) ($correctionLineEmployeeNames->get((int) $line->employee_id)?->full_name ?? ''),
+            ])
+            ->all();
 
         $events = $correctionIds === []
             ? []
