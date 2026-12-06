@@ -732,3 +732,26 @@
 - Files changed: app/Services/Gaming/GamingCenterService.php, tests/Feature/Gaming/GamingSessionWorkflowTest.php, tests/Frontend/Assistant4/vertical-ux-contract.test.mjs, and this Progress file.
 - Current overall implementation estimate: **53%**. This is a scope estimate only, not validation or release-readiness.
 - Next: inspect Hospitality housekeeping state/keyboard/error paths, Store POS/cash and return flows, then add remaining Feature coverage before Feature Freeze. Keep PR #67 Draft/unmerged and defer full validation matrix until Feature Freeze.
+
+## Recovery checkpoint — CI defect triage, hospitality serialization and cash register permissions (2026-12-06)
+
+- Verified the active workstream remains `assistant-4-operations-vertical-ux`; PR #67 remains open Draft against `development`. No merge, rebase, force-push, or branch deletion was performed. `main` and `development` were not modified.
+- Reviewed the failed GitHub Actions from the prior branch checkpoint. The MySQL run showed 653 passed, 14 failed and 1 skipped across the full repository. Only the defects owned by this workstream were changed; unrelated Payroll/Cheque, Loyalty and Subscription failures remain outside Assistant 4 scope.
+- Corrected Assistant 4 source issues found in those logs:
+  - Imported Laravel `Rule` in GamingCenterController for reservation and waitlist transitions.
+  - Qualified `refunds.tenant_id` and `refunds.workspace_id` in the joined Hospitality deposit-refund history query to avoid ambiguous SQL columns.
+  - Captured `$canViewFinance` in the outer Store catalog price-list mapper; price item selection and output remain finance-permission gated.
+  - Added the missing reservation audit event when a linked dine-in order is cancelled; the immutable reservation event and transactional table/reservation updates remain in the same transaction.
+  - Updated purchase/sale return test fixtures to meet the service's minimum idempotency-key length and required reason.
+  - Removed the duplicate local Hospitality decimal comparator and retained the shared `resources/js/lib/finance.ts` implementation.
+- Tightened the shared cash-register workflow:
+  - Cash movement idempotency keys now require 16–100 permitted characters at both controller and service boundaries.
+  - Cash opening, movement and close controls use `finance.manage`, not generic operations-management permission. A non-finance viewer receives a status announcement rather than active controls.
+  - Added fixed decimal-step/minimum hints to opening, movement and closing amount inputs.
+  - Added static regression coverage for shared decimal helper usage and cash finance gates.
+- Follow-up CI on intermediate commit `5ccd69642f5cb815e55c2c055e28199f5e558423` passed the Gaming session and Restaurant workflow Feature groups. The Hospitality billing workflow progressed past the SQL ambiguity but exposed a response-format mismatch (`10` vs `10.0000`). Reservation money values are now normalized through the exact Decimal helper before Inertia serialization, preserving a fixed four-decimal API contract for both SQLite and MySQL.
+- Commits for this checkpoint: `1c4446ac191fe0a3653cdc219430269b9e4a38c5`, `09bd39600899721a14c3fadd7ad9464f592363e3`, `c766650817a5f2ac2dd1f4787df12c8e5446adc0`, `9fe239715be29dfcde4f3961bcd82b29fc706213`, `b42c2ffe9cc2bca89854dc84d24cc8a1b0ae2e41`, `5ccd69642f5cb815e55c2c055e28199f5e558423`, `c48aa6eece2809deec296dcdf63a435107e7cf7a`, `97411ec0b7fabebfcc78ec0d01e338ded46841a3`, `e8e565a644b0e31ec80dc3d61abebff341ebb186`, `a75b932a2dad92b75e0510bfba98008e0295e505`, and `a3ad4a6c1c6ac690ab2f72f3dabd953b0acf6bcf`.
+- Current branch head at this checkpoint: `a3ad4a6c1c6ac690ab2f72f3dabd953b0acf6bcf`. GitHub Actions for the latest source changes were queued/running when this note was prepared; their results are not yet claimed as passing.
+- No local PHP, Node, TypeScript, browser, WAMP/MySQL or concurrency suite was run in this environment. Full validation remains reserved for Feature Freeze; GitHub Actions results are tracked separately and any new failures must be triaged before release.
+- Current overall implementation estimate: **55%**. This is a scope estimate only; the branch is not feature-complete or release-ready.
+- Next: verify the latest Actions after fixed-decimal serialization; continue the Hospitality housekeeping keyboard/state audit; review Store POS/cash and return workflows, Gaming reservation/waitlist authorization, and Restaurant bill/payment paths. Keep PR #67 Draft/unmerged until the workstream reaches Feature Freeze.
