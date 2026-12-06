@@ -1002,3 +1002,24 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - Changed file: `app/Console/Commands/RecoverStuckCustomerIntegrations.php`.
 - Recovery Feature regression has not yet been executed against the corrected SHA.
 - Latest application code SHA: `01c56e2e0cb15fec02cac53c228e4acf85dc262b`.
+
+
+## SMS and Loyalty UI status-label corrections
+
+- Implementation commits:
+  - `7ca65e19b5358962fa4d2459d8bc7b50c00586b1` — added Persian SMS `sending` label (`در حال ارسال`) so in-flight provider sends are not shown as raw English status.
+  - `1b3d4f0379946226f38f79646b27d62758ac4d68` — translated loyalty campaign states in the campaign list: draft, active, cancelled, completed, expired and failed.
+- Existing state-to-action behavior (campaign activate/retry/cancel and SMS delivery state) was not changed.
+- Changed files:
+  - `resources/js/pages/workspaces/sms/index.tsx`
+  - `resources/js/pages/workspaces/loyalty/index.tsx`
+- TypeScript/build validation remains deferred to Feature Freeze.
+- Latest application code SHA: `1b3d4f0379946226f38f79646b27d62758ac4d68`.
+
+### UI contract audit result
+- Plans page: month/year provider availability is now interval-specific and direct debit is hidden for ineligible plans.
+- SMS page: queued, sending, retrying, sent, delivered and failed labels now cover all persisted message statuses.
+- Webhooks page: queued, sending, retrying, delivered and failed are all mapped.
+- Data Exchange index/import pages: import, export, row and cleanup statuses have Persian labels for the persisted lifecycle states.
+- Recurring rules and occurrences have Persian status labels.
+- Loyalty campaign statuses are now translated; membership statuses were already localized.
