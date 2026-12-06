@@ -1,6 +1,30 @@
 const DIGIT_MAP = '۰۱۲۳۴۵۶۷۸۹';
 const DECIMAL_SCALE = 10000n;
 
+export function compareDecimalAmounts(left: string, right: string): number | null {
+    const toUnits = (value: string): bigint | null => {
+        const match = /^(0|[1-9][0-9]{0,15})(?:\\.([0-9]{1,4}))?$/.exec(
+            value.trim(),
+        );
+
+        if (!match) {
+            return null;
+        }
+
+        return BigInt(match[1]) * DECIMAL_SCALE
+            + BigInt((match[2] ?? '').padEnd(4, '0'));
+    };
+
+    const leftUnits = toUnits(left);
+    const rightUnits = toUnits(right);
+
+    if (leftUnits === null || rightUnits === null) {
+        return null;
+    }
+
+    return leftUnits === rightUnits ? 0 : leftUnits < rightUnits ? -1 : 1;
+}
+
 export function decimalUnits(value: string): bigint {
     const match = /^(-?)(\d+)(?:\.(\d{1,4}))?$/.exec(value.trim());
 
