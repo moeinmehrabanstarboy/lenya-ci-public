@@ -1087,6 +1087,40 @@ final class ProjectAccountingService
                         'retention_percent' => 'سقف سپرده نسخه جدید از سپرده‌های نگهداری‌شده و آزاد‌نشده کمتر است؛ ابتدا وضعیت سپرده‌های قبلی را تعیین‌تکلیف کنید.',
                     ]);
                 }
+
+                // Active, unexpired guarantees remain contract commitments even
+                // when they were issued against a revision that is now superseded.
+                // Issue operations lock the same contract row, so this check is
+                // serialized with new guarantees and cannot approve a smaller cap
+                // while another guarantee is being issued.
+                $alreadyGuaranteed = DB::table('project_accounting_contract_guarantees')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('contract_id', $contract->id)
+                    ->where('status', 'active')
+                    ->whereDate('expires_on', '>=', today()->toDateString())
+                    ->lockForUpdate()
+                    ->get(['amount'])
+                    ->reduce(
+                        static fn (string $total, object $guarantee): string => Decimal::add($total, (string) $guarantee->amount),
+                        '0.0000',
+                    );
+                $alreadyGuaranteed = $this->currencyPolicy->normalize(
+                    $alreadyGuaranteed,
+                    $precision,
+                    $rounding,
+                );
+                $revisedGuaranteeCap = $this->currencyPolicy->normalize(
+                    (string) $revision->guarantee_amount,
+                    $precision,
+                    $rounding,
+                );
+
+                if (Decimal::compare($alreadyGuaranteed, $revisedGuaranteeCap) > 0) {
+                    throw ValidationException::withMessages([
+                        'guarantee_amount' => 'سقف ضمانت نسخه جدید از ضمانت‌نامه‌های فعال و منقضی‌نشده کمتر است؛ ابتدا تعهدهای قبلی را آزاد یا تعیین‌تکلیف کنید.',
+                    ]);
+                }
             }
 
             foreach ($previousRevisions as $previousRevision) {
