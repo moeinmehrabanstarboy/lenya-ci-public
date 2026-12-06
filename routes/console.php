@@ -30,7 +30,7 @@ Schedule::command('loyalty:expire-points')
 
 Schedule::command('financial:send-due-reminders')
     ->hourlyAt(15)
-    ->withoutOverlapping(55);
+    ->withoutOverlapping(70);
 
 Schedule::command('data-exchange:recover-stuck-exports')
     ->everyFifteenMinutes()
