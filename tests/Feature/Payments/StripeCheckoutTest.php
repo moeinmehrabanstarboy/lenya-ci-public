@@ -16,6 +16,13 @@ class StripeCheckoutTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['services.stripe.checkout_enabled' => true]);
+    }
+
     public function test_checkout_uses_configured_plan_price_and_a_stable_provider_idempotency_key(): void
     {
         config(['services.stripe.secret' => 'sk_test_fake']);
@@ -115,4 +122,27 @@ class StripeCheckoutTest extends TestCase
             Http::assertNotSent(fn ($request): bool => $request->url() === 'https://api.stripe.com/v1/checkout/sessions');
         }
     }
+
+    public function test_stripe_checkout_is_disabled_until_the_owner_approves_provider_activation(): void
+    {
+        config([
+            'services.stripe.checkout_enabled' => false,
+            'services.stripe.secret' => 'sk_test_fake',
+        ]);
+
+        $user = User::factory()->create();
+        $tenant = Tenant::query()->create([
+            'name' => 'Billing tenant',
+            'created_by' => $user->getKey(),
+        ]);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $plan->forceFill(['stripe_price_id' => 'price_test_business'])->save();
+
+        Http::preventStrayRequests();
+
+        $this->expectException(ValidationException::class);
+        app(StripeCheckoutService::class)->create($tenant, $plan, $user->email);
+    }
+
+
 }
