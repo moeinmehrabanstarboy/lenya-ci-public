@@ -90,64 +90,72 @@ final class ManufacturingCostingLedgerService
             }
             $this->assertExactLedgerAmount((string) $entry->amount, $organization);
 
-            $wipAccountId = $this->mappedAccount(
-                $tenant,
-                $lockedWorkspace,
-                'work_in_progress_asset',
-                'asset',
-                'debit',
-            );
-
-            $inventoryAccountId = $this->mappedAccount(
-                $tenant,
-                $lockedWorkspace,
-                'inventory_asset',
-                'asset',
-                'debit',
-            );
-
-            if ($wipAccountId === $inventoryAccountId) {
-                throw ValidationException::withMessages([
-                    'chart_account_id' => 'Inventory and WIP must use distinct control accounts.',
-                ]);
-            }
-
-            $sourceExpenseAccountId = null;
-            if ($entry->source_type === 'direct_cost' && $entry->entry_type === 'debit') {
-                $sourceExpenseAccountId = $this->directCostExpenseAccount(
+            if ($entry->source_type === 'wip_reversal') {
+                [$debitAccountId, $creditAccountId, $inventoryMovementId, $sourceLabel] = $this->resolveWipReversalAccounts(
                     (int) $tenant->getKey(),
                     (int) $lockedWorkspace->getKey(),
-                    (int) $entry->source_id,
-                    (string) $entry->amount,
+                    $entry,
                 );
-            }
-
-            if ($entry->source_type === 'material_issue' && $entry->entry_type === 'debit') {
-                $debitAccountId = $wipAccountId;
-                $creditAccountId = $inventoryAccountId;
-                $sourceLabel = 'material issue';
-            } elseif ($entry->source_type === 'production_output' && $entry->entry_type === 'credit') {
-                $debitAccountId = $inventoryAccountId;
-                $creditAccountId = $wipAccountId;
-                $sourceLabel = 'finished output';
-            } elseif ($entry->source_type === 'direct_cost' && $entry->entry_type === 'debit' && $sourceExpenseAccountId !== null) {
-                $debitAccountId = $wipAccountId;
-                $creditAccountId = $sourceExpenseAccountId;
-                $sourceLabel = 'actual direct cost';
-            } elseif ($entry->source_type === 'wip_variance' && $entry->entry_type === 'credit') {
-                $debitAccountId = $this->mappedAccount(
+            } else {
+                $wipAccountId = $this->mappedAccount(
                     $tenant,
                     $lockedWorkspace,
-                    'wip_variance_expense',
-                    'expense',
+                    'work_in_progress_asset',
+                    'asset',
                     'debit',
                 );
-                $creditAccountId = $wipAccountId;
-                $sourceLabel = 'approved WIP variance';
-            } else {
-                throw ValidationException::withMessages([
-                    'wip' => 'This WIP source type is not enabled for automatic general-ledger posting.',
-                ]);
+
+                $inventoryAccountId = $this->mappedAccount(
+                    $tenant,
+                    $lockedWorkspace,
+                    'inventory_asset',
+                    'asset',
+                    'debit',
+                );
+
+                if ($wipAccountId === $inventoryAccountId) {
+                    throw ValidationException::withMessages([
+                        'chart_account_id' => 'Inventory and WIP must use distinct control accounts.',
+                    ]);
+                }
+
+                $sourceExpenseAccountId = null;
+                if ($entry->source_type === 'direct_cost' && $entry->entry_type === 'debit') {
+                    $sourceExpenseAccountId = $this->directCostExpenseAccount(
+                        (int) $tenant->getKey(),
+                        (int) $lockedWorkspace->getKey(),
+                        (int) $entry->source_id,
+                        (string) $entry->amount,
+                    );
+                }
+
+                if ($entry->source_type === 'material_issue' && $entry->entry_type === 'debit') {
+                    $debitAccountId = $wipAccountId;
+                    $creditAccountId = $inventoryAccountId;
+                    $sourceLabel = 'material issue';
+                } elseif ($entry->source_type === 'production_output' && $entry->entry_type === 'credit') {
+                    $debitAccountId = $inventoryAccountId;
+                    $creditAccountId = $wipAccountId;
+                    $sourceLabel = 'finished output';
+                } elseif ($entry->source_type === 'direct_cost' && $entry->entry_type === 'debit' && $sourceExpenseAccountId !== null) {
+                    $debitAccountId = $wipAccountId;
+                    $creditAccountId = $sourceExpenseAccountId;
+                    $sourceLabel = 'actual direct cost';
+                } elseif ($entry->source_type === 'wip_variance' && $entry->entry_type === 'credit') {
+                    $debitAccountId = $this->mappedAccount(
+                        $tenant,
+                        $lockedWorkspace,
+                        'wip_variance_expense',
+                        'expense',
+                        'debit',
+                    );
+                    $creditAccountId = $wipAccountId;
+                    $sourceLabel = 'approved WIP variance';
+                } else {
+                    throw ValidationException::withMessages([
+                        'wip' => 'This WIP source type is not enabled for automatic general-ledger posting.',
+                    ]);
+                }
             }
 
             if ($debitAccountId === $creditAccountId) {
@@ -169,8 +177,8 @@ final class ManufacturingCostingLedgerService
                 'idempotency_key' => $idempotencyKey,
                 'description' => 'Manufacturing '.$sourceLabel.' · '.$order->order_number,
                 'occurred_at' => \Carbon\CarbonImmutable::parse((string) $entry->occurred_at, 'UTC')->toIso8601String(),
-                'source_type' => 'manufacturing_wip_entry',
-                'source_id' => $wipEntryId,
+                'source_type' => $entry->source_type === 'wip_reversal' ? 'manufacturing_wip_reversal' : 'manufacturing_wip_entry',
+                'source_id' => $entry->source_type === 'wip_reversal' ? (int) $entry->source_id : $wipEntryId,
                 'branch_id' => $order->branch_id === null ? null : (int) $order->branch_id,
                 'lines' => [
                     ['chart_account_id' => $debitAccountId, 'side' => 'debit', 'amount' => (string) $entry->amount],
@@ -348,6 +356,117 @@ final class ManufacturingCostingLedgerService
 
             return $ledgerEntryId;
         });
+    }
+
+    /**
+     * Reversals reuse the exact historical control-account IDs from the
+     * original journal link. Current mapping revisions must never redirect a
+     * correction to different accounts.
+     *
+     * @return array{0:int,1:int,2:?int,3:string}
+     */
+    private function resolveWipReversalAccounts(int $tenantId, int $workspaceId, object $entry): array
+    {
+        $reversal = DB::table('manufacturing_wip_reversals')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('reversal_wip_entry_id', $entry->id)
+            ->lockForUpdate()
+            ->first();
+
+        if (! $reversal
+            || (int) $reversal->original_wip_entry_id !== (int) $entry->source_id
+            || Decimal::compare((string) $reversal->amount, (string) $entry->amount) !== 0
+            || strtoupper((string) $reversal->currency) !== strtoupper((string) $entry->currency)) {
+            throw ValidationException::withMessages([
+                'wip' => 'سند برگشت به منبع WIP تغییرناپذیر و معتبر متصل نیست.',
+            ]);
+        }
+
+        $original = DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $reversal->original_wip_entry_id)
+            ->first();
+
+        $originalLink = DB::table('manufacturing_cost_ledger_links')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('wip_entry_id', $reversal->original_wip_entry_id)
+            ->where('source_type', 'wip_entry')
+            ->first();
+
+        if (! $original || ! $originalLink
+            || (int) $original->production_order_id !== (int) $entry->production_order_id
+            || strtoupper((string) $original->currency) !== strtoupper((string) $entry->currency)
+            || Decimal::compare((string) $originalLink->amount, (string) $original->amount) !== 0
+            || strtoupper((string) $originalLink->currency) !== strtoupper((string) $original->currency)) {
+            throw ValidationException::withMessages([
+                'wip' => 'سند منبع یا پیوند دفترکل اصلی برای برگشت معتبر نیست.',
+            ]);
+        }
+
+        $validKind = match ($reversal->source_type) {
+            'production_output' => $original->source_type === 'production_output'
+                && $original->entry_type === 'credit'
+                && $entry->entry_type === 'debit'
+                && $reversal->reversal_inventory_movement_id !== null,
+            'direct_cost' => $original->source_type === 'direct_cost'
+                && $original->entry_type === 'debit'
+                && $entry->entry_type === 'credit'
+                && $reversal->reversal_inventory_movement_id === null,
+            default => false,
+        };
+
+        if (! $validKind) {
+            throw ValidationException::withMessages([
+                'wip' => 'نوع برگشت برای منبع WIP پشتیبانی یا تأیید نشده است.',
+            ]);
+        }
+
+        $originalLines = DB::table('ledger_lines')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('ledger_entry_id', $originalLink->ledger_entry_id)
+            ->get(['chart_account_id', 'side', 'amount']);
+
+        $originalDebit = $originalLines->first(static fn (object $line): bool =>
+            $line->side === 'debit'
+            && (int) $line->chart_account_id === (int) $originalLink->debit_chart_account_id
+            && Decimal::compare((string) $line->amount, (string) $original->amount) === 0
+        );
+        $originalCredit = $originalLines->first(static fn (object $line): bool =>
+            $line->side === 'credit'
+            && (int) $line->chart_account_id === (int) $originalLink->credit_chart_account_id
+            && Decimal::compare((string) $line->amount, (string) $original->amount) === 0
+        );
+
+        if ($originalLines->count() !== 2 || ! $originalDebit || ! $originalCredit) {
+            throw ValidationException::withMessages([
+                'wip' => 'سند دفترکل اصلی با Snapshot حساب‌ها تطبیق ندارد؛ برگشت خودکار متوقف شد.',
+            ]);
+        }
+
+        $reversedAmount = DB::table('manufacturing_wip_reversals')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('original_wip_entry_id', $original->id)
+            ->sum('amount');
+
+        if (Decimal::compare((string) $reversedAmount, (string) $original->amount) > 0) {
+            throw ValidationException::withMessages([
+                'wip' => 'مجموع برگشت‌ها از مبلغ سند اصلی بیشتر شده است.',
+            ]);
+        }
+
+        return [
+            (int) $originalLink->credit_chart_account_id,
+            (int) $originalLink->debit_chart_account_id,
+            $reversal->reversal_inventory_movement_id === null
+                ? null
+                : (int) $reversal->reversal_inventory_movement_id,
+            $reversal->source_type === 'production_output' ? 'finished output reversal' : 'direct-cost capitalization reversal',
+        ];
     }
 
     private function assertWipInventorySource(int $tenantId, int $workspaceId, object $entry): ?int
