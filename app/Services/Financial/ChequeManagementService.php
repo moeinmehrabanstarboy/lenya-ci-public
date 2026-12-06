@@ -781,7 +781,7 @@ final class ChequeManagementService
             ->orderBy('direction')
             ->orderBy('currency')
             ->get()
-            ->map(static function (object $row) use ($today): array {
+            ->map(static function (object $row) use ($today, $timezone): array {
                 $roundedOffset = (int) $row->weighted_day_offset;
 
                 return [

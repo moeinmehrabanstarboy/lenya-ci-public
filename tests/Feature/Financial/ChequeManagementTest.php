@@ -15,7 +15,9 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -513,6 +515,64 @@ class ChequeManagementTest extends TestCase
                 ->where('weightedMaturities.2.direction', 'outgoing')
                 ->where('weightedMaturities.2.weightedDayOffset', 20)
             );
+    }
+
+    public function test_aging_report_uses_the_organization_timezone_for_weighted_maturity(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-01-01 12:00:00', 'UTC'));
+
+        try {
+            [$owner, $tenant, $workspace, $branch] = $this->createChequeWorkspace('گزارش منطقه زمانی');
+
+            DB::table('organizations')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->update(['timezone' => 'Pacific/Kiritimati']);
+
+            $accountId = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->value('id');
+
+            DB::table('financial_cheques')->insert([
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'branch_id' => $branch->id,
+                'cheque_book_id' => null,
+                'financial_account_id' => $accountId,
+                'payable_id' => null,
+                'receivable_id' => null,
+                'direction' => 'incoming',
+                'cheque_number' => 'AGING-TZ-001',
+                'bank_name' => 'بانک آزمایشی',
+                'party_name' => 'طرف حساب منطقه زمانی',
+                'amount' => '100.0000',
+                'currency' => 'USD',
+                'exchange_rate' => null,
+                'issue_date' => '2026-01-01',
+                'due_date' => '2026-01-03',
+                'status' => 'registered',
+                'reference' => null,
+                'note' => null,
+                'idempotency_key' => 'aging-timezone-0001',
+                'payload_hash' => hash('sha256', 'aging-timezone-0001'),
+                'created_by' => $owner->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->actingAs($owner)
+                ->get(route('workspaces.cheques.aging', $workspace))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->where('asOf', '2026-01-02')
+                    ->has('weightedMaturities', 1)
+                    ->where('weightedMaturities.0.weightedDayOffset', 1)
+                    ->where('weightedMaturities.0.weightedDate', '2026-01-03')
+                );
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     private function createChequeWorkspace(string $name = 'فضای چک'): array
