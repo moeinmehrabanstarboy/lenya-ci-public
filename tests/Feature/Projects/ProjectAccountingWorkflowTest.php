@@ -1815,6 +1815,42 @@ class ProjectAccountingWorkflowTest extends TestCase
             UploadedFile::fake()->create('other-project.pdf', 10, 'application/pdf'),
             'project-guarantee-other-document-01',
         );
+        $tamperedDocumentId = $projects->attachDocument(
+            $workspace->getKey(),
+            $projectId,
+            $owner,
+            UploadedFile::fake()->create('tampered-guarantee.pdf', 10, 'application/pdf'),
+            'project-guarantee-tampered-document-01',
+        );
+        $tamperedPath = (string) DB::table('project_accounting_documents')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $tamperedDocumentId)
+            ->value('path');
+        Storage::disk('local')->put($tamperedPath, 'modified private document content');
+
+        try {
+            $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
+                ...$guaranteeData,
+                'document_id' => $tamperedDocumentId,
+                'reference_number' => 'BG-TAMPERED-DOCUMENT',
+                'idempotency_key' => 'project-guarantee-tampered-document',
+            ]);
+            $this->fail('A modified private project document must not be attached to a guarantee.');
+        } catch (NotFoundHttpException) {
+            $this->assertDatabaseMissing('project_accounting_contract_guarantees', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'reference_number' => 'BG-TAMPERED-DOCUMENT',
+            ]);
+        }
+
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'projects.document.integrity_failed',
+            'subject_id' => $tamperedDocumentId,
+        ]);
 
         try {
             $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
