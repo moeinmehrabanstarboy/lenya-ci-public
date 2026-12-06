@@ -89,17 +89,40 @@ final class ManufacturingService
             return;
         }
 
-        $branchRoles = $write
-            ? ['organization_manager', 'branch_manager', 'supervisor', 'employee', 'operator']
-            : ['organization_manager', 'branch_manager', 'supervisor', 'employee', 'viewer', 'operator'];
-
-        $allowed = DB::table('branch_memberships')
+        $branch = DB::table('branches')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
-            ->where('branch_id', $branchId)
-            ->where('user_id', $actorId)
+            ->where('id', $branchId)
             ->where('status', 'active')
-            ->whereIn('role', $branchRoles)
+            ->first(['id', 'organization_id']);
+
+        if (! $branch) {
+            throw new AuthorizationException('شعبه فعال و متعلق به همین فضای کاری یافت نشد.');
+        }
+
+        $branchRoles = $write
+            ? ['branch_manager', 'supervisor', 'employee', 'operator']
+            : ['branch_manager', 'supervisor', 'employee', 'viewer', 'operator'];
+
+        $allowed = DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenantId)
+            ->where('memberships.workspace_id', $workspaceId)
+            ->where('memberships.user_id', $actorId)
+            ->where('memberships.status', 'active')
+            ->where(function ($query) use ($branchId, $branch, $branchRoles): void {
+                $query->where(function ($direct) use ($branchId, $branchRoles): void {
+                    $direct->where('memberships.branch_id', $branchId)
+                        ->whereIn('memberships.role', $branchRoles);
+                })->orWhere(function ($organization) use ($branch): void {
+                    $organization->where('memberships.role', 'organization_manager')
+                        ->where('branches.organization_id', $branch->organization_id);
+                });
+            })
             ->exists();
 
         if (! $allowed) {
