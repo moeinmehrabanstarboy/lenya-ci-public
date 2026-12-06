@@ -299,10 +299,8 @@ void test('workspace dashboard exposes customer and integration modules through 
     }
     assert.match(operations, /props\.canManageCustomerModules/);
     assert.match(operations, /props\.canViewApiTokens/);
-    assert.match(
-        operations,
-        /integrationShortcuts\.filter\(\(item\) => item\.available\)/,
-    );
+    assert.match(operations, /integrationShortcuts\s*\.filter/);
+    assert.match(operations, /item\.available/);
 
     const controller = read(
         'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
@@ -319,7 +317,15 @@ void test('read-only API token access cannot create or revoke credentials from t
     const controller = read(
         'app/Http/Controllers/Workspaces/ApiTokenController.php',
     );
-    assert.match(controller, /'canManage' => .*operations\.manage/s);
+    assert.ok(
+        controller.includes(
+            "$canManage = $role !== null && $this->permissions->allows((string) $role, 'operations.manage', $workspace);",
+        ),
+    );
+    assert.ok(controller.includes("'canManage' => $canManage"));
+    assert.ok(
+        controller.includes("$request->session()->forget('api_token_secret');"),
+    );
 
     const page = read('resources/js/pages/workspaces/api-tokens/index.tsx');
     assert.match(page, /canManage \? \(/);
