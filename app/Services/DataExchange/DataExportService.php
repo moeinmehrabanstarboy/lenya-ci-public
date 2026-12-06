@@ -782,6 +782,7 @@ final class DataExportService
             $disk = Storage::disk('local');
             if ($disk->exists($relative) && ! $disk->delete($relative)) {
                 report(new \RuntimeException('Unable to delete an expired export file.'));
+
                 continue;
             }
 
