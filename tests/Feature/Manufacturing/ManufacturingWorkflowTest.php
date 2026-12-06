@@ -1402,6 +1402,158 @@ class ManufacturingWorkflowTest extends TestCase
         ));
     }
 
+    public function test_organization_manager_can_manage_active_branches_in_their_organization_only(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('مدیریت سازمانی تولید');
+        $branchService = app(CreateBranch::class);
+        $firstBranch = $branchService->execute($workspace, $owner, [
+            'name' => 'شعبه مبدأ مدیر سازمان',
+            'code' => 'MFG-ORG-MANAGER-A',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+        $secondBranch = $branchService->execute($workspace, $owner, [
+            'name' => 'شعبه دوم همان سازمان',
+            'code' => 'MFG-ORG-MANAGER-B',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+
+        $manager = User::factory()->create();
+        $roleKey = 'mfg-organization-manager-scope-test';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'مدیر سازمانی تولید',
+            'permissions' => json_encode(
+                ['manufacturing.view', 'manufacturing.manage'],
+                JSON_THROW_ON_ERROR,
+            ),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $roleKey,
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $firstBranch,
+            $owner,
+            (int) $manager->getKey(),
+            'organization_manager',
+        );
+
+        $service = app(ManufacturingService::class);
+        $firstCenterId = $service->storeWorkCenter($workspace->getKey(), $owner, [
+            'code' => 'MFG-ORG-CENTER-A',
+            'name' => 'مرکز اول سازمان',
+            'branch_id' => $firstBranch->getKey(),
+            'idempotency_key' => 'mfg-org-center-first-001',
+        ]);
+        $secondCenterId = $service->storeWorkCenter($workspace->getKey(), $owner, [
+            'code' => 'MFG-ORG-CENTER-B',
+            'name' => 'مرکز دوم سازمان',
+            'branch_id' => $secondBranch->getKey(),
+            'idempotency_key' => 'mfg-org-center-second-01',
+        ]);
+
+        $pageData = $service->pageData($workspace->getKey(), $manager);
+        $this->assertFalse($pageData['canManageAllBranches']);
+        $this->assertContains(
+            (int) $firstBranch->getKey(),
+            collect($pageData['branches'])->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
+        );
+        $this->assertContains(
+            (int) $secondBranch->getKey(),
+            collect($pageData['branches'])->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
+        );
+        $this->assertContains(
+            $firstCenterId,
+            collect($pageData['workCenters'])->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
+        );
+        $this->assertContains(
+            $secondCenterId,
+            collect($pageData['workCenters'])->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
+        );
+
+        $newCenterId = $service->storeWorkCenter($workspace->getKey(), $manager, [
+            'code' => 'MFG-ORG-CENTER-C',
+            'name' => 'مرکز جدید شعبه دوم',
+            'branch_id' => $secondBranch->getKey(),
+            'idempotency_key' => 'mfg-org-center-third-01',
+        ]);
+        $this->assertDatabaseHas('manufacturing_work_centers', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $newCenterId,
+            'branch_id' => $secondBranch->getKey(),
+        ]);
+
+        try {
+            $service->storeWorkCenter($workspace->getKey(), $manager, [
+                'code' => 'MFG-ORG-GLOBAL-DENIED',
+                'name' => 'مرکز بدون شعبه',
+                'branch_id' => null,
+                'idempotency_key' => 'mfg-org-center-global-denied',
+            ]);
+            $this->fail('An organization manager must not create workspace-wide resources without a branch.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('manufacturing_work_centers', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'code' => 'MFG-ORG-GLOBAL-DENIED',
+            ]);
+        }
+
+        $secondBranch->update(['status' => 'inactive']);
+        $pageAfterDeactivation = $service->pageData($workspace->getKey(), $manager);
+        $visibleBranchIds = collect($pageAfterDeactivation['branches'])
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $visibleCenterIds = collect($pageAfterDeactivation['workCenters'])
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $this->assertNotContains((int) $secondBranch->getKey(), $visibleBranchIds);
+        $this->assertNotContains($secondCenterId, $visibleCenterIds);
+        $this->assertNotContains($newCenterId, $visibleCenterIds);
+
+        try {
+            $service->storeWorkCenter($workspace->getKey(), $manager, [
+                'code' => 'MFG-ORG-INACTIVE-DENIED',
+                'name' => 'مرکز شعبه غیرفعال',
+                'branch_id' => $secondBranch->getKey(),
+                'idempotency_key' => 'mfg-org-center-inactive-denied',
+            ]);
+            $this->fail('An organization manager must not write to an inactive branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('branch_id', $exception->errors());
+        }
+
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری مستقل برای آزمون'],
+            ['name' => 'سازمان مستقل برای آزمون', 'business_type' => 'retail'],
+        );
+        try {
+            $service->pageData($otherWorkspace->getKey(), $manager);
+            $this->fail('An organization manager must not read manufacturing resources from another workspace.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('workspace_user', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'user_id' => $manager->getKey(),
+                'role' => $roleKey,
+                'status' => 'active',
+            ]);
+        }
+    }
+
     public function test_manufactured_child_orders_receive_parent_nested_alternative_selections(): void
     {
         [$owner, $tenant, $workspace] = $this->business('جایگزین سفارش فرزند ساخت');
