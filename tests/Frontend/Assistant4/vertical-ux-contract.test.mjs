@@ -667,3 +667,56 @@ void test('Store catalog and product detail only select price-list amounts for f
         page.includes('مبلغ قیمت‌نامه نیازمند مجوز مشاهده مالی است.'),
     );
 });
+
+void test('Store receiving, sale posting, returns and cash shift closure keep Tenant and Workspace scope', () => {
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+
+    const receiveStart = service.indexOf('public function receivePurchase(');
+    const postSaleStart = service.indexOf(
+        'public function postSale(',
+        receiveStart,
+    );
+    const returnPurchaseStart = service.indexOf(
+        'public function returnPurchase(',
+        postSaleStart,
+    );
+    const returnSaleStart = service.indexOf(
+        'public function returnSale(',
+        returnPurchaseStart,
+    );
+    const openShiftStart = service.indexOf(
+        'public function openShift(',
+        returnSaleStart,
+    );
+    const closeShiftStart = service.indexOf(
+        'public function closeShift(',
+        openShiftStart,
+    );
+    assert.ok(
+        receiveStart >= 0 &&
+            postSaleStart > receiveStart &&
+            returnPurchaseStart > postSaleStart &&
+            returnSaleStart > returnPurchaseStart &&
+            openShiftStart > returnSaleStart &&
+            closeShiftStart > openShiftStart,
+    );
+
+    const receive = service.slice(receiveStart, postSaleStart);
+    const sale = service.slice(postSaleStart, returnPurchaseStart);
+    const purchaseReturn = service.slice(returnPurchaseStart, returnSaleStart);
+    const saleReturn = service.slice(returnSaleStart, openShiftStart);
+    const closeShift = service.slice(closeShiftStart);
+
+    assert.ok(receive.includes("->where('status', 'active')"));
+    assert.ok(receive.includes("->where('tenant_id', $tenant->getKey())"));
+    assert.ok(receive.includes("->where('workspace_id', $workspace->getKey())"));
+    assert.ok(sale.includes("->where('status', 'active')"));
+    assert.ok(sale.includes("->where('tenant_id', $tenant->getKey())"));
+    assert.ok(sale.includes("->where('workspace_id', $workspace->getKey())"));
+    assert.ok(purchaseReturn.includes("->where('purchase_order_id', $orderId)"));
+    assert.ok(purchaseReturn.includes("->where('tenant_id', $tenant->getKey())"));
+    assert.ok(saleReturn.includes("->where('sale_order_id', $orderId)"));
+    assert.ok(saleReturn.includes("->where('tenant_id', $tenant->getKey())"));
+    assert.ok(closeShift.includes("->where('tenant_id', $tenant->getKey())"));
+    assert.ok(closeShift.includes("->where('workspace_id', $workspace->getKey())"));
+});
