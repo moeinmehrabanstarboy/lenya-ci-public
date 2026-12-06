@@ -3423,6 +3423,15 @@ final class ManufacturingService
             }
 
             if ($action === 'cancel') {
+                $wipBalance = (string) (DB::table('manufacturing_wip_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('production_order_id', $orderId)
+                    ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
+                    ->value('balance') ?? '0.0000');
+                if (Decimal::compare($wipBalance, '0') !== 0) {
+                    throw ValidationException::withMessages(['wip' => 'سفارش دارای مانده WIP است؛ تا زمان ثبت خروجی یا سند اصلاح/برگشت مالی، لغو آن مجاز نیست.']);
+                }
                 $this->cancelUnstartedManufacturedChildren(
                     $tenant,
                     $workspace,
