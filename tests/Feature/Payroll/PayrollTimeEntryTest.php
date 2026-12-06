@@ -119,7 +119,12 @@ class PayrollTimeEntryTest extends TestCase
         $this->assertCount(4, $pageData['entries']);
         $this->assertSame('کارمند آزمون', $pageData['entries'][0]['employeeName']);
         $this->assertSame('کارمند آزمون', $pageData['employees'][0]['name']);
-        $this->assertStringNotContainsString('eyJpdiI', $pageData['entries'][0]['employeeName']);
+        $storedEmployeeName = (string) DB::table('payroll_employees')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $employee->getKey())
+            ->value('full_name');
+        $this->assertNotSame($storedEmployeeName, $pageData['entries'][0]['employeeName']);
         $this->assertTrue($pageData['canManage']);
 
         $this->actingAs($owner)
