@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
+use Mockery;
 use Tests\TestCase;
 
 final class WebhookDeliveryQueueTest extends TestCase
@@ -337,7 +338,7 @@ final class WebhookDeliveryQueueTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $policy = \\Mockery::mock(WebhookUrlPolicy::class);
+        $policy = Mockery::mock(WebhookUrlPolicy::class);
         $policy->shouldReceive('resolve')
             ->once()
             ->andReturn([
