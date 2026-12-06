@@ -3713,6 +3713,45 @@ final class ManufacturingService
                 continue;
             }
 
+            $reservationRows = DB::table('manufacturing_material_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $order->id)
+                ->where('order_material_id', $material->id)
+                ->lockForUpdate()
+                ->get([
+                    'id',
+                    'quantity',
+                    'consumed_quantity',
+                    'released_quantity',
+                    'allocation_history_complete',
+                ]);
+
+            $trackedHistory = $reservationRows->isNotEmpty()
+                && $reservationRows->every(static fn (object $row): bool => (bool) $row->allocation_history_complete);
+            $reservationAvailableTotal = '0.0000';
+
+            if ($trackedHistory) {
+                foreach ($reservationRows as $reservationRow) {
+                    $available = Decimal::subtract(
+                        Decimal::subtract((string) $reservationRow->quantity, (string) $reservationRow->consumed_quantity),
+                        (string) $reservationRow->released_quantity,
+                    );
+                    if (Decimal::compare($available, '0') < 0) {
+                        throw ValidationException::withMessages([
+                            'reservation' => 'تاریخچه رزرو دارای مقدار مصرف یا آزادسازی ناسازگار است؛ آزادسازی خودکار متوقف شد.',
+                        ]);
+                    }
+                    $reservationAvailableTotal = Decimal::add($reservationAvailableTotal, $available);
+                }
+
+                if (Decimal::compare($reservationAvailableTotal, $remaining) !== 0) {
+                    throw ValidationException::withMessages([
+                        'reservation' => 'جمع باقیمانده رزروهای منبع با مقدار رزروشده ردیف مواد برابر نیست.',
+                    ]);
+                }
+            }
+
             $this->operations->releaseManufacturingStock(
                 (int) $workspace->getKey(),
                 $actor,
@@ -3720,14 +3759,48 @@ final class ManufacturingService
                 (int) $material->warehouse_id,
                 $remaining,
             );
+
             DB::table('manufacturing_production_order_materials')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('id', $material->id)->update(['reserved_quantity' => '0.0000', 'updated_at' => now()]);
-            DB::table('manufacturing_material_reservations')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('production_order_id', $order->id)->where('order_material_id', $material->id)
-                ->where('status', 'reserved')
-                ->update(['status' => 'released', 'released_at' => now(), 'updated_at' => now()]);
+
+            if ($trackedHistory) {
+                foreach ($reservationRows as $reservationRow) {
+                    $available = Decimal::subtract(
+                        Decimal::subtract((string) $reservationRow->quantity, (string) $reservationRow->consumed_quantity),
+                        (string) $reservationRow->released_quantity,
+                    );
+                    if (Decimal::compare($available, '0') <= 0) {
+                        continue;
+                    }
+
+                    DB::table('manufacturing_material_reservations')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $reservationRow->id)
+                        ->update([
+                            'released_quantity' => Decimal::add((string) $reservationRow->released_quantity, $available),
+                            'status' => 'released',
+                            'released_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                }
+            } else {
+                // Older rows can still be released using the aggregate stock
+                // reservation, but they never become eligible for reversal.
+                DB::table('manufacturing_material_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('production_order_id', $order->id)
+                    ->where('order_material_id', $material->id)
+                    ->where('status', 'reserved')
+                    ->update([
+                        'allocation_history_complete' => false,
+                        'status' => 'released',
+                        'released_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+            }
         }
     }
 
