@@ -1,28 +1,41 @@
 const DIGIT_MAP = '۰۱۲۳۴۵۶۷۸۹';
 const DECIMAL_SCALE = 10000n;
 
+function parseFixedDecimalUnits(value: string): bigint | null {
+    const match = /^(0|[1-9][0-9]{0,15})(?:\.([0-9]{1,4}))?$/.exec(
+        value.trim(),
+    );
+
+    if (!match) {
+        return null;
+    }
+
+    return BigInt(match[1]) * DECIMAL_SCALE
+        + BigInt((match[2] ?? '').padEnd(4, '0'));
+}
+
 export function compareDecimalAmounts(left: string, right: string): number | null {
-    const toUnits = (value: string): bigint | null => {
-        const match = /^(0|[1-9][0-9]{0,15})(?:\.([0-9]{1,4}))?$/.exec(
-            value.trim(),
-        );
-
-        if (!match) {
-            return null;
-        }
-
-        return BigInt(match[1]) * DECIMAL_SCALE
-            + BigInt((match[2] ?? '').padEnd(4, '0'));
-    };
-
-    const leftUnits = toUnits(left);
-    const rightUnits = toUnits(right);
+    const leftUnits = parseFixedDecimalUnits(left);
+    const rightUnits = parseFixedDecimalUnits(right);
 
     if (leftUnits === null || rightUnits === null) {
         return null;
     }
 
     return leftUnits === rightUnits ? 0 : leftUnits < rightUnits ? -1 : 1;
+}
+
+export function remainingDecimalAmount(total: string, consumed: string): string | null {
+    const totalUnits = parseFixedDecimalUnits(total);
+    const consumedUnits = parseFixedDecimalUnits(consumed);
+
+    if (totalUnits === null || consumedUnits === null) {
+        return null;
+    }
+
+    return decimalFromUnits(
+        totalUnits > consumedUnits ? totalUnits - consumedUnits : 0n,
+    );
 }
 
 export function decimalUnits(value: string): bigint {
