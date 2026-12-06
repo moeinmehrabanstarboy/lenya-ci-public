@@ -27,6 +27,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -35,6 +36,30 @@ use Tests\TestCase;
 class WorkspacePayrollAccessTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_payroll_form_defaults_use_the_organization_local_date(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-06 21:00:00', 'UTC'));
+
+        try {
+            [$owner, $tenant, $workspace] = $this->createPayrollScenario('Payroll local date');
+
+            DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->update(['timezone' => 'Asia/Tehran']);
+
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenant->getKey()])
+                ->get(route('workspaces.payroll.index', $workspace))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('workspaces/payroll/index')
+                    ->where('today', '2026-12-07'));
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
 
     public function test_payroll_view_hides_compensation_and_compensation_access_remains_branch_scoped(): void
     {
