@@ -22,11 +22,37 @@ final class ApplySubscriptionProviderTransition
             'canceled_at' => $subscription->canceled_at?->toIso8601String(),
         ];
 
-        $subscription->forceFill($attributes)->save();
+        $changes = [];
 
-        if (! $subscription->wasChanged(array_keys($attributes))) {
+        foreach ($attributes as $key => $value) {
+            $currentValue = $subscription->getAttribute($key);
+            $normalizedCurrent = $currentValue instanceof \\DateTimeInterface
+                ? $currentValue->format('Y-m-d H:i:s')
+                : $currentValue;
+            $normalizedNext = $value instanceof \\DateTimeInterface
+                ? $value->format('Y-m-d H:i:s')
+                : $value;
+
+            if ($normalizedCurrent !== $normalizedNext) {
+                $changes[$key] = $value;
+            }
+        }
+
+        if ($changes === []) {
             return false;
         }
+
+        $occurredAt = now();
+
+        DB::table('subscriptions')
+            ->where('tenant_id', $subscription->tenant_id)
+            ->where('id', $subscription->getKey())
+            ->update([...$changes, 'updated_at' => $occurredAt]);
+
+        // Provider callbacks have no authenticated CurrentTenant session.
+        // Update the already locked model snapshot without firing tenant-bound
+        // Eloquent saving hooks, then append the event in this transaction.
+        $subscription->forceFill($changes);
 
         $after = [
             'status' => $subscription->status,
@@ -36,8 +62,6 @@ final class ApplySubscriptionProviderTransition
             'cancel_at_period_end' => (bool) $subscription->cancel_at_period_end,
             'canceled_at' => $subscription->canceled_at?->toIso8601String(),
         ];
-
-        $occurredAt = now();
 
         DB::table('subscription_events')->insert([
             'tenant_id' => $subscription->tenant_id,
