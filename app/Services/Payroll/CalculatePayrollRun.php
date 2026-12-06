@@ -237,6 +237,7 @@ final class CalculatePayrollRun
                     'attendance_minutes' => 0,
                     'attendance_days' => 0,
                     'attendance_dates' => [],
+                    'absence_minutes' => 0,
                     'paid_leave_minutes' => 0,
                     'unpaid_leave_minutes' => 0,
                     'overtime_minutes' => 0,
@@ -253,6 +254,8 @@ final class CalculatePayrollRun
                         $timeSummaries[$employeeId]['attendance_dates'][$attendanceDate] = true;
                         $timeSummaries[$employeeId]['attendance_days']++;
                     }
+                } elseif ($entry->entry_type === 'absence') {
+                    $timeSummaries[$employeeId]['absence_minutes'] += $minutes;
                 } elseif ($entry->entry_type === 'overtime') {
                     $timeSummaries[$employeeId]['overtime_minutes'] += $minutes;
                 } elseif ($entry->entry_type === 'leave' && (bool) $entry->is_paid) {
@@ -353,12 +356,22 @@ final class CalculatePayrollRun
                 $timeSummary = $timeSummaries[$employee->getKey()] ?? [
                     'attendance_minutes' => 0,
                     'attendance_days' => 0,
+                    'absence_minutes' => 0,
                     'paid_leave_minutes' => 0,
                     'unpaid_leave_minutes' => 0,
                     'overtime_minutes' => 0,
                     'approved_entry_count' => 0,
                     'entries' => [],
                 ];
+
+                if ($timeSummary['absence_minutes'] > 0
+                    || $timeSummary['paid_leave_minutes'] > 0
+                    || $timeSummary['unpaid_leave_minutes'] > 0
+                    || $timeSummary['overtime_minutes'] > 0) {
+                    throw ValidationException::withMessages([
+                        'time_entries' => 'این دوره دارای مرخصی، غیبت یا اضافه‌کاری تأییدشده است. تا ثبت و فعال‌سازی سیاست نسخه‌دار و تأییدشده محاسبه این موارد، محاسبه حقوق برای همه دوره‌های پرداخت متوقف می‌شود.',
+                    ]);
+                }
 
                 if ($contract->pay_frequency === 'hourly') {
                     if ($timeSummary['attendance_minutes'] < 1) {
@@ -480,6 +493,7 @@ final class CalculatePayrollRun
                 $timeSummary = $timeSummaries[$employee->getKey()] ?? [
                     'attendance_minutes' => 0,
                     'attendance_days' => 0,
+                    'absence_minutes' => 0,
                     'paid_leave_minutes' => 0,
                     'unpaid_leave_minutes' => 0,
                     'overtime_minutes' => 0,
@@ -497,6 +511,7 @@ final class CalculatePayrollRun
                     'period_id' => $period->getKey(),
                     'attendance_minutes' => $timeSummary['attendance_minutes'],
                     'attendance_days' => $timeSummary['attendance_days'],
+                    'absence_minutes' => $timeSummary['absence_minutes'],
                     'paid_leave_minutes' => $timeSummary['paid_leave_minutes'],
                     'unpaid_leave_minutes' => $timeSummary['unpaid_leave_minutes'],
                     'overtime_minutes' => $timeSummary['overtime_minutes'],

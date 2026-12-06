@@ -22,7 +22,7 @@ class PayrollTimeEntryTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_owner_can_record_and_approve_attendance_leave_and_overtime_inputs(): void
+    public function test_owner_can_record_and_approve_attendance_leave_absence_and_overtime_inputs(): void
     {
         [$owner, $tenant, $workspace, $branch, $employee, $period] = $this->createPayrollContext();
         $service = app(PayrollTimeEntryService::class);
@@ -44,6 +44,15 @@ class PayrollTimeEntryTest extends TestCase
             'leave_type' => 'annual',
             'is_paid' => true,
             'idempotency_key' => 'pay-time-leave-00001',
+        ]);
+        $absenceId = $service->create($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'employee_id' => $employee->getKey(),
+            'entry_type' => 'absence',
+            'entry_date' => '2026-01-08',
+            'minutes' => 120,
+            'note' => 'ثبت غیبت',
+            'idempotency_key' => 'pay-time-absence-0001',
         ]);
         $overtimeId = $service->create($workspace, $owner, [
             'period_id' => $period->getKey(),
@@ -71,12 +80,20 @@ class PayrollTimeEntryTest extends TestCase
             'minutes' => 240,
         ]);
         $this->assertDatabaseHas('payroll_time_entries', [
+            'id' => $absenceId,
+            'entry_type' => 'absence',
+            'minutes' => 120,
+            'leave_type' => null,
+            'is_paid' => null,
+        ]);
+        $this->assertDatabaseHas('payroll_time_entries', [
             'id' => $overtimeId,
             'entry_type' => 'overtime',
             'minutes' => 90,
         ]);
 
         $service->approve($workspace, $owner, $attendanceId);
+        $service->approve($workspace, $owner, $absenceId);
         $this->assertDatabaseHas('payroll_time_entries', [
             'id' => $attendanceId,
             'status' => 'approved',
@@ -92,9 +109,14 @@ class PayrollTimeEntryTest extends TestCase
             'subject_type' => 'payroll_time_entry',
             'subject_id' => $attendanceId,
         ]);
+        $this->assertDatabaseHas('audit_events', [
+            'event_key' => 'payroll.time_entry.approved',
+            'subject_type' => 'payroll_time_entry',
+            'subject_id' => $absenceId,
+        ]);
 
         $pageData = $service->pageData($workspace, $owner);
-        $this->assertCount(3, $pageData['entries']);
+        $this->assertCount(4, $pageData['entries']);
         $this->assertTrue($pageData['canManage']);
 
         $this->actingAs($owner)
@@ -103,7 +125,7 @@ class PayrollTimeEntryTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('workspaces/payroll/time-entries/index')
                 ->where('canManage', true)
-                ->has('entries', 3)
+                ->has('entries', 4)
                 ->has('employees', 1)
             );
     }

@@ -24,7 +24,7 @@ type Entry = {
     employeeName: string;
     branchId: number | null;
     branchName: string | null;
-    type: 'attendance' | 'leave' | 'overtime';
+    type: 'attendance' | 'leave' | 'absence' | 'overtime';
     date: string;
     minutes: number;
     leaveType: string | null;
@@ -52,6 +52,7 @@ const key = () =>
 const typeLabels: Record<string, string> = {
     attendance: 'حضور',
     leave: 'مرخصی',
+    absence: 'غیبت',
     overtime: 'اضافه‌کاری',
 };
 
@@ -76,7 +77,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
     const form = useForm({
         period_id: props.periods[0] ? String(props.periods[0].id) : '',
         employee_id: '',
-        entry_type: 'attendance' as 'attendance' | 'leave' | 'overtime',
+        entry_type: 'attendance' as 'attendance' | 'leave' | 'absence' | 'overtime',
         entry_date: today,
         minutes: '480',
         leave_type: 'annual',
@@ -123,12 +124,13 @@ export default function WorkspacePayrollTimeEntriesPage() {
                         بازگشت به حقوق و دستمزد
                     </Link>
                     <h1 className="text-2xl font-bold">
-                        کارکرد، مرخصی و اضافه‌کاری
+                        کارکرد، مرخصی، غیبت و اضافه‌کاری
                     </h1>
                     <p className="text-sm text-muted-foreground">
                         ثبت و تأیید ورودی‌های زمانی پرسنل؛ این داده‌ها تا زمان
-                        تأیید سیاست‌های محاسبه، مبلغ حقوق را خودکار تغییر
-                        نمی‌دهند.
+                        سیاست نسخه‌دار و تأییدشده محاسبه مرخصی، غیبت و
+                        اضافه‌کاری هنوز فعال نشده است؛ وجود هرکدام از این
+                        ورودی‌های تأییدشده، محاسبه دوره حقوق را متوقف می‌کند.
                     </p>
                 </header>
 
@@ -215,12 +217,14 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                             event.target.value as
                                                 | 'attendance'
                                                 | 'leave'
+                                                | 'absence'
                                                 | 'overtime',
                                         )
                                     }
                                 >
                                     <option value="attendance">حضور</option>
                                     <option value="leave">مرخصی</option>
+                                    <option value="absence">غیبت</option>
                                     <option value="overtime">اضافه‌کاری</option>
                                 </select>
                             </label>

@@ -174,7 +174,7 @@ final class PayrollTimeEntryService
 
             $type = (string) $data['entry_type'];
             $minutes = (int) $data['minutes'];
-            if (! in_array($type, ['attendance', 'leave', 'overtime'], true)
+            if (! in_array($type, ['attendance', 'leave', 'absence', 'overtime'], true)
                 || $minutes < ($type === 'attendance' ? 0 : 1)
                 || $minutes > 1440) {
                 throw ValidationException::withMessages([
