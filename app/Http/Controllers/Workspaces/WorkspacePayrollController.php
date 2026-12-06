@@ -250,7 +250,9 @@ final class WorkspacePayrollController extends Controller
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('is_active', true)
-                    ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+                    ->when($branchScope !== null, fn ($query) => $query->where(function ($nested) use ($branchScope): void {
+                        $nested->whereNull('branch_id')->orWhereIn('branch_id', $branchScope);
+                    }))
                     ->orderBy('name')
                     ->get(['id', 'name', 'branch_id'])
                 : [],
