@@ -353,3 +353,12 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Updated overlap detection in `3b7a0c2698d08afe8470134d5dc80ffe54b2d083` to treat a pre-existing row with a null end time as an open interval that blocks all later overlapping time entries.
 - Added regression coverage in `af8bef4acebf4d1a1ab76493024d5e51368a7c6e` that inserts an open-ended time log and confirms an intersecting new entry is rejected.
 - These database migration and Feature tests are authored but not executed; final SQLite rollback/reapply and MySQL 8.4 migration/index checks are pending.
+
+
+## 19. MySQL current-read protection and independent-worker overlap regression — 2026-12-06
+
+- Updated the time-log overlap query to use a locking current read (`FOR UPDATE`) rather than a normal consistent read. This matters under MySQL InnoDB REPEATABLE READ: a competing transaction waiting on the same operator membership must inspect the latest committed log, not an earlier transaction snapshot.
+- Service commit: `97e20eda276ff56a10697f22729d7ed1efd0ca0f`.
+- Added a true independent-process MySQL concurrency scenario in `OperationsConcurrencyTest`: it prepares two distinct production orders, starts both operations, and launches two Laravel worker processes behind the existing release barrier. Both submit the exact same operator interval to different orders; the expected result is one successful insert, one validation conflict, one stored log, and exactly one operation receiving the 30 minutes.
+- Feature test commit: `6e27d9e31735948ce8a57ccbfe8f8405fb66c591`; worker scenario commit: `89b5e85c2b545d67a6dc18b039b720698bbe39b3`.
+- The scenario is skipped outside MySQL by the existing concurrency-test setup. It has not been executed; the final MySQL 8.4 run must verify it and investigate any deadlocks, isolation-level or locking differences rather than treating an authored test as proof.
