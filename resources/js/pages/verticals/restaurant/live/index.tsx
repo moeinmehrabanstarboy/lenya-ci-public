@@ -30,6 +30,19 @@ type RestaurantBill = {
 };
 type BillDraft = { key: string; label: string; discountType: 'none' | 'fixed' | 'percent'; discountValue: string; taxRate: string; quantities: Record<number, string> };
 type FinancialAccount = { id: number; name: string; currency: string; branch_id: number | null };
+type RestaurantInventory = {
+    canManage: boolean;
+    warehouseId: number | null;
+    settingRevision: number | null;
+    warehouses: { id: number; name: string; code: string }[];
+    products: { id: number; sku: string; name: string; unit: string; availableQuantity: string }[];
+    recipes: {
+        menuItemId: number;
+        revision: number;
+        isActive: boolean;
+        ingredients: { productId: number; productName: string; quantityPerServing: string; unit: string }[];
+    }[];
+};
 type RestaurantOrder = { id: number; table_id: number | null; channel: string; status: string; revision: number; currency: string; notes: string | null; created_at: string; totalAmount: string | null; settlement: OrderSettlement | null; bills: RestaurantBill[]; items: OrderItem[]; events: OrderEvent[] };
 type PageProps = {
     workspace: { id: number; name: string; currency: string };
@@ -44,6 +57,7 @@ type PageProps = {
     arrivedReservations: ArrivedReservation[];
     orders: RestaurantOrder[];
     configurationEvents: ConfigurationEvent[];
+    restaurantInventory: RestaurantInventory;
     canManage: boolean;
     canSettle: boolean;
     canViewFinance: boolean;
@@ -89,6 +103,12 @@ export default function RestaurantLiveOperations() {
     const [itemName, setItemName] = useState('');
     const [itemCategory, setItemCategory] = useState('');
     const [itemPrice, setItemPrice] = useState('');
+    const [inventoryWarehouseId, setInventoryWarehouseId] = useState(props.restaurantInventory.warehouseId ? String(props.restaurantInventory.warehouseId) : '');
+    const [recipeMenuItemId, setRecipeMenuItemId] = useState('');
+    const [recipeProductId, setRecipeProductId] = useState('');
+    const [recipeQuantity, setRecipeQuantity] = useState('1');
+    const [recipeIsActive, setRecipeIsActive] = useState(true);
+    const [recipeIngredients, setRecipeIngredients] = useState<{ product_id: number; quantity_per_serving: string }[]>([]);
     const [areaName, setAreaName] = useState('');
     const [tableNumber, setTableNumber] = useState('');
     const [tableArea, setTableArea] = useState('');
@@ -153,6 +173,77 @@ export default function RestaurantLiveOperations() {
                 reset?.();
             },
             onError: () => setNotice('عملیات انجام نشد؛ خطاهای سرور را بررسی کنید.'),
+            onFinish: () => setSubmitting(false),
+        });
+    }
+
+
+    const selectedRecipe = props.restaurantInventory.recipes.find((recipe) => recipe.menuItemId === Number(recipeMenuItemId));
+
+    function selectRecipeMenuItem(value: string) {
+        setRecipeMenuItemId(value);
+        const recipe = props.restaurantInventory.recipes.find((candidate) => candidate.menuItemId === Number(value));
+        setRecipeIngredients(recipe?.ingredients.map((ingredient) => ({
+            product_id: ingredient.productId,
+            quantity_per_serving: ingredient.quantityPerServing,
+        })) ?? []);
+        setRecipeIsActive(recipe?.isActive ?? true);
+    }
+
+    function addRecipeIngredient() {
+        const productId = Number(recipeProductId);
+        const quantityValue = recipeQuantity.trim();
+        if (!productId || !/^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/.test(quantityValue) || Number(quantityValue) <= 0) {
+            setNotice('کالا و مقدار مثبت با حداکثر چهار رقم اعشار را انتخاب کنید.');
+            return;
+        }
+        if (recipeIngredients.some((ingredient) => ingredient.product_id === productId)) {
+            setNotice('هر ماده اولیه فقط یک‌بار در هر نسخه دستور ساخت ثبت می‌شود.');
+            return;
+        }
+        setRecipeIngredients((current) => [...current, {
+            product_id: productId,
+            quantity_per_serving: quantityValue,
+        }]);
+        setRecipeProductId('');
+        setRecipeQuantity('1');
+        setNotice('ماده اولیه به پیش‌نویس دستور ساخت اضافه شد.');
+    }
+
+    function saveInventoryWarehouse(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!props.canManage || submitting || !inventoryWarehouseId) return;
+        setSubmitting(true);
+        router.put(base + '/inventory/warehouse', {
+            warehouse_id: Number(inventoryWarehouseId),
+            expected_revision: props.restaurantInventory.settingRevision ?? 0,
+            idempotency_key: requestKey(),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setNotice('انبار مواد اولیه به این شعبه متصل شد و نسخه تنظیمات ثبت گردید.'),
+            onError: () => setNotice('اتصال انبار انجام نشد؛ تعلق انبار به همین شعبه و نسخه تنظیمات را بررسی کنید.'),
+            onFinish: () => setSubmitting(false),
+        });
+    }
+
+    function saveMenuItemRecipe(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const menuItemId = Number(recipeMenuItemId);
+        if (!props.canManage || submitting || !menuItemId) return;
+        if (recipeIsActive && recipeIngredients.length === 0) {
+            setNotice('برای فعال‌کردن دستور ساخت حداقل یک ماده اولیه لازم است.');
+            return;
+        }
+        setSubmitting(true);
+        router.post(base + '/menu/items/' + menuItemId + '/recipe', {
+            expected_revision: selectedRecipe?.revision ?? 0,
+            is_active: recipeIsActive,
+            ingredients: recipeIngredients,
+            idempotency_key: requestKey(),
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setNotice('نسخه جدید دستور مواد به‌صورت تغییرناپذیر ثبت شد.'),
+            onError: () => setNotice('نسخه دستور مواد ذخیره نشد؛ موجودی کالاها یا تعارض نسخه را بررسی کنید.'),
             onFinish: () => setSubmitting(false),
         });
     }
