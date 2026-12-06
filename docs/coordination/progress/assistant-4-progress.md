@@ -137,9 +137,20 @@
 - Temporary branch-only Oxfmt workflow completed successfully and formatted all three files. It is removed in this cleanup commit; it will not remain in the final PR.
 - New gaming form behavior moves draft clearing into `onSuccess`; no backend service or route was changed.
 
+## Latest CI results on cleanup SHA `afc3b084e2988edcb4ee2c8f4a74467995b3b3d5`
+
+- Security Audit: passed.
+- PHP static quality, OpenAPI lint, Oxfmt and SQLite migration/workflow steps passed; frontend contracts then failed in exactly two assertions within `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`, both due to formatting-sensitive source checks.
+- Failure 1: the new success-only draft reset contract looked for a single-line literal, while Oxfmt wrapped the callback over multiple lines.
+- Failure 2: the older Gaming reservations contract required `function transition(reservation: Reservation` without whitespace, while Oxfmt renders the valid multiline signature.
+- This checkpoint changes those two tests to normalize whitespace and assert the behavior/API contract, not formatter layout.
+- MySQL 8.4 had passed setup dependencies and was still executing the migration step at last check; complete test count pending.
+- Payment-gateway and security results are still being monitored.
+- No local WAMP/browser tests were run.
+
 ## Exact next step
 
-1. Confirm normal CI after this cleanup commit passes Oxfmt and executes the party + Gaming frontend contract tests.
-2. Verify MySQL 8.4 for the Restaurant reservation/Waitlist test class and collect the exact test count; re-run any failed tests after fixing real causes.
+1. Re-run frontend contract tests after whitespace-independent assertions; complete Oxfmt/TypeScript/build.
+2. Collect the MySQL 8.4 full-suite result, including new Hospitality and Restaurant reservation suites.
 3. Continue Store, Restaurant, Gaming and Hospitality UX, keyboard/accessibility, financial permission display and responsive audits.
-4. Run final comprehensive validation after Feature Freeze, update this report with exact Workflow links and test counts, and keep PR #67 Draft/unmerged for review.
+4. Run final comprehensive validation after Feature Freeze, update this report with exact Workflow links and counts, and keep PR #67 Draft/unmerged.

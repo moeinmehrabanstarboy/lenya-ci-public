@@ -464,16 +464,22 @@ void test('gaming reservation and waitlist forms retain guest drafts until the s
         [waitlist, 'post', "'/waitlist'"],
         [reservations, 'submit', "'/reservations'"],
     ]) {
-        assert.ok(source.includes('function ' + helper + '('));
-        assert.ok(source.includes('afterSuccess?: () => void'));
+        const normalized = source.replace(/\\s+/g, ' ');
+
+        assert.ok(normalized.includes('function ' + helper + '('));
+        assert.ok(normalized.includes('afterSuccess?: () => void'));
         assert.ok(
-            source.includes(
+            normalized.includes(
                 'onSuccess: () => { setNotice(success); afterSuccess?.(); }',
             ),
         );
-        assert.ok(source.includes(endpoint));
-        assert.ok(source.includes("setGuest(''); setContact(''); });"));
-        assert.ok(source.includes('onError: () => setNotice('));
+        assert.ok(normalized.includes(endpoint));
+        assert.ok(normalized.includes("setGuest(''); setContact('');"));
+        assert.ok(normalized.includes('onError: () => setNotice('));
+        assert.match(
+            normalized,
+            /afterSuccess\\?: \\(\\) => void \\} \\) \\{ if \\(busy\\) return; setBusy\\(true\\); router\\.post[\\s\\S]*?onSuccess: \\(\\) => \\{ setNotice\\(success\\); afterSuccess\\?\\.\\(\\); \\}/,
+        );
     }
 });
 
@@ -651,28 +657,29 @@ void test('restaurant billing subpage uses split bills, partial payments and led
 void test('gaming reservations use server-backed intake, station approval and reasoned transitions', () => {
     const source = read(
         'resources/js/pages/verticals/gaming/reservations/index.tsx',
-    );
+    ).replace(/\\s+/g, ' ');
+
     assert.match(source, /function createReservation/);
-    assert.match(source, /function confirm\(reservation: Reservation\)/);
-    assert.match(source, /function transition\(reservation: Reservation/);
-    assert.match(source, /submit\('\/reservations'/);
+    assert.match(source, /function confirm\\(\\s*reservation: Reservation\\)/);
+    assert.match(source, /function transition\\(\\s*reservation: Reservation/);
+    assert.match(source, /submit\\(\\s*'\\/reservations'/);
     assert.match(
         source,
-        /submit\('\/reservations\/' \+ reservation\.id \+ '\/confirm'/,
+        /submit\\(\\s*'\\/reservations\\/' \\+ reservation\\.id \\+ '\\/confirm'/,
     );
-    assert.match(source, /expected_revision: reservation\.revision/);
+    assert.match(source, /expected_revision: reservation\\.revision/);
     assert.match(source, /station_id: stationId/);
-    assert.match(source, /idempotency_key: key\(\)/);
+    assert.match(source, /idempotency_key: key\\(\\)/);
     assert.match(source, /برای لغو یا عدم حضور، دلیل الزامی است/);
-    assert.match(source, /no_show.*Date\.now\(\)/);
+    assert.match(source, /no_show.*Date\\.now\\(\\)/);
     assert.match(
         source,
-        /change\('\/reservations\/' \+ reservation\.id \+ '\/status'/,
+        /change\\(\\s*'\\/reservations\\/' \\+ reservation\\.id \\+ '\\/status'/,
     );
     assert.match(source, /function startSession/);
     assert.match(source, /tariff_id: tariffId/);
-    assert.match(source, /router\.post/);
-    assert.match(source, /router\.patch/);
+    assert.match(source, /router\\.post/);
+    assert.match(source, /router\\.patch/);
     assert.match(source, /aria-live="polite"/);
 });
 
