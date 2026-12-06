@@ -335,12 +335,6 @@ final class WorkspaceTaxInvoiceController extends Controller
         $role = (string) $membership->role;
         $permissions->assert($role, 'tax_invoices.view', (int) $lockedWorkspace->getKey());
 
-        $canDownloadSnapshot = $permissions->allows(
-            $role,
-            'tax_invoices.manage',
-            (int) $lockedWorkspace->getKey(),
-        );
-
         $branchScope = in_array($role, ['owner', 'admin'], true)
             ? null
             : DB::table('branch_memberships')
@@ -354,32 +348,52 @@ final class WorkspaceTaxInvoiceController extends Controller
                 ->values()
                 ->all();
 
-        $record = DB::table('tax_invoice_outbox')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $lockedWorkspace->getKey())
-            ->where('id', $submission)
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+        $record = DB::table('tax_invoice_outbox as outbox')
+            ->leftJoin('tax_invoice_profiles as profiles', function ($join): void {
+                $join->on('profiles.id', '=', 'outbox.tax_profile_id')
+                    ->on('profiles.tenant_id', '=', 'outbox.tenant_id')
+                    ->on('profiles.workspace_id', '=', 'outbox.workspace_id');
+            })
+            ->where('outbox.tenant_id', $tenant->getKey())
+            ->where('outbox.workspace_id', $lockedWorkspace->getKey())
+            ->where('outbox.id', $submission)
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('outbox.branch_id', $branchScope))
             ->first([
-                'id',
-                'branch_id',
-                'source_type',
+                'outbox.id',
+                'outbox.branch_id',
+                'outbox.tax_profile_id',
+                'profiles.branch_id as tax_profile_branch_id',
+                'outbox.source_type',
                 'source_id',
-                'invoice_uid',
-                'payload_hash',
-                'status',
-                'provider_key',
-                'provider_tracking_id',
-                'attempts',
-                'last_error_code',
-                'created_at',
-                'submitted_at',
-                'confirmed_at',
-                'cancelled_at',
-                'cancelled_by',
-                'cancel_reason',
+                'outbox.invoice_uid',
+                'outbox.payload_hash',
+                'outbox.status',
+                'outbox.provider_key',
+                'outbox.provider_tracking_id',
+                'outbox.attempts',
+                'outbox.last_error_code',
+                'outbox.created_at',
+                'outbox.submitted_at',
+                'outbox.confirmed_at',
+                'outbox.cancelled_at',
+                'outbox.cancelled_by',
+                'outbox.cancel_reason',
             ]);
 
         abort_unless($record, 404);
+
+        $profileMatchesBranch = $record->tax_profile_branch_id !== null
+            && (int) $record->tax_profile_branch_id === (int) ($record->branch_id ?? 0);
+
+        if ($branchScope !== null) {
+            abort_unless($profileMatchesBranch, 404);
+        }
+
+        $canDownloadSnapshot = $permissions->allows(
+            $role,
+            'tax_invoices.manage',
+            (int) $lockedWorkspace->getKey(),
+        ) && ($branchScope === null || $profileMatchesBranch);
 
         $events = DB::table('tax_invoice_outbox_events')
             ->where('tenant_id', $tenant->getKey())
