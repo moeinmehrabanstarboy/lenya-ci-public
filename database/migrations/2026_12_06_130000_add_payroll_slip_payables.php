@@ -10,9 +10,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('financial_payables', function (Blueprint $table): void {
-            $table->dropForeign('fin_payables_supplier_fk');
-            $table->dropForeign('fin_payables_order_fk');
-            $table->dropForeign('fin_payables_receipt_fk');
+            if (DB::getDriverName() === 'sqlite') {
+                $table->dropForeign(['supplier_party_id']);
+                $table->dropForeign(['purchase_order_id']);
+                $table->dropForeign(['purchase_receipt_id']);
+            } else {
+                $table->dropForeign('fin_payables_supplier_fk');
+                $table->dropForeign('fin_payables_order_fk');
+                $table->dropForeign('fin_payables_receipt_fk');
+            }
 
             $table->unsignedBigInteger('supplier_party_id')->nullable()->change();
             $table->unsignedBigInteger('purchase_order_id')->nullable()->change();
@@ -107,13 +113,21 @@ return new class extends Migration
         Schema::dropIfExists('payroll_payable_events');
 
         Schema::table('financial_payables', function (Blueprint $table): void {
-            $table->dropUnique('fin_payables_payroll_slip_unique');
-            $table->dropForeign('fin_payables_payroll_slip_fk');
-            $table->dropColumn('payroll_slip_id');
+            if (DB::getDriverName() === 'sqlite') {
+                $table->dropUnique(['tenant_id', 'workspace_id', 'payroll_slip_id']);
+                $table->dropForeign(['payroll_slip_id']);
+                $table->dropForeign(['supplier_party_id']);
+                $table->dropForeign(['purchase_order_id']);
+                $table->dropForeign(['purchase_receipt_id']);
+            } else {
+                $table->dropUnique('fin_payables_payroll_slip_unique');
+                $table->dropForeign('fin_payables_payroll_slip_fk');
+                $table->dropForeign('fin_payables_supplier_fk');
+                $table->dropForeign('fin_payables_order_fk');
+                $table->dropForeign('fin_payables_receipt_fk');
+            }
 
-            $table->dropForeign('fin_payables_supplier_fk');
-            $table->dropForeign('fin_payables_order_fk');
-            $table->dropForeign('fin_payables_receipt_fk');
+            $table->dropColumn('payroll_slip_id');
 
             $table->unsignedBigInteger('supplier_party_id')->nullable(false)->change();
             $table->unsignedBigInteger('purchase_order_id')->nullable(false)->change();
