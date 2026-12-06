@@ -5031,7 +5031,9 @@ final class ProjectAccountingService
     public function periodReport(int $workspaceId, User $actor, string $startsOn, string $endsOn): array
     {
         [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, false, true);
-        if ($endsOn < $startsOn) {
+        $startsOn = $this->strictDate($startsOn, 'starts_on');
+        $endsOn = $this->strictDate($endsOn, 'ends_on');
+        if ($startsOn === null || $endsOn === null || $endsOn < $startsOn) {
             throw ValidationException::withMessages(['ends_on' => 'بازه گزارش معتبر نیست.']);
         }
 
