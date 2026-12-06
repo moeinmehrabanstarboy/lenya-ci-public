@@ -34,6 +34,12 @@ class CreateCostCenter
                 ->firstOrFail();
 
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $this->authorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                $branchId,
+            );
 
             $code = Str::upper(trim($code));
             $name = trim($name);
