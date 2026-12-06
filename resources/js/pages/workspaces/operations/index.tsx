@@ -2,11 +2,16 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import {
     Activity,
+    ArrowDownUp,
+    Award,
     Boxes,
     ClipboardList,
+    Code2,
+    MessageSquareText,
     Package,
     ShoppingBag,
     ShoppingCart,
+    Webhook,
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -36,6 +41,8 @@ type PageProps = {
     workspace: { id: number; name: string; currency: string };
     canManage: boolean;
     canManageInventory: boolean;
+    canManageCustomerModules: boolean;
+    canViewApiTokens: boolean;
     metrics: {
         products: number;
         warehouses: number;
@@ -155,7 +162,8 @@ export default function OperationsDashboard() {
         recentPurchases,
         recentMovements,
     } = props;
-    const base = '/workspaces/' + workspace.id + '/operations';
+    const workspaceBase = '/workspaces/' + workspace.id;
+    const base = workspaceBase + '/operations';
 
     const shortcuts = [
         {
@@ -193,6 +201,44 @@ export default function OperationsDashboard() {
             detail: 'مشتریان و تأمین‌کنندگان',
             href: base + '/parties',
             icon: <ClipboardList className="size-5" />,
+        },
+    ];
+
+    const integrationShortcuts = [
+        {
+            title: 'باشگاه مشتریان',
+            detail: 'مدیریت امتیازها، سطح‌ها و پاداش‌ها',
+            available: props.canManageCustomerModules,
+            href: workspaceBase + '/loyalty',
+            icon: <Award className="size-5" />,
+        },
+        {
+            title: 'پیامک',
+            detail: 'قالب‌ها، رضایت و گزارش ارسال',
+            available: props.canManageCustomerModules,
+            href: workspaceBase + '/sms',
+            icon: <MessageSquareText className="size-5" />,
+        },
+        {
+            title: 'وب‌هوک‌ها',
+            detail: 'اتصال امن سرویس‌های بیرونی',
+            available: props.canManageCustomerModules,
+            href: workspaceBase + '/webhooks',
+            icon: <Webhook className="size-5" />,
+        },
+        {
+            title: 'تبادل داده',
+            detail: 'ورود و خروج فایل‌های CSV و XLSX',
+            available: props.canManageCustomerModules,
+            href: workspaceBase + '/data-exchange',
+            icon: <ArrowDownUp className="size-5" />,
+        },
+        {
+            title: 'توکن‌های API',
+            detail: 'مدیریت دسترسی برنامه‌های متصل',
+            available: props.canViewApiTokens,
+            href: workspaceBase + '/api-tokens',
+            icon: <Code2 className="size-5" />,
         },
     ];
 
@@ -343,6 +389,43 @@ export default function OperationsDashboard() {
                         </CardContent>
                     </Card>
                 </section>
+
+                {(props.canManageCustomerModules || props.canViewApiTokens) && (
+                    <section className="space-y-4">
+                        <div className="space-y-1">
+                            <h2 className="text-lg font-semibold">
+                                باشگاه مشتریان و یکپارچه‌سازی
+                            </h2>
+                            <p className="text-sm text-muted-foreground">
+                                ابزارهای مدیریتی و اتصال سیستم‌های بیرونی این
+                                فضای کاری
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                            {integrationShortcuts
+                                .filter((item) => item.available)
+                                .map((item) => (
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        className="flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    >
+                                        <span className="rounded-lg bg-primary/10 p-2.5 text-primary">
+                                            {item.icon}
+                                        </span>
+                                        <span className="min-w-0">
+                                            <span className="block text-sm font-medium">
+                                                {item.title}
+                                            </span>
+                                            <span className="mt-1 block text-xs text-muted-foreground">
+                                                {item.detail}
+                                            </span>
+                                        </span>
+                                    </Link>
+                                ))}
+                        </div>
+                    </section>
+                )}
 
                 <p className="text-xs text-muted-foreground">
                     آمار این صفحه فقط رکوردهای مجاز در Tenant، Workspace و شعب

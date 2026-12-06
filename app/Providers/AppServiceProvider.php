@@ -2,6 +2,21 @@
 
 namespace App\Providers;
 
+use App\Services\DataExchange\ExportAdapterRegistry;
+use App\Services\DataExchange\ImportAdapterRegistry;
+use App\Services\DataExchange\InventoryExportAdapter;
+use App\Services\DataExchange\LedgerExportAdapter;
+use App\Services\DataExchange\LoyaltyMemberExportAdapter;
+use App\Services\DataExchange\LoyaltyMemberImportAdapter;
+use App\Services\DataExchange\LoyaltyPointsLedgerExportAdapter;
+use App\Services\DataExchange\PartyExportAdapter;
+use App\Services\DataExchange\PartyImportAdapter;
+use App\Services\DataExchange\ProductExportAdapter;
+use App\Services\DataExchange\ProductImportAdapter;
+use App\Services\DataExchange\PurchaseExportAdapter;
+use App\Services\DataExchange\SalesExportAdapter;
+use App\Services\Integrations\HttpSmsProvider;
+use App\Services\Integrations\SmsProvider;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -18,15 +33,16 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Events\RecoveryCodeReplaced;
+use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
 use Laravel\Fortify\Events\TwoFactorAuthenticationEnabled;
-use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 use Laravel\Passkeys\Events\PasskeyDeleted;
 use Laravel\Passkeys\Events\PasskeyRegistered;
 use Laravel\Passkeys\Events\PasskeyVerified;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -35,7 +51,39 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(SmsProvider::class, function ($app): SmsProvider {
+            $driver = (string) config('services.sms.provider', 'generic_http');
+
+            return match ($driver) {
+                'generic_http' => $app->make(HttpSmsProvider::class),
+                default => throw new RuntimeException(
+                    "SMS provider [{$driver}] is not registered. Configure SMS_PROVIDER=generic_http or register a provider adapter.",
+                ),
+            };
+        });
+
+        $this->app->singleton(
+            ImportAdapterRegistry::class,
+            fn ($app) => new ImportAdapterRegistry([
+                $app->make(PartyImportAdapter::class),
+                $app->make(ProductImportAdapter::class),
+                $app->make(LoyaltyMemberImportAdapter::class),
+            ]),
+        );
+
+        $this->app->singleton(
+            ExportAdapterRegistry::class,
+            fn ($app) => new ExportAdapterRegistry([
+                $app->make(PartyExportAdapter::class),
+                $app->make(ProductExportAdapter::class),
+                $app->make(InventoryExportAdapter::class),
+                $app->make(SalesExportAdapter::class),
+                $app->make(PurchaseExportAdapter::class),
+                $app->make(LedgerExportAdapter::class),
+                $app->make(LoyaltyMemberExportAdapter::class),
+                $app->make(LoyaltyPointsLedgerExportAdapter::class),
+            ]),
+        );
     }
 
     /**
@@ -164,7 +212,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * @param array<string, scalar|null> $metadata
+     * @param  array<string, scalar|null>  $metadata
      */
     private function writeSecurityEvent(
         string $event,

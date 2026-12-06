@@ -4,15 +4,25 @@ namespace App\Http\Controllers\Workspaces\Operations;
 
 use App\Http\Controllers\Controller;
 use App\Services\Operations\SharedOperationsService;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceWideAccess;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class SharedOperationsController extends Controller
 {
-    public function __construct(private readonly SharedOperationsService $operations) {}
+    public function __construct(
+        private readonly SharedOperationsService $operations,
+        private readonly CurrentTenant $currentTenant,
+        private readonly WorkspacePermission $permissions,
+        private readonly WorkspaceWideAccess $workspaceWideAccess,
+    ) {}
 
     public function dashboard(Request $request, int $workspace): Response
     {
@@ -23,10 +33,38 @@ class SharedOperationsController extends Controller
         $purchaseOrders = $purchasing['records']['orders'];
         $salesOrders = $inventoryRecords['orders'];
 
+        $tenant = $this->currentTenant->require();
+        $role = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace)
+            ->where('user_id', $request->user()->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        $canViewApiTokens = $role !== null
+            && $this->permissions->allows((string) $role, 'operations.view', $workspace);
+        $canManageCustomerModules = $role !== null
+            && $this->permissions->allows((string) $role, 'operations.manage', $workspace);
+
+        if ($canManageCustomerModules) {
+            try {
+                $this->workspaceWideAccess->assert(
+                    (int) $tenant->getKey(),
+                    $workspace,
+                    (int) $request->user()->getKey(),
+                    (string) $role,
+                );
+            } catch (AuthorizationException) {
+                $canManageCustomerModules = false;
+            }
+        }
+
         return Inertia::render('workspaces/operations/index', [
             'workspace' => $inventory['workspace'],
             'canManage' => $inventory['canManage'],
             'canManageInventory' => $inventory['canManageInventory'],
+            'canManageCustomerModules' => $canManageCustomerModules,
+            'canViewApiTokens' => $canViewApiTokens,
             'metrics' => [
                 'products' => $inventoryRecords['products']->total(),
                 'warehouses' => $inventoryRecords['warehouses']->count(),
@@ -307,6 +345,17 @@ class SharedOperationsController extends Controller
         return back()->with('success', 'موجودی‌گیری و اختلاف‌های موجودی ثبت شد.');
     }
 
+    private function weightRules(string $prefix = 'items.*.'): array
+    {
+        return [
+            $prefix.'weight_method' => ['nullable', Rule::in(['gross_tare', 'net'])],
+            $prefix.'weight_unit' => ['nullable', 'string', 'max:12'],
+            $prefix.'gross_weight' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            $prefix.'tare_weight' => ['nullable', 'numeric', 'gte:0', 'decimal:0,4'],
+            $prefix.'net_weight' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+        ];
+    }
+
     private function orderRules(): array
     {
         return [
@@ -316,9 +365,40 @@ class SharedOperationsController extends Controller
             'idempotency_key' => ['required', 'string', 'max:100'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['required', 'integer'],
-            'items.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'items.*.quantity' => ['required_without:items.*.weight_method', 'nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             'items.*.unit_price' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
+            ...$this->weightRules(),
         ];
+    }
+
+    public function updatePurchaseItemWeight(Request $request, int $workspace, int $order, int $item): RedirectResponse
+    {
+        $data = $request->validate([
+            'weight_method' => ['required', Rule::in(['gross_tare', 'net'])],
+            'weight_unit' => ['required', 'string', 'max:12'],
+            'gross_weight' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'tare_weight' => ['nullable', 'numeric', 'gte:0', 'decimal:0,4'],
+            'net_weight' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+        ]);
+
+        $this->operations->updateOrderItemWeight($workspace, $order, $item, $request->user(), 'purchase', $data);
+
+        return back()->with('success', 'وزن قلم سفارش خرید به‌روزرسانی شد.');
+    }
+
+    public function updateSaleItemWeight(Request $request, int $workspace, int $order, int $item): RedirectResponse
+    {
+        $data = $request->validate([
+            'weight_method' => ['required', Rule::in(['gross_tare', 'net'])],
+            'weight_unit' => ['required', 'string', 'max:12'],
+            'gross_weight' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'tare_weight' => ['nullable', 'numeric', 'gte:0', 'decimal:0,4'],
+            'net_weight' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+        ]);
+
+        $this->operations->updateOrderItemWeight($workspace, $order, $item, $request->user(), 'sale', $data);
+
+        return back()->with('success', 'وزن قلم سفارش فروش به‌روزرسانی شد.');
     }
 
     public function createPurchase(Request $request, int $workspace): RedirectResponse
@@ -334,7 +414,8 @@ class SharedOperationsController extends Controller
             'idempotency_key' => ['required', 'string', 'max:100'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.order_item_id' => ['required', 'integer'],
-            'items.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'items.*.quantity' => ['required_without:items.*.weight_method', 'nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            ...$this->weightRules(),
         ]);
         $this->operations->receivePurchase($workspace, $order, $request->user(), $data);
 
@@ -387,6 +468,7 @@ class SharedOperationsController extends Controller
             'payment_amount' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             'financial_account_id' => ['nullable', 'integer', 'required_with:payment_amount'],
             'exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'loyalty_points_redeemed' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
         ]);
         $this->operations->postSale($workspace, $order, $request->user(), $data);
 
@@ -399,6 +481,7 @@ class SharedOperationsController extends Controller
             'payment_amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
             'financial_account_id' => ['required', 'integer'],
             'exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'loyalty_points_redeemed' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
         ]);
         $this->operations->postSale($workspace, $order, $request->user(), $data);
 

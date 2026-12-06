@@ -213,8 +213,9 @@ await test('business workspace cards expose only implemented shared operations a
     const source = read(
         'resources/js/components/workspaces/core/WorkspaceCard.tsx',
     );
-    assert.match(source, /operations\/parties/);
-    assert.match(source, /عملیات مشترک کسب‌وکار/);
+    assert.match(source, /\/operations'/);
+    assert.match(source, /داشبورد عملیات/);
+    assert.doesNotMatch(source, /\/operations\/parties/);
     assert.match(source, /workspace\.canAccessStore/);
     assert.match(source, /\/store/);
     assert.doesNotMatch(source, /\/restaurant|\/gaming|\/hospitality/);

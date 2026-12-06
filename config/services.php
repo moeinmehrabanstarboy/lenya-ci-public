@@ -27,6 +27,27 @@ return [
         'tax_policy_confirmed' => env('VANDAR_TAX_POLICY_CONFIRMED', false),
     ],
 
+    'api_webhooks' => [
+        'allowed_hosts' => array_values(array_filter(array_map(
+            static fn (string $host): string => trim($host),
+            explode(',', (string) env('API_WEBHOOK_ALLOWED_HOSTS', '')),
+        ))),
+    ],
+
+    'sms' => [
+        'enabled' => (bool) env('SMS_ENABLED', false),
+        'provider' => env('SMS_PROVIDER', 'generic_http'),
+        'api_url' => env('SMS_API_URL'),
+        'allowed_hosts' => array_values(array_filter(array_map(
+            static fn (string $host): string => strtolower(rtrim(trim($host), '.')),
+            explode(',', (string) env('SMS_ALLOWED_HOSTS', '')),
+        ))),
+        'api_key' => env('SMS_API_KEY'),
+        'sender_id' => env('SMS_SENDER_ID'),
+        'delivery_secret' => env('SMS_DLR_SECRET'),
+        'timeout' => (int) env('SMS_TIMEOUT', 10),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

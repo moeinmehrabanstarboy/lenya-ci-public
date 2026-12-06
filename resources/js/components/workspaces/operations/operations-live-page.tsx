@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     useEffect,
     useMemo,
@@ -42,7 +42,16 @@ type Props = {
     errors?: Record<string, string>;
     flash?: { success?: string };
 };
-type DraftLine = { product_id: string; quantity: string; unit_price: string };
+type DraftLine = {
+    product_id: string;
+    quantity: string;
+    unit_price: string;
+    weight_method?: '' | 'gross_tare' | 'net';
+    weight_unit?: string;
+    gross_weight?: string;
+    tare_weight?: string;
+    net_weight?: string;
+};
 type StorePriceList = {
     id: number;
     branchId: number | null;
@@ -368,84 +377,221 @@ function Lines({
           )
         : products;
     const options = toOptions(availableProducts);
+
+    const changeLine = (index: number, patch: Partial<DraftLine>) => {
+        onChange(
+            value.map((line, i) =>
+                i === index ? { ...line, ...patch } : line,
+            ),
+        );
+    };
+
     return (
         <div className="space-y-3">
-            {value.map((line, index) => (
-                <div
-                    key={index}
-                    className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[2fr_1fr_1fr_auto]"
-                >
-                    <SelectField
-                        label={`کالا / خدمت ${index + 1}`}
-                        value={line.product_id}
-                        onChange={(v) =>
-                            onChange(
-                                value.map((x, i) =>
-                                    i === index
-                                        ? {
-                                              ...x,
-                                              product_id: v,
-                                              unit_price: usesPriceList
-                                                  ? (priceMap?.[Number(v)] ??
-                                                    '')
-                                                  : x.unit_price,
-                                          }
-                                        : x,
-                                ),
-                            )
-                        }
-                        options={options}
-                        required
-                    />
-                    <Field
-                        label="تعداد"
-                        type="number"
-                        min={0.0001}
-                        step="any"
-                        value={line.quantity}
-                        onChange={(v) =>
-                            onChange(
-                                value.map((x, i) =>
-                                    i === index ? { ...x, quantity: v } : x,
-                                ),
-                            )
-                        }
-                        required
-                    />
-                    <Field
-                        label={
-                            usesPriceList
-                                ? 'قیمت واحد (قیمت‌نامه)'
-                                : 'قیمت واحد (ورودی)'
-                        }
-                        type="number"
-                        min={0}
-                        step="any"
-                        value={line.unit_price}
-                        onChange={(v) =>
-                            onChange(
-                                value.map((x, i) =>
-                                    i === index ? { ...x, unit_price: v } : x,
-                                ),
-                            )
-                        }
-                        required
-                        readOnly={usesPriceList}
-                    />
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="self-end"
-                        disabled={value.length === 1}
-                        onClick={() =>
-                            onChange(value.filter((_, i) => i !== index))
-                        }
+            {value.map((line, index) => {
+                const selectedProduct = availableProducts.find(
+                    (product) => Number(product.id) === Number(line.product_id),
+                );
+                const productUnit = scalarString(selectedProduct?.unit);
+                const weightEnabled = ['g', 'kg'].includes(
+                    productUnit.toLowerCase(),
+                );
+                const weightUnitOptions =
+                    productUnit.toLowerCase() === 'kg'
+                        ? [
+                              { value: 'kg', label: 'کیلوگرم' },
+                              { value: 'g', label: 'گرم' },
+                          ]
+                        : productUnit.toLowerCase() === 'g'
+                          ? [
+                                { value: 'g', label: 'گرم' },
+                                { value: 'kg', label: 'کیلوگرم' },
+                            ]
+                          : [
+                                {
+                                    value: productUnit,
+                                    label: productUnit || 'واحد کالا',
+                                },
+                            ];
+
+                return (
+                    <div
+                        key={index}
+                        className="space-y-3 rounded-lg border p-3"
                     >
-                        حذف
-                    </Button>
-                </div>
-            ))}
+                        <div className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]">
+                            <SelectField
+                                label={`کالا / خدمت ${index + 1}`}
+                                value={line.product_id}
+                                onChange={(v) => {
+                                    const product = availableProducts.find(
+                                        (item) => String(item.id) === v,
+                                    );
+                                    changeLine(index, {
+                                        product_id: v,
+                                        unit_price: usesPriceList
+                                            ? (priceMap?.[Number(v)] ?? '')
+                                            : line.unit_price,
+                                        weight_unit: scalarString(
+                                            product?.unit,
+                                        ),
+                                    });
+                                }}
+                                options={options}
+                                required
+                            />
+                            <Field
+                                label={
+                                    line.weight_method
+                                        ? 'مقدار خالص (محاسبه سرور)'
+                                        : 'تعداد / مقدار'
+                                }
+                                type="number"
+                                min={0.0001}
+                                step="any"
+                                value={line.weight_method ? '' : line.quantity}
+                                onChange={(v) =>
+                                    changeLine(index, { quantity: v })
+                                }
+                                required={!line.weight_method}
+                                readOnly={Boolean(line.weight_method)}
+                                placeholder={
+                                    line.weight_method
+                                        ? 'پس از ثبت وزن محاسبه می‌شود'
+                                        : undefined
+                                }
+                            />
+                            <Field
+                                label={
+                                    usesPriceList
+                                        ? 'قیمت واحد (قیمت‌نامه)'
+                                        : 'قیمت واحد (ورودی)'
+                                }
+                                type="number"
+                                min={0}
+                                step="any"
+                                value={line.unit_price}
+                                onChange={(v) =>
+                                    changeLine(index, { unit_price: v })
+                                }
+                                required
+                                readOnly={usesPriceList}
+                            />
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="self-end"
+                                disabled={value.length === 1}
+                                onClick={() =>
+                                    onChange(
+                                        value.filter((_, i) => i !== index),
+                                    )
+                                }
+                            >
+                                حذف
+                            </Button>
+                        </div>
+
+                        {weightEnabled ? (
+                            <div className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-4">
+                                <SelectField
+                                    label="روش ثبت وزن"
+                                    value={line.weight_method ?? ''}
+                                    onChange={(method) =>
+                                        changeLine(index, {
+                                            weight_method:
+                                                method as DraftLine['weight_method'],
+                                            quantity: method ? '' : '1',
+                                            weight_unit:
+                                                line.weight_unit || productUnit,
+                                            gross_weight: '',
+                                            tare_weight: '',
+                                            net_weight: '',
+                                        })
+                                    }
+                                    options={[
+                                        { value: '', label: 'بدون ثبت وزن' },
+                                        {
+                                            value: 'gross_tare',
+                                            label: 'ناخالص و وزن ظرف',
+                                        },
+                                        {
+                                            value: 'net',
+                                            label: 'ورود مستقیم خالص',
+                                        },
+                                    ]}
+                                />
+                                {line.weight_method ? (
+                                    <SelectField
+                                        label="واحد وزن"
+                                        value={line.weight_unit || productUnit}
+                                        onChange={(unit) =>
+                                            changeLine(index, {
+                                                weight_unit: unit,
+                                            })
+                                        }
+                                        options={weightUnitOptions}
+                                        required
+                                    />
+                                ) : null}
+                                {line.weight_method === 'gross_tare' ? (
+                                    <>
+                                        <Field
+                                            label="وزن ناخالص"
+                                            type="number"
+                                            min={0.0001}
+                                            step="any"
+                                            value={line.gross_weight ?? ''}
+                                            onChange={(v) =>
+                                                changeLine(index, {
+                                                    gross_weight: v,
+                                                })
+                                            }
+                                            required
+                                        />
+                                        <Field
+                                            label="وزن ظرف / بسته"
+                                            type="number"
+                                            min={0}
+                                            step="any"
+                                            value={line.tare_weight ?? ''}
+                                            onChange={(v) =>
+                                                changeLine(index, {
+                                                    tare_weight: v,
+                                                })
+                                            }
+                                            required
+                                        />
+                                    </>
+                                ) : null}
+                                {line.weight_method === 'net' ? (
+                                    <Field
+                                        label="وزن خالص"
+                                        type="number"
+                                        min={0.0001}
+                                        step="any"
+                                        value={line.net_weight ?? ''}
+                                        onChange={(v) =>
+                                            changeLine(index, { net_weight: v })
+                                        }
+                                        required
+                                    />
+                                ) : null}
+                                <p className="text-xs text-muted-foreground sm:col-span-4">
+                                    مقدار خالص و تبدیل g/kg در سرور محاسبه می‌شود
+                                    و در مقدار واقعی سند اثر می‌گذارد.
+                                </p>
+                            </div>
+                        ) : (
+                            <p className="text-xs text-muted-foreground">
+                                برای ثبت وزن، واحد کالای انتخاب‌شده باید g یا kg
+                                باشد.
+                            </p>
+                        )}
+                    </div>
+                );
+            })}
             <Button
                 type="button"
                 size="sm"
@@ -460,6 +606,158 @@ function Lines({
                 افزودن قلم
             </Button>
         </div>
+    );
+}
+
+function WeightEditCard({
+    workspaceId,
+    orderId,
+    item,
+    kind,
+}: {
+    workspaceId: number;
+    orderId: number;
+    item: Row;
+    kind: 'purchase' | 'sale';
+}) {
+    const productUnit = scalarString(item.product_unit).toLowerCase();
+    const [expanded, setExpanded] = useState(false);
+    const form = useForm({
+        weight_method:
+            item.weight_method === 'net'
+                ? ('net' as const)
+                : ('gross_tare' as const),
+        weight_unit: scalarString(item.weight_unit, productUnit),
+        gross_weight: scalarString(item.gross_weight),
+        tare_weight: scalarString(item.tare_weight),
+        net_weight: scalarString(item.net_weight),
+    });
+    const unitOptions =
+        productUnit === 'kg'
+            ? [
+                  { value: 'kg', label: 'کیلوگرم' },
+                  { value: 'g', label: 'گرم' },
+              ]
+            : [
+                  { value: 'g', label: 'گرم' },
+                  { value: 'kg', label: 'کیلوگرم' },
+              ];
+    const endpoint =
+        '/workspaces/' +
+        workspaceId +
+        '/operations/' +
+        (kind === 'purchase' ? 'purchasing' : 'sales') +
+        '/' +
+        orderId +
+        '/items/' +
+        String(item.id) +
+        '/weight';
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.patch(endpoint, { preserveScroll: true });
+    }
+
+    return (
+        <details
+            className="rounded-md border p-3"
+            open={expanded}
+            onToggle={(event) =>
+                setExpanded((event.currentTarget as HTMLDetailsElement).open)
+            }
+        >
+            <summary className="cursor-pointer text-sm font-medium">
+                اصلاح وزن {scalarString(item.product_name, 'قلم سند')} · مقدار
+                فعلی: {scalarString(item.quantity)}
+            </summary>
+            {expanded ? (
+                <form
+                    onSubmit={submit}
+                    className="mt-3 grid gap-3 sm:grid-cols-2"
+                >
+                    <SelectField
+                        label="روش ثبت وزن"
+                        value={form.data.weight_method}
+                        onChange={(value) =>
+                            form.setData(
+                                'weight_method',
+                                value as 'gross_tare' | 'net',
+                            )
+                        }
+                        options={[
+                            { value: 'gross_tare', label: 'ناخالص منهای ظرف' },
+                            { value: 'net', label: 'ورود مستقیم خالص' },
+                        ]}
+                        required
+                    />
+                    <SelectField
+                        label="واحد ورودی"
+                        value={form.data.weight_unit}
+                        onChange={(value) => form.setData('weight_unit', value)}
+                        options={unitOptions}
+                        required
+                    />
+                    {form.data.weight_method === 'gross_tare' ? (
+                        <>
+                            <Field
+                                label="وزن ناخالص"
+                                type="number"
+                                min={0.0001}
+                                step="any"
+                                value={form.data.gross_weight}
+                                onChange={(value) =>
+                                    form.setData('gross_weight', value)
+                                }
+                                required
+                            />
+                            <Field
+                                label="وزن ظرف / بسته"
+                                type="number"
+                                min={0}
+                                step="any"
+                                value={form.data.tare_weight}
+                                onChange={(value) =>
+                                    form.setData('tare_weight', value)
+                                }
+                                required
+                            />
+                        </>
+                    ) : (
+                        <Field
+                            label="وزن خالص"
+                            type="number"
+                            min={0.0001}
+                            step="any"
+                            value={form.data.net_weight}
+                            onChange={(value) =>
+                                form.setData('net_weight', value)
+                            }
+                            required
+                        />
+                    )}
+                    {Object.values(form.errors).length ? (
+                        <p
+                            className="text-sm text-destructive sm:col-span-2"
+                            role="alert"
+                        >
+                            {Object.values(form.errors).join(' · ')}
+                        </p>
+                    ) : null}
+                    <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+                        <Button
+                            type="submit"
+                            size="sm"
+                            disabled={form.processing}
+                        >
+                            ذخیره وزن و محاسبه مجدد سند
+                        </Button>
+                        <span className="text-xs text-muted-foreground">
+                            مقدار خالص و جمع سند در سرور محاسبه و ثبت می‌شود.
+                        </span>
+                    </div>
+                </form>
+            ) : null}
+        </details>
     );
 }
 
@@ -2342,8 +2640,30 @@ export default function OperationsLivePage({
                                 idempotency_key: key(),
                                 items: lineItems.map((line) => ({
                                     product_id: Number(line.product_id),
-                                    quantity: line.quantity,
+                                    quantity: line.weight_method
+                                        ? null
+                                        : line.quantity,
                                     unit_price: line.unit_price,
+                                    ...(line.weight_method
+                                        ? {
+                                              weight_method: line.weight_method,
+                                              weight_unit: line.weight_unit,
+                                              gross_weight:
+                                                  line.weight_method ===
+                                                  'gross_tare'
+                                                      ? line.gross_weight
+                                                      : null,
+                                              tare_weight:
+                                                  line.weight_method ===
+                                                  'gross_tare'
+                                                      ? line.tare_weight
+                                                      : null,
+                                              net_weight:
+                                                  line.weight_method === 'net'
+                                                      ? line.net_weight
+                                                      : null,
+                                          }
+                                        : {}),
                                 })),
                             }))}
                             className="space-y-4"
@@ -2522,6 +2842,65 @@ export default function OperationsLivePage({
                                         label: 'عملیات',
                                         render: (row) => (
                                             <div className="flex flex-wrap gap-2">
+                                                {(purchase
+                                                    ? [
+                                                          'draft',
+                                                          'ordered',
+                                                      ].includes(
+                                                          String(row.status),
+                                                      )
+                                                    : String(row.status) ===
+                                                      'draft') &&
+                                                orderLines(row.id).some(
+                                                    (line) =>
+                                                        ['g', 'kg'].includes(
+                                                            scalarString(
+                                                                line.product_unit,
+                                                            ).toLowerCase(),
+                                                        ),
+                                                ) ? (
+                                                    <details className="min-w-[18rem] rounded-lg border p-3">
+                                                        <summary className="cursor-pointer text-sm font-medium">
+                                                            اصلاح وزن اقلام
+                                                            پیش‌نویس
+                                                        </summary>
+                                                        <div className="mt-3 space-y-2">
+                                                            {orderLines(row.id)
+                                                                .filter(
+                                                                    (line) =>
+                                                                        [
+                                                                            'g',
+                                                                            'kg',
+                                                                        ].includes(
+                                                                            scalarString(
+                                                                                line.product_unit,
+                                                                            ).toLowerCase(),
+                                                                        ),
+                                                                )
+                                                                .map((line) => (
+                                                                    <WeightEditCard
+                                                                        key={
+                                                                            line.id
+                                                                        }
+                                                                        workspaceId={
+                                                                            workspaceId
+                                                                        }
+                                                                        orderId={Number(
+                                                                            row.id,
+                                                                        )}
+                                                                        item={
+                                                                            line
+                                                                        }
+                                                                        kind={
+                                                                            purchase
+                                                                                ? 'purchase'
+                                                                                : 'sale'
+                                                                        }
+                                                                    />
+                                                                ))}
+                                                        </div>
+                                                    </details>
+                                                ) : null}
                                                 {purchase &&
                                                 [
                                                     'draft',
@@ -2530,68 +2909,389 @@ export default function OperationsLivePage({
                                                 ].includes(
                                                     String(row.status),
                                                 ) ? (
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        disabled={
-                                                            !canManage ||
-                                                            processing
-                                                        }
-                                                        onClick={() => {
-                                                            const lines =
-                                                                orderLines(
-                                                                    row.id,
-                                                                )
-                                                                    .map(
-                                                                        (
-                                                                            line,
-                                                                        ) => ({
-                                                                            order_item_id:
-                                                                                Number(
-                                                                                    line.id,
-                                                                                ),
-                                                                            quantity:
-                                                                                Math.max(
-                                                                                    0,
-                                                                                    Number(
-                                                                                        line.quantity,
-                                                                                    ) -
-                                                                                        Number(
-                                                                                            line.received_quantity ??
-                                                                                                0,
-                                                                                        ),
-                                                                                ).toFixed(
-                                                                                    4,
-                                                                                ),
-                                                                        }),
-                                                                    )
-                                                                    .filter(
-                                                                        (
-                                                                            line,
-                                                                        ) =>
+                                                    <details className="min-w-[18rem] rounded-lg border p-3">
+                                                        <summary className="cursor-pointer text-sm font-medium">
+                                                            ثبت دریافت و وزن
+                                                            محموله
+                                                        </summary>
+                                                        <div className="mt-3 space-y-3">
+                                                            {orderLines(
+                                                                row.id,
+                                                            ).map((line) => {
+                                                                const remaining =
+                                                                    Math.max(
+                                                                        0,
+                                                                        Number(
+                                                                            line.quantity,
+                                                                        ) -
                                                                             Number(
-                                                                                line.quantity,
-                                                                            ) >
-                                                                            0,
+                                                                                line.received_quantity ??
+                                                                                    0,
+                                                                            ),
+                                                                    ).toFixed(
+                                                                        4,
                                                                     );
-                                                            if (lines.length)
-                                                                confirmAndSend(
-                                                                    'دریافت اقلام سفارش خرید انجام شود؟ با تأیید، موجودی انبار به‌روزرسانی می‌شود.',
-                                                                    `/purchasing/${row.id}/receipts`,
-                                                                    {
-                                                                        idempotency_key:
-                                                                            key(),
-                                                                        items: lines,
-                                                                    },
+                                                                const prefix = `receipt_${row.id}_${line.id}`;
+                                                                const productUnit =
+                                                                    scalarString(
+                                                                        line.product_unit,
+                                                                    ).toLowerCase();
+                                                                const weightEnabled =
+                                                                    [
+                                                                        'g',
+                                                                        'kg',
+                                                                    ].includes(
+                                                                        productUnit,
+                                                                    );
+                                                                const weightMethod =
+                                                                    val(
+                                                                        prefix +
+                                                                            '_method',
+                                                                    );
+                                                                const unitOptions =
+                                                                    productUnit ===
+                                                                    'kg'
+                                                                        ? [
+                                                                              {
+                                                                                  value: 'kg',
+                                                                                  label: 'کیلوگرم',
+                                                                              },
+                                                                              {
+                                                                                  value: 'g',
+                                                                                  label: 'گرم',
+                                                                              },
+                                                                          ]
+                                                                        : productUnit ===
+                                                                            'g'
+                                                                          ? [
+                                                                                {
+                                                                                    value: 'g',
+                                                                                    label: 'گرم',
+                                                                                },
+                                                                                {
+                                                                                    value: 'kg',
+                                                                                    label: 'کیلوگرم',
+                                                                                },
+                                                                            ]
+                                                                          : [
+                                                                                {
+                                                                                    value: productUnit,
+                                                                                    label:
+                                                                                        productUnit ||
+                                                                                        'واحد کالا',
+                                                                                },
+                                                                            ];
+
+                                                                return (
+                                                                    <div
+                                                                        key={
+                                                                            line.id
+                                                                        }
+                                                                        className="space-y-2 rounded-md bg-muted/30 p-3"
+                                                                    >
+                                                                        <p className="text-sm font-medium">
+                                                                            {scalarString(
+                                                                                line.product_name,
+                                                                                'قلم سفارش',
+                                                                            )}
+                                                                        </p>
+                                                                        {weightEnabled ? (
+                                                                            <div className="grid gap-2 sm:grid-cols-2">
+                                                                                <SelectField
+                                                                                    label="روش وزن‌کشی"
+                                                                                    value={
+                                                                                        weightMethod
+                                                                                    }
+                                                                                    onChange={(
+                                                                                        v,
+                                                                                    ) => {
+                                                                                        set(
+                                                                                            prefix +
+                                                                                                '_method',
+                                                                                            v,
+                                                                                        );
+                                                                                        set(
+                                                                                            prefix +
+                                                                                                '_quantity',
+                                                                                            '',
+                                                                                        );
+                                                                                    }}
+                                                                                    options={[
+                                                                                        {
+                                                                                            value: '',
+                                                                                            label: 'ورود مقدار عادی',
+                                                                                        },
+                                                                                        {
+                                                                                            value: 'gross_tare',
+                                                                                            label: 'ناخالص و وزن ظرف',
+                                                                                        },
+                                                                                        {
+                                                                                            value: 'net',
+                                                                                            label: 'وزن خالص',
+                                                                                        },
+                                                                                    ]}
+                                                                                />
+                                                                                {weightMethod ? (
+                                                                                    <SelectField
+                                                                                        label="واحد وزن"
+                                                                                        value={val(
+                                                                                            prefix +
+                                                                                                '_unit',
+                                                                                            productUnit,
+                                                                                        )}
+                                                                                        onChange={(
+                                                                                            v,
+                                                                                        ) =>
+                                                                                            set(
+                                                                                                prefix +
+                                                                                                    '_unit',
+                                                                                                v,
+                                                                                            )
+                                                                                        }
+                                                                                        options={
+                                                                                            unitOptions
+                                                                                        }
+                                                                                    />
+                                                                                ) : null}
+                                                                                {weightMethod ===
+                                                                                'gross_tare' ? (
+                                                                                    <>
+                                                                                        <Field
+                                                                                            label="وزن ناخالص"
+                                                                                            type="number"
+                                                                                            min={
+                                                                                                0.0001
+                                                                                            }
+                                                                                            step="any"
+                                                                                            value={val(
+                                                                                                prefix +
+                                                                                                    '_gross',
+                                                                                            )}
+                                                                                            onChange={(
+                                                                                                v,
+                                                                                            ) =>
+                                                                                                set(
+                                                                                                    prefix +
+                                                                                                        '_gross',
+                                                                                                    v,
+                                                                                                )
+                                                                                            }
+                                                                                        />
+                                                                                        <Field
+                                                                                            label="وزن ظرف / بسته"
+                                                                                            type="number"
+                                                                                            min={
+                                                                                                0
+                                                                                            }
+                                                                                            step="any"
+                                                                                            value={val(
+                                                                                                prefix +
+                                                                                                    '_tare',
+                                                                                            )}
+                                                                                            onChange={(
+                                                                                                v,
+                                                                                            ) =>
+                                                                                                set(
+                                                                                                    prefix +
+                                                                                                        '_tare',
+                                                                                                    v,
+                                                                                                )
+                                                                                            }
+                                                                                        />
+                                                                                    </>
+                                                                                ) : null}
+                                                                                {weightMethod ===
+                                                                                'net' ? (
+                                                                                    <Field
+                                                                                        label="وزن خالص"
+                                                                                        type="number"
+                                                                                        min={
+                                                                                            0.0001
+                                                                                        }
+                                                                                        step="any"
+                                                                                        value={val(
+                                                                                            prefix +
+                                                                                                '_net',
+                                                                                        )}
+                                                                                        onChange={(
+                                                                                            v,
+                                                                                        ) =>
+                                                                                            set(
+                                                                                                prefix +
+                                                                                                    '_net',
+                                                                                                v,
+                                                                                            )
+                                                                                        }
+                                                                                    />
+                                                                                ) : null}
+                                                                            </div>
+                                                                        ) : null}
+                                                                        {!weightMethod ? (
+                                                                            <Field
+                                                                                label="مقدار دریافت"
+                                                                                type="number"
+                                                                                min={
+                                                                                    0.0001
+                                                                                }
+                                                                                step="any"
+                                                                                value={val(
+                                                                                    prefix +
+                                                                                        '_quantity',
+                                                                                    remaining,
+                                                                                )}
+                                                                                onChange={(
+                                                                                    v,
+                                                                                ) =>
+                                                                                    set(
+                                                                                        prefix +
+                                                                                            '_quantity',
+                                                                                        v,
+                                                                                    )
+                                                                                }
+                                                                            />
+                                                                        ) : (
+                                                                            <p className="text-xs text-muted-foreground">
+                                                                                مقدار
+                                                                                خالص
+                                                                                توسط
+                                                                                سرور
+                                                                                محاسبه
+                                                                                و
+                                                                                به
+                                                                                موجودی
+                                                                                اضافه
+                                                                                می‌شود.
+                                                                            </p>
+                                                                        )}
+                                                                    </div>
                                                                 );
-                                                            else
-                                                                setFeedback(
-                                                                    'قلمی برای دریافت وجود ندارد.',
-                                                                );
-                                                        }}
-                                                    >
-                                                        دریافت همه اقلام
-                                                    </Button>
+                                                            })}
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline"
+                                                                disabled={
+                                                                    !canManage ||
+                                                                    processing
+                                                                }
+                                                                onClick={() => {
+                                                                    const lines =
+                                                                        orderLines(
+                                                                            row.id,
+                                                                        )
+                                                                            .map(
+                                                                                (
+                                                                                    line,
+                                                                                ) => {
+                                                                                    const prefix = `receipt_${row.id}_${line.id}`;
+                                                                                    const method =
+                                                                                        val(
+                                                                                            prefix +
+                                                                                                '_method',
+                                                                                        );
+                                                                                    const remaining =
+                                                                                        Math.max(
+                                                                                            0,
+                                                                                            Number(
+                                                                                                line.quantity,
+                                                                                            ) -
+                                                                                                Number(
+                                                                                                    line.received_quantity ??
+                                                                                                        0,
+                                                                                                ),
+                                                                                        ).toFixed(
+                                                                                            4,
+                                                                                        );
+                                                                                    return {
+                                                                                        order_item_id:
+                                                                                            Number(
+                                                                                                line.id,
+                                                                                            ),
+                                                                                        quantity:
+                                                                                            method
+                                                                                                ? null
+                                                                                                : val(
+                                                                                                      prefix +
+                                                                                                          '_quantity',
+                                                                                                      remaining,
+                                                                                                  ),
+                                                                                        ...(method
+                                                                                            ? {
+                                                                                                  weight_method:
+                                                                                                      method,
+                                                                                                  weight_unit:
+                                                                                                      val(
+                                                                                                          prefix +
+                                                                                                              '_unit',
+                                                                                                          scalarString(
+                                                                                                              line.product_unit,
+                                                                                                          ),
+                                                                                                      ),
+                                                                                                  gross_weight:
+                                                                                                      method ===
+                                                                                                      'gross_tare'
+                                                                                                          ? val(
+                                                                                                                prefix +
+                                                                                                                    '_gross',
+                                                                                                            )
+                                                                                                          : null,
+                                                                                                  tare_weight:
+                                                                                                      method ===
+                                                                                                      'gross_tare'
+                                                                                                          ? val(
+                                                                                                                prefix +
+                                                                                                                    '_tare',
+                                                                                                            )
+                                                                                                          : null,
+                                                                                                  net_weight:
+                                                                                                      method ===
+                                                                                                      'net'
+                                                                                                          ? val(
+                                                                                                                prefix +
+                                                                                                                    '_net',
+                                                                                                            )
+                                                                                                          : null,
+                                                                                              }
+                                                                                            : {}),
+                                                                                    };
+                                                                                },
+                                                                            )
+                                                                            .filter(
+                                                                                (
+                                                                                    line,
+                                                                                ) =>
+                                                                                    Number(
+                                                                                        line.quantity ??
+                                                                                            0,
+                                                                                    ) >
+                                                                                        0 ||
+                                                                                    Boolean(
+                                                                                        line.weight_method,
+                                                                                    ),
+                                                                            );
+
+                                                                    if (
+                                                                        lines.length
+                                                                    ) {
+                                                                        confirmAndSend(
+                                                                            'دریافت اقلام سفارش خرید با مقدار یا وزن ثبت‌شده انجام شود؟',
+                                                                            `/purchasing/${row.id}/receipts`,
+                                                                            {
+                                                                                idempotency_key:
+                                                                                    key(),
+                                                                                items: lines,
+                                                                            },
+                                                                        );
+                                                                    } else {
+                                                                        setFeedback(
+                                                                            'مقدار یا وزن قابل دریافت وارد نشده است.',
+                                                                        );
+                                                                    }
+                                                                }}
+                                                            >
+                                                                تأیید دریافت
+                                                            </Button>
+                                                        </div>
+                                                    </details>
                                                 ) : null}
                                                 {!purchase &&
                                                 row.status === 'draft' ? (

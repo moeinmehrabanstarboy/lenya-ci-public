@@ -7,8 +7,12 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Integrations\SmsService;
+use App\Services\Integrations\WebhookService;
+use App\Services\Loyalty\LoyaltyService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Operations\Decimal;
+use App\Support\Operations\WeightMeasurement;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -514,7 +518,7 @@ class SharedOperationsService
             ->join('operations_products', function ($join) use ($orderItemsTable) {
                 $join->on('operations_products.id', '=', $orderItemsTable.'.product_id')->on('operations_products.tenant_id', '=', $orderItemsTable.'.tenant_id')->on('operations_products.workspace_id', '=', $orderItemsTable.'.workspace_id');
             })
-            ->select($orderItemsTable.'.*', 'operations_products.name as product_name', 'operations_products.sku');
+            ->select($orderItemsTable.'.*', 'operations_products.name as product_name', 'operations_products.sku', 'operations_products.unit as product_unit');
         if ($section === 'purchasing') {
             $orderItemsQuery->addSelect(['received_quantity' => DB::table('operations_purchase_receipt_items')->selectRaw('COALESCE(SUM(quantity), 0)')->whereColumn('purchase_order_item_id', $orderItemsTable.'.id')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)]);
         }
@@ -743,6 +747,10 @@ class SharedOperationsService
                 ->first();
 
             abort_unless($party, 404);
+
+            if ($party->status === $status) {
+                return;
+            }
 
             DB::table('operations_parties')
                 ->where('tenant_id', $tenant->getKey())
@@ -1395,6 +1403,11 @@ class SharedOperationsService
             [$tenant, $workspace] = $this->context($workspaceId, $actor);
             $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $productId)->lockForUpdate()->first();
             abort_unless($product, 404);
+
+            if ($product->status === $status) {
+                return;
+            }
+
             DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $productId)->update(['status' => $status, 'updated_at' => now()]);
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.product.status_changed', 'operations_product', $productId, ['before' => $product->status, 'after' => $status]);
         });
@@ -2367,7 +2380,8 @@ class SharedOperationsService
                 if ($kind === 'sale' && $product->type === 'service' && $product->track_inventory) {
                     throw ValidationException::withMessages(['items' => 'خدمت نباید موجودی داشته باشد.']);
                 }
-                $quantity = (string) $line['quantity'];
+                $weight = app(WeightMeasurement::class)->normalize($line, (string) $product->unit, (int) $actor->getKey());
+                $quantity = $weight['quantity'];
                 if ($priceList !== null) {
                     $listedPrice = $priceListItems->get($product->id);
                     if (! $listedPrice) {
@@ -2382,7 +2396,19 @@ class SharedOperationsService
 
                 $lineTotal = Decimal::multiply($quantity, $price);
                 $total = Decimal::add($total, $lineTotal);
-                $lines[] = ['product_id' => $product->id, 'quantity' => $quantity, 'unit_price' => $price, 'returned_quantity' => '0.0000'];
+                $lines[] = [
+                    'product_id' => $product->id,
+                    'quantity' => $quantity,
+                    'unit_price' => $price,
+                    'returned_quantity' => '0.0000',
+                    'gross_weight' => $weight['gross_weight'],
+                    'tare_weight' => $weight['tare_weight'],
+                    'net_weight' => $weight['net_weight'],
+                    'weight_unit' => $weight['weight_unit'],
+                    'weight_method' => $weight['weight_method'],
+                    'weight_recorded_by' => $weight['weight_recorded_by'],
+                    'weight_recorded_at' => $weight['weight_recorded_at'],
+                ];
             }
             if (filled($data['idempotency_key'] ?? null) && DB::table($table)->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) {
                 throw ValidationException::withMessages(['idempotency_key' => 'این سفارش قبلاً ثبت شده است.']);
@@ -2415,6 +2441,108 @@ class SharedOperationsService
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.'.$kind.'.draft_created', 'operations_'.$kind.'_order', $id);
 
             return $id;
+        });
+    }
+
+    public function updateOrderItemWeight(int $workspaceId, int $orderId, int $itemId, User $actor, string $kind, array $data): void
+    {
+        if (! in_array($kind, ['sale', 'purchase'], true)) {
+            throw ValidationException::withMessages(['kind' => 'نوع سند معتبر نیست.']);
+        }
+
+        DB::transaction(function () use ($workspaceId, $orderId, $itemId, $actor, $kind, $data): void {
+            $orderTable = $kind === 'sale' ? 'operations_sales_orders' : 'operations_purchase_orders';
+            $itemsTable = $kind === 'sale' ? 'operations_sales_order_items' : 'operations_purchase_order_items';
+            $foreignKey = $kind === 'sale' ? 'sale_order_id' : 'purchase_order_id';
+            $branchIds = $this->branchIdsForOrder($workspaceId, $orderTable, $orderId) ?? [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $order = DB::table($orderTable)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)
+                ->lockForUpdate()
+                ->first();
+
+            $editableStatuses = $kind === 'sale' ? ['draft'] : ['draft', 'ordered'];
+            if (! $order || ! in_array($order->status, $editableStatuses, true)) {
+                throw ValidationException::withMessages(['order' => 'وزن فقط پیش از قطعی‌شدن سند قابل اصلاح است.']);
+            }
+
+            $item = DB::table($itemsTable)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where($foreignKey, $orderId)
+                ->where('id', $itemId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $item) {
+                abort(404);
+            }
+
+            if ($kind === 'sale' && DB::table('operations_stock_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sale_order_id', $orderId)
+                ->where('status', 'reserved')
+                ->exists()) {
+                throw ValidationException::withMessages(['weight' => 'برای اصلاح وزن ابتدا رزرو موجودی سفارش را آزاد کنید.']);
+            }
+
+            $product = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $item->product_id)
+                ->first();
+
+            if (! $product) {
+                abort(404);
+            }
+
+            $weight = app(WeightMeasurement::class)->normalize($data, (string) $product->unit, (int) $actor->getKey());
+
+            DB::table($itemsTable)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $itemId)
+                ->update([
+                    'quantity' => $weight['quantity'],
+                    'gross_weight' => $weight['gross_weight'],
+                    'tare_weight' => $weight['tare_weight'],
+                    'net_weight' => $weight['net_weight'],
+                    'weight_unit' => $weight['weight_unit'],
+                    'weight_method' => $weight['weight_method'],
+                    'weight_recorded_by' => $weight['weight_recorded_by'],
+                    'weight_recorded_at' => $weight['weight_recorded_at'],
+                    'updated_at' => now(),
+                ]);
+
+            $newTotal = '0.0000';
+            $items = DB::table($itemsTable)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where($foreignKey, $orderId)
+                ->get(['quantity', 'unit_price']);
+
+            foreach ($items as $orderItem) {
+                $newTotal = Decimal::add($newTotal, Decimal::multiply((string) $orderItem->quantity, (string) $orderItem->unit_price));
+            }
+
+            DB::table($orderTable)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)
+                ->update(['total_amount' => $newTotal, 'updated_at' => now()]);
+
+            $this->audit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor->getKey(),
+                'operations.'.$kind.'.weight_updated',
+                'operations_'.$kind.'_order_item',
+                $itemId,
+                ['order_id' => $orderId, 'quantity' => $weight['quantity'], 'weight_method' => $weight['weight_method']],
+            );
         });
     }
 
@@ -2451,12 +2579,22 @@ class SharedOperationsService
                 if (! $item) {
                     throw ValidationException::withMessages(['items' => 'قلم سفارش معتبر نیست.']);
                 }
-                $quantity = (string) $line['quantity'];
+                $product = DB::table('operations_products')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('id', $item->product_id)
+                    ->first();
+
+                if (! $product) {
+                    throw ValidationException::withMessages(['items' => 'کالای قلم دریافت معتبر نیست.']);
+                }
+
+                $weight = app(WeightMeasurement::class)->normalize($line, (string) $product->unit, (int) $actor->getKey());
+                $quantity = $weight['quantity'];
                 $already = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $item->id)->sum('quantity');
                 if (Decimal::compare(Decimal::add((string) $already, $quantity), (string) $item->quantity) > 0) {
                     throw ValidationException::withMessages(['quantity' => 'مقدار دریافت از مقدار سفارش بیشتر است.']);
                 }
-                $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
                 if ($product->track_inventory) {
                     $organizationCurrency = strtoupper((string) DB::table('organizations')
                         ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
@@ -2465,7 +2603,12 @@ class SharedOperationsService
                     if ($organizationCurrency === '' || $receiptCurrency !== $organizationCurrency) {
                         throw ValidationException::withMessages(['currency' => 'دریافت خرید با ارز عملیاتی Workspace یکسان نیست؛ ثبت نرخ تبدیل تأییدشده هنوز در دسترس نیست.']);
                     }
-                    $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, $quantity, hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'purchase_receipt', 'purchase_receipt', (int) $item->id, null, (string) $item->unit_price, $receiptCurrency);
+                    $this->applyStock(
+                        $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
+                        $quantity, hash('sha256', $data['idempotency_key'].':'.$item->id),
+                        $actor->id, 'purchase_receipt', 'purchase_receipt', (int) $item->id, null,
+                        (string) $item->unit_price, $receiptCurrency,
+                    );
                 }
                 DB::table('operations_purchase_receipt_items')->insert([
                     'tenant_id' => $tenant->id,
@@ -2473,6 +2616,15 @@ class SharedOperationsService
                     'receipt_id' => $receiptId,
                     'purchase_order_item_id' => $item->id,
                     'quantity' => $quantity,
+                    'gross_weight' => $weight['gross_weight'],
+                    'tare_weight' => $weight['tare_weight'],
+                    'net_weight' => $weight['net_weight'],
+                    'weight_unit' => $weight['weight_unit'],
+                    'weight_method' => $weight['weight_method'],
+                    'weight_recorded_by' => $weight['weight_recorded_by'],
+                    'weight_recorded_at' => $weight['weight_recorded_at'],
+                    'weight_finalized_by' => $weight['net_weight'] !== null ? $actor->getKey() : null,
+                    'weight_finalized_at' => $weight['net_weight'] !== null ? now() : null,
                     'unit_cost_snapshot' => $item->unit_price,
                     'currency' => $order->currency,
                     'created_at' => now(),
@@ -2499,6 +2651,39 @@ class SharedOperationsService
                 $receiptId,
             );
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.received', 'operations_purchase_order', $orderId);
+
+            app(WebhookService::class)->queueEvent(
+                $workspaceId,
+                $actor,
+                'purchase.received',
+                $receiptId,
+                [
+                    'purchase_order_id' => $orderId,
+                    'receipt_id' => $receiptId,
+                    'order_number' => (string) $order->number,
+                    'supplier_id' => $order->party_id ? (int) $order->party_id : null,
+                    'status' => $complete ? 'received' : 'partially_received',
+                    'received_at' => now()->toIso8601String(),
+                ],
+                true,
+            );
+
+            if ($order->party_id) {
+                app(SmsService::class)->queueEvent(
+                    $workspaceId,
+                    (int) $order->party_id,
+                    $actor,
+                    'purchase.received',
+                    $receiptId,
+                    [
+                        'order_number' => (string) $order->number,
+                        'receipt_id' => $receiptId,
+                        'status' => $complete ? 'received' : 'partially_received',
+                        'currency' => (string) $order->currency,
+                    ],
+                    true,
+                );
+            }
         });
     }
 
@@ -2633,6 +2818,25 @@ class SharedOperationsService
                     );
                 }
             }
+            $loyaltyPoints = (int) ($data['loyalty_points_redeemed'] ?? 0);
+            if ($loyaltyPoints > 0) {
+                app(LoyaltyService::class)->redeemForSale(
+                    $workspaceId,
+                    $orderId,
+                    $actor,
+                    $loyaltyPoints,
+                    'sale-loyalty-redeem:'.$orderId,
+                    null,
+                    true,
+                );
+                $order = DB::table('operations_sales_orders')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('id', $orderId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+            }
+
             if (isset($data['payment_amount'])) {
                 $this->assertFinanceWritePermission($workspace->getKey(), $actor);
 
@@ -2654,6 +2858,17 @@ class SharedOperationsService
                 ->where('id', $receivableId)
                 ->value('journal_entry_id');
 
+            DB::table('operations_sales_order_items')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('sale_order_id', $orderId)
+                ->whereNotNull('net_weight')
+                ->update([
+                    'weight_finalized_by' => $actor->getKey(),
+                    'weight_finalized_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
             DB::table('operations_sales_orders')
                 ->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)
@@ -2664,6 +2879,38 @@ class SharedOperationsService
                     'ledger_entry_id' => $journalEntryId,
                     'updated_at' => now(),
                 ]);
+
+            app(LoyaltyService::class)->awardForPostedSale($workspaceId, $orderId, $actor, true);
+            app(WebhookService::class)->queueEvent(
+                $workspaceId,
+                $actor,
+                'sale.posted',
+                $orderId,
+                [
+                    'sale_id' => $orderId,
+                    'sale_number' => (string) $order->number,
+                    'customer_id' => $order->party_id ? (int) $order->party_id : null,
+                    'total_amount' => (string) $order->total_amount,
+                    'currency' => (string) $order->currency,
+                    'posted_at' => now()->toIso8601String(),
+                ],
+                true,
+            );
+            if ($order->party_id) {
+                app(SmsService::class)->queueEvent(
+                    $workspaceId,
+                    (int) $order->party_id,
+                    $actor,
+                    'sale.posted',
+                    $orderId,
+                    [
+                        'sale_number' => (string) $order->number,
+                        'total_amount' => (string) $order->total_amount,
+                        'currency' => (string) $order->currency,
+                    ],
+                    true,
+                );
+            }
 
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.posted', 'operations_sale_order', $orderId);
         });
@@ -2786,6 +3033,49 @@ class SharedOperationsService
                 $ledger = $this->financialTransactions->execute($workspace, $actor, ['type' => 'expense', 'amount' => $data['refund_amount'], 'currency' => $order->currency, 'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id, 'branch_id' => DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->value('branch_id'), 'description' => 'بازپرداخت برگشت فروش '.$order->number, 'occurred_at' => now(), 'idempotency_key' => hash('sha256', 'operations.sale-return:'.$returnId)]);
                 DB::table('operations_sales_returns')->where('id', $returnId)->update(['ledger_entry_id' => $ledger->id]);
             }
+
+            app(LoyaltyService::class)->reverseForSaleReturn(
+                $workspaceId,
+                $orderId,
+                $returnId,
+                $returnTotal,
+                $actor,
+                true,
+            );
+            app(WebhookService::class)->queueEvent(
+                $workspaceId,
+                $actor,
+                'sale.returned',
+                $returnId,
+                [
+                    'sale_id' => $orderId,
+                    'sale_number' => (string) $order->number,
+                    'return_id' => $returnId,
+                    'customer_id' => $order->party_id ? (int) $order->party_id : null,
+                    'return_amount' => (string) $returnTotal,
+                    'currency' => (string) $order->currency,
+                    'has_financial_entry' => isset($data['refund_amount']),
+                    'returned_at' => now()->toIso8601String(),
+                ],
+                true,
+            );
+            if ($order->party_id) {
+                app(SmsService::class)->queueEvent(
+                    $workspaceId,
+                    (int) $order->party_id,
+                    $actor,
+                    'sale.returned',
+                    $returnId,
+                    [
+                        'sale_number' => (string) $order->number,
+                        'return_id' => $returnId,
+                        'return_amount' => (string) $returnTotal,
+                        'currency' => (string) $order->currency,
+                    ],
+                    true,
+                );
+            }
+
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.returned', 'operations_sales_return', $returnId, ['has_financial_entry' => isset($data['refund_amount'])]);
         });
     }

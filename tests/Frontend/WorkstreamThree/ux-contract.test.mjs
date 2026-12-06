@@ -194,9 +194,10 @@ void test('quantity and unit-price inputs expose positive and non-negative numer
         source,
         /<Input type=\{type\} required=\{required\} min=\{min\} step=\{step\}/,
     );
+    const normalizedSource = source.replace(/\s+/g, ' ');
     assert.match(
-        source,
-        /<Field label="تعداد" type="number" min=\{0\.0001\} step="any"/,
+        normalizedSource,
+        /label=\{\s*line\.weight_method\s*\?\s*'مقدار خالص \(محاسبه سرور\)'\s*:\s*'تعداد \/ مقدار'\s*\}\s*type="number"\s*min=\{0\.0001\}\s*step="any"/,
     );
     assert.match(
         source,
@@ -272,4 +273,139 @@ void test('live operations render readable record cards on mobile and tables on 
         source,
         /<dd className="min-w-0 (?:break-words text-sm|text-sm break-words)">/,
     );
+});
+
+void test('workspace dashboard exposes customer and integration modules through permission-aware navigation', () => {
+    const card = read(
+        'resources/js/components/workspaces/core/WorkspaceCard.tsx',
+    );
+    assert.match(card, /\/operations'/);
+    assert.doesNotMatch(card, /\/operations\/parties/);
+
+    const operations = read(
+        'resources/js/pages/workspaces/operations/index.tsx',
+    );
+    for (const path of [
+        '/loyalty',
+        '/sms',
+        '/webhooks',
+        '/data-exchange',
+        '/api-tokens',
+    ]) {
+        assert.ok(
+            operations.includes(path),
+            'Missing integration shortcut: ' + path,
+        );
+    }
+    assert.match(operations, /props\.canManageCustomerModules/);
+    assert.match(operations, /props\.canViewApiTokens/);
+    assert.match(operations, /integrationShortcuts\s*\.filter/);
+    assert.match(operations, /item\.available/);
+
+    const controller = read(
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    );
+    assert.match(
+        controller,
+        /'canManageCustomerModules' => [$]canManageCustomerModules/,
+    );
+    assert.match(controller, /'canViewApiTokens' => [$]canViewApiTokens/);
+    assert.match(controller, /workspaceWideAccess->assert/);
+});
+
+void test('read-only API token access cannot create or revoke credentials from the UI', () => {
+    const controller = read(
+        'app/Http/Controllers/Workspaces/ApiTokenController.php',
+    );
+    assert.ok(
+        controller.includes(
+            "$canManage = $role !== null && $this->permissions->allows((string) $role, 'operations.manage', $workspace);",
+        ),
+    );
+    assert.ok(controller.includes("'canManage' => $canManage"));
+    assert.ok(
+        controller.includes("$request->session()->forget('api_token_secret');"),
+    );
+
+    const page = read('resources/js/pages/workspaces/api-tokens/index.tsx');
+    assert.match(page, /canManage \? \(/);
+    assert.match(page, /canManage && !token\.revokedAt/);
+    assert.match(page, /فقط برای مشاهده توکن‌های صادرشده است/);
+});
+
+// Keep the signed provider callback outside bearer-token scope enforcement.
+void test('public API routes stay aligned with OpenAPI operations and required scopes', () => {
+    const routes = readFileSync(resolve(root, 'routes/api.php'), 'utf8');
+    const spec = readFileSync(
+        resolve(root, 'docs/api/v1/openapi.yaml'),
+        'utf8',
+    );
+    const routeBlocks = [
+        ...routes.matchAll(
+            /Route::(get|post|patch|put|delete)\('([^']+)'([\s\S]*?);/g,
+        ),
+    ];
+    const operations = new Map();
+    let currentPath = null;
+    let currentMethod = null;
+    let currentLines = [];
+
+    const saveOperation = () => {
+        if (currentPath && currentMethod) {
+            operations.set(
+                currentMethod + ' ' + currentPath,
+                currentLines.join('\n'),
+            );
+        }
+    };
+
+    for (const line of spec.split(/\r?\n/)) {
+        const pathMatch = line.match(/^  (\/[^:]+):\s*$/);
+        if (pathMatch) {
+            saveOperation();
+            currentPath = pathMatch[1];
+            currentMethod = null;
+            currentLines = [];
+            continue;
+        }
+
+        const methodMatch = line.match(
+            /^    (get|post|put|patch|delete|options|head):\s*$/,
+        );
+        if (methodMatch) {
+            saveOperation();
+            currentMethod = methodMatch[1].toUpperCase();
+            currentLines = [line];
+            continue;
+        }
+
+        if (currentMethod) currentLines.push(line);
+    }
+    saveOperation();
+
+    assert.equal(routeBlocks.length, 28);
+    assert.equal(operations.size, 28);
+
+    for (const route of routeBlocks) {
+        const method = route[1].toUpperCase();
+        const path = route[2].replace(/^\/v1/, '');
+        const key = method + ' ' + path;
+        const operation = operations.get(key);
+        assert.ok(operation, 'Missing OpenAPI operation: ' + key);
+        assert.match(operation, /^\s*operationId:/m, key);
+        assert.match(operation, /^\s*summary:/m, key);
+        assert.match(operation, /^\s*responses:/m, key);
+
+        const scope = route[3].match(/api\.scope:([a-z]+:[a-z]+)/)?.[1];
+        if (scope) {
+            assert.ok(
+                operation.includes(scope),
+                'OpenAPI must state required scope ' + scope + ' for ' + key,
+            );
+        }
+    }
+
+    const callback = operations.get('POST /sms/delivery-report') ?? '';
+    assert.match(callback, /^\s*security:\s*\[\s*\]/m);
+    assert.match(callback, /HMAC-SHA256/);
 });
