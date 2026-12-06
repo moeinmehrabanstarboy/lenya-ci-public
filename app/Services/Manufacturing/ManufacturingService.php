@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Financial\RecordFinancialTransaction;
-use App\Services\Manufacturing\ManufacturingCostingLedgerService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Financial\FinancialAccountAuthorization;
