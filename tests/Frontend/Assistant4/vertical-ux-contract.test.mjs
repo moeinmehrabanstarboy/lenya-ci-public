@@ -1219,3 +1219,12 @@ void test('Cash register controls require finance management and cash movement k
     assert.ok(controller.includes("'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/']"));
     assert.ok(service.includes("preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey)"));
 });
+
+void test('Hospitality housekeeping inspection result input has an accessible name', () => {
+    const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+
+    assert.ok(page.includes('aria-label={`نتیجه بازرسی وظیفه ${task.title}`}'));
+    assert.ok(page.includes('placeholder="نتیجه بازرسی"'));
+    assert.ok(page.includes('maxLength={500}'));
+    assert.ok(page.includes("if (nextStatus === 'completed' && !reason.trim())"));
+});
