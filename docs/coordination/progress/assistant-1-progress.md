@@ -190,6 +190,26 @@ After feature freeze, run and fix failures in this order:
 - `tests/Feature/Queue/QueueAfterCommitDispatchTest.php`
 - `tests/Feature/Tax/SalesTaxInvoiceSnapshotTest.php`
 
+## Completed checkpoint — organization-local payroll dates and audit timestamps
+
+- Removed browser-UTC date defaults from the payroll overview, time-entry/leave page, and contract-revision page. Each page now receives its date defaults from the server using the Workspace organization's configured timezone; contract revision expiry filtering uses that same local date.
+- Payroll slip pages now receive the organization timezone and render correction-posted, calculation-snapshot and payslip-issued timestamps using that timezone. Database timestamps are serialized as ISO-8601 instants before display to avoid browser-local parsing ambiguity.
+- Added deterministic regression coverage for an instant that is still 2026-12-06 in UTC but already 2026-12-07 in Asia/Tehran. The payroll overview, time-entry page, and contract-revision page must expose 2026-12-07; contract revisions must expose 2026-12-08 as tomorrow. Added a payslip Inertia contract assertion for the organization's timezone.
+- This is implementation and test-code evidence only. Tests, static analysis, frontend build and Actions remain intentionally unexecuted until feature freeze; no pass claim is made.
+- Commits:
+  - `5c40ed9353159eab10b659e07b0b89dbfff1dc31` — payroll overview now supplies organization-local `today`.
+  - `b79f36f3d84b6004d042940f900f0b84159b04bf` — payroll overview form consumes the server date.
+  - `90fcb6613a8a89bf7c30b7b0fe00938052b57136` — regression test for payroll overview date.
+  - `db2c86c3b8b717ced960d67d9da469e1798512d1` — payslip controller supplies timezone and ISO timestamps.
+  - `f5c8086ccba3a66c0c47f177c37a9e63690d46c8` — payslip audit timestamps render in organization timezone.
+  - `e1e49d550de198762155f256ca3e4e6f3f511eb8` — payslip timezone contract test.
+  - `16f43c660176abe3ddb14abdf4d2255bd5fca8ac` — time-entry service supplies organization-local `today`.
+  - `363fa1fb54585ec8a5f957d59e970b09e3986452` — time-entry page consumes server date.
+  - `3ee30139db236d4c7908159095b2b06bb0cf6b8b` — contract-revision filters and defaults use organization-local dates.
+  - `0d0941e96c87120b858baaf3a8c48a8d630848fe` — contract-revision page consumes server-provided `today` / `tomorrow`.
+  - `ac3546e4dc26cb1069fd77b0be1e500e283c9029` — regression assertions for local dates across payroll subpages.
+- All changes are confined to `assistant-1-compliance-operations`. No development/main/other assistant branch was modified; no PR has been opened because feature freeze and final validation are still pending.
+
 ## Recovery instructions for a restarted assistant
 
 1. Re-read this file and `docs/coordination/assigned-workstreams/assistant-1-compliance-operations.md`.
