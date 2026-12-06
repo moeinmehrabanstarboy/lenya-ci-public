@@ -34,6 +34,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -528,6 +529,16 @@ final class WorkspacePayrollController extends Controller
         PayrollAuthorization $authorization,
     ): Response {
         $tenant = $currentTenant->require();
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['timezone']);
+        abort_unless($organization, 404);
+
+        $timezone = filled($organization->timezone)
+            ? (string) $organization->timezone
+            : (string) config('app.timezone', 'UTC');
+
         $payrollSlip = PayrollSlip::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -654,7 +665,7 @@ final class WorkspacePayrollController extends Controller
                     'description' => (string) $line->description,
                     'amountDelta' => (string) $line->amount_delta,
                     'reason' => (string) $line->reason,
-                    'postedAt' => $line->posted_at,
+                    'postedAt' => Carbon::parse((string) $line->posted_at, (string) config('app.timezone', 'UTC'))->toIso8601String(),
                 ]);
         }
 
@@ -665,7 +676,11 @@ final class WorkspacePayrollController extends Controller
             ->first(['snapshot_version', 'snapshot_hash', 'captured_at']);
 
         return Inertia::render('workspaces/payroll/slips/show', [
-            'workspace' => ['id' => (int) $workspace->getKey(), 'name' => $workspace->name],
+            'workspace' => [
+                'id' => (int) $workspace->getKey(),
+                'name' => $workspace->name,
+                'timezone' => $timezone,
+            ],
             'slip' => [
                 'id' => (int) $payrollSlip->getKey(),
                 'employeeCode' => $payrollSlip->employee?->employee_code,
@@ -690,7 +705,7 @@ final class WorkspacePayrollController extends Controller
                 'calculationSnapshot' => $calculationSnapshot === null ? null : [
                     'version' => (string) $calculationSnapshot->snapshot_version,
                     'hash' => (string) $calculationSnapshot->snapshot_hash,
-                    'capturedAt' => (string) $calculationSnapshot->captured_at,
+                    'capturedAt' => Carbon::parse((string) $calculationSnapshot->captured_at, (string) config('app.timezone', 'UTC'))->toIso8601String(),
                 ],
                 'timeSummary' => $timeSummary === null ? null : [
                     'attendanceMinutes' => (int) $timeSummary->attendance_minutes,
