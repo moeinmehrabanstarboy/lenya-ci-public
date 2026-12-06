@@ -587,13 +587,7 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $metadata['branch_id'] ?? 0)
-                ->exists(),
-            'gaming_catalog_service' => DB::table('gaming_catalog_services')
-                ->where('id', $subjectId)
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $metadata['branch_id'] ?? 0)
-                ->exists(),
+                ->exists(),,
             'gaming_time_package' => DB::table('gaming_time_packages')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
