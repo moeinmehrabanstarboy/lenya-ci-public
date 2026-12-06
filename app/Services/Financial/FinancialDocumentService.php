@@ -1002,8 +1002,13 @@ class FinancialDocumentService
     public function receiveReceivable(int $workspaceId, int $receivableId, User $actor, array $data): int
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
 
-        return DB::transaction(function () use ($tenant, $workspace, $receivableId, $actor, $data): int {
+        return DB::transaction(function () use ($tenant, $workspace, $receivableId, $actor, $data, $branchScope): int {
             $invoice = DB::table('financial_receivables')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1012,6 +1017,10 @@ class FinancialDocumentService
                 ->first();
 
             abort_unless($invoice, 404);
+            $this->assertFinancialBranchAccess(
+                $invoice->branch_id === null ? null : (int) $invoice->branch_id,
+                $branchScope,
+            );
 
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $currency = (string) $invoice->currency;
@@ -1027,6 +1036,11 @@ class FinancialDocumentService
             if (! $account) {
                 throw ValidationException::withMessages(['financial_account_id' => 'حساب دریافت وجه معتبر نیست.']);
             }
+
+            $this->assertFinancialBranchAccess(
+                $account->branch_id === null ? null : (int) $account->branch_id,
+                $branchScope,
+            );
 
             if ($account->branch_id !== null && (int) $account->branch_id !== (int) ($invoice->branch_id ?? 0)) {
                 throw ValidationException::withMessages(['financial_account_id' => 'حساب انتخاب‌شده به شعبه دیگری تعلق دارد.']);
@@ -1147,8 +1161,13 @@ class FinancialDocumentService
     public function createBalanceItem(int $workspaceId, User $actor, array $data): int
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
 
-        return DB::transaction(function () use ($tenant, $workspace, $actor, $data): int {
+        return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $branchScope): int {
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $kind = (string) $data['kind'];
             $amount = $this->currencyPolicy->normalize(
@@ -1182,6 +1201,7 @@ class FinancialDocumentService
             }
 
             $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
+            $this->assertFinancialBranchAccess($branchId, $branchScope);
             if ($branchId !== null && ! DB::table('branches')->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())->where('id', $branchId)->where('status', 'active')->exists()) {
                 throw ValidationException::withMessages(['branch_id' => 'شعبه انتخاب‌شده معتبر نیست.']);
