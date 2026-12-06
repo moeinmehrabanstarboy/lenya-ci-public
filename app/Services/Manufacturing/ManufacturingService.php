@@ -4081,7 +4081,7 @@ final class ManufacturingService
             $order = DB::table('manufacturing_production_orders')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('id', $orderId)->lockForUpdate()->first();
-            if (! $order || in_array($order->status, ['cancelled'], true)) {
+            if (! $order) {
                 throw ValidationException::withMessages(['order' => 'سفارش تولید برای ثبت هزینه معتبر نیست.']);
             }
             $this->assertBranchAccess(
@@ -4110,6 +4110,9 @@ final class ManufacturingService
             }
             if ($order->status === 'completed') {
                 throw ValidationException::withMessages(['order' => 'پس از تکمیل سفارش، هزینه جدید باید از مسیر اصلاح/واریانس مالی ثبت شود.']);
+            }
+            if ($order->status === 'cancelled') {
+                throw ValidationException::withMessages(['order' => 'برای سفارش لغوشده امکان ثبت هزینه جدید وجود ندارد.']);
             }
             $organizationCurrency = strtoupper((string) DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
