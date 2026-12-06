@@ -7,15 +7,55 @@ use Illuminate\Support\Facades\DB;
 
 final class ApplySubscriptionProviderTransition
 {
+    private const ALLOWED_ATTRIBUTES = [
+        'plan_id',
+        'status',
+        'payment_provider',
+        'provider_subscription_id',
+        'starts_at',
+        'ends_at',
+        'cancel_at_period_end',
+        'canceled_at',
+    ];
+
+    private const ALLOWED_STATUSES = [
+        Subscription::STATUS_ACTIVE,
+        Subscription::STATUS_CANCELED,
+        Subscription::STATUS_EXPIRED,
+        Subscription::STATUS_PAST_DUE,
+        Subscription::STATUS_SUSPENDED,
+    ];
+
     public function execute(
         Subscription $subscription,
         array $attributes,
         string $eventType,
         array $metadata = [],
     ): bool {
+        if (array_diff(array_keys($attributes), self::ALLOWED_ATTRIBUTES) !== []) {
+            throw new \InvalidArgumentException('Provider transitions cannot modify protected subscription attributes.');
+        }
+
+        if (isset($attributes['status']) && ! in_array($attributes['status'], self::ALLOWED_STATUSES, true)) {
+            throw new \InvalidArgumentException('Provider transition status is invalid.');
+        }
+
+        if (isset($attributes['payment_provider'])
+            && ! in_array($attributes['payment_provider'], ['stripe', 'vandar'], true)) {
+            throw new \InvalidArgumentException('Provider transition payment provider is invalid.');
+        }
+
+        if (array_key_exists('plan_id', $attributes)
+            && $attributes['plan_id'] !== null
+            && (! is_numeric($attributes['plan_id']) || (int) $attributes['plan_id'] < 1)) {
+            throw new \InvalidArgumentException('Provider transition plan ID is invalid.');
+        }
+
         $before = [
             'status' => $subscription->status,
             'plan_id' => $subscription->plan_id === null ? null : (int) $subscription->plan_id,
+            'payment_provider' => $subscription->payment_provider,
+            'provider_subscription_id' => $subscription->provider_subscription_id,
             'starts_at' => $subscription->starts_at?->toIso8601String(),
             'ends_at' => $subscription->ends_at?->toIso8601String(),
             'cancel_at_period_end' => (bool) $subscription->cancel_at_period_end,
