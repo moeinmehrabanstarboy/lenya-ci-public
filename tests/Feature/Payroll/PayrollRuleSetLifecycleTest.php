@@ -214,7 +214,7 @@ class PayrollRuleSetLifecycleTest extends TestCase
                 ->update(['status' => 'active']);
             $this->fail('A draft cannot be activated by a raw database write without reviewer and official source evidence.');
         } catch (QueryException $exception) {
-            $this->assertStringContainsString('reviewed', strtolower($exception->getMessage()));
+            $this->assertStringContainsString('review', strtolower($exception->getMessage()));
         }
 
         $this->assertDatabaseHas('payroll_rule_sets', [

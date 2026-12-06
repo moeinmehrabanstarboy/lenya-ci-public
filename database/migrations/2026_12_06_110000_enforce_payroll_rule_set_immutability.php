@@ -9,8 +9,6 @@ return new class extends Migration
 
     private const UPDATE_TRIGGER = 'payroll_rule_sets_valid_transition_only';
 
-    private const ACTIVE_UPDATE_TRIGGER = 'payroll_rule_sets_active_no_update';
-
     private const ACTIVE_DELETE_TRIGGER = 'payroll_rule_sets_active_no_delete';
 
     public function up(): void
