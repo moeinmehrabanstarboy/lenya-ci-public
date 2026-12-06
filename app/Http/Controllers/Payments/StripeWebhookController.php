@@ -454,7 +454,6 @@ class StripeWebhookController extends Controller
                 'created_at' => $occurredAt,
             ]);
 
-            
             return;
         }
 
