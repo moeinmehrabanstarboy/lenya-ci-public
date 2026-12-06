@@ -133,6 +133,4 @@ class PlansPageTest extends TestCase
                 ->where('directDebitEnabled', false)
             );
     }
-
-
 }
