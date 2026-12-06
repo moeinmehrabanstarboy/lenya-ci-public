@@ -74,7 +74,7 @@ final class RecoverStuckCustomerIntegrations extends Command
 
         $recovered = 0;
         foreach ($ids as $id) {
-            $recoveredId = DB::transaction(function () use ($id, $staleBefore): ?int {
+            $recoveredDelivery = DB::transaction(function () use ($id, $staleBefore): ?array {
                 $message = DB::table('sms_messages')
                     ->where('id', $id)
                     ->lockForUpdate()
@@ -172,6 +172,7 @@ final class RecoverStuckCustomerIntegrations extends Command
                     ->where('id', $delivery->id)
                     ->where('status', $delivery->status)
                     ->where('attempts', (int) $delivery->attempts)
+                    ->where('manual_retry_count', (int) $delivery->manual_retry_count)
                     ->update([
                         'status' => 'retrying',
                         'sending_at' => null,
@@ -180,11 +181,19 @@ final class RecoverStuckCustomerIntegrations extends Command
                         'updated_at' => now(),
                     ]);
 
-                return $updated === 1 ? (int) $delivery->id : null;
+                return $updated === 1
+                    ? [
+                        'id' => (int) $delivery->id,
+                        'generation' => (int) $delivery->manual_retry_count,
+                    ]
+                    : null;
             });
 
-            if ($recoveredId !== null) {
-                Bus::dispatch(new SendWebhookDeliveryJob($recoveredId));
+            if ($recoveredDelivery !== null) {
+                Bus::dispatch(new SendWebhookDeliveryJob(
+                    $recoveredDelivery['id'],
+                    $recoveredDelivery['generation'],
+                ));
                 $recovered++;
             }
         }
