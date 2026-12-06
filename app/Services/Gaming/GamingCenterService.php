@@ -3111,28 +3111,100 @@ class GamingCenterService
         int $incomeCategoryId,
         string $idempotencyKey,
     ): int {
-        $tenant = $this->currentTenant->require();
-        $bill = DB::table('gaming_session_bills')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspaceId)
-            ->where('branch_id', $branchId)
-            ->where('session_id', $sessionId)
-            ->first();
-
-        abort_unless($bill, 404);
-        $remaining = Decimal::subtract((string) $bill->total_amount, (string) $bill->paid_amount);
-
-        return $this->paySessionBill(
+        return DB::transaction(function () use (
             $workspaceId,
             $branchId,
             $sessionId,
-            (int) $bill->id,
             $actor,
             $financialAccountId,
             $incomeCategoryId,
-            $remaining,
             $idempotencyKey,
-        );
+        ): int {
+            [$tenant, $workspace, $branch] = $this->context(
+                $workspaceId,
+                $branchId,
+                $actor,
+                true,
+            );
+            $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $this->assertIdempotencyKey($idempotencyKey);
+
+            // Give the full-settlement operation its own stable idempotency namespace.
+            // A retry after the bill reaches zero must return its original ledger entry
+            // instead of trying to submit a new zero-amount payment.
+            $settlementPaymentKey = hash(
+                'sha256',
+                'gaming.session.settlement:'.$tenant->getKey().':'.$workspace->getKey().':'.$idempotencyKey,
+            );
+
+            $session = DB::table('gaming_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $sessionId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($session, 404);
+            if ($session->status !== 'completed') {
+                throw ValidationException::withMessages([
+                    'session' => 'فقط نشست پایان‌یافته قابل تسویه است.',
+                ]);
+            }
+
+            $bill = DB::table('gaming_session_bills')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('session_id', $sessionId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($bill, 404);
+
+            $existingPayment = DB::table('gaming_session_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $settlementPaymentKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingPayment) {
+                if (
+                    (int) $existingPayment->branch_id !== (int) $branch->id
+                    || (int) $existingPayment->session_id !== $sessionId
+                    || (int) $existingPayment->bill_id !== (int) $bill->id
+                    || (int) $existingPayment->financial_account_id !== $financialAccountId
+                    || (int) $existingPayment->category_id !== $incomeCategoryId
+                    || (int) $existingPayment->created_by !== (int) $actor->getKey()
+                ) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه قبلاً برای تسویه یا پرداخت دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existingPayment->ledger_entry_id;
+            }
+
+            $remaining = Decimal::subtract((string) $bill->total_amount, (string) $bill->paid_amount);
+            if (Decimal::compare($remaining, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'bill' => 'این فاکتور قبلاً تسویه شده و مانده قابل پرداخت ندارد.',
+                ]);
+            }
+
+            return $this->paySessionBill(
+                $workspaceId,
+                $branchId,
+                $sessionId,
+                (int) $bill->id,
+                $actor,
+                $financialAccountId,
+                $incomeCategoryId,
+                $remaining,
+                $settlementPaymentKey,
+            );
+        });
     }
 
     public function paySessionBill(
