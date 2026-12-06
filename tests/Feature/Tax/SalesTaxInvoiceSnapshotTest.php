@@ -49,7 +49,10 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
             'name' => 'محصول آزمایشی',
             'type' => 'product',
             'unit' => 'عدد',
-            'track_inventory' => true,
+            // This test verifies that a tax snapshot cannot bind to another
+            // sale journal entry. Inventory COGS snapshots are covered by the
+            // dedicated operations costing tests.
+            'track_inventory' => false,
         ]);
         $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
             'code' => 'TAX-SNAPSHOT-WH',
@@ -59,16 +62,6 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
             'name' => 'مشتری آزمایشی',
             'type' => 'customer',
         ]);
-        $operations->adjustInventory($workspace->getKey(), $owner, [
-            'product_id' => $productId,
-            'warehouse_id' => $warehouseId,
-            'direction' => 'in',
-            'quantity' => '5.0000',
-            'unit_cost' => '2.0000',
-            'currency' => 'USD',
-            'idempotency_key' => 'tax-snapshot-stock-0001',
-        ]);
-
         $firstOrderId = $operations->createSale($workspace->getKey(), $owner, [
             'party_id' => $partyId,
             'warehouse_id' => $warehouseId,
