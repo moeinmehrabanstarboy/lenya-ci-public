@@ -2718,6 +2718,8 @@ class FinancialDocumentService
             })
             ->where('lines.tenant_id', $tenant->getKey())
             ->where('lines.workspace_id', $workspace->getKey())
+            ->whereIn('accounts.type', ['cash', 'bank'])
+            ->where('accounts.is_active', true)
             ->when($branchScope !== null, fn ($query) => $query->whereIn('accounts.branch_id', $branchScope))
             ->select('accounts.id', 'accounts.name', 'accounts.currency', 'lines.side')
             ->selectRaw("{$accountAmount} AS account_amount")
