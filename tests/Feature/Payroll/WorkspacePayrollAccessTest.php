@@ -8,6 +8,10 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Financial\ChartOfAccounts;
+use App\Services\Payroll\ApprovePayrollRun;
+use App\Services\Payroll\PayrollRunCorrectionService;
+use App\Services\Payroll\PostPayrollRunToLedger;
 use App\Services\Payroll\ActivatePayrollContract;
 use App\Services\Payroll\ActivatePayrollRuleSet;
 use App\Services\Payroll\CalculatePayrollRun;
@@ -19,6 +23,7 @@ use App\Services\Payroll\CreatePayrollRun;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -121,6 +126,68 @@ class WorkspacePayrollAccessTest extends TestCase
         $periodId = (int) $scenario[9];
         $mainRunId = (int) $scenario[10];
 
+        $chart = collect(app(ChartOfAccounts::class)->ensure($workspace, $owner))->keyBy('code');
+        $approvedRun = app(ApprovePayrollRun::class)->execute($workspace, $owner, $mainRunId);
+        $this->assertSame('approved', $approvedRun->status);
+
+        $postedRun = app(PostPayrollRunToLedger::class)->execute(
+            $workspace,
+            $owner,
+            $mainRunId,
+            [
+                'chart_accounts' => [
+                    'payroll_expense' => (int) $chart['6000']->id,
+                    'employer_insurance_expense' => (int) $chart['6000']->id,
+                    'net_payable' => (int) $chart['2000']->id,
+                    'income_tax_payable' => (int) $chart['2300']->id,
+                    'employee_insurance_payable' => (int) $chart['2100']->id,
+                    'employer_insurance_payable' => (int) $chart['2100']->id,
+                    'deduction_accounts' => [],
+                ],
+            ],
+        );
+        $this->assertSame('posted', $postedRun->status);
+
+        $checker = $this->addWorkspaceMember(
+            $owner,
+            $tenant,
+            $workspace,
+            'payroll-report-correction-checker',
+            ['payroll.manage', 'payroll.compensation.view'],
+            $mainBranch->getKey(),
+        );
+
+        $correctionService = app(PayrollRunCorrectionService::class);
+        $correction = $correctionService->create($workspace, $owner, [
+            'run_id' => $mainRunId,
+            'reason' => 'اصلاح مستند مزایای دوره برای آزمون جمع گزارش',
+            'lines' => [
+                [
+                    'original_slip_id' => $mainSlip,
+                    'correction_type' => 'earning',
+                    'component_code' => 'PAYROLL_ADJUSTMENT',
+                    'description' => 'اصلاح مزایا',
+                    'amount_delta' => '100',
+                    'chart_account_id' => (int) $chart['6000']->id,
+                ],
+                [
+                    'original_slip_id' => $mainSlip,
+                    'correction_type' => 'other',
+                    'component_code' => 'NET_PAYABLE',
+                    'description' => 'موازنه پرداخت خالص',
+                    'amount_delta' => '100',
+                    'chart_account_id' => (int) $chart['2000']->id,
+                ],
+            ],
+        ]);
+        $correctionService->submit($workspace, $owner, (int) $correction->getKey());
+        $approvedCorrection = $correctionService->approve($workspace, $checker, (int) $correction->getKey());
+        $this->assertSame('approved', $approvedCorrection->status);
+        $postedCorrection = $correctionService->post($workspace, $owner, (int) $correction->getKey());
+        $this->assertSame('posted', $postedCorrection->status);
+
+        $correctedGross = Decimal::add($runGross, '100.0000');
+
         DB::table('payroll_periods')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -182,8 +249,10 @@ class WorkspacePayrollAccessTest extends TestCase
                 ->where('rows.0.dimensionId', (int) $mainBranch->getKey())
                 ->where('rows.0.dimensionName', 'Main branch')
                 ->where('rows.0.slipCount', 1)
-                ->where('rows.0.grossTotal', $runGross)
-                ->where('currencyTotals.0.grossTotal', $runGross));
+                ->where('rows.0.grossTotal', $correctedGross)
+                ->where('rows.0.netTotal', $correctedGross)
+                ->where('currencyTotals.0.grossTotal', $correctedGross)
+                ->where('currencyTotals.0.netTotal', $correctedGross));
 
         $this->actingAs($compensationViewer)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
