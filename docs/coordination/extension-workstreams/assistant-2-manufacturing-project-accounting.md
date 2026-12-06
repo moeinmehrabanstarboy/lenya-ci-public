@@ -1,7 +1,7 @@
 # Assistant 2 — Manufacturing, Factory & Project Accounting
 
 > Last updated: 2026-12-06
-> Status: `IN_PROGRESS` — manufacturing intraday shift scheduling, nested BOM alternative selection (including separately manufactured child BOMs), project document upload progress/error feedback, cumulative contract/advance/retention/guarantee caps, currency-normalized guarantee issuance, integrity-verified private document attachment/streaming and strict ISO date validation across project accounting are implemented. Final mixed reconciliation evidence, authorization/storage regression review and exact-SHA validation remain.
+> Status: `IN_PROGRESS` — core manufacturing and project accounting workflows are implemented. Moving weighted-average inventory valuation and order-level WIP policy have been formally adopted in `docs/product/manufacturing/costing-policy.md`; executable valuation/WIP posting and opening-balance workflow remain implementation gates. Exact-SHA CI is green for 61734d7; WAMP/browser smoke testing remains owner-side.
 > Source of truth: live GitHub branch refs, commit history, files and workflow results.
 
 ## 1. Mission and boundaries
@@ -41,7 +41,7 @@ Percentages are implementation estimates only and are not test-pass claims.
 | Production order lifecycle, reservations, issues, outputs and history | 99% | Recursive parent/child orders, capacity-aware scheduling, immutable plan/release revisions, retry safety and a guard preventing start after capacity release are implemented |
 | Separate semi-finished production orders | 94% | Recursive child order creation, reservation/start guards, safe cancellation and propagation of nested child-BOM alternative choices are implemented; remaining operational planning refinements and regression evidence remain |
 | Direct labor/overhead costs through shared Ledger | 90% | Per-order and workspace-wide planned-vs-actual conversion-cost summaries are implemented; costing policy still excludes materials/WIP |
-| Material cost, unit cost, WIP valuation and product profitability | 20% | Blocked pending explicit valuation-policy decision; not implemented as final accounting |
+| Material cost, unit cost, WIP valuation and product profitability | 20% | Policy adopted: moving weighted average by warehouse/product and order-level actual-cost WIP; executable cost posting, opening valuation and finished-goods cost transfer still need implementation |
 | Projects, parties, contracts, revisions, subcontractors and guarantee lifecycle | 97% | Revision rationale/terms, comparison and auditable draft cancellation are implemented; complex contract balance reconciliation needs additional workflow polish |
 | Contract milestone schedule, invoicing and receipts | 95% | Milestone caps, invoicing/receipt balances and guarantee-to-milestone linkage are implemented; mixed correction edge cases remain |
 | Contract guarantees: issue, cap, expiry, release, private documents and audit | 98% | Core lifecycle and milestone traceability are implemented; final lifecycle review follows feature freeze |
@@ -53,9 +53,11 @@ Percentages are implementation estimates only and are not test-pass claims.
 | Tenant/Workspace/Branch auth, finance permissions, audit and idempotency | 92% | Project branch reads now follow supported branch roles; project writes remain branch-manager-only; concurrency and broader adversarial authorization review remain |
 | CI, MySQL 8.4 and full quality evidence | Deferred | Per instruction, comprehensive test and CI execution is postponed until feature implementation is frozen; local WAMP/MySQL validation remains pending |
 
-Overall implementation estimate: **approximately 97%**. This is a scope-based engineering estimate, not a test-pass percentage. The estimate excludes the unapproved inventory valuation policy and the final test/CI phase.
+Overall implementation estimate: **approximately 94%**. This is a scope-based engineering estimate, not a test-pass percentage. The policy decision is now documented, but its executable cost-posting workflow, opening valuation and owner-side WAMP/browser smoke test remain.
 
 ## 4. Implemented files and architecture
+
+Costing decision: `docs/product/manufacturing/costing-policy.md` adopts perpetual moving weighted-average cost per Tenant + Workspace + Warehouse + Product, and order-level actual-cost WIP with proportional transfer to finished goods. Legacy inventory without a defensible cost basis must be valued through an audited opening document before posting.
 
 ### Database and domain
 
