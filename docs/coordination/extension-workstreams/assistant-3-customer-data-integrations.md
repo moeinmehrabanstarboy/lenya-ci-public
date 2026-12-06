@@ -636,7 +636,7 @@ HEAD تأییدشده این مرحله: `cd4bd8bd588a100d5be76bcf7f45e450a7b24f
 - CI کد برنامه روی SHA قبلی: MySQL 8.4 موفق (۵۶۲ passed، ۱ skipped، ۳۹۸۲ assertions و rollback/reapply موفق)، Security Audit موفق و Payment Gateway موفق. آخرین Commit فقط تغییر CI است و کد اجرایی برنامه را تغییر نمی‌دهد.
 - بازبینی دستی کد: API token hashing/revocation، tenant/workspace revalidation، branch-scope fail-closed، HMAC callback، webhook allowlist و DNS pinning، private export path، XLSX XML/ZIP limits و CSV formula neutralization بررسی شدند. این بازبینی جایگزین تست نفوذ مستقل نیست.
 - محدودیت محیط: دسترسی ابزار GitHub به endpointهای Branch Protection با پاسخ 403 رد شد؛ بنابراین وضعیت Branch Protection از این نشست قابل تأیید نیست. Rulesets قابل مشاهده نیز خالی بود.
-- وضعیت شاخه‌ها: `main=b76c84292493a9a5f5baa17396952be5247ae864` و `development=d811ca0c6881a2ab9281a9a030ce6f978f34e58a`؛ هیچ‌کدام تغییر نکرده‌اند. شاخه کاری ۷۲۱ Commit جلوتر و صفر عقب‌تر است. PR #63 باز و Draft باقی مانده است.
+- وضعیت شاخه‌ها: `main=b76c84292493a9a5f5baa17396952be5247ae864` و `development=d811ca0c6881a2ab9281a9a030ce6f978f34e58a`؛ هیچ‌کدام تغییر نکرده‌اند. شاخه کاری ۷۲۱ Commit جلوتر و صفر عقب‌تر بود (وضعیت تاریخی این checkpoint). PR #63 باز و Draft باقی مانده است.
 
 مواردی که هنوز برای Ready/Production نیازمند اقدام واقعی‌اند:
 1. تست concurrency چند process مستقل و crash/recovery برای SMS، Webhook، کمپین Loyalty و Import/Export؛ تست فعلی رگرسیون منطقی Worker را پوشش می‌دهد اما جای تست توزیع‌شده را نمی‌گیرد.
@@ -646,3 +646,26 @@ HEAD تأییدشده این مرحله: `cd4bd8bd588a100d5be76bcf7f45e450a7b24f
 5. اجرای تست نهایی روی WAMP/MySQL محلی و تأیید مالک محصول.
 
 PR #63 تا تکمیل این موارد Draft می‌ماند و هیچ ادغامی به `development` یا `main` انجام نمی‌شود.
+
+
+## 13. Crash recovery و Resource Limits — 2026-12-06
+
+HEAD تأییدشده: \`7c803494aaad08456a7c0d614fec0121d3d2b192\`.
+
+- فرمان \`integrations:recover-stuck-deliveries\` اکنون Timestampهای \`CarbonImmutable\` را نیز می‌پذیرد. تست بازیابی یک ایراد واقعی نوع پارامتر را کشف کرد که مانع اجرای مسیرهای SMS، Webhook و Import می‌شد؛ سه امضای متد با \`DateTimeInterface\` سازگار شدند.
+- تست بازیابی جدید، Workerهای قدیمی SMS و Webhook و هر دو وضعیت Import یعنی \`validating\` و \`processing\` را بررسی می‌کند. رکوردهای قدیمی باید دوباره صف‌بندی شوند؛ رکوردهای تازه نباید دوباره dispatch شوند. تست در CI موفق است.
+- تست‌های Resource Limit جدید: CSV بیش از ۵۰٬۰۰۰ ردیف، CSV بیش از ۱۰۰ ستون، UTF-8 نامعتبر، XLSX خروجی بیش از ۵۰٬۰۰۰ ردیف در هر شیت و XLSX ورودی با بیش از ۵۰ MiB حجم بازشده. هر پنج تست موفق‌اند.
+- ماتریس CI به اجرای \`SpreadsheetReaderResourceLimitTest\` مجهز شد.
+- GitHub Actions روی HEAD فعلی: Tests موفق؛ Static Quality، OpenAPI lint، ۱۳۱ تست قراردادی Frontend، Build و SQLite migration rollback/reapply موفق. MySQL 8.4: ۵۶۸ passed، ۱ skipped، ۴٬۰۰۲ assertions؛ migration rollback/reapply موفق. Security Audit و Payment Gateway نیز موفق‌اند.
+- هیچ اتصال زنده به سرویس‌دهنده پیامک یا Sandbox واقعی در این مرحله برقرار نشده است. تست‌های Worker، رگرسیون و crash-recovery منطقی‌اند و جایگزین تست هم‌زمانی چندپردازشی واقعی یا تست شبکه/Provider واقعی نیستند.
+- شاخه کاری در مقایسه زنده با \`development\`: ۷۴۱ Commit جلوتر و ۱ عقب‌تر است. تنها Commit جدید روی development نسبت به مبنای قبلی، تغییر مستندات دستیار اول (\`23c833828eff8e2c8715e511e67c36c24d8bc126\`) است؛ برای حفظ محدوده مسئولیت، این شاخه را خودکار rebase/merge نکردیم.
+- \`main=b76c84292493a9a5f5baa17396952be5247ae864\` و \`development=23c833828eff8e2c8715e511e67c36c24d8bc126\` دست‌نخورده باقی مانده‌اند. هیچ شاخه‌ای حذف نشده است. PR #63 باز و Draft است و ادغام انجام نشده است.
+
+موارد باز:
+1. تست concurrency چند process مستقل و crash/recovery واقعی روی MySQL برای SMS، Webhook و Import/Export؛ تست فعلی deterministic است و اجرای هم‌زمان واقعی را اثبات نمی‌کند.
+2. تست عملی روی WAMP/MySQL محلی و تأیید مالک محصول.
+3. انتخاب Provider واقعی پیامک، دریافت Sandbox مجاز و اعتبارسنجی قرارداد callback.
+4. بررسی Branch Protection توسط مالک مخزن؛ API اتصال GitHub در این نشست برای خواندن این تنظیمات 403 برگرداند.
+5. تست نفوذ مستقل و ارزیابی محیط Production.
+
+PR #63 تا تعیین تکلیف این موارد Draft می‌ماند. هیچ تغییری به \`main\` یا \`development\` اعمال نشود.
