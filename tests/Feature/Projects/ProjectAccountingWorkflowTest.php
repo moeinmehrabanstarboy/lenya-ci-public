@@ -324,6 +324,94 @@ class ProjectAccountingWorkflowTest extends TestCase
         }
     }
 
+    public function test_default_retention_recovery_is_clamped_to_remaining_revised_contract_allowance(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('مانده سپرده پس از اصلاحیه');
+        $operations = app(SharedOperationsService::class);
+        $projects = app(ProjectAccountingService::class);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+
+        $clientId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'کارفرمای سقف سپرده',
+            'type' => 'customer',
+        ]);
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'PRJ-RETENTION-CLAMP',
+            'title' => 'کنترل پیشنهاد سپرده در اصلاحیه',
+            'client_party_id' => $clientId,
+            'budget_amount' => '1500.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-retention-clamp-project',
+        ]);
+        $contractId = $projects->createContract($workspace->getKey(), $projectId, $owner, [
+            'contract_number' => 'RETENTION-CLAMP-001',
+            'contract_type' => 'main',
+            'counterparty_party_id' => $clientId,
+            'idempotency_key' => 'project-retention-clamp-contract',
+        ]);
+
+        $firstRevisionId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '1000.0000',
+            'currency' => $currency,
+            'advance_percent' => '0.0000',
+            'retention_percent' => '20.0000',
+            'guarantee_amount' => '0.0000',
+            'idempotency_key' => 'project-retention-clamp-revision-01',
+        ]);
+        $projects->approveContractRevision($workspace->getKey(), $firstRevisionId, $owner);
+
+        $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+            'contract_revision_id' => $firstRevisionId,
+            'valuation_type' => 'interim',
+            'period_start' => '2026-09-01',
+            'period_end' => '2026-09-30',
+            'items' => [[
+                'description' => 'رزرو سپرده با نرخ اولیه بیست درصد',
+                'quantity' => '1.0000',
+                'unit_rate' => '100.0000',
+            ]],
+            'advance_recovery' => '0.0000',
+            'retention_amount' => '20.0000',
+            'idempotency_key' => 'project-retention-clamp-valuation-01',
+        ]);
+
+        $secondRevisionId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '1200.0000',
+            'currency' => $currency,
+            'advance_percent' => '0.0000',
+            'retention_percent' => '5.0000',
+            'guarantee_amount' => '0.0000',
+            'change_summary' => 'افزایش مبلغ کل و کاهش نرخ سپرده',
+            'idempotency_key' => 'project-retention-clamp-revision-02',
+        ]);
+        $projects->approveContractRevision($workspace->getKey(), $secondRevisionId, $owner);
+
+        $nextValuationId = $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+            'contract_revision_id' => $secondRevisionId,
+            'valuation_type' => 'interim',
+            'period_start' => '2026-10-01',
+            'period_end' => '2026-10-31',
+            'items' => [[
+                'description' => 'سپرده پیشنهادی باید به مانده سقف محدود شود',
+                'quantity' => '1.0000',
+                'unit_rate' => '1100.0000',
+            ]],
+            'idempotency_key' => 'project-retention-clamp-valuation-02',
+        ]);
+
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $nextValuationId,
+            'gross_amount' => '1100.0000',
+            'retention_amount' => '40.0000',
+            'status' => 'draft',
+        ]);
+    }
+
     public function test_project_contract_and_weighted_progress_workflow_uses_approved_leaf_weights(): void
     {
         [$owner, $tenant, $workspace] = $this->business('پروژه آزمون');
