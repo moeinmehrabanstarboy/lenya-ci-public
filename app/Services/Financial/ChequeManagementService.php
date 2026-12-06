@@ -3,14 +3,17 @@
 namespace App\Services\Financial;
 
 use App\Models\LedgerEntry;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -86,7 +89,7 @@ final class ChequeManagementService
         return [$tenant, $workspace, $branchScope, $this->permissions->allows((string) $membership->role, 'finance.manage', (int) $workspace->getKey()) && $this->permissions->allows((string) $membership->role, 'cheques.manage', (int) $workspace->getKey())];
     }
 
-    /** @param list<int>|null $branchScope */
+    /** @param  list<int>|null  $branchScope */
     private function assertBranchScope(?int $branchId, ?array $branchScope): void
     {
         if ($branchScope !== null && ($branchId === null || ! in_array($branchId, $branchScope, true))) {
@@ -160,6 +163,7 @@ final class ChequeManagementService
                 $data['currency_precision'] = $currency === strtoupper((string) $organization->currency)
                     ? (int) $organization->currency_precision
                     : $this->currencyPolicy->precision($currency);
+
                 return $data;
             })->all();
 
@@ -224,7 +228,7 @@ final class ChequeManagementService
                     'branch_id' => $document->branch_id === null ? null : (int) $document->branch_id,
                     'document_number' => (string) $document->document_number,
                     'currency' => (string) $document->currency,
-                    'remaining_amount' => \App\Support\Operations\Decimal::subtract(
+                    'remaining_amount' => Decimal::subtract(
                         (string) $document->total_amount,
                         (string) $document->paid_amount,
                     ),
@@ -243,7 +247,7 @@ final class ChequeManagementService
                     'branch_id' => $document->branch_id === null ? null : (int) $document->branch_id,
                     'document_number' => (string) $document->document_number,
                     'currency' => (string) $document->currency,
-                    'remaining_amount' => \App\Support\Operations\Decimal::subtract(
+                    'remaining_amount' => Decimal::subtract(
                         (string) $document->total_amount,
                         (string) $document->received_amount,
                     ),
@@ -256,7 +260,7 @@ final class ChequeManagementService
      * Save the workspace-wide cheque print template. Branch operators cannot
      * change a template shared by the whole workspace.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public function savePrintLayout(int $workspaceId, User $actor, array $data): void
     {
@@ -392,7 +396,7 @@ final class ChequeManagementService
     }
 
     /**
-     * @param list<int|string> $days ISO weekdays: Monday=1 through Sunday=7.
+     * @param  list<int|string>  $days  ISO weekdays: Monday=1 through Sunday=7.
      */
     public function saveWorkingDays(int $workspaceId, User $actor, array $days): void
     {
@@ -483,7 +487,7 @@ final class ChequeManagementService
     /**
      * Add or replace one explicit workspace-wide date override.
      *
-     * @param array{calendar_date:string,is_working_day:bool,label:string} $data
+     * @param  array{calendar_date:string,is_working_day:bool,label:string}  $data
      */
     public function saveCalendarOverride(int $workspaceId, User $actor, array $data): int
     {
@@ -874,6 +878,7 @@ final class ChequeManagementService
 
                         try {
                             $decoded = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
+
                             return is_array($decoded) ? $decoded : null;
                         } catch (\Throwable) {
                             return null;
@@ -968,7 +973,7 @@ final class ChequeManagementService
      * remain separated by direction and currency; no FX conversion is applied.
      *
      * @param list<int>|null $branchScope
-     * @param array{configured:bool,workingDays:list<int>,overrides:list<array{id:int,calendarDate:string,isWorkingDay:bool,label:string}>} $calendar
+     * @param  array{configured:bool,workingDays:list<int>,overrides:list<array{id:int,calendarDate:string,isWorkingDay:bool,label:string}>}  $calendar
      */
     private function adjustedMaturitySchedule(
         object $tenant,
@@ -1070,7 +1075,7 @@ final class ChequeManagementService
             ];
 
             $groups[$key]['count']++;
-            $groups[$key]['amount'] = \App\Support\Operations\Decimal::add(
+            $groups[$key]['amount'] = Decimal::add(
                 $groups[$key]['amount'],
                 (string) $cheque->amount,
             );
@@ -1315,7 +1320,7 @@ final class ChequeManagementService
                 $amountRoundingMode,
             );
 
-            if (\App\Support\Operations\Decimal::compare($rawAmount, $amount) !== 0) {
+            if (Decimal::compare($rawAmount, $amount) !== 0) {
                 throw ValidationException::withMessages([
                     'amount' => 'مبلغ چک با دقت مجاز ارز سازگار نیست؛ مبلغ را بدون گردکردن و با رقم اعشار مجاز وارد کنید.',
                 ]);
@@ -1603,7 +1608,7 @@ final class ChequeManagementService
      * Each allocation creates its own balanced Ledger payment and an immutable
      * source allocation row, while the cheque itself is marked cleared once.
      *
-     * @param list<array{document_id:int|string, amount:string|int}> $allocations
+     * @param  list<array{document_id:int|string, amount:string|int}>  $allocations
      */
     public function settleWithAllocations(
         int $workspaceId,
@@ -1706,13 +1711,13 @@ final class ChequeManagementService
                     $allocationPrecision,
                     $allocationRoundingMode,
                 );
-                if (\App\Support\Operations\Decimal::compare($rawAmount, $amount) !== 0) {
+                if (Decimal::compare($rawAmount, $amount) !== 0) {
                     throw ValidationException::withMessages([
                         "allocations.{$index}.amount" => 'مبلغ تخصیص نباید با سیاست دقت ارز گرد شود؛ تعداد رقم اعشار مجاز را رعایت کنید.',
                     ]);
                 }
 
-                if (\App\Support\Operations\Decimal::compare($amount, '0') <= 0) {
+                if (Decimal::compare($amount, '0') <= 0) {
                     throw ValidationException::withMessages([
                         "allocations.{$index}.amount" => 'مبلغ هر تخصیص باید مثبت باشد.',
                     ]);
@@ -1734,17 +1739,17 @@ final class ChequeManagementService
                     ]);
                 }
 
-                $remaining = \App\Support\Operations\Decimal::subtract(
+                $remaining = Decimal::subtract(
                     (string) $document->total_amount,
                     (string) $document->{$balanceColumn},
                 );
-                if (\App\Support\Operations\Decimal::compare($amount, $remaining) > 0) {
+                if (Decimal::compare($amount, $remaining) > 0) {
                     throw ValidationException::withMessages([
                         "allocations.{$index}.amount" => 'مبلغ تخصیص از مانده سند بیشتر است.',
                     ]);
                 }
 
-                $total = \App\Support\Operations\Decimal::add($total, $amount);
+                $total = Decimal::add($total, $amount);
                 $prepared[] = [
                     'document_id' => $documentId,
                     'amount' => $amount,
@@ -1761,7 +1766,7 @@ final class ChequeManagementService
                 ]);
             }
 
-            if (\App\Support\Operations\Decimal::compare($total, (string) $cheque->amount) !== 0) {
+            if (Decimal::compare($total, (string) $cheque->amount) !== 0) {
                 throw ValidationException::withMessages([
                     'allocations' => 'جمع تخصیص‌ها باید دقیقاً برابر مبلغ چک باشد.',
                 ]);
@@ -1803,7 +1808,7 @@ final class ChequeManagementService
 
                 if (! $payment || $payment->journal_entry_id === null
                     || strtoupper((string) $payment->currency) !== $currency
-                    || \App\Support\Operations\Decimal::compare((string) $payment->amount, $allocation['amount']) !== 0) {
+                    || Decimal::compare((string) $payment->amount, $allocation['amount']) !== 0) {
                     throw ValidationException::withMessages([
                         'allocations.'.$index => 'مبلغ نهایی پرداخت پس از اعمال دقت ارز با مبلغ تخصیص سازگار نیست.',
                     ]);
@@ -2147,7 +2152,7 @@ final class ChequeManagementService
                 || $payment->reversal_journal_entry_id !== null
                 || (int) $payment->financial_account_id !== (int) $cheque->financial_account_id
                 || strtoupper((string) $payment->currency) !== strtoupper((string) $cheque->currency)
-                || \App\Support\Operations\Decimal::compare((string) $payment->amount, (string) $cheque->amount) !== 0
+                || Decimal::compare((string) $payment->amount, (string) $cheque->amount) !== 0
                 || $payment->journal_entry_id === null) {
                 throw ValidationException::withMessages([
                     'payment' => 'پرداخت مرتبط با چک قابل برگشت امن نیست یا قبلاً برگشت داده شده است.',
@@ -2178,12 +2183,12 @@ final class ChequeManagementService
 
             $balanceColumn = $isOutgoing ? 'paid_amount' : 'received_amount';
             $currentBalance = (string) $document->{$balanceColumn};
-            $newBalance = \App\Support\Operations\Decimal::subtract(
+            $newBalance = Decimal::subtract(
                 $currentBalance,
                 (string) $payment->amount,
             );
 
-            if (\App\Support\Operations\Decimal::compare($newBalance, '0') < 0) {
+            if (Decimal::compare($newBalance, '0') < 0) {
                 throw ValidationException::withMessages([
                     'document' => 'مانده سند با مبلغ پرداخت قابل برگشت سازگار نیست.',
                 ]);
@@ -2218,7 +2223,7 @@ final class ChequeManagementService
                     'updated_at' => now(),
                 ]);
 
-            $newStatus = \App\Support\Operations\Decimal::compare($newBalance, '0') === 0
+            $newStatus = Decimal::compare($newBalance, '0') === 0
                 ? 'open'
                 : 'partially_paid';
 
@@ -2291,13 +2296,13 @@ final class ChequeManagementService
     }
 
     /**
-     * @param \Illuminate\Support\Collection<int, object> $allocations
+     * @param Collection<int, object> $allocations
      */
     private function reverseAllocatedSettlement(
-        \App\Models\Tenant $tenant,
+        Tenant $tenant,
         Workspace $workspace,
         object $cheque,
-        \Illuminate\Support\Collection $allocations,
+        Collection $allocations,
         int $settlementSequence,
         User $actor,
         string $reason,
@@ -2319,7 +2324,7 @@ final class ChequeManagementService
             if ($documentId < 1
                 || (string) $allocation->document_type !== ($isOutgoing ? 'payable' : 'receivable')
                 || strtoupper((string) $allocation->currency) !== strtoupper((string) $cheque->currency)
-                || \App\Support\Operations\Decimal::compare(
+                || Decimal::compare(
                     (string) $allocation->amount,
                     '0',
                 ) <= 0) {
@@ -2328,7 +2333,7 @@ final class ChequeManagementService
                 ]);
             }
 
-            $allocationTotal = \App\Support\Operations\Decimal::add(
+            $allocationTotal = Decimal::add(
                 $allocationTotal,
                 (string) $allocation->amount,
             );
@@ -2347,7 +2352,7 @@ final class ChequeManagementService
                 || (int) ($payment->{$documentKey} ?? 0) !== $documentId
                 || (int) $payment->journal_entry_id !== (int) $allocation->journal_entry_id
                 || strtoupper((string) $payment->currency) !== strtoupper((string) $cheque->currency)
-                || \App\Support\Operations\Decimal::compare(
+                || Decimal::compare(
                     (string) $payment->amount,
                     (string) $allocation->amount,
                 ) !== 0) {
@@ -2370,12 +2375,12 @@ final class ChequeManagementService
                 ]);
             }
 
-            $newBalance = \App\Support\Operations\Decimal::subtract(
+            $newBalance = Decimal::subtract(
                 (string) $document->{$balanceColumn},
                 (string) $payment->amount,
             );
 
-            if (\App\Support\Operations\Decimal::compare($newBalance, '0') < 0) {
+            if (Decimal::compare($newBalance, '0') < 0) {
                 throw ValidationException::withMessages([
                     'document' => 'مانده سند با مبلغ تخصیص برگشت‌خورده سازگار نیست.',
                 ]);
@@ -2416,7 +2421,7 @@ final class ChequeManagementService
                 ->where('id', $documentId)
                 ->update([
                     $balanceColumn => $newBalance,
-                    'status' => \App\Support\Operations\Decimal::compare($newBalance, '0') === 0
+                    'status' => Decimal::compare($newBalance, '0') === 0
                         ? 'open'
                         : 'partially_paid',
                     'updated_at' => now(),
@@ -2443,7 +2448,7 @@ final class ChequeManagementService
             $journalIds[] = (int) $reversal->getKey();
         }
 
-        if (\App\Support\Operations\Decimal::compare($allocationTotal, (string) $cheque->amount) !== 0
+        if (Decimal::compare($allocationTotal, (string) $cheque->amount) !== 0
             || count($reversalIds) !== $allocations->count()) {
             throw ValidationException::withMessages([
                 'allocations' => 'جمع یا تعداد تخصیص‌های برگشت‌خورده با مبلغ و تاریخچه تسویه چک سازگار نیست.',

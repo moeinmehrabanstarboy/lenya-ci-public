@@ -13,6 +13,7 @@ use App\Services\Financial\ReverseFinancialTransaction;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -37,7 +38,8 @@ final class PayrollRunCorrectionService
      * account balance from the posted journal; debit and credit deltas must
      * balance exactly before the draft can be stored.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
+     *
      * @throws JsonException
      */
     public function create(Workspace $workspace, User $actor, array $data): PayrollRunCorrection
@@ -902,9 +904,9 @@ final class PayrollRunCorrectionService
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, object>
+     * @return Collection<int, object>
      */
-    private function postedCorrectionLines(int $tenantId, int $workspaceId, int $runId): \Illuminate\Support\Collection
+    private function postedCorrectionLines(int $tenantId, int $workspaceId, int $runId): Collection
     {
         return DB::table('payroll_run_correction_lines as lines')
             ->join('payroll_run_corrections as corrections', function ($join): void {
@@ -928,8 +930,8 @@ final class PayrollRunCorrectionService
      * Apply payroll-affecting correction lines to immutable original slips.
      * "other" lines are accounting counterpart lines and do not change slip totals.
      *
-     * @param iterable<object> $slips
-     * @param iterable<object|array<string, mixed>> $correctionLines
+     * @param  iterable<object>  $slips
+     * @param  iterable<object|array<string, mixed>>  $correctionLines
      * @return array<int, array<string, int|string|null>>
      */
     private function correctedSlipSnapshots(iterable $slips, iterable $correctionLines): array
@@ -1022,7 +1024,7 @@ final class PayrollRunCorrectionService
     }
 
     /**
-     * @param iterable<object> $lines
+     * @param  iterable<object>  $lines
      * @return array<int, array{side:string,amount:string}>
      */
     private function accountBalances(iterable $lines): array
@@ -1069,8 +1071,8 @@ final class PayrollRunCorrectionService
     }
 
     /**
-     * @param array<int, array{side:string,amount:string}> $balances
-     * @param array<int, string> $deltas
+     * @param  array<int, array{side:string,amount:string}>  $balances
+     * @param  array<int, string>  $deltas
      * @return list<array{chart_account_id:int,side:string,amount:string}>
      */
     private function applyDeltas(array $balances, array $deltas): array
@@ -1133,7 +1135,7 @@ final class PayrollRunCorrectionService
     }
 
     /**
-     * @param array<string, mixed> $metadata
+     * @param  array<string, mixed>  $metadata
      */
     private function recordEvent(
         int $tenantId,

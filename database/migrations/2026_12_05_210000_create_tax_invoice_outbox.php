@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     private const EVENTS_UPDATE_TRIGGER = 'tax_invoice_outbox_events_no_update';
+
     private const EVENTS_DELETE_TRIGGER = 'tax_invoice_outbox_events_no_delete';
 
     public function up(): void

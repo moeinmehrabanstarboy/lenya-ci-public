@@ -64,7 +64,7 @@ class FinancialDocumentService
      * Branch members cannot access workspace-wide bank accounts because those
      * accounts may contain transactions spanning branches.
      *
-     * @param list<int>|null $branchScope
+     * @param  list<int>|null  $branchScope
      */
     private function assertFinancialBranchAccess(?int $accountBranchId, ?array $branchScope): void
     {
@@ -1455,8 +1455,7 @@ class FinancialDocumentService
                 $absoluteBankAmount = str_starts_with($bankAmount, '-')
                     ? substr($bankAmount, 1)
                     : $bankAmount;
-                $matchingCheques = $candidates->filter(static fn (object $cheque): bool =>
-                    (int) $cheque->financial_account_id === (int) $transaction->financial_account_id
+                $matchingCheques = $candidates->filter(static fn (object $cheque): bool => (int) $cheque->financial_account_id === (int) $transaction->financial_account_id
                     && ($transaction->account_branch_id === null
                         || (int) ($cheque->branch_id ?? 0) === (int) $transaction->account_branch_id)
                     && strtoupper((string) $cheque->currency) === strtoupper((string) $transaction->currency)
@@ -1893,7 +1892,7 @@ class FinancialDocumentService
      * entries. Every entry must individually reconcile to the same bank
      * account, currency, direction and local transaction date.
      *
-     * @param list<array{ledger_entry_id:int|string, amount:string|int}> $allocations
+     * @param  list<array{ledger_entry_id:int|string, amount:string|int}>  $allocations
      */
     public function allocateBankTransaction(
         int $workspaceId,
@@ -2965,7 +2964,6 @@ class FinancialDocumentService
             ),
         ];
     }
-
 
     /**
      * Forecast expected receipts and payments by business date and currency.
