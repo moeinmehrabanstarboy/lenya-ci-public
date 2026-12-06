@@ -315,3 +315,13 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Both regression paths are authored only; no local test or final CI pass is claimed. The exact-SHA validation stage must execute them on the final branch head.
 - The membership query now consistently requires `branches.status = active` in the authorization methods and the branch-scope discovery queries. A source branch deactivation therefore revokes the organization-wide grant rather than leaving a stale organization capability.
 - PR #64 remains Draft and unmerged, targeting `development`. `main`, `development` and other assistant branches remain untouched.
+
+
+## 15. Valuation correction settlement-state consistency — 2026-12-06
+
+- Found a mismatch between server rules and dashboard presentation: the settlement mutation already rejects an original valuation with a correction child, but the project dashboard still calculated and displayed its old remaining payable balance while that correction existed.
+- Service fix `d3c90b42dc22b29637961016e98241a116532c89`: the valuation projection exposes `has_active_correction`; corrected source records now show zero remaining payable and cannot release retention while the correction is active. Cancelling a draft correction clears its active source link and therefore restores the original valuation's balance normally.
+- UI fix `808aa6cae8f32ef592c2c384b3565d00d66f263b`: show an explicit status note that the original document is superseded for settlement; the payment selector already filters by server-calculated remaining payable amount, so corrected source rows are no longer selectable.
+- Feature regression `38cfe2957ea0e405e4bc38e25e46ae134126134f`: during the multi-milestone correction workflow, assert the original has an active correction, zero remaining payable, cannot release retention, and rejects an attempted receipt.
+- Frontend source-contract regression `764b9028564faefd2f7915101f552c7855e962d7`: assert the API projection and UI explanation remain wired together.
+- These tests are authored but not executed. The complete exact-SHA validation stage must include the MySQL 8.4 / SQLite project-accounting regression and frontend contract/build checks.
