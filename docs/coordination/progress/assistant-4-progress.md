@@ -488,7 +488,7 @@
 - Partial/uncommitted work: no partially written GitHub file is known. Local worktree/dirty status remains unavailable via the GitHub-only environment; no user-local change has been touched or discarded.
 - Tests: no new PHP, TypeScript, Node, browser, MySQL, or concurrency tests were executed in this checkpoint. The static contract count is a source count, not a pass result. No test result is claimed for the new code.
 - Last source-verified SHA before this checkpoint: `07e437eefd4cb0d800188be6a2446ae5805e9afc`. This is a source-inspection checkpoint, not a validated/tested release SHA.
-- Current overall implementation estimate: **44%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
+- Current overall implementation estimate: **45%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
 - Next: audit Store returns, receiving, cash shift, stock valuation visibility and concurrent inventory update paths; then revisit Restaurant billing/KDS and Hospitality/Gaming UI keyboard, mobile, loading, empty and error-state coverage. Continue branch and progress checkpoints. Keep PR #67 Draft and unmerged; defer the full required test matrix until Feature Freeze.
 
 ## Recovery checkpoint — Inventory scope, store returns, stocktake and cash operations (2026-12-06)
@@ -537,4 +537,43 @@
 - Files changed: `resources/js/lib/finance.ts`, Restaurant and Gaming live pages, `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`, and this progress file.
 - Current overall implementation estimate: **44%**. This is a scope estimate only.
 - Next: finish reviewing end-to-end Restaurant bill/payment and Gaming end-session/payment UI, confirm Hospitality deposit/refund boundaries, and check remaining shared Operation financial data and page states. Maintain Draft PR #67 and do not merge. Defer comprehensive tests until Feature Freeze.
+
+## Recovery checkpoint — Hospitality reservation deposit refund (2026-12-06)
+
+- Verified branch HEAD before checkpoint: `d9bbc4d8c4acf420faecb06c57ca66b1606b966d`. PR #67 remains open Draft and its head SHA matches the branch; base remains `development`. No merge was performed.
+- Closed a functional Hospitality gap: cancellation previously set a refundable deposit balance, but did not expose a workflow to actually return that money. Added a real, server-backed deposit-refund operation; the old refundable balance is no longer presented as if money had already been returned.
+- New migration `2026_12_06_170000_create_hospitality_reservation_deposit_refunds.php` creates a Tenant/Workspace/Branch/Reservation-scoped refund history table with account and ledger FKs, branch-scoped idempotency uniqueness, and MySQL/SQLite immutable update/delete triggers. Rollback refuses to drop the table after refund history exists.
+- Added `HospitalityService::refundReservationDeposit()`:
+  - Requires active Hospitality write access and `finance.manage`.
+  - Locks the reservation under Tenant + Workspace + Branch scope.
+  - Requires cancelled reservation, an original deposit amount, original deposit financial account and original deposit ledger entry.
+  - Validates fixed-decimal amount, normalizes to Workspace currency, and refuses zero-after-rounding or amount above remaining refundable balance.
+  - Supports exact idempotent replay using the payload hash and returns the original ledger entry.
+  - Requires active matching financial account for the branch/currency.
+  - Posts the reversal journal (debit reservation-advance liability chart 2200; credit selected cash/bank chart) through the existing Hospitality Journal service.
+  - Inserts immutable refund history and reduces `deposit_refundable_amount` in the same DB transaction; writes a branch-tagged Audit event.
+- Added throttled Route `POST /workspaces/{workspace}/branches/{branch}/hospitality/reservations/{reservation}/deposit-refunds` and Controller validation/response. Success status is returned only after the transactional Service call completes.
+- Hospitality pageData now returns scoped refund history only to `canViewFinance` users; that permission is already true for a user with `finance.manage`. The UI renders a refund form only for finance managers, cancelled reservations, and a positive remaining refundable amount; amount comparison uses the shared exact BigInt decimal helper. It shows the historical amounts/account/ledger/time and labels the balance as `مانده قابل‌استرداد`. Backend validation remains authoritative.
+- Extended `HospitalityBillingWorkflowTest` to cover deposit 40, cancellation penalty 10, refundable balance 30, refund 20, balanced advance/cash ledger lines, remaining balance 10, exact retry without another refund/journal, rejection of over-refund with a new key, and Inertia visibility of the authorized refund history.
+- Added one static contract for the migration, immutability, scoped/idempotent service, original-deposit evidence, route/controller and UI. Static Assistant-4 contract file now has 29 test declarations.
+- Commits in this checkpoint:
+  - `14ee8dcb5f6008a986f6ece54c063ef76833c558` — immutable refund history migration
+  - `63fa7e5550f6cee4a3b6a1806e167204e4ea291d` — refund service workflow
+  - `a3ff14507734c0143da1b3a731893a724ca499c3` — refund route
+  - `65691fd27a965619431533f0695b5abd28d8279d` — controller endpoint
+  - `b6380411c7cce768cc8b037266561d8396aaef0c` — scoped refund history in pageData
+  - `f833d0a046b420a355a8852b11d75227ee3db3af` — initial refund UI
+  - `968bb7a0169794011f4b7c02f849f9ee51109b2f` — Feature refund/ledger/idempotency/over-refund scenario
+  - `231ed35959090b0a90d7fa07ab21b5dc8fc29e0b` — static contract
+  - `b0b5e03b8a9cc1a502501e53d8c5e76cba6c15dd` — require original deposit account/ledger evidence
+  - `ad90c47bfa0e91791ce13eef1e0a2d1cf966fef8` — label remaining refundable amount
+  - `50a90673c267f83c8d8f3a73f23d34b1b028ca05` — static original-deposit evidence assertions
+  - `d9bbc4d8c4acf420faecb06c57ca66b1606b966d` — Inertia refund-history assertion
+  - followed by this progress checkpoint.
+- Files changed: migration, HospitalityService, HospitalityController, `routes/hospitality.php`, Hospitality live page, HospitalityBillingWorkflowTest, Assistant-4 static contract, and this Progress file.
+- Source-only verification before this checkpoint confirmed migration/FKs/triggers, finance permission + branch scope, original deposit evidence, idempotency and refund cap, balanced ledger sides, route/controller wiring, exact UI amount guard/history, Feature refund scenarios and static contract count. These checks are not a substitute for execution.
+- Tests: no PHP/Pest/PHPUnit, Node, TypeScript, browser, MySQL or concurrency test was run. The updated Feature test and 29 static contract tests are added but **not run**. No green test result is claimed.
+- Local worktree/dirty status remains unavailable via the GitHub connector; no local changes were altered or discarded.
+- Current overall implementation estimate: **45%**. This is a scope estimate, not validation or release-readiness.
+- Next: continue remaining Store/Restaurant/Gaming functionality and UX audit; review KDS completion-to-stock links, Gaming end-session/payment UI, Restaurant bill split/payment paths, Store returns/stock valuation/cash flows and cross-vertical responsive/accessibility states. Keep PR #67 Draft and unmerged. Defer the comprehensive test matrix until Feature Freeze.
 
