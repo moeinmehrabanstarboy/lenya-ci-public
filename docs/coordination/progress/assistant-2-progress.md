@@ -731,3 +731,17 @@ Base HEAD for this implementation: `e26bebc11dd5a2d56a6c97c4ecadb621c5b24ebb`.
 - Accounting boundary: do not auto-post WIP variance / abnormal scrap until an explicitly approved offset account and policy exist. Do not invent a default offset or FX rate. WIP reversal remains a separate source-aware workflow because physical inventory and downstream output must be corrected together; do not issue a GL-only reversal.
 - No tests or CI have been run for this slice. No code change has been made yet.
 - Exact next step: finish reading the mapping validation / controller contract and shared journal source requirements, then implement the immutable link migration and bridge service as one small checkpoint.
+
+
+## Implementation checkpoint — explicit opening-valuation offset account
+
+- Latest code checkpoint before this Progress update: `e3a1c6d285487ee8ba992661ce6cfb69b2f9905b`.
+- Added `opening_balance_equity` as a separate Finance-managed account mapping role. It accepts only an active, same-Tenant/same-Workspace, leaf chart account of type `equity`, normal side `credit`, and without financial-account/category bindings.
+- Manufacturing mapping page now exposes eligible equity accounts separately from asset and expense accounts. The controller validates the additional role; the mapping service still uses append-only revisions, workspace row locking, idempotency, and Audit.
+- Added Feature assertions to the existing account-mapping test for account type, credit-normal validation path, mapping persistence, page projection and audit count. This test has been written but intentionally not executed before feature freeze.
+- No migration was required for this slice because mapping roles are stored as a string and existing immutable mapping history remains unchanged.
+- Files changed in this slice: `ManufacturingLedgerAccountMappingService.php`, `ManufacturingController.php`, `resources/js/pages/workspaces/manufacturing/index.tsx`, `ManufacturingWorkflowTest.php`, this Progress file.
+- No tests, build, static analysis, Security Audit or GitHub Actions were run. Last validated SHA remains `none`.
+- No migration has been added in this slice.
+- Capability progress: this account-mapping prerequisite is implemented in code; the WIP/opening valuation journal bridge itself remains unimplemented. Overall mission completion is not yet quantifiable from verified evidence; do not report a guessed percentage.
+- Exact next step: implement the immutable source-to-journal link and journal-posting integration for material consumption/output and opening valuation, invoking `PostFinancialJournalEntry` within the existing surrounding DB transactions. Then handle actual direct-cost reclassification only after confirming the source expense chart account is traceable. Do not post WIP variance/abnormal scrap without approved account policy; do not create GL-only reversals.
