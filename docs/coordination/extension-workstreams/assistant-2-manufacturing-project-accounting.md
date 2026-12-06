@@ -500,3 +500,4 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - The manufacturing order page separately shows net requirement, gross issue ceiling, remaining net need, excess usable consumption, remaining issue headroom and remaining scrap allowance using exact decimal values.
 - Regression coverage for zero-scrap completion, consumption with documented scrap, incomplete net consumption and stock reservation release is reserved for the final feature-freeze test phase; no test/build was run for this checkpoint.
 - The completion guard now performs the net-quantity comparison with the application's exact `Decimal` arithmetic over locked material rows, avoiding SQLite/MySQL differences in SQL decimal expression evaluation.
+- The production order table labels the decreasing reservation balance as “remaining reservation” and the consumed figure as total stock issued, matching the underlying inventory movements.
