@@ -823,6 +823,10 @@ class ManufacturingWorkflowTest extends TestCase
         $this->assertSame('52.5000', $costDetails['plannedConversionCost']);
         $this->assertSame('65.0000', $costDetails['actualConversionCost']);
         $this->assertSame('12.5000', $costDetails['conversionCostVariance']);
+        $this->assertSame('77.8400', $costDetails['wipDebitTotal']);
+        $this->assertSame('0.0000', $costDetails['wipCreditTotal']);
+        $this->assertSame('77.8400', $costDetails['wipBalance']);
+        $this->assertCount(3, $costDetails['wipEntries']);
 
         $outputId = $service->recordOutput($workspace->getKey(), $orderId, $owner, [
             'quantity' => '10.0000',
@@ -872,6 +876,10 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('production_order_id', $orderId)
             ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
             ->value('balance'));
+        $settledDetails = $service->orderDetails($workspace->getKey(), $orderId, $owner);
+        $this->assertSame('0.0000', $settledDetails['wipBalance']);
+        $this->assertSame('77.8400', $settledDetails['wipDebitTotal']);
+        $this->assertSame('77.8400', $settledDetails['wipCreditTotal']);
 
         $service->transitionOrder($workspace->getKey(), $orderId, $owner, 'complete', [
             'idempotency_key' => 'mfg-complete-test-00001',
@@ -939,6 +947,8 @@ class ManufacturingWorkflowTest extends TestCase
         $this->assertNull($redactedDetails['actualConversionCost']);
         $this->assertNull($redactedDetails['conversionCostVariance']);
         $this->assertNull($redactedDetails['directCostTotal']);
+        $this->assertNull($redactedDetails['wipBalance']);
+        $this->assertSame(0, $redactedDetails['wipEntries']->count());
         $this->assertCount(0, $redactedDetails['costs']);
     }
 
