@@ -1056,3 +1056,66 @@ void test('Restaurant omits menu, order-item and settlement prices from queries 
     assert.ok(page.includes('price_delta: string | number | null'));
     assert.ok(page.includes('نیازمند مجوز مشاهده مالی'));
 });
+
+void test('Gaming omits actual session charge and currency snapshot from queries without finance view permission', () => {
+    const service = read('app/Services/Gaming/GamingCenterService.php');
+
+    const pageDataStart = service.indexOf('public function pageData(');
+    const sessionPayloadStart = service.indexOf(
+        'private function sessionPayload(',
+        pageDataStart,
+    );
+    assert.ok(pageDataStart >= 0 && sessionPayloadStart > pageDataStart);
+
+    const pageData = service.slice(pageDataStart, sessionPayloadStart);
+    const sessionQueryStart = pageData.indexOf(
+        '$recentSessions = DB::table(\'gaming_sessions\')',
+    );
+    const recentGet = pageData.indexOf('->get([', sessionQueryStart);
+    const financeGuard = pageData.indexOf(
+        "...($canViewFinance ? ['charge_amount', 'currency_snapshot'] : [])",
+        recentGet,
+    );
+    assert.ok(sessionQueryStart >= 0 && recentGet > sessionQueryStart);
+    assert.ok(financeGuard > recentGet);
+    assert.ok(!pageData.slice(recentGet, financeGuard).includes("'charge_amount'"));
+    assert.ok(!pageData.slice(recentGet, financeGuard).includes("'currency_snapshot'"));
+
+    const activeQueryStart = pageData.indexOf(
+        '$activeSessions = DB::table(\'gaming_sessions\')',
+    );
+    const activeGet = pageData.indexOf('->get([', activeQueryStart);
+    assert.ok(activeQueryStart >= 0 && activeGet > activeQueryStart);
+    assert.ok(
+        pageData.slice(activeGet, pageData.indexOf('->concat($activeSessions)', activeGet))
+            .includes('...($canViewFinance ?'),
+    );
+    assert.ok(
+        service.slice(sessionPayloadStart).includes(
+            "'chargeAmount' => ! $canViewFinance || $session->charge_amount === null ? null : (string) $session->charge_amount",
+        ),
+    );
+});
+
+void test('Restaurant omits order, modifier, menu and settlement prices from queries without finance view permission', () => {
+    const service = read('app/Services/Restaurant/RestaurantService.php');
+    const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
+
+    const pageDataStart = service.indexOf('public function pageData(');
+    const calculationStart = service.indexOf('private function calculateOrderAmount(', pageDataStart);
+    assert.ok(pageDataStart >= 0 && calculationStart > pageDataStart);
+    const pageData = service.slice(pageDataStart, calculationStart);
+
+    assert.ok(pageData.includes("...($canViewFinance ? ['unit_price'] : [])"));
+    assert.ok(pageData.includes("...($canViewFinance ? ['price_delta'] : [])"));
+    assert.ok(pageData.includes("$settlements = $canViewFinance"));
+    assert.ok(pageData.includes("->where('branch_id', $branch->id)"));
+    assert.ok(pageData.includes("...($canViewFinance ? ['restaurant_menu_items.price'] : [])"));
+    assert.ok(pageData.includes("...($canViewFinance ? ['restaurant_modifiers.price_delta'] : [])"));
+    assert.ok(pageData.includes("'unit_price' => $canViewFinance && isset($item->unit_price)"));
+    assert.ok(pageData.includes("'price_delta' => $canViewFinance && isset($modifier->price_delta)"));
+
+    assert.ok(page.includes('price: string | number | null'));
+    assert.ok(page.includes('price_delta: string | number | null'));
+    assert.ok(page.includes('نیازمند مجوز مشاهده مالی'));
+});
