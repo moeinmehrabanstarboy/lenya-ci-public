@@ -159,6 +159,13 @@ void test('production orders use shared inventory transitions and expose finance
     const service = compact(
         'app/Services/Manufacturing/ManufacturingService.php',
     );
+    const concurrencyTests = compact(
+        'tests/Feature/Operations/OperationsConcurrencyTest.php',
+    );
+    const worker = compact('tests/Support/OperationsMutationWorker.php');
+    const featureTests = compact(
+        'tests/Feature/Manufacturing/ManufacturingWorkflowTest.php',
+    );
 
     for (const action of [
         'reserve',
@@ -183,6 +190,14 @@ void test('production orders use shared inventory transitions and expose finance
     assert.match(service, /hasRecordedOrderEvent/);
     assert.match(service, /directCostTotal/);
     assert.match(service, /'costs'\s*=>\s*\$costs/);
+    assert.match(page, /operators:\s*OperatorOption\[\]/);
+    assert.match(page, /props\.operators\.map/);
+    assert.match(service, /eligibleOperatorsQuery/);
+    assert.match(service, /branch_members\.role/);
+    assert.match(featureTests, /test_bom_routing_operations_are_branch_scoped_and_finance_rates_are_hidden/);
+    assert.match(featureTests, /eligibleOperatorIds/);
+    assert.match(concurrencyTests, /test_concurrent_operator_time_logs_across_orders_reject_overlaps/);
+    assert.match(worker, /manufacturing-time-log/);
 });
 
 void test('project pages support contracts, weighted WBS, progress, documents and shared-ledger valuations', () => {
