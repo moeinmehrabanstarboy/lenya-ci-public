@@ -27,6 +27,7 @@ final class ManufacturingService
         private readonly RecordFinancialTransaction $financialTransactions,
         private readonly FinancialAccountAuthorization $financialAuthorization,
         private readonly SharedOperationsService $operations,
+        private readonly ManufacturingLedgerAccountMappingService $ledgerAccountMappings,
     ) {}
 
     private function context(int $workspaceId, User $actor, bool $write = false): array
@@ -408,6 +409,7 @@ final class ManufacturingService
         $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey());
         $canManageFinance = $canManage && $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
         $canApproveCostingPolicy = $this->financialAuthorization->canManage($workspace, $tenant, $actor);
+        $ledgerAccountMappingData = $this->ledgerAccountMappings->dataForPage($workspace, $tenant, $actor);
         $organizationCurrency = strtoupper((string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -986,6 +988,7 @@ final class ManufacturingService
             'costingNotice' => ($policy?->inventory_valuation_method ?? 'unselected') === 'moving_weighted_average'
                 ? 'سیاست میانگین موزون متحرک دائمی برای این فضای کاری تصویب شده است؛ ارزش‌گذاری بر اساس گردش واقعی موجودی انجام می‌شود.'
                 : 'بهای مواد و ارزش تولید در جریان ساخت تا زمان تصویب سیاست مصوب میانگین موزون متحرک دائمی، قابل نهایی‌سازی نیست.',
+            ...$ledgerAccountMappingData,
         ];
     }
 

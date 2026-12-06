@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Manufacturing;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
 use App\Services\Manufacturing\ManufacturingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,10 @@ use Inertia\Response;
 
 final class ManufacturingController extends Controller
 {
-    public function __construct(private readonly ManufacturingService $manufacturing) {}
+    public function __construct(
+        private readonly ManufacturingService $manufacturing,
+        private readonly ManufacturingLedgerAccountMappingService $ledgerAccountMappings,
+    ) {}
 
     private function actor(Request $request): User
     {
@@ -25,6 +29,20 @@ final class ManufacturingController extends Controller
     public function index(Request $request, int $workspace): Response
     {
         return Inertia::render('workspaces/manufacturing/index', $this->manufacturing->pageData($workspace, $this->actor($request)));
+    }
+
+    public function createLedgerAccountMapping(Request $request, int $workspace): RedirectResponse
+    {
+        $data = $request->validate([
+            'mapping_role' => ['required', 'in:inventory_asset,work_in_progress_asset'],
+            'chart_account_id' => ['required', 'integer', 'min:1'],
+            'reason' => ['required', 'string', 'min:10', 'max:255'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
+        ]);
+
+        $this->ledgerAccountMappings->createRevision($workspace, $this->actor($request), $data);
+
+        return back()->with('success', 'نسخه جدید نگاشت حساب با سابقه و Audit ثبت شد؛ هیچ سند دفترکلی ایجاد نشده است.');
     }
 
     public function approveCostingPolicy(Request $request, int $workspace): RedirectResponse

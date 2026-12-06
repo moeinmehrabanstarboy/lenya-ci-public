@@ -10,6 +10,8 @@ Route::middleware(['auth', 'tenant.current'])
         Route::get('/', [ManufacturingController::class, 'index'])->name('index');
         Route::post('/costing-policy/approve', [ManufacturingController::class, 'approveCostingPolicy'])
             ->middleware('throttle:10,1')->name('costing-policy.approve');
+        Route::post('/ledger-account-mappings', [ManufacturingController::class, 'createLedgerAccountMapping'])
+            ->middleware('throttle:10,1')->name('ledger-account-mappings.store');
         Route::get('/orders/{order}', [ManufacturingController::class, 'showOrder'])->whereNumber('order')->name('orders.show');
 
         Route::post('/work-centers', [ManufacturingController::class, 'storeWorkCenter'])->name('work-centers.store');

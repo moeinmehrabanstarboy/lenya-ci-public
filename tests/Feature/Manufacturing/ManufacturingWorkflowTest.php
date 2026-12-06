@@ -6,8 +6,10 @@ use App\Models\Organization;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -1247,6 +1249,224 @@ class ManufacturingWorkflowTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'event_key' => 'manufacturing.costing_policy.approved',
         ]);
+    }
+
+
+    public function test_finance_managed_manufacturing_account_mappings_keep_immutable_revisions_and_idempotent_audit(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('نسخه‌بندی نگاشت حساب کارخانه');
+
+        $chartAccounts = app(ChartOfAccounts::class)->ensure($workspace, $owner);
+        $assetAccounts = collect($chartAccounts)
+            ->where('account_type', 'asset')
+            ->values();
+
+        $this->assertGreaterThanOrEqual(3, $assetAccounts->count());
+
+        $inventoryAccount = $assetAccounts[0];
+        $wipAccount = $assetAccounts[1];
+        $replacementInventoryAccount = $assetAccounts[2];
+        $service = app(ManufacturingLedgerAccountMappingService::class);
+
+        $inventoryMappingId = $service->createRevision($workspace->getKey(), $owner, [
+            'mapping_role' => 'inventory_asset',
+            'chart_account_id' => (int) $inventoryAccount->id,
+            'reason' => 'تأیید حساب دارایی موجودی کالا',
+            'idempotency_key' => 'mfg-ledger-inventory-0001',
+        ]);
+
+        $this->assertSame(
+            $inventoryMappingId,
+            $service->createRevision($workspace->getKey(), $owner, [
+                'mapping_role' => 'inventory_asset',
+                'chart_account_id' => (int) $inventoryAccount->id,
+                'reason' => 'تأیید حساب دارایی موجودی کالا',
+                'idempotency_key' => 'mfg-ledger-inventory-0001',
+            ]),
+            'A retry with an identical payload must return the original mapping.',
+        );
+
+        $wipMappingId = $service->createRevision($workspace->getKey(), $owner, [
+            'mapping_role' => 'work_in_progress_asset',
+            'chart_account_id' => (int) $wipAccount->id,
+            'reason' => 'تأیید حساب دارایی تولید در جریان ساخت',
+            'idempotency_key' => 'mfg-ledger-wip-account-0001',
+        ]);
+
+        $replacementMappingId = $service->createRevision($workspace->getKey(), $owner, [
+            'mapping_role' => 'inventory_asset',
+            'chart_account_id' => (int) $replacementInventoryAccount->id,
+            'reason' => 'اصلاح مستند نگاشت حساب موجودی',
+            'idempotency_key' => 'mfg-ledger-inventory-0002',
+        ]);
+
+        $this->assertDatabaseHas('manufacturing_ledger_account_mappings', [
+            'id' => $inventoryMappingId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'mapping_role' => 'inventory_asset',
+            'revision' => 1,
+            'chart_account_id' => $inventoryAccount->id,
+        ]);
+        $this->assertDatabaseHas('manufacturing_ledger_account_mappings', [
+            'id' => $wipMappingId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'mapping_role' => 'work_in_progress_asset',
+            'revision' => 1,
+            'chart_account_id' => $wipAccount->id,
+        ]);
+        $this->assertDatabaseHas('manufacturing_ledger_account_mappings', [
+            'id' => $replacementMappingId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'mapping_role' => 'inventory_asset',
+            'revision' => 2,
+            'chart_account_id' => $replacementInventoryAccount->id,
+        ]);
+
+        $pageData = app(ManufacturingLedgerAccountMappingService::class)
+            ->dataForPage($workspace, $tenant, $owner);
+        $this->assertTrue($pageData['canManageLedgerAccountMappings']);
+        $this->assertCount(3, $pageData['ledgerAccountMappings']);
+        $this->assertCount(4, $pageData['ledgerAssetAccounts']);
+        $this->assertSame(1, (int) collect($pageData['ledgerAccountMappings'])
+            ->firstWhere('id', $replacementMappingId)->is_current);
+        $this->assertSame(0, (int) collect($pageData['ledgerAccountMappings'])
+            ->firstWhere('id', $inventoryMappingId)->is_current);
+
+        $this->assertSame(3, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'manufacturing.ledger_account_mapping.created')
+            ->count());
+
+        try {
+            DB::table('manufacturing_ledger_account_mappings')
+                ->where('id', $inventoryMappingId)
+                ->update(['reason' => 'تغییر غیرمجاز تاریخچه']);
+            $this->fail('Mapping revisions must reject updates.');
+        } catch (\Illuminate\Database\QueryException) {
+            $this->assertDatabaseHas('manufacturing_ledger_account_mappings', [
+                'id' => $inventoryMappingId,
+                'reason' => 'تأیید حساب دارایی موجودی کالا',
+            ]);
+        }
+
+        try {
+            DB::table('manufacturing_ledger_account_mappings')
+                ->where('id', $inventoryMappingId)
+                ->delete();
+            $this->fail('Mapping revisions must reject deletes.');
+        } catch (\Illuminate\Database\QueryException) {
+            $this->assertDatabaseHas('manufacturing_ledger_account_mappings', [
+                'id' => $inventoryMappingId,
+            ]);
+        }
+    }
+
+    public function test_manufacturing_account_mapping_requires_finance_manage_and_exact_active_asset_account(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('اعتبارسنجی نگاشت حساب کارخانه');
+        $chartAccounts = app(ChartOfAccounts::class)->ensure($workspace, $owner);
+        $assetAccount = collect($chartAccounts)->firstWhere('account_type', 'asset');
+        $expenseAccount = collect($chartAccounts)->firstWhere('account_type', 'expense');
+        $service = app(ManufacturingLedgerAccountMappingService::class);
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        try {
+            $service->createRevision($workspace->getKey(), $member, [
+                'mapping_role' => 'inventory_asset',
+                'chart_account_id' => (int) $assetAccount->id,
+                'reason' => 'تلاش کاربر بدون مجوز مالی',
+                'idempotency_key' => 'mfg-ledger-denied-0001',
+            ]);
+            $this->fail('A workspace member without Finance Manage must not create an account mapping.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('manufacturing_ledger_account_mappings', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'idempotency_key' => 'mfg-ledger-denied-0001',
+            ]);
+        }
+
+        try {
+            $service->createRevision($workspace->getKey(), $owner, [
+                'mapping_role' => 'inventory_asset',
+                'chart_account_id' => (int) $expenseAccount->id,
+                'reason' => 'رد حساب با ماهیت هزینه',
+                'idempotency_key' => 'mfg-ledger-expense-0001',
+            ]);
+            $this->fail('An expense chart account must not be used as an inventory or WIP asset.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('chart_account_id', $exception->errors());
+        }
+
+        [, , $otherWorkspace] = $this->business('فضای کاری دیگر برای آزمون جداسازی');
+        app(ChartOfAccounts::class)->ensure($otherWorkspace, $owner);
+        $foreignAccountId = (int) DB::table('financial_chart_accounts')
+            ->where('workspace_id', $otherWorkspace->getKey())
+            ->where('account_type', 'asset')
+            ->value('id');
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            $service->createRevision($workspace->getKey(), $owner, [
+                'mapping_role' => 'inventory_asset',
+                'chart_account_id' => $foreignAccountId,
+                'reason' => 'رد حساب دارایی فضای کاری دیگر',
+                'idempotency_key' => 'mfg-ledger-foreign-0001',
+            ]);
+            $this->fail('A chart account from another Tenant/Workspace must not be accepted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('chart_account_id', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('manufacturing_ledger_account_mappings', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'idempotency_key' => 'mfg-ledger-foreign-0001',
+        ]);
+    }
+
+    public function test_manufacturing_account_mapping_rejects_reuse_of_same_current_account_for_both_roles(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تفکیک حساب موجودی و WIP');
+        $chartAccounts = app(ChartOfAccounts::class)->ensure($workspace, $owner);
+        $assetAccount = collect($chartAccounts)->firstWhere('account_type', 'asset');
+        $service = app(ManufacturingLedgerAccountMappingService::class);
+
+        $service->createRevision($workspace->getKey(), $owner, [
+            'mapping_role' => 'inventory_asset',
+            'chart_account_id' => (int) $assetAccount->id,
+            'reason' => 'تأیید حساب دارایی موجودی کالا',
+            'idempotency_key' => 'mfg-ledger-distinct-inventory-001',
+        ]);
+
+        try {
+            $service->createRevision($workspace->getKey(), $owner, [
+                'mapping_role' => 'work_in_progress_asset',
+                'chart_account_id' => (int) $assetAccount->id,
+                'reason' => 'تلاش برای استفاده دوباره از همان حساب دارایی',
+                'idempotency_key' => 'mfg-ledger-distinct-wip-0001',
+            ]);
+            $this->fail('Current inventory and WIP mappings must use separate asset accounts.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('chart_account_id', $exception->errors());
+        }
+
+        $this->assertSame(1, DB::table('manufacturing_ledger_account_mappings')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
     }
 
     public function test_multilevel_manufacturing_can_produce_semi_finished_stock_before_final_order(): void

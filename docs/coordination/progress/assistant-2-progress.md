@@ -512,3 +512,20 @@ Base branch HEAD: `fe207422ab5c9977b0589a1c09fa03f748e8e3d6`
 - Planned files: `app/Services/Manufacturing/ManufacturingLedgerAccountMappingService.php`, `app/Services/Manufacturing/ManufacturingService.php`, `app/Http/Controllers/Manufacturing/ManufacturingController.php`, `routes/manufacturing.php`, `app/Services/Audit/RecordAuditEvent.php`, `resources/js/pages/workspaces/manufacturing/index.tsx`, `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`, and this Progress file.
 - GL posting remains disabled. This feature records approved account roles only; no journal entry is posted.
 - No change planned to shared ledger behavior, cheque, payroll, subscription, `development`, `main` or other assistant branches.
+
+
+## Implementation checkpoint — finance-managed account mapping service
+
+- Added `ManufacturingLedgerAccountMappingService` for exactly two mapping roles: `inventory_asset` and `work_in_progress_asset`.
+- Account selection is explicit. The selected chart account must be active, `account_type=asset`, and owned by the exact Tenant + Workspace. The two current mapping roles cannot point to the same chart account.
+- Writes lock the Workspace row, require Finance Manage and writable business-workspace entitlement, require an active Organization, and append the next revision. No prior mapping row is updated or deleted.
+- Idempotency uses a Workspace-scoped key and payload hash; exact retries return the existing mapping ID and changed payloads are rejected.
+- Audit event `manufacturing.ledger_account_mapping.created` now records the role, chart account, revision and reason. Audit subject existence checks both Tenant and Workspace.
+- Manufacturing page data exposes mapping history and active asset choices only to Finance Manage users.
+- Added a rate-limited `POST /ledger-account-mappings` controller/route. The response explicitly states that a mapping record does not post a journal entry.
+- Added feature tests for two mapping roles, separate asset accounts, revision replacement/history, audit count, exact retry, finance authorization, invalid expense account, cross-workspace account rejection, and DB update/delete immutability.
+- No new migration in this checkpoint; the previously committed `2026_12_06_110000_create_manufacturing_ledger_account_mappings.php` schema is reused unchanged.
+- UI implementation remains in progress; final page rendering, TypeScript, Oxfmt, Pint, SQLite migration rollback/reapply and MySQL tests are pending.
+- No automatic GL posting is enabled; no WIP account code or offset account was invented.
+- Exact implementation parent: `a06525df39f233a3c71324b9f54c8801ebcbd813`.
+- Next: add the reasoned frontend form/history display, then run branch-scoped formatter and the complete validation workflow.
