@@ -5339,6 +5339,12 @@ final class ManufacturingService
                     'reversals',
                     static fn ($join) => $join->on('reversals.original_wip_entry_id', '=', 'entries.id'),
                 )
+                ->leftJoin('manufacturing_material_issues as issue_sources', function ($join): void {
+                    $join->on('issue_sources.tenant_id', '=', 'entries.tenant_id')
+                        ->on('issue_sources.workspace_id', '=', 'entries.workspace_id')
+                        ->on('issue_sources.id', '=', 'entries.source_id')
+                        ->where('entries.source_type', '=', 'material_issue');
+                })
                 ->where('entries.tenant_id', $tenant->getKey())
                 ->where('entries.workspace_id', $workspace->getKey())
                 ->where('entries.production_order_id', $orderId)
@@ -5355,6 +5361,7 @@ final class ManufacturingService
                     'entries.created_at',
                     DB::raw('COALESCE(reversals.reversed_quantity, 0) as reversed_quantity'),
                     DB::raw('COALESCE(reversals.reversed_amount, 0) as reversed_amount'),
+                    DB::raw('COALESCE(issue_sources.allocation_history_complete, 0) as issue_allocation_history_complete'),
                 ])
                 ->map(static function (object $entry): object {
                     $entry->remaining_reversible_quantity = Decimal::compare(

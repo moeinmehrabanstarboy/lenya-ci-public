@@ -147,6 +147,7 @@ type WipEntry = {
     currency: string;
     source_type: string;
     source_id: number;
+    issue_allocation_history_complete: boolean | number | null;
     reversed_quantity: string;
     reversed_amount: string;
     remaining_reversible_quantity: string;
@@ -1904,6 +1905,11 @@ export default function ManufacturingOrderPage() {
                                                     'material_issue',
                                                     'direct_cost',
                                                 ].includes(entry.source_type) &&
+                                                (entry.source_type !==
+                                                    'material_issue' ||
+                                                    Boolean(
+                                                        entry.issue_allocation_history_complete,
+                                                    )) &&
                                                 Number(
                                                     entry.remaining_reversible_amount,
                                                 ) > 0 &&
