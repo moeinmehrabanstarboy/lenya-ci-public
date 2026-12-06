@@ -1310,6 +1310,16 @@ class ManufacturingWorkflowTest extends TestCase
             'idempotency_key' => 'mfg-ledger-cogs-000001',
         ]);
 
+        $openingEquityAccount = collect($chartAccounts)->firstWhere('code', '3000');
+        $this->assertNotNull($openingEquityAccount);
+
+        $openingEquityMappingId = $service->createRevision($workspace->getKey(), $owner, [
+            'mapping_role' => 'opening_balance_equity',
+            'chart_account_id' => (int) $openingEquityAccount->id,
+            'reason' => 'تصویب حساب مقابل ارزش‌گذاری افتتاحیه',
+            'idempotency_key' => 'mfg-ledger-opening-equity-0001',
+        ]);
+
         $this->assertDatabaseHas('manufacturing_ledger_account_mappings', [
             'id' => $inventoryMappingId,
             'tenant_id' => $tenant->getKey(),
@@ -1344,11 +1354,23 @@ class ManufacturingWorkflowTest extends TestCase
             'chart_account_id' => $cogsAccount->id,
         ]);
 
+        $this->assertDatabaseHas('manufacturing_ledger_account_mappings', [
+            'id' => $openingEquityMappingId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'mapping_role' => 'opening_balance_equity',
+            'revision' => 1,
+            'chart_account_id' => $openingEquityAccount->id,
+        ]);
+
         $pageData = app(ManufacturingLedgerAccountMappingService::class)
             ->dataForPage($workspace, $tenant, $owner);
         $this->assertTrue($pageData['canManageLedgerAccountMappings']);
-        $this->assertCount(4, $pageData['ledgerAccountMappings']);
+        $this->assertCount(5, $pageData['ledgerAccountMappings']);
         $this->assertCount(4, $pageData['ledgerAssetAccounts']);
+        $this->assertTrue(collect($pageData['ledgerEquityAccounts'])->contains(
+            static fn (object $account): bool => (int) $account->id === (int) $openingEquityAccount->id,
+        ));
         $this->assertTrue(collect($pageData['ledgerExpenseAccounts'])->contains(
             static fn (object $account): bool => (int) $account->id === (int) $cogsAccount->id,
         ));
@@ -1357,7 +1379,7 @@ class ManufacturingWorkflowTest extends TestCase
         $this->assertSame(0, (int) collect($pageData['ledgerAccountMappings'])
             ->firstWhere('id', $inventoryMappingId)->is_current);
 
-        $this->assertSame(4, DB::table('audit_events')
+        $this->assertSame(5, DB::table('audit_events')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('event_key', 'manufacturing.ledger_account_mapping.created')
