@@ -661,3 +661,22 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - Keep the XLSX 50 MiB expanded-content cap and row/column limits intact.
 - Never store oversized files, even temporarily in the private Data Exchange disk.
 - Run new Feature test during final focused validation.
+
+
+## Data Import service-level size protection checkpoint
+
+- Implementation commit: `885e7b5308894e9855b30cf80808930f29f84b77`.
+- `DataImportService` now enforces a 10 MiB upload ceiling itself, before hashing or writing to the private disk. It measures the actual temporary file size and rejects unreadable, empty or over-limit files.
+- This matches the existing 10 MiB validation in both the web DataExchangeController and versioned PublicApiController, so non-controller/internal calls cannot bypass the upload limit.
+- Added Feature regression `test_import_service_rejects_files_over_ten_mib_before_private_storage_or_database_insert`: calls the service directly with a 10 MiB + 1 KiB file and asserts no Import row or private storage file is persisted.
+- XLSX expanded-entry 50 MiB, 50k row, 100 column and XML/ZIP protection limits are unchanged.
+- Changed files:
+  - `app/Services/DataExchange/DataImportService.php`
+  - `tests/Feature/DataExchange/DataExchangeWorkflowTest.php`
+- The new size-boundary test has not yet been executed.
+- Latest application code SHA: `885e7b5308894e9855b30cf80808930f29f84b77`.
+
+### Next exact audit checkpoint
+- Re-audit API/OpenAPI operation schema and error responses for all 27 documented operations; identify any actual drift rather than cosmetic YAML differences.
+- Recheck export artifact recovery, queue after-commit behavior and cleanup failure edge cases.
+- Finalize remaining SMS/Provider external blockers and build a Feature Freeze checklist, then run all new focused and broad CI workflows.
