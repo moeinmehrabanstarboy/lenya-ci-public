@@ -3455,6 +3455,7 @@ export default function OperationsLivePage({
                                                         size="sm"
                                                         disabled={
                                                             !canManage ||
+                                                            (section === 'pos' && !canManageFinancials) ||
                                                             processing
                                                         }
                                                         onClick={() =>
