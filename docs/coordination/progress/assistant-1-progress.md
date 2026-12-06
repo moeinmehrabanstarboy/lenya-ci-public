@@ -6,7 +6,7 @@
 - Dedicated branch: `assistant-1-compliance-operations`
 - Baseline commit: `fc750dadbe363bed89bd9e4562587d311f4103ad`
 - Baseline parent / development snapshot: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Last completed checkpoint commit: `f2cafbdd30dbc7f335656df7ef2af3b1566bd794` (posted correction impact in payroll currency totals and integration regression)
+- Last completed checkpoint commit: `c9dc105cdedecc48a90ac77bd2dacf7fd6ec598b` (progress checkpoint for payroll report correction totals)
 - Status: Recovery completed; cash-flow forecast CSV, payroll absence/fail-closed guards, zero-minute attendance validation, and encrypted employee-name read fixes implemented. Regression tests added but intentionally not executed before feature freeze.
 
 ## Verified repository state at start
@@ -41,6 +41,8 @@
 - Fixed payroll report currency totals to add the same posted correction impact deltas (gross, deduction, tax, employee/employer insurance and net) already used by grouped rows; the existing one-row-per-slip join is reused.
 - Extended the branch-scoped finalized payroll report test to create, submit, independently approve and post a valid correction through `PayrollRunCorrectionService`, using the shared ledger. It asserts grouped and currency totals both include the same correction deltas.
 - Test added but not executed, per the feature-before-testing sequence.
+- Legal-rule audit confirms active rule sets require an HTTPS URL on a type-specific allowlist, source authority/reference/document date, non-overlapping effective dates, and a recorded reviewer. Payroll runs persist rule-set IDs and the calculator rejects a run spanning a rule-set boundary.
+- Defense-in-depth gap: immutability for active `payroll_rule_sets` is currently enforced by Eloquent model hooks only; raw SQL/query-builder updates or inserts can bypass those hooks. Before implementation, add database-level insert/update/delete triggers for MySQL and SQLite to keep statutory rules draft-only at creation and immutable after activation, with rollback/reapply coverage.
 - Completed explicit absence support in time-entry service, controller and RTL UI; absence has minutes and optional note, with no paid/unpaid classification or deduction guessed.
 - Added `absence_minutes` to immutable payslip time summaries through an additive migration.
 - Added a common calculator guard across monthly/hourly/daily/weekly runs; any approved leave, absence or overtime blocks payroll until a versioned approved valuation policy exists.
@@ -75,6 +77,7 @@
 - `app/Http/Controllers/Workspaces/WorkspacePayrollCorrectionController.php` — employee names read through encrypted Eloquent casts.
 - `app/Http/Controllers/Workspaces/WorkspacePayrollReportController.php` — currency totals include posted correction deltas.
 - `tests/Feature/Payroll/WorkspacePayrollAccessTest.php` — realistic maker/checker correction integration in report totals regression.
+- Planned rule-hardening files: `database/migrations/2026_12_06_110000_enforce_payroll_rule_set_immutability.php`, `tests/Feature/Payroll/PayrollRuleSetLifecycleTest.php`.
 - `tests/Feature/Payroll/CalculatePayrollRunTest.php` — monthly leave/absence/overtime fail-closed regression.
 - `database/migrations/2026_12_06_100000_add_absence_minutes_to_payroll_slip_time_summaries.php` — additive summary column.
 
