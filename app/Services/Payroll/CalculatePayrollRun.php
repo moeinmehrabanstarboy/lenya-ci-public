@@ -597,6 +597,7 @@ final class CalculatePayrollRun
                         'run_id' => (int) $run->getKey(),
                         'slip_id' => (int) $slip->getKey(),
                         'employee_id' => (int) $employee->getKey(),
+                        'contract_id' => (int) $contract->getKey(),
                         'branch_id' => $employee->branch_id === null ? null : (int) $employee->branch_id,
                         'cost_center_id' => $contract->cost_center_id === null ? null : (int) $contract->cost_center_id,
                         'period_id' => (int) $period->getKey(),
