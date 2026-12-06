@@ -6,7 +6,7 @@
 - Dedicated branch: `assistant-1-compliance-operations`
 - Baseline commit: `fc750dadbe363bed89bd9e4562587d311f4103ad`
 - Baseline parent / development snapshot: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Last completed checkpoint commit: `c9dc105cdedecc48a90ac77bd2dacf7fd6ec598b` (progress checkpoint for payroll report correction totals)
+- Last completed checkpoint commit: `fbad36a0c6f788f9ab4ea5d1c81dd5150f9a6173` (database-level statutory rule lifecycle hardening)
 - Status: Recovery completed; cash-flow forecast CSV, payroll absence/fail-closed guards, zero-minute attendance validation, and encrypted employee-name read fixes implemented. Regression tests added but intentionally not executed before feature freeze.
 
 ## Verified repository state at start
@@ -42,7 +42,10 @@
 - Extended the branch-scoped finalized payroll report test to create, submit, independently approve and post a valid correction through `PayrollRunCorrectionService`, using the shared ledger. It asserts grouped and currency totals both include the same correction deltas.
 - Test added but not executed, per the feature-before-testing sequence.
 - Legal-rule audit confirms active rule sets require an HTTPS URL on a type-specific allowlist, source authority/reference/document date, non-overlapping effective dates, and a recorded reviewer. Payroll runs persist rule-set IDs and the calculator rejects a run spanning a rule-set boundary.
-- Defense-in-depth gap: immutability for active `payroll_rule_sets` is currently enforced by Eloquent model hooks only; raw SQL/query-builder updates or inserts can bypass those hooks. Before implementation, add database-level insert/update/delete triggers for MySQL and SQLite to keep statutory rules draft-only at creation and immutable after activation, with rollback/reapply coverage.
+- Closed the defense-in-depth gap: new MySQL and SQLite triggers require statutory rule sets to be inserted as drafts; permit draft-to-active only with review metadata and official source fields; and prohibit updates/deletes after activation.
+- Added `PayrollRuleSetLifecycleTest` regressions for raw-query direct activation without evidence, direct active inserts, and raw updates/deletes of active rows. They are committed but not executed pending feature freeze.
+- Audited tax profile internal review: submission writes an append-only event; only owner/admin can approve; approval requires the latest submitter to be a different user; rejection has the same independence check and records reason/events. Approval is explicitly only `ready_for_sandbox`, not official tax approval.
+- Audited e-invoice outbox: encrypted payload, SHA-256 integrity hash, unique invoice UID/idempotency key, append-only events, provider key hard-coded `unconfigured`, and no live dispatch path was found. Existing queue code explicitly says it does not send anything.
 - Completed explicit absence support in time-entry service, controller and RTL UI; absence has minutes and optional note, with no paid/unpaid classification or deduction guessed.
 - Added `absence_minutes` to immutable payslip time summaries through an additive migration.
 - Added a common calculator guard across monthly/hourly/daily/weekly runs; any approved leave, absence or overtime blocks payroll until a versioned approved valuation policy exists.
@@ -77,7 +80,7 @@
 - `app/Http/Controllers/Workspaces/WorkspacePayrollCorrectionController.php` — employee names read through encrypted Eloquent casts.
 - `app/Http/Controllers/Workspaces/WorkspacePayrollReportController.php` — currency totals include posted correction deltas.
 - `tests/Feature/Payroll/WorkspacePayrollAccessTest.php` — realistic maker/checker correction integration in report totals regression.
-- Planned rule-hardening files: `database/migrations/2026_12_06_110000_enforce_payroll_rule_set_immutability.php`, `tests/Feature/Payroll/PayrollRuleSetLifecycleTest.php`.
+- `database/migrations/2026_12_06_110000_enforce_payroll_rule_set_immutability.php` — MySQL/SQLite database-level rule lifecycle triggers.
 - `tests/Feature/Payroll/CalculatePayrollRunTest.php` — monthly leave/absence/overtime fail-closed regression.
 - `database/migrations/2026_12_06_100000_add_absence_minutes_to_payroll_slip_time_summaries.php` — additive summary column.
 
@@ -104,8 +107,8 @@
 - Historical PR #62 CI evidence: see above; it must not be described as a current-SHA rerun.
 - Last validation SHA: none for this new workstream yet.
 - Validation percentage: 0% (current branch SHA has not been tested or linted).
-- Development completion estimate: 33% (five proven implementation/security/reporting gaps closed; broader module, legal and provider gates remain).
-- Current branch head: `f2cafbdd30dbc7f335656df7ef2af3b1566bd794`.
+- Development completion estimate: 38% (six proven implementation/security/reporting gaps closed; cheque/banking, cash-flow audit, legal evidence and provider configuration remain).
+- Current branch head before this progress checkpoint: `fbad36a0c6f788f9ab4ea5d1c81dd5150f9a6173`.
 
 ## Last successful action
 - Read repository, branch, baseline commit, development tree and merged PR #62 metadata.
@@ -121,4 +124,4 @@
 - Attempt to fetch this progress path before creation returned HTTP 404, confirming it did not yet exist.
 
 ## Exact next step
-- Continue the legal/tax and e-invoicing audit: inspect rule-set metadata, overlapping effective date validation, provider-key configuration and outbox idempotency/event history. Confirm provider stays `unconfigured` without formal contract/sandbox. Then proceed to cheque lifecycle and cash-flow source de-duplication. Continue to defer test execution until feature freeze.
+- Audit cheque/checkbook lifecycle and bank reconciliation end-to-end: inspect authorization at service/controller boundaries, transfer and holder history, settlement/reversal semantics, allocations, bank statement matching, reminders, CSV exports and duplicate prevention. Then audit 180-day cash-flow forecast source de-duplication and currency separation. Do not execute tests before feature freeze.
