@@ -2839,6 +2839,18 @@ class SharedOperationsService
             if (! $order || ! in_array($order->status, ['draft', 'ordered', 'partially_received'], true)) {
                 throw ValidationException::withMessages(['order' => 'سفارش خرید قابل دریافت نیست.']);
             }
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $order->warehouse_id)
+                ->where('status', 'active')
+                ->first();
+
+            if (! $warehouse) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'دریافت فقط در انبار فعال و متعلق به همین فضای کاری مجاز است.',
+                ]);
+            }
             if (DB::table('operations_purchase_receipts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) {
                 throw ValidationException::withMessages(['idempotency_key' => 'این دریافت قبلاً ثبت شده است.']);
             }
@@ -2917,7 +2929,11 @@ class SharedOperationsService
                     $complete = false;
                 }
             }
-            DB::table('operations_purchase_orders')->where('id', $orderId)->update(['status' => $complete ? 'received' : 'partially_received', 'updated_at' => now()]);
+            DB::table('operations_purchase_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)
+                ->update(['status' => $complete ? 'received' : 'partially_received', 'updated_at' => now()]);
             $this->financialDocuments->createDraftPayableForReceipt(
                 $workspace->getKey(),
                 $actor,
@@ -2972,7 +2988,19 @@ class SharedOperationsService
             if (! $order || $order->status !== 'draft') {
                 throw ValidationException::withMessages(['order' => 'سفارش فروش قبلاً ثبت شده یا معتبر نیست.']);
             }
-            $warehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->first();
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $order->warehouse_id)
+                ->where('status', 'active')
+                ->first();
+
+            if (! $warehouse) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'فروش فقط از انبار فعال و متعلق به همین فضای کاری قابل نهایی‌سازی است.',
+                ]);
+            }
+
             $lines = DB::table('operations_sales_order_items')
                 ->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)
@@ -3252,7 +3280,12 @@ class SharedOperationsService
                 if ($product->track_inventory) {
                     $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, '-'.$line['quantity'], hash('sha256', $idempotencyKey.':'.$item->id), $actor->id, 'purchase_return', 'purchase_return', $returnId);
                 }
-                DB::table('operations_purchase_order_items')->where('id', $item->id)->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
+                DB::table('operations_purchase_order_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('purchase_order_id', $orderId)
+                    ->where('id', $item->id)
+                    ->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
                 DB::table('operations_purchase_return_items')->insert([
                     'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_return_id' => $returnId,
                     'purchase_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
@@ -3269,7 +3302,11 @@ class SharedOperationsService
                     throw ValidationException::withMessages(['category_id' => 'دسته درآمد معتبر نیست.']);
                 }
                 $ledger = $this->financialTransactions->execute($workspace, $actor, ['type' => 'income', 'amount' => $data['refund_amount'], 'currency' => $order->currency, 'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id, 'branch_id' => DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->value('branch_id'), 'description' => 'دریافت برگشت خرید '.$order->number, 'occurred_at' => now(), 'idempotency_key' => hash('sha256', 'operations.purchase-return:'.$returnId)]);
-                DB::table('operations_purchase_returns')->where('id', $returnId)->update(['ledger_entry_id' => $ledger->id]);
+                DB::table('operations_purchase_returns')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $returnId)
+                    ->update(['ledger_entry_id' => $ledger->id]);
             }
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.returned', 'operations_purchase_return', $returnId, [
                 'branch_id' => $this->branchIdForWarehouse($tenant->id, $workspace->id, (int) $order->warehouse_id),
@@ -3321,7 +3358,12 @@ class SharedOperationsService
                         $originalSaleMovement?->valuation_currency !== null ? (string) $originalSaleMovement->valuation_currency : null,
                     );
                 }
-                DB::table('operations_sales_order_items')->where('id', $item->id)->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
+                DB::table('operations_sales_order_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('sale_order_id', $orderId)
+                    ->where('id', $item->id)
+                    ->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
                 DB::table('operations_sales_return_items')->insert([
                     'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'sale_return_id' => $returnId,
                     'sale_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
@@ -3338,7 +3380,11 @@ class SharedOperationsService
                     throw ValidationException::withMessages(['category_id' => 'دسته هزینه معتبر نیست.']);
                 }
                 $ledger = $this->financialTransactions->execute($workspace, $actor, ['type' => 'expense', 'amount' => $data['refund_amount'], 'currency' => $order->currency, 'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id, 'branch_id' => DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->value('branch_id'), 'description' => 'بازپرداخت برگشت فروش '.$order->number, 'occurred_at' => now(), 'idempotency_key' => hash('sha256', 'operations.sale-return:'.$returnId)]);
-                DB::table('operations_sales_returns')->where('id', $returnId)->update(['ledger_entry_id' => $ledger->id]);
+                DB::table('operations_sales_returns')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $returnId)
+                    ->update(['ledger_entry_id' => $ledger->id]);
             }
 
             app(LoyaltyService::class)->reverseForSaleReturn(
@@ -3501,7 +3547,11 @@ class SharedOperationsService
             if (! $shift || $shift->status !== 'open') {
                 throw ValidationException::withMessages(['shift' => 'این شیفت قبلاً بسته شده است.']);
             }
-            DB::table('operations_cash_shifts')->where('id', $shiftId)->update(['status' => 'closed', 'closing_amount' => $data['closing_amount'], 'closed_by' => $actor->id, 'closed_at' => now(), 'updated_at' => now()]);
+            DB::table('operations_cash_shifts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $shiftId)
+                ->update(['status' => 'closed', 'closing_amount' => $data['closing_amount'], 'closed_by' => $actor->id, 'closed_at' => now(), 'updated_at' => now()]);
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_shift.closed', 'operations_cash_shift', $shiftId, [
                 'branch_id' => $shift->branch_id === null ? null : (int) $shift->branch_id,
             ]);
