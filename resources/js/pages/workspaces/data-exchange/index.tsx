@@ -157,7 +157,10 @@ export default function DataExchangeIndex({
                         مرکز ورود و خروج داده
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        {workspace.name} · فایل‌ها در فضای خصوصی نگهداری می‌شوند. فایل منبع و جزئیات ردیف‌ها حداکثر ۹۰ روز پس از تکمیل یا آخرین فعالیت نگهداری و سپس خودکار پاک می‌شوند؛ خلاصه تاریخچه باقی می‌ماند.
+                        {workspace.name} · فایل‌ها در فضای خصوصی نگهداری می‌شوند.
+                        فایل منبع و جزئیات ردیف‌ها حداکثر ۹۰ روز پس از تکمیل یا
+                        آخرین فعالیت نگهداری و سپس خودکار پاک می‌شوند؛ خلاصه
+                        تاریخچه باقی می‌ماند.
                     </p>
                 </header>
 
@@ -226,8 +229,8 @@ export default function DataExchangeIndex({
                                 required
                             />
                             <p className="mt-1 text-xs text-muted-foreground">
-                                حداکثر ۱۰ مگابایت؛ فقط یک برگه در XLSX مجاز
-                                است و Macro، Formula و پیوند خارجی پذیرفته نمی‌شود.
+                                حداکثر ۱۰ مگابایت؛ فقط یک برگه در XLSX مجاز است
+                                و Macro، Formula و پیوند خارجی پذیرفته نمی‌شود.
                             </p>
                         </div>
                         <div className="flex items-end">
