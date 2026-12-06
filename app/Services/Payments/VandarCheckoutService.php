@@ -6,6 +6,7 @@ use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Tenant;
+use App\Services\Subscriptions\ApplySubscriptionProviderTransition;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -226,14 +227,24 @@ class VandarCheckoutService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $subscription->forceFill([
-                'plan_id' => $payment->plan_id,
-                'status' => Subscription::STATUS_ACTIVE,
-                'starts_at' => now(),
-                'ends_at' => now()->add($payment->billing_interval === 'year' ? '1 year' : '1 month'),
-                'cancel_at_period_end' => false,
-                'canceled_at' => null,
-            ])->save();
+            app(ApplySubscriptionProviderTransition::class)->execute(
+                $subscription,
+                [
+                    'plan_id' => $payment->plan_id,
+                    'status' => Subscription::STATUS_ACTIVE,
+                    'starts_at' => now(),
+                    'ends_at' => now()->add($payment->billing_interval === 'year' ? '1 year' : '1 month'),
+                    'cancel_at_period_end' => false,
+                    'canceled_at' => null,
+                ],
+                'activated',
+                [
+                    'provider' => 'vandar',
+                    'payment_id' => (int) $payment->getKey(),
+                    'provider_transaction_id' => $transactionId,
+                    'provider_checkout_id' => $payment->provider_checkout_id,
+                ],
+            );
 
             $payment->forceFill([
                 'subscription_id' => $subscription->getKey(),

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Payments\VandarCheckoutService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -197,6 +198,26 @@ class VandarCheckoutTest extends TestCase
         $this->assertSame('987654321', $confirmed->provider_payment_id);
         $this->assertSame($plan->getKey(), $tenant->subscription()->firstOrFail()->fresh()->plan_id);
         $this->assertDatabaseCount('payments', 1);
+        $this->assertDatabaseHas('subscription_events', [
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $tenant->subscription()->firstOrFail()->getKey(),
+            'event_type' => 'activated',
+            'from_plan_id' => Plan::query()->where('code', 'personal')->value('id'),
+            'to_plan_id' => $plan->getKey(),
+            'metadata->provider' => 'vandar',
+            'metadata->payment_id' => $payment->getKey(),
+            'metadata->provider_transaction_id' => '987654321',
+            'metadata->before->status' => 'active',
+            'metadata->after->status' => 'active',
+        ]);
+        $this->assertSame(
+            1,
+            DB::table('subscription_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('subscription_id', $tenant->subscription()->firstOrFail()->getKey())
+                ->where('event_type', 'activated')
+                ->count(),
+        );
 
         Http::assertSentCount(2);
     }
