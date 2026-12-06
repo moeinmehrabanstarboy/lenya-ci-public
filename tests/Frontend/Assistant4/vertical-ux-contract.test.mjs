@@ -981,3 +981,32 @@ void test('Shared Operations receipt and return quantities use exact four-decima
     assert.ok(!page.includes('available.toFixed(4)'));
     assert.ok(!page.includes('Number.isFinite(Number(refundAmount))'));
 });
+
+void test('Gaming end-session locks the linked in-session reservation before the station', () => {
+    const service = read('app/Services/Gaming/GamingCenterService.php');
+
+    const endStart = service.indexOf('public function endSession(');
+    const settleStart = service.indexOf('public function settleSession(', endStart);
+    assert.ok(endStart >= 0 && settleStart > endStart);
+
+    const endSession = service.slice(endStart, settleStart);
+    const reservationLookup = endSession.indexOf(
+        "DB::table('gaming_reservations')",
+    );
+    const stationLookup = endSession.indexOf(
+        "DB::table('gaming_stations')",
+    );
+
+    assert.ok(reservationLookup >= 0 && stationLookup > reservationLookup);
+    assert.ok(
+        endSession.indexOf('->lockForUpdate()', reservationLookup) <
+            stationLookup,
+    );
+    assert.ok(endSession.includes("$reservation->status !== 'in_session'"));
+    assert.ok(
+        endSession.includes(
+            "->where('id', $reservation->id)\n                        ->update(['status' => 'completed'",
+        ),
+    );
+    assert.ok(!endSession.includes('->where(\'id\', $session->reservation_id)\n                    ->lockForUpdate()'));
+});
