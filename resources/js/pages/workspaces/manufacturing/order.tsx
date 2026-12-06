@@ -949,7 +949,9 @@ export default function ManufacturingOrderPage() {
                                                 <div className="w-full max-w-xl">
                                                     <Field
                                                         label="دلیل تسویه واریانس WIP"
-                                                        value={wipVarianceReason}
+                                                        value={
+                                                            wipVarianceReason
+                                                        }
                                                         onChange={
                                                             setWipVarianceReason
                                                         }
