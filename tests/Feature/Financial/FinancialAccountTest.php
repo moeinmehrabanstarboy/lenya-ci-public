@@ -444,6 +444,26 @@ class FinancialAccountTest extends TestCase
 
         $this->actingAs($viewer)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.financial-accounts.store', $workspace), [
+                'name' => 'حساب مجاز شعبه اول',
+                'type' => 'bank',
+                'currency' => 'USD',
+                'branch_id' => $mainBranch->getKey(),
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.financial-accounts.update', [$workspace, $mainAccount]), [
+                'name' => 'حساب شعبه اول ویرایش‌شده',
+                'type' => 'bank',
+                'currency' => 'USD',
+                'branch_id' => $mainBranch->getKey(),
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.financial-reports.index', $workspace))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
@@ -493,6 +513,23 @@ class FinancialAccountTest extends TestCase
         $this->actingAs($viewer)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->patch(route('workspaces.financial-accounts.status', [$workspace, $otherAccount]), [
+                'is_active' => false,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.financial-accounts.update', [$workspace, $workspaceAccount]), [
+                'name' => 'دستکاری حساب مشترک',
+                'type' => 'bank',
+                'currency' => 'USD',
+                'branch_id' => null,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.financial-accounts.status', [$workspace, $workspaceAccount]), [
                 'is_active' => false,
             ])
             ->assertForbidden();
