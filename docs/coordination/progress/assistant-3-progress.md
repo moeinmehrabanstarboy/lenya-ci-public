@@ -523,3 +523,28 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - Payment records and PaymentEvent history may still record valid older provider facts; only the current subscription projection must not regress.
 - Do not infer price, tax, invoice status or payment success from a browser redirect.
 - Provider production enablement remains disabled pending owner-approved credentials and policy.
+
+
+## Stripe provider-event ordering protection checkpoint
+
+- Implementation commit: `e46d533237c0cb077d7df7748db0c5b4898a4dfa`.
+- Added migration `2026_12_06_150000_track_subscription_provider_event_order.php` with nullable provider event timestamp/ID and a composite lookup index.
+- Subscription model now casts the accepted provider event timestamp.
+- `ApplySubscriptionProviderTransition` persists the Stripe event creation time and event ID and refuses a provider transition whose event creation time is older than the last accepted Stripe event. Equal-second events remain accepted due to Stripe timestamp precision.
+- All five Stripe subscription transition call sites now pass the original webhook event creation time.
+- Invoice-paid processing now uses the same legacy/new Stripe Invoice subscription ID extraction helper as invoice-payment-failed.
+- Added Feature regression `test_older_stripe_subscription_event_cannot_regress_a_newer_provider_state`: sends a newer `customer.subscription.updated` event before an older one and proves the older callback cannot change status, event checkpoint or append a duplicate transition.
+- Payment event records remain append-only; older valid invoice/payment facts may still be recorded as history without regressing the current Subscription projection.
+- Changed files:
+  - `database/migrations/2026_12_06_150000_track_subscription_provider_event_order.php`
+  - `app/Models/Subscription.php`
+  - `app/Services/Subscriptions/ApplySubscriptionProviderTransition.php`
+  - `app/Http/Controllers/Payments/StripeWebhookController.php`
+  - `tests/Feature/Payments/StripeWebhookTest.php`
+- New migration, transition logic, and Feature test have not yet been executed against this SHA.
+- Latest application code SHA: `e46d533237c0cb077d7df7748db0c5b4898a4dfa`.
+
+### Next exact audit checkpoint
+- Verify Stripe invoice-paid amount/price matching and checkout/session metadata. Keep tax-inclusive totals distinct from recurring plan subtotal.
+- Find a provider-confirmed Vandar refund reconciliation path; do not mark a refund complete based solely on a submission-accepted/pending response.
+- Review API rate limits / scopes and webhook SSRF controls, then SMS callback state transitions and system event notification.
