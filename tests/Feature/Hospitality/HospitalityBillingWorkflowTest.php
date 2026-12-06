@@ -611,6 +611,9 @@ class HospitalityBillingWorkflowTest extends TestCase
                 ->where('canSettle', true)
                 ->has('financialAccounts')
                 ->has('reservations', 2)
+                ->where('reservations.0.deposit_refundable_amount', '10.0000')
+                ->where('reservations.0.depositRefunds.0.amount', '20.0000')
+                ->where('reservations.0.depositRefunds.0.ledgerEntryId', $refund->ledger_entry_id)
                 ->has('stays', 1)
             );
     }
