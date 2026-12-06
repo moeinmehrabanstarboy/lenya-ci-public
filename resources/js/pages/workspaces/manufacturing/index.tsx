@@ -202,6 +202,19 @@ type PageProps = {
         selected_at: string | null;
     };
     costingNotice: string;
+    canManageLedgerAccountMappings: boolean;
+    ledgerAssetAccounts: { id: number; code: string; name: string }[];
+    ledgerAccountMappings: {
+        id: number;
+        mapping_role: 'inventory_asset' | 'work_in_progress_asset';
+        revision: number;
+        chart_account_id: number;
+        reason: string;
+        mapped_at: string;
+        account_code: string;
+        account_name: string;
+        is_current: number;
+    }[];
     flash?: { success?: string };
 };
 type BomItem = {
@@ -351,6 +364,26 @@ export default function ManufacturingIndex() {
     const { workspace } = props;
     const base = '/workspaces/' + workspace.id + '/manufacturing';
     const costingPolicyForm = useForm({ reason: '' });
+    const ledgerAccountMappingForm = useForm({
+        mapping_role: 'inventory_asset',
+        chart_account_id: '',
+        reason: '',
+        idempotency_key: key('mfg-ledger-mapping'),
+    });
+
+    function submitLedgerAccountMapping(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        ledgerAccountMappingForm.post(base + '/ledger-account-mappings', {
+            preserveScroll: true,
+            onSuccess: () => {
+                ledgerAccountMappingForm.reset('chart_account_id', 'reason');
+                ledgerAccountMappingForm.setData(
+                    'idempotency_key',
+                    key('mfg-ledger-mapping'),
+                );
+            },
+        });
+    }
 
     function submitCostingPolicy(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -955,6 +988,139 @@ export default function ManufacturingIndex() {
                             )}
                     </CardContent>
                 </Card>
+
+                {props.canManageLedgerAccountMappings && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">
+                                نگاشت حساب‌های موجودی و تولید در جریان ساخت
+                            </CardTitle>
+                            <CardDescription>
+                                حساب‌ها باید از قبل در سرفصل‌های مالی همین فضای کاری
+                                تعریف و فعال شده باشند. این تنظیم فقط نگاشت حساب را
+                                نسخه‌بندی می‌کند و به‌تنهایی هیچ سند دفترکلی صادر
+                                نمی‌کند.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            {props.ledgerAssetAccounts.length > 0 ? (
+                                <form
+                                    onSubmit={submitLedgerAccountMapping}
+                                    className="grid gap-3 rounded-xl border p-4 lg:grid-cols-2"
+                                >
+                                    <SelectField
+                                        label="نوع نگاشت"
+                                        value={ledgerAccountMappingForm.data.mapping_role}
+                                        onChange={(value) =>
+                                            ledgerAccountMappingForm.setData('mapping_role', value)
+                                        }
+                                        required
+                                        options={[
+                                            { value: 'inventory_asset', label: 'دارایی موجودی کالا' },
+                                            { value: 'work_in_progress_asset', label: 'دارایی تولید در جریان ساخت (WIP)' },
+                                        ]}
+                                    />
+                                    <SelectField
+                                        label="حساب معین دارایی"
+                                        value={ledgerAccountMappingForm.data.chart_account_id}
+                                        onChange={(value) =>
+                                            ledgerAccountMappingForm.setData('chart_account_id', value)
+                                        }
+                                        required
+                                        options={props.ledgerAssetAccounts.map((account) => ({
+                                            value: String(account.id),
+                                            label: account.code + ' — ' + account.name,
+                                        }))}
+                                    />
+                                    <div className="grid gap-1.5 lg:col-span-2">
+                                        <Label htmlFor="ledger-mapping-reason">
+                                            علت و مستند تغییر نگاشت
+                                        </Label>
+                                        <Input
+                                            id="ledger-mapping-reason"
+                                            value={ledgerAccountMappingForm.data.reason}
+                                            onChange={(event) =>
+                                                ledgerAccountMappingForm.setData('reason', event.target.value)
+                                            }
+                                            minLength={10}
+                                            maxLength={255}
+                                            required
+                                            disabled={ledgerAccountMappingForm.processing}
+                                            placeholder="علت انتخاب یا اصلاح حساب را بنویسید"
+                                        />
+                                        <InputError message={ledgerAccountMappingForm.errors.reason} />
+                                        <InputError message={ledgerAccountMappingForm.errors.chart_account_id} />
+                                        <InputError message={ledgerAccountMappingForm.errors.mapping_role} />
+                                    </div>
+                                    <div className="lg:col-span-2">
+                                        <Button
+                                            type="submit"
+                                            disabled={
+                                                ledgerAccountMappingForm.processing ||
+                                                ledgerAccountMappingForm.data.chart_account_id === '' ||
+                                                ledgerAccountMappingForm.data.reason.trim().length < 10
+                                            }
+                                        >
+                                            {ledgerAccountMappingForm.processing
+                                                ? 'در حال ثبت نسخه...'
+                                                : 'ثبت نسخه جدید نگاشت'}
+                                        </Button>
+                                    </div>
+                                </form>
+                            ) : (
+                                <Empty>
+                                    حساب دارایی فعالی در سرفصل مالی این فضای کاری
+                                    وجود ندارد. ابتدا حساب را در ماژول مالی تعریف و
+                                    فعال کنید؛ هیچ حساب پیش‌فرضی به‌صورت خودکار
+                                    انتخاب نمی‌شود.
+                                </Empty>
+                            )}
+
+                            {props.ledgerAccountMappings.length > 0 ? (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full min-w-[720px] text-sm">
+                                        <thead>
+                                            <tr className="border-b text-right text-muted-foreground">
+                                                <th className="px-2 py-2 font-medium">نقش</th>
+                                                <th className="px-2 py-2 font-medium">حساب معین</th>
+                                                <th className="px-2 py-2 font-medium">نسخه</th>
+                                                <th className="px-2 py-2 font-medium">تاریخ ثبت</th>
+                                                <th className="px-2 py-2 font-medium">علت</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {props.ledgerAccountMappings.map((mapping) => (
+                                                <tr key={mapping.id} className="border-b last:border-0">
+                                                    <td className="px-2 py-3">
+                                                        {mapping.mapping_role === 'inventory_asset'
+                                                            ? 'موجودی کالا'
+                                                            : 'تولید در جریان ساخت'}
+                                                        {mapping.is_current === 1 && (
+                                                            <Badge className="mr-2">جاری</Badge>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-2 py-3">
+                                                        <span className="font-medium">{mapping.account_code}</span>
+                                                        <span className="mr-2 text-muted-foreground">{mapping.account_name}</span>
+                                                    </td>
+                                                    <td className="px-2 py-3 tabular-nums">
+                                                        {mapping.revision.toLocaleString('fa-IR')}
+                                                    </td>
+                                                    <td className="px-2 py-3 whitespace-nowrap">
+                                                        {new Date(mapping.mapped_at).toLocaleString('fa-IR')}
+                                                    </td>
+                                                    <td className="px-2 py-3">{mapping.reason}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            ) : (
+                                <Empty>هنوز نگاشت حساب موجودی یا WIP تصویب نشده است.</Empty>
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
 
                 <div className="grid gap-3 sm:grid-cols-3">
                     {orderStatuses.map(({ status, count }) => (
