@@ -11,6 +11,8 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -192,6 +194,49 @@ final class SmsConsentDeliveryTest extends TestCase
             'status' => 'sent',
             'provider_status_code' => 200,
         ]);
+    }
+
+    public function test_daily_sms_limit_resets_at_workspace_local_midnight(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-06 19:59:00', 'UTC'));
+
+        try {
+            [$owner, $tenant, $workspace, $partyId] = $this->queuedMessage();
+            DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->update(['timezone' => 'Asia/Tehran']);
+            DB::table('sms_workspace_settings')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->update(['daily_message_limit' => 1]);
+
+            Bus::fake();
+            Carbon::setTestNow(Carbon::parse('2026-12-06 20:31:00', 'UTC'));
+
+            $messageId = app(SmsService::class)->queueMessage(
+                $workspace->getKey(),
+                $partyId,
+                $owner,
+                'transactional',
+                'پیامک روز جدید',
+                'sms-workspace-local-day-0001',
+                null,
+                'financial.receivable.due_reminder',
+            );
+
+            $this->assertGreaterThan(0, $messageId);
+            $this->assertDatabaseCount('sms_messages', 2);
+            $this->assertDatabaseHas('sms_messages', [
+                'id' => $messageId,
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'status' => 'queued',
+                'idempotency_key' => 'sms-workspace-local-day-0001',
+            ]);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_sms_delivery_callback_requires_a_valid_signature_and_is_idempotent(): void
