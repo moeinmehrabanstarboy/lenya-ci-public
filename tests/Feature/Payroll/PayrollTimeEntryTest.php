@@ -240,6 +240,76 @@ class PayrollTimeEntryTest extends TestCase
         $this->assertSame([], $unassignedPage['employees']);
     }
 
+    public function test_time_entry_mutations_authorize_workspace_before_looking_up_record_ids(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $employee, $period] = $this->createPayrollContext('Payroll time authorization order');
+        $role = 'payroll_view_only_'.$workspace->getKey();
+
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $role,
+            'name' => 'فقط مشاهده حقوق',
+            'permissions' => json_encode(['payroll.view'], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $viewer = User::factory()->create();
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $viewer->getKey(),
+            'role' => 'member',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $viewer->getKey(),
+            'role' => $role,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $viewer->getKey(),
+            'role' => 'branch_viewer',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(PayrollTimeEntryService::class);
+
+        try {
+            $service->create($workspace, $viewer, [
+                'period_id' => 999999,
+                'employee_id' => $employee->getKey(),
+                'entry_type' => 'attendance',
+                'entry_date' => '2026-01-12',
+                'minutes' => 480,
+                'idempotency_key' => 'pay-time-viewer-create-01',
+            ]);
+            $this->fail('A view-only member must be rejected before period lookup.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('payroll_time_entries', 0);
+        }
+
+        try {
+            $service->approve($workspace, $viewer, 999999);
+            $this->fail('A view-only member must be rejected before entry lookup.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('payroll_time_entries', 0);
+        }
+    }
+
     public function test_time_entries_cannot_be_added_to_a_locked_period_or_outside_its_dates(): void
     {
         [$owner, $tenant, $workspace, , $employee, $period] = $this->createPayrollContext();

@@ -113,6 +113,9 @@ final class PayrollTimeEntryService
         $tenant = $this->currentTenant->require();
 
         return DB::transaction(function () use ($workspace, $actor, $data, $tenant): int {
+            // Authorize the workspace before looking up caller-supplied record IDs.
+            $this->authorization->branchScope($workspace, $actor, 'payroll.manage', true);
+
             $period = PayrollPeriod::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -259,6 +262,9 @@ final class PayrollTimeEntryService
         $tenant = $this->currentTenant->require();
 
         DB::transaction(function () use ($workspace, $actor, $entryId, $tenant): void {
+            // Reject unauthorized callers before probing whether an entry ID exists.
+            $this->authorization->branchScope($workspace, $actor, 'payroll.manage', true);
+
             $entry = DB::table('payroll_time_entries')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
