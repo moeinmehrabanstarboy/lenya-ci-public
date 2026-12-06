@@ -227,6 +227,25 @@ class FinancialDocumentService
                 ->lockForUpdate()
                 ->first();
 
+            if (! $order) {
+                return null;
+            }
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $order->warehouse_id)
+                ->first(['branch_id']);
+
+            abort_unless($warehouse, 404);
+            $branchScope = $this->financialBranchScope(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $actor,
+            );
+            $branchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
+            $this->assertFinancialBranchAccess($branchId, $branchScope);
+
             $receipt = DB::table('operations_purchase_receipts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -332,11 +351,7 @@ class FinancialDocumentService
             $payableId = (int) DB::table('financial_payables')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
-                'branch_id' => DB::table('operations_warehouses')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('id', $order->warehouse_id)
-                    ->value('branch_id'),
+                'branch_id' => $branchId,
                 'supplier_party_id' => $supplier->id,
                 'purchase_order_id' => $purchaseOrderId,
                 'purchase_receipt_id' => $receiptId,
@@ -759,8 +774,13 @@ class FinancialDocumentService
         ?string $exchangeRate,
     ): int {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
 
-        return DB::transaction(function () use ($tenant, $workspace, $saleOrderId, $actor, $cashAmount, $cashAccountId, $exchangeRate): int {
+        return DB::transaction(function () use ($tenant, $workspace, $saleOrderId, $actor, $cashAmount, $cashAccountId, $exchangeRate, $branchScope): int {
             $order = DB::table('operations_sales_orders')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -769,6 +789,16 @@ class FinancialDocumentService
                 ->first();
 
             abort_unless($order, 404);
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $order->warehouse_id)
+                ->first();
+
+            abort_unless($warehouse, 404);
+            $branchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
+            $this->assertFinancialBranchAccess($branchId, $branchScope);
 
             $existing = DB::table('financial_receivables')
                 ->where('tenant_id', $tenant->getKey())
@@ -795,11 +825,6 @@ class FinancialDocumentService
             $receivableBase = Decimal::subtract($baseTotal, $cashBase);
 
             $this->chart->ensure($workspace, $actor);
-            $warehouse = DB::table('operations_warehouses')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('id', $order->warehouse_id)
-                ->first();
             $lines = [];
             if (Decimal::compare($cashBase, '0') > 0) {
                 if (! $cashAccountId) {
@@ -819,8 +844,13 @@ class FinancialDocumentService
                     throw ValidationException::withMessages(['financial_account_id' => 'حساب دریافت وجه باید فعال و به ارز سفارش یا ارز مبنای سازمان باشد.']);
                 }
 
+                $this->assertFinancialBranchAccess(
+                    $cashAccount->branch_id === null ? null : (int) $cashAccount->branch_id,
+                    $branchScope,
+                );
+
                 if ($cashAccount->branch_id !== null
-                    && (int) $cashAccount->branch_id !== (int) ($warehouse?->branch_id ?? 0)) {
+                    && (int) $cashAccount->branch_id !== (int) ($branchId ?? 0)) {
                     throw ValidationException::withMessages(['financial_account_id' => 'حساب دریافت وجه به شعبه دیگری تعلق دارد.']);
                 }
 
@@ -841,7 +871,7 @@ class FinancialDocumentService
                 'source_type' => 'sales_order',
                 'source_id' => $saleOrderId,
                 'idempotency_key' => 'financial.sale.post:'.$saleOrderId,
-                'branch_id' => $warehouse?->branch_id,
+                'branch_id' => $branchId,
                 'lines' => $lines,
             ]);
 
@@ -854,7 +884,7 @@ class FinancialDocumentService
             $receivableId = (int) DB::table('financial_receivables')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
-                'branch_id' => $warehouse?->branch_id,
+                'branch_id' => $branchId,
                 'customer_party_id' => $order->party_id,
                 'sale_order_id' => $saleOrderId,
                 'journal_entry_id' => $entryId,
@@ -1288,6 +1318,11 @@ class FinancialDocumentService
     public function balanceItemsPageData(int $workspaceId, User $actor): array
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
         $this->chart->ensure($workspace, $actor);
 
         return [
@@ -1304,6 +1339,7 @@ class FinancialDocumentService
                 })
                 ->where('items.tenant_id', $tenant->getKey())
                 ->where('items.workspace_id', $workspace->getKey())
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('items.branch_id', $branchScope))
                 ->orderByDesc('items.effective_date')
                 ->orderByDesc('items.id')
                 ->limit(300)
