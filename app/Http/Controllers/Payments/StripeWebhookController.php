@@ -135,7 +135,10 @@ class StripeWebhookController extends Controller
                             ->where('provider', 'stripe')
                             ->where('provider_subscription_id', $stripeSubscriptionId)
                             ->latest('id')
-                            ->first()
+                            ->get()
+                            ->first(static fn (Payment $payment): bool => filled(
+                                $payment->tax_snapshot['stripe_price_id'] ?? null,
+                            ))
                         : null;
 
                     $expectedPriceId = $originalPayment?->tax_snapshot['stripe_price_id'] ?? null;
