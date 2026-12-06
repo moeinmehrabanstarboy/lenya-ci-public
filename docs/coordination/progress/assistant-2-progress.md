@@ -471,3 +471,20 @@ Before writing code for this bounded WIP reversal:
 - Output reversal and general-ledger reversal remain explicitly unavailable until WIP GL account mapping and output stock reversal policy are resolved. No unapproved journal entries will be generated.
 - Planned files: `app/Services/Operations/SharedOperationsService.php`, `app/Services/Manufacturing/ManufacturingService.php`, `app/Http/Controllers/Manufacturing/ManufacturingController.php`, `routes/manufacturing.php`, `app/Services/Audit/RecordAuditEvent.php`, manufacturing stock/WIP migration(s), `resources/js/pages/workspaces/manufacturing/order.tsx`, relevant Feature tests, and this Progress file.
 - First validation gate: Oxfmt/Pint/TypeScript/frontend build/SQLite; second gate: full MySQL 8.4 suite. The known cheque-aging date fixture remains outside this branch's ownership.
+
+
+## Checkpoint plan — finance-managed manufacturing chart-account mappings
+
+Base branch HEAD: `fe207422ab5c9977b0589a1c09fa03f748e8e3d6`
+
+- Add a dedicated append-only, Workspace-scoped, revisioned mapping history for only `inventory_asset` and `work_in_progress_asset`.
+- Require Finance Manage authorization and a non-empty reason for each mapping revision.
+- Require explicit selection of an active `financial_chart_accounts` row belonging to the exact Tenant + Workspace; both mapped accounts must have `account_type=asset`.
+- No default chart account, no hardcoded account code, no opening-offset / variance / abnormal-scrap mapping.
+- Preserve all historical mappings; determine the current mapping by the highest revision for each role. Add DB triggers preventing update/delete.
+- Use only Decimal-safe identifiers and existing tenant/workspace-scoped foreign keys and Workspace row locks.
+- Project current mappings + active asset chart accounts only to Finance Manage users; add a reasoned UI to create a new revision without deleting/replacing history.
+- Add feature tests for authorization, explicit chart account ownership/type, revision history, audit, retry/conflict handling and UI contract.
+- No automatic GL posting is enabled by this feature; it only captures approved account mapping. Do not expose a production-posting action until the source-bound bridge is designed and tested.
+- Planned files: a new migration; new mapping model/service or methods inside ManufacturingService (prefer dedicated service); ManufacturingController; routes/manufacturing.php; manufacturing index TSX; ManufacturingWorkflowTest; RecordAuditEvent allowlists; Progress.
+- Exact next step: add the migration with composite Tenant/Workspace/chart-account FKs, role+revision unique key and MySQL/SQLite immutability triggers; then implement the Finance-authorized revision action.
