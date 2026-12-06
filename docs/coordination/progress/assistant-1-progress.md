@@ -268,6 +268,17 @@ After feature freeze, run and fix failures in this order:
 - Follow-up commits: `b53478e4c0a81d235a5f26fd01dcb3f2110950bf`, `af717a70ec31f0c4521cc038d82c42fd7273db08`, `5030766229b5a89cf4437e6c2f3c5d13499eae93`, `6621b364636fc2a2a33f2da79b22f79ea3e32597`, `ab3e5fc9a3cf08a41f62c2c30830ba5e5db659b8`.
 - Tests remain authored but not executed; final PHPUnit, PHP static analysis, TypeScript, build, security workflows and MySQL Actions are still pending.
 
+## Payroll calculation hardening — decimal inputs and legal rule evidence
+
+- Variable payroll component amounts now require an explicit decimal string or integer and a present `amount` field. PHP floating-point values are rejected before component resolution, preventing binary float representations from entering payroll arithmetic.
+- Added a regression test for float input and a missing amount key; the run must remain draft and no payslip may be persisted. The test is authored but intentionally not executed.
+- Review of statutory rule engine confirms tax/insurance rates are not hardcoded: active rules are effective-dated, sourced to allowlisted HTTPS official domains, require a recorded reviewer/source-document identity, are immutable after activation at application and database layers, and are embedded in encrypted payslip calculation snapshots. No 1405 statutory rates were populated from unverified secondary sources.
+- Reminder audit confirms cheque notifications are branch-scoped and idempotent; due receivable/payable SMS/webhook dispatch remains consent-/workspace-setting-gated and uses stable event keys.
+- Commits:
+  - `32f9727816c280b65c85e12e6b2c82e28d22fecc` — reject floating-point and missing variable payroll amounts.
+  - `6a421bd58c3355f5c1f580f35428a731d6494c0e` — regression test for exact decimal inputs.
+- PHPUnit, PHP static analysis, TypeScript, frontend build and Actions remain deferred to the final validation stage.
+
 ## Recovery instructions for a restarted assistant
 
 1. Re-read this file and `docs/coordination/assigned-workstreams/assistant-1-compliance-operations.md`.
