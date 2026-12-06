@@ -148,6 +148,9 @@ class SubscriptionLifecycleTest extends TestCase
             'subscription_id' => $subscription->id,
             'event_type' => 'expired',
             'actor_user_id' => null,
+            'metadata->source' => 'subscriptions:expire',
+            'metadata->before->status' => 'active',
+            'metadata->after->status' => 'expired',
         ]);
         $this->assertDatabaseHas('audit_events', [
             'tenant_id' => $tenant->id,
