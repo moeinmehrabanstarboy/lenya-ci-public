@@ -642,3 +642,22 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 
 - Latest application code SHA: `62a1148bd065aabb07369facdaa8021199e4f4ad`.
 - Broad CI and all new tests remain deferred to Feature Freeze as instructed.
+
+
+## Data Import service-level file size limit — plan before implementation
+
+### Finding
+- Both the web DataExchangeController and versioned PublicApiController enforce `max:10240` (10 MiB) for uploaded CSV/XLSX files.
+- DataImportService::upload is also callable by internal jobs/services and currently relies on Controller validation; it does not independently enforce the same byte limit before hashing or writing to private storage.
+- SpreadsheetReader already caps XLSX expanded ZIP contents at 50 MiB, rows at 50,000 and columns at 100. The missing control is a service-level compressed upload size boundary.
+
+### Planned correction
+1. Add a shared 10 MiB byte constant to DataImportService and check the UploadedFile's actual size before hashing or writing to disk.
+2. Reject unreadable, zero-byte, or over-limit files with the existing validation error format.
+3. Add a Feature test invoking the service directly with a file larger than 10 MiB and assert no Import row or private file is persisted.
+4. Keep both Controllers' 10 MiB validation aligned with the service constant; do not broaden resource limits.
+
+### Constraints
+- Keep the XLSX 50 MiB expanded-content cap and row/column limits intact.
+- Never store oversized files, even temporarily in the private Data Exchange disk.
+- Run new Feature test during final focused validation.
