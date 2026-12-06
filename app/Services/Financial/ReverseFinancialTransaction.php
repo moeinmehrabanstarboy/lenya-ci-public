@@ -49,6 +49,13 @@ class ReverseFinancialTransaction
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $this->authorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                $original->branch_id === null ? null : (int) $original->branch_id,
+            );
+
             if ($original->type === 'reversal') {
                 throw ValidationException::withMessages([
                     'entry' => 'یک ثبت معکوس را نمی‌توان دوباره معکوس کرد.',
