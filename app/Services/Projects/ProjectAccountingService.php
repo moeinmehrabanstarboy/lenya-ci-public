@@ -1236,8 +1236,8 @@ final class ProjectAccountingService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $contract || $contract->status !== 'active') {
-                throw ValidationException::withMessages(['contract_id' => 'ضمانت فقط برای قرارداد فعال ثبت می‌شود.']);
+            if (! $contract) {
+                abort(404);
             }
 
             $this->project(
@@ -1279,24 +1279,6 @@ final class ProjectAccountingService
             $issuedOn = (string) ($data['issued_on'] ?? '');
             $expiresOn = (string) ($data['expires_on'] ?? '');
             $amountInput = $this->decimal($data['amount'] ?? null, 'amount', false);
-            $organization = DB::table('organizations')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->first(['currency', 'currency_precision', 'rounding_mode']);
-            if (! $organization
-                || strtoupper((string) $organization->currency) !== strtoupper((string) $revision->currency)) {
-                throw ValidationException::withMessages([
-                    'currency' => 'ارز ضمانت باید با ارز مبنای سازمان و نسخه قرارداد یکسان باشد.',
-                ]);
-            }
-            $currencyPrecision = (int) ($organization->currency_precision ?? 2);
-            $roundingMode = (string) ($organization->rounding_mode ?? 'half_up');
-            $amount = $this->currencyPolicy->normalize($amountInput, $currencyPrecision, $roundingMode);
-            if (Decimal::compare($amount, '0') <= 0) {
-                throw ValidationException::withMessages([
-                    'amount' => 'مبلغ ضمانت پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
-                ]);
-            }
             $notes = trim((string) ($data['notes'] ?? ''));
             $documentId = isset($data['document_id']) && $data['document_id'] !== ''
                 ? (int) $data['document_id']
@@ -1304,34 +1286,6 @@ final class ProjectAccountingService
             $milestoneId = isset($data['contract_milestone_id']) && $data['contract_milestone_id'] !== ''
                 ? (int) $data['contract_milestone_id']
                 : null;
-
-            if ($milestoneId !== null && ! DB::table('project_accounting_contract_milestones')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('contract_revision_id', $revisionId)
-                ->where('id', $milestoneId)
-                ->exists()) {
-                throw ValidationException::withMessages([
-                    'contract_milestone_id' => 'مرحله انتخاب‌شده باید متعلق به همان نسخه قرارداد باشد.',
-                ]);
-            }
-
-            if ($documentId !== null) {
-                $document = DB::table('project_accounting_documents')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('project_id', $contract->project_id)
-                    ->where('id', $documentId)
-                    ->first(['disk', 'path']);
-
-                if (! $document
-                    || $document->disk !== 'local'
-                    || ! Storage::disk('local')->exists((string) $document->path)) {
-                    throw ValidationException::withMessages([
-                        'document_id' => 'مدرک باید در پرونده همین پروژه موجود و در فضای خصوصی ذخیره شده باشد.',
-                    ]);
-                }
-            }
 
             if ($referenceNumber === '' || mb_strlen($referenceNumber) > 100
                 || $issuerName === '' || mb_strlen($issuerName) > 180) {
@@ -1386,6 +1340,57 @@ final class ProjectAccountingService
                 }
 
                 return (int) $existing->id;
+            }
+
+            if ($contract->status !== 'active') {
+                throw ValidationException::withMessages(['contract_id' => 'ضمانت فقط برای قرارداد فعال ثبت می‌شود.']);
+            }
+
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency', 'currency_precision', 'rounding_mode']);
+            if (! $organization
+                || strtoupper((string) $organization->currency) !== strtoupper((string) $revision->currency)) {
+                throw ValidationException::withMessages([
+                    'currency' => 'ارز ضمانت باید با ارز مبنای سازمان و نسخه قرارداد یکسان باشد.',
+                ]);
+            }
+            $currencyPrecision = (int) ($organization->currency_precision ?? 2);
+            $roundingMode = (string) ($organization->rounding_mode ?? 'half_up');
+            $amount = $this->currencyPolicy->normalize($amountInput, $currencyPrecision, $roundingMode);
+            if (Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ ضمانت پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
+            if ($milestoneId !== null && ! DB::table('project_accounting_contract_milestones')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('contract_revision_id', $revisionId)
+                ->where('id', $milestoneId)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'contract_milestone_id' => 'مرحله انتخاب‌شده باید متعلق به همان نسخه قرارداد باشد.',
+                ]);
+            }
+
+            if ($documentId !== null) {
+                $document = DB::table('project_accounting_documents')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('project_id', $contract->project_id)
+                    ->where('id', $documentId)
+                    ->first(['disk', 'path']);
+
+                if (! $document
+                    || $document->disk !== 'local'
+                    || ! Storage::disk('local')->exists((string) $document->path)) {
+                    throw ValidationException::withMessages([
+                        'document_id' => 'مدرک باید در پرونده همین پروژه موجود و در فضای خصوصی ذخیره شده باشد.',
+                    ]);
+                }
             }
 
             $latestApprovedRevisionId = (int) DB::table('project_accounting_contract_revisions')
