@@ -662,8 +662,14 @@ void test('private project document uploads expose progress and downloads verify
     assert.match(service, /hash_update_stream/);
     assert.match(service, /hash_equals/);
     assert.match(service, /projects\.document\.integrity_failed/);
-    assert.match(audit, /'projects\.document\.integrity_failed' => 'project_accounting_document'/);
-    assert.match(audit, /'projects\.document\.integrity_failed' => \['reason', 'role'\]/);
+    assert.match(
+        audit,
+        /'projects\.document\.integrity_failed' => 'project_accounting_document'/,
+    );
+    assert.match(
+        audit,
+        /'projects\.document\.integrity_failed' => \['reason', 'role'\]/,
+    );
     assert.match(
         feature,
         /test_private_project_document_download_rejects_modified_file_and_records_integrity_event/,
