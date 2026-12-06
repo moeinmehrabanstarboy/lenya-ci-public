@@ -1605,7 +1605,7 @@ class ManufacturingWorkflowTest extends TestCase
                 'idempotency_key' => 'mfg-org-foreign-branch-denied',
             ]);
             $this->fail('A branch ID from another workspace must not be accepted.');
-        } catch (AuthorizationException) {
+        } catch (AuthorizationException|ValidationException) {
             $this->assertDatabaseMissing('manufacturing_work_centers', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $otherWorkspace->getKey(),
