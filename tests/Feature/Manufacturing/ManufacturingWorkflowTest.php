@@ -1546,6 +1546,60 @@ class ManufacturingWorkflowTest extends TestCase
             $this->assertArrayHasKey('branch_id', $exception->errors());
         }
 
+        // A valid manager membership in another workspace must not authorize
+        // a branch ID from this workspace (even when both workspaces share a tenant).
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری مستقل برای آزمون مرز شعب'],
+            ['name' => 'سازمان مستقل برای آزمون مرز شعب', 'business_type' => 'retail'],
+        );
+        $otherBranch = $branchService->execute($otherWorkspace, $owner, [
+            'name' => 'شعبه مستقل مدیر',
+            'code' => 'MFG-ORG-FOREIGN-WS',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $otherWorkspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'مدیر سازمانی تولید در فضای دوم',
+            'permissions' => json_encode(
+                ['manufacturing.view', 'manufacturing.manage'],
+                JSON_THROW_ON_ERROR,
+            ),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $otherWorkspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $roleKey,
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $otherBranch,
+            $owner,
+            (int) $manager->getKey(),
+            'organization_manager',
+        );
+
+        try {
+            $service->storeWorkCenter($otherWorkspace->getKey(), $manager, [
+                'code' => 'MFG-ORG-FOREIGN-BRANCH-DENIED',
+                'name' => 'مرکز با شناسه شعبه فضای کاری دیگر',
+                'branch_id' => $firstBranch->getKey(),
+                'idempotency_key' => 'mfg-org-foreign-branch-denied',
+            ]);
+            $this->fail('A branch ID from another workspace must not be accepted.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('manufacturing_work_centers', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $otherWorkspace->getKey(),
+                'code' => 'MFG-ORG-FOREIGN-BRANCH-DENIED',
+            ]);
+        }
+
     }
 
     public function test_manufactured_child_orders_receive_parent_nested_alternative_selections(): void
