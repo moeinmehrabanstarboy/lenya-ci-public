@@ -809,3 +809,24 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 ### Constraints
 - Never infer provider success solely from HTTP 2xx.
 - Do not retry with a new idempotency key after an ambiguous provider response.
+
+
+## Vandar browser-return failure signal — plan before implementation
+
+### Finding
+- `VandarPaymentCallbackController` passes the browser query `payment_status=OK` as a boolean to `VandarCheckoutService::complete`.
+- The current service marks a pending Payment as `failed` immediately when that boolean is false, before calling Vandar's transaction/verify APIs.
+- The browser redirect/query is untrusted. A user can arrive with a false failure value even if Vandar captured the payment; marking it failed without server lookup can permit a second checkout and duplicate charge.
+- The success path already performs server-side transaction and verify calls and checks amount/factor number; the false-return path bypasses those checks.
+
+### Planned correction
+1. Remove all payment-state decisions based on the browser-supplied `payment_status` field.
+2. Always use the payment token to load the pending local Payment, query Vandar transaction state and require server-side verification of amount, factor number and final transaction ID before marking paid.
+3. For a provider-confirmed not-paid/invalid/in-progress transaction, never activate the subscription; preserve or transition Payment to a safe failed/pending/gateway-unknown state only where the provider response schema unambiguously supports that state. Unknown responses remain pending for reconciliation.
+4. Keep repeated callbacks idempotent and prevent a new checkout while the old Payment is unresolved.
+5. Add regression tests for a callback containing `payment_status=FAIL` while Vandar server lookup/verify confirms a paid transaction; also test a false-return with ambiguous provider response never changes the Payment to failed.
+6. Do not rely on redirect state for success or failure, and do not activate live Vandar checkout.
+
+### Constraints
+- Payment activation still requires the existing authoritative provider verify response and exact amount/factor ID.
+- Provider errors/timeouts remain reconcilable; do not generate a second Payment or charge while gateway outcome is unknown.
