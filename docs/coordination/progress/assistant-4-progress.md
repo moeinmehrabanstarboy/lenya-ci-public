@@ -7,7 +7,7 @@
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Working branch: `assistant-4-operations-vertical-ux`
 - Mission base commit: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Latest checkpoint: `2a5600511a8e904f4454a2b0a94223998f5a80c7` (Store catalog Audit events validate branch scope; price-list and stock-reservation events include branch references).
+- Latest checkpoint: `17f975274b06e0867c05e9dda3c01e15aafaada3` (corrected the Audit resolver parse error with a strict Restaurant menu-table allowlist and removed the duplicate Gaming subject resolver).
 - Scope: shared operations, customers/suppliers, Store, Restaurant, Gaming Center, Hospitality, and UX.
 - Exclusions: payroll/tax/cheques; manufacturing/WIP/project accounting; subscriptions, external payments, loyalty, API, webhooks and import/export except documented consumer contracts.
 - Do not modify `development`, `main`, or any other assistant branch. No branch deletion or force push.
@@ -15,7 +15,7 @@
 ## Current status
 
 - Mission state: party/customer/supplier UI and backend revision-safe history completed; Hospitality reservation/availability/branch coverage added and passed on MySQL 8.4; Restaurant reservation/Waitlist tests added; Restaurant reservation, Waitlist, menu and dining-table Audit events registered with Tenant/Workspace subject checks and allowlisted metadata; stale Store/Hospitality prototype aliases now point to canonical backend pages; Store returns slug routes to persisted sales-return workflow.
-- Actual overall progress: **26%**. Repository/history inventory, customer/supplier defects, revision-safe party edits, Hospitality reservation regression coverage and Restaurant reservation/Waitlist test coverage are complete as code checkpoints; full vertical UX/security audit and comprehensive CI remain.
+- Actual overall progress: **31%** (implementation checkpoint estimate; not release readiness or test completion). Repository/history inventory, customer/supplier defects, revision-safe party edits, Hospitality reservation regression coverage and Restaurant reservation/Waitlist test coverage are complete as code checkpoints; full vertical UX/security audit and comprehensive CI remain.
 - Completed audit findings:
   - The customer/supplier filter already runs in the server Query Builder before `paginate(20)`; it includes `both` records for either relevant directory.
   - Existing server route `PATCH /workspaces/{workspace}/operations/parties/{party}`, Controller validation and `SharedOperationsService::updateParty()` already exist.
@@ -375,3 +375,21 @@
 2. Collect MySQL 8.4 full-suite results, including the new Restaurant reservation/Waitlist Feature tests.
 3. Continue Store, Restaurant, Gaming and Hospitality UX, keyboard/accessibility, financial permission display and responsive audits.
 4. Run final comprehensive validation after Feature Freeze, update this report with exact Workflow links and counts, and keep PR #67 Draft/unmerged.
+
+
+## Recovery checkpoint — Audit resolver parse-error repair (2026-12-06)
+
+- Verified remote branch head at start of resumed session: `00dbe7ddd3a7c6582ef410329ebfd04c44387bf2`; branch had 53 commits ahead of the immutable mission base and no commits behind it. PR #67 remains the existing Draft PR to `development`; no new PR or merge was created.
+- Read this handoff, inspected the branch history and changed-file list, and resumed the outstanding Audit/vertical UX work. Repository GitHub connector does not expose a local worktree, so local dirty-file state remains unknown; no local changes were discarded.
+- Existing Actions triggered for head `00dbe7d` (not rerun manually in this session) showed:
+  - `tests` / `quality`: failed at SQLite purchase receipt test bootstrap because `app/Services/Audit/RecordAuditEvent.php:557` had a PHP ParseError (unexpected `?->`, expecting `}`). Later workflow steps were skipped.
+  - `operations-mysql`: migrations passed; the Laravel suite reported 411 failed, 254 passed and 1 skipped (1,581 assertions). The failures cascaded from the same ParseError when Laravel loaded `RecordAuditEvent`; they are not 411 individually triaged functional regressions.
+  - `security-audit`: success. `payment-gateway`: success.
+- Corrective implementation: replaced the invalid nullsafe operator directly after a `match` expression with `restaurantMenuEntityExists()`. The helper maps only four explicitly allowed Restaurant menu subject types to fixed table names, returns false for unknown types, and verifies subject ID + Tenant + Workspace before resolving. This preserves fail-closed authorization and avoids dynamic untrusted table identifiers.
+- Removed a duplicate identical `gaming_catalog_service` subject-resolver arm in the same Audit resolver. A transient comma typo during this cleanup was corrected in the immediately following commit and the current source was re-read; the current block contains one resolver arm with valid comma placement.
+- Commits for this checkpoint: `1b04606bc0f2c581b4dde81aca0a992edf083fee` (Restaurant subject resolver), `9e08a4b24bb3fbdb18c9527e70e31493d712376d` (duplicate-arm cleanup), `17f975274b06e0867c05e9dda3c01e15aafaada3` (cleanup syntax correction).
+- No tests or CI were deliberately run after the repair, to respect the owner instruction to defer comprehensive validation until Feature Freeze. The automated workflows on the pre-repair SHA do not validate the current code. No local PHP, WAMP, browser or mobile testing was available.
+- Current overall implementation estimate: **31%**. This increase reflects completed Audit branch binding across Restaurant/Gaming/Hospitality/Shared Operations, Store return/variant/report/POS permission UX, and the repaired Audit resolver; it does not count unexecuted tests as passed.
+- Last known broader MySQL pass remains SHA `182e0e4e1f5695ba0fe4bd9a8e7b15b75474d538` (660 passed, 1 skipped, 5,083 assertions). It predates the later Restaurant/Gaming/Hospitality/Shared Operations Audit changes and is not validation of the current branch.
+- Next: continue the feature audit on the active server-backed Store/Restaurant/Gaming/Hospitality workflows; review remaining concurrency, branch permission and success/error-state gaps; update the handoff after each logical commit. Keep PR #67 Draft and unmerged. Run the full required CI/security/DB/frontend/accessibility matrix only after Feature Freeze.
+
