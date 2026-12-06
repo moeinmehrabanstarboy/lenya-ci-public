@@ -441,7 +441,7 @@ export default function ManufacturingOrderPage() {
         setSelectedWipEntryId(entry.id);
         wipReversalForm.setData(
             'quantity',
-            entry.source_type === 'production_output'
+            ['production_output', 'material_issue'].includes(entry.source_type)
                 ? entry.remaining_reversible_quantity
                 : '',
         );
@@ -1891,6 +1891,7 @@ export default function ManufacturingOrderPage() {
                                                 {props.canManageFinance &&
                                                 [
                                                     'production_output',
+                                                    'material_issue',
                                                     'direct_cost',
                                                 ].includes(entry.source_type) &&
                                                 Number(
@@ -1934,25 +1935,7 @@ export default function ManufacturingOrderPage() {
                                                 );
                                             if (!selected) return null;
                                             return selected.source_type ===
-                                                'production_output' ? (
-                                                <Field
-                                                    label="مقدار برگشت محصول"
-                                                    type="number"
-                                                    min="0.0001"
-                                                    step="0.0001"
-                                                    value={
-                                                        wipReversalForm.data
-                                                            .quantity
-                                                    }
-                                                    onChange={(value) =>
-                                                        wipReversalForm.setData(
-                                                            'quantity',
-                                                            value,
-                                                        )
-                                                    }
-                                                    required
-                                                />
-                                            ) : (
+                                                'direct_cost' ? (
                                                 <Field
                                                     label="مبلغ برگشت هزینه سرمایه‌ای"
                                                     type="number"
@@ -1970,8 +1953,41 @@ export default function ManufacturingOrderPage() {
                                                     }
                                                     required
                                                 />
+                                            ) : (
+                                                <Field
+                                                    label={
+                                                        selected.source_type === 'material_issue'
+                                                            ? 'مقدار کامل برگشت مصرف مواد'
+                                                            : 'مقدار برگشت محصول'
+                                                    }
+                                                    type="number"
+                                                    min="0.0001"
+                                                    step="0.0001"
+                                                    value={
+                                                        wipReversalForm.data
+                                                            .quantity
+                                                    }
+                                                    onChange={(value) =>
+                                                        wipReversalForm.setData(
+                                                            'quantity',
+                                                            value,
+                                                        )
+                                                    }
+                                                    required
+                                                />
                                             );
                                         })()}
+                                        {props.wipEntries.some(
+                                            (entry) =>
+                                                entry.id === selectedWipEntryId &&
+                                                entry.source_type === 'material_issue',
+                                        ) ? (
+                                            <p className="text-xs text-muted-foreground">
+                                                برگشت مصرف مواد فقط برای کل سند اصلی
+                                                انجام می‌شود و موجودی رزروشده، مقدار
+                                                مصرف و ضایعات همان تخصیص‌ها را بازمی‌گرداند.
+                                            </p>
+                                        ) : null}
                                         <Field
                                             label="دلیل و مستند اصلاح"
                                             value={wipReversalForm.data.reason}
