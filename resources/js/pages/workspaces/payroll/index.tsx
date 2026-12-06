@@ -154,6 +154,10 @@ export default function WorkspacePayrollIndex(props: Props) {
     const employeeForm = useForm({
         employee_code: '',
         full_name: '',
+        national_id: '',
+        mobile_phone: '',
+        work_email: '',
+        birth_date: '',
         hired_at: today,
         branch_id: '',
         cost_center_id: '',
@@ -620,6 +624,91 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             message={
                                                 employeeForm.errors.full_name
                                             }
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="employee-national-id">
+                                            کد ملی / شناسه هویتی
+                                        </Label>
+                                        <Input
+                                            id="employee-national-id"
+                                            maxLength={64}
+                                            autoComplete="off"
+                                            dir="ltr"
+                                            value={employeeForm.data.national_id}
+                                            onChange={(event) =>
+                                                employeeForm.setData(
+                                                    'national_id',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                        <InputError
+                                            message={employeeForm.errors.national_id}
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="employee-mobile-phone">
+                                            شماره تلفن همراه
+                                        </Label>
+                                        <Input
+                                            id="employee-mobile-phone"
+                                            type="tel"
+                                            maxLength={64}
+                                            autoComplete="tel"
+                                            dir="ltr"
+                                            value={employeeForm.data.mobile_phone}
+                                            onChange={(event) =>
+                                                employeeForm.setData(
+                                                    'mobile_phone',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                        <InputError
+                                            message={employeeForm.errors.mobile_phone}
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="employee-work-email">
+                                            ایمیل کاری
+                                        </Label>
+                                        <Input
+                                            id="employee-work-email"
+                                            type="email"
+                                            maxLength={180}
+                                            autoComplete="work email"
+                                            dir="ltr"
+                                            value={employeeForm.data.work_email}
+                                            onChange={(event) =>
+                                                employeeForm.setData(
+                                                    'work_email',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                        <InputError
+                                            message={employeeForm.errors.work_email}
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="employee-birth-date">
+                                            تاریخ تولد
+                                        </Label>
+                                        <Input
+                                            id="employee-birth-date"
+                                            type="date"
+                                            max={employeeForm.data.hired_at}
+                                            value={employeeForm.data.birth_date}
+                                            onChange={(event) =>
+                                                employeeForm.setData(
+                                                    'birth_date',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                        <InputError
+                                            message={employeeForm.errors.birth_date}
                                         />
                                     </div>
                                     <div className="space-y-2">
