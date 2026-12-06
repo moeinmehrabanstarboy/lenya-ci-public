@@ -106,6 +106,11 @@ class RecordAuditEvent
         'restaurant.modifier_group.created' => 'restaurant_modifier_group',
         'restaurant.modifier.created' => 'restaurant_modifier',
         'restaurant.menu_item.modifier_group_attached' => 'restaurant_menu_item',
+        'restaurant.reservation.created' => 'restaurant_reservation',
+        'restaurant.reservation.confirmed' => 'restaurant_reservation',
+        'restaurant.reservation.status_changed' => 'restaurant_reservation',
+        'restaurant.waitlist.created' => 'restaurant_waitlist_entry',
+        'restaurant.waitlist.status_changed' => 'restaurant_waitlist_entry',
         'gaming.tariff.created' => 'gaming_tariff',
         'gaming.tariff.updated' => 'gaming_tariff',
         'gaming.tariff.status_changed' => 'gaming_tariff',
@@ -266,6 +271,11 @@ class RecordAuditEvent
         'restaurant.modifier_group.created' => ['min_selections', 'max_selections'],
         'restaurant.modifier.created' => ['currency'],
         'restaurant.menu_item.modifier_group_attached' => ['modifier_group_id'],
+        'restaurant.reservation.created' => ['party_size', 'starts_at'],
+        'restaurant.reservation.confirmed' => ['table_id'],
+        'restaurant.reservation.status_changed' => ['from', 'to', 'table_id'],
+        'restaurant.waitlist.created' => ['party_size'],
+        'restaurant.waitlist.status_changed' => ['from', 'to'],
         'gaming.tariff.created' => ['branch_id', 'device_type', 'currency', 'billing_unit_minutes', 'minimum_units'],
         'gaming.tariff.updated' => ['revision', 'device_type', 'currency'],
         'gaming.tariff.status_changed' => ['is_active', 'revision'],
@@ -523,6 +533,16 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'restaurant_order' => DB::table('restaurant_orders')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'restaurant_reservation' => DB::table('restaurant_reservations')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'restaurant_waitlist_entry' => DB::table('restaurant_waitlist_entries')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1647,6 +1667,62 @@ class RecordAuditEvent
                 'session_id' => $this->positiveIdentifier($metadata['session_id'] ?? null),
                 'revision' => $this->positiveIdentifier($metadata['revision'] ?? null),
             ];
+        }
+
+        if ($eventKey === 'restaurant.reservation.created') {
+            $partySize = $metadata['party_size'] ?? null;
+            $startsAt = $metadata['starts_at'] ?? null;
+
+            if (! is_int($partySize) || $partySize < 1 || $partySize > 100
+                || ! is_string($startsAt) || strlen($startsAt) > 40 || strtotime($startsAt) === false) {
+                throw new InvalidArgumentException('Invalid restaurant reservation audit metadata.');
+            }
+
+            return ['party_size' => $partySize, 'starts_at' => $startsAt];
+        }
+
+        if ($eventKey === 'restaurant.reservation.confirmed') {
+            return ['table_id' => $this->positiveIdentifier($metadata['table_id'] ?? null)];
+        }
+
+        if ($eventKey === 'restaurant.reservation.status_changed') {
+            $from = $metadata['from'] ?? null;
+            $to = $metadata['to'] ?? null;
+
+            if (! is_string($from) || ! in_array($from, ['pending', 'confirmed'], true)
+                || ! is_string($to) || ! in_array($to, ['cancelled', 'no_show', 'seated'], true)) {
+                throw new InvalidArgumentException('Invalid restaurant reservation status audit metadata.');
+            }
+
+            return [
+                'from' => $from,
+                'to' => $to,
+                'table_id' => isset($metadata['table_id'])
+                    ? $this->positiveIdentifier($metadata['table_id'])
+                    : null,
+            ];
+        }
+
+        if ($eventKey === 'restaurant.waitlist.created') {
+            $partySize = $metadata['party_size'] ?? null;
+
+            if (! is_int($partySize) || $partySize < 1 || $partySize > 100) {
+                throw new InvalidArgumentException('Invalid restaurant waitlist audit metadata.');
+            }
+
+            return ['party_size' => $partySize];
+        }
+
+        if ($eventKey === 'restaurant.waitlist.status_changed') {
+            $from = $metadata['from'] ?? null;
+            $to = $metadata['to'] ?? null;
+
+            if (! is_string($from) || ! in_array($from, ['waiting', 'ready'], true)
+                || ! is_string($to) || ! in_array($to, ['ready', 'cancelled'], true)) {
+                throw new InvalidArgumentException('Invalid restaurant waitlist status audit metadata.');
+            }
+
+            return ['from' => $from, 'to' => $to];
         }
 
         if ($eventKey === 'restaurant.menu_category.created') {

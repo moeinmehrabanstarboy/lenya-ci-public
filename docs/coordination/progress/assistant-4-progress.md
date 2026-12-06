@@ -14,7 +14,7 @@
 
 ## Current status
 
-- Mission state: party/customer/supplier UI and backend revision-safe history completed; Hospitality reservation/availability/branch coverage added and passed on MySQL 8.4; Restaurant reservation/Waitlist coverage added and awaiting CI.
+- Mission state: party/customer/supplier UI and backend revision-safe history completed; Hospitality reservation/availability/branch coverage added and passed on MySQL 8.4; Restaurant reservation/Waitlist tests added; Audit event registry gap identified and corrected in code, pending final CI.
 - Actual overall progress: **16%**. Repository/history inventory, customer/supplier defects, revision-safe party edits, Hospitality reservation regression coverage and Restaurant reservation/Waitlist test coverage are complete as code checkpoints; full vertical UX/security audit and comprehensive CI remain.
 - Completed audit findings:
   - The customer/supplier filter already runs in the server Query Builder before `paginate(20)`; it includes `both` records for either relevant directory.
@@ -99,6 +99,15 @@
 - Planned focused cases: duplicate reservation replay and mismatched-key payload rejection; table confirmation overlap defense; cancellation reason; no-show time gate; waitlist replay/state history, required cancellation reason and stale revision; branch assignment cannot access another branch.
 - Added `tests/Feature/Restaurant/RestaurantReservationWorkflowTest.php` with three focused end-to-end scenarios: reservation create/confirm/cancel/no-show with idempotency and overlapping-table protection; Waitlist create/replay/ready/cancel/revision history; branch-member read/write denial for another branch.
 - No production Restaurant code changed in this checkpoint; the tests must pass on both SQLite and MySQL 8.4 before the next backend change.
+
+## Active workstream checkpoint — Restaurant Audit event registry
+
+- Root cause found after reviewing the MySQL 8.4 run: Restaurant reservation and Waitlist workflows wrote operational rows and event history, then called `RecordAuditEvent` with five event keys absent from the shared Audit registry. This caused the service transaction to fail closed and roll back the reservation/Waitlist action.
+- Added the five reservation/Waitlist event keys to the Audit subject and metadata allowlists, added Tenant+Workspace-scoped subject resolution for reservation and Waitlist rows, and added strict allowlisted metadata normalization (party size, ISO-like start timestamp, table reference and status transitions only).
+- No guest names, contact details, free-form cancellation reasons or payment amounts are copied into Audit metadata.
+- No changes were made to payroll/cheque code or ownership; the separate cheque test failure remains assigned to Assistant 1.
+- Comprehensive CI is intentionally deferred until Feature Freeze per owner instruction. This Audit fix has not yet been executed against SQLite/MySQL; validate it in the final CI stage.
+- Next: continue auditing Restaurant/Store/Gaming/Hospitality service-to-Audit event coverage and frontend operation contracts, then update CI blockers before final test stage.
 
 ## Latest CI checkpoint
 
