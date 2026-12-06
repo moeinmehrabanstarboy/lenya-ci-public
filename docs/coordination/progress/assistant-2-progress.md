@@ -571,3 +571,14 @@ Base branch HEAD: `fe207422ab5c9977b0589a1c09fa03f748e8e3d6`
 - Quality failure was Pint formatting only: one extra blank line between Feature methods. Removed in the follow-up commit; no assertion or test was changed/removed.
 - The account selector follow-up in `38ca5bd766218085f55154b34d9fcf1efb2a1584` excludes every account already used by a current mapping, clears selected account when role changes, and provides a useful empty state.
 - Next: publish the prepared commits fast-forward only; let Oxfmt validate the modified TSX; run the full workflow on the final formatted SHA. Cross-workstream cheque remains the only known unrelated suite failure.
+
+
+## Pint correction checkpoint — current branch validation
+
+- Current formatted branch HEAD at preparation: `b090549f1e05965d00872e4a362278a5198bc4f0`.
+- Validation workflow `47700708351` runs on code SHA `2cd115fca3ef72c7bf88de8c89f6cfe3abd01c89`; Security and Payment succeeded, Quality failed in Pint's changed-PHP style check, and MySQL 8.4 full suite is still executing.
+- Exact Pint diagnostic: `ManufacturingWorkflowTest.php` must import `Illuminate\\Database\\QueryException` and use the short class name in both catch clauses. Prepared correction adds that import and changes only the two catch clauses; no test assertion or behavior changes.
+- The frontend Oxfmt workflow `47700708350` passed. Current branch HEAD is the Oxfmt result `b090549f1e05965d00872e4a362278a5198bc4f0`; page is formatted.
+- Confirmed UI's `is_current` contract is numeric: mapping service SQL returns `CASE ... THEN 1 ELSE 0 END AS is_current`, and TS type is `number`; filter `mapping.is_current === 1` is correct.
+- Regression fixture now uses the second Workspace owner when initializing its own chart of accounts; foreign-account check restores the first Tenant. This correction is present in `38ca5bd766218085f55154b34d9fcf1efb2a1584` and descendants.
+- Prepared style fix is based on current HEAD `b090549f1e05965d00872e4a362278a5198bc4f0`; not yet published while MySQL run `47700708351` remains in progress.

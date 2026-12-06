@@ -20,6 +20,7 @@ use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -1345,7 +1346,7 @@ class ManufacturingWorkflowTest extends TestCase
                 ->where('id', $inventoryMappingId)
                 ->update(['reason' => 'تغییر غیرمجاز تاریخچه']);
             $this->fail('Mapping revisions must reject updates.');
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
             $this->assertDatabaseHas('manufacturing_ledger_account_mappings', [
                 'id' => $inventoryMappingId,
                 'reason' => 'تأیید حساب دارایی موجودی کالا',
@@ -1357,7 +1358,7 @@ class ManufacturingWorkflowTest extends TestCase
                 ->where('id', $inventoryMappingId)
                 ->delete();
             $this->fail('Mapping revisions must reject deletes.');
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
             $this->assertDatabaseHas('manufacturing_ledger_account_mappings', [
                 'id' => $inventoryMappingId,
             ]);
