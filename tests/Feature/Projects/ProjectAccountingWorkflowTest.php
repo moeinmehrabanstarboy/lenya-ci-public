@@ -1623,6 +1623,21 @@ class ProjectAccountingWorkflowTest extends TestCase
         $this->assertSame('0.0000', $draftCorrectionView->remaining_payable_amount);
 
         try {
+            $duplicateCorrection = $correctionData;
+            $duplicateCorrection['idempotency_key'] = 'project-milestone-recon-duplicate-correction';
+            $projects->createValuation(
+                $workspace->getKey(),
+                $projectId,
+                $contractId,
+                $owner,
+                $duplicateCorrection,
+            );
+            $this->fail('A valuation must not accept a second active correction.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('correction_of_id', $exception->errors());
+        }
+
+        try {
             $projects->recordValuationSettlement($workspace->getKey(), $originalId, $owner, [
                 'amount' => '1.0000',
                 'financial_account_id' => $account->getKey(),

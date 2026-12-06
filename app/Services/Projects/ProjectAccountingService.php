@@ -2982,6 +2982,24 @@ final class ProjectAccountingService
                     throw ValidationException::withMessages(['correction_of_id' => 'اصلاح فقط برای آخرین صورت‌وضعیت تأییدشده و تسویه‌نشده زنجیره مجاز است.']);
                 }
 
+                $existingCorrectionId = $hasMatchingExistingRetry
+                    && (int) ($existingRetryCandidate->correction_of_id ?? 0) === $correctionId
+                    ? (int) $existingRetryCandidate->id
+                    : null;
+                $hasActiveCorrection = DB::table('project_accounting_valuations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('correction_of_id', $correctionId)
+                    ->whereIn('status', ['draft', 'approved', 'partially_paid', 'settled'])
+                    ->when($existingCorrectionId !== null, fn ($query) => $query->where('id', '<>', $existingCorrectionId))
+                    ->exists();
+
+                if ($hasActiveCorrection) {
+                    throw ValidationException::withMessages([
+                        'correction_of_id' => 'این صورت‌وضعیت در حال حاضر یک اصلاحیه فعال دارد؛ ابتدا اصلاحیه موجود را لغو یا تعیین تکلیف کنید.',
+                    ]);
+                }
+
                 $revisionId = (int) $sourceValuation->contract_revision_id;
                 if (isset($data['contract_revision_id']) && (int) $data['contract_revision_id'] !== $revisionId) {
                     throw ValidationException::withMessages(['contract_revision_id' => 'صورت‌وضعیت اصلاحی باید به همان نسخه قرارداد اصلی متصل بماند.']);
