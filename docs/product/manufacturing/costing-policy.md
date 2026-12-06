@@ -30,7 +30,7 @@ WIP debits:
 
 WIP credits:
 - Finished-good receipts, using the order's accumulated actual WIP cost allocated over accepted good output quantity.
-- Source-aware, audited reversals for eligible finished-good receipts and actual direct-cost WIP capitalization. Material-issue reversal remains disabled until the exact reservation and per-issue scrap allocation can be reconstructed and reversed.
+- Source-aware, audited reversals for eligible finished-good receipts, full material issues with complete reservation/scrap allocations, and actual direct-cost WIP capitalization. Partial material-issue reversals remain disabled.
 
 At each partial output, allocate the WIP balance immediately before the output proportionally across the remaining planned good quantity, then transfer the allocated amount to finished-goods inventory at its calculated unit cost. Keep residual cost in WIP until later output. Do not capitalize planned BOM cost or unposted time/cost estimates.
 
@@ -41,6 +41,7 @@ When an order is completed, it cannot be marked financially closed while it has 
 ## 3. Accounting and audit controls
 
 - Cost movements are append-only and idempotent.
+- New material reservations snapshot consumed and released quantities. Each new material issue stores immutable FIFO allocations to the exact reservations and the scrap slice per allocation. Legacy or mixed-history issues are explicitly marked incomplete and cannot be source-reversed automatically.
 - Every WIP debit/credit links to its original source and balanced shared-ledger journal. Reversal entries also link to the original WIP row, original ledger link, and (where applicable) the physical stock correction.
 - Inventory valuation and WIP writes lock the relevant stock balance and production order inside the same MySQL transaction.
 - Direct warehouse and branch-transit transfers carry the source moving-average cost; sales returns restore the original sale issue cost.
@@ -83,7 +84,16 @@ Not yet implemented or deliberately blocked:
 - Actual conversion cost: Debit WIP / Credit the one exact active expense chart line on the original finance-managed cost transaction. Planned rates and time logs alone still never create WIP.
 - Opening valuation: Debit mapped Inventory / Credit the explicitly mapped opening-balance equity leaf account. The movement quantity is always zero.
 - Approved residual WIP variance: Debit the separately mapped WIP-variance expense / Credit WIP. It requires Finance Manage and a reason; absence of the mapping aborts order completion transactionally.
-- Eligible WIP reversal: finished-good output receipt and actual direct-cost capitalization. Reversal uses the original journal's immutable chart-account ID snapshots and writes a new balanced journal plus a new immutable source record. No original source, ledger line, or journal is edited.
+- Eligible WIP reversal: finished-good output receipt, a full material issue with complete immutable reservation/scrap allocation history, and actual direct-cost capitalization. Reversal uses the original journal's immutable chart-account ID snapshots and writes a new balanced journal plus a new immutable source record. No original source, ledger line, or journal is edited.
 - Finished-good output reversal is accepted only while the order is in progress/paused, no later non-zero stock movement has affected that product/warehouse, enough unreserved stock remains, and removing the original receipt cost restores the weighted-average balance exactly at four decimals. Otherwise the transaction fails closed.
 - Actual direct-cost capitalization reversal is bounded by the not-yet-reversed source amount and the remaining order WIP balance. It reverses only the WIP capitalization journal; it does not pretend to reverse the original payment transaction.
-- Material issue reversal is not enabled. The current schema aggregates reservation consumption and scrap at order-material level rather than preserving the allocations for each issue. The safe next step is to add immutable issue-to-reservation allocation rows and a per-issue scrap snapshot before exposing that correction.
+- Material issue reversal is full-only. It requires a complete immutable issue-to-reservation allocation snapshot and per-issue/per-allocation scrap snapshot. It restores the exact reserved quantity and reduces the original consumed/scrap counters. It fails closed for legacy/incomplete allocations, any later non-zero stock movement on the source product/warehouse, any later WIP output that may have absorbed the issue, an already released reservation, an insufficient WIP balance, or any mismatch in weighted-average cost, branch, source actor, account snapshots or allocation totals. Partial material-issue reversals are not supported.
+
+
+## 7. Material-issue reversal eligibility
+
+- New reservation rows start with an explicit allocation-history capability flag; legacy rows retain `false` and are never silently backfilled as complete.
+- Each newly consumed issue records FIFO slices against the exact locked reservation rows. The allocation records preserve both quantity and scrap quantity and are immutable after insertion.
+- Reservation release increments the original reservation's released quantity. This allows source reversal to calculate the remaining reservation correctly instead of restoring an aggregate amount to the wrong reservation row.
+- A material issue can currently be reversed only in full. The reversal records a copy of every source allocation, restores physical stock at the exact original weighted-average cost, restores the exact reservations, reduces consumed and scrap quantities, and posts the opposite journal using the original chart-account snapshots.
+- Any later stock movement on the same product/warehouse or any later production output that may already have absorbed the source WIP blocks automatic reversal. The correction must then be handled through a future dedicated re-costing/reclassification workflow, not by mutating the old source.
