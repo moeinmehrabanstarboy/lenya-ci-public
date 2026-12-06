@@ -365,3 +365,12 @@ Local PHP/MySQL execution against the user's WAMP installation is not available 
 ### Latest concurrency hardening
 
 - Cheque-book number ranges are protected by a workspace-row lock during creation, serializing concurrent overlap checks so simultaneous requests cannot create overlapping active ranges.
+
+
+## Implementation continuation — 2026-12-06 (assistant-1)
+
+- Commit `1a11f14f60e8b558b662e710821f11ce24ed88e7`: cheque aging now derives the report date and 7/30-day boundaries from the organization's configured timezone, rather than the application/server timezone. Weighted maturity dates use the same organization timezone. This prevents a date-boundary mismatch for organizations whose local date differs from the server date.
+- This is an implementation-only correction. No test, formatter, static-analysis, migration, or CI result is claimed for this commit; the comprehensive validation phase remains deferred as requested.
+- The latest reviewed branch head before this fix was `b5c3fbffe5f90b9d674c8b5419a003c2448b8b07`; refresh the branch head and development comparison before the next checkpoint.
+- Continued review covered the tax outbox's encrypted/idempotent internal snapshot flow, branch profile access and download gates, cheque print layout validation/schema, workspace working-calendar authorization and append-only history, and payroll correction maker/checker/posting lifecycle. External Tax Administration dispatch remains disabled pending authoritative provider/API and sandbox evidence.
+- Next implementation review: inspect the remaining cheque allocation/reversal and print-rendering paths, then audit payroll/tax UI completeness and document any legal/provider gates without substituting sample values for official rules.
