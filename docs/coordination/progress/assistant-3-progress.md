@@ -1106,3 +1106,54 @@ On PR #68, the previous check set for HEAD `2024fbc4b629b0fe481df546eebad7a43023
   - Security Audit run `47713677242`
 - These checks were queued at the time of this checkpoint; no green result is claimed yet.
 - Latest application code SHA: `cc73087d88c9d18c585fbfc9b08a740260ae7656`.
+
+
+## Final feature and CI checkpoint — 2026-12-06
+
+### Branch, PR and protected branches
+- Dedicated branch: `assistant-3-billing-customer-ux`.
+- Latest code/test commit validated by CI: `eaea4fe6599259d4663c641bebe55f50b57cd3d7`.
+- PR: [#68 — assistant-3-billing-customer-ux → development](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/68).
+- PR remains open and Draft; no merge was performed.
+- `main` SHA observed: `b76c84292493a9a5f5baa17396952be5247ae864`.
+- `development` SHA observed: `d9c1f05c54cc0e32863f85e79b450eac05482c2a`.
+- Neither protected branch was changed by this work.
+- The temporary Oxfmt output-capture change was removed; the canonical Oxfmt formatting is committed in the two owned UI pages and `scripts/check-changed-frontend-format.mjs` has been restored to its original check-only implementation.
+- Current branch head before this Progress checkpoint: `eaea4fe6599259d4663c641bebe55f50b57cd3d7`.
+
+### Final CI result for code SHA `eaea4fe6599259d4663c641bebe55f50b57cd3d7`
+| Workflow | Result | Verified details |
+|---|---|---|
+| `tests` | **Success** | SQLite payment receipt integrity, SQLite workflow regressions, SQLite migration rollback/reapply, PHP/TS static quality, Oxfmt, OpenAPI lint, Frontend contract tests and production frontend build |
+| `payment-gateway` | **Success** | 40 tests, 237 assertions; Stripe, Vandar IPG, direct debit, refunds and subscription billing tests passed; payment-specific Pint check passed |
+| `security-audit` | **Success** | Composer and npm dependency audits completed successfully |
+| `operations-mysql` | **Failure — one out-of-scope test** | MySQL 8.4 migrations passed; complete Laravel suite reported 691 passed, 1 skipped, 1 failed (5,276 assertions) |
+
+### Remaining MySQL issue
+- The sole failure is `Tests\\Feature\\Financial\\ChequeManagementTest::test_aging_report_groups_open_cheques_by_direction_currency_and_due_bucket`.
+- The test expected `weightedDayOffset=-9`, while the MySQL 8.4 run observed `-10`.
+- This belongs to the cheque/financial operations workstream, not the subscription/payment/customer-integration files owned by Assistant 3. It was intentionally not changed here to avoid crossing another assistant's assigned scope.
+- As the full Laravel suite failed first, the workflow's final MySQL latest-migration rollback/reapply step was skipped. SQLite migration rollback/reapply passed.
+- All Assistant 3 payment tests that failed on the preceding run were corrected and passed on this validated SHA. No Stripe, Vandar, Loyalty or Data Exchange failure remained in the final MySQL run; the single reported failure is the cheque-aging assertion above.
+
+### Feature completion and remaining dependencies
+- Implemented code paths: recurring subscriptions and lifecycle history, Stripe/Vandar provider evidence validation, Vandar IPG scheduled reconciliation, late-renewal event ordering, plan interval availability, quota/entitlement safeguards, recurring Personal Finance reminders/review, append-only loyalty ledger and campaign awards, consent-gated SMS queueing, signed Webhooks/API tokens/scopes, and protected CSV/XLSX Import/Export with recovery.
+- OpenAPI documents 28 rate-limited operations including `Retry-After`; API/route scope contract tests pass.
+- Actual production payment activation remains blocked on owner-approved merchant/provider configuration, valid sandbox credentials, and explicit currency/country/tax/price/refund policy. Stripe/Vandar test suites use fakes; no live payment was enabled.
+- SMS Provider remains unselected; its official idempotency, signed delivery callback and delivery-status contract must be confirmed against an owner-approved sandbox before enabling live sending.
+- Automatic recurring ledger posting remains disabled pending product-policy approval; the recurring workflow is Reminder/Review only.
+- Production URL allowlist/endpoint configuration for outbound Webhooks and owner confirmation for real external callback endpoints remain deployment decisions.
+- No local owner smoke test or live-provider acceptance test is claimed.
+
+### Real progress estimate
+- Core code and integration capabilities under Assistant 3's ownership: approximately **90% implemented**.
+- Overall delivery readiness including external provider/merchant decisions and final cross-workstream MySQL suite: approximately **84%**.
+- Not 100%: provider production activation is intentionally blocked pending owner decisions, and the out-of-scope cheque test currently keeps the whole MySQL CI workflow red.
+
+### Exact next actions after restart
+1. Keep all further Assistant 3 changes on `assistant-3-billing-customer-ux`; do not merge PR #68.
+2. Ask the owner/workstream responsible for Cheque Management to resolve the one-day MySQL weighted maturity expectation; do not modify that module from this branch.
+3. Re-run the MySQL 8.4 full suite and the final MySQL migration rollback/reapply after the cheque issue is resolved.
+4. Obtain owner-approved Stripe/Vandar merchant and sandbox details plus tax, currency, country, price, refund and recurring-debit rules before any live Provider switch.
+5. Obtain the SMS Provider selection and official sandbox/idempotency/callback contract before enabling live SMS.
+6. Re-run CI on the resulting code SHA, update this file with the exact results, and leave PR #68 as Draft until the owner completes local acceptance and authorizes the PR/merge.
