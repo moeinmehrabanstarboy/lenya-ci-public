@@ -56,24 +56,6 @@ return new class extends Migration
             SQL);
 
             DB::unprepared(<<<'SQL'
-                CREATE TRIGGER payroll_run_correction_lines_no_update
-                BEFORE UPDATE ON payroll_run_correction_lines
-                FOR EACH ROW
-                BEGIN
-                    SELECT RAISE(ABORT, 'Payroll correction lines are immutable');
-                END
-            SQL);
-
-            DB::unprepared(<<<'SQL'
-                CREATE TRIGGER payroll_run_correction_lines_no_delete
-                BEFORE DELETE ON payroll_run_correction_lines
-                FOR EACH ROW
-                BEGIN
-                    SELECT RAISE(ABORT, 'Payroll correction lines are immutable');
-                END
-            SQL);
-
-            DB::unprepared(<<<'SQL'
                 CREATE TRIGGER payroll_run_corrections_valid_transition_only
                 BEFORE UPDATE ON payroll_run_corrections
                 FOR EACH ROW
@@ -153,6 +135,24 @@ return new class extends Migration
                         AND id = NEW.correction_id) <> 'draft'
                 BEGIN
                     SELECT RAISE(ABORT, 'Correction lines may only be added to a draft');
+                END
+            SQL);
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER payroll_run_correction_lines_no_update
+                BEFORE UPDATE ON payroll_run_correction_lines
+                FOR EACH ROW
+                BEGIN
+                    SELECT RAISE(ABORT, 'Payroll correction lines are immutable');
+                END
+            SQL);
+
+            DB::unprepared(<<<'SQL'
+                CREATE TRIGGER payroll_run_correction_lines_no_delete
+                BEFORE DELETE ON payroll_run_correction_lines
+                FOR EACH ROW
+                BEGIN
+                    SELECT RAISE(ABORT, 'Payroll correction lines are immutable');
                 END
             SQL);
 
