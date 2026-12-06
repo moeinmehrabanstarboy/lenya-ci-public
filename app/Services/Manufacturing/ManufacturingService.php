@@ -4094,10 +4094,17 @@ final class ManufacturingService
                 throw ValidationException::withMessages(['cost_type' => 'نوع هزینه تولید معتبر نیست.']);
             }
             $amount = $this->positiveQuantity($data['amount'] ?? null, 'amount');
+            $currency = strtoupper((string) $data['currency']);
+            $organizationCurrency = strtoupper((string) DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->value('currency'));
+            if ($currency !== $organizationCurrency) {
+                throw ValidationException::withMessages(['currency' => 'ارز هزینه واقعی باید با ارز عملیاتی Workspace یکسان باشد؛ تبدیل ارز تأییدشده برای WIP هنوز در دسترس نیست.']);
+            }
             $entry = $this->financialTransactions->execute($workspace, $actor, [
                 'type' => 'expense',
                 'amount' => $amount,
-                'currency' => strtoupper((string) $data['currency']),
+                'currency' => $currency,
                 'financial_account_id' => (int) $data['financial_account_id'],
                 'category_id' => (int) $data['category_id'],
                 'cost_center_id' => isset($data['cost_center_id']) ? (int) $data['cost_center_id'] : null,
@@ -4119,6 +4126,18 @@ final class ManufacturingService
                 'production_order_id' => $orderId, 'ledger_entry_id' => $entry->getKey(),
                 'cost_type' => $costType, 'amount' => $entry->amount, 'currency' => $entry->currency,
                 'idempotency_key' => $key, 'created_by' => $actor->getKey(),
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $wipKey = 'mfg-wip-cost-'.substr(hash('sha256', $key), 0, 40);
+            $wipHash = hash('sha256', json_encode([$orderId, $id, $costType, (string) $entry->amount, $currency], JSON_THROW_ON_ERROR));
+            DB::table('manufacturing_wip_entries')->insert([
+                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                'production_order_id' => $orderId, 'entry_type' => 'debit',
+                'quantity' => '1.0000', 'unit_cost' => $entry->amount,
+                'amount' => $entry->amount, 'currency' => $currency,
+                'source_type' => 'direct_cost', 'source_id' => $id,
+                'idempotency_key' => $wipKey, 'payload_hash' => $wipHash,
+                'created_by' => $actor->getKey(), 'occurred_at' => now(),
                 'created_at' => now(), 'updated_at' => now(),
             ]);
             $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.cost_recorded', $orderId, ['cost_type' => $costType]);
