@@ -183,7 +183,7 @@ class VandarCheckoutService
                         if ($payment->status === 'paid') {
                             $paid++;
                         }
-                    } catch (\\Throwable $exception) {
+                    } catch (\Throwable $exception) {
                         // An unknown or not-yet-final Provider response must not
                         // be translated into failed. The same Payment remains
                         // pending and becomes eligible for another bounded check.
@@ -195,7 +195,7 @@ class VandarCheckoutService
         return ['checked' => $checked, 'paid' => $paid];
     }
 
-    private function claimPendingIpgPayment(int $paymentId, \\DateTimeInterface $cutoff): ?string
+    private function claimPendingIpgPayment(int $paymentId, \DateTimeInterface $cutoff): ?string
     {
         return DB::transaction(function () use ($paymentId, $cutoff): ?string {
             $payment = Payment::query()
@@ -218,10 +218,10 @@ class VandarCheckoutService
 
             if (is_string($lastAttempt)) {
                 try {
-                    if (\\Illuminate\\Support\\Carbon::parse($lastAttempt)->greaterThan($cutoff)) {
+                    if (\Illuminate\Support\Carbon::parse($lastAttempt)->greaterThan($cutoff)) {
                         return null;
                     }
-                } catch (\\Throwable) {
+                } catch (\Throwable) {
                     // A malformed checkpoint must not lock the payment out of
                     // reconciliation forever; the row lock still serializes claims.
                 }
