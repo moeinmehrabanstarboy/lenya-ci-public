@@ -705,7 +705,9 @@ class HospitalityService
             ->groupBy('reservation_id');
 
         $reservationDepositRefunds = $canViewFinance
-            ? $scope(DB::table('hospitality_reservation_deposit_refunds as refunds'))
+            ? DB::table('hospitality_reservation_deposit_refunds as refunds')
+                ->where('refunds.tenant_id', $tenant->getKey())
+                ->where('refunds.workspace_id', $workspace->getKey())
                 ->leftJoin('financial_accounts as accounts', function ($join): void {
                     $join->on('accounts.id', '=', 'refunds.financial_account_id')
                         ->on('accounts.tenant_id', '=', 'refunds.tenant_id')
