@@ -2842,6 +2842,7 @@ export default function HospitalityLiveOperations() {
                                                         <input
                                                             maxLength={500}
                                                             required
+                                                            aria-label={`نتیجه بازرسی وظیفه ${task.title}`}
                                                             value={
                                                                 taskReasons[
                                                                     task.id
