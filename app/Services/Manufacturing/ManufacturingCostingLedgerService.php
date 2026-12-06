@@ -446,6 +446,13 @@ final class ManufacturingCostingLedgerService
         }
 
         if ($reversal->source_type === 'production_output') {
+            $output = DB::table('manufacturing_production_outputs')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $reversal->source_id)
+                ->where('production_order_id', $reversal->production_order_id)
+                ->first(['inventory_movement_id', 'product_id', 'warehouse_id', 'quantity', 'created_by']);
+
             $sourceMovement = DB::table('operations_inventory_movements')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
@@ -463,15 +470,44 @@ final class ManufacturingCostingLedgerService
                 ->where('reference_id', $reversal->source_id)
                 ->first();
 
-            if (! $sourceMovement || ! $reversalMovement
+            if (! $output || ! $sourceMovement || ! $reversalMovement
+                || (int) $output->created_by !== (int) $original->created_by
+                || (int) $output->inventory_movement_id !== (int) $originalLink->inventory_movement_id
+                || Decimal::compare((string) $output->quantity, (string) $original->quantity) !== 0
                 || (int) $sourceMovement->id !== (int) $originalLink->inventory_movement_id
                 || (int) $reversalMovement->created_by !== (int) $reversal->created_by
+                || (int) $sourceMovement->product_id !== (int) $output->product_id
+                || (int) $sourceMovement->warehouse_id !== (int) $output->warehouse_id
+                || (int) $reversalMovement->product_id !== (int) $output->product_id
+                || (int) $reversalMovement->warehouse_id !== (int) $output->warehouse_id
+                || (int) $sourceMovement->created_by !== (int) $original->created_by
+                || Decimal::compare((string) $sourceMovement->quantity, (string) $original->quantity) !== 0
+                || Decimal::compare((string) $sourceMovement->unit_cost, (string) $original->unit_cost) !== 0
+                || Decimal::compare((string) $sourceMovement->total_cost, (string) $original->amount) !== 0
+                || strtoupper((string) $sourceMovement->valuation_currency) !== strtoupper((string) $original->currency)
                 || Decimal::compare((string) $reversalMovement->quantity, '-'.(string) $reversal->quantity) !== 0
                 || Decimal::compare((string) $reversalMovement->unit_cost, (string) $reversal->unit_cost) !== 0
                 || Decimal::compare((string) $reversalMovement->total_cost, (string) $reversal->amount) !== 0
                 || strtoupper((string) $reversalMovement->valuation_currency) !== strtoupper((string) $reversal->currency)) {
                 throw ValidationException::withMessages([
                     'wip' => 'حرکت انبار برگشت با سند منبع قابل تطبیق نیست.',
+                ]);
+            }
+        } elseif ($reversal->source_type === 'direct_cost') {
+            $cost = DB::table('manufacturing_production_cost_entries')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $reversal->source_id)
+                ->where('production_order_id', $reversal->production_order_id)
+                ->first(['ledger_entry_id', 'amount', 'currency', 'created_by']);
+
+            if (! $cost
+                || (int) $cost->created_by !== (int) $original->created_by
+                || (int) $cost->ledger_entry_id !== (int) $originalLink->ledger_entry_id
+                || Decimal::compare((string) $cost->amount, (string) $original->amount) !== 0
+                || strtoupper((string) $cost->currency) !== strtoupper((string) $original->currency)) {
+                throw ValidationException::withMessages([
+                    'wip' => 'هزینه واقعی منبع با سند دفترکل اصلی تطبیق ندارد؛ برگشت خودکار مجاز نیست.',
                 ]);
             }
         } elseif ($reversal->source_type === 'material_issue') {
