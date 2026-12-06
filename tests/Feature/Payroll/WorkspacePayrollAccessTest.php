@@ -459,6 +459,53 @@ class WorkspacePayrollAccessTest extends TestCase
             $expectedAdjustedAmount,
             (string) DB::table('financial_payables')->where('id', $adjustedPayable->id)->value('total_amount'),
         );
+
+        $financeManager = $this->addWorkspaceMember(
+            $owner,
+            $tenant,
+            $workspace,
+            'payroll-payable-finance-only',
+            ['finance.view', 'finance.manage', 'reports.view'],
+            $mainBranch->getKey(),
+        );
+
+        $this->actingAs($financeManager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.financial-payables.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/financial-payables/index')
+                ->has('payables', 0));
+
+        $this->actingAs($financeManager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.financial-payables.payments.store', [$workspace, $adjustedPayable->id]), [
+                'amount' => '1.0000',
+                'financial_account_id' => 1,
+                'idempotency_key' => 'finance-payable-attempt-01',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('financial_payable_payments', 0);
+
+        $compensationViewer = $this->addWorkspaceMember(
+            $owner,
+            $tenant,
+            $workspace,
+            'payroll-payable-compensation-reader',
+            ['finance.view', 'reports.view', 'payroll.view', 'payroll.compensation.view'],
+            $mainBranch->getKey(),
+        );
+
+        $this->actingAs($compensationViewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.financial-payables.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/financial-payables/index')
+                ->has('payables', 1)
+                ->where('payables.0.sourceType', 'payroll')
+                ->where('payables.0.payrollEmployeeCode', 'PAY-MAIN'));
     }
 
     public function test_locking_period_sums_posted_salary_corrections_with_exact_decimal_arithmetic(): void
