@@ -953,3 +953,31 @@ void test('Hospitality omits reservation and Folio financial columns from querie
     assert.ok(feature.includes("->where('stays.0.folioItems', [])"));
     assert.ok(feature.includes("->where('stays.0.folioPayments', [])"));
 });
+
+void test('Shared Operations receipt and return quantities use exact four-decimal arithmetic', () => {
+    const finance = read('resources/js/lib/finance.ts');
+    const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+
+    assert.ok(finance.includes('export function remainingDecimalAmount('));
+    assert.ok(finance.includes('parseFixedDecimalUnits(total)'));
+    assert.ok(finance.includes('parseFixedDecimalUnits(consumed)'));
+    assert.ok(finance.includes('totalUnits > consumedUnits ? totalUnits - consumedUnits : 0n'));
+
+    assert.ok(page.includes("import { compareDecimalAmounts, remainingDecimalAmount } from '@/lib/finance';"));
+    assert.ok(
+        page.includes('remainingDecimalAmount(\n                                                                    scalarString(line.quantity),') ||
+        page.includes("remainingDecimalAmount(\n                                                                    scalarString(line.quantity ?? '0'),"),
+    );
+    assert.ok(page.includes('scalarString(line.received_quantity ?? \'0\')'));
+    assert.ok(page.includes('scalarString(line.returned_quantity ?? \'0\')'));
+    assert.ok(page.includes('compareDecimalAmounts(line.quantity, line.available)'));
+    assert.ok(page.includes('quantity: line.quantity,'));
+    assert.ok(page.includes('compareDecimalAmounts(refundAmount, \'0\') !== 1'));
+
+    assert.ok(!page.includes('Number(line.quantity ?? 0)'));
+    assert.ok(!page.includes('Number(line.received_quantity ?? 0)'));
+    assert.ok(!page.includes('Number(line.returned_quantity ?? 0)'));
+    assert.ok(!page.includes('line.quantity.toFixed(4)'));
+    assert.ok(!page.includes('available.toFixed(4)'));
+    assert.ok(!page.includes('Number.isFinite(Number(refundAmount))'));
+});
