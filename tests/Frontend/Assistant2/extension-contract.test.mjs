@@ -221,6 +221,9 @@ void test('project pages support contracts, weighted WBS, progress, documents an
     const service = compact(
         'app/Services/Projects/ProjectAccountingService.php',
     );
+    const featureTests = compact(
+        'tests/Feature/Projects/ProjectAccountingWorkflowTest.php',
+    );
 
     for (const route of [
         '/contracts',
@@ -275,6 +278,11 @@ void test('project pages support contracts, weighted WBS, progress, documents an
         /in_array\(\$valuation->status,\s*\['approved', 'partially_paid'\]/,
     );
     assert.match(service, /remaining_payable_amount\s*=\s*\$canBeSettled/);
+    assert.match(service, /'cancelled_correction_of_id'\s*=>\s*\$originalCorrectionId/);
+    assert.match(service, /'correction_of_id'\s*=>\s*null/);
+    assert.match(featureTests, /$projects->cancelValuationDraft/);
+    assert.match(featureTests, /restoredOriginalView->remaining_payable_amount/);
+    assert.match(featureTests, /project-milestone-recon-correction-after-cancel/);
     assert.match(page, /ledgerEntries/);
     assert.match(list, /\/reports\/period/);
     assert.match(service, /contract_milestone_id/);
