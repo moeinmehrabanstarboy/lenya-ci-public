@@ -344,3 +344,7 @@ Local PHP/MySQL execution against the user's WAMP installation is not available 
 - Shared workspace-level taxpayer identifiers, terminal IDs and economic codes are now masked in the branch-scoped profile DTO. Masking fully conceals short values rather than accidentally exposing them through a last-four-character suffix. Branch-specific profiles remain visible within the caller's authorized branch scope.
 - Commits: `088728ce07272cdb86a090bea4cebcc88581331a` and `01381f49fe38dd4d600204052c6bca7e1d5e4d85`.
 - This is implementation/security work only. Final tests, static analysis and CI validation remain intentionally deferred until the remaining implementation review is complete.
+
+
+- A migration review found and corrected database-driver-specific trigger definitions in `2026_12_05_302000_enforce_payroll_correction_immutability.php`: removed duplicate SQLite-only trigger DDL from the MySQL path and added the missing line UPDATE/DELETE immutability triggers to SQLite. Commit: `cd7d49cba78e483299bf2ab5ed5e59dcaa6f4bce`.
+- The migration rollback chain was reviewed across migrations 302–304: 303 restores the 302 transition guard on rollback; 304 restores the 303 guard after dropping cancellation fields. Runtime migration validation remains deferred to the final test phase.
