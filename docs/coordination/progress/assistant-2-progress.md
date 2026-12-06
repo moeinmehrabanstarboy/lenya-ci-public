@@ -686,3 +686,17 @@ Base HEAD for this implementation: `e26bebc11dd5a2d56a6c97c4ecadb621c5b24ebb`.
 - Files changed: `app/Services/Financial/FinancialDocumentService.php`, this Progress file.
 - Exact implementation parent: `1a6be52c32b5334773ecaf7c342f9fd2e75a8179`.
 - Next: implement sale-return COGS reversal using the original `sale_cogs` link's account IDs and original stock movement cost; then update priced-stock Feature fixtures.
+
+
+## Implementation checkpoint — partial sale-return COGS reversal
+
+- Added `FinancialDocumentService::recordSaleReturnInventoryCost`. It requires Finance Manage, checks exact Tenant/Workspace ownership of the sale return, and reads only the original `sale_cogs` source link. Legacy sales with no original COGS source link are not assigned a fabricated reversal.
+- Return cost is calculated exclusively from the shared `sale_return` inventory movement snapshots at the original WAC and currency. Missing/zero/foreign-currency snapshots, currency precision loss and cumulative return costs above the original sale COGS all fail closed.
+- The reversal journal uses the exact historic inventory and COGS chart-account IDs captured on the original sale link, even when current mappings have changed.
+- The new return COGS journal is posted through `PostFinancialJournalEntry` as Debit Inventory / Credit COGS, and its own immutable `sale_return_cogs` link is inserted in the same transaction. No existing journal is modified.
+- `SharedOperationsService::returnSale` invokes this finance posting only when the original sale has a COGS link and this return restored tracked stock. The surrounding stock return/refund/loyalty transaction rolls back if finance authorization or journal posting fails.
+- Updated existing sale/return Feature fixtures to provide explicit USD WAC unit-cost snapshots; added assertions for the original sale COGS journal and partial/full return historical account snapshots.
+- Files changed: `FinancialDocumentService.php`, `SharedOperationsService.php`, `SharedOperationsServiceTest.php`, this Progress file.
+- No tests/CI were executed by this step; all remain deferred until feature freeze as instructed.
+- Exact implementation parent: `e80fef98736eae98aaaeea536d8aae0ae99cd926`.
+- Next: inspect and harden inventory/WIP account mapping revision semantics when valued stock or WIP balances already exist; review FX and legacy-sale edge cases, then complete remaining production/project development before final test run.

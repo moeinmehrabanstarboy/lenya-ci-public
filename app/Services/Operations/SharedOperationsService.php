@@ -3020,6 +3020,30 @@ class SharedOperationsService
                     'sale_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
                 ]);
             }
+
+            $hasOriginalCostJournal = DB::table('operations_inventory_cost_journal_links')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('source_type', 'sale_cogs')
+                ->where('source_id', $orderId)
+                ->exists();
+            $hasReturnedStock = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('type', 'sale_return')
+                ->where('reference_type', 'sale_return')
+                ->where('reference_id', $returnId)
+                ->exists();
+
+            if ($hasOriginalCostJournal && $hasReturnedStock) {
+                $this->financialDocuments->recordSaleReturnInventoryCost(
+                    $workspace->getKey(),
+                    $orderId,
+                    $returnId,
+                    $actor,
+                );
+            }
+
             if (isset($data['refund_amount'])) {
                 $this->assertFinanceWritePermission($workspace->getKey(), $actor);
 

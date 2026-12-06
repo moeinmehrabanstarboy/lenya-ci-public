@@ -908,13 +908,26 @@ class SharedOperationsServiceTest extends TestCase
         $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, ['name' => 'مشتری', 'type' => 'customer']);
         app(SharedOperationsService::class)->adjustInventory($workspace->id, $owner, [
             'product_id' => $product, 'warehouse_id' => $warehouse, 'direction' => 'in',
-            'quantity' => '5.0000', 'idempotency_key' => 'stock-before-sale',
+            'quantity' => '5.0000', 'unit_cost' => '2.0000', 'currency' => 'USD', 'idempotency_key' => 'stock-before-sale',
         ]);
         $orderId = app(SharedOperationsService::class)->createSale($workspace->id, $owner, [
             'party_id' => $party, 'warehouse_id' => $warehouse, 'currency' => 'USD', 'idempotency_key' => 'sale-order-1',
             'items' => [['product_id' => $product, 'quantity' => '2.0000', 'unit_price' => '3.0000']],
         ]);
         app(SharedOperationsService::class)->postSale($workspace->id, $orderId, $owner, []);
+        $saleCostLink = DB::table('operations_inventory_cost_journal_links')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->id)
+            ->where('source_type', 'sale_cogs')
+            ->where('source_id', $orderId)
+            ->firstOrFail();
+        $this->assertSame('4.0000', $saleCostLink->amount);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $saleCostLink->ledger_entry_id,
+            'type' => 'journal',
+            'amount' => '4.0000',
+            'idempotency_key' => 'financial.sale.inventory-cost:'.$orderId,
+        ]);
         $this->assertDatabaseHas('operations_stock_balances', ['product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '3.0000']);
 
         try {
@@ -929,6 +942,26 @@ class SharedOperationsServiceTest extends TestCase
         app(SharedOperationsService::class)->setProductStatus($workspace->id, $product, $owner, 'inactive');
         app(SharedOperationsService::class)->returnSale($workspace->id, $orderId, $owner, [
             'idempotency_key' => 'sale-return-1', 'items' => [['order_item_id' => $item, 'quantity' => '1.0000']],
+        ]);
+        $saleReturn = DB::table('operations_sales_returns')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->id)
+            ->where('idempotency_key', 'sale-return-1')
+            ->firstOrFail();
+        $returnCostLink = DB::table('operations_inventory_cost_journal_links')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->id)
+            ->where('source_type', 'sale_return_cogs')
+            ->where('source_id', $saleReturn->id)
+            ->firstOrFail();
+        $this->assertSame('2.0000', $returnCostLink->amount);
+        $this->assertSame($saleCostLink->inventory_chart_account_id, $returnCostLink->inventory_chart_account_id);
+        $this->assertSame($saleCostLink->cost_chart_account_id, $returnCostLink->cost_chart_account_id);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $returnCostLink->ledger_entry_id,
+            'type' => 'journal',
+            'amount' => '2.0000',
+            'idempotency_key' => 'financial.sale.return.inventory-cost:'.$saleReturn->id,
         ]);
         $this->assertDatabaseHas('operations_stock_balances', ['product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '4.0000']);
         $this->assertSame(1, AuditEvent::query()->where('event_key', 'operations.sale.returned')->count());
@@ -1000,7 +1033,7 @@ class SharedOperationsServiceTest extends TestCase
         $expense = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'expense', 'بازپرداخت مشتری');
         app(SharedOperationsService::class)->adjustInventory($workspace->id, $owner, [
             'product_id' => $product, 'warehouse_id' => $warehouse, 'direction' => 'in',
-            'quantity' => '2.0000', 'idempotency_key' => 'pos-stock',
+            'quantity' => '2.0000', 'unit_cost' => '3.0000', 'currency' => 'USD', 'idempotency_key' => 'pos-stock',
         ]);
         $order = app(SharedOperationsService::class)->createSale($workspace->id, $owner, [
             'party_id' => $party, 'warehouse_id' => $warehouse, 'currency' => 'USD', 'idempotency_key' => 'pos-order',
@@ -1035,6 +1068,14 @@ class SharedOperationsServiceTest extends TestCase
                 ->count(),
         );
 
+        $saleCostLink = DB::table('operations_inventory_cost_journal_links')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->id)
+            ->where('source_type', 'sale_cogs')
+            ->where('source_id', $order)
+            ->firstOrFail();
+        $this->assertSame('3.0000', $saleCostLink->amount);
+
         $item = (int) DB::table('operations_sales_order_items')->where('sale_order_id', $order)->value('id');
         app(SharedOperationsService::class)->returnSale($workspace->id, $order, $owner, [
             'idempotency_key' => 'pos-return', 'refund_amount' => '4.0000',
@@ -1044,6 +1085,15 @@ class SharedOperationsServiceTest extends TestCase
         $return = DB::table('operations_sales_returns')->where('idempotency_key', 'pos-return')->first();
         $this->assertNotNull($return->ledger_entry_id);
         $this->assertDatabaseHas('ledger_entries', ['id' => $return->ledger_entry_id, 'type' => 'expense', 'amount' => '4.0000']);
+        $returnCostLink = DB::table('operations_inventory_cost_journal_links')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->id)
+            ->where('source_type', 'sale_return_cogs')
+            ->where('sale_return_id', $return->id)
+            ->firstOrFail();
+        $this->assertSame('3.0000', $returnCostLink->amount);
+        $this->assertSame($saleCostLink->inventory_chart_account_id, $returnCostLink->inventory_chart_account_id);
+        $this->assertSame($saleCostLink->cost_chart_account_id, $returnCostLink->cost_chart_account_id);
     }
 
     public function test_duplicate_order_idempotency_key_is_rejected(): void
@@ -2709,6 +2759,8 @@ class SharedOperationsServiceTest extends TestCase
             'warehouse_id' => $warehouse,
             'direction' => 'in',
             'quantity' => '1.0000',
+            'unit_cost' => '1.2500',
+            'currency' => 'USD',
             'idempotency_key' => 'fx-bank-stock',
         ]);
         $order = app(SharedOperationsService::class)->createSale($workspace->id, $owner, [
@@ -2779,6 +2831,8 @@ class SharedOperationsServiceTest extends TestCase
             'warehouse_id' => $warehouse,
             'direction' => 'in',
             'quantity' => '1.0000',
+            'unit_cost' => '1.2500',
+            'currency' => 'USD',
             'idempotency_key' => 'fx-sale-stock',
         ]);
         $order = app(SharedOperationsService::class)->createSale($workspace->id, $owner, [

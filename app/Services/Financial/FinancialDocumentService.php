@@ -1201,6 +1201,241 @@ class FinancialDocumentService
         });
     }
 
+    /**
+     * Reverse the inventory/COGS portion of a partial sale return. The
+     * historical sale journal link is the authority for account IDs: a later
+     * mapping revision must never redirect an old return.
+     */
+    public function recordSaleReturnInventoryCost(
+        int $workspaceId,
+        int $saleOrderId,
+        int $saleReturnId,
+        User $actor,
+    ): ?int {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $saleOrderId,
+            $saleReturnId,
+            $actor,
+        ): ?int {
+            Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $return = DB::table('operations_sales_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sale_order_id', $saleOrderId)
+                ->where('id', $saleReturnId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($return, 404);
+
+            $originalCostLink = DB::table('operations_inventory_cost_journal_links')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('source_type', 'sale_cogs')
+                ->where('source_id', $saleOrderId)
+                ->where('sale_order_id', $saleOrderId)
+                ->lockForUpdate()
+                ->first();
+
+            // Legacy sales predating the COGS integration must not get a
+            // fabricated cost reversal.
+            if ($originalCostLink === null) {
+                return null;
+            }
+
+            $existingReturnLink = DB::table('operations_inventory_cost_journal_links')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('source_type', 'sale_return_cogs')
+                ->where('source_id', $saleReturnId)
+                ->lockForUpdate()
+                ->first(['ledger_entry_id', 'amount']);
+
+            if ($existingReturnLink !== null) {
+                return (int) $existingReturnLink->ledger_entry_id;
+            }
+
+            $trackedReturnLineCount = DB::table('operations_sales_return_items as return_items')
+                ->join('operations_sales_order_items as sale_items', function ($join): void {
+                    $join->on('sale_items.id', '=', 'return_items.sale_order_item_id')
+                        ->on('sale_items.tenant_id', '=', 'return_items.tenant_id')
+                        ->on('sale_items.workspace_id', '=', 'return_items.workspace_id');
+                })
+                ->join('operations_products as products', function ($join): void {
+                    $join->on('products.id', '=', 'sale_items.product_id')
+                        ->on('products.tenant_id', '=', 'sale_items.tenant_id')
+                        ->on('products.workspace_id', '=', 'sale_items.workspace_id');
+                })
+                ->where('return_items.tenant_id', $tenant->getKey())
+                ->where('return_items.workspace_id', $workspace->getKey())
+                ->where('return_items.sale_return_id', $saleReturnId)
+                ->where('products.track_inventory', true)
+                ->count();
+
+            if ($trackedReturnLineCount === 0) {
+                return null;
+            }
+
+            $movements = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('type', 'sale_return')
+                ->where('reference_type', 'sale_return')
+                ->where('reference_id', $saleReturnId)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id', 'total_cost', 'valuation_currency']);
+
+            if ($movements->count() !== $trackedReturnLineCount) {
+                throw ValidationException::withMessages([
+                    'inventory_cost' => 'Snapshot بهای برگشت انبار برای تمام اقلام انباری برگشتی موجود نیست.',
+                ]);
+            }
+
+            $currency = strtoupper((string) $originalCostLink->currency);
+            $organization = $this->organization(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+            );
+            $baseCurrency = strtoupper((string) $organization->currency);
+
+            if ($currency !== $baseCurrency) {
+                throw ValidationException::withMessages([
+                    'inventory_cost' => 'ارز سند بهای فروش با ارز مبنای جاری سازمان سازگار نیست؛ برگشت خودکار متوقف شد.',
+                ]);
+            }
+
+            $returnCost = '0.0000';
+            foreach ($movements as $movement) {
+                if ($movement->total_cost === null
+                    || strtoupper((string) ($movement->valuation_currency ?? '')) !== $currency
+                    || Decimal::compare((string) $movement->total_cost, '0') <= 0) {
+                    throw ValidationException::withMessages([
+                        'inventory_cost' => 'بهای برگشت باید از Snapshot مثبت و هم‌ارز با فروش اصلی دریافت شود.',
+                    ]);
+                }
+
+                $returnCost = Decimal::add($returnCost, (string) $movement->total_cost);
+            }
+
+            $normalizedCost = $this->currencyPolicy->normalize(
+                $returnCost,
+                (int) $organization->currency_precision,
+                (string) $organization->rounding_mode,
+            );
+
+            if (Decimal::compare($normalizedCost, $returnCost) !== 0) {
+                throw ValidationException::withMessages([
+                    'inventory_cost' => 'بهای برگشتی با دقت ارز مبنای دفترکل قابل ثبت دقیق نیست؛ گردکردن خودکار مجاز نیست.',
+                ]);
+            }
+
+            $priorReturnedCost = (string) DB::table('operations_inventory_cost_journal_links')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sale_order_id', $saleOrderId)
+                ->where('source_type', 'sale_return_cogs')
+                ->sum('amount');
+
+            $remainingOriginalCost = Decimal::subtract(
+                (string) $originalCostLink->amount,
+                $priorReturnedCost,
+            );
+
+            if (Decimal::compare($returnCost, $remainingOriginalCost) > 0) {
+                throw ValidationException::withMessages([
+                    'inventory_cost' => 'مجموع بهای برگشت از بهای ثبت‌شده فروش اصلی بیشتر می‌شود.',
+                ]);
+            }
+
+            $saleOrder = DB::table('operations_sales_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $saleOrderId)
+                ->first();
+
+            abort_unless($saleOrder, 404);
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $saleOrder->warehouse_id)
+                ->first();
+
+            abort_unless($warehouse, 404);
+
+            $branchId = $warehouse->branch_id === null
+                ? null
+                : (int) $warehouse->branch_id;
+            $branchScope = $this->financialBranchScope(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $actor,
+            );
+            $this->assertFinancialBranchAccess($branchId, $branchScope);
+
+            $journalEntryId = $this->journals->execute($workspace, $actor, [
+                'currency' => $baseCurrency,
+                'occurred_at' => now($organization->timezone)->toDateTimeString(),
+                'description' => 'برگشت بهای تمام‌شده اقلام انباری فروش '.$saleOrder->number,
+                'source_type' => 'sale_return_inventory_cost',
+                'source_id' => $saleReturnId,
+                'idempotency_key' => 'financial.sale.return.inventory-cost:'.$saleReturnId,
+                'branch_id' => $branchId,
+                'lines' => [
+                    [
+                        'chart_account_id' => (int) $originalCostLink->inventory_chart_account_id,
+                        'side' => 'debit',
+                        'amount' => $returnCost,
+                    ],
+                    [
+                        'chart_account_id' => (int) $originalCostLink->cost_chart_account_id,
+                        'side' => 'credit',
+                        'amount' => $returnCost,
+                    ],
+                ],
+            ]);
+
+            DB::table('operations_inventory_cost_journal_links')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'source_type' => 'sale_return_cogs',
+                'source_id' => $saleReturnId,
+                'sale_order_id' => $saleOrderId,
+                'sale_return_id' => $saleReturnId,
+                'ledger_entry_id' => $journalEntryId,
+                'inventory_chart_account_id' => (int) $originalCostLink->inventory_chart_account_id,
+                'cost_chart_account_id' => (int) $originalCostLink->cost_chart_account_id,
+                'amount' => $returnCost,
+                'currency' => $currency,
+                'idempotency_key' => 'sale-return-cogs:'.$saleReturnId,
+                'payload_hash' => hash('sha256', implode('|', [
+                    $saleOrderId,
+                    $saleReturnId,
+                    $returnCost,
+                    $currency,
+                    $originalCostLink->inventory_chart_account_id,
+                    $originalCostLink->cost_chart_account_id,
+                ])),
+                'created_by' => $actor->getKey(),
+                'occurred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            return $journalEntryId;
+        });
+    }
+
     public function receivablePageData(int $workspaceId, User $actor): array
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
