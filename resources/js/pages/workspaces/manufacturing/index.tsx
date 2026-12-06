@@ -382,8 +382,7 @@ export default function ManufacturingIndex() {
         'wip_variance_expense',
     ].includes(ledgerAccountMappingForm.data.mapping_role);
     const isOpeningBalanceEquityMapping =
-        ledgerAccountMappingForm.data.mapping_role ===
-        'opening_balance_equity';
+        ledgerAccountMappingForm.data.mapping_role === 'opening_balance_equity';
     const availableLedgerAssetAccounts = props.ledgerAssetAccounts.filter(
         (account) =>
             !props.ledgerAccountMappings.some(
@@ -1094,7 +1093,9 @@ export default function ManufacturingIndex() {
                                     <SelectField
                                         label={
                                             isExpenseMapping
-                                                ? ledgerAccountMappingForm.data.mapping_role === 'wip_variance_expense'
+                                                ? ledgerAccountMappingForm.data
+                                                      .mapping_role ===
+                                                  'wip_variance_expense'
                                                     ? 'حساب معین هزینه واریانس تولید'
                                                     : 'حساب معین هزینه بهای تمام‌شده'
                                                 : isOpeningBalanceEquityMapping
