@@ -53,6 +53,22 @@ class QueueAfterCommitDispatchTest extends TestCase
         }
     }
 
+    public function test_async_reservation_expiry_exceeds_the_longest_supported_job_timeout(): void
+    {
+        $longestJobTimeout = max(
+            (new CreateDataExportJob(1))->timeout,
+            (new ProcessDataImportJob(1))->timeout,
+        );
+
+        foreach (['database', 'beanstalkd', 'redis'] as $connection) {
+            $this->assertGreaterThan(
+                $longestJobTimeout,
+                config("queue.connections.{$connection}.retry_after"),
+                "Queue connection [{$connection}] must keep a job reserved longer than its maximum execution timeout.",
+            );
+        }
+    }
+
     public function test_all_supported_async_queue_drivers_default_to_after_commit_dispatch(): void
     {
         foreach (['database', 'beanstalkd', 'sqs', 'redis'] as $connection) {
