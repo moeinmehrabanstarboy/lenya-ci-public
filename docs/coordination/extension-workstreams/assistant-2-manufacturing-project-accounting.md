@@ -22,7 +22,7 @@ Assigned scope:
 
 ## 2. Branch and recovery state
 
-- Branch HEAD before this documentation refresh: `5dca165ea4b2d6b41abd36573f5a0ce7becdf30a`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`.
+- Branch code HEAD before this documentation refresh: `e67588071d0893118595220fd26792f216845206`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`.
 - GitHub compare reports the assistant branch ahead by 668 commits and behind by 0; PR #64 reports 111 changed files. Re-fetch compare and PR metadata again at feature freeze.
 - Manufacturing order writes enforce active branch membership for reservation, status transitions, material issue, output, operation status, time logs and direct costs. Branch-specific BOM operations and time-log operators are constrained to the order's branch.
 - The branch includes the earlier development integration commit `d1a8e46cc738536fe08e6b92f6c6ea3ae70cce72`; no merge has been made into `development`.
@@ -183,6 +183,7 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 - Added BOM item idempotency keys and payload hashes required by the database schema.
 - Added per-order BOM alternative selection with unit and ownership checks, quantity factor and cycle validation.
 - Extended nested alternative traversal through both exploded and separately manufactured subassemblies. The order form uses the server's current business date and highest effective approved BOM version, shows alternatives in manufactured child BOMs, filters selections from inactive branches, and passes only each child's own eligible selections into recursively created production orders.
+- Extended nested alternative traversal through both exploded and separately manufactured subassemblies. The order form uses the server's current business date and highest effective approved BOM version, shows alternatives in manufactured child BOMs, filters selections from inactive branches, and passes only each child's own eligible selections into recursively created production orders.
 - Added semi-finished production workflow tests using separate production orders.
 - Enforced minimum material consumption before order completion and sequential completion of production operations.
 - Added overlap protection for operator time logs.
@@ -233,6 +234,7 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 - Added planned-versus-actual physical schedule variance using each report's own WBS revision. The trend contains up to 24 approved reports in chronological order.
 - Composite database constraints prevent WBS parents and progress items crossing project or revision boundaries. Existing progress items are backfilled from report/stage links; the migration fails closed when legacy links are inconsistent.
 - Contract revision approvals supersede previous approved revisions. New valuations and guarantees use the latest approved revision; corrections remain pinned to their original revision. Active guarantees from superseded revisions count against the current contract cap.
+- Backend valuation creation now independently enforces the latest approved revision for every new valuation, even when a caller submits an explicit historical revision ID; only a correction can remain pinned to its source valuation's approved/superseded revision.
 - Guarantee records can optionally reference a contract milestone from the same contract revision. The service validates the relationship, the dashboard shows milestone sequence/title, audit metadata retains the milestone reference, and composite foreign keys enforce contract/revision/milestone consistency at database level.
 - Feature tests cover service-level cross-revision rejection and direct database attempts to associate guarantees with another contract's revision or another revision's milestone.
 - Settlement validates financial-account branch scope and persists actual receipt time. Explicit receipt times are part of the idempotency payload; server-generated times do not break retries. Tests cover overpayment, branch mismatches, settlement timestamp retries, correction retries/reversals and carried-forward guarantee limits.
