@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use RuntimeException;
 
 return new class extends Migration
 {
@@ -105,7 +106,7 @@ return new class extends Migration
     public function down(): void
     {
         if (DB::table('financial_payables')->whereNotNull('payroll_slip_id')->exists()) {
-            throw new \RuntimeException('Payroll salary payables exist; reverse/remove them before rolling back their source link.');
+            throw new RuntimeException('Payroll salary payables exist; reverse/remove them before rolling back their source link.');
         }
 
         DB::unprepared('DROP TRIGGER IF EXISTS payroll_payable_events_no_update');
