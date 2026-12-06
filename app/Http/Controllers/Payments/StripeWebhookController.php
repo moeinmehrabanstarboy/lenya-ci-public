@@ -108,6 +108,7 @@ class StripeWebhookController extends Controller
                                     [
                                         'provider' => 'stripe',
                                         'provider_event_id' => $event['id'],
+                                        'provider_event_created' => $event['created'] ?? null,
                                         'provider_subscription_id' => $stripeSubscriptionId,
                                         'invoice_id' => $invoice['id'] ?? null,
                                     ],
@@ -119,7 +120,7 @@ class StripeWebhookController extends Controller
 
                 if ($event['type'] === 'invoice.paid') {
                     $invoice = $event['data']['object'] ?? [];
-                    $stripeSubscriptionId = $invoice['subscription'] ?? null;
+                    $stripeSubscriptionId = $this->subscriptionIdFromInvoice($invoice);
                     $paymentIntent = $this->paymentIntentFromInvoice($invoice);
 
                     if (is_string($stripeSubscriptionId) && is_string($paymentIntent)) {
@@ -185,6 +186,7 @@ class StripeWebhookController extends Controller
                                     [
                                         'provider' => 'stripe',
                                         'provider_event_id' => $event['id'],
+                                        'provider_event_created' => $event['created'] ?? null,
                                         'provider_subscription_id' => $stripeSubscriptionId,
                                         'invoice_id' => $invoice['id'] ?? null,
                                         'payment_intent' => $paymentIntent,
@@ -239,6 +241,7 @@ class StripeWebhookController extends Controller
                                         [
                                             'provider' => 'stripe',
                                             'provider_event_id' => $event['id'],
+                                        'provider_event_created' => $event['created'] ?? null,
                                             'provider_subscription_id' => $stripeSubscriptionId,
                                             'provider_status' => $providerStatus,
                                         ],
@@ -279,6 +282,7 @@ class StripeWebhookController extends Controller
                                     [
                                         'provider' => 'stripe',
                                         'provider_event_id' => $event['id'],
+                                        'provider_event_created' => $event['created'] ?? null,
                                         'provider_subscription_id' => $stripeSubscriptionId,
                                     ],
                                 );
@@ -325,6 +329,7 @@ class StripeWebhookController extends Controller
                                         [
                                             'provider' => 'stripe',
                                             'provider_event_id' => $event['id'],
+                                        'provider_event_created' => $event['created'] ?? null,
                                             'provider_subscription_id' => $session['subscription'] ?? null,
                                             'checkout_session_id' => $session['id'] ?? null,
                                         ],

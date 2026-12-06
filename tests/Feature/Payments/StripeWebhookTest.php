@@ -267,6 +267,90 @@ class StripeWebhookTest extends TestCase
             ->where('provider_event_id', 'evt_mismatch')->count());
     }
 
+    public function test_older_stripe_subscription_event_cannot_regress_a_newer_provider_state(): void
+    {
+        $secret = 'whsec_test';
+        config(['services.stripe.webhook_secret' => $secret]);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $subscription = $tenant->subscription()->firstOrFail();
+        $subscription->forceFill([
+            'plan_id' => $plan->getKey(),
+            'status' => Subscription::STATUS_ACTIVE,
+            'payment_provider' => 'stripe',
+            'provider_subscription_id' => 'sub_ordered_events',
+            'provider_event_created_at' => null,
+            'provider_event_id' => null,
+        ])->save();
+
+        Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'stripe',
+            'provider_payment_id' => 'pi_ordered_events',
+            'provider_subscription_id' => 'sub_ordered_events',
+            'status' => 'paid',
+            'amount' => 1299,
+            'currency' => 'EUR',
+            'billing_interval' => 'month',
+        ]);
+
+        $newerCreated = time() - 10;
+        $olderCreated = $newerCreated - 20;
+
+        $this->sendStripeEvent([
+            'id' => 'evt_subscription_newer',
+            'type' => 'customer.subscription.updated',
+            'created' => $newerCreated,
+            'data' => ['object' => [
+                'id' => 'sub_ordered_events',
+                'status' => 'past_due',
+                'cancel_at_period_end' => false,
+            ]],
+        ]);
+
+        $this->assertSame(Subscription::STATUS_PAST_DUE, $subscription->fresh()->status);
+        $this->assertSame('evt_subscription_newer', $subscription->fresh()->provider_event_id);
+        $this->assertSame($newerCreated, $subscription->fresh()->provider_event_created_at->getTimestamp());
+
+        $this->sendStripeEvent([
+            'id' => 'evt_subscription_older',
+            'type' => 'customer.subscription.updated',
+            'created' => $olderCreated,
+            'data' => ['object' => [
+                'id' => 'sub_ordered_events',
+                'status' => 'active',
+                'cancel_at_period_end' => false,
+            ]],
+        ]);
+
+        $this->assertSame(Subscription::STATUS_PAST_DUE, $subscription->fresh()->status);
+        $this->assertSame('evt_subscription_newer', $subscription->fresh()->provider_event_id);
+        $this->assertSame($newerCreated, $subscription->fresh()->provider_event_created_at->getTimestamp());
+        $this->assertSame(
+            1,
+            \App\Models\SubscriptionEvent::query()
+                ->where('subscription_id', $subscription->getKey())
+                ->where('event_type', 'provider_status_changed')
+                ->count(),
+        );
+    }
+
+    private function sendStripeEvent(array $event): void
+    {
+        $payload = json_encode($event, JSON_THROW_ON_ERROR);
+        $timestamp = time();
+        $signature = hash_hmac('sha256', $timestamp.'.'.$payload, 'whsec_test');
+
+        $this->call('POST', '/webhooks/stripe', [], [], [], [
+            'HTTP_STRIPE_SIGNATURE' => 't='.$timestamp.',v1='.$signature,
+            'CONTENT_TYPE' => 'application/json',
+        ], $payload)->assertOk();
+    }
+
     private function createStripeRefundPayment(string $paymentIntent): Payment
     {
         $user = User::factory()->create();

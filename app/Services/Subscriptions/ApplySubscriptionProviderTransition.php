@@ -3,6 +3,7 @@
 namespace App\Services\Subscriptions;
 
 use App\Models\Subscription;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 final class ApplySubscriptionProviderTransition
@@ -12,6 +13,8 @@ final class ApplySubscriptionProviderTransition
         'status',
         'payment_provider',
         'provider_subscription_id',
+        'provider_event_created_at',
+        'provider_event_id',
         'starts_at',
         'ends_at',
         'cancel_at_period_end',
@@ -49,6 +52,27 @@ final class ApplySubscriptionProviderTransition
             && $attributes['plan_id'] !== null
             && (! is_numeric($attributes['plan_id']) || (int) $attributes['plan_id'] < 1)) {
             throw new \InvalidArgumentException('Provider transition plan ID is invalid.');
+        }
+
+        $providerEventCreated = filter_var(
+            $metadata['provider_event_created'] ?? null,
+            FILTER_VALIDATE_INT,
+        );
+
+        if (($metadata['provider'] ?? null) === 'stripe'
+            && $providerEventCreated !== false
+            && $providerEventCreated > 0) {
+            $lastProviderTimestamp = $subscription->provider_event_created_at?->getTimestamp();
+
+            if ($lastProviderTimestamp !== null && $providerEventCreated < $lastProviderTimestamp) {
+                return false;
+            }
+
+            $attributes['provider_event_created_at'] = Carbon::createFromTimestampUTC((int) $providerEventCreated);
+
+            if (is_string($metadata['provider_event_id'] ?? null)) {
+                $attributes['provider_event_id'] = $metadata['provider_event_id'];
+            }
         }
 
         $before = [

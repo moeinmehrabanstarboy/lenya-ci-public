@@ -39,6 +39,8 @@ class Subscription extends Model
         'status',
         'payment_provider',
         'provider_subscription_id',
+        'provider_event_created_at',
+        'provider_event_id',
         'starts_at',
         'ends_at',
         'cancel_at_period_end',
@@ -52,6 +54,7 @@ class Subscription extends Model
             'ends_at' => 'datetime',
             'cancel_at_period_end' => 'boolean',
             'canceled_at' => 'datetime',
+            'provider_event_created_at' => 'datetime',
         ];
     }
 
