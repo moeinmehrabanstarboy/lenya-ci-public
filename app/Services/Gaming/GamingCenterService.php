@@ -2856,6 +2856,29 @@ class GamingCenterService
                 abort(409, 'نشست توسط کاربر دیگری تغییر کرده است؛ اطلاعات را تازه‌سازی کنید.');
             }
 
+            // Session start acquires a linked reservation before the station.
+            // End must use the same reservation -> station lock order.
+            $reservation = null;
+            if ($session->reservation_id !== null) {
+                $reservation = DB::table('gaming_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $session->reservation_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (
+                    ! $reservation
+                    || $reservation->status !== 'in_session'
+                    || (int) $reservation->station_id !== (int) $session->station_id
+                ) {
+                    throw ValidationException::withMessages([
+                        'reservation_id' => 'رزرو متصل به نشست با وضعیت و ایستگاه فعال سازگار نیست.',
+                    ]);
+                }
+            }
+
             $station = DB::table('gaming_stations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -3002,16 +3025,7 @@ class GamingCenterService
                     'updated_at' => $endedAt,
                 ]);
 
-            if ($session->reservation_id !== null) {
-                $reservation = DB::table('gaming_reservations')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('branch_id', $branch->id)
-                    ->where('id', $session->reservation_id)
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($reservation && $reservation->status === 'in_session') {
+            if ($reservation !== null) {
                     DB::table('gaming_reservations')
                         ->where('tenant_id', $tenant->getKey())
                         ->where('workspace_id', $workspace->getKey())
@@ -3030,7 +3044,6 @@ class GamingCenterService
                         (int) $reservation->id, $actor, 'in_session', 'completed',
                         (int) $station->id, null, $reservationEventKey, $reservationHash,
                     );
-                }
             }
 
             if ($session->waitlist_entry_id !== null) {
