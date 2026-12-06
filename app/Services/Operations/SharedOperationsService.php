@@ -148,6 +148,68 @@ class SharedOperationsService
         return true;
     }
 
+    private function assertBranchAccess(
+        int $tenantId,
+        int $workspaceId,
+        int $actorId,
+        string $role,
+        ?int $branchId,
+        bool $write = false,
+    ): void {
+        if ($branchId === null) {
+            if (! $write || in_array($role, ['owner', 'admin', 'manager'], true)) {
+                return;
+            }
+
+            throw new AuthorizationException('عملیات نوشتن روی منابع مشترک بدون شعبه فقط برای مدیران فضای کاری مجاز است.');
+        }
+
+        $branch = DB::table('branches')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $branchId)
+            ->where('status', 'active')
+            ->first(['id', 'organization_id']);
+
+        if (! $branch) {
+            throw new AuthorizationException('شعبه فعال و متعلق به همین فضای کاری یافت نشد.');
+        }
+
+        if (in_array($role, ['owner', 'admin', 'manager'], true)) {
+            return;
+        }
+
+        $branchRoles = $write
+            ? ['branch_manager', 'supervisor', 'employee', 'operator']
+            : ['branch_manager', 'supervisor', 'employee', 'viewer', 'operator'];
+
+        $allowed = DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenantId)
+            ->where('memberships.workspace_id', $workspaceId)
+            ->where('memberships.user_id', $actorId)
+            ->where('memberships.status', 'active')
+            ->where('branches.status', 'active')
+            ->where(function ($query) use ($branchId, $branch, $branchRoles): void {
+                $query->where(function ($direct) use ($branchId, $branchRoles): void {
+                    $direct->where('memberships.branch_id', $branchId)
+                        ->whereIn('memberships.role', $branchRoles);
+                })->orWhere(function ($organization) use ($branch): void {
+                    $organization->where('memberships.role', 'organization_manager')
+                        ->where('branches.organization_id', $branch->organization_id);
+                });
+            })
+            ->exists();
+
+        if (! $allowed) {
+            throw new AuthorizationException('به انبار یا مرکز تولید این شعبه دسترسی ندارید.');
+        }
+    }
+
     /**
      * Resolve the branch scope of one or more active warehouses. A null result
      * means the set mixes branch-scoped and workspace-wide warehouses and must
