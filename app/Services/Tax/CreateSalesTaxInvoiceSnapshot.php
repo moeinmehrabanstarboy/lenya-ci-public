@@ -8,6 +8,7 @@ use App\Services\Subscriptions\EntitlementService;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -305,9 +306,11 @@ final class CreateSalesTaxInvoiceSnapshot
                 'seller' => [
                     'profile_id' => (int) $profile->id,
                     'legal_name' => (string) $profile->seller_legal_name,
-                    'taxpayer_identifier' => (string) $profile->taxpayer_identifier,
-                    'terminal_id' => (string) $profile->terminal_id,
-                    'economic_code' => $profile->economic_code,
+                    'taxpayer_identifier' => $this->decryptProfileIdentifier((string) $profile->taxpayer_identifier),
+                    'terminal_id' => $this->decryptProfileIdentifier((string) $profile->terminal_id),
+                    'economic_code' => $profile->economic_code === null
+                        ? null
+                        : $this->decryptProfileIdentifier((string) $profile->economic_code),
                     'environment' => (string) $profile->environment,
                 ],
                 'buyer' => [
@@ -343,4 +346,21 @@ final class CreateSalesTaxInvoiceSnapshot
             );
         });
     }
+    private function decryptProfileIdentifier(string $ciphertext): string
+    {
+        if ($ciphertext === '') {
+            throw ValidationException::withMessages([
+                'tax_profile' => 'شناسه الزامی پروفایل مالیاتی خالی است؛ Snapshot ساخته نشد.',
+            ]);
+        }
+
+        try {
+            return Crypt::decryptString($ciphertext);
+        } catch (\Throwable) {
+            throw ValidationException::withMessages([
+                'tax_profile' => 'شناسه رمزنگاری‌شده پروفایل مالیاتی معتبر نیست؛ Snapshot متوقف شد.',
+            ]);
+        }
+    }
+
 }

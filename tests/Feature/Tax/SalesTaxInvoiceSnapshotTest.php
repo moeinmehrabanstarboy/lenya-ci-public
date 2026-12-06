@@ -11,6 +11,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -172,5 +173,58 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
         }
 
         $this->assertDatabaseCount('tax_invoice_outbox', 0);
+
+        DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $firstOrderId)
+            ->update(['ledger_entry_id' => $firstOrder->ledger_entry_id]);
+
+        DB::table('tax_invoice_profiles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => null,
+            'scope_key' => 'workspace',
+            'seller_legal_name' => 'شرکت فروشنده آزمایش',
+            'taxpayer_identifier' => Crypt::encryptString('12345678901234'),
+            'terminal_id' => Crypt::encryptString('TERM-SNAPSHOT-001'),
+            'economic_code' => Crypt::encryptString('ECONOMIC-SNAPSHOT-002'),
+            'credential_reference' => Crypt::encryptString('certificate.snapshot.2026'),
+            'environment' => 'sandbox',
+            'provider_key' => 'unconfigured',
+            'status' => 'ready_for_sandbox',
+            'reviewed_at' => now(),
+            'reviewed_by' => $owner->getKey(),
+            'created_by' => $owner->getKey(),
+            'updated_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $submissionId = app(CreateSalesTaxInvoiceSnapshot::class)->execute(
+            $workspace,
+            $owner,
+            $firstOrderId,
+        );
+        $outbox = DB::table('tax_invoice_outbox')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $submissionId)
+            ->first(['payload_ciphertext', 'payload_hash']);
+
+        $this->assertNotNull($outbox);
+        $snapshotJson = Crypt::decryptString((string) $outbox->payload_ciphertext);
+        $snapshot = json_decode($snapshotJson, true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame('12345678901234', $snapshot['seller']['taxpayer_identifier']);
+        $this->assertSame('TERM-SNAPSHOT-001', $snapshot['seller']['terminal_id']);
+        $this->assertSame('ECONOMIC-SNAPSHOT-002', $snapshot['seller']['economic_code']);
+        $this->assertNotSame(
+            DB::table('tax_invoice_profiles')->where('scope_key', 'workspace')->value('taxpayer_identifier'),
+            $snapshot['seller']['taxpayer_identifier'],
+        );
+        $this->assertSame(hash('sha256', $snapshotJson), $outbox->payload_hash);
+        $this->assertSame('unconfigured', $snapshot['provider_key']);
+        $this->assertFalse($snapshot['provenance']['external_submission_performed']);
     }
 }
