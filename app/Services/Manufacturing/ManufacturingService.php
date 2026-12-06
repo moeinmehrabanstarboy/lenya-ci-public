@@ -1012,6 +1012,15 @@ final class ManufacturingService
 
             $this->financialAuthorization->assertCanManage($workspace, $tenant, $actor, true);
 
+            $organizationStatus = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->value('status');
+
+            if ($organizationStatus !== 'active') {
+                throw new AuthorizationException('تصویب سیاست بهای تمام‌شده در سازمان غیرفعال مجاز نیست.');
+            }
+
             $policy = DB::table('manufacturing_costing_policies')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1031,6 +1040,12 @@ final class ManufacturingService
             if ($policy && $policy->inventory_valuation_method !== 'unselected') {
                 throw ValidationException::withMessages([
                     'policy' => 'روش ارزش‌گذاری ثبت‌شده قابل بازنویسی نیست.',
+                ]);
+            }
+
+            if ($policy && ($policy->selected_at !== null || $policy->selected_by !== null)) {
+                throw ValidationException::withMessages([
+                    'policy' => 'اطلاعات تصویب سیاست با وضعیت ثبت‌شده سازگار نیست؛ بازنویسی خودکار مجاز نیست.',
                 ]);
             }
 

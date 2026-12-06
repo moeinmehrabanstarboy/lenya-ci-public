@@ -363,3 +363,19 @@ Before the next implementation checkpoint:
 - Planned files: `app/Services/Audit/RecordAuditEvent.php`, `app/Services/Manufacturing/ManufacturingService.php`, `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`, `.github/workflows/assistant2-frontend-format.yml`, and this Progress file.
 - No migration is planned.
 - Current evidence before implementation: branch HEAD `368cee5e137b13364d2ffaf9dfbd36aafbfa0268`; validation run `47697473798` has security and payment passed, quality failed only its changed-frontend Oxfmt check, and MySQL full suite is pending.
+
+
+## Implementation checkpoint — costing approval audit and validation remediation
+
+- Added `manufacturing.costing_policy.approved` to the central Audit subject and metadata allowlists. The pre-fix approval service already emitted this event; without the allowlist entry, first-time approval would throw and roll back.
+- Tightened policy approval: an `unselected` row carrying `selected_at` or `selected_by` is now treated as inconsistent and fails closed rather than being overwritten.
+- Added an active-Organization check within the same Workspace-locked transaction before approval.
+- Added Feature coverage proving a Workspace `manager` with `finance.manage` but without `manufacturing.manage` can see and approve the costing policy; the UI approval flag remains separate from direct-cost write capability.
+- Added a regression test for an inconsistent pending policy row and no Audit side effect.
+- Extended `.github/workflows/assistant2-frontend-format.yml` to include only the assigned branch in addition to its existing legacy branch, added a self-trigger for formatter workflow changes, and isolated formatter concurrency per Git ref. The formatter continues to commit only to the triggering branch and does not change validation commands.
+- No migration added.
+- Files changed in this checkpoint: `app/Services/Audit/RecordAuditEvent.php`, `app/Services/Manufacturing/ManufacturingService.php`, `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`, `.github/workflows/assistant2-frontend-format.yml`, this Progress file.
+- The UI formatting issue reported by Actions run `47697473798` will be handled by the branch-scoped Oxfmt workflow; frontend contract/build checks were skipped by that earlier quality failure and must pass on the final SHA.
+- Exact pre-remediation head: `256a266c85220ad047b81f3fc19e9390c8276220`. New implementation validation is pending.
+- No local PHP, MySQL or browser execution is claimed; CI remains the source of validation evidence for these commits.
+- Next: verify formatter and all validation jobs on the exact new SHA; investigate and fix genuine test/runtime failures.

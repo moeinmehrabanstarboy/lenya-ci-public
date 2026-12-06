@@ -4,18 +4,20 @@ on:
   push:
     branches:
       - assistant-2-manufacturing-project-accounting
+      - assistant-2-manufacturing-costing
     paths:
       - 'resources/js/**'
       - 'resources/css/**'
       - 'tests/Frontend/**'
       - 'package.json'
       - 'package-lock.json'
+      - '.github/workflows/assistant2-frontend-format.yml'
 
 permissions:
   contents: write
 
 concurrency:
-  group: assistant-2-frontend-format
+  group: assistant-2-frontend-format-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

@@ -1177,6 +1177,79 @@ class ManufacturingWorkflowTest extends TestCase
         ]);
     }
 
+
+    public function test_finance_manager_without_manufacturing_manage_can_approve_costing_policy(): void
+    {
+        [, $tenant, $workspace] = $this->business('تصویب سیاست توسط مدیر مالی');
+
+        $financeManager = User::factory()->create();
+        $tenant->users()->attach($financeManager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($financeManager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $service = app(ManufacturingService::class);
+        $pageData = $service->pageData($workspace->getKey(), $financeManager);
+
+        $this->assertFalse($pageData['canManage']);
+        $this->assertFalse($pageData['canManageFinance']);
+        $this->assertTrue($pageData['canApproveCostingPolicy']);
+
+        $policyId = $service->approveCostingPolicy($workspace->getKey(), $financeManager, [
+            'reason' => 'تصویب روش ارزش‌گذاری توسط مدیر دارای مجوز مالی',
+        ]);
+
+        $this->assertDatabaseHas('manufacturing_costing_policies', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $policyId,
+            'inventory_valuation_method' => 'moving_weighted_average',
+            'selected_by' => $financeManager->getKey(),
+        ]);
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'manufacturing.costing_policy.approved')
+            ->where('subject_id', $policyId)
+            ->count());
+    }
+
+    public function test_costing_policy_does_not_overwrite_pending_row_with_approval_metadata(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('سازگاری متادیتای تصویب سیاست');
+
+        DB::table('manufacturing_costing_policies')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'inventory_valuation_method' => 'unselected',
+            'selected_at' => now(),
+            'selected_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        try {
+            app(ManufacturingService::class)->approveCostingPolicy($workspace->getKey(), $owner, [
+                'reason' => 'بررسی ناسازگاری داده‌های ثبت تصویب',
+            ]);
+            $this->fail('An unselected policy with approval metadata must not be overwritten.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('policy', $exception->errors());
+        }
+
+        $this->assertSame('unselected', DB::table('manufacturing_costing_policies')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('inventory_valuation_method'));
+        $this->assertDatabaseMissing('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'manufacturing.costing_policy.approved',
+        ]);
+    }
+
     public function test_multilevel_manufacturing_can_produce_semi_finished_stock_before_final_order(): void
     {
         [$owner, $tenant, $workspace] = $this->business('تولید چندمرحله‌ای');
