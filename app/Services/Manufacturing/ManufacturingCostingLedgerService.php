@@ -480,7 +480,7 @@ final class ManufacturingCostingLedgerService
                 ->where('workspace_id', $workspaceId)
                 ->where('id', $reversal->source_id)
                 ->where('production_order_id', $reversal->production_order_id)
-                ->first(['inventory_movement_id', 'quantity', 'scrap_quantity', 'allocation_history_complete', 'created_by']);
+                ->first(['inventory_movement_id', 'order_material_id', 'product_id', 'warehouse_id', 'quantity', 'scrap_quantity', 'allocation_history_complete', 'created_by']);
 
             $sourceMovement = $source
                 ? DB::table('operations_inventory_movements')
@@ -490,7 +490,7 @@ final class ManufacturingCostingLedgerService
                     ->where('type', 'manufacturing_consumption')
                     ->where('reference_type', 'manufacturing_order')
                     ->where('reference_id', $reversal->production_order_id)
-                    ->first()
+                    ->first(['id', 'product_id', 'warehouse_id', 'quantity', 'unit_cost', 'total_cost', 'valuation_currency', 'created_by'])
                 : null;
 
             $reversalMovement = DB::table('operations_inventory_movements')
@@ -500,7 +500,14 @@ final class ManufacturingCostingLedgerService
                 ->where('type', 'manufacturing_consumption_reversal')
                 ->where('reference_type', 'manufacturing_material_issue_reversal')
                 ->where('reference_id', $reversal->source_id)
-                ->first();
+                ->first(['id', 'product_id', 'warehouse_id', 'quantity', 'unit_cost', 'total_cost', 'valuation_currency', 'created_by']);
+
+            $orderMaterial = DB::table('manufacturing_production_order_materials')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('production_order_id', $reversal->production_order_id)
+                ->where('id', $source->order_material_id ?? 0)
+                ->first(['product_id', 'warehouse_id']);
 
             $sourceAllocations = DB::table('manufacturing_material_issue_reservation_allocations')
                 ->where('tenant_id', $tenantId)
@@ -513,7 +520,7 @@ final class ManufacturingCostingLedgerService
                 ->where('workspace_id', $workspaceId)
                 ->where('wip_reversal_id', $reversal->id)
                 ->orderBy('source_allocation_id')
-                ->get(['source_allocation_id', 'reservation_id', 'quantity', 'scrap_quantity']);
+                ->get(['source_allocation_id', 'reservation_id', 'quantity', 'scrap_quantity', 'created_by']);
 
             $sourceAllocationQuantity = '0.0000';
             $sourceAllocationScrap = '0.0000';
@@ -530,6 +537,7 @@ final class ManufacturingCostingLedgerService
                 $reversalAllocation = $reversalAllocations->firstWhere('source_allocation_id', $sourceAllocation->id);
                 if (! $reversalAllocation
                     || (int) $reversalAllocation->reservation_id !== (int) $sourceAllocation->reservation_id
+                    || (int) $reversalAllocation->created_by !== (int) $reversal->created_by
                     || Decimal::compare((string) $reversalAllocation->quantity, (string) $sourceAllocation->quantity) !== 0
                     || Decimal::compare((string) $reversalAllocation->scrap_quantity, (string) $sourceAllocation->scrap_quantity) !== 0) {
                     $allocationsMatch = false;
@@ -540,19 +548,28 @@ final class ManufacturingCostingLedgerService
                 $reversalAllocationScrap = Decimal::add($reversalAllocationScrap, (string) $reversalAllocation->scrap_quantity);
             }
 
-            if (! $source || ! $sourceMovement || ! $reversalMovement
+            if (! $source || ! $sourceMovement || ! $reversalMovement || ! $orderMaterial
                 || ! $source->allocation_history_complete
                 || $original->source_type !== 'material_issue'
                 || $original->entry_type !== 'debit'
                 || (int) $source->created_by !== (int) $original->created_by
                 || (int) $sourceMovement->created_by !== (int) $original->created_by
                 || (int) $sourceMovement->id !== (int) $originalLink->inventory_movement_id
+                || (int) $source->product_id !== (int) $orderMaterial->product_id
+                || (int) $source->warehouse_id !== (int) $orderMaterial->warehouse_id
+                || (int) $sourceMovement->product_id !== (int) $source->product_id
+                || (int) $sourceMovement->warehouse_id !== (int) $source->warehouse_id
+                || (int) $reversalMovement->product_id !== (int) $source->product_id
+                || (int) $reversalMovement->warehouse_id !== (int) $source->warehouse_id
                 || Decimal::compare((string) $source->quantity, (string) $original->quantity) !== 0
                 || Decimal::compare((string) $source->quantity, (string) $reversal->quantity) !== 0
                 || Decimal::compare((string) $source->scrap_quantity, (string) $reversal->scrap_quantity) !== 0
                 || Decimal::compare((string) $sourceMovement->quantity, '-'.(string) $source->quantity) !== 0
                 || Decimal::compare((string) $sourceMovement->unit_cost, (string) $original->unit_cost) !== 0
                 || Decimal::compare((string) $sourceMovement->total_cost, (string) $original->amount) !== 0
+                || Decimal::compare((string) $sourceMovement->unit_cost, '0') <= 0
+                || Decimal::compare((string) $sourceMovement->total_cost, '0') <= 0
+                || strtoupper((string) $sourceMovement->valuation_currency) !== strtoupper((string) $original->currency)
                 || Decimal::compare((string) $sourceAllocationQuantity, (string) $source->quantity) !== 0
                 || Decimal::compare((string) $sourceAllocationScrap, (string) $source->scrap_quantity) !== 0
                 || ! $allocationsMatch
