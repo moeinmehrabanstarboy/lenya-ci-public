@@ -374,7 +374,7 @@ class HospitalityBillingWorkflowTest extends TestCase
             ]), [
                 'expected_revision' => 1,
                 'reason' => 'لغو با جریمه قراردادی',
-                'penalty_amount' => '60.0000',
+                'penalty_amount' => '10.0000',
                 'idempotency_key' => 'hotel-cancellation-penalty-0001',
             ])->assertRedirect()->assertSessionHasNoErrors();
 
@@ -394,9 +394,9 @@ class HospitalityBillingWorkflowTest extends TestCase
             ->where('amount', '20.0000')
             ->count();
 
-        $this->assertSame(1, $penaltyReceivableLines);
-        $this->assertDecimalSame('60.0000', $cancelledReservation->penalty_amount);
-        $this->assertDecimalSame('0.0000', $cancelledReservation->deposit_refundable_amount);
+        $this->assertSame(0, $penaltyReceivableLines);
+        $this->assertDecimalSame('10.0000', $cancelledReservation->penalty_amount);
+        $this->assertDecimalSame('30.0000', $cancelledReservation->deposit_refundable_amount);
         $this->assertSame('cancelled', $cancelledReservation->status);
 
         $this->assertHospitalityAuditBranch(
@@ -404,6 +404,85 @@ class HospitalityBillingWorkflowTest extends TestCase
             $workspace->getKey(),
             $branch->getKey(),
             'hospitality.reservation.cancelled',
+            (int) $cancelledReservation->id,
+        );
+
+        $refundUrl = route('workspaces.hospitality.reservations.deposit-refunds', [
+            ...$base,
+            $cancelledReservation->id,
+        ]);
+        $refundPayload = [
+            'financial_account_id' => $cashAccount->getKey(),
+            'amount' => '20.0000',
+            'idempotency_key' => 'hotel-deposit-refund-0001',
+        ];
+
+        $this->actingAs($owner)->withSession($session)
+            ->post($refundUrl, $refundPayload)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $refund = DB::table('hospitality_reservation_deposit_refunds')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('reservation_id', $cancelledReservation->id)
+            ->where('idempotency_key', $refundPayload['idempotency_key'])
+            ->firstOrFail();
+
+        $this->assertDecimalSame('20.0000', $refund->amount);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $refund->ledger_entry_id,
+            'chart_account_id' => $advanceChartId,
+            'side' => 'debit',
+            'amount' => '20.0000',
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $refund->ledger_entry_id,
+            'chart_account_id' => $cashChartId,
+            'side' => 'credit',
+            'amount' => '20.0000',
+        ]);
+        $this->assertDatabaseHas('hospitality_reservations', [
+            'id' => $cancelledReservation->id,
+            'deposit_refundable_amount' => '10.0000',
+        ]);
+
+        // The exact same request is replayed safely; it must not post another journal.
+        $this->actingAs($owner)->withSession($session)
+            ->post($refundUrl, $refundPayload)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('hospitality_reservation_deposit_refunds', 1);
+        $this->assertSame(1, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $refund->ledger_entry_id)
+            ->count());
+
+        $this->actingAs($owner)->withSession($session)
+            ->post($refundUrl, [
+                ...$refundPayload,
+                'amount' => '20.0000',
+                'idempotency_key' => 'hotel-deposit-refund-overdraw-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('amount');
+
+        $this->assertDatabaseCount('hospitality_reservation_deposit_refunds', 1);
+        $this->assertDatabaseHas('hospitality_reservations', [
+            'id' => $cancelledReservation->id,
+            'deposit_refundable_amount' => '10.0000',
+        ]);
+        $this->assertHospitalityAuditBranch(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $branch->getKey(),
+            'hospitality.reservation.deposit_refunded',
             (int) $cancelledReservation->id,
         );
 
