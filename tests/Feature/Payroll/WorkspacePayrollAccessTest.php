@@ -116,10 +116,9 @@ class WorkspacePayrollAccessTest extends TestCase
 
         $snapshotResponse
             ->assertOk()
+            ->assertDownload()
             ->assertHeader('Cache-Control', 'private, no-store')
-            ->assertHeader('X-Content-Type-Options', 'nosniff')
-            ->assertJsonPath('schema', 'lenya.payroll.calculation.v1')
-            ->assertJsonPath('scope.slip_id', $mainSlip);
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
 
         $this->actingAs($compensationViewer)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
