@@ -35,6 +35,7 @@ type Props = {
     workspace: { id: number; name: string; currency: string; timezone: string };
     section: Section;
     canManage: boolean;
+    canManageFinancials?: boolean;
     canManageInventory?: boolean;
     inventoryManageBranchIds?: number[];
     records: Record<string, unknown>;
@@ -785,6 +786,7 @@ export default function OperationsLivePage({
         ? `/workspaces/${workspaceId}/store/${partyListPage}`
         : `${base}/${section}`;
     const canManage = props.canManage === true;
+    const canManageFinancials = props.canManageFinancials === true;
     const canManageInventory = props.canManageInventory === true;
     const inventoryManageBranchIds = Array.isArray(
         props.inventoryManageBranchIds,
@@ -3567,6 +3569,57 @@ export default function OperationsLivePage({
                                                             );
                                                         })}
                                                     </div>
+                                                    {canManageFinancials ? (
+                                                        <div className="grid gap-2 rounded-md border p-2 sm:grid-cols-3">
+                                                            <p className="text-xs text-muted-foreground sm:col-span-3">
+                                                                ثبت دریافت مالی اختیاری است؛ بدون مبلغ، فقط مرجوعی کالا ثبت می‌شود.
+                                                            </p>
+                                                            <label className="grid gap-1 text-xs">
+                                                                مبلغ دریافتی از تأمین‌کننده
+                                                                <Input
+                                                                    type="number"
+                                                                    min="0"
+                                                                    step="0.0001"
+                                                                    value={val(`purchase_return_refund_amount_${row.id}`)}
+                                                                    onChange={(event) => set(`purchase_return_refund_amount_${row.id}`, event.target.value)}
+                                                                />
+                                                            </label>
+                                                            <label className="grid gap-1 text-xs">
+                                                                حساب مالی
+                                                                <select
+                                                                    aria-label={`حساب دریافت برگشت خرید ${display(row.number)}`}
+                                                                    value={val(`purchase_return_account_${row.id}`)}
+                                                                    onChange={(event) => set(`purchase_return_account_${row.id}`, event.target.value)}
+                                                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                >
+                                                                    <option value="">انتخاب حساب</option>
+                                                                    {accounts
+                                                                        .filter((account) => String(account.currency).toUpperCase() === String(props.workspace.currency).toUpperCase())
+                                                                        .map((account) => (
+                                                                            <option key={account.id} value={String(account.id)}>
+                                                                                {display(account.name)}
+                                                                            </option>
+                                                                        ))}
+                                                                </select>
+                                                            </label>
+                                                            <label className="grid gap-1 text-xs">
+                                                                دسته درآمد
+                                                                <select
+                                                                    aria-label={`دسته درآمد برگشت خرید ${display(row.number)}`}
+                                                                    value={val(`purchase_return_category_${row.id}`)}
+                                                                    onChange={(event) => set(`purchase_return_category_${row.id}`, event.target.value)}
+                                                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                >
+                                                                    <option value="">انتخاب دسته</option>
+                                                                    {incomeCategories.map((category) => (
+                                                                        <option key={category.id} value={String(category.id)}>
+                                                                            {display(category.name)}
+                                                                        </option>
+                                                                    ))}
+                                                                </select>
+                                                            </label>
+                                                        </div>
+                                                    ) : null}
                                                     <Input
                                                             aria-label={`دلیل مرجوعی خرید ${display(row.number)}`}
                                                             value={val(
@@ -3633,6 +3686,18 @@ export default function OperationsLivePage({
                                                                         order_item_id: line.order_item_id,
                                                                         quantity: line.quantity.toFixed(4),
                                                                     }));
+                                                                const refundAmount = val(`purchase_return_refund_amount_${row.id}`).trim();
+                                                                const financialAccountId = val(`purchase_return_account_${row.id}`);
+                                                                const categoryId = val(`purchase_return_category_${row.id}`);
+                                                                if (refundAmount && (
+                                                                    !Number.isFinite(Number(refundAmount)) ||
+                                                                    Number(refundAmount) <= 0 ||
+                                                                    !financialAccountId ||
+                                                                    !categoryId
+                                                                )) {
+                                                                    setFeedback('برای ثبت دریافت مالی، مبلغ مثبت، حساب و دسته درآمد را کامل کنید.');
+                                                                    return;
+                                                                }
                                                                 if (
                                                                     lines.length
                                                                 )
@@ -3646,6 +3711,13 @@ export default function OperationsLivePage({
                                                                                 `purchase_return_reason_${row.id}`,
                                                                             ).trim(),
                                                                             items: lines,
+                                                                            ...(refundAmount
+                                                                                ? {
+                                                                                      refund_amount: refundAmount,
+                                                                                      financial_account_id: Number(financialAccountId),
+                                                                                      category_id: Number(categoryId),
+                                                                                  }
+                                                                                : {}),
                                                                         },
                                                                     );
                                                                 else
@@ -3691,6 +3763,57 @@ export default function OperationsLivePage({
                                                             );
                                                         })}
                                                     </div>
+                                                    {canManageFinancials ? (
+                                                        <div className="grid gap-2 rounded-md border p-2 sm:grid-cols-3">
+                                                            <p className="text-xs text-muted-foreground sm:col-span-3">
+                                                                بازپرداخت مالی اختیاری است؛ بدون مبلغ، فقط برگشت کالا ثبت می‌شود.
+                                                            </p>
+                                                            <label className="grid gap-1 text-xs">
+                                                                مبلغ بازپرداخت به مشتری
+                                                                <Input
+                                                                    type="number"
+                                                                    min="0"
+                                                                    step="0.0001"
+                                                                    value={val(`sale_return_refund_amount_${row.id}`)}
+                                                                    onChange={(event) => set(`sale_return_refund_amount_${row.id}`, event.target.value)}
+                                                                />
+                                                            </label>
+                                                            <label className="grid gap-1 text-xs">
+                                                                حساب مالی
+                                                                <select
+                                                                    aria-label={`حساب بازپرداخت فروش ${display(row.number)}`}
+                                                                    value={val(`sale_return_account_${row.id}`)}
+                                                                    onChange={(event) => set(`sale_return_account_${row.id}`, event.target.value)}
+                                                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                >
+                                                                    <option value="">انتخاب حساب</option>
+                                                                    {accounts
+                                                                        .filter((account) => String(account.currency).toUpperCase() === String(props.workspace.currency).toUpperCase())
+                                                                        .map((account) => (
+                                                                            <option key={account.id} value={String(account.id)}>
+                                                                                {display(account.name)}
+                                                                            </option>
+                                                                        ))}
+                                                                </select>
+                                                            </label>
+                                                            <label className="grid gap-1 text-xs">
+                                                                دسته هزینه
+                                                                <select
+                                                                    aria-label={`دسته هزینه برگشت فروش ${display(row.number)}`}
+                                                                    value={val(`sale_return_category_${row.id}`)}
+                                                                    onChange={(event) => set(`sale_return_category_${row.id}`, event.target.value)}
+                                                                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                >
+                                                                    <option value="">انتخاب دسته</option>
+                                                                    {expenseCategories.map((category) => (
+                                                                        <option key={category.id} value={String(category.id)}>
+                                                                            {display(category.name)}
+                                                                        </option>
+                                                                    ))}
+                                                                </select>
+                                                            </label>
+                                                        </div>
+                                                    ) : null}
                                                     <Input
                                                             aria-label={`دلیل مرجوعی فروش ${display(row.number)}`}
                                                             value={val(
@@ -3757,6 +3880,18 @@ export default function OperationsLivePage({
                                                                         order_item_id: line.order_item_id,
                                                                         quantity: line.quantity.toFixed(4),
                                                                     }));
+                                                                const refundAmount = val(`sale_return_refund_amount_${row.id}`).trim();
+                                                                const financialAccountId = val(`sale_return_account_${row.id}`);
+                                                                const categoryId = val(`sale_return_category_${row.id}`);
+                                                                if (refundAmount && (
+                                                                    !Number.isFinite(Number(refundAmount)) ||
+                                                                    Number(refundAmount) <= 0 ||
+                                                                    !financialAccountId ||
+                                                                    !categoryId
+                                                                )) {
+                                                                    setFeedback('برای ثبت بازپرداخت مالی، مبلغ مثبت، حساب و دسته هزینه را کامل کنید.');
+                                                                    return;
+                                                                }
                                                                 if (
                                                                     lines.length
                                                                 )
@@ -3770,6 +3905,13 @@ export default function OperationsLivePage({
                                                                                 `sale_return_reason_${row.id}`,
                                                                             ).trim(),
                                                                             items: lines,
+                                                                            ...(refundAmount
+                                                                                ? {
+                                                                                      refund_amount: refundAmount,
+                                                                                      financial_account_id: Number(financialAccountId),
+                                                                                      category_id: Number(categoryId),
+                                                                                  }
+                                                                                : {}),
                                                                         },
                                                                     );
                                                                 else

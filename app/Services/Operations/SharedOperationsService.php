@@ -321,7 +321,9 @@ class SharedOperationsService
             }
         }
 
-        $canViewFinancials = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey());
+        $canManageFinancials = $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
+        $canViewFinancials = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey())
+            || $canManageFinancials;
         $canManageWorkspaceOperations = $this->permissions->allows($workspaceRole, $modulePermission.'.manage', (int) $workspace->getKey());
 
         if ($canManageWorkspaceOperations) {
@@ -607,6 +609,7 @@ class SharedOperationsService
             'partyKind' => $partyKind,
             'filters' => ['search' => $search, 'status' => $status],
             'canManage' => $canManageWorkspaceOperations,
+            'canManageFinancials' => $isWorkspaceWritable && $canManageFinancials,
             'canManageInventory' => $canManageInventory,
             'inventoryManageBranchIds' => $inventoryManageBranchIds->all(),
             'records' => [

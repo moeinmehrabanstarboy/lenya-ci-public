@@ -113,6 +113,23 @@ void test('Store party directories preserve server-side kind filters and support
     assert.ok(routes.includes("Route::patch('/parties/{party}'"));
 });
 
+void test('Store return financial controls are permission-gated and use the matching ledger categories', () => {
+    const page = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+
+    assert.ok(page.includes('canManageFinancials?: boolean'));
+    assert.ok(page.includes('const canManageFinancials = props.canManageFinancials === true;'));
+    assert.ok(page.includes('{canManageFinancials ? ('));
+    assert.ok(page.includes('incomeCategories.map'));
+    assert.ok(page.includes('expenseCategories.map'));
+    assert.ok(page.includes('financial_account_id: Number(financialAccountId)'));
+    assert.ok(service.includes("'canManageFinancials' => $isWorkspaceWritable && $canManageFinancials"));
+    assert.ok(service.includes("$this->permissions->allows($workspaceRole, 'finance.manage'"));
+    assert.ok(service.includes('|| $canManageFinancials;'));
+});
+
 void test('Restaurant menu, floor and billing URLs render dedicated live page modes', () => {
     const routes = read('routes/restaurant.php');
     const controller = read(
