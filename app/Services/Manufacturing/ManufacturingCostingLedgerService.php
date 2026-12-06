@@ -330,7 +330,7 @@ final class ManufacturingCostingLedgerService
                 'currency' => $currency,
                 'idempotency_key' => $idempotencyKey,
                 'description' => 'Opening inventory valuation · '.$movementId,
-                'occurred_at' => \Carbon\CarbonImmutable::parse((string) $movement->created_at, 'UTC')->toIso8601String(),
+                'occurred_at' => CarbonImmutable::parse((string) $movement->created_at, 'UTC')->toIso8601String(),
                 'source_type' => 'manufacturing_opening_valuation',
                 'source_id' => $movementId,
                 'lines' => [
