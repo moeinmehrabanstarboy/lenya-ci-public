@@ -267,12 +267,14 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                         <select
                                             className="h-10 w-full rounded-md border bg-background px-3"
                                             value={form.data.leave_type}
-                                            onChange={(event) =>
-                                                form.setData(
-                                                    'leave_type',
-                                                    event.target.value,
-                                                )
-                                            }
+                                            onChange={(event) => {
+                                                const leaveType = event.target.value;
+                                                form.setData((current) => ({
+                                                    ...current,
+                                                    leave_type: leaveType,
+                                                    is_paid: leaveType === 'unpaid' ? false : current.is_paid,
+                                                }));
+                                            }}
                                         >
                                             <option value="annual">
                                                 استحقاقی
@@ -289,7 +291,8 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                     <label className="flex items-center gap-2 self-end pb-2 text-sm">
                                         <input
                                             type="checkbox"
-                                            checked={form.data.is_paid}
+                                            checked={form.data.is_paid && form.data.leave_type !== 'unpaid'}
+                                            disabled={form.data.leave_type === 'unpaid'}
                                             onChange={(event) =>
                                                 form.setData(
                                                     'is_paid',
