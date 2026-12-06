@@ -341,3 +341,10 @@ Before implementation (base branch HEAD `08b5a9e6c4d6ced4d236756c6890ecb9f0fbe3a
 - No migration added.
 - Files changed: `app/Services/Manufacturing/ManufacturingService.php`, `app/Http/Controllers/Manufacturing/ManufacturingController.php`, `routes/manufacturing.php`, `resources/js/pages/workspaces/manufacturing/index.tsx`, `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`, this Progress file.
 - Validation is pending until GitHub Actions runs on the resulting exact SHA.
+
+
+## Policy UI permission refinement
+
+- Preserved the existing `canManageFinance` meaning for direct production-cost forms, so users who lack Manufacturing Manage do not gain controls that the write service would reject.
+- Added a separate `canApproveCostingPolicy` projection via `FinancialAccountAuthorization::canManage`; the approval action is now shown only to an authorized finance manager independently of Manufacturing Manage.
+- No change to the authorization enforced inside the approval service.

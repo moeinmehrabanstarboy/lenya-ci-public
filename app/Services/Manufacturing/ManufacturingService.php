@@ -406,7 +406,8 @@ final class ManufacturingService
             ->where('workspace_id', $workspace->getKey());
         $canManage = $this->permissions->allows($membership->role, 'manufacturing.manage', (int) $workspace->getKey());
         $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey());
-        $canManageFinance = $this->financialAuthorization->canManage($workspace, $tenant, $actor);
+        $canManageFinance = $canManage && $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
+        $canApproveCostingPolicy = $this->financialAuthorization->canManage($workspace, $tenant, $actor);
         $organizationCurrency = strtoupper((string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -963,6 +964,7 @@ final class ManufacturingService
             'canManage' => $canManage,
             'canViewFinance' => $canViewFinance,
             'canManageFinance' => $canManageFinance,
+            'canApproveCostingPolicy' => $canApproveCostingPolicy,
             'canManageAllBranches' => $canViewAllBranches,
             'branches' => $branches,
             'financialAccounts' => $financialAccounts,
@@ -986,7 +988,6 @@ final class ManufacturingService
                 : 'بهای مواد و ارزش تولید در جریان ساخت تا زمان تصویب سیاست مصوب میانگین موزون متحرک دائمی، قابل نهایی‌سازی نیست.',
         ];
     }
-
 
     public function approveCostingPolicy(int $workspaceId, User $actor, array $data): int
     {
