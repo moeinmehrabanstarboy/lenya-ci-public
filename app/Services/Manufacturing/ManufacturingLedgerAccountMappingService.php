@@ -313,12 +313,14 @@ final class ManufacturingLedgerAccountMappingService
                 $wipBalances = DB::table('manufacturing_wip_entries')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
-                    ->select('currency')
+                    ->select('production_order_id', 'currency')
                     ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE 0 END) AS debit_total")
                     ->selectRaw("SUM(CASE WHEN entry_type = 'credit' THEN amount ELSE 0 END) AS credit_total")
-                    ->groupBy('currency')
+                    ->groupBy('production_order_id', 'currency')
                     ->get();
 
+                // Check each order/currency independently; workspace-wide netting
+                // could conceal equal and opposite open balances on different orders.
                 $hasOpenWipBalance = $wipBalances->contains(
                     static fn (object $balance): bool => Decimal::compare(
                         Decimal::subtract((string) $balance->debit_total, (string) $balance->credit_total),
