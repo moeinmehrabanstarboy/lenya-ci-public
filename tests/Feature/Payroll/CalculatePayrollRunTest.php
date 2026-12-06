@@ -555,6 +555,40 @@ class CalculatePayrollRunTest extends TestCase
             'status' => 'issued',
         ]);
 
+        $lockedSlip = DB::table('payroll_slips')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('run_id', $run->getKey())
+            ->where('employee_id', $employee->getKey())
+            ->first(['id', 'net_amount', 'branch_id']);
+
+        $this->assertNotNull($lockedSlip);
+        $this->assertGreaterThan('0', (string) $lockedSlip->net_amount);
+
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payroll_slip_id', $lockedSlip->id)
+            ->first();
+
+        $this->assertNotNull($payable);
+        $this->assertSame((string) $lockedSlip->net_amount, (string) $payable->total_amount);
+        $this->assertSame((int) $posted->journal_entry_id, (int) $payable->journal_entry_id);
+        $this->assertSame((int) $branch->getKey(), (int) $payable->branch_id);
+        $this->assertSame('open', $payable->status);
+        $this->assertDatabaseCount('financial_payables', 1);
+        $this->assertDatabaseCount('ledger_entries', 1, 'The payable must reuse the posted payroll liability journal, not create another journal.');
+
+        $this->assertDatabaseHas('payroll_payable_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'payable_id' => $payable->id,
+            'payroll_slip_id' => $lockedSlip->id,
+            'event_type' => 'created',
+            'journal_entry_id' => $posted->journal_entry_id,
+            'actor_user_id' => $owner->getKey(),
+        ]);
+
         $this->assertDatabaseHas('audit_events', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
