@@ -265,6 +265,8 @@ class SharedOperationsController extends Controller
             'warehouse_id' => ['required', 'integer'],
             'direction' => ['required', Rule::in(['in', 'out'])],
             'quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'unit_cost' => ['nullable', 'numeric', 'gte:0', 'decimal:0,4', 'required_with:currency'],
+            'currency' => ['nullable', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/', 'required_with:unit_cost'],
             'reason' => ['nullable', 'string', 'min:3', 'max:255'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
