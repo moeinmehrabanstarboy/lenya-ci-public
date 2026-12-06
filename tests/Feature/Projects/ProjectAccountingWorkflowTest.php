@@ -2201,6 +2201,23 @@ class ProjectAccountingWorkflowTest extends TestCase
                 'contract_revision_id' => $firstRevisionId,
                 'guarantee_type' => 'performance',
                 'instrument_type' => 'bank_guarantee',
+                'reference_number' => 'BG-INVALID-DATE',
+                'issuer_name' => 'بانک گردکردن',
+                'amount' => '10.0000',
+                'issued_on' => '2026-02-30',
+                'expires_on' => '2027-12-31',
+                'idempotency_key' => 'guarantee-round-invalid-date',
+            ]);
+            $this->fail('Invalid calendar dates must be rejected by the service.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('expires_on', $exception->errors());
+        }
+
+        try {
+            $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
+                'contract_revision_id' => $firstRevisionId,
+                'guarantee_type' => 'performance',
+                'instrument_type' => 'bank_guarantee',
                 'reference_number' => 'BG-ROUND-ZERO',
                 'issuer_name' => 'بانک گردکردن',
                 'amount' => '0.0040',
