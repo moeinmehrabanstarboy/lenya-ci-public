@@ -680,3 +680,22 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - Re-audit API/OpenAPI operation schema and error responses for all 27 documented operations; identify any actual drift rather than cosmetic YAML differences.
 - Recheck export artifact recovery, queue after-commit behavior and cleanup failure edge cases.
 - Finalize remaining SMS/Provider external blockers and build a Feature Freeze checklist, then run all new focused and broad CI workflows.
+
+
+## OpenAPI rate-limit response parity — plan before implementation
+
+### Finding
+- All 27 bearer-token operations are protected by both route-level `throttle:120,1` and the per-token 120/minute RateLimiter; webhook activate and rotate-secret routes have stricter additional route limits.
+- The signed SMS delivery-report callback also has `throttle:120,1`.
+- API-token RateLimiter returns HTTP 429 with a `rate_limited` error envelope and `Retry-After` seconds header. Laravel route throttling also emits HTTP 429 / Retry-After but uses its standard JSON exception body.
+- None of the 28 OpenAPI operations currently declare HTTP 429, so the public contract does not describe the actual throttling behavior.
+
+### Planned correction
+1. Add a reusable OpenAPI `TooManyRequests` response with Retry-After header and a response body schema covering both the token-specific error envelope and the framework route-throttle message.
+2. Reference it from every bearer-token operation and the SMS provider callback operation (28 total).
+3. Add a focused contract test/static check asserting every operationId has a 429 response and the shared response declares Retry-After.
+4. Do not change runtime rate limits or weaken throttling.
+
+### Constraints
+- Retain 120/minute token and API route limits; keep the tighter webhook activate/rotate limits intact.
+- Provider callback remains bearer-token-free and HMAC protected.
