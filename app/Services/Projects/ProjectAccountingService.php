@@ -4126,7 +4126,6 @@ final class ProjectAccountingService
         return $result;
     }
 
-
     private function plannedPhysicalProgressForDate($stages, string $date): ?string
     {
         if ($stages->isEmpty()) {
