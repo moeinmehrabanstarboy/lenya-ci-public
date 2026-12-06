@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Loyalty;
 
+use App\Jobs\AwardLoyaltyCampaignJob;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Loyalty\LoyaltyService;
@@ -12,6 +13,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 final class LoyaltyLedgerWorkflowTest extends TestCase
@@ -545,6 +547,108 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
             'id' => $membershipId,
             'points_balance' => 60,
         ]);
+    }
+
+
+
+    public function test_campaign_audience_and_worker_replay_are_idempotent_after_partial_completion(): void
+    {
+        Queue::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Loyalty campaign replay workflow');
+        $workspaceId = (int) $workspace->getKey();
+        $qualifiedPartyId = $this->customer($owner, $workspaceId);
+        $unqualifiedPartyId = app(SharedOperationsService::class)->storeParty(
+            $workspaceId,
+            $owner,
+            ['name' => 'Unqualified loyalty customer', 'type' => 'customer'],
+        );
+
+        $loyalty = app(LoyaltyService::class);
+        $this->configureProgram($workspaceId, $owner);
+        $qualifiedMembershipId = $loyalty->enroll($workspaceId, $qualifiedPartyId, $owner);
+        $unqualifiedMembershipId = $loyalty->enroll($workspaceId, $unqualifiedPartyId, $owner);
+
+        $saleId = $this->postedSale($owner, $workspaceId, $qualifiedPartyId, 'loyalty-campaign-audience');
+        $loyalty->awardForPostedSale($workspaceId, $saleId, $owner);
+
+        $campaignId = $loyalty->storeCampaign($workspaceId, $owner, [
+            'name' => 'Minimum spend bonus',
+            'description' => 'Only customers with recorded lifetime spend qualify.',
+            'bonus_points' => 25,
+            'starts_at' => null,
+            'ends_at' => null,
+            'audience' => [
+                'minimum_lifetime_spend' => '1.0000',
+            ],
+        ]);
+
+        $loyalty->activateCampaign($workspaceId, $campaignId, $owner);
+        Queue::assertPushed(AwardLoyaltyCampaignJob::class);
+
+        $loyalty->awardCampaign($campaignId);
+
+        $this->assertDatabaseHas('loyalty_campaigns', [
+            'id' => $campaignId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'status' => 'completed',
+        ]);
+        $this->assertDatabaseHas('loyalty_memberships', [
+            'id' => $qualifiedMembershipId,
+            'points_balance' => 85,
+            'lifetime_points_earned' => 85,
+            'lifetime_spend' => '6.0000',
+        ]);
+        $this->assertDatabaseHas('loyalty_memberships', [
+            'id' => $unqualifiedMembershipId,
+            'points_balance' => 0,
+            'lifetime_points_earned' => 0,
+            'lifetime_spend' => '0.0000',
+        ]);
+
+        $campaignLedgerKey = 'campaign:'.$campaignId.':membership:'.$qualifiedMembershipId;
+        $this->assertSame(
+            1,
+            DB::table('loyalty_points_ledger')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('membership_id', $qualifiedMembershipId)
+                ->where('entry_type', 'campaign_bonus')
+                ->where('idempotency_key', $campaignLedgerKey)
+                ->count(),
+        );
+
+        // Simulate recovery after ledger writes completed but before the worker
+        // could durably mark the campaign as completed.
+        DB::table('loyalty_campaigns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $campaignId)
+            ->update(['status' => 'failed', 'updated_at' => now()]);
+
+        $loyalty->activateCampaign($workspaceId, $campaignId, $owner);
+        $loyalty->awardCampaign($campaignId);
+
+        $this->assertDatabaseHas('loyalty_campaigns', [
+            'id' => $campaignId,
+            'status' => 'completed',
+        ]);
+        $this->assertDatabaseHas('loyalty_memberships', [
+            'id' => $qualifiedMembershipId,
+            'points_balance' => 85,
+            'lifetime_points_earned' => 85,
+        ]);
+        $this->assertSame(
+            1,
+            DB::table('loyalty_points_ledger')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('membership_id', $qualifiedMembershipId)
+                ->where('entry_type', 'campaign_bonus')
+                ->where('idempotency_key', $campaignLedgerKey)
+                ->count(),
+        );
     }
 
 
