@@ -235,7 +235,10 @@ final class ManufacturingController extends Controller
     public function transitionOrder(Request $request, int $workspace, int $order, string $action): RedirectResponse
     {
         abort_unless(in_array($action, ['start', 'pause', 'resume', 'complete', 'cancel'], true), 404);
-        $data = $request->validate(['idempotency_key' => ['required', 'string', 'min:16', 'max:100']]);
+        $data = $request->validate([
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
+            'wip_variance_reason' => ['nullable', 'string', 'min:3', 'max:255'],
+        ]);
         $this->manufacturing->transitionOrder($workspace, $order, $this->actor($request), $action, $data);
 
         return back()->with('success', 'وضعیت سفارش تولید تغییر کرد.');
