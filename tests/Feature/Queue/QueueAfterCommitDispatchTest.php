@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Queue;
 
+use App\Jobs\CreateDataExportJob;
+use App\Jobs\ProcessDataImportJob;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\DB;
@@ -57,8 +59,8 @@ class QueueAfterCommitDispatchTest extends TestCase
     public function test_async_reservation_expiry_exceeds_the_longest_supported_job_timeout(): void
     {
         $longestJobTimeout = max(
-            (new \App\Jobs\CreateDataExportJob(1))->timeout,
-            (new \App\Jobs\ProcessDataImportJob(1))->timeout,
+            (new CreateDataExportJob(1))->timeout,
+            (new ProcessDataImportJob(1))->timeout,
         );
 
         foreach (['database', 'beanstalkd', 'redis'] as $connection) {
