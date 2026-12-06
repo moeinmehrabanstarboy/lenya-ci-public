@@ -549,7 +549,8 @@ export default function ManufacturingIndex() {
                     result.push({ item, depth });
                 }
 
-                if (!['explode', 'manufacture'].includes(item.supply_mode)) continue;
+                if (!['explode', 'manufacture'].includes(item.supply_mode))
+                    continue;
 
                 const selectedProductId = Number(
                     orderForm.data.alternatives[String(item.id)] ??
@@ -1320,7 +1321,8 @@ export default function ManufacturingIndex() {
                                                 orderForm.errors.warehouse_id ||
                                                 orderForm.errors
                                                     .planned_quantity ||
-                                                orderForm.errors.idempotency_key ||
+                                                orderForm.errors
+                                                    .idempotency_key ||
                                                 orderForm.errors.alternatives
                                             }
                                         />
