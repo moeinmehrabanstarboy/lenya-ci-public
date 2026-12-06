@@ -434,7 +434,7 @@ class SharedOperationsController extends Controller
             'financial_account_id' => ['nullable', 'integer', 'required_with:refund_amount'],
             'category_id' => ['nullable', 'integer', 'required_with:refund_amount'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
-            'items.*.order_item_id' => ['required', 'integer'],
+            'items.*.order_item_id' => ['required', 'integer', 'min:1', 'distinct'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
         ];
     }
