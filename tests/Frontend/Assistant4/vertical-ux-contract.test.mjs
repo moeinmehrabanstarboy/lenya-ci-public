@@ -752,3 +752,34 @@ void test('Inventory valuation updates constrain the balance by Tenant, Workspac
             adjust.includes("->where('product_id', (int) $data['product_id'])"),
     );
 });
+
+void test('Purchase receipts and returns reject duplicate order-item references at controller and service boundaries', () => {
+    const controller = read('app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php');
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+
+    assert.ok(
+        (controller.match(/'items\.\*\.order_item_id' => \['required', 'integer', 'min:1', 'distinct'\]/g) ?? []).length >= 2,
+    );
+    assert.ok(service.includes('private function assertUniqueOrderItemLines(array $items): void'));
+
+    for (const method of [
+        'receivePurchase',
+        'returnPurchase',
+        'returnSale',
+    ]) {
+        const start = service.indexOf('public function ' + method + '(');
+        const transaction = service.indexOf(
+            'DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {',
+            start,
+        );
+        assert.ok(start >= 0 && transaction > start);
+        assert.ok(
+            service.slice(transaction, transaction + 280).includes(
+                "$this->assertUniqueOrderItemLines($data['items'] ?? []);",
+            ),
+            method + ' must validate unique item IDs before mutation.',
+        );
+    }
+
+    assert.ok(service.includes('count(array_unique($ids)) !== count($ids)'));
+});
