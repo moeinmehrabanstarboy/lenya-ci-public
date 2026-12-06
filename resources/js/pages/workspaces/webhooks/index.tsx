@@ -393,7 +393,9 @@ export default function WebhooksIndex({
                                                             workspace.id +
                                                             '/webhooks/' +
                                                             endpoint.id,
-                                                        { preserveScroll: true },
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
                                                     );
                                                 }
                                             }}
@@ -418,7 +420,9 @@ export default function WebhooksIndex({
                                                             endpoint.id +
                                                             '/activate',
                                                         {},
-                                                        { preserveScroll: true },
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
                                                     );
                                                 }
                                             }}
