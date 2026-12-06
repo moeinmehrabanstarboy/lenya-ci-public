@@ -720,3 +720,35 @@ void test('Store receiving, sale posting, returns and cash shift closure keep Te
     assert.ok(closeShift.includes("->where('tenant_id', $tenant->getKey())"));
     assert.ok(closeShift.includes("->where('workspace_id', $workspace->getKey())"));
 });
+
+void test('Inventory valuation updates constrain the balance by Tenant, Workspace, Warehouse and Product', () => {
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+
+    const applyStockStart = service.indexOf('private function applyStock(');
+    const adjustStart = service.indexOf('public function adjustInventory(');
+    const transferStart = service.indexOf('public function transferInventory(');
+    assert.ok(
+        applyStockStart >= 0 &&
+            adjustStart > applyStockStart &&
+            transferStart > adjustStart,
+    );
+
+    const applyStock = service.slice(applyStockStart, adjustStart);
+    const adjust = service.slice(adjustStart, transferStart);
+
+    for (const scope of [
+        "->where('tenant_id', $tenantId)",
+        "->where('workspace_id', $workspaceId)",
+        "->where('warehouse_id', $warehouseId)",
+        "->where('product_id', $productId)",
+    ]) {
+        assert.ok(applyStock.includes(scope), 'applyStock missing ' + scope);
+    }
+
+    assert.ok(
+        adjust.includes("->where('tenant_id', $tenant->getKey())") &&
+            adjust.includes("->where('workspace_id', $workspace->getKey())") &&
+            adjust.includes("->where('warehouse_id', (int) $data['warehouse_id'])") &&
+            adjust.includes("->where('product_id', (int) $data['product_id'])"),
+    );
+});
