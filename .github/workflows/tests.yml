@@ -106,7 +106,6 @@ jobs:
           php artisan test tests/Unit/DataExchange/SpreadsheetReaderResourceLimitTest.php
           php artisan test tests/Feature/Integrations/WebhookDeliveryQueueTest.php
           php artisan test tests/Feature/Integrations/PublicApiTokenAccessTest.php
-          php artisan test tests/Feature/Loyalty/LoyaltyLedgerWorkflowTest.php
           php artisan test tests/Feature/Integrations/SmsConsentDeliveryTest.php
           php artisan test tests/Feature/Integrations/CustomerIntegrationFailureStateTest.php
           php artisan test tests/Unit/Integrations/WebhookUrlPolicyTest.php
@@ -139,3 +138,6 @@ jobs:
 
       - name: Build frontend
         run: npm run build
+
+      - name: Run SQLite loyalty regression tests (separate ownership boundary)
+        run: php artisan test tests/Feature/Loyalty/LoyaltyLedgerWorkflowTest.php
