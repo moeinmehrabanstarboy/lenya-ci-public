@@ -1940,7 +1940,6 @@ class SharedOperationsService
         });
     }
 
-
     /**
      * Reserve recipe ingredients for a restaurant order using the shared
      * stock balances. The caller must wrap order creation in the same DB
@@ -2026,8 +2025,7 @@ class SharedOperationsService
                 return [];
             }
 
-            usort($normalized, static fn (array $left, array $right): int =>
-                [$left['product_id'], $left['order_item_id']] <=> [$right['product_id'], $right['order_item_id']]
+            usort($normalized, static fn (array $left, array $right): int => [$left['product_id'], $left['order_item_id']] <=> [$right['product_id'], $right['order_item_id']]
             );
 
             $orderItems = DB::table('restaurant_order_items')
