@@ -91,9 +91,8 @@
 - `updateReservationDates()` checks revision/status, keeps check-in date fixed after arrival, only extends an active stay, locks the room, rechecks rate coverage and overlapping reservations, and updates the open folio when a checked-in stay is extended.
 - Authorization context denies a user with active branch assignments from reading or writing another branch in the same Workspace.
 - Coverage gap: repository tree currently contains only `tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php`; no dedicated test class for availability/date updates/branch-only access was found.
-- Planned new file: `tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php`.
-- Planned cases: adjacent reservations are permitted; overlapping date change is rejected without mutation; valid date change increments revision; same idempotency-key replay does not duplicate history; stale revision returns conflict; availability respects reservation overlap; a branch-only user cannot access another branch.
-- No production Hospitality code will be changed unless these tests expose a concrete defect.
+- Added `tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php` with three focused scenarios: adjacent versus overlapping ranges and revision/idempotency; checked-in stay extension updates the open folio; branch-scoped members cannot read or write another branch.
+- The new test class has not yet been executed by CI at the time of this checkpoint. No production Hospitality code has been changed.
 
 ## Exact next step
 

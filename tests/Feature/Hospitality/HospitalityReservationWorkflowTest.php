@@ -1,0 +1,460 @@
+<?php
+
+namespace Tests\Feature\Hospitality;
+
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Subscriptions\EntitlementService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageBranchMembers;
+use App\Support\Tenancy\CurrentTenant;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class HospitalityReservationWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    public function test_room_availability_and_reservation_date_updates_enforce_half_open_overlap_and_revision_idempotency(): void
+    {
+        $fixture = $this->hospitalityFixture('هتل آزمون هم‌پوشانی');
+        $owner = $fixture['owner'];
+        $tenant = $fixture['tenant'];
+        $workspace = $fixture['workspace'];
+        $branch = $fixture['branch'];
+        $rooms = $fixture['rooms'];
+        $rateId = $fixture['rateId'];
+        $session = $fixture['session'];
+        $base = $fixture['base'];
+
+        $createReservation = function (
+            string $roomNumber,
+            string $arrival,
+            string $departure,
+            string $key,
+            string $guestName,
+        ) use ($owner, $tenant, $workspace, $rooms, $rateId, $session, $base): object {
+            $this->actingAs($owner)
+                ->withSession($session)
+                ->post(route('workspaces.hospitality.reservations.store', $base), [
+                    'arrival_date' => $arrival,
+                    'departure_date' => $departure,
+                    'guest_count' => 2,
+                    'room_id' => $rooms[$roomNumber]->id,
+                    'rate_id' => $rateId,
+                    'guest_name' => $guestName,
+                    'tax_rate' => '0.0000',
+                    'deposit_amount' => '0.0000',
+                    'idempotency_key' => $key,
+                ])
+                ->assertRedirect()
+                ->assertSessionHasNoErrors();
+
+            return DB::table('hospitality_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $base[1])
+                ->where('idempotency_key', $key)
+                ->firstOrFail();
+        };
+
+        // Half-open ranges permit a new stay to begin exactly when the previous one ends.
+        $first = $createReservation(
+            '101',
+            '2026-12-05',
+            '2026-12-07',
+            'hotel-adjacent-first-0001',
+            'مهمان نخست',
+        );
+        $second = $createReservation(
+            '101',
+            '2026-12-07',
+            '2026-12-08',
+            'hotel-adjacent-second-0001',
+            'مهمان دوم',
+        );
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->get(route('workspaces.hospitality.availability', [
+                ...$base,
+                'arrival_date' => '2026-12-07',
+                'departure_date' => '2026-12-08',
+                'guest_count' => 2,
+            ]))
+            ->assertOk()
+            ->assertJsonCount(1, 'rooms')
+            ->assertJsonPath('rooms.0.roomNumber', '102');
+
+        $dateUrl = route('workspaces.hospitality.reservations.dates', [
+            ...$base,
+            $first->id,
+        ]);
+
+        // Extending the first stay into the next confirmed reservation is rejected atomically.
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->patch($dateUrl, [
+                'expected_revision' => 1,
+                'arrival_date' => '2026-12-05',
+                'departure_date' => '2026-12-08',
+                'idempotency_key' => 'hotel-overlap-date-change-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('departure_date');
+
+        $this->assertDatabaseHas('hospitality_reservations', [
+            'id' => $first->id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'arrival_date' => '2026-12-05',
+            'departure_date' => '2026-12-07',
+            'revision' => 1,
+        ]);
+        $this->assertDatabaseHas('hospitality_reservations', [
+            'id' => $second->id,
+            'status' => 'confirmed',
+            'arrival_date' => '2026-12-07',
+            'departure_date' => '2026-12-08',
+        ]);
+
+        $validUpdate = [
+            'expected_revision' => 1,
+            'arrival_date' => '2026-12-04',
+            'departure_date' => '2026-12-07',
+            'idempotency_key' => 'hotel-valid-date-change-0001',
+        ];
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->patch($dateUrl, $validUpdate)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('hospitality_reservations', [
+            'id' => $first->id,
+            'arrival_date' => '2026-12-04',
+            'departure_date' => '2026-12-07',
+            'revision' => 2,
+        ]);
+
+        // Replaying the same key and payload must not create another history event or revision.
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->patch($dateUrl, $validUpdate)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('hospitality_reservations', [
+            'id' => $first->id,
+            'revision' => 2,
+            'arrival_date' => '2026-12-04',
+            'departure_date' => '2026-12-07',
+        ]);
+        $this->assertSame(
+            2,
+            DB::table('hospitality_reservation_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('reservation_id', $first->id)
+                ->count(),
+        );
+
+        // A separate request based on the old revision receives a conflict.
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->patch($dateUrl, [
+                'expected_revision' => 1,
+                'arrival_date' => '2026-12-04',
+                'departure_date' => '2026-12-06',
+                'idempotency_key' => 'hotel-stale-date-change-0001',
+            ])
+            ->assertStatus(409);
+
+        $this->assertDatabaseHas('hospitality_reservations', [
+            'id' => $first->id,
+            'revision' => 2,
+            'arrival_date' => '2026-12-04',
+            'departure_date' => '2026-12-07',
+        ]);
+    }
+
+    public function test_extending_a_checked_in_stay_updates_the_open_folio_and_reservation_revision(): void
+    {
+        $fixture = $this->hospitalityFixture('هتل آزمون تمدید اقامت');
+        $owner = $fixture['owner'];
+        $tenant = $fixture['tenant'];
+        $workspace = $fixture['workspace'];
+        $branch = $fixture['branch'];
+        $rooms = $fixture['rooms'];
+        $rateId = $fixture['rateId'];
+        $session = $fixture['session'];
+        $base = $fixture['base'];
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->post(route('workspaces.hospitality.reservations.store', $base), [
+                'arrival_date' => '2026-12-05',
+                'departure_date' => '2026-12-07',
+                'guest_count' => 2,
+                'room_id' => $rooms['101']->id,
+                'rate_id' => $rateId,
+                'guest_name' => 'مهمان تمدید اقامت',
+                'tax_rate' => '0.0000',
+                'deposit_amount' => '0.0000',
+                'idempotency_key' => 'hotel-extension-reservation-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $reservation = DB::table('hospitality_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('idempotency_key', 'hotel-extension-reservation-0001')
+            ->firstOrFail();
+
+        Carbon::setTestNow('2026-12-05 13:00:00');
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->post(route('workspaces.hospitality.reservations.check-in', [
+                ...$base,
+                $reservation->id,
+            ]), [
+                'expected_revision' => 1,
+                'idempotency_key' => 'hotel-extension-checkin-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $stay = DB::table('hospitality_stays')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('reservation_id', $reservation->id)
+            ->firstOrFail();
+        $folio = DB::table('hospitality_folios')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('stay_id', $stay->id)
+            ->firstOrFail();
+
+        $this->assertSame('open', $folio->status);
+        $this->assertSame('200.0000', $folio->total_amount);
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->patch(route('workspaces.hospitality.reservations.dates', [
+                ...$base,
+                $reservation->id,
+            ]), [
+                'expected_revision' => 2,
+                'arrival_date' => '2026-12-05',
+                'departure_date' => '2026-12-08',
+                'idempotency_key' => 'hotel-extension-dates-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('hospitality_reservations', [
+            'id' => $reservation->id,
+            'status' => 'checked_in',
+            'arrival_date' => '2026-12-05',
+            'departure_date' => '2026-12-08',
+            'revision' => 3,
+            'total_amount' => '300.0000',
+        ]);
+        $this->assertDatabaseHas('hospitality_folio_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'folio_id' => $folio->id,
+            'kind' => 'accommodation',
+            'quantity' => '3.0000',
+            'unit_amount' => '100.0000',
+            'total_amount' => '300.0000',
+        ]);
+        $this->assertDatabaseHas('hospitality_folios', [
+            'id' => $folio->id,
+            'status' => 'open',
+            'total_amount' => '300.0000',
+            'revision' => 2,
+        ]);
+    }
+
+    public function test_branch_scoped_member_cannot_read_or_write_another_hospitality_branch(): void
+    {
+        $fixture = $this->hospitalityFixture('هتل آزمون جداسازی شعبه');
+        $owner = $fixture['owner'];
+        $tenant = $fixture['tenant'];
+        $workspace = $fixture['workspace'];
+        $branch = $fixture['branch'];
+        $session = $fixture['session'];
+        $base = $fixture['base'];
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه خارج از دسترس',
+            'code' => 'HOTEL-OTHER',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+        $otherBase = [$workspace->getKey(), $otherBranch->getKey()];
+
+        $branchMember = User::factory()->create();
+        $tenant->users()->attach($branchMember->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($branchMember->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $branch,
+            $owner,
+            (int) $branchMember->getKey(),
+            'branch_manager',
+        );
+
+        $this->actingAs($branchMember)
+            ->withSession($session)
+            ->get(route('workspaces.hospitality.show', $base))
+            ->assertOk();
+
+        $this->actingAs($branchMember)
+            ->withSession($session)
+            ->get(route('workspaces.hospitality.show', $otherBase))
+            ->assertForbidden();
+
+        $this->actingAs($branchMember)
+            ->withSession($session)
+            ->post(route('workspaces.hospitality.room-types.store', $otherBase), [
+                'code' => 'HIDDEN',
+                'name' => 'نوع اتاق غیرمجاز',
+                'capacity' => 2,
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('hospitality_room_types', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'HIDDEN',
+        ]);
+    }
+
+    /**
+     * @return array{
+     *     owner: User,
+     *     tenant: mixed,
+     *     workspace: mixed,
+     *     branch: mixed,
+     *     rooms: \Illuminate\Support\Collection,
+     *     rateId: int,
+     *     session: array<string, int>,
+     *     base: array<int, int>
+     * }
+     */
+    private function hospitalityFixture(string $name): array
+    {
+        Carbon::setTestNow('2026-12-03 13:00:00');
+
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+        $plan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $plan->getKey()]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => $name],
+            ['name' => $name.' سازمان', 'business_type' => 'hotel', 'currency' => 'USD'],
+        );
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه اصلی '.$name,
+            'code' => 'HOTEL-MAIN',
+            'is_main' => true,
+            'status' => 'active',
+        ]);
+        $session = ['current_tenant_id' => $tenant->getKey()];
+        $base = [$workspace->getKey(), $branch->getKey()];
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->post(route('workspaces.hospitality.room-types.store', $base), [
+                'code' => 'STD',
+                'name' => 'اتاق استاندارد',
+                'capacity' => 3,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $roomTypeId = (int) DB::table('hospitality_room_types')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', 'STD')
+            ->value('id');
+
+        foreach (['101', '102'] as $roomNumber) {
+            $this->actingAs($owner)
+                ->withSession($session)
+                ->post(route('workspaces.hospitality.rooms.store', $base), [
+                    'room_type_id' => $roomTypeId,
+                    'room_number' => $roomNumber,
+                    'floor' => '1',
+                ])
+                ->assertRedirect()
+                ->assertSessionHasNoErrors();
+        }
+
+        $rooms = DB::table('hospitality_rooms')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->orderBy('room_number')
+            ->get()
+            ->keyBy('room_number');
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->post(route('workspaces.hospitality.rates.store', $base), [
+                'room_type_id' => $roomTypeId,
+                'name' => 'نرخ پایه',
+                'nightly_rate' => '100.0000',
+                'valid_from' => '2026-12-03',
+                'valid_until' => '2026-12-20',
+                'minimum_nights' => 1,
+                'max_occupancy' => 3,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $rateId = (int) DB::table('hospitality_room_rates')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->value('id');
+
+        return [
+            'owner' => $owner,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'branch' => $branch,
+            'rooms' => $rooms,
+            'rateId' => $rateId,
+            'session' => $session,
+            'base' => $base,
+        ];
+    }
+}
