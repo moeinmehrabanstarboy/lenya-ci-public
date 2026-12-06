@@ -63,6 +63,65 @@ class FinancialDocumentService
     }
 
     /**
+     * Salary payables contain compensation data. Financial visibility alone
+     * is not sufficient to reveal or mutate them.
+     *
+     * @return list<int>|null Null is workspace-wide payroll access; an empty
+     *                        list means payroll compensation is not permitted.
+     */
+    private function payrollCompensationBranchScope(
+        int $tenantId,
+        int $workspaceId,
+        User $actor,
+    ): ?array {
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+
+        if (! $membership) {
+            return [];
+        }
+
+        $role = (string) $membership->role;
+        if (! $this->permissions->allows($role, 'payroll.view', $workspaceId)
+            || ! $this->permissions->allows($role, 'payroll.compensation.view', $workspaceId)) {
+            return [];
+        }
+
+        if (in_array($role, ['owner', 'admin'], true)) {
+            return null;
+        }
+
+        return DB::table('branch_memberships')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->orderBy('branch_id')
+            ->pluck('branch_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  list<int>|null  $branchScope
+     */
+    private function assertPayrollPayableAccess(object $payable, ?array $branchScope): void
+    {
+        if ($branchScope === []
+            || ($branchScope !== null
+                && ($payable->branch_id === null
+                    || ! in_array((int) $payable->branch_id, $branchScope, true)))) {
+            abort(403, 'برای مشاهده یا پرداخت حقوق، مجوز مشاهده جبران خدمات در شعبه مربوط لازم است.');
+        }
+    }
+
+    /**
      * Branch members cannot access workspace-wide bank accounts because those
      * accounts may contain transactions spanning branches.
      *
@@ -423,6 +482,11 @@ class FinancialDocumentService
             (int) $workspace->getKey(),
             $actor,
         );
+        $payrollBranchScope = $this->payrollCompensationBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
         $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
         $this->chart->ensure($workspace, $actor);
 
@@ -455,6 +519,18 @@ class FinancialDocumentService
             ->where('payables.tenant_id', $tenant->getKey())
             ->where('payables.workspace_id', $workspace->getKey())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('payables.branch_id', $branchScope))
+            ->where(function ($query) use ($payrollBranchScope): void {
+                $query->whereNull('payables.payroll_slip_id');
+
+                if ($payrollBranchScope === null) {
+                    $query->orWhereNotNull('payables.payroll_slip_id');
+                } elseif ($payrollBranchScope !== []) {
+                    $query->orWhere(function ($payrollQuery) use ($payrollBranchScope): void {
+                        $payrollQuery->whereNotNull('payables.payroll_slip_id')
+                            ->whereIn('payables.branch_id', $payrollBranchScope);
+                    });
+                }
+            })
             ->orderByRaw("CASE WHEN payables.status = 'draft' THEN 0 WHEN payables.status IN ('open','partially_paid') THEN 1 ELSE 2 END")
             ->orderBy('payables.due_date')
             ->orderByDesc('payables.id')
@@ -550,8 +626,13 @@ class FinancialDocumentService
             (int) $workspace->getKey(),
             $actor,
         );
+        $payrollBranchScope = $this->payrollCompensationBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
 
-        return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data, $branchScope): int {
+        return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data, $branchScope, $payrollBranchScope): int {
             $payable = DB::table('financial_payables')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -564,6 +645,10 @@ class FinancialDocumentService
                 $payable->branch_id === null ? null : (int) $payable->branch_id,
                 $branchScope,
             );
+
+            if ($payable->payroll_slip_id !== null) {
+                $this->assertPayrollPayableAccess($payable, $payrollBranchScope);
+            }
 
             if ($payable->journal_entry_id !== null) {
                 return (int) $payable->journal_entry_id;
@@ -647,8 +732,13 @@ class FinancialDocumentService
             (int) $workspace->getKey(),
             $actor,
         );
+        $payrollBranchScope = $this->payrollCompensationBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
 
-        return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data, $branchScope): int {
+        return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data, $branchScope, $payrollBranchScope): int {
             $payable = DB::table('financial_payables')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -661,6 +751,10 @@ class FinancialDocumentService
                 $payable->branch_id === null ? null : (int) $payable->branch_id,
                 $branchScope,
             );
+
+            if ($payable->payroll_slip_id !== null) {
+                $this->assertPayrollPayableAccess($payable, $payrollBranchScope);
+            }
 
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $currency = (string) $payable->currency;
