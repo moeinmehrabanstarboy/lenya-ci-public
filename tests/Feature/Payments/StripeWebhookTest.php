@@ -3,6 +3,7 @@
 namespace Tests\Feature\Payments;
 
 use App\Models\Payment;
+use App\Models\PaymentEvent;
 use App\Models\PaymentWebhookEvent;
 use App\Models\Plan;
 use App\Models\Subscription;
@@ -202,4 +203,91 @@ class StripeWebhookTest extends TestCase
             Payment::query()->where('provider_invoice_id', 'in_test_failed_invoice')->count(),
         );
     }
+
+    public function test_partial_stripe_refund_does_not_mark_payment_fully_refunded_and_replay_is_idempotent(): void
+    {
+        $payment = $this->createStripeRefundPayment('pi_partial');
+        $this->sendStripeRefund('evt_partial', 'pi_partial', 1299, 500, 'eur', false);
+        $payment = $payment->fresh();
+        $this->assertSame('paid', $payment->status);
+        $this->assertNull($payment->refunded_at);
+        $this->assertSame(500, $payment->tax_snapshot['stripe_amount_refunded']);
+        $this->assertDatabaseHas('payment_events', [
+            'payment_id' => $payment->getKey(), 'provider_event_id' => 'evt_partial',
+            'event_type' => 'payment.partial_refunded',
+        ]);
+        $this->sendStripeRefund('evt_partial', 'pi_partial', 1299, 500, 'eur', false);
+        $this->assertSame(1, PaymentEvent::query()->where('payment_id', $payment->getKey())
+            ->where('provider_event_id', 'evt_partial')->count());
+        $this->assertDatabaseCount('payment_webhook_events', 1);
+    }
+
+    public function test_full_stripe_refund_is_recorded_when_cumulative_refund_matches_original_amount(): void
+    {
+        $payment = $this->createStripeRefundPayment('pi_full');
+        $this->sendStripeRefund('evt_full', 'pi_full', 1299, 1299, 'eur', true);
+        $this->assertSame('refunded', $payment->fresh()->status);
+        $this->assertNotNull($payment->fresh()->refunded_at);
+        $this->assertDatabaseHas('payment_events', [
+            'payment_id' => $payment->getKey(), 'provider_event_id' => 'evt_full',
+            'event_type' => 'payment.provider_refunded', 'to_status' => 'refunded',
+        ]);
+    }
+
+    public function test_out_of_order_stripe_refund_event_cannot_reduce_cumulative_refund_amount(): void
+    {
+        $payment = $this->createStripeRefundPayment('pi_ordered');
+        $this->sendStripeRefund('evt_newer', 'pi_ordered', 1299, 700, 'eur', false);
+        $this->sendStripeRefund('evt_older', 'pi_ordered', 1299, 300, 'eur', false);
+        $this->assertSame(700, $payment->fresh()->tax_snapshot['stripe_amount_refunded']);
+        $this->assertSame('paid', $payment->fresh()->status);
+        $this->assertSame(1, PaymentEvent::query()->where('payment_id', $payment->getKey())
+            ->where('event_type', 'payment.partial_refunded')->count());
+    }
+
+    public function test_stripe_refund_with_mismatched_amount_or_currency_is_ignored(): void
+    {
+        $payment = $this->createStripeRefundPayment('pi_mismatch');
+        $this->sendStripeRefund('evt_mismatch', 'pi_mismatch', 1300, 1300, 'usd', true);
+        $this->assertSame('paid', $payment->fresh()->status);
+        $this->assertNull($payment->fresh()->refunded_at);
+        $this->assertArrayNotHasKey('stripe_amount_refunded', $payment->fresh()->tax_snapshot ?? []);
+        $this->assertSame(0, PaymentEvent::query()->where('payment_id', $payment->getKey())
+            ->where('provider_event_id', 'evt_mismatch')->count());
+    }
+
+    private function createStripeRefundPayment(string $paymentIntent): Payment
+    {
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        return Payment::query()->create([
+            'tenant_id' => $tenant->getKey(), 'plan_id' => $plan->getKey(),
+            'provider' => 'stripe', 'provider_payment_id' => $paymentIntent,
+            'status' => 'paid', 'amount' => 1299, 'currency' => 'EUR',
+            'billing_interval' => 'month',
+        ]);
+    }
+
+    private function sendStripeRefund(
+        string $eventId, string $paymentIntent, int $amount, int $amountRefunded,
+        string $currency, bool $refunded,
+    ): void {
+        config(['services.stripe.webhook_secret' => 'whsec_test']);
+        $payload = json_encode([
+            'id' => $eventId, 'type' => 'charge.refunded',
+            'data' => ['object' => [
+                'id' => 'ch_'.$eventId, 'payment_intent' => $paymentIntent,
+                'amount' => $amount, 'amount_refunded' => $amountRefunded,
+                'currency' => $currency, 'refunded' => $refunded,
+            ]],
+        ], JSON_THROW_ON_ERROR);
+        $timestamp = time();
+        $signature = hash_hmac('sha256', $timestamp.'.'.$payload, 'whsec_test');
+        $this->call('POST', '/webhooks/stripe', [], [], [], [
+            'HTTP_STRIPE_SIGNATURE' => 't='.$timestamp.',v1='.$signature,
+            'CONTENT_TYPE' => 'application/json',
+        ], $payload)->assertOk();
+    }
+
 }

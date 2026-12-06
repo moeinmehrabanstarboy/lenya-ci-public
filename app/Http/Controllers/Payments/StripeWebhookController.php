@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Payments;
 
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
+use App\Models\PaymentEvent;
 use App\Models\PaymentWebhookEvent;
 use App\Models\Subscription;
 use Illuminate\Database\QueryException;
@@ -172,19 +173,7 @@ class StripeWebhookController extends Controller
                 }
 
                 if ($event['type'] === 'charge.refunded') {
-                    $charge = $event['data']['object'] ?? [];
-                    $paymentIntent = $charge['payment_intent'] ?? null;
-
-                    if (is_string($paymentIntent)) {
-                        Payment::query()
-                            ->where('provider', 'stripe')
-                            ->where('provider_payment_id', $paymentIntent)
-                            ->whereIn('status', ['paid', 'refund_pending'])
-                            ->update([
-                                'status' => 'refunded',
-                                'refunded_at' => now(),
-                            ]);
-                    }
+                    $this->applyChargeRefund($event['data']['object'] ?? [], (string) $event['id']);
                 }
 
                 if ($event['type'] === 'customer.subscription.updated') {
@@ -334,6 +323,79 @@ class StripeWebhookController extends Controller
         }
 
         return response()->json(['received' => true]);
+    }
+
+    private function applyChargeRefund(array $charge, string $eventId): void
+    {
+        $paymentIntent = $charge['payment_intent'] ?? null;
+        $paymentIntent = is_array($paymentIntent) ? ($paymentIntent['id'] ?? null) : $paymentIntent;
+        if (! is_string($paymentIntent) || $paymentIntent === '') return;
+
+        $payment = Payment::query()->where('provider', 'stripe')
+            ->where('provider_payment_id', $paymentIntent)->lockForUpdate()->first();
+        if ($payment === null || ! in_array($payment->status, ['paid', 'refund_pending'], true)) return;
+
+        $chargeAmount = filter_var($charge['amount'] ?? null, FILTER_VALIDATE_INT);
+        $amountRefunded = filter_var($charge['amount_refunded'] ?? null, FILTER_VALIDATE_INT);
+        $currency = strtoupper((string) ($charge['currency'] ?? ''));
+        if ($chargeAmount === false || $amountRefunded === false
+            || (int) $chargeAmount !== (int) $payment->amount
+            || $amountRefunded < 0 || $amountRefunded > $chargeAmount
+            || $currency !== strtoupper((string) $payment->currency)) {
+            report(new \\RuntimeException('Stripe refund event does not match the original payment amount or currency.'));
+            return;
+        }
+
+        $snapshot = $payment->tax_snapshot ?? [];
+        $previous = filter_var($snapshot['stripe_amount_refunded'] ?? 0, FILTER_VALIDATE_INT);
+        $previous = $previous === false ? 0 : (int) $previous;
+        if ($amountRefunded === 0 || $amountRefunded <= $previous) return;
+
+        $occurredAt = now();
+        $chargeId = is_string($charge['id'] ?? null) ? $charge['id'] : null;
+        $updatedSnapshot = [...$snapshot,
+            'stripe_amount_refunded' => (int) $amountRefunded,
+            'stripe_refund_charge_id' => $chargeId,
+            'stripe_last_refund_event_id' => $eventId,
+            'stripe_last_refund_at' => $occurredAt->toIso8601String(),
+        ];
+
+        if ((int) $amountRefunded < (int) $payment->amount) {
+            $payment->forceFill(['tax_snapshot' => $updatedSnapshot])->save();
+            PaymentEvent::query()->create([
+                'tenant_id' => $payment->tenant_id, 'payment_id' => $payment->getKey(),
+                'event_type' => 'payment.partial_refunded', 'from_status' => $payment->status,
+                'to_status' => $payment->status, 'provider_event_id' => $eventId,
+                'metadata' => [
+                    'provider' => 'stripe', 'charge_id' => $chargeId,
+                    'amount_refunded' => (int) $amountRefunded, 'previous_amount_refunded' => $previous,
+                    'remaining_amount' => (int) $payment->amount - (int) $amountRefunded,
+                    'original_amount' => (int) $payment->amount, 'currency' => $payment->currency,
+                ],
+                'created_at' => $occurredAt,
+            ]);
+            return;
+        }
+
+        if (($charge['refunded'] ?? false) !== true) {
+            report(new \\RuntimeException('Stripe refund total equals original amount without final refunded state.'));
+            return;
+        }
+
+        $payment->forceFill([
+            'status' => 'refunded', 'refunded_at' => $occurredAt, 'tax_snapshot' => $updatedSnapshot,
+        ])->save();
+        PaymentEvent::query()->create([
+            'tenant_id' => $payment->tenant_id, 'payment_id' => $payment->getKey(),
+            'event_type' => 'payment.provider_refunded', 'from_status' => 'paid',
+            'to_status' => 'refunded', 'provider_event_id' => $eventId,
+            'metadata' => [
+                'provider' => 'stripe', 'charge_id' => $chargeId,
+                'amount_refunded' => (int) $amountRefunded,
+                'original_amount' => (int) $payment->amount, 'currency' => $payment->currency,
+            ],
+            'created_at' => $occurredAt,
+        ]);
     }
 
     private function subscriptionIdFromInvoice(array $invoice): ?string
