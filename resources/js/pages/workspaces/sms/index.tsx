@@ -86,9 +86,12 @@ function SmsTemplateCard({
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        form.patch('/workspaces/' + workspaceId + '/sms/templates/' + template.id, {
-            preserveScroll: true,
-        });
+        form.patch(
+            '/workspaces/' + workspaceId + '/sms/templates/' + template.id,
+            {
+                preserveScroll: true,
+            },
+        );
     }
 
     return (
@@ -111,7 +114,9 @@ function SmsTemplateCard({
                         id={prefix + '-name'}
                         value={form.data.name}
                         maxLength={120}
-                        onChange={(event) => form.setData('name', event.target.value)}
+                        onChange={(event) =>
+                            form.setData('name', event.target.value)
+                        }
                     />
                 </div>
                 <div className="space-y-1">
@@ -119,7 +124,9 @@ function SmsTemplateCard({
                     <select
                         id={prefix + '-category'}
                         value={form.data.category}
-                        onChange={(event) => form.setData('category', event.target.value)}
+                        onChange={(event) =>
+                            form.setData('category', event.target.value)
+                        }
                         className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                     >
                         <option value="transactional">تراکنشی</option>
@@ -127,12 +134,16 @@ function SmsTemplateCard({
                     </select>
                 </div>
                 <div className="space-y-1 md:col-span-2">
-                    <Label htmlFor={prefix + '-event'}>کلید رویداد (اختیاری)</Label>
+                    <Label htmlFor={prefix + '-event'}>
+                        کلید رویداد (اختیاری)
+                    </Label>
                     <Input
                         id={prefix + '-event'}
                         value={form.data.event_key}
                         maxLength={80}
-                        onChange={(event) => form.setData('event_key', event.target.value)}
+                        onChange={(event) =>
+                            form.setData('event_key', event.target.value)
+                        }
                         placeholder="مثلاً loyalty.member.enrolled"
                     />
                 </div>
@@ -143,7 +154,9 @@ function SmsTemplateCard({
                         value={form.data.body}
                         maxLength={4000}
                         rows={3}
-                        onChange={(event) => form.setData('body', event.target.value)}
+                        onChange={(event) =>
+                            form.setData('body', event.target.value)
+                        }
                         className="w-full rounded-md border border-input bg-background p-3 text-sm"
                     />
                 </div>
@@ -151,12 +164,17 @@ function SmsTemplateCard({
                     <input
                         type="checkbox"
                         checked={form.data.is_active}
-                        onChange={(event) => form.setData('is_active', event.target.checked)}
+                        onChange={(event) =>
+                            form.setData('is_active', event.target.checked)
+                        }
                     />
                     قالب برای رویدادهای جدید فعال باشد
                 </label>
                 {Object.values(form.errors).length ? (
-                    <div className="text-sm text-destructive md:col-span-2" role="alert">
+                    <div
+                        className="text-sm text-destructive md:col-span-2"
+                        role="alert"
+                    >
                         {Object.values(form.errors).join(' · ')}
                     </div>
                 ) : null}
@@ -171,7 +189,11 @@ function SmsTemplateCard({
                         disabled={form.processing}
                         onClick={() =>
                             router.patch(
-                                '/workspaces/' + workspaceId + '/sms/templates/' + template.id + '/status',
+                                '/workspaces/' +
+                                    workspaceId +
+                                    '/sms/templates/' +
+                                    template.id +
+                                    '/status',
                                 { is_active: !template.is_active },
                                 { preserveScroll: true },
                             )
@@ -353,11 +375,21 @@ export default function SmsIndex({
                             <table className="w-full min-w-[560px] text-right text-sm">
                                 <thead className="bg-muted/50">
                                     <tr>
-                                        <th className="px-3 py-2 font-medium">نوع پیام</th>
-                                        <th className="px-3 py-2 font-medium">کل</th>
-                                        <th className="px-3 py-2 font-medium">تحویل‌شده</th>
-                                        <th className="px-3 py-2 font-medium">ناموفق</th>
-                                        <th className="px-3 py-2 font-medium">در انتظار</th>
+                                        <th className="px-3 py-2 font-medium">
+                                            نوع پیام
+                                        </th>
+                                        <th className="px-3 py-2 font-medium">
+                                            کل
+                                        </th>
+                                        <th className="px-3 py-2 font-medium">
+                                            تحویل‌شده
+                                        </th>
+                                        <th className="px-3 py-2 font-medium">
+                                            ناموفق
+                                        </th>
+                                        <th className="px-3 py-2 font-medium">
+                                            در انتظار
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y">
@@ -369,24 +401,24 @@ export default function SmsIndex({
                                                     : 'تراکنشی'}
                                             </td>
                                             <td className="px-3 py-2 tabular-nums">
-                                                {Number(row.total).toLocaleString(
-                                                    'fa-IR',
-                                                )}
+                                                {Number(
+                                                    row.total,
+                                                ).toLocaleString('fa-IR')}
                                             </td>
                                             <td className="px-3 py-2 tabular-nums">
-                                                {Number(row.delivered).toLocaleString(
-                                                    'fa-IR',
-                                                )}
+                                                {Number(
+                                                    row.delivered,
+                                                ).toLocaleString('fa-IR')}
                                             </td>
                                             <td className="px-3 py-2 tabular-nums">
-                                                {Number(row.failed).toLocaleString(
-                                                    'fa-IR',
-                                                )}
+                                                {Number(
+                                                    row.failed,
+                                                ).toLocaleString('fa-IR')}
                                             </td>
                                             <td className="px-3 py-2 tabular-nums">
-                                                {Number(row.pending).toLocaleString(
-                                                    'fa-IR',
-                                                )}
+                                                {Number(
+                                                    row.pending,
+                                                ).toLocaleString('fa-IR')}
                                             </td>
                                         </tr>
                                     ))}
