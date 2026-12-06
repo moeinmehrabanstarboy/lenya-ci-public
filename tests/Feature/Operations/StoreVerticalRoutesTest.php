@@ -233,6 +233,10 @@ class StoreVerticalRoutesTest extends TestCase
     public function test_store_purchase_receipt_route_increases_workspace_stock(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->update(['currency' => 'USD']);
         app(CurrentTenant::class)->set($tenant);
 
         $operations = app(SharedOperationsService::class);
