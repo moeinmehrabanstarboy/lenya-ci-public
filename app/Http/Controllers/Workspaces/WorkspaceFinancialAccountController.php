@@ -15,6 +15,7 @@ use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,14 +31,30 @@ class WorkspaceFinancialAccountController extends Controller
         $tenant = $currentTenant->require();
         abort_unless(! $workspace->isArchived(), 404);
         $authorization->assertCanView($workspace, $tenant, $request->user());
+        $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
         $organization = $workspace->organization;
 
-        $balances = LedgerLine::query()
-            ->select('financial_account_id')
-            ->selectRaw("SUM(CASE WHEN side = 'debit' THEN amount ELSE -amount END) AS balance")
-            ->where('workspace_id', $workspace->getKey())
-            ->whereNotNull('financial_account_id')
-            ->groupBy('financial_account_id')
+        $balances = DB::table('ledger_lines as lines')
+            ->join('ledger_entries as entries', function ($join): void {
+                $join->on('entries.id', '=', 'lines.ledger_entry_id')
+                    ->on('entries.tenant_id', '=', 'lines.tenant_id')
+                    ->on('entries.workspace_id', '=', 'lines.workspace_id');
+            })
+            ->where('lines.tenant_id', $tenant->getKey())
+            ->where('lines.workspace_id', $workspace->getKey())
+            ->whereNotNull('lines.financial_account_id')
+            ->when($branchScope !== null, function ($query) use ($branchScope): void {
+                if ($branchScope === []) {
+                    $query->whereRaw('1 = 0');
+
+                    return;
+                }
+
+                $query->whereIn('entries.branch_id', $branchScope);
+            })
+            ->groupBy('lines.financial_account_id')
+            ->select('lines.financial_account_id')
+            ->selectRaw("SUM(CASE WHEN lines.side = 'debit' THEN lines.amount ELSE -lines.amount END) AS balance")
             ->pluck('balance', 'financial_account_id');
 
         return Inertia::render('workspaces/financial-accounts/index', [
@@ -50,7 +67,17 @@ class WorkspaceFinancialAccountController extends Controller
             ],
             'accounts' => FinancialAccount::query()
                 ->with('branch:id,name')
+                ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->when($branchScope !== null, function ($query) use ($branchScope): void {
+                    if ($branchScope === []) {
+                        $query->whereRaw('1 = 0');
+
+                        return;
+                    }
+
+                    $query->whereIn('branch_id', $branchScope);
+                })
                 ->orderBy('name')
                 ->get([
                     'id',
@@ -76,8 +103,10 @@ class WorkspaceFinancialAccountController extends Controller
                     'balance' => DecimalAmount::format($balances->get($account->getKey())),
                 ]),
             'branches' => Branch::query()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('status', 'active')
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('id', $branchScope))
                 ->orderBy('name')
                 ->get(['id', 'name']),
         ]);
