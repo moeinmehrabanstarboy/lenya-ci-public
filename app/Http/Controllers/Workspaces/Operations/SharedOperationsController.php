@@ -416,7 +416,7 @@ class SharedOperationsController extends Controller
         $data = $request->validate([
             'idempotency_key' => ['required', 'string', 'max:100'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
-            'items.*.order_item_id' => ['required', 'integer'],
+            'items.*.order_item_id' => ['required', 'integer', 'min:1', 'distinct'],
             'items.*.quantity' => ['required_without:items.*.weight_method', 'nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             ...$this->weightRules(),
         ]);
