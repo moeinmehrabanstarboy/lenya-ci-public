@@ -1010,3 +1010,49 @@ void test('Gaming end-session locks the linked in-session reservation before the
     );
     assert.ok(!endSession.includes('->where(\'id\', $session->reservation_id)\n                    ->lockForUpdate()'));
 });
+
+void test('Restaurant omits menu, order-item and settlement prices from queries without finance view permission', () => {
+    const service = read('app/Services/Restaurant/RestaurantService.php');
+    const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
+
+    const pageDataStart = service.indexOf('public function pageData(');
+    const calculateStart = service.indexOf(
+        'private function calculateOrderAmount(',
+        pageDataStart,
+    );
+    assert.ok(pageDataStart >= 0 && calculateStart > pageDataStart);
+    const pageData = service.slice(pageDataStart, calculateStart);
+
+    const orderItemSelectStart = pageData.indexOf("$orderItems = DB::table('restaurant_order_items')");
+    const orderItemGet = pageData.indexOf('->get([', orderItemSelectStart);
+    const orderItemPriceGuard = pageData.indexOf(
+        "...($canViewFinance ? ['unit_price'] : [])",
+        orderItemGet,
+    );
+    assert.ok(orderItemSelectStart >= 0 && orderItemPriceGuard > orderItemGet);
+    assert.ok(
+        !pageData.slice(orderItemGet, orderItemPriceGuard).includes("'unit_price'"),
+    );
+
+    const modifierSelectStart = pageData.indexOf("$orderItemModifiers = DB::table('restaurant_order_item_modifiers')");
+    const modifierGet = pageData.indexOf('->get([', modifierSelectStart);
+    const modifierPriceGuard = pageData.indexOf(
+        "...($canViewFinance ? ['price_delta'] : [])",
+        modifierGet,
+    );
+    assert.ok(modifierSelectStart >= 0 && modifierPriceGuard > modifierGet);
+    assert.ok(!pageData.slice(modifierGet, modifierPriceGuard).includes("'price_delta'"));
+
+    assert.ok(
+        pageData.includes("$settlements = $canViewFinance") &&
+            pageData.includes("->where('branch_id', $branch->id)"),
+    );
+    assert.ok(pageData.includes("...($canViewFinance ? ['restaurant_menu_items.price'] : [])"));
+    assert.ok(pageData.includes("...($canViewFinance ? ['restaurant_modifiers.price_delta'] : [])"));
+    assert.ok(pageData.includes("'price' => $canViewFinance && isset($item->price)"));
+    assert.ok(pageData.includes("'price_delta' => $canViewFinance && isset($modifier->price_delta)"));
+
+    assert.ok(page.includes('price: string | number | null'));
+    assert.ok(page.includes('price_delta: string | number | null'));
+    assert.ok(page.includes('نیازمند مجوز مشاهده مالی'));
+});
