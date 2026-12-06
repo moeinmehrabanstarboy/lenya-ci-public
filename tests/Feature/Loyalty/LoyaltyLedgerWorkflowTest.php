@@ -4,6 +4,8 @@ namespace Tests\Feature\Loyalty;
 
 use App\Jobs\AwardLoyaltyCampaignJob;
 use App\Models\Plan;
+use App\Services\Subscriptions\ChangeSubscriptionPlan;
+use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Models\User;
 use App\Services\Loyalty\LoyaltyService;
 use App\Services\Operations\SharedOperationsService;
@@ -550,6 +552,66 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
     }
 
 
+
+    public function test_queued_campaign_stops_without_awarding_points_after_workspace_downgrade(): void
+    {
+        Queue::fake();
+
+        [$owner, $tenant, $firstWorkspace] = $this->business('Loyalty campaign downgrade first workspace');
+        $readOnlyWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Loyalty campaign downgrade over quota'],
+            ['name' => 'Loyalty campaign downgrade over quota organization', 'business_type' => 'retail'],
+        );
+        $workspaceId = (int) $readOnlyWorkspace->getKey();
+        $partyId = $this->customer($owner, $workspaceId);
+        $loyalty = app(LoyaltyService::class);
+        $this->configureProgram($workspaceId, $owner);
+        $membershipId = $loyalty->enroll($workspaceId, $partyId, $owner);
+
+        $campaignId = $loyalty->storeCampaign($workspaceId, $owner, [
+            'name' => 'Queued before downgrade',
+            'description' => 'The worker must re-check current workspace write entitlement.',
+            'bonus_points' => 40,
+            'starts_at' => null,
+            'ends_at' => null,
+            'audience' => [],
+        ]);
+
+        $loyalty->activateCampaign($workspaceId, $campaignId, $owner);
+        Queue::assertPushed(AwardLoyaltyCampaignJob::class);
+
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+
+        $loyalty->awardCampaign($campaignId);
+
+        $this->assertDatabaseHas('loyalty_campaigns', [
+            'id' => $campaignId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'status' => 'failed',
+        ]);
+        $this->assertDatabaseHas('loyalty_memberships', [
+            'id' => $membershipId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'points_balance' => 0,
+            'lifetime_points_earned' => 0,
+        ]);
+        $this->assertDatabaseMissing('loyalty_points_ledger', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'membership_id' => $membershipId,
+            'entry_type' => 'campaign_bonus',
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'event_key' => 'loyalty.campaign.failed',
+            'subject_id' => $campaignId,
+        ]);
+    }
 
     public function test_campaign_audience_and_worker_replay_are_idempotent_after_partial_completion(): void
     {
