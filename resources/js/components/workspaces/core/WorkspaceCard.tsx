@@ -104,8 +104,8 @@ export default function WorkspaceCard({ workspace }: Props) {
                 )}
                 {!isPersonal && workspace.canReadOperations && (
                     <Button asChild variant="outline" className="w-full">
-                        <Link href={'/workspaces/' + workspace.id + '/operations/parties'}>
-                            <ClipboardList aria-hidden="true" className="ml-2 size-4" />عملیات مشترک کسب‌وکار<ArrowLeft aria-hidden="true" className="mr-auto size-4" />
+                        <Link href={'/workspaces/' + workspace.id + '/operations'}>
+                            <ClipboardList aria-hidden="true" className="ml-2 size-4" />داشبورد عملیات<ArrowLeft aria-hidden="true" className="mr-auto size-4" />
                         </Link>
                     </Button>
                 )}
