@@ -417,3 +417,26 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - `HttpSmsProvider` requires HTTPS, exact allowlisted host, public IPv4 DNS pinning, cURL resolve pinning, and redirects disabled. No actual provider selection, credentials or production activation has been approved.
 - Import uses private local storage, per-row dry run and explicit confirmation, 50k row/100-column CSV bounds, XLSX expanded-entry and XML protections, bounded ZIP reads, and per-workspace processing leases. Exports are private, time-limited, formula-sanitized, bounded and now retain branch authorization snapshots.
 - Remaining integration detail to revisit: campaign-issued `campaign_bonus` ledger entries do not currently publish a corresponding SMS/Webhook loyalty-points event. Designing this safely requires a system-event dispatch path that does not depend on a campaign creator still having active workspace membership; do not make background delivery fail because of a removed creator.
+
+
+## Cross-module downgrade read-only enforcement — plan before implementation
+
+### Finding
+- EntitlementService::assertCanWriteBusinessWorkspace correctly determines the first limit business Workspaces as writable and treats older over-quota workspaces as read-only.
+- WorkspaceAuthorization::assertCanManage(..., forWrite: true) invokes this guard, but most business-domain services use WorkspacePermission::assert directly. The shared permission guard currently checks roles only and does not enforce the business-workspace quota.
+- As a result, a downgraded tenant may still mutate sales, inventory, loyalty, SMS, API, webhooks or Data Exchange in an over-quota Workspace. This is a confirmed cross-module entitlement bypass.
+
+### Planned correction
+1. Establish an authoritative permission-to-write-operation mapping in WorkspacePermission; read permissions remain unaffected and tenant subscription management remains available.
+2. After role permission succeeds, resolve the supplied Workspace inside the active Tenant and invoke the same canonical EntitlementService::assertCanWriteBusinessWorkspace for mutating permissions on business Workspaces.
+3. Preserve existing behavior for personal workspaces and calls without a workspace identifier.
+4. Add regression tests at the shared permission layer proving that an over-quota business Workspace rejects write permissions while allowing reads, that a quota-retained Workspace remains writable, and that personal-finance/subscription flows are not accidentally blocked.
+5. Audit key service entry points for their transaction boundaries; mutation and entitlement locking must remain in the same transaction wherever concurrent downgrade/write races are possible.
+6. Commit the central enforcement and regression tests as one logical checkpoint.
+
+### Constraints
+- Do not silently archive, delete or move over-quota Workspaces; preserve their data and keep them readable.
+- Do not block owner access to change the subscription plan or regain quota.
+- Do not duplicate or replace the canonical entitlement calculation in individual modules.
+- Do not weaken existing role, branch or tenant isolation checks.
+- Full MySQL concurrency / multi-process validation remains part of Feature Freeze.
