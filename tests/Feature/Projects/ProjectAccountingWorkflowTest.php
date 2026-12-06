@@ -116,6 +116,24 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
         $projects->approveContractRevision($workspace->getKey(), $secondRevisionId, $owner);
 
+        try {
+            $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+                'contract_revision_id' => $firstRevisionId,
+                'valuation_type' => 'interim',
+                'period_start' => '2026-11-01',
+                'period_end' => '2026-11-30',
+                'items' => [[
+                    'description' => 'ثبت جدید نباید به نسخه superseded متصل شود',
+                    'quantity' => '1.0000',
+                    'unit_rate' => '1.0000',
+                ]],
+                'idempotency_key' => 'project-advance-carry-stale-revision-01',
+            ]);
+            $this->fail('A new valuation must use the latest approved contract revision.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('contract_revision_id', $exception->errors());
+        }
+
         $secondValuationId = $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
             'contract_revision_id' => $secondRevisionId,
             'valuation_type' => 'interim',
