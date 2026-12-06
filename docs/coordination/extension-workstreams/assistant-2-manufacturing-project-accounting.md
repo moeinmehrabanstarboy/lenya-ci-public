@@ -508,3 +508,9 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Replaced every PDF fixture in `ProjectAccountingWorkflowTest` with `createWithContent()` and a real PDF-signature payload, so tests exercise the same size/hash/storage contract as an actual upload.
 - The same CI run exposed a TypeScript error in the material selector: a decimal string was directly compared to a number. The positivity filter now converts the server-projected decimal string to a number only for the zero/non-zero predicate; quantity arithmetic remains exact on the server.
 - These are test-fixture and type-contract corrections. The current head still requires a fresh exact-SHA CI run; prior 547-pass/3-fail results are historical diagnostics, not final pass evidence.
+
+## 16. Frontend source-contract alignment — 2026-12-06
+
+- Exact-SHA frontend contract execution found two stale source patterns: the time-overlap service uses `$overlappingTime` and a scoped locking query rather than a `hasOverlappingTime` helper; contract guarantee document ownership is checked using the project ID returned by `resolvePrivateDocument()` and compared with the locked contract project ID.
+- Updated the source contracts to assert the actual time-window predicate and the verified document-project equality guard, preserving the implementation's branch and private-document authorization boundaries.
+- This corrects the contract tests only; fresh CI is required to establish their pass status.
