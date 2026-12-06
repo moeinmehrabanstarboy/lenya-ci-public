@@ -643,3 +643,29 @@ void test('project visibility and private downloads use the supported branch sta
         /test_private_project_document_download_is_limited_to_the_assigned_branch/,
     );
 });
+
+void test('private project document uploads expose progress and downloads verify stored content integrity', () => {
+    const page = compact('resources/js/pages/workspaces/projects/show.tsx');
+    const service = compact(
+        'app/Services/Projects/ProjectAccountingService.php',
+    );
+    const audit = compact('app/Services/Audit/RecordAuditEvent.php');
+    const feature = compact(
+        'tests/Feature/Projects/ProjectAccountingWorkflowTest.php',
+    );
+
+    assert.match(page, /documentForm\.progress/);
+    assert.match(page, /documentForm\.errors\.file/);
+    assert.match(page, /documentForm\.errors\.progress_report_id/);
+    assert.match(service, /hash_file\('sha256'/);
+    assert.match(service, /readStream/);
+    assert.match(service, /hash_update_stream/);
+    assert.match(service, /hash_equals/);
+    assert.match(service, /projects\.document\.integrity_failed/);
+    assert.match(audit, /'projects\.document\.integrity_failed' => 'project_accounting_document'/);
+    assert.match(audit, /'projects\.document\.integrity_failed' => \['reason', 'role'\]/);
+    assert.match(
+        feature,
+        /test_private_project_document_download_rejects_modified_file_and_records_integrity_event/,
+    );
+});
