@@ -20,6 +20,7 @@ use App\Services\Payroll\CreatePayrollEmployee;
 use App\Services\Payroll\CreatePayrollPeriod;
 use App\Services\Payroll\CreatePayrollRuleSet;
 use App\Services\Payroll\CreatePayrollRun;
+use App\Services\Payroll\LockPayrollPeriod;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -27,6 +28,7 @@ use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -275,6 +277,174 @@ class WorkspacePayrollAccessTest extends TestCase
                 ->has('rows', 1)
                 ->where('rows.0.dimensionId', (int) $mainBranch->getKey())
                 ->where('rows.0.grossTotal', $runGross));
+    }
+
+    public function test_posted_corrections_adjust_open_salary_payables_and_block_after_payment(): void
+    {
+        $scenario = $this->createPayrollScenario('Payroll payable correction lifecycle');
+        [
+            $owner,
+            $tenant,
+            $workspace,
+            $mainBranch,
+            ,
+            $mainSlip,
+            ,
+            ,
+            ,
+        ] = $scenario;
+        $periodId = (int) $scenario[9];
+        $mainRunId = (int) $scenario[10];
+        $secondaryRunId = (int) $scenario[11];
+
+        $chart = collect(app(ChartOfAccounts::class)->ensure($workspace, $owner))->keyBy('code');
+        $postingData = [
+            'chart_accounts' => [
+                'payroll_expense' => (int) $chart['6000']->id,
+                'employer_insurance_expense' => (int) $chart['6000']->id,
+                'net_payable' => (int) $chart['2000']->id,
+                'income_tax_payable' => (int) $chart['2300']->id,
+                'employee_insurance_payable' => (int) $chart['2100']->id,
+                'employer_insurance_payable' => (int) $chart['2100']->id,
+                'deduction_accounts' => [],
+            ],
+        ];
+
+        foreach ([$mainRunId, $secondaryRunId] as $runId) {
+            $approved = app(ApprovePayrollRun::class)->execute($workspace, $owner, $runId);
+            $this->assertSame('approved', $approved->status);
+
+            $posted = app(PostPayrollRunToLedger::class)->execute(
+                $workspace,
+                $owner,
+                $runId,
+                $postingData,
+            );
+            $this->assertSame('posted', $posted->status);
+        }
+
+        app(LockPayrollPeriod::class)->execute($workspace, $owner, $periodId);
+
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payroll_slip_id', $mainSlip)
+            ->first();
+
+        $this->assertNotNull($payable);
+        $originalAmount = (string) $payable->total_amount;
+        $originalJournalId = (int) $payable->journal_entry_id;
+
+        $checker = $this->addWorkspaceMember(
+            $owner,
+            $tenant,
+            $workspace,
+            'payroll-payable-correction-checker',
+            ['payroll.manage', 'payroll.compensation.view'],
+            $mainBranch->getKey(),
+        );
+
+        $corrections = app(PayrollRunCorrectionService::class);
+        $createCorrection = function (string $suffix, string $amount) use (
+            $corrections,
+            $workspace,
+            $owner,
+            $checker,
+            $mainRunId,
+            $mainSlip,
+            $chart,
+        ) {
+            $correction = $corrections->create($workspace, $owner, [
+                'run_id' => $mainRunId,
+                'reason' => 'اصلاح مستند حقوق برای آزمون اتصال پرداختنی '.$suffix,
+                'lines' => [
+                    [
+                        'original_slip_id' => $mainSlip,
+                        'correction_type' => 'earning',
+                        'component_code' => 'PAYROLL_ADJUSTMENT_'.$suffix,
+                        'description' => 'اصلاح مزایا',
+                        'amount_delta' => $amount,
+                        'chart_account_id' => (int) $chart['6000']->id,
+                    ],
+                    [
+                        'original_slip_id' => $mainSlip,
+                        'correction_type' => 'other',
+                        'component_code' => 'NET_PAYABLE',
+                        'description' => 'موازنه پرداخت خالص',
+                        'amount_delta' => $amount,
+                        'chart_account_id' => (int) $chart['2000']->id,
+                    ],
+                ],
+            ]);
+
+            $corrections->submit($workspace, $owner, (int) $correction->getKey());
+            $approved = $corrections->approve($workspace, $checker, (int) $correction->getKey());
+            $this->assertSame('approved', $approved->status);
+
+            return $correction;
+        };
+
+        $firstCorrection = $createCorrection('ONE', '100');
+        $postedCorrection = $corrections->post($workspace, $owner, (int) $firstCorrection->getKey());
+        $this->assertSame('posted', $postedCorrection->status);
+        $this->assertNotSame($originalJournalId, (int) $postedCorrection->journal_entry_id);
+
+        $expectedAdjustedAmount = Decimal::add($originalAmount, '100.0000');
+        $adjustedPayable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payroll_slip_id', $mainSlip)
+            ->first();
+
+        $this->assertSame($expectedAdjustedAmount, (string) $adjustedPayable->total_amount);
+        $this->assertSame((int) $postedCorrection->journal_entry_id, (int) $adjustedPayable->journal_entry_id);
+        $this->assertDatabaseHas('payroll_payable_events', [
+            'payable_id' => $adjustedPayable->id,
+            'payroll_slip_id' => $mainSlip,
+            'event_type' => 'correction_adjusted',
+            'from_amount' => $originalAmount,
+            'to_amount' => $expectedAdjustedAmount,
+            'journal_entry_id' => $postedCorrection->journal_entry_id,
+        ]);
+
+        $secondCorrection = $createCorrection('TWO', '50');
+        DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $adjustedPayable->id)
+            ->update([
+                'paid_amount' => '1.0000',
+                'status' => 'partially_paid',
+            ]);
+
+        $ledgerCountBeforeBlockedCorrection = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        try {
+            $corrections->post($workspace, $owner, (int) $secondCorrection->getKey());
+            $this->fail('A payroll correction must not rewrite a salary payable with an unreversed payment balance.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('payroll_payables', $exception->errors());
+        }
+
+        $this->assertSame(
+            $ledgerCountBeforeBlockedCorrection,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+            'The failed correction transaction must roll back its provisional reversal.',
+        );
+        $this->assertDatabaseHas('payroll_run_corrections', [
+            'id' => $secondCorrection->getKey(),
+            'status' => 'approved',
+        ]);
+        $this->assertSame(
+            $expectedAdjustedAmount,
+            (string) DB::table('financial_payables')->where('id', $adjustedPayable->id)->value('total_amount'),
+        );
     }
 
     public function test_payroll_manager_without_branch_assignment_cannot_create_employee(): void
