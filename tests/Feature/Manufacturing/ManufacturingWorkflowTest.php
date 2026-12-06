@@ -3600,6 +3600,20 @@ class ManufacturingWorkflowTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame('production_output', $reversal->source_type);
+        $this->assertSame((int) $originalWip->created_by, (int) $owner->getKey());
+        $this->assertSame((int) $reverser->getKey(), (int) $reversal->created_by);
+        $this->assertDatabaseHas('manufacturing_wip_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $reversal->reversal_wip_entry_id,
+            'created_by' => $reverser->getKey(),
+        ]);
+        $this->assertDatabaseHas('operations_inventory_movements', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $reversal->reversal_inventory_movement_id,
+            'created_by' => $reverser->getKey(),
+        ]);
         $this->assertSame((int) $originalWip->id, (int) $reversal->original_wip_entry_id);
         $this->assertNotSame((int) $originalLink->ledger_entry_id, (int) $reversalLink->ledger_entry_id);
         $this->assertSame('2.0000', (string) $reversal->amount);
@@ -3847,6 +3861,20 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('id', $reversalId)
             ->firstOrFail();
         $this->assertSame('material_issue', $reversal->source_type);
+        $this->assertSame((int) $originalWip->created_by, (int) $owner->getKey());
+        $this->assertSame((int) $reverser->getKey(), (int) $reversal->created_by);
+        $this->assertDatabaseHas('manufacturing_wip_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $reversal->reversal_wip_entry_id,
+            'created_by' => $reverser->getKey(),
+        ]);
+        $this->assertDatabaseHas('operations_inventory_movements', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $reversal->reversal_inventory_movement_id,
+            'created_by' => $reverser->getKey(),
+        ]);
         $this->assertSame('1.0000', (string) $reversal->quantity);
         $this->assertSame('0.1000', (string) $reversal->scrap_quantity);
         $this->assertSame('2.0000', (string) $reversal->amount);
