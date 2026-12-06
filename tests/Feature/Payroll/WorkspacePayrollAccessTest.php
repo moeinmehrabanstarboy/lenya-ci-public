@@ -61,6 +61,24 @@ class WorkspacePayrollAccessTest extends TestCase
         }
     }
 
+    public function test_payslip_exposes_the_workspace_timezone_for_audit_timestamps(): void
+    {
+        [$owner, $tenant, $workspace, , , $mainSlip] = $this->createPayrollScenario('Payroll slip timezone');
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['timezone' => 'Asia/Tehran']);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.payroll.slips.show', [$workspace, $mainSlip]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/payroll/slips/show')
+                ->where('workspace.timezone', 'Asia/Tehran'));
+    }
+
     public function test_payroll_view_hides_compensation_and_compensation_access_remains_branch_scoped(): void
     {
         [
