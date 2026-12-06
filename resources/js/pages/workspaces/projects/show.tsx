@@ -4164,22 +4164,27 @@ export default function ProjectShow() {
                                                 )
                                             }
                                         />
-                                        <Field
-                                            label="سپرده این دوره"
-                                            type="number"
-                                            min="0"
-                                            step="0.0001"
-                                            value={
-                                                valuationForm.data
-                                                    .retention_amount
-                                            }
-                                            onChange={(v) =>
-                                                valuationForm.setData(
-                                                    'retention_amount',
-                                                    v,
-                                                )
-                                            }
-                                        />
+                                        <div className="space-y-1">
+                                            <Field
+                                                label="سپرده این دوره"
+                                                type="number"
+                                                min="0"
+                                                step="0.0001"
+                                                value={
+                                                    valuationForm.data
+                                                        .retention_amount
+                                                }
+                                                onChange={(v) =>
+                                                    valuationForm.setData(
+                                                        'retention_amount',
+                                                        v,
+                                                    )
+                                                }
+                                            />
+                                            <p className="text-xs text-muted-foreground">
+                                                مقدار پیشنهادی خودکار از درصد قرارداد محاسبه و تا مانده سقف سپرده آزادنشده محدود می‌شود؛ مبلغ دستیِ بیشتر از سقف رد خواهد شد.
+                                            </p>
+                                        </div>
                                         <Field
                                             label="کسورات دیگر"
                                             type="number"
