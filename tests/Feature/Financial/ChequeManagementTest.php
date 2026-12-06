@@ -16,6 +16,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -500,6 +501,55 @@ class ChequeManagementTest extends TestCase
             ->where('cheque_id', $chequeId)
             ->where('settlement_sequence', 1)
             ->count());
+    }
+
+    public function test_bank_csv_import_deduplicates_rows_within_and_across_uploads(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('ورود تکراری تراکنش بانکی');
+
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            '2026-12-01,-12.50,USD,Bank fee,REF-IMPORT-001',
+            '2026-12-01,-12.50,USD,Bank fee,REF-IMPORT-001',
+        ]);
+
+        $firstFile = UploadedFile::fake()->createWithContent('bank-statement.csv', $csv);
+        $service = app(FinancialDocumentService::class);
+        $firstImport = $service->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            $firstFile,
+            (int) $account->getKey(),
+        );
+
+        $this->assertSame(2, $firstImport['rows']);
+        $this->assertSame(1, $firstImport['imported']);
+        $this->assertSame(1, $firstImport['duplicates']);
+        $this->assertDatabaseCount('financial_bank_transactions', 1);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'financial_account_id' => $account->getKey(),
+            'transaction_date' => '2026-12-01',
+            'amount' => '-12.5000',
+            'currency' => 'USD',
+            'external_reference' => 'REF-IMPORT-001',
+            'status' => 'unmatched',
+        ]);
+
+        $secondFile = UploadedFile::fake()->createWithContent('bank-statement-retry.csv', $csv);
+        $secondImport = $service->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            $secondFile,
+            (int) $account->getKey(),
+        );
+
+        $this->assertSame(2, $secondImport['rows']);
+        $this->assertSame(0, $secondImport['imported']);
+        $this->assertSame(2, $secondImport['duplicates']);
+        $this->assertDatabaseCount('financial_bank_transactions', 1);
+        $this->assertDatabaseCount('financial_bank_imports', 2);
     }
 
     public function test_cheque_event_history_is_append_only(): void
