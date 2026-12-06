@@ -633,10 +633,30 @@ class VandarSubscriptionBillingService
                     try {
                         $this->directDebit->revokeAuthorization($subscription->provider_subscription_id);
 
-                        Subscription::withoutGlobalScopes()
-                            ->whereKey($subscription->getKey())
-                            ->where('provider_subscription_id', $subscription->provider_subscription_id)
-                            ->update(['provider_subscription_id' => null]);
+                        $authorizationId = (string) $subscription->provider_subscription_id;
+
+                        DB::transaction(function () use ($subscription, $authorizationId): void {
+                            $lockedSubscription = Subscription::withoutGlobalScopes()
+                                ->where('tenant_id', $subscription->tenant_id)
+                                ->whereKey($subscription->getKey())
+                                ->lockForUpdate()
+                                ->first();
+
+                            if ($lockedSubscription === null
+                                || $lockedSubscription->provider_subscription_id !== $authorizationId) {
+                                return;
+                            }
+
+                            app(ApplySubscriptionProviderTransition::class)->execute(
+                                $lockedSubscription,
+                                ['provider_subscription_id' => null],
+                                'provider_mandate_revoked',
+                                [
+                                    'provider' => 'vandar',
+                                    'authorization_id' => $authorizationId,
+                                ],
+                            );
+                        });
 
                         $processed++;
                     } catch (\Throwable $exception) {
