@@ -374,3 +374,6 @@ Local PHP/MySQL execution against the user's WAMP installation is not available 
 - The latest reviewed branch head before this fix was `b5c3fbffe5f90b9d674c8b5419a003c2448b8b07`; refresh the branch head and development comparison before the next checkpoint.
 - Continued review covered the tax outbox's encrypted/idempotent internal snapshot flow, branch profile access and download gates, cheque print layout validation/schema, workspace working-calendar authorization and append-only history, and payroll correction maker/checker/posting lifecycle. External Tax Administration dispatch remains disabled pending authoritative provider/API and sandbox evidence.
 - Next implementation review: inspect the remaining cheque allocation/reversal and print-rendering paths, then audit payroll/tax UI completeness and document any legal/provider gates without substituting sample values for official rules.
+
+
+- Follow-up timezone hardening commit `ea347eebec5172de2ed045c877f30721d37f2fd5`: cheque reminder page's "today" value and rejection of past reminder dates now use the organization's configured timezone, matching the aging report and the financial forecast. This avoids inconsistent reminder eligibility around local midnight.
