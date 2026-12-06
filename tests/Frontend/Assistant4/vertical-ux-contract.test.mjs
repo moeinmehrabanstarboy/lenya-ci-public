@@ -804,3 +804,43 @@ void test('Restaurant and Gaming payment guards compare exact decimal strings', 
     assert.ok(gaming.includes('compareDecimalAmounts(amount, bill.remainingAmount)'));
     assert.ok(!gaming.includes('Number(amount) > Number(bill.remainingAmount)'));
 });
+
+void test('Hospitality deposit refunds require finance permission and post immutable, scoped ledger history', () => {
+    const migration = read('database/migrations/2026_12_06_170000_create_hospitality_reservation_deposit_refunds.php');
+    const service = read('app/Services/Hospitality/HospitalityService.php');
+    const controller = read('app/Http/Controllers/Workspaces/HospitalityController.php');
+    const routes = read('routes/hospitality.php');
+    const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+
+    assert.ok(migration.includes("Schema::create('hospitality_reservation_deposit_refunds'"));
+    assert.ok(migration.includes("->unique(['tenant_id', 'workspace_id', 'branch_id', 'idempotency_key']"));
+    assert.ok(migration.includes('hosp_deposit_refunds_immutable_update'));
+    assert.ok(migration.includes('hosp_deposit_refunds_immutable_delete'));
+    assert.ok(migration.includes('export and reconcile it before rollback'));
+
+    const refundStart = service.indexOf('public function refundReservationDeposit(');
+    const refundEnd = service.indexOf('public function checkIn(', refundStart);
+    assert.ok(refundStart >= 0 && refundEnd > refundStart);
+    const refund = service.slice(refundStart, refundEnd);
+
+    assert.ok(refund.includes('$this->assertFinancePermission('));
+    assert.ok(refund.includes("->where('branch_id', $branch->id)"));
+    assert.ok(refund.includes("->where('id', $reservationId)"));
+    assert.ok(refund.includes("$reservation->status !== 'cancelled'"));
+    assert.ok(refund.includes('$reservation->deposit_refundable_amount'));
+    assert.ok(refund.includes("['chart_account_id' => $advanceChartId, 'side' => 'debit', 'amount' => $amount]"));
+    assert.ok(refund.includes("['chart_account_id' => $cashChartId, 'side' => 'credit', 'amount' => $amount]"));
+    assert.ok(refund.includes('hospitality.reservation.deposit.refund:'));
+    assert.ok(refund.includes("'hospitality.reservation.deposit_refunded'"));
+
+    assert.ok(routes.includes("'/reservations/{reservation}/deposit-refunds'"));
+    assert.ok(controller.includes('public function refundReservationDeposit('));
+    assert.ok(page.includes('function refundReservationDeposit('));
+    assert.ok(page.includes('reservation.depositRefunds.map'));
+    assert.ok(page.includes("compareDecimalAmounts(amount, '0')"));
+    assert.ok(page.includes('reservation.deposit_refundable_amount ??'));
+    assert.ok(
+        page.includes('مانده قابل‌استرداد') &&
+            page.includes('پس از پاسخ موفق سرور و ثبت سند دفترکل کاهش می‌یابد.'),
+    );
+});
