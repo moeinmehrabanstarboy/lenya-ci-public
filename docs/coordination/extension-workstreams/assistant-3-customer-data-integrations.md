@@ -3,8 +3,8 @@
 **مخزن:** `moeinmehrabanstarboy/lenya-ci-public`  
 **شاخه مجاز:** `assistant-3-customer-data-integrations`  
 **شاخه مبنا در ایجاد:** `development@7eb2e93f94b959acce905d9d2f8a082d5eddf240`  
-**آخرین HEAD تأییدشده در این بازبینی:** `9b991e1d88bf809edcc45e248030d7f11a428385`.  
-**وضعیت CI روی همین HEAD:** هر چهار گردش PR موفق‌اند: Tests، MySQL 8.4، Security Audit و Payment Gateway. تست Frontend شامل Static Quality، ۱۳۱ تست قراردادی و Build موفق است؛ تست Laravel روی MySQL 8.4 شامل ۵۶۲ تست موفق، ۱ تست Skip و ۳۹۸۲ Assertion است. Migrationها و rollback/reapply نیز موفق‌اند.  
+**آخرین HEAD تأییدشده در این بازبینی:** `cd4bd8bd588a100d5be76bcf7f45e450a7b24f57`.  
+**وضعیت CI:** روی کد برنامه در `9b8d7163ba69628d92eba5163e3701abef8902d1` هر چهار گردش Tests، MySQL 8.4، Security Audit و Payment Gateway موفق‌اند. پس از گسترش ماتریس SQLite و افزودن OpenAPI lint، آخرین گردش Tests روی HEAD فعلی `cd4bd8bd588a100d5be76bcf7f45e450a7b24f57` نیز موفق است؛ Static Quality، تست‌های SQLite تکمیلی، Redocly OpenAPI lint، ۱۳۱ تست قراردادی Frontend و Build همگی موفق‌اند. MySQL 8.4 شامل ۵۶۲ تست موفق، ۱ تست Skip و ۳۹۸۲ Assertion است؛ Migration و rollback/reapply نیز موفق‌اند.  
 **PR:** #63 — باز، Draft و Merge نشده است؛ ادغام به development عمداً انجام نشده و main دست‌نخورده باقی مانده است.
 
 ## 1. محدوده و قواعد مالکیت
@@ -13,7 +13,7 @@
 
 - `development`: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`
 - `main`: `b76c84292493a9a5f5baa17396952be5247ae864`
-- آخرین مقایسه زنده در این بازبینی: شاخه کاری ۷۱۹ Commit جلوتر و صفر Commit عقب‌تر از `development` است؛ `development` و `main` تغییر داده نشده‌اند.
+- آخرین مقایسه زنده: شاخه کاری ۷۲۱ Commit جلوتر و صفر Commit عقب‌تر از `development` است؛ `development` و `main` تغییر داده نشده‌اند.
 - PR #63 باز، Mergeable و عمداً Draft است؛ هیچ Merge به development یا main انجام نشده است.
 
 تغییر توسعه‌ای همگام‌شده شامل امکان ساخت اولین کالای فروشگاه با تعریف مستقیم واحد اندازه‌گیری، تست رگرسیون آن و پوشش آن در SQLite CI است.
@@ -586,7 +586,7 @@ Commitهای این مرحله:
 این بخش نیز تا دریافت نتیجه Build و تست نهایی، تکمیل اجرایی‌شده محسوب نمی‌شود.
 
 
-## 10. وضعیت نهایی CI و ادامه مأموریت — 2026-12-06
+## 10. وضعیت تاریخی CI — 2026-12-06
 
 روی HEAD `01710ad1cce4d97678293aa5f52ef8790af677a5`، GitHub Actions هر چهار گردش PR #63 را با موفقیت به پایان رساند:
 
@@ -609,7 +609,7 @@ Commitهای این مرحله:
 تست محلی روی سیستم کاربر در این نشست اجرا نشده است. `development` و `main` نباید توسط این مأموریت تغییر کنند.
 
 
-## 11. رگرسیون‌های Worker و Callback — 2026-12-06
+## 11. رگرسیون‌های Worker و Callback — 2026-12-06 (تأیید کد در 9b8d716)
 
 روی HEAD `9b991e1d88bf809edcc45e248030d7f11a428385`، دو سناریوی لبه‌ای جدید اضافه و در CI کامل تأیید شدند:
 
@@ -623,3 +623,26 @@ Commitهای این مرحله:
 - Payment Gateway: موفق.
 
 این تأیید جایگزین تست هم‌زمانی چند پردازش/اتصال مستقل و تست Sandbox سرویس‌دهنده واقعی نیست. PR #63 همچنان Draft و باز است؛ ادغام به development یا main انجام نشده است.
+
+
+## 12. بازبینی تکمیلی، OpenAPI و CI نهایی — 2026-12-06
+
+HEAD تأییدشده این مرحله: `cd4bd8bd588a100d5be76bcf7f45e450a7b24f57`.
+
+- ماتریس SQLite در `.github/workflows/tests.yml` گسترش یافت تا Loyalty، SMS consent/delivery، customer integration failure و Webhook URL policy نیز در کنار Data Exchange، Webhook queue و Public API token تست شوند.
+- اعتبارسنجی قرارداد OpenAPI با `npx --yes @redocly/cli lint docs/api/v1/openapi.yaml --extends=spec` به CI افزوده شد و موفق است.
+- بررسی ساختاری قرارداد: ۲۸ operationId یکتا؛ مسیرها و HTTP methodها با ۲۸ route تعریف‌شده در `routes/api.php` منطبق‌اند (با درنظرگرفتن server prefix برابر `/api/v1` برای callback پیامک). ارجاعات داخلی OpenAPI نیز توسط Redocly lint بررسی و تأیید شدند.
+- CI روی HEAD فعلی: Tests موفق؛ همه گام‌ها شامل SQLite regression، migration rollback/reapply، static quality، OpenAPI lint، ۱۳۱ تست قراردادی Frontend و Build موفق‌اند.
+- CI کد برنامه روی SHA قبلی: MySQL 8.4 موفق (۵۶۲ passed، ۱ skipped، ۳۹۸۲ assertions و rollback/reapply موفق)، Security Audit موفق و Payment Gateway موفق. آخرین Commit فقط تغییر CI است و کد اجرایی برنامه را تغییر نمی‌دهد.
+- بازبینی دستی کد: API token hashing/revocation، tenant/workspace revalidation، branch-scope fail-closed، HMAC callback، webhook allowlist و DNS pinning، private export path، XLSX XML/ZIP limits و CSV formula neutralization بررسی شدند. این بازبینی جایگزین تست نفوذ مستقل نیست.
+- محدودیت محیط: دسترسی ابزار GitHub به endpointهای Branch Protection با پاسخ 403 رد شد؛ بنابراین وضعیت Branch Protection از این نشست قابل تأیید نیست. Rulesets قابل مشاهده نیز خالی بود.
+- وضعیت شاخه‌ها: `main=b76c84292493a9a5f5baa17396952be5247ae864` و `development=d811ca0c6881a2ab9281a9a030ce6f978f34e58a`؛ هیچ‌کدام تغییر نکرده‌اند. شاخه کاری ۷۲۱ Commit جلوتر و صفر عقب‌تر است. PR #63 باز و Draft باقی مانده است.
+
+مواردی که هنوز برای Ready/Production نیازمند اقدام واقعی‌اند:
+1. تست concurrency چند process مستقل و crash/recovery برای SMS، Webhook، کمپین Loyalty و Import/Export؛ تست فعلی رگرسیون منطقی Worker را پوشش می‌دهد اما جای تست توزیع‌شده را نمی‌گیرد.
+2. تست فایل‌های بسیار بزرگ و محدودیت‌های منابع در محیطی نزدیک به Production.
+3. انتخاب Provider واقعی پیامک، دریافت Sandbox و تأیید قرارداد callback؛ Generic HTTP adapter به‌تنهایی اتصال عملی Provider را اثبات نمی‌کند.
+4. بررسی Branch Protection توسط مالک مخزن، چون API فعلی مجوز خواندن آن را نداد.
+5. اجرای تست نهایی روی WAMP/MySQL محلی و تأیید مالک محصول.
+
+PR #63 تا تکمیل این موارد Draft می‌ماند و هیچ ادغامی به `development` یا `main` انجام نمی‌شود.
