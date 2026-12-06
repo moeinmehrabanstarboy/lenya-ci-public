@@ -34,9 +34,11 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class WorkspacePayrollController extends Controller
 {
@@ -619,6 +621,12 @@ final class WorkspacePayrollController extends Controller
                 ]);
         }
 
+        $calculationSnapshot = DB::table('payroll_slip_calculation_snapshots')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('slip_id', $payrollSlip->getKey())
+            ->first(['snapshot_version', 'snapshot_hash', 'captured_at']);
+
         return Inertia::render('workspaces/payroll/slips/show', [
             'workspace' => ['id' => (int) $workspace->getKey(), 'name' => $workspace->name],
             'slip' => [
@@ -642,6 +650,11 @@ final class WorkspacePayrollController extends Controller
                 'effectiveTotals' => $effectiveTotals,
                 'correctionLines' => $correctionLines,
                 'issuedAt' => $payrollSlip->issued_at?->toIso8601String(),
+                'calculationSnapshot' => $calculationSnapshot === null ? null : [
+                    'version' => (string) $calculationSnapshot->snapshot_version,
+                    'hash' => (string) $calculationSnapshot->snapshot_hash,
+                    'capturedAt' => (string) $calculationSnapshot->captured_at,
+                ],
                 'timeSummary' => $timeSummary === null ? null : [
                     'attendanceMinutes' => (int) $timeSummary->attendance_minutes,
                     'attendanceDays' => (int) $timeSummary->attendance_days,
@@ -664,5 +677,79 @@ final class WorkspacePayrollController extends Controller
                 ]),
             ],
         ]);
+
+    public function downloadCalculationSnapshot(
+        Request $request,
+        Workspace $workspace,
+        int $slip,
+        CurrentTenant $currentTenant,
+        PayrollAuthorization $authorization,
+    ): StreamedResponse {
+        $tenant = $currentTenant->require();
+        $payrollSlip = PayrollSlip::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey($slip)
+            ->firstOrFail();
+
+        $authorization->assertBranchAccess(
+            $workspace,
+            $request->user(),
+            'payroll.compensation.view',
+            $payrollSlip->branch_id === null ? null : (int) $payrollSlip->branch_id,
+        );
+
+        $record = DB::table('payroll_slip_calculation_snapshots')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('slip_id', $payrollSlip->getKey())
+            ->first([
+                'snapshot_version',
+                'snapshot_ciphertext',
+                'snapshot_hash',
+                'captured_at',
+                'run_id',
+                'employee_id',
+                'contract_id',
+                'branch_id',
+                'period_id',
+            ]);
+
+        abort_unless($record, 404);
+
+        try {
+            $snapshotJson = Crypt::decryptString((string) $record->snapshot_ciphertext);
+            $actualHash = hash('sha256', $snapshotJson);
+            $snapshot = json_decode($snapshotJson, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\Throwable) {
+            abort(409, 'Snapshot محاسبه قابل اعتبارسنجی نیست.');
+        }
+
+        if (! hash_equals((string) $record->snapshot_hash, $actualHash)
+            || ! is_array($snapshot)
+            || ($snapshot['schema'] ?? null) !== (string) $record->snapshot_version
+            || (int) ($snapshot['scope']['slip_id'] ?? 0) !== (int) $payrollSlip->getKey()
+            || (int) ($snapshot['scope']['run_id'] ?? 0) !== (int) $record->run_id
+            || (int) ($snapshot['scope']['employee_id'] ?? 0) !== (int) $record->employee_id
+            || (int) ($snapshot['scope']['contract_id'] ?? 0) !== (int) $record->contract_id
+            || (int) ($snapshot['scope']['period_id'] ?? 0) !== (int) $record->period_id) {
+            abort(409, 'یکپارچگی یا محدوده Snapshot محاسبه معتبر نیست.');
+        }
+
+        $capturedAt = str_replace([':', ' '], ['-', '_'], (string) $record->captured_at);
+        $filename = 'payroll-calculation-'.$payrollSlip->getKey().'-'.$capturedAt.'.json';
+
+        return response()->streamDownload(
+            static function () use ($snapshotJson): void {
+                echo $snapshotJson;
+            },
+            $filename,
+            [
+                'Content-Type' => 'application/json; charset=UTF-8',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+        );
+    }
     }
 }
