@@ -60,6 +60,30 @@ final class SpreadsheetReaderResourceLimitTest extends TestCase
         }
     }
 
+
+    public function test_xlsx_writer_rejects_more_than_fifty_thousand_rows_per_sheet(): void
+    {
+        $rows = static function (): \\Generator {
+            for ($row = 0; $row < 50001; $row++) {
+                yield ['value-'.$row];
+            }
+        };
+
+        $target = tempnam(sys_get_temp_dir(), 'lenya-xlsx-limit-');
+
+        self::assertIsString($target);
+
+        try {
+            $this->expectException(ValidationException::class);
+
+            app(SpreadsheetWriter::class)->writeXlsx([
+                ['name' => 'Resource limit', 'headers' => ['value'], 'rows' => $rows()],
+            ], $target);
+        } finally {
+            @unlink($target);
+        }
+    }
+
     private function temporaryCsv(): string
     {
         $path = tempnam(sys_get_temp_dir(), 'lenya-csv-limit-');
