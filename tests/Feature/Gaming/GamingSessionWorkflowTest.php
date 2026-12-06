@@ -139,6 +139,129 @@ class GamingSessionWorkflowTest extends TestCase
         $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.session.ended', $session->id);
     }
 
+    public function test_waitlist_linked_session_completes_the_entry_and_releases_the_station_on_end(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
+        $session = ['current_tenant_id' => $tenant->getKey()];
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+                'idempotency_key' => 'gaming-waitlist-end-station-0001',
+                'code' => 'WL-01',
+                'name' => 'ایستگاه صف انتظار',
+                'device_type' => 'pc',
+                'capacity' => 2,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $station = DB::table('gaming_stations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('code', 'WL-01')
+            ->firstOrFail();
+
+        $tariffId = $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id);
+
+        $waitlistPayload = [
+            'guest_name' => 'مهمان نشست صف',
+            'contact' => '09120000000',
+            'device_type' => 'pc',
+            'party_size' => 1,
+            'idempotency_key' => 'gaming-waitlist-end-entry-0001',
+        ];
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.gaming.waitlist.store', [$workspace->getKey(), $branch->id]), $waitlistPayload)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $entry = DB::table('gaming_waitlist_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('idempotency_key', $waitlistPayload['idempotency_key'])
+            ->firstOrFail();
+
+        $this->patch(route('workspaces.gaming.waitlist.status', [
+            $workspace->getKey(),
+            $branch->id,
+            $entry->id,
+        ]), [
+            'expected_revision' => 1,
+            'next_status' => 'ready',
+            'idempotency_key' => 'gaming-waitlist-end-ready-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->patch(route('workspaces.gaming.waitlist.status', [
+            $workspace->getKey(),
+            $branch->id,
+            $entry->id,
+        ]), [
+            'expected_revision' => 2,
+            'next_status' => 'assigned',
+            'station_id' => $station->id,
+            'idempotency_key' => 'gaming-waitlist-end-assign-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('gaming_waitlist_entries', [
+            'id' => $entry->id,
+            'station_id' => $station->id,
+            'status' => 'assigned',
+            'revision' => 3,
+        ]);
+
+        $this->post(route('workspaces.gaming.sessions.start', [
+            $workspace->getKey(),
+            $branch->id,
+            $station->id,
+        ]), [
+            'tariff_id' => $tariffId,
+            'waitlist_entry_id' => $entry->id,
+            'idempotency_key' => 'gaming-waitlist-session-start-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $sessionRow = DB::table('gaming_sessions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('waitlist_entry_id', $entry->id)
+            ->firstOrFail();
+
+        $this->assertDatabaseHas('gaming_waitlist_entries', [
+            'id' => $entry->id,
+            'status' => 'in_session',
+            'revision' => 4,
+        ]);
+
+        $this->patch(route('workspaces.gaming.sessions.end', [
+            $workspace->getKey(),
+            $branch->id,
+            $sessionRow->id,
+        ]), [
+            'expected_revision' => 1,
+            'idempotency_key' => 'gaming-waitlist-session-end-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('gaming_waitlist_entries', [
+            'id' => $entry->id,
+            'station_id' => $station->id,
+            'status' => 'completed',
+            'revision' => 5,
+        ]);
+        $this->assertDatabaseHas('gaming_stations', [
+            'id' => $station->id,
+            'status' => 'available',
+            'revision' => 3,
+        ]);
+        $this->assertDatabaseHas('gaming_waitlist_events', [
+            'entry_id' => $entry->id,
+            'from_status' => 'in_session',
+            'to_status' => 'completed',
+        ]);
+    }
+
     public function test_active_station_cannot_start_a_second_session_and_stale_end_is_rejected(): void
     {
         [$owner, $tenant, $workspace, $branch, $station, $session] = $this->activeSessionFixture();
