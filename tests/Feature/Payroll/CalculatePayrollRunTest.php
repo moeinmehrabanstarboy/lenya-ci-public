@@ -589,6 +589,52 @@ class CalculatePayrollRunTest extends TestCase
         ]);
     }
 
+    public function test_variable_pay_amounts_require_explicit_decimal_strings_or_integers(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll strict decimal input');
+        app(CurrentTenant::class)->set($tenant);
+
+        $employee = $this->createActiveEmployee($workspace, $owner, $branch->getKey(), 'PAY-STRICT-DECIMAL');
+        $this->createPayrollComponent($workspace, $owner, 'ALLOWANCE', 'مزایای ماهانه', 'earning', true, false);
+        $this->createActiveRules($workspace, $owner);
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-STRICT-DECIMAL',
+            'title' => 'Payroll strict decimal input',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-strict-decimal',
+        ]);
+
+        foreach ([
+            ['code' => 'ALLOWANCE', 'amount' => 0.1],
+            ['code' => 'ALLOWANCE'],
+        ] as $invalidLine) {
+            try {
+                app(CalculatePayrollRun::class)->execute($workspace, $owner, (int) $run->getKey(), [
+                    'employee_inputs' => [[
+                        'employee_id' => $employee->getKey(),
+                        'earnings' => [$invalidLine],
+                        'deductions' => [],
+                    ]],
+                ]);
+                $this->fail('Variable pay amounts must be explicit decimal strings or integers.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('employee_inputs', $exception->errors());
+            }
+
+            $this->assertDatabaseCount('payroll_slips', 0);
+            $this->assertDatabaseHas('payroll_runs', [
+                'id' => $run->getKey(),
+                'status' => 'draft',
+            ]);
+        }
+    }
+
     public function test_replaying_the_same_calculation_is_idempotent_and_different_inputs_are_rejected(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll calculation idempotency');
