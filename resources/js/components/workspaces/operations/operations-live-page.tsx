@@ -1771,6 +1771,8 @@ export default function OperationsLivePage({
                                     warehouse_id: Number(val('warehouse_id')),
                                     direction: val('direction', 'in'),
                                     quantity: val('quantity'),
+                                    unit_cost: val('opening_unit_cost') || null,
+                                    currency: val('valuation_currency') || null,
                                     reason: val('adjustment_reason'),
                                     idempotency_key: key(),
                                 }),
@@ -1816,6 +1818,23 @@ export default function OperationsLivePage({
                                 onChange={(v) => set('quantity', v)}
                                 required
                             />
+                            {val('direction', 'in') === 'in' && (
+                                <>
+                                    <Field
+                                        label="بهای واحد ورودی (اختیاری)"
+                                        type="number"
+                                        min={0}
+                                        step="any"
+                                        value={val('opening_unit_cost')}
+                                        onChange={(v) => set('opening_unit_cost', v)}
+                                    />
+                                    <Field
+                                        label="ارز بهای ورودی (سه حرف)"
+                                        value={val('valuation_currency')}
+                                        onChange={(v) => set('valuation_currency', v.toUpperCase())}
+                                    />
+                                </>
+                            )}
                             <Field
                                 label="دلیل تعدیل"
                                 value={val('adjustment_reason')}
