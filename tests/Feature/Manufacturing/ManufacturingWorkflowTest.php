@@ -267,7 +267,7 @@ class ManufacturingWorkflowTest extends TestCase
             'direction' => 'in',
             'quantity' => '30.0000',
             'unit_cost' => '2.0000',
-            'currency' => 'EUR',
+            'currency' => 'IRR',
             'idempotency_key' => 'mfg-net-stock-regression-01',
         ]);
 
@@ -585,7 +585,7 @@ class ManufacturingWorkflowTest extends TestCase
             'direction' => 'in',
             'quantity' => '100.0000',
             'unit_cost' => '2.0000',
-            'currency' => 'EUR',
+            'currency' => 'IRR',
             'idempotency_key' => 'mfg-stock-receipt-0001',
         ]);
         $operations->adjustInventory($workspace->getKey(), $owner, [
@@ -594,7 +594,7 @@ class ManufacturingWorkflowTest extends TestCase
             'direction' => 'in',
             'quantity' => '100.0000',
             'unit_cost' => '2.0000',
-            'currency' => 'EUR',
+            'currency' => 'IRR',
             'idempotency_key' => 'mfg-stock-receipt-alt-001',
         ]);
 
@@ -848,7 +848,7 @@ class ManufacturingWorkflowTest extends TestCase
             'id' => $movementId,
             'unit_cost' => '3.8920',
             'total_cost' => '38.9200',
-            'valuation_currency' => 'EUR',
+            'valuation_currency' => 'IRR',
         ]);
         $this->assertDatabaseHas('manufacturing_wip_entries', [
             'tenant_id' => $tenant->getKey(),
@@ -856,7 +856,7 @@ class ManufacturingWorkflowTest extends TestCase
             'production_order_id' => $orderId,
             'entry_type' => 'debit',
             'amount' => '12.8400',
-            'currency' => 'EUR',
+            'currency' => 'IRR',
         ]);
         $this->assertDatabaseHas('manufacturing_wip_entries', [
             'tenant_id' => $tenant->getKey(),
@@ -864,7 +864,7 @@ class ManufacturingWorkflowTest extends TestCase
             'production_order_id' => $orderId,
             'entry_type' => 'credit',
             'amount' => '38.9200',
-            'currency' => 'EUR',
+            'currency' => 'IRR',
         ]);
         $this->assertSame('38.9200', (string) DB::table('manufacturing_wip_entries')
             ->where('tenant_id', $tenant->getKey())
@@ -1026,7 +1026,7 @@ class ManufacturingWorkflowTest extends TestCase
             'direction' => 'in',
             'quantity' => '100.0000',
             'unit_cost' => '2.0000',
-            'currency' => 'EUR',
+            'currency' => 'IRR',
             'idempotency_key' => 'multi-raw-receipt-0001',
         ]);
 
@@ -1346,7 +1346,7 @@ class ManufacturingWorkflowTest extends TestCase
             'direction' => 'in',
             'quantity' => '100.0000',
             'unit_cost' => '2.0000',
-            'currency' => 'EUR',
+            'currency' => 'IRR',
             'idempotency_key' => 'three-raw-receipt-0001',
         ]);
 
@@ -2022,7 +2022,7 @@ class ManufacturingWorkflowTest extends TestCase
             'direction' => 'in',
             'quantity' => '5.0000',
             'unit_cost' => '2.0000',
-            'currency' => 'EUR',
+            'currency' => 'IRR',
             'reason' => 'موجودی اولیه برای آزمون دسترسی تولید',
             'idempotency_key' => 'mfg-org-revoked-source-stock-in',
         ]);
@@ -2500,7 +2500,7 @@ class ManufacturingWorkflowTest extends TestCase
             'direction' => 'in',
             'quantity' => '100.0000',
             'unit_cost' => '2.0000',
-            'currency' => 'EUR',
+            'currency' => 'IRR',
             'idempotency_key' => 'child-alt-raw-stock-01',
         ]);
         $operations->adjustInventory($workspace->getKey(), $owner, [
@@ -2509,7 +2509,7 @@ class ManufacturingWorkflowTest extends TestCase
             'direction' => 'in',
             'quantity' => '100.0000',
             'unit_cost' => '2.0000',
-            'currency' => 'EUR',
+            'currency' => 'IRR',
             'idempotency_key' => 'child-alt-substitute-stock-01',
         ]);
         $manufacturing->reserveMaterials($workspace->getKey(), $childOrderId, $owner, [
