@@ -247,5 +247,4 @@ final class CustomerIntegrationFailureStateTest extends TestCase
             'processing_token' => null,
         ]);
     }
-
 }
