@@ -6,7 +6,7 @@
 - Dedicated branch: `assistant-1-compliance-operations`
 - Baseline commit: `fc750dadbe363bed89bd9e4562587d311f4103ad`
 - Baseline parent / development snapshot: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Last completed checkpoint commit: `cb8828bee43e40a1cd7d0cb90df8613455bb0081` (future journal exclusion from opening cash balance)
+- Last completed checkpoint commit: `53975ba9580ab6809889a4474b9e82b1fc934c1b` (future journal exclusion from opening cash balance and recovery checkpoint)
 - Status: Recovery completed; cash-flow forecast CSV, payroll absence/fail-closed guards, zero-minute attendance validation, and encrypted employee-name read fixes implemented. Regression tests added but intentionally not executed before feature freeze.
 
 ## Verified repository state at start
@@ -67,7 +67,7 @@
 - Verify complete cheque/checkbook lifecycle, printing, CSV exports and due-date calendar; initial source audit is in progress.
 - Verify 180-day liquidity forecast, opening bank balances, currencies and no double counting; current bank opening balance must exclude future-dated ledger entries.
 - Design and implement a payroll disbursement/payment lifecycle that links immutable run liabilities to bank ledger payments so forecasts count unpaid salary once and remove it after payment.
-- Review security/privacy, tenant/workspace/branch authorization, audit and data retention; encrypted employee-name reads were corrected and need test execution.
+- Review security/privacy, tenant/workspace/branch authorization, audit and data retention; encrypted employee-name reads and tax-profile identifier encryption need test execution.
 - Complete UI accessibility/RTL/responsive review and wiring.
 - Feature freeze, run comprehensive SQLite and MySQL 8.4 test suites, migration rollback/reapply, static/frontend/security/build checks; fix and rerun failures.
 - Create/update a Draft PR to `development`; do not merge it.
@@ -78,6 +78,7 @@
 - `routes/advanced-finance.php` — throttled export route.
 - `resources/js/pages/workspaces/financial-analytics/index.tsx` — forecast CSV download link.
 - `tests/Feature/Financial/FinancialReportTest.php` — CSV response and future-dated opening-balance regressions.
+- Planned tax profile privacy slice: `app/Models/TaxInvoiceProfile.php`, migration `2026_12_06_120000_encrypt_tax_invoice_profile_identifiers.php`, and profile feature regression.
 - `app/Services/Payroll/PayrollTimeEntryService.php` — explicit absence record.
 - `app/Http/Controllers/Workspaces/WorkspacePayrollTimeEntryController.php` — accepts absence type.
 - `app/Services/Payroll/CalculatePayrollRun.php` — absence summary and common fail-closed guard.
@@ -113,7 +114,7 @@
 - Historical PR #62 CI evidence: see above; it must not be described as a current-SHA rerun.
 - Last validation SHA: none for this new workstream yet.
 - Validation percentage: 0% (current branch SHA has not been tested or linted).
-- Development completion estimate: 45% (cash forecast opening-balance defect fixed; payroll disbursement and approved-FX API remain among major gaps).
+- Development completion estimate: 47% (cash opening-balance defect fixed, payroll proration remains policy-gated; payroll settlement/cheque linkage and approved-FX API remain major gaps).
 - Validation completion remains 0%; no tests have been executed.
 - Current branch head before this progress checkpoint: `cb8828bee43e40a1cd7d0cb90df8613455bb0081`.
 
@@ -132,4 +133,4 @@
 - Attempt to fetch this progress path before creation returned HTTP 404, confirming it did not yet exist.
 
 ## Exact next step
-- Design the payroll disbursement lifecycle against the existing shared ledger and financial-account model. It must support partial/multiple salary payments, exact currency and branch scoping, idempotency, append-only allocation/payment history, reversal with ledger reversal entries, and a queryable outstanding balance for the forecast. Before coding, inspect payroll period/run/employee authorization and identify existing financial account permission contracts; do not create a second ledger or mark posted slips as paid by mutating historical rows. Continue source audits of the cheque UI/controller and cashflow deduplication. Do not execute tests before feature freeze.
+- Encrypt tax profile taxpayer/terminal/economic identifiers at rest with `encrypted` model casts, reversible migration for existing rows and regression assertions proving ciphertext storage / authorized plaintext reads. Then continue the payroll disbursement + cheque-linkage architecture assessment and remaining cashflow/CSV/route audits. Do not execute tests before feature freeze.
