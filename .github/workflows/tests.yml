@@ -101,6 +101,10 @@ jobs:
           php artisan test tests/Feature/DataExchange/DataExchangeWorkflowTest.php
           php artisan test tests/Feature/Integrations/WebhookDeliveryQueueTest.php
           php artisan test tests/Feature/Integrations/PublicApiTokenAccessTest.php
+          php artisan test tests/Feature/Loyalty/LoyaltyLedgerWorkflowTest.php
+          php artisan test tests/Feature/Integrations/SmsConsentDeliveryTest.php
+          php artisan test tests/Feature/Integrations/CustomerIntegrationFailureStateTest.php
+          php artisan test tests/Unit/Integrations/WebhookUrlPolicyTest.php
 
       - name: Verify SQLite migrations roll back and reapply
         env:
@@ -121,6 +125,9 @@ jobs:
 
       - name: Run static quality checks
         run: composer ci:check:static
+
+      - name: Lint public OpenAPI contract
+        run: npx --yes @redocly/cli lint docs/api/v1/openapi.yaml --extends=spec
 
       - name: Run frontend contract tests
         run: npm run test:frontend:contracts
