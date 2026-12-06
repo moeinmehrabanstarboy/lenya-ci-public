@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tax\CreateSalesTaxInvoiceSnapshot;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -93,6 +94,146 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
                 ->where('profiles.0.economicCode', 'ECONOMIC-TEST-002')
                 ->where('profiles.0.identifiersMasked', false)
             );
+    }
+
+    public function test_branch_member_must_select_an_assigned_branch_for_tax_profiles(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        $mainBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه اصلی مالیاتی',
+            'code' => 'TAX-MAIN',
+            'is_main' => true,
+        ]);
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم مالیاتی',
+            'code' => 'TAX-OTHER',
+            'is_main' => false,
+        ]);
+
+        $branchManager = User::factory()->create();
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $branchManager->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $mainBranch->getKey(),
+            'user_id' => $branchManager->getKey(),
+            'role' => 'branch_manager',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $profileData = [
+            'seller_legal_name' => 'فروشنده شعبه',
+            'taxpayer_identifier' => '11122233344455',
+            'terminal_id' => 'TAX-BRANCH-001',
+            'economic_code' => 'TAX-BRANCH-ECONOMIC',
+        ];
+
+        $this->actingAs($branchManager)
+            ->post(route('workspaces.tax-invoices.profiles.store', $workspace), $profileData)
+            ->assertForbidden();
+
+        $this->actingAs($branchManager)
+            ->post(route('workspaces.tax-invoices.profiles.store', $workspace), [
+                ...$profileData,
+                'branch_id' => $otherBranch->getKey(),
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($branchManager)
+            ->post(route('workspaces.tax-invoices.profiles.store', $workspace), [
+                ...$profileData,
+                'branch_id' => $mainBranch->getKey(),
+            ])
+            ->assertRedirect();
+
+        $profile = DB::table('tax_invoice_profiles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('scope_key', 'branch:'.$mainBranch->getKey())
+            ->first();
+
+        $this->assertNotNull($profile);
+        $this->assertSame((int) $mainBranch->getKey(), (int) $profile->branch_id);
+        $this->assertNotSame('11122233344455', $profile->taxpayer_identifier);
+    }
+
+    public function test_tax_profile_sandbox_approval_requires_a_distinct_owner_or_admin_reviewer(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        $this->actingAs($owner)
+            ->post(route('workspaces.tax-invoices.profiles.store', $workspace), [
+                'seller_legal_name' => 'شرکت تفکیک وظایف',
+                'taxpayer_identifier' => '55544433322211',
+                'terminal_id' => 'TAX-MAKER-CHECKER-001',
+                'economic_code' => 'TAX-MAKER-CHECKER-EC',
+            ])
+            ->assertRedirect();
+
+        $profile = DB::table('tax_invoice_profiles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('scope_key', 'workspace')
+            ->firstOrFail();
+
+        $this->actingAs($owner)
+            ->post(route('workspaces.tax-invoices.profiles.submit', [$workspace, $profile->id]))
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('tax_invoice_profiles', [
+            'id' => $profile->id,
+            'status' => 'pending_review',
+        ]);
+
+        $this->actingAs($owner)
+            ->post(route('workspaces.tax-invoices.profiles.approve-sandbox', [$workspace, $profile->id]))
+            ->assertSessionHasErrors('profile');
+
+        $this->assertDatabaseHas('tax_invoice_profiles', [
+            'id' => $profile->id,
+            'status' => 'pending_review',
+            'reviewed_by' => null,
+        ]);
+
+        $reviewer = User::factory()->create();
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $reviewer->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($reviewer)
+            ->post(route('workspaces.tax-invoices.profiles.approve-sandbox', [$workspace, $profile->id]))
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('tax_invoice_profiles', [
+            'id' => $profile->id,
+            'status' => 'ready_for_sandbox',
+            'reviewed_by' => $reviewer->getKey(),
+        ]);
+        $this->assertDatabaseHas('tax_invoice_profile_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'profile_id' => $profile->id,
+            'event_key' => 'approved_for_sandbox',
+            'actor_user_id' => $reviewer->getKey(),
+        ]);
     }
 
     public function test_snapshot_rejects_a_sales_order_linked_to_another_sale_ledger_entry(): void
