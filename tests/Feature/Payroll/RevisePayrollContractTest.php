@@ -2,9 +2,10 @@
 
 namespace Tests\Feature\Payroll;
 
-use App\Models\Plan;
+use App\Models\Branch;
 use App\Models\PayrollContract;
 use App\Models\PayrollContractRevision;
+use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -192,7 +193,7 @@ class RevisePayrollContractTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: Tenant, 2: Workspace, 3: \App\Models\Branch}
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch}
      */
     private function createBusinessWorkspace(string $name): array
     {
