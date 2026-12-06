@@ -560,7 +560,8 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                         const hasApprovedProfile = props.profiles.some(
                                             (profile) =>
                                                 profile.status === 'ready_for_sandbox' &&
-                                                (profile.branchId === order.branchId || profile.branchId === null),
+                                                (profile.branchId === order.branchId ||
+                                                    (profile.branchId === null && props.canManageWorkspaceProfile)),
                                         );
 
                                         return (
