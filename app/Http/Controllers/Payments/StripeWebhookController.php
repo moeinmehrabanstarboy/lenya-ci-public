@@ -350,7 +350,6 @@ class StripeWebhookController extends Controller
         $amountRefunded = filter_var($charge['amount_refunded'] ?? null, FILTER_VALIDATE_INT);
         $currency = strtoupper((string) ($charge['currency'] ?? ''));
         if ($chargeAmount === false || $amountRefunded === false
-            || (int) $chargeAmount !== (int) $payment->amount
             || $amountRefunded < 0 || $amountRefunded > $chargeAmount
             || $currency !== strtoupper((string) $payment->currency)) {
             report(new \RuntimeException('Stripe refund event does not match the original payment amount or currency.'));
