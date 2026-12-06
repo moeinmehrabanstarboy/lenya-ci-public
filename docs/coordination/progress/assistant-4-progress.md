@@ -7,7 +7,7 @@
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Working branch: `assistant-4-operations-vertical-ux`
 - Mission base commit: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Latest checkpoint: `f979955d62bc51ed6a8ab0a841baeef0108dd46e` (CI Oxfmt formatter-only commit; temporary formatter workflow removed in the following checkpoint).
+- Latest checkpoint: `d07c0c5ee5c1ddd49728199bdfe3f71b80b75605` (Hospitality legacy prototype aliases; subsequent Store returns routing checkpoint is being committed now).
 - Scope: shared operations, customers/suppliers, Store, Restaurant, Gaming Center, Hospitality, and UX.
 - Exclusions: payroll/tax/cheques; manufacturing/WIP/project accounting; subscriptions, external payments, loyalty, API, webhooks and import/export except documented consumer contracts.
 - Do not modify `development`, `main`, or any other assistant branch. No branch deletion or force push.
@@ -136,6 +136,13 @@
 - The old page files still contained local-only demo rooms, room types, rates and check-in state, including buttons that only mutated React state. They were not used by the active controller routes.
 - Replaced all four stale page files with compatibility re-exports to the canonical server-backed Hospitality live page. Existing server workflows for room setup, availability, reservation, check-in/out, folio and housekeeping remain authoritative.
 - No CI/test run was started; final validation remains deferred.
+
+## Active UX checkpoint — Store returns route
+
+- The shared Operations live component already implements sale-return requests against the persisted backend route and labels the section `فروش و برگشت فروش`; purchase returns are handled in the purchasing section.
+- The old `/store/returns` page file was a local-only prototype and the Store page controller did not expose a returns slug. Added a `returns` page mapping to the canonical live sales component and changed the stale page file to a compatibility re-export.
+- No fake return request state or simulated financial refund is used by this route; existing backend return and financial-entry rules remain authoritative.
+- CI remains deferred until Feature Freeze.
 
 ## Latest CI checkpoint
 
