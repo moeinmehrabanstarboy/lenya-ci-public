@@ -76,7 +76,11 @@ final class CreatePayrollDisbursements
             ]);
         }
 
-        $netCorrectionDeltas = DB::table('payroll_run_correction_lines as lines')
+        // Aggregate money in PHP using the integer-backed Decimal helper.
+        // SQL SUM over DECIMAL-like SQLite values coerces them to floating point
+        // (for example 0.1 + 0.2 can become 0.30000000000000004).
+        $netCorrectionDeltas = [];
+        $postedCorrectionLines = DB::table('payroll_run_correction_lines as lines')
             ->join('payroll_run_corrections as corrections', function ($join): void {
                 $join->on('corrections.id', '=', 'lines.correction_id')
                     ->on('corrections.tenant_id', '=', 'lines.tenant_id')
@@ -86,19 +90,22 @@ final class CreatePayrollDisbursements
             ->where('corrections.workspace_id', $workspace->getKey())
             ->whereIn('corrections.original_run_id', $runIds)
             ->where('corrections.status', 'posted')
-            ->groupBy('lines.original_slip_id')
-            ->select('lines.original_slip_id as payroll_slip_id')
-            ->selectRaw("
-                SUM(
-                    CASE
-                        WHEN lines.correction_type = 'earning' THEN lines.amount_delta
-                        WHEN lines.correction_type IN ('deduction', 'tax', 'insurance') THEN -lines.amount_delta
-                        ELSE 0
-                    END
-                ) as net_delta
-            ")
-            ->get()
-            ->keyBy('payroll_slip_id');
+            ->orderBy('lines.id')
+            ->get(['lines.original_slip_id', 'lines.correction_type', 'lines.amount_delta']);
+
+        foreach ($postedCorrectionLines as $line) {
+            $amount = (string) $line->amount_delta;
+            $netImpact = match ((string) $line->correction_type) {
+                'earning' => $amount,
+                'deduction', 'tax', 'insurance' => Decimal::multiply($amount, '-1'),
+                default => '0.0000',
+            };
+            $slipId = (int) $line->original_slip_id;
+            $netCorrectionDeltas[$slipId] = Decimal::add(
+                $netCorrectionDeltas[$slipId] ?? '0.0000',
+                $netImpact,
+            );
+        }
 
         $latestCorrectionEntries = [];
         DB::table('payroll_run_corrections')
