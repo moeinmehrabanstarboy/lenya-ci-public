@@ -3498,6 +3498,19 @@ class FinancialDocumentService
             );
         }
 
+        $negativeBalanceWarnings = [];
+        foreach ($openingBankBalances as $currency => $openingBalance) {
+            if (Decimal::compare((string) $openingBalance, '0') < 0) {
+                $negativeBalanceWarnings[$currency] = true;
+                $issues[] = [
+                    'type' => 'negative_opening_bank_balance',
+                    'documentNumber' => 'opening_balance',
+                    'message' => 'مانده آغاز دوره حساب‌های نقدی/بانکی منفی است؛ کسری نقدینگی از ابتدای پیش‌بینی وجود دارد.',
+                    'currency' => (string) $currency,
+                ];
+            }
+        }
+
         $groups = [];
         $addMovement = static function (
             string $date,
@@ -3661,6 +3674,17 @@ class FinancialDocumentService
                     $row['net'],
                 );
                 $row['projectedBankBalance'] = $projectedBalances[$currency];
+
+                if (Decimal::compare((string) $row['projectedBankBalance'], '0') < 0
+                    && ! isset($negativeBalanceWarnings[$currency])) {
+                    $negativeBalanceWarnings[$currency] = true;
+                    $issues[] = [
+                        'type' => 'negative_projected_bank_balance',
+                        'documentNumber' => (string) $row['date'],
+                        'message' => 'مانده پیش‌بینی‌شده حساب‌های نقدی/بانکی در این تاریخ منفی می‌شود؛ برای جلوگیری از کسری نقدینگی، تأمین وجه یا زمان‌بندی پرداخت بررسی شود.',
+                        'currency' => (string) $currency,
+                    ];
+                }
             } else {
                 $row['projectedBankBalance'] = null;
             }
