@@ -1756,8 +1756,8 @@ class RecordAuditEvent
             $before = $metadata['before'] ?? null;
             $after = $metadata['after'] ?? null;
 
-            if (! is_string($before) || ! in_array($before, ['available', 'reserved', 'occupied', 'cleaning', 'maintenance'], true)
-                || ! is_string($after) || ! in_array($after, ['available', 'reserved', 'occupied', 'cleaning', 'maintenance'], true)) {
+            if (! is_string($before) || ! in_array($before, ['available', 'out_of_service'], true)
+                || ! is_string($after) || ! in_array($after, ['available', 'out_of_service'], true)) {
                 throw new InvalidArgumentException('Invalid restaurant dining table status audit metadata.');
             }
 
@@ -1788,8 +1788,8 @@ class RecordAuditEvent
             $from = $metadata['from'] ?? null;
             $to = $metadata['to'] ?? null;
 
-            if (! is_string($from) || ! in_array($from, ['pending', 'confirmed'], true)
-                || ! is_string($to) || ! in_array($to, ['cancelled', 'no_show', 'seated'], true)) {
+            if (! is_string($from) || ! in_array($from, ['confirmed', 'arrived'], true)
+                || ! is_string($to) || ! in_array($to, ['arrived', 'cancelled', 'no_show'], true)) {
                 throw new InvalidArgumentException('Invalid restaurant reservation status audit metadata.');
             }
 

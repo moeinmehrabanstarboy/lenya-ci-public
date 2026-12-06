@@ -117,6 +117,12 @@
 - Together with the preceding checkpoint, all currently discovered Restaurant service Audit event keys are registered. Final CI remains deferred until Feature Freeze; these new Audit paths have not yet been executed in CI.
 - Next: scan Hospitality and Store service event keys (including indirect audit wrappers), then continue frontend/backend audit.
 
+## Audit contract correction — status allowlists
+
+- Follow-up source inspection caught two status enum mismatches before running tests: Restaurant dining-table status changes accept only `available/out_of_service`; reservation transitions originate from `confirmed/arrived` and target `arrived/cancelled/no_show`.
+- Updated the Audit metadata normalizers to match the actual service state machines. No CI or test run was started, in accordance with the request to defer CI until the end.
+- Remaining: review the event registry against all Restaurant call sites, then audit Store/Hospitality/Gaming and continue implementation.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.
