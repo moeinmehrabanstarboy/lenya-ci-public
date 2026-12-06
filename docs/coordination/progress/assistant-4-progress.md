@@ -92,7 +92,7 @@
 - Authorization context denies a user with active branch assignments from reading or writing another branch in the same Workspace.
 - Coverage gap: repository tree currently contains only `tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php`; no dedicated test class for availability/date updates/branch-only access was found.
 - Added `tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php` with three focused scenarios: adjacent versus overlapping ranges and revision/idempotency; checked-in stay extension updates the open folio; branch-scoped members cannot read or write another branch.
-- The new test class has not yet been executed by CI at the time of this checkpoint. No production Hospitality code has been changed.
+- The new test class has not yet been executed by CI at the time of this checkpoint. The latest `tests` run for SHA `587977b6b5a433b3a574beaabd0ecf2a58e6d0d8` passed JS lint but stopped at `vp fmt --check` for the two changed frontend files; formatting corrections are in this checkpoint. No production Hospitality code has been changed.
 
 ## Exact next step
 

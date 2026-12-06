@@ -780,8 +780,10 @@ export default function OperationsLivePage({
     const records = props.records ?? {};
     const workspaceId = props.workspace?.id;
     const base = `/workspaces/${workspaceId}/operations`;
+    const partyListPage =
+        partyKind === 'customer' ? 'customers' : 'suppliers';
     const partyListUrl = partyKind
-        ? `/workspaces/${workspaceId}/store/${partyKind === 'customer' ? 'customers' : 'suppliers'}`
+        ? `/workspaces/${workspaceId}/store/${partyListPage}`
         : `${base}/${section}`;
     const canManage = props.canManage === true;
     const canManageInventory = props.canManageInventory === true;
@@ -830,8 +832,12 @@ export default function OperationsLivePage({
     const [editingWarehouseId, setEditingWarehouseId] = useState<number | null>(
         null,
     );
-    const [query, setQuery] = useState(String(props.filters?.search ?? ''));
-    const [editingPartyId, setEditingPartyId] = useState<number | null>(null);
+    const [query, setQuery] = useState(
+        String(props.filters?.search ?? ''),
+    );
+    const [editingPartyId, setEditingPartyId] = useState<number | null>(
+        null,
+    );
     const [feedback, setFeedback] = useState('');
     const [feedbackType, setFeedbackType] = useState<'status' | 'alert'>(
         'status',
@@ -1154,7 +1160,10 @@ export default function OperationsLivePage({
                                         partyListUrl,
                                         {
                                             search: query,
-                                            status: val('party_status', props.filters?.status ?? ''),
+                                            status: val(
+                                                'party_status',
+                                                props.filters?.status ?? '',
+                                            ),
                                         },
                                         {
                                             preserveState: true,
@@ -1178,7 +1187,10 @@ export default function OperationsLivePage({
                                 <div className="min-w-[150px]">
                                     <SelectField
                                         label="وضعیت"
-                                        value={val('party_status', props.filters?.status ?? '')}
+                                        value={val(
+                                            'party_status',
+                                            props.filters?.status ?? '',
+                                        )}
                                         onChange={(v) => set('party_status', v)}
                                         options={[
                                             { value: 'active', label: 'فعال' },
@@ -1203,13 +1215,29 @@ export default function OperationsLivePage({
                                               send(
                                                   `/parties/${editingPartyId}`,
                                                   {
-                                                      name: val('edit_party_name'),
-                                                      code: val('edit_party_code'),
-                                                      type: val('edit_party_type'),
-                                                      phone: val('edit_party_phone'),
-                                                      email: val('edit_party_email'),
-                                                      expected_revision: Number(val('edit_party_revision')),
-                                                      idempotency_key: val('edit_party_idempotency_key'),
+                                                      name: val(
+                                                          'edit_party_name',
+                                                      ),
+                                                      code: val(
+                                                          'edit_party_code',
+                                                      ),
+                                                      type: val(
+                                                          'edit_party_type',
+                                                      ),
+                                                      phone: val(
+                                                          'edit_party_phone',
+                                                      ),
+                                                      email: val(
+                                                          'edit_party_email',
+                                                      ),
+                                                      expected_revision: Number(
+                                                          val(
+                                                              'edit_party_revision',
+                                                          ),
+                                                      ),
+                                                      idempotency_key: val(
+                                                          'edit_party_idempotency_key',
+                                                      ),
                                                   },
                                                   'patch',
                                                   false,
@@ -1224,18 +1252,27 @@ export default function OperationsLivePage({
                                           <Field
                                               label="نام"
                                               value={val('edit_party_name')}
-                                              onChange={(value) => set('edit_party_name', value)}
+                                              onChange={(value) =>
+                                                  set('edit_party_name', value)
+                                              }
                                               required
                                           />
                                           <Field
                                               label="کد / شناسه"
                                               value={val('edit_party_code')}
-                                              onChange={(value) => set('edit_party_code', value)}
+                                              onChange={(value) =>
+                                                  set('edit_party_code', value)
+                                              }
                                           />
                                           <SelectField
                                               label="نوع"
-                                              value={val('edit_party_type', defaultPartyType)}
-                                              onChange={(value) => set('edit_party_type', value)}
+                                              value={val(
+                                                  'edit_party_type',
+                                                  defaultPartyType,
+                                              )}
+                                              onChange={(value) =>
+                                                  set('edit_party_type', value)
+                                              }
                                               options={[
                                                   { value: 'customer', label: 'مشتری' },
                                                   { value: 'supplier', label: 'تأمین‌کننده' },
@@ -1245,16 +1282,23 @@ export default function OperationsLivePage({
                                           <Field
                                               label="تلفن"
                                               value={val('edit_party_phone')}
-                                              onChange={(value) => set('edit_party_phone', value)}
+                                              onChange={(value) =>
+                                                  set('edit_party_phone', value)
+                                              }
                                           />
                                           <Field
                                               label="ایمیل"
                                               type="email"
                                               value={val('edit_party_email')}
-                                              onChange={(value) => set('edit_party_email', value)}
+                                              onChange={(value) =>
+                                                  set('edit_party_email', value)
+                                              }
                                           />
                                           <div className="flex flex-wrap items-end gap-2">
-                                              <Button type="submit" disabled={!canManage || processing}>
+                                              <Button
+                                                  type="submit"
+                                                  disabled={!canManage || processing}
+                                              >
                                                   ذخیره تغییرات
                                               </Button>
                                               <Button
@@ -1289,18 +1333,43 @@ export default function OperationsLivePage({
                                                 <Button
                                                     size="sm"
                                                     variant="outline"
-                                                    disabled={!canManage || processing}
+                                                    disabled={
+                                                        !canManage || processing
+                                                    }
                                                     onClick={() => {
-                                                        setEditingPartyId(Number(row.id));
+                                                        setEditingPartyId(
+                                                            Number(row.id),
+                                                        );
                                                         setValues((current) => ({
                                                             ...current,
-                                                            edit_party_name: scalarString(row.name),
-                                                            edit_party_code: scalarString(row.code),
-                                                            edit_party_type: scalarString(row.type, defaultPartyType),
-                                                            edit_party_phone: scalarString(row.phone),
-                                                            edit_party_email: scalarString(row.email),
-                                                            edit_party_revision: scalarString(row.revision ?? 1),
-                                                            edit_party_idempotency_key: key(),
+                                                            edit_party_name:
+                                                                scalarString(
+                                                                    row.name,
+                                                                ),
+                                                            edit_party_code:
+                                                                scalarString(
+                                                                    row.code,
+                                                                ),
+                                                            edit_party_type:
+                                                                scalarString(
+                                                                    row.type,
+                                                                    defaultPartyType,
+                                                                ),
+                                                            edit_party_phone:
+                                                                scalarString(
+                                                                    row.phone,
+                                                                ),
+                                                            edit_party_email:
+                                                                scalarString(
+                                                                    row.email,
+                                                                ),
+                                                            edit_party_revision:
+                                                                scalarString(
+                                                                    row.revision ??
+                                                                        1,
+                                                                ),
+                                                            edit_party_idempotency_key:
+                                                                key(),
                                                         }));
                                                     }}
                                                 >
