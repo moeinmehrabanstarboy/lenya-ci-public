@@ -49,3 +49,14 @@ The existing finance module uses decimal database columns and string-based decim
 ### Payment event history
 
 Payment creation and status transitions write append-only `payment_events` records. Events are scoped to both tenant and payment, contain previous and next statuses plus provider, amount, currency, and billing interval, and do not store raw webhook bodies, API credentials, bank details, or raw customer identifiers. Eloquent guards and MySQL/SQLite database triggers block event updates/deletes and payment deletes; corrections must use the authorized refund or reversal workflow.
+
+
+## Production activation gate
+
+New provider checkout is disabled by default, even when API keys or Stripe Price IDs are configured:
+
+- `STRIPE_CHECKOUT_ENABLED=false` — must remain false until the owner explicitly approves Stripe, merchant, jurisdiction, currency, prices, tax/refund/trial policy and sandbox validation.
+- `VANDAR_CHECKOUT_ENABLED=false` — must remain false until the owner explicitly approves Vandar, merchant, jurisdiction, currency, prices, tax/refund policy and sandbox validation.
+- `VANDAR_DIRECT_DEBIT_ENABLED=false` — recurring Vandar debit authorization remains separately disabled until the owner approves the mandate and renewal policy.
+
+Setting provider credentials alone does not enable checkout. Webhook processing and refunds for existing payments remain available to reconcile already-created liabilities; disabling new checkout must not discard provider callbacks.
