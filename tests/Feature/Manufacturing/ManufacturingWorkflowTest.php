@@ -3706,8 +3706,14 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('material_issue_id', $issueId)
             ->get();
         $this->assertNotEmpty($allocations);
-        $this->assertSame('1.0000', (string) $allocations->sum('quantity'));
-        $this->assertSame('0.1000', (string) $allocations->sum('scrap_quantity'));
+        $allocatedQuantityTotal = '0.0000';
+        $allocatedScrapTotal = '0.0000';
+        foreach ($allocations as $allocation) {
+            $allocatedQuantityTotal = Decimal::add($allocatedQuantityTotal, (string) $allocation->quantity);
+            $allocatedScrapTotal = Decimal::add($allocatedScrapTotal, (string) $allocation->scrap_quantity);
+        }
+        $this->assertSame('1.0000', $allocatedQuantityTotal);
+        $this->assertSame('0.1000', $allocatedScrapTotal);
 
         $originalWip = DB::table('manufacturing_wip_entries')
             ->where('tenant_id', $tenant->getKey())
