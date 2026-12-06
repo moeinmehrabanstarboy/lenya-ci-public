@@ -361,7 +361,23 @@ class ManufacturingWorkflowTest extends TestCase
 
         $service->transitionOrder($workspace->getKey(), $orderId, $owner, 'complete', [
             'idempotency_key' => 'mfg-net-complete-regression-001',
+            'wip_variance_reason' => 'مصرف مازاد پس از ثبت خروجی نهایی',
         ]);
+        $this->assertDatabaseHas('manufacturing_wip_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'production_order_id' => $orderId,
+            'entry_type' => 'credit',
+            'source_type' => 'wip_variance',
+            'amount' => '0.4000',
+            'currency' => 'IRR',
+        ]);
+        $this->assertSame('0.0000', (string) DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
+            ->value('balance'));
         $this->assertDatabaseHas('manufacturing_production_order_materials', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
