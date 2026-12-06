@@ -267,6 +267,141 @@ class StripeWebhookTest extends TestCase
             ->where('provider_event_id', 'evt_mismatch')->count());
     }
 
+    public function test_invoice_paid_requires_a_collected_invoice_and_the_configured_recurring_price(): void
+    {
+        $secret = 'whsec_test';
+        config(['services.stripe.webhook_secret' => $secret]);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $subscription = $tenant->subscription()->firstOrFail();
+        $subscription->forceFill([
+            'plan_id' => $plan->getKey(),
+            'status' => Subscription::STATUS_ACTIVE,
+            'payment_provider' => 'stripe',
+            'provider_subscription_id' => 'sub_invoice_paid_guard',
+            'ends_at' => now()->addMonth(),
+        ])->save();
+
+        $original = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'stripe',
+            'provider_payment_id' => 'pi_initial_invoice_guard',
+            'provider_subscription_id' => 'sub_invoice_paid_guard',
+            'status' => 'paid',
+            'amount' => 1299,
+            'currency' => 'EUR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => [
+                'stripe_price_id' => 'price_guard_month',
+                'stripe_price_amount' => 1299,
+                'stripe_charge_amount' => 1540,
+            ],
+        ]);
+
+        $periodStart = now()->timestamp;
+        $periodEnd = now()->addMonth()->timestamp;
+        $validBase = [
+            'id' => 'in_guard_valid',
+            'subscription' => 'sub_invoice_paid_guard',
+            'payment_intent' => 'pi_invoice_guard_valid',
+            'status' => 'paid',
+            'paid' => true,
+            'paid_out_of_band' => false,
+            'amount_paid' => 1540,
+            'amount_remaining' => 0,
+            'subtotal' => 1299,
+            'currency' => 'eur',
+            'billing_reason' => 'subscription_cycle',
+            'lines' => [
+                'has_more' => false,
+                'data' => [[
+                    'type' => 'subscription',
+                    'proration' => false,
+                    'quantity' => 1,
+                    'price' => ['id' => 'price_guard_month'],
+                    'period' => ['start' => $periodStart, 'end' => $periodEnd],
+                ]],
+            ],
+            'total_tax_amounts' => [['amount' => 241]],
+            'status_transitions' => ['paid_at' => $periodStart],
+        ];
+
+        $this->sendStripeEvent([
+            'id' => 'evt_invoice_guard_valid',
+            'type' => 'invoice.paid',
+            'created' => time(),
+            'data' => ['object' => $validBase],
+        ]);
+
+        $renewal = Payment::query()->where('provider_payment_id', 'pi_invoice_guard_valid')->sole();
+        $this->assertSame(1540, $renewal->amount);
+        $this->assertSame('EUR', $renewal->currency);
+        $this->assertSame(1299, $renewal->tax_snapshot['stripe_invoice_subtotal']);
+        $this->assertSame(241, $renewal->tax_snapshot['stripe_invoice_tax']);
+        $this->assertSame(1540, $renewal->tax_snapshot['stripe_charge_amount']);
+        $this->assertSame('price_guard_month', $renewal->tax_snapshot['stripe_price_id']);
+        $this->assertSame(
+            $periodEnd,
+            $subscription->fresh()->ends_at->getTimestamp(),
+        );
+
+        $invalidCases = [
+            'out_of_band' => ['paid_out_of_band' => true],
+            'not_paid' => ['status' => 'open', 'paid' => false, 'amount_remaining' => 1540],
+            'wrong_price' => ['lines' => [
+                'has_more' => false,
+                'data' => [[
+                    'type' => 'subscription',
+                    'proration' => false,
+                    'quantity' => 1,
+                    'price' => ['id' => 'price_not_configured'],
+                    'period' => ['start' => $periodStart, 'end' => $periodEnd + 86400],
+                ]],
+            ]],
+            'wrong_currency' => ['currency' => 'usd'],
+            'incomplete_lines' => ['lines' => [
+                'has_more' => true,
+                'data' => $validBase['lines']['data'],
+            ]],
+        ];
+
+        $expectedPaymentCount = Payment::query()->count();
+
+        foreach ($invalidCases as $case => $overrides) {
+            $invoice = array_replace_recursive(
+                $validBase,
+                $overrides,
+                [
+                    'id' => 'in_guard_invalid_'.$case,
+                    'payment_intent' => 'pi_invoice_guard_invalid_'.$case,
+                ],
+            );
+
+            $this->sendStripeEvent([
+                'id' => 'evt_invoice_guard_invalid_'.$case,
+                'type' => 'invoice.paid',
+                'created' => time(),
+                'data' => ['object' => $invoice],
+            ]);
+        }
+
+        $this->assertSame($expectedPaymentCount, Payment::query()->count());
+        $this->assertSame(
+            'pi_invoice_guard_valid',
+            Payment::query()->where('subscription_id', $subscription->getKey())
+                ->where('id', '!=', $original->getKey())
+                ->value('provider_payment_id'),
+        );
+        $this->assertSame(
+            $periodEnd,
+            $subscription->fresh()->ends_at->getTimestamp(),
+        );
+    }
+
     public function test_older_stripe_subscription_event_cannot_regress_a_newer_provider_state(): void
     {
         $secret = 'whsec_test';
