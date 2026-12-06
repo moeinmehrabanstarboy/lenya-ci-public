@@ -1911,7 +1911,8 @@ export default function ManufacturingOrderPage() {
                                                     {entry.amount}{' '}
                                                     {entry.currency}
                                                 </p>
-                                                {props.canManageFinance &&
+                                                {props.canManage &&
+                                                props.canManageFinance &&
                                                 [
                                                     'production_output',
                                                     'material_issue',
