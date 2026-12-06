@@ -401,3 +401,13 @@ Before the next implementation checkpoint:
 - The third failure is `Financial/ChequeManagementTest::aging report group`, where the expected `-9` calendar-day offset was returned as `-10`. This is outside the assigned manufacturing/project-accounting scope; do not modify cheque/payroll/other workstream code.
 - Planned files: `app/Services/Audit/RecordAuditEvent.php`, `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`, and this Progress file.
 - No migration is planned. The frontend formatter, PHP Pint, static checks, TypeScript, frontend contracts, build, payment tests and security audit passed on the preceding tested SHA.
+
+
+## Audit subject scope fix
+
+- Added the missing `manufacturing_costing_policy` subject-existence branch to `RecordAuditEvent::execute`.
+- The validator now confirms the exact policy row exists under the supplied Tenant **and** Workspace before accepting the event; a policy ID from another scope is rejected.
+- This completes the three required Audit allowlist layers for the event: event key → subject type → scoped subject existence, while metadata remains limited to the approved method, reason and role.
+- No migration added.
+- No unrelated cheque, payroll, subscription, or shared operations code changed.
+- Exact pre-fix checkpoint: `07e010a250fbb34ee2fd5ba3d79e7917b1d54bc7`; validation after this fix is pending.

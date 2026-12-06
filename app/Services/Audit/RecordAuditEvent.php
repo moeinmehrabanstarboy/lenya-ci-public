@@ -593,6 +593,7 @@ class RecordAuditEvent
             'manufacturing_work_station' => DB::table('manufacturing_work_stations')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
             'manufacturing_bom' => DB::table('manufacturing_boms')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
             'manufacturing_production_order' => DB::table('manufacturing_production_orders')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
+            'manufacturing_costing_policy' => DB::table('manufacturing_costing_policies')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
             'project_accounting_project' => DB::table('project_accounting_projects')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
             'project_accounting_contract' => DB::table('project_accounting_contracts')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
             'project_accounting_contract_revision' => DB::table('project_accounting_contract_revisions')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
