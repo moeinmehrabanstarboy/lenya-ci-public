@@ -52,7 +52,7 @@ type GamingTimePackage = {
     name: string;
     device_type: string;
     included_minutes: number;
-    package_price: string;
+    package_price: string | null;
     currency: string;
 };
 type GamingCatalogService = {
@@ -61,7 +61,7 @@ type GamingCatalogService = {
     name: string;
     category: string;
     unit_name: string;
-    unit_price: string;
+    unit_price: string | null;
     currency: string;
 };
 type GamingMatchResultHistoryEntry = {
@@ -119,7 +119,7 @@ type GamingTariff = {
     code: string;
     name: string;
     device_type: string;
-    rate_amount: string;
+    rate_amount: string | null;
     currency: string;
     billing_unit_minutes: number;
     minimum_units: number;
@@ -152,6 +152,9 @@ type PageProps = {
     errors?: Record<string, string>;
     pageMode?: 'all' | 'sessions' | 'stations' | 'tariffs';
 };
+
+const financialPriceLabel = (amount: string | null, currency: string) =>
+    amount === null ? 'نیازمند مجوز مشاهده مالی' : amount + ' ' + currency;
 
 const requestKey = () =>
     globalThis.crypto?.randomUUID?.() ??
@@ -921,12 +924,10 @@ export default function GamingLiveOperations() {
                                                                 }
                                                             >
                                                                 {tariff.name} ·{' '}
-                                                                {
-                                                                    tariff.rate_amount
-                                                                }{' '}
-                                                                {
-                                                                    tariff.currency
-                                                                }{' '}
+                                                                {financialPriceLabel(
+                                                                    tariff.rate_amount,
+                                                                    tariff.currency,
+                                                                )}{' '}
                                                                 /{' '}
                                                                 {
                                                                     tariff.billing_unit_minutes
@@ -983,10 +984,10 @@ export default function GamingLiveOperations() {
                                                                     item.included_minutes
                                                                 }{' '}
                                                                 دقیقه ·{' '}
-                                                                {
-                                                                    item.package_price
-                                                                }{' '}
-                                                                {item.currency}
+                                                                {financialPriceLabel(
+                                                                    item.package_price,
+                                                                    item.currency,
+                                                                )}
                                                             </option>
                                                         ))}
                                                 </select>
@@ -1246,8 +1247,10 @@ export default function GamingLiveOperations() {
                                         </div>
                                         <div className="text-left">
                                             <p className="font-medium tabular-nums">
-                                                {tariff.rate_amount}{' '}
-                                                {tariff.currency}
+                                                {financialPriceLabel(
+                                                    tariff.rate_amount,
+                                                    tariff.currency,
+                                                )}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
                                                 هر {tariff.billing_unit_minutes}{' '}
@@ -1394,8 +1397,10 @@ export default function GamingLiveOperations() {
                                                 {item.included_minutes.toLocaleString(
                                                     'fa-IR',
                                                 )}{' '}
-                                                دقیقه · {item.package_price}{' '}
-                                                {item.currency}
+                                                دقیقه · {financialPriceLabel(
+                                                    item.package_price,
+                                                    item.currency,
+                                                )}
                                             </p>
                                         </div>
                                     ))
@@ -1522,9 +1527,11 @@ export default function GamingLiveOperations() {
                                                 {item.code} · {item.category}
                                             </p>
                                             <p className="mt-1 tabular-nums">
-                                                {item.unit_price}{' '}
-                                                {item.currency} /{' '}
-                                                {item.unit_name}
+                                                {financialPriceLabel(
+                                                    item.unit_price,
+                                                    item.currency,
+                                                )}{' '}
+                                                / {item.unit_name}
                                             </p>
                                         </div>
                                     ))
@@ -2277,12 +2284,10 @@ export default function GamingLiveOperations() {
                                                                         service.name
                                                                     }{' '}
                                                                     ·{' '}
-                                                                    {
-                                                                        service.unit_price
-                                                                    }{' '}
-                                                                    {
-                                                                        service.currency
-                                                                    }
+                                                                    {financialPriceLabel(
+                                                                        service.unit_price,
+                                                                        service.currency,
+                                                                    )}
                                                                 </option>
                                                             ))}
                                                     </select>
