@@ -133,12 +133,16 @@ function campaignAudienceLabel(campaign: Campaign, tiers: Tier[]): string {
         parts.push('سطح‌ها: ' + selectedTierNames.join('، '));
     }
     if (campaign.audience_filters.minimum_lifetime_spend !== null) {
-        parts.push('حداقل خرید: ' + campaign.audience_filters.minimum_lifetime_spend);
+        parts.push(
+            'حداقل خرید: ' + campaign.audience_filters.minimum_lifetime_spend,
+        );
     }
     if (campaign.audience_filters.minimum_points_balance !== null) {
         parts.push(
             'حداقل امتیاز: ' +
-                campaign.audience_filters.minimum_points_balance.toLocaleString('fa-IR'),
+                campaign.audience_filters.minimum_points_balance.toLocaleString(
+                    'fa-IR',
+                ),
         );
     }
 
@@ -256,7 +260,11 @@ export default function LoyaltyIndex({
 
     function setRewardStatus(rewardId: number, isActive: boolean) {
         router.patch(
-            '/workspaces/' + workspace.id + '/loyalty/rewards/' + rewardId + '/status',
+            '/workspaces/' +
+                workspace.id +
+                '/loyalty/rewards/' +
+                rewardId +
+                '/status',
             { is_active: isActive },
             { preserveScroll: true },
         );
@@ -271,10 +279,12 @@ export default function LoyaltyIndex({
             ends_at: data.ends_at || null,
             audience: {
                 tier_ids: data.audience.tier_ids,
-                minimum_lifetime_spend: data.audience.minimum_lifetime_spend || null,
-                minimum_points_balance: data.audience.minimum_points_balance === ''
-                    ? null
-                    : Number(data.audience.minimum_points_balance),
+                minimum_lifetime_spend:
+                    data.audience.minimum_lifetime_spend || null,
+                minimum_points_balance:
+                    data.audience.minimum_points_balance === ''
+                        ? null
+                        : Number(data.audience.minimum_points_balance),
             },
         }));
         campaignForm.post(
@@ -392,62 +402,116 @@ export default function LoyaltyIndex({
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                         <article className="rounded-lg bg-muted/40 p-3">
-                            <p className="text-sm text-muted-foreground">مانده خالص امتیاز اعضا</p>
-                            <p className="mt-1 text-xl font-semibold">{analytics.pointsOutstanding.toLocaleString('fa-IR')}</p>
+                            <p className="text-sm text-muted-foreground">
+                                مانده خالص امتیاز اعضا
+                            </p>
+                            <p className="mt-1 text-xl font-semibold">
+                                {analytics.pointsOutstanding.toLocaleString(
+                                    'fa-IR',
+                                )}
+                            </p>
                         </article>
                         <article className="rounded-lg bg-muted/40 p-3">
-                            <p className="text-sm text-muted-foreground">اعضای دارای مانده منفی</p>
-                            <p className="mt-1 text-xl font-semibold">{analytics.membersInDebt.toLocaleString('fa-IR')}</p>
+                            <p className="text-sm text-muted-foreground">
+                                اعضای دارای مانده منفی
+                            </p>
+                            <p className="mt-1 text-xl font-semibold">
+                                {analytics.membersInDebt.toLocaleString(
+                                    'fa-IR',
+                                )}
+                            </p>
                         </article>
                     </div>
                     <div className="grid gap-5 lg:grid-cols-2">
                         <div>
-                            <h3 className="mb-2 text-sm font-semibold">مشتریان برتر بر اساس خرید</h3>
+                            <h3 className="mb-2 text-sm font-semibold">
+                                مشتریان برتر بر اساس خرید
+                            </h3>
                             {analytics.topMembers.length ? (
                                 <div className="divide-y rounded-lg border">
                                     {analytics.topMembers.map((member) => (
-                                        <div key={member.id} className="flex items-center justify-between gap-3 p-3 text-sm">
-                                            <span className="font-medium">{member.name}</span>
+                                        <div
+                                            key={member.id}
+                                            className="flex items-center justify-between gap-3 p-3 text-sm"
+                                        >
+                                            <span className="font-medium">
+                                                {member.name}
+                                            </span>
                                             <span className="text-muted-foreground">
-                                                {Number(member.lifetime_spend).toLocaleString('fa-IR')} · {member.points_balance.toLocaleString('fa-IR')} امتیاز
+                                                {Number(
+                                                    member.lifetime_spend,
+                                                ).toLocaleString('fa-IR')}{' '}
+                                                ·{' '}
+                                                {member.points_balance.toLocaleString(
+                                                    'fa-IR',
+                                                )}{' '}
+                                                امتیاز
                                             </span>
                                         </div>
                                     ))}
                                 </div>
                             ) : (
-                                <p className="rounded-lg border p-3 text-sm text-muted-foreground">هنوز داده‌ای برای رتبه‌بندی وجود ندارد.</p>
+                                <p className="rounded-lg border p-3 text-sm text-muted-foreground">
+                                    هنوز داده‌ای برای رتبه‌بندی وجود ندارد.
+                                </p>
                             )}
                         </div>
                         <div>
-                            <h3 className="mb-2 text-sm font-semibold">ترکیب اعضا بر اساس سطح</h3>
+                            <h3 className="mb-2 text-sm font-semibold">
+                                ترکیب اعضا بر اساس سطح
+                            </h3>
                             {analytics.tierDistribution.length ? (
                                 <div className="divide-y rounded-lg border">
                                     {analytics.tierDistribution.map((tier) => (
-                                        <div key={tier.tier_name} className="flex items-center justify-between gap-3 p-3 text-sm">
+                                        <div
+                                            key={tier.tier_name}
+                                            className="flex items-center justify-between gap-3 p-3 text-sm"
+                                        >
                                             <span>{tier.tier_name}</span>
-                                            <span className="text-muted-foreground">{tier.members_count.toLocaleString('fa-IR')} عضو</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <p className="rounded-lg border p-3 text-sm text-muted-foreground">هنوز عضوی برای دسته‌بندی وجود ندارد.</p>
-                            )}
-                        </div>
-                        <div>
-                            <h3 className="mb-2 text-sm font-semibold">گردش دفتر امتیاز</h3>
-                            {analytics.ledgerBreakdown.length ? (
-                                <div className="divide-y rounded-lg border">
-                                    {analytics.ledgerBreakdown.map((entry) => (
-                                        <div key={entry.entry_type} className="flex items-center justify-between gap-3 p-3 text-sm">
-                                            <span>{entry.entry_type}</span>
                                             <span className="text-muted-foreground">
-                                                {entry.entries_count.toLocaleString('fa-IR')} ثبت · {Number(entry.points_total).toLocaleString('fa-IR')} امتیاز
+                                                {tier.members_count.toLocaleString(
+                                                    'fa-IR',
+                                                )}{' '}
+                                                عضو
                                             </span>
                                         </div>
                                     ))}
                                 </div>
                             ) : (
-                                <p className="rounded-lg border p-3 text-sm text-muted-foreground">دفتر امتیاز هنوز خالی است.</p>
+                                <p className="rounded-lg border p-3 text-sm text-muted-foreground">
+                                    هنوز عضوی برای دسته‌بندی وجود ندارد.
+                                </p>
+                            )}
+                        </div>
+                        <div>
+                            <h3 className="mb-2 text-sm font-semibold">
+                                گردش دفتر امتیاز
+                            </h3>
+                            {analytics.ledgerBreakdown.length ? (
+                                <div className="divide-y rounded-lg border">
+                                    {analytics.ledgerBreakdown.map((entry) => (
+                                        <div
+                                            key={entry.entry_type}
+                                            className="flex items-center justify-between gap-3 p-3 text-sm"
+                                        >
+                                            <span>{entry.entry_type}</span>
+                                            <span className="text-muted-foreground">
+                                                {entry.entries_count.toLocaleString(
+                                                    'fa-IR',
+                                                )}{' '}
+                                                ثبت ·{' '}
+                                                {Number(
+                                                    entry.points_total,
+                                                ).toLocaleString('fa-IR')}{' '}
+                                                امتیاز
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="rounded-lg border p-3 text-sm text-muted-foreground">
+                                    دفتر امتیاز هنوز خالی است.
+                                </p>
                             )}
                         </div>
                     </div>
@@ -819,7 +883,9 @@ export default function LoyaltyIndex({
                                     </span>
                                     <div className="flex items-center gap-2">
                                         <span className="text-xs text-muted-foreground">
-                                            {reward.is_active ? 'فعال' : 'غیرفعال'}
+                                            {reward.is_active
+                                                ? 'فعال'
+                                                : 'غیرفعال'}
                                         </span>
                                         <Button
                                             type="button"
@@ -832,7 +898,9 @@ export default function LoyaltyIndex({
                                                 )
                                             }
                                         >
-                                            {reward.is_active ? 'غیرفعال‌کردن' : 'فعال‌سازی'}
+                                            {reward.is_active
+                                                ? 'غیرفعال‌کردن'
+                                                : 'فعال‌سازی'}
                                         </Button>
                                     </div>
                                 </div>
@@ -938,57 +1006,110 @@ export default function LoyaltyIndex({
                                 </div>
                             </div>
                             <div className="space-y-2 rounded-lg border p-3">
-                                <p className="text-sm font-medium">مخاطبان کمپین</p>
+                                <p className="text-sm font-medium">
+                                    مخاطبان کمپین
+                                </p>
                                 <p className="text-xs text-muted-foreground">
-                                    در صورت خالی بودن فیلترها، همه اعضای فعال هدف قرار می‌گیرند.
+                                    در صورت خالی بودن فیلترها، همه اعضای فعال
+                                    هدف قرار می‌گیرند.
                                 </p>
                                 <div className="grid gap-2 sm:grid-cols-2">
-                                    {tiers.filter((tier) => tier.is_active).map((tier) => (
-                                        <label key={tier.id} className="flex items-center gap-2 text-sm">
-                                            <input
-                                                type="checkbox"
-                                                checked={campaignForm.data.audience.tier_ids.includes(tier.id)}
-                                                onChange={(event) => {
-                                                    const selected = campaignForm.data.audience.tier_ids;
-                                                    campaignForm.setData('audience', {
-                                                        ...campaignForm.data.audience,
-                                                        tier_ids: event.target.checked
-                                                            ? [...selected, tier.id]
-                                                            : selected.filter((id) => id !== tier.id),
-                                                    });
-                                                }}
-                                                className="size-4 rounded border-input"
-                                            />
-                                            {tier.name}
-                                        </label>
-                                    ))}
+                                    {tiers
+                                        .filter((tier) => tier.is_active)
+                                        .map((tier) => (
+                                            <label
+                                                key={tier.id}
+                                                className="flex items-center gap-2 text-sm"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    checked={campaignForm.data.audience.tier_ids.includes(
+                                                        tier.id,
+                                                    )}
+                                                    onChange={(event) => {
+                                                        const selected =
+                                                            campaignForm.data
+                                                                .audience
+                                                                .tier_ids;
+                                                        campaignForm.setData(
+                                                            'audience',
+                                                            {
+                                                                ...campaignForm
+                                                                    .data
+                                                                    .audience,
+                                                                tier_ids: event
+                                                                    .target
+                                                                    .checked
+                                                                    ? [
+                                                                          ...selected,
+                                                                          tier.id,
+                                                                      ]
+                                                                    : selected.filter(
+                                                                          (
+                                                                              id,
+                                                                          ) =>
+                                                                              id !==
+                                                                              tier.id,
+                                                                      ),
+                                                            },
+                                                        );
+                                                    }}
+                                                    className="size-4 rounded border-input"
+                                                />
+                                                {tier.name}
+                                            </label>
+                                        ))}
                                 </div>
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <div>
-                                        <Label htmlFor="campaign-min-spend">حداقل خرید مادام‌العمر</Label>
+                                        <Label htmlFor="campaign-min-spend">
+                                            حداقل خرید مادام‌العمر
+                                        </Label>
                                         <Input
                                             id="campaign-min-spend"
                                             inputMode="decimal"
-                                            value={campaignForm.data.audience.minimum_lifetime_spend}
-                                            onChange={(e) => campaignForm.setData('audience', {
-                                                ...campaignForm.data.audience,
-                                                minimum_lifetime_spend: e.target.value,
-                                            })}
+                                            value={
+                                                campaignForm.data.audience
+                                                    .minimum_lifetime_spend
+                                            }
+                                            onChange={(e) =>
+                                                campaignForm.setData(
+                                                    'audience',
+                                                    {
+                                                        ...campaignForm.data
+                                                            .audience,
+                                                        minimum_lifetime_spend:
+                                                            e.target.value,
+                                                    },
+                                                )
+                                            }
                                             placeholder="بدون محدودیت"
                                         />
                                     </div>
                                     <div>
-                                        <Label htmlFor="campaign-min-points">حداقل موجودی امتیاز</Label>
+                                        <Label htmlFor="campaign-min-points">
+                                            حداقل موجودی امتیاز
+                                        </Label>
                                         <Input
                                             id="campaign-min-points"
                                             type="number"
                                             min="0"
                                             step="1"
-                                            value={campaignForm.data.audience.minimum_points_balance}
-                                            onChange={(e) => campaignForm.setData('audience', {
-                                                ...campaignForm.data.audience,
-                                                minimum_points_balance: e.target.value,
-                                            })}
+                                            value={
+                                                campaignForm.data.audience
+                                                    .minimum_points_balance
+                                            }
+                                            onChange={(e) =>
+                                                campaignForm.setData(
+                                                    'audience',
+                                                    {
+                                                        ...campaignForm.data
+                                                            .audience,
+                                                        minimum_points_balance:
+                                                            e.target.value,
+                                                    },
+                                                )
+                                            }
                                             placeholder="بدون محدودیت"
                                         />
                                     </div>
@@ -1028,7 +1149,10 @@ export default function LoyaltyIndex({
                                             امتیاز صادرشده
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            {campaignAudienceLabel(campaign, tiers)}
+                                            {campaignAudienceLabel(
+                                                campaign,
+                                                tiers,
+                                            )}
                                         </p>
                                     </div>
                                     {['draft', 'failed'].includes(
@@ -1194,7 +1318,9 @@ export default function LoyaltyIndex({
                                                                     ? 'inactive'
                                                                     : 'active',
                                                         },
-                                                        { preserveScroll: true },
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
                                                     )
                                                 }
                                             >
