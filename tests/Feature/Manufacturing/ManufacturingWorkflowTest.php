@@ -4529,7 +4529,6 @@ class ManufacturingWorkflowTest extends TestCase
             ->count());
     }
 
-
     public function test_direct_cost_wip_reversal_is_blocked_after_a_finished_output_has_capitalized_it(): void
     {
         [$owner, $tenant, $workspace] = $this->business('جلوگیری از برگشت هزینه جذب‌شده در محصول', true);
@@ -4698,7 +4697,6 @@ class ManufacturingWorkflowTest extends TestCase
         ]);
     }
 
-
     public function test_wip_control_account_cannot_be_reassigned_while_open_wip_balance_remains(): void
     {
         [$owner, $tenant, $workspace] = $this->business('ثبات حساب کنترل WIP', true);
@@ -4818,6 +4816,4 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('mapping_role', 'work_in_progress_asset')
             ->count());
     }
-
-
 }
