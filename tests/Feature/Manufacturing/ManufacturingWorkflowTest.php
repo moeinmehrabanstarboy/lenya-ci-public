@@ -784,6 +784,15 @@ class ManufacturingWorkflowTest extends TestCase
         $this->assertSame($issueId, $retryIssueId);
         $this->assertSame(1, DB::table('manufacturing_material_issues')->where('id', $issueId)->count());
 
+        try {
+            $service->transitionOrder($workspace->getKey(), $orderId, $owner, 'cancel', [
+                'idempotency_key' => 'mfg-cancel-with-wip-0001',
+            ]);
+            $this->fail('A production order with a non-zero WIP balance must not be cancelled.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('wip', $exception->errors());
+        }
+
         $currency = strtoupper((string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
