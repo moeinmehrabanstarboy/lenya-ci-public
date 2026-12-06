@@ -2167,6 +2167,61 @@ class ProjectAccountingWorkflowTest extends TestCase
         Storage::disk('local')->assertExists($storedPath);
     }
 
+    public function test_private_project_document_download_rejects_modified_file_and_records_integrity_event(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('یکپارچگی فایل مدارک پروژه');
+        $projects = app(ProjectAccountingService::class);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'DOC-INTEGRITY-01',
+            'title' => 'پروژه آزمون یکپارچگی فایل',
+            'budget_amount' => '0.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-doc-integrity-create-01',
+        ]);
+
+        Storage::fake('local');
+        $documentId = $projects->attachDocument(
+            $workspace->getKey(),
+            $projectId,
+            $owner,
+            UploadedFile::fake()->createWithContent('integrity.pdf', "%PDF-1.7\noriginal private document"),
+            'project-document-integrity-01',
+        );
+        $storedPath = (string) DB::table('project_accounting_documents')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $documentId)
+            ->value('path');
+
+        Storage::disk('local')->put($storedPath, "%PDF-1.7\nmodified private document");
+
+        try {
+            $projects->document($workspace->getKey(), $documentId, $owner);
+            $this->fail('A private document with a mismatched SHA-256 digest must never be downloaded.');
+        } catch (NotFoundHttpException) {
+            $this->assertDatabaseHas('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'event_key' => 'projects.document.integrity_failed',
+                'subject_type' => 'project_accounting_document',
+                'subject_id' => $documentId,
+            ]);
+        }
+
+        $integrityAudit = DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'projects.document.integrity_failed')
+            ->where('subject_id', $documentId)
+            ->firstOrFail();
+        $metadata = json_decode((string) $integrityAudit->metadata, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('sha256_mismatch', $metadata['reason']);
+    }
+
     public function test_private_project_document_download_is_limited_to_the_assigned_branch(): void
     {
         [$owner, $tenant, $workspace] = $this->business('مدارک شعبه‌ای');
