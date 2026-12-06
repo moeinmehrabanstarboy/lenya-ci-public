@@ -237,7 +237,10 @@ await test('workspace budget dates come from the organization-local server date'
     assert.match(source, /canManageWorkspaceWide: boolean/);
     assert.match(source, /today, }: Props/);
     assert.doesNotMatch(source, /function localDateString\\(\\): string/);
-    assert.doesNotMatch(source, /new Date\\(\\)\\.toISOString\\(\\)\\.slice\\(0, 10\\)/);
+    assert.doesNotMatch(
+        source,
+        /new Date\\(\\)\\.toISOString\\(\\)\\.slice\\(0, 10\\)/,
+    );
     assert.match(source, /starts_on: today/);
     assert.match(source, /ends_on: today/);
 });
