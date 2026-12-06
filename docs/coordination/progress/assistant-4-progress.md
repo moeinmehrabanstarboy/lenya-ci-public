@@ -488,7 +488,7 @@
 - Partial/uncommitted work: no partially written GitHub file is known. Local worktree/dirty status remains unavailable via the GitHub-only environment; no user-local change has been touched or discarded.
 - Tests: no new PHP, TypeScript, Node, browser, MySQL, or concurrency tests were executed in this checkpoint. The static contract count is a source count, not a pass result. No test result is claimed for the new code.
 - Last source-verified SHA before this checkpoint: `07e437eefd4cb0d800188be6a2446ae5805e9afc`. This is a source-inspection checkpoint, not a validated/tested release SHA.
-- Current overall implementation estimate: **45%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
+- Current overall implementation estimate: **46%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
 - Next: audit Store returns, receiving, cash shift, stock valuation visibility and concurrent inventory update paths; then revisit Restaurant billing/KDS and Hospitality/Gaming UI keyboard, mobile, loading, empty and error-state coverage. Continue branch and progress checkpoints. Keep PR #67 Draft and unmerged; defer the full required test matrix until Feature Freeze.
 
 ## Recovery checkpoint — Inventory scope, store returns, stocktake and cash operations (2026-12-06)
@@ -576,4 +576,20 @@
 - Local worktree/dirty status remains unavailable via the GitHub connector; no local changes were altered or discarded.
 - Current overall implementation estimate: **45%**. This is a scope estimate, not validation or release-readiness.
 - Next: continue remaining Store/Restaurant/Gaming functionality and UX audit; review KDS completion-to-stock links, Gaming end-session/payment UI, Restaurant bill split/payment paths, Store returns/stock valuation/cash flows and cross-vertical responsive/accessibility states. Keep PR #67 Draft and unmerged. Defer the comprehensive test matrix until Feature Freeze.
+
+## Recovery checkpoint — Gaming settlement retry and Restaurant recipe/stock contract gap (2026-12-06)
+
+- Verified branch HEAD before checkpoint: `8c4cb77a41a78fa1297f7e796e3a6f3b80d9b870`. PR #67 remains Draft/open, head matches branch, base remains `development`; no merge performed.
+- Fixed a Gaming idempotency defect in `GamingCenterService::settleSession()`: exact retries after the bill reached zero previously recalculated a zero amount and entered the payment Service's positive-amount validator before finding the existing payment.
+- Full settlement now runs under a transaction, checks finance permission and request key, locks the completed session and bill, uses a dedicated hashed idempotency namespace, and looks up the original payment before calculating a new remaining amount. Exact replay returns the original ledger entry only when branch/session/bill/financial account/category/actor all match; key reuse for a different payment is rejected.
+- Extended `GamingSessionWorkflowTest::test_time_package_services_and_partial_payments_produce_an_itemized_bill()`: a partial payment is followed by the full-settlement endpoint, then the exact same settlement request is retried; expected paid amount remains 36, with only two payment rows/two ledger entries. The test is added but not executed.
+- Added static regression contract `Gaming full-session settlement returns the original payment on an exact retry`. Assistant-4 static contract file now has 30 test declarations.
+- Commits: `0f29b5308c280303423054cbc75e52cded84bad6` (idempotent full settlement), `f620b4c71fdac4df04e50237eb70bfe06b822cbe` (Gaming Feature retry scenario), `8313b659921666b6ea04583475ec6665633cd71b` (static contract), and `8c4cb77a41a78fa1297f7e796e3a6f3b80d9b870` (Restaurant recipe/stock contract doc).
+- Restaurant KDS review: `kitchenQueueData()` and `transitionOrder()` use persisted orders/events and server-side state transitions. But `RestaurantService` has no references to Shared Operations stock or ingredients, and existing Restaurant schema has no menu-item Recipe/ingredient relationship. No automatic inventory reduction is currently claimed.
+- To avoid arbitrary inventory deductions, added `docs/coordination/contracts/assistant-4-restaurant-inventory-contract.md`. It specifies branch warehouse mapping, versioned recipe ingredients, reservation at order submission, consumption at successful completion, release on pre-completion cancellation, Shared Operations inventory posting/cost valuation, idempotency, tenant/branch isolation, and acceptance tests. This is a documented dependency and has not yet been implemented in schema/service/UI.
+- Files changed: `app/Services/Gaming/GamingCenterService.php`, `tests/Feature/Gaming/GamingSessionWorkflowTest.php`, `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`, new Restaurant inventory contract document, and this Progress file.
+- Tests: no PHP/Pest/PHPUnit/Node/TypeScript/browser/MySQL/concurrency tests were run. The updated Gaming Feature test and 30 static contracts are not reported as passing.
+- Last source-verified SHA before this checkpoint: `8c4cb77a41a78fa1297f7e796e3a6f3b80d9b870`. Local worktree dirty state remains unobservable through GitHub-only tooling; no local changes were altered or discarded.
+- Current overall implementation estimate: **46%**. This is a scope estimate, not test coverage or release readiness.
+- Next: inspect and harden remaining Restaurant settlement/order cancellation edges, Gaming reservation/waitlist and UI error states, Store cash/return/receiving UX, and Hospitality housekeeping/room transitions. Keep PR #67 Draft/unmerged. Continue deferring the full test matrix until Feature Freeze.
 
