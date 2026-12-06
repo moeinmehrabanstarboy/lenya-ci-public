@@ -427,10 +427,30 @@ class FinancialDocumentService
         $this->chart->ensure($workspace, $actor);
 
         $payables = DB::table('financial_payables as payables')
-            ->join('operations_parties as suppliers', function ($join): void {
+            ->leftJoin('operations_parties as suppliers', function ($join): void {
                 $join->on('suppliers.id', '=', 'payables.supplier_party_id')
                     ->on('suppliers.tenant_id', '=', 'payables.tenant_id')
                     ->on('suppliers.workspace_id', '=', 'payables.workspace_id');
+            })
+            ->leftJoin('payroll_slips as payroll_slips', function ($join): void {
+                $join->on('payroll_slips.id', '=', 'payables.payroll_slip_id')
+                    ->on('payroll_slips.tenant_id', '=', 'payables.tenant_id')
+                    ->on('payroll_slips.workspace_id', '=', 'payables.workspace_id');
+            })
+            ->leftJoin('payroll_employees as payroll_employees', function ($join): void {
+                $join->on('payroll_employees.id', '=', 'payroll_slips.employee_id')
+                    ->on('payroll_employees.tenant_id', '=', 'payroll_slips.tenant_id')
+                    ->on('payroll_employees.workspace_id', '=', 'payroll_slips.workspace_id');
+            })
+            ->leftJoin('payroll_runs as payroll_runs', function ($join): void {
+                $join->on('payroll_runs.id', '=', 'payroll_slips.run_id')
+                    ->on('payroll_runs.tenant_id', '=', 'payroll_slips.tenant_id')
+                    ->on('payroll_runs.workspace_id', '=', 'payroll_slips.workspace_id');
+            })
+            ->leftJoin('payroll_periods as payroll_periods', function ($join): void {
+                $join->on('payroll_periods.id', '=', 'payroll_runs.period_id')
+                    ->on('payroll_periods.tenant_id', '=', 'payroll_runs.tenant_id')
+                    ->on('payroll_periods.workspace_id', '=', 'payroll_runs.workspace_id');
             })
             ->where('payables.tenant_id', $tenant->getKey())
             ->where('payables.workspace_id', $workspace->getKey())
@@ -444,6 +464,9 @@ class FinancialDocumentService
                 'payables.document_number',
                 'payables.purchase_order_id',
                 'payables.purchase_receipt_id',
+                'payables.payroll_slip_id',
+                'payroll_employees.employee_code as payroll_employee_code',
+                'payroll_periods.period_code as payroll_period_code',
                 'payables.issue_date',
                 'payables.due_date',
                 'payables.currency',
@@ -476,9 +499,12 @@ class FinancialDocumentService
             'payables' => $payables->map(fn ($payable): array => [
                 'id' => (int) $payable->id,
                 'number' => $payable->document_number,
-                'supplier' => $payable->supplier_name,
-                'purchaseOrderId' => (int) $payable->purchase_order_id,
-                'receiptId' => (int) $payable->purchase_receipt_id,
+                'sourceType' => $payable->payroll_slip_id === null ? 'supplier' : 'payroll',
+                'supplier' => $payable->supplier_name === null ? 'حقوق و دستمزد' : (string) $payable->supplier_name,
+                'payrollEmployeeCode' => $payable->payroll_employee_code === null ? null : (string) $payable->payroll_employee_code,
+                'payrollPeriodCode' => $payable->payroll_period_code === null ? null : (string) $payable->payroll_period_code,
+                'purchaseOrderId' => $payable->purchase_order_id === null ? null : (int) $payable->purchase_order_id,
+                'receiptId' => $payable->purchase_receipt_id === null ? null : (int) $payable->purchase_receipt_id,
                 'issueDate' => $payable->issue_date,
                 'dueDate' => $payable->due_date,
                 'currency' => $payable->currency,
@@ -790,7 +816,7 @@ class FinancialDocumentService
                 [
                     'payable_id' => $payableId,
                     'payment_id' => $paymentId,
-                    'supplier_id' => (int) $payable->supplier_party_id,
+                    'supplier_id' => $payable->supplier_party_id === null ? null : (int) $payable->supplier_party_id,
                     'amount' => $amount,
                     'paid_amount' => $paidAmount,
                     'remaining_amount' => Decimal::subtract((string) $payable->total_amount, $paidAmount),

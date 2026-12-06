@@ -1389,9 +1389,38 @@ final class ChequeManagementService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('id', $payableId)
                     ->where('currency', $currency)
-                    ->first(['branch_id']);
+                    ->lockForUpdate()
+                    ->first(['branch_id', 'total_amount', 'paid_amount', 'status']);
                 if (! $payable || (int) ($payable->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
                     throw ValidationException::withMessages(['payable_id' => 'سند پرداختنی باید متعلق به همین شعبه و ارز چک باشد.']);
+                }
+                if (! in_array((string) $payable->status, ['open', 'partially_paid'], true)) {
+                    throw ValidationException::withMessages(['payable_id' => 'فقط بدهی باز یا دارای پرداخت جزئی قابل صدور چک است.']);
+                }
+
+                $outstandingCheques = DB::table('financial_cheques')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('direction', 'outgoing')
+                    ->where('payable_id', $payableId)
+                    ->whereIn('status', ['registered', 'issued'])
+                    ->lockForUpdate()
+                    ->get(['amount']);
+
+                $alreadyCovered = '0.0000';
+                foreach ($outstandingCheques as $outstandingCheque) {
+                    $alreadyCovered = Decimal::add($alreadyCovered, (string) $outstandingCheque->amount);
+                }
+
+                $availableAfterCoverage = Decimal::subtract(
+                    Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount),
+                    $alreadyCovered,
+                );
+
+                if (Decimal::compare($amount, $availableAfterCoverage) > 0) {
+                    throw ValidationException::withMessages([
+                        'amount' => 'مبلغ چک از مانده بدهی پس از کسر چک‌های صادرشده قبلی بیشتر است.',
+                    ]);
                 }
             }
             if ($receivableId !== null) {
@@ -1400,9 +1429,38 @@ final class ChequeManagementService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('id', $receivableId)
                     ->where('currency', $currency)
-                    ->first(['branch_id']);
+                    ->lockForUpdate()
+                    ->first(['branch_id', 'total_amount', 'received_amount', 'status']);
                 if (! $receivable || (int) ($receivable->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
                     throw ValidationException::withMessages(['receivable_id' => 'سند دریافتنی باید متعلق به همین شعبه و ارز چک باشد.']);
+                }
+                if (! in_array((string) $receivable->status, ['open', 'partially_paid'], true)) {
+                    throw ValidationException::withMessages(['receivable_id' => 'فقط دریافتنی باز یا دارای دریافت جزئی قابل ثبت چک است.']);
+                }
+
+                $outstandingCheques = DB::table('financial_cheques')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('direction', 'incoming')
+                    ->where('receivable_id', $receivableId)
+                    ->whereIn('status', ['registered', 'deposited'])
+                    ->lockForUpdate()
+                    ->get(['amount']);
+
+                $alreadyCovered = '0.0000';
+                foreach ($outstandingCheques as $outstandingCheque) {
+                    $alreadyCovered = Decimal::add($alreadyCovered, (string) $outstandingCheque->amount);
+                }
+
+                $availableAfterCoverage = Decimal::subtract(
+                    Decimal::subtract((string) $receivable->total_amount, (string) $receivable->received_amount),
+                    $alreadyCovered,
+                );
+
+                if (Decimal::compare($amount, $availableAfterCoverage) > 0) {
+                    throw ValidationException::withMessages([
+                        'amount' => 'مبلغ چک از مانده دریافتنی پس از کسر چک‌های ثبت‌شده قبلی بیشتر است.',
+                    ]);
                 }
             }
 

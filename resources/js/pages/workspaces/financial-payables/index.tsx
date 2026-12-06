@@ -9,7 +9,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 type Account = { id: number; name: string; currency: string; branch_id: number | null };
 type Payment = { id: number; amount: string; currency: string; paidAt: string; note: string | null; journalEntryId: number };
 type Payable = {
-    id: number; number: string; supplier: string; purchaseOrderId: number; receiptId: number;
+    id: number; number: string; sourceType: 'supplier' | 'payroll'; supplier: string;
+    payrollEmployeeCode: string | null; payrollPeriodCode: string | null;
+    purchaseOrderId: number | null; receiptId: number | null;
     issueDate: string; dueDate: string; currency: string; exchangeRate: string | null;
     total: string; baseTotal: string; paid: string; remaining: string; status: string;
     journalEntryId: number | null; payments: Payment[];
@@ -26,7 +28,7 @@ type Props = {
 
 const requestKey = () => globalThis.crypto?.randomUUID?.() ?? ('payment-' + Date.now() + '-' + Math.random().toString(36).slice(2));
 const money = (amount: string, currency: string) => amount + ' ' + currency;
-const statusLabel: Record<string, string> = { draft: 'پیش‌نویس', open: 'بدهی باز', partially_paid: 'پرداخت جزئی', paid: 'تسویه‌شده' };
+const statusLabel: Record<string, string> = { draft: 'پیش‌نویس', open: 'بدهی باز', partially_paid: 'پرداخت جزئی', paid: 'تسویه‌شده', cancelled: 'بدون مانده قابل پرداخت' };
 
 export default function FinancialPayablesPage() {
     const props = usePage().props as unknown as Props;
@@ -83,7 +85,7 @@ export default function FinancialPayablesPage() {
                             <ArrowRight className="size-4" /> بازگشت به دفترکل
                         </Link>
                         <h1 className="text-2xl font-bold">حساب‌های پرداختنی</h1>
-                        <p className="text-sm text-muted-foreground">بدهی تأمین‌کنندگان از روی رسید واقعی کالا؛ ثبت قطعی با تأیید مالی انجام می‌شود.</p>
+                        <p className="text-sm text-muted-foreground">بدهی تأمین‌کنندگان و حقوق پرسنل؛ پرداخت‌ها از مسیر دفترکل، حساب بانکی و چک ثبت می‌شوند.</p>
                         <nav className="flex flex-wrap gap-2 text-sm">
                             <Link className="underline underline-offset-4" href={'/workspaces/' + props.workspace.id + '/financial-receivables'}>دریافتنی‌ها</Link>
                             <Link className="underline underline-offset-4" href={'/workspaces/' + props.workspace.id + '/bank-reconciliation'}>تطبیق بانکی</Link>
@@ -100,7 +102,7 @@ export default function FinancialPayablesPage() {
                 {errors.length > 0 && <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">{errors.map((error, index) => <p key={index}>{error}</p>)}</div>}
 
                 {props.payables.length === 0 ? (
-                    <Card><CardContent className="p-10 text-center text-sm text-muted-foreground">هنوز رسید خرید دارای تأمین‌کننده برای ایجاد بدهی ثبت نشده است.</CardContent></Card>
+                    <Card><CardContent className="p-10 text-center text-sm text-muted-foreground">هنوز سند پرداختنی خرید یا حقوق برای این فضای کاری ثبت نشده است.</CardContent></Card>
                 ) : props.payables.map((item) => {
                     const selectableAccounts = props.accounts.filter((account) =>
                         account.currency === item.currency || account.currency === props.policy.currency,
@@ -111,7 +113,11 @@ export default function FinancialPayablesPage() {
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                     <div>
                                         <CardTitle className="flex flex-wrap items-center gap-2">{item.number}<Badge variant="outline">{statusLabel[item.status] ?? item.status}</Badge></CardTitle>
-                                        <CardDescription className="mt-1">{item.supplier} · سفارش #{item.purchaseOrderId} · رسید #{item.receiptId}</CardDescription>
+                                        <CardDescription className="mt-1">
+                                            {item.sourceType === 'payroll'
+                                                ? 'حقوق و دستمزد · دوره ' + (item.payrollPeriodCode ?? '—') + ' · کد پرسنلی ' + (item.payrollEmployeeCode ?? '—')
+                                                : item.supplier + ' · سفارش #' + (item.purchaseOrderId ?? '—') + ' · رسید #' + (item.receiptId ?? '—')}
+                                        </CardDescription>
                                     </div>
                                     {item.journalEntryId && <span className="text-xs text-muted-foreground">سند دفترکل #{item.journalEntryId}</span>}
                                 </div>
