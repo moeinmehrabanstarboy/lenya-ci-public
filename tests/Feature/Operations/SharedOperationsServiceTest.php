@@ -284,7 +284,8 @@ class SharedOperationsServiceTest extends TestCase
 
     public function test_inventory_never_goes_negative_and_failed_adjustment_rolls_back(): void
     {
-        [$owner, , $workspace] = $this->business();
+        [$owner, $tenant, $workspace] = $this->business();
+        DB::table('organizations')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->update(['currency' => 'USD']);
         $product = $this->product($owner, $workspace);
         $warehouse = $this->warehouse($owner, $workspace);
 
@@ -532,6 +533,7 @@ class SharedOperationsServiceTest extends TestCase
     public function test_purchase_receipt_item_must_belong_to_its_receipt_purchase_order(): void
     {
         [$owner, $tenant, $workspace] = $this->business('صحت ارتباط رسید خرید');
+        DB::table('organizations')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->update(['currency' => 'USD']);
         $product = $this->product($owner, $workspace);
         $warehouse = $this->warehouse($owner, $workspace);
         $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
@@ -618,6 +620,7 @@ class SharedOperationsServiceTest extends TestCase
     public function test_supplier_payables_use_immutable_receipt_cost_and_currency_snapshots(): void
     {
         [$owner, $tenant, $workspace] = $this->business('پرداختنی بر پایه رسید');
+        DB::table('organizations')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->update(['currency' => 'USD']);
 
         $product = $this->product($owner, $workspace, 'SNAPSHOT-PAYABLE-PRODUCT');
         $warehouse = $this->warehouse($owner, $workspace, 'SNAPSHOT-PAYABLE-WAREHOUSE');
