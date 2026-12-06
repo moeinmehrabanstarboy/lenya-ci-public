@@ -1976,6 +1976,19 @@ class ProjectAccountingWorkflowTest extends TestCase
             $this->assertArrayHasKey('amount', $exception->errors());
         }
 
+        try {
+            $projects->releaseContractGuarantee($workspace->getKey(), $guaranteeId, $owner, str_repeat('x', 501));
+            $this->fail('A release reason longer than 500 characters must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('release_note', $exception->errors());
+        }
+        $this->assertDatabaseHas('project_accounting_contract_guarantees', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $guaranteeId,
+            'status' => 'active',
+        ]);
+
         $projects->releaseContractGuarantee($workspace->getKey(), $guaranteeId, $owner, 'شرایط آزادسازی محقق شد.');
         $projects->releaseContractGuarantee($workspace->getKey(), $guaranteeId, $owner, 'تکرار درخواست آزادسازی');
         $this->assertDatabaseHas('project_accounting_contract_guarantees', [
