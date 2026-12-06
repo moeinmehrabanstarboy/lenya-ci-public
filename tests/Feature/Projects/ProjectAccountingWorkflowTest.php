@@ -11,8 +11,10 @@ use App\Services\Projects\ProjectAccountingService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -2264,5 +2266,95 @@ class ProjectAccountingWorkflowTest extends TestCase
             'id' => $secondRevisionId,
             'status' => 'draft',
         ]);
+    }
+
+    public function test_inactive_organization_manager_source_branch_revokes_project_access_to_other_branches(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('لغو دسترسی مدیر سازمان با غیرفعال شدن شعبه مبدأ');
+        $branchService = app(CreateBranch::class);
+        $sourceBranch = $branchService->execute($workspace, $owner, [
+            'name' => 'شعبه مبدأ مدیر پروژه',
+            'code' => 'PROJECT-ORG-SOURCE-A',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+        $targetBranch = $branchService->execute($workspace, $owner, [
+            'name' => 'شعبه مقصد مدیر پروژه',
+            'code' => 'PROJECT-ORG-TARGET-B',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+
+        $manager = User::factory()->create();
+        $roleKey = 'project-org-manager-source-status-test';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'مدیر سازمانی پروژه',
+            'permissions' => json_encode(
+                ['projects.view', 'projects.manage'],
+                JSON_THROW_ON_ERROR,
+            ),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $roleKey,
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $sourceBranch,
+            $owner,
+            (int) $manager->getKey(),
+            'organization_manager',
+        );
+
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $projects = app(ProjectAccountingService::class);
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'ORG-MANAGER-SOURCE-STATUS',
+            'title' => 'پروژه شعبه مقصد',
+            'branch_id' => $targetBranch->getKey(),
+            'budget_amount' => '0.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-org-source-status-001',
+        ]);
+
+        $beforeDeactivation = $projects->dashboard($workspace->getKey(), $projectId, $manager);
+        $this->assertTrue($beforeDeactivation['canManage']);
+        $visibleBeforeDeactivation = $projects->pageData($workspace->getKey(), $manager);
+        $this->assertContains(
+            $projectId,
+            $visibleBeforeDeactivation['projects']->getCollection()->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
+        );
+
+        // An organization-wide role is anchored to the active branch membership
+        // that granted it. Deactivating that source revokes access to peer branches.
+        $sourceBranch->update(['status' => 'inactive']);
+
+        $visibleAfterDeactivation = $projects->pageData($workspace->getKey(), $manager);
+        $this->assertNotContains(
+            $projectId,
+            $visibleAfterDeactivation['projects']->getCollection()->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
+        );
+
+        try {
+            $projects->dashboard($workspace->getKey(), $projectId, $manager);
+            $this->fail('An organization manager must lose access to peer branches when their source branch is inactive.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('project_accounting_projects', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'id' => $projectId,
+                'branch_id' => $targetBranch->getKey(),
+            ]);
+        }
     }
 }
