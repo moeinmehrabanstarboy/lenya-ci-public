@@ -277,6 +277,86 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
         ]);
     }
 
+    public function test_submission_history_uses_workspace_timezone_and_resolves_event_actor_name(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['timezone' => 'Asia/Tehran']);
+
+        $this->actingAs($owner)
+            ->post(route('workspaces.tax-invoices.profiles.store', $workspace), [
+                'seller_legal_name' => 'شرکت تاریخچه صورتحساب',
+                'taxpayer_identifier' => '12345678901234',
+                'terminal_id' => 'TERM-HISTORY-001',
+                'economic_code' => 'ECONOMIC-HISTORY-001',
+            ])
+            ->assertRedirect();
+
+        $profile = DB::table('tax_invoice_profiles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('scope_key', 'workspace')
+            ->firstOrFail();
+
+        $payload = json_encode([
+            'snapshot_schema' => 'lenya.tax_invoice_snapshot.v1',
+            'official_provider_schema' => false,
+            'provenance' => ['external_submission_performed' => false],
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $now = now();
+        $submissionId = (int) DB::table('tax_invoice_outbox')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => null,
+            'tax_profile_id' => $profile->id,
+            'source_type' => 'sale_order',
+            'source_id' => 999001,
+            'invoice_uid' => (string) \Illuminate\Support\Str::uuid(),
+            'idempotency_key' => 'test-tax-history-actor-0001',
+            'payload_ciphertext' => Crypt::encryptString($payload),
+            'payload_hash' => hash('sha256', $payload),
+            'status' => 'awaiting_provider',
+            'provider_key' => 'unconfigured',
+            'provider_tracking_id' => null,
+            'attempts' => 0,
+            'created_by' => $owner->getKey(),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('tax_invoice_outbox_events')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'submission_id' => $submissionId,
+            'event_key' => 'snapshot_queued',
+            'from_status' => null,
+            'to_status' => 'awaiting_provider',
+            'response_code' => null,
+            'response_summary' => 'Snapshot داخلی ذخیره شد؛ ارسال خارجی انجام نشده است.',
+            'actor_user_id' => $owner->getKey(),
+            'occurred_at' => $now,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('workspaces.tax-invoices.submissions.show', [$workspace, $submissionId]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('workspaces/tax-invoices/submissions/show')
+                ->where('workspace.timezone', 'Asia/Tehran')
+                ->where('events.0.eventKey', 'snapshot_queued')
+                ->where('events.0.actorName', $owner->name)
+                ->where('events.0.occurredAt', $now->toDateTimeString())
+                ->missing('events.0.actorUserId')
+                ->where('submission.providerKey', 'unconfigured')
+                ->where('submission.status', 'awaiting_provider')
+            );
+    }
+
     public function test_snapshot_rejects_a_sales_order_linked_to_another_sale_ledger_entry(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
