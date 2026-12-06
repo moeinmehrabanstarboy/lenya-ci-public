@@ -1913,9 +1913,9 @@ final class ProjectAccountingService
             if (Decimal::compare($budget, '0') > 0 && ! $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey())) {
                 throw new AuthorizationException('برای ثبت بودجه مرحله پروژه مجوز مدیریت مالی لازم است.');
             }
-            $startsOn = $data['planned_start_on'] ?? null;
-            $finishOn = $data['planned_finish_on'] ?? null;
-            if ($startsOn && $finishOn && $finishOn < $startsOn) {
+            $startsOn = $this->strictDate($data['planned_start_on'] ?? null, 'planned_start_on', true);
+            $finishOn = $this->strictDate($data['planned_finish_on'] ?? null, 'planned_finish_on', true);
+            if ($startsOn !== null && $finishOn !== null && $finishOn < $startsOn) {
                 throw ValidationException::withMessages(['planned_finish_on' => 'پایان مرحله قبل از شروع آن است.']);
             }
 
@@ -2070,9 +2070,9 @@ final class ProjectAccountingService
             $budget = $canManageFinance
                 ? $this->decimal($data['budget_amount'] ?? '0', 'budget_amount')
                 : (string) $stage->budget_amount;
-            $startsOn = $data['planned_start_on'] ?? null;
-            $finishOn = $data['planned_finish_on'] ?? null;
-            if ($startsOn && $finishOn && $finishOn < $startsOn) {
+            $startsOn = $this->strictDate($data['planned_start_on'] ?? null, 'planned_start_on', true);
+            $finishOn = $this->strictDate($data['planned_finish_on'] ?? null, 'planned_finish_on', true);
+            if ($startsOn !== null && $finishOn !== null && $finishOn < $startsOn) {
                 throw ValidationException::withMessages(['planned_finish_on' => 'پایان مرحله قبل از شروع آن است.']);
             }
 
@@ -2677,7 +2677,7 @@ final class ProjectAccountingService
             [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
             $key = $this->key($data['idempotency_key'] ?? null);
-            $logDate = (string) ($data['log_date'] ?? '');
+            $logDate = $this->strictDate($data['log_date'] ?? null, 'log_date');
             $description = trim((string) ($data['work_description'] ?? ''));
             if ($logDate === '' || $description === '' || mb_strlen($description) > 10000) {
                 throw ValidationException::withMessages(['work_description' => 'تاریخ و شرح کار روزانه الزامی است.']);
