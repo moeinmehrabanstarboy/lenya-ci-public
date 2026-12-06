@@ -199,6 +199,118 @@ class WorkspacePayrollAccessTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_payroll_correction_page_filters_slips_and_lines_by_historical_branch(): void
+    {
+        $scenario = $this->createPayrollScenario('Payroll correction branch isolation');
+        [$owner, $tenant, $workspace, $mainBranch, , $mainSlip, $secondarySlip, , , , $mainRunId] = $scenario;
+
+        $chart = collect(app(ChartOfAccounts::class)->ensure($workspace, $owner))->keyBy('code');
+        $approvedRun = app(ApprovePayrollRun::class)->execute($workspace, $owner, $mainRunId);
+        $this->assertSame('approved', $approvedRun->status);
+
+        $postedRun = app(PostPayrollRunToLedger::class)->execute(
+            $workspace,
+            $owner,
+            $mainRunId,
+            [
+                'chart_accounts' => [
+                    'payroll_expense' => (int) $chart['6000']->id,
+                    'employer_insurance_expense' => (int) $chart['6000']->id,
+                    'net_payable' => (int) $chart['2000']->id,
+                    'income_tax_payable' => (int) $chart['2300']->id,
+                    'employee_insurance_payable' => (int) $chart['2100']->id,
+                    'employer_insurance_payable' => (int) $chart['2100']->id,
+                    'deduction_accounts' => [],
+                ],
+            ],
+        );
+        $this->assertSame('posted', $postedRun->status);
+
+        $correction = app(PayrollRunCorrectionService::class)->create($workspace, $owner, [
+            'run_id' => $mainRunId,
+            'reason' => 'اصلاحیه آزمایشی برای بررسی جداسازی شعب',
+            'lines' => [
+                [
+                    'original_slip_id' => $mainSlip,
+                    'correction_type' => 'earning',
+                    'component_code' => 'BRANCH_SCOPE_EARNING',
+                    'description' => 'اصلاح مزایا',
+                    'amount_delta' => '100',
+                    'chart_account_id' => (int) $chart['6000']->id,
+                ],
+                [
+                    'original_slip_id' => $mainSlip,
+                    'correction_type' => 'other',
+                    'component_code' => 'NET_PAYABLE',
+                    'description' => 'موازنه پرداخت خالص',
+                    'amount_delta' => '100',
+                    'chart_account_id' => (int) $chart['2000']->id,
+                ],
+            ],
+        ]);
+
+        $secondarySlipRow = DB::table('payroll_slips')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $secondarySlip)
+            ->first(['employee_id', 'branch_id']);
+
+        $this->assertNotNull($secondarySlipRow);
+        $this->assertSame((int) $mainBranch->getKey() !== (int) $secondarySlipRow->branch_id, true);
+
+        // Simulate inconsistent legacy data to ensure the page fails closed
+        // even when a foreign-branch slip is attached to a visible run.
+        DB::table('payroll_slips')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $secondarySlip)
+            ->update(['run_id' => $mainRunId]);
+
+        // Draft-only inserts are allowed by the database immutability trigger.
+        // This fixture simulates a foreign-branch line in an otherwise visible correction.
+        DB::table('payroll_run_correction_lines')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'correction_id' => $correction->getKey(),
+            'original_slip_id' => $secondarySlip,
+            'employee_id' => $secondarySlipRow->employee_id,
+            'correction_type' => 'earning',
+            'component_code' => 'FOREIGN_BRANCH_TEST',
+            'description' => 'ردیف شعبه غیرمجاز برای آزمون جداسازی',
+            'amount_delta' => '1.0000',
+            'chart_account_id' => $chart['6000']->id,
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $viewer = $this->addWorkspaceMember(
+            $owner,
+            $tenant,
+            $workspace,
+            'payroll-correction-branch-reader',
+            ['payroll.view', 'payroll.compensation.view'],
+            $mainBranch->getKey(),
+        );
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.payroll.corrections.index', [
+                $workspace,
+                'run_id' => $mainRunId,
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/payroll/corrections/index')
+                ->has('slips', 1)
+                ->where('slips.0.id', $mainSlip)
+                ->has('corrections', 1)
+                ->has('correctionLines', 2)
+                ->where('correctionLines.0.originalSlipId', $mainSlip)
+                ->where('correctionLines.1.originalSlipId', $mainSlip)
+                ->has('corrections.0.slipTotals.before', 1));
+    }
+
     public function test_finalized_payroll_report_requires_compensation_access_and_respects_branch_scope(): void
     {
         $scenario = $this->createPayrollScenario('Payroll finalized report');
