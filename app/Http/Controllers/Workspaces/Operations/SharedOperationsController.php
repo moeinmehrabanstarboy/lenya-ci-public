@@ -264,9 +264,10 @@ class SharedOperationsController extends Controller
             'product_id' => ['required', 'integer'],
             'warehouse_id' => ['required', 'integer'],
             'direction' => ['required', Rule::in(['in', 'out'])],
-            'quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
-            'unit_cost' => ['nullable', 'numeric', 'gte:0', 'decimal:0,4', 'required_with:currency'],
-            'currency' => ['nullable', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/', 'required_with:unit_cost'],
+            'opening_valuation' => ['sometimes', 'boolean'],
+            'quantity' => ['nullable', 'required_unless:opening_valuation,1', 'numeric', 'gt:0', 'decimal:0,4'],
+            'unit_cost' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4', 'required_with:currency', 'required_if:opening_valuation,1'],
+            'currency' => ['nullable', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/', 'required_with:unit_cost', 'required_if:opening_valuation,1'],
             'reason' => ['nullable', 'string', 'min:3', 'max:255'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
