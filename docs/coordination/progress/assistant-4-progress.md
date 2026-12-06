@@ -14,7 +14,7 @@
 
 ## Current status
 
-- Mission state: party/customer/supplier UI and backend revision-safe edit checkpoint committed; vertical workflow audit continues.
+- Mission state: party/customer/supplier checkpoint committed; Hospitality reservation date/availability/branch-authorization test coverage is the active workstream.
 - Actual overall progress: **10%**. Repository/history audit, customer/supplier end-to-end review and the first revision-safe party UI/backend checkpoint are complete; vertical audit and feature work remain.
 - Completed audit findings:
   - The customer/supplier filter already runs in the server Query Builder before `paginate(20)`; it includes `both` records for either relevant directory.
@@ -76,7 +76,7 @@
 ## Tests and validation
 
 - GitHub Actions for implementation SHA `e83612c23b02b76f88f6b44234c693bbe89d11e0`: SQLite workflow regression tests passed; SQLite migrations rolled back and reapplied; security dependency audit passed; static checks failed solely on an unused `useMemo` import in the party UI. Frontend contracts and production build were skipped because static checks halted the job.
-- MySQL 8.4 migration step passed. The full Laravel suite completed with 656 passed, 1 failed, 1 skipped (5,021 assertions); the only failure was the new supplier-paging test expecting 25 instead of 26. The 26th row is the intentionally shared `both` party, which must appear in both customer and supplier lists. Corrected expectation is committed in the current checkpoint.
+- MySQL 8.4 migration step passed. The full Laravel suite on SHA `e83612c23b02b76f88f6b44234c693bbe89d11e0` completed with 656 passed, 1 failed, 1 skipped (5,021 assertions); the only failure was a new supplier-paging assertion expecting 25 instead of 26. The 26th row is the intentionally shared `both` party, which belongs in both lists. Corrected expectation is committed as `b9218eeb11035812a4da6d96dba15b3d49f5140e`; verification on that SHA is running.
 - No local WAMP/browser test was executed.
 - Existing focused tests found:
   - `tests/Feature/Operations/StoreVerticalRoutesTest.php` includes type filtering, update audit, cross-Workspace denial and branch-scoped denial.
@@ -84,9 +84,19 @@
 - New tests were added for customer/supplier filtering before pagination, server search, update replay, stale revision, workspace isolation and branch authorization. The frontend contract was extended for server-side party filters and the revision-safe edit route. CI has not yet executed the frontend contract after the unused-import fix.
 - Full required suite pending feature freeze: Operations, Store, Restaurant, Gaming, Hospitality, isolation, MySQL 8.4, concurrency, frontend contract, TypeScript, lint/format, build, browser/accessibility, security.
 
+## Active workstream checkpoint — Hospitality reservation validation
+
+- Backend review confirms `HospitalityService::availability()` excludes non-ready rooms, insufficient room capacity, and room/date overlaps; the overlap predicate uses half-open date ranges (`existing.arrival < requested.departure` and `existing.departure > requested.arrival`).
+- `createReservation()` locks the branch-scoped room row before checking overlap, then persists an idempotency hash, reservation event and audit record.
+- `updateReservationDates()` checks revision/status, keeps check-in date fixed after arrival, only extends an active stay, locks the room, rechecks rate coverage and overlapping reservations, and updates the open folio when a checked-in stay is extended.
+- Authorization context denies a user with active branch assignments from reading or writing another branch in the same Workspace.
+- Coverage gap: repository tree currently contains only `tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php`; no dedicated test class for availability/date updates/branch-only access was found.
+- Planned new file: `tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php`.
+- Planned cases: adjacent reservations are permitted; overlapping date change is rejected without mutation; valid date change increments revision; same idempotency-key replay does not duplicate history; stale revision returns conflict; availability respects reservation overlap; a branch-only user cannot access another branch.
+- No production Hospitality code will be changed unless these tests expose a concrete defect.
+
 ## Exact next step
 
-1. Remove the unused React `useMemo` import and confirm the next CI run passes static quality checks.
-2. Inspect complete Hospitality reservation date-change and availability flows; add missing overlap, concurrency, idempotency, stale-revision and Branch-isolation regression tests only where coverage is absent.
-3. Audit Restaurant reservation/Waitlist/KDS flows and fill proven coverage gaps.
-4. Continue Store, Gaming and vertical UX/accessibility review, then run the full suite and prepare the final Draft PR.
+1. Add the above focused Hospitality Feature tests and run them through GitHub Actions on MySQL 8.4.
+2. Inspect Restaurant reservation/Waitlist/KDS contract and existing UI tests; add tests only for proven uncovered behavior.
+3. Continue Store, Gaming and vertical UX/accessibility review, then run the full suite and prepare the final Draft PR.
