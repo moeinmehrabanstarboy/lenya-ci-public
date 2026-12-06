@@ -119,6 +119,12 @@ void test('BOM routing operations are editable, scoped, and finance rates are pe
     );
     assert.match(featureTests, /mfg-bom-operation-test-0001/);
     assert.match(featureTests, /70\.0000/);
+    assert.match(service, /hasOverlappingTime/);
+    assert.match(service, /workspace_members.*lockForUpdate/);
+    assert.match(
+        featureTests,
+        /One operator must not have overlapping time logs across separate production orders/,
+    );
     assert.match(
         featureTests,
         /test_bom_routing_operations_are_branch_scoped_and_finance_rates_are_hidden/,
