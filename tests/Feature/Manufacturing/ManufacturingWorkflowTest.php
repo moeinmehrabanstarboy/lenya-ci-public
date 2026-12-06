@@ -1987,6 +1987,70 @@ class ManufacturingWorkflowTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'bom_id' => $bomId,
         ]);
+
+        $service->addBomOperation($workspace->getKey(), $owner, $bomId, [
+            'work_center_id' => $sharedCenterId,
+            'name' => 'عملیات روی مرکز مشترک',
+            'standard_minutes' => '30.0000',
+            'idempotency_key' => 'mfg-shared-center-bom-operation',
+        ]);
+        $service->approveBom($workspace->getKey(), $owner, $bomId);
+
+        $branchWarehouseId = app(\\App\\Services\\Operations\\SharedOperationsService::class)->storeWarehouse(
+            $workspace->getKey(),
+            $owner,
+            [
+                'code' => 'MFG-BRANCH-SHARED-CENTER-WH',
+                'name' => 'انبار شعبه برای سفارش',
+                'branch_id' => $branch->getKey(),
+            ],
+        );
+
+        try {
+            $service->createProductionOrder($workspace->getKey(), $manager, [
+                'product_id' => $finishedProductId,
+                'bom_id' => $bomId,
+                'warehouse_id' => $branchWarehouseId,
+                'planned_quantity' => '1.0000',
+                'idempotency_key' => 'mfg-branch-global-center-order-denied',
+            ]);
+            $this->fail('A branch-scoped manager must not create an order that allocates a Workspace-wide work center.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('manufacturing_production_orders', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'idempotency_key' => 'mfg-branch-global-center-order-denied',
+            ]);
+        }
+
+        // An order created by a Workspace manager must not let a branch manager
+        // schedule capacity on a Workspace-wide center through a second endpoint.
+        $ownerOrderId = $service->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $branchWarehouseId,
+            'planned_quantity' => '1.0000',
+            'idempotency_key' => 'mfg-owner-global-center-order',
+        ]);
+
+        try {
+            $service->planOrderSchedule($workspace->getKey(), $ownerOrderId, $manager, [
+                'start_on' => today()->toDateString(),
+                'idempotency_key' => 'mfg-branch-global-center-schedule-denied',
+            ]);
+            $this->fail('A branch-scoped manager must not reserve Workspace-wide work-center capacity.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('manufacturing_production_order_schedule_revisions', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'production_order_id' => $ownerOrderId,
+            ]);
+            $this->assertDatabaseMissing('manufacturing_operation_capacity_allocations', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'production_order_id' => $ownerOrderId,
+            ]);
+        }
     }
 
     public function test_manufactured_child_orders_receive_parent_nested_alternative_selections(): void
