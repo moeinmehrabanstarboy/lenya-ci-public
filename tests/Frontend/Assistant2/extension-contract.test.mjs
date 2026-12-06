@@ -227,6 +227,10 @@ void test('project pages support contracts, weighted WBS, progress, documents an
     assert.match(page, /advance_recovery/);
     assert.match(page, /retention_amount/);
     assert.match(page, /correction_of_id/);
+    assert.match(page, /has_active_correction/);
+    assert.match(page, /این صورت‌وضعیت اصلاح شده است/);
+    assert.match(service, /has_active_correction/);
+    assert.match(service, /remaining_payable_amount\s*=\s*!\s*\$valuation->has_active_correction/);
     assert.match(page, /ledgerEntries/);
     assert.match(list, /\/reports\/period/);
     assert.match(service, /contract_milestone_id/);
