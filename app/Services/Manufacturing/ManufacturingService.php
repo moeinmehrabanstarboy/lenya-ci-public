@@ -393,16 +393,64 @@ final class ManufacturingService
             ->where('workspace_id', $workspace->getKey())
             ->value('currency'));
         $canViewAllBranches = in_array($membership->role, ['owner', 'admin', 'manager'], true);
-        $branchIds = $canViewAllBranches
-            ? []
-            : DB::table('branch_memberships')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
+        $branchIds = [];
+
+        if (! $canViewAllBranches) {
+            $branchMemberships = DB::table('branch_memberships as memberships')
+                ->join('branches as assigned_branches', function ($join): void {
+                    $join->on('assigned_branches.id', '=', 'memberships.branch_id')
+                        ->on('assigned_branches.tenant_id', '=', 'memberships.tenant_id')
+                        ->on('assigned_branches.workspace_id', '=', 'memberships.workspace_id');
+                })
+                ->where('memberships.tenant_id', $tenant->getKey())
+                ->where('memberships.workspace_id', $workspace->getKey())
+                ->where('memberships.user_id', $actor->getKey())
+                ->where('memberships.status', 'active')
+                ->get([
+                    'memberships.branch_id',
+                    'memberships.role',
+                    'assigned_branches.organization_id',
+                ]);
+
+            $branchIds = $branchMemberships
                 ->pluck('branch_id')
                 ->map(static fn ($id): int => (int) $id)
                 ->all();
+            $organizationIds = $branchMemberships
+                ->where('role', 'organization_manager')
+                ->pluck('organization_id')
+                ->filter()
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($organizationIds !== []) {
+                $organizationBranchIds = DB::table('branches')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('status', 'active')
+                    ->whereIn('organization_id', $organizationIds)
+                    ->pluck('id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->all();
+
+                $branchIds = array_values(array_unique([
+                    ...$branchIds,
+                    ...$organizationBranchIds,
+                ]));
+            }
+        }
+
+        $branchOptionsQuery = $scope(DB::table('branches'))
+            ->where('status', 'active');
+        if (! $canViewAllBranches) {
+            $branchOptionsQuery->whereIn('id', $branchIds);
+        }
+        $branches = $branchOptionsQuery
+            ->orderBy('name')
+            ->get(['id', 'code', 'name']);
+
         $applyBranchScope = static function ($query, string $column = 'branch_id') use ($canViewAllBranches, $branchIds): void {
             if (! $canViewAllBranches) {
                 $query->where(static function ($branchQuery) use ($column, $branchIds): void {
@@ -883,6 +931,8 @@ final class ManufacturingService
             'canManage' => $canManage,
             'canViewFinance' => $canViewFinance,
             'canManageFinance' => $canManageFinance,
+            'canManageAllBranches' => $canViewAllBranches,
+            'branches' => $branches,
             'financialAccounts' => $financialAccounts,
             'expenseCategories' => $expenseCategories,
             'products' => $products,
