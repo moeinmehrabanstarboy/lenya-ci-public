@@ -50,6 +50,16 @@ final class WorkspacePayrollController extends Controller
     ): Response {
         $tenant = $currentTenant->require();
         $actor = $request->user();
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['currency', 'timezone']);
+        abort_unless($organization, 404);
+
+        $timezone = filled($organization->timezone)
+            ? (string) $organization->timezone
+            : (string) config('app.timezone', 'UTC');
+
         $branchScope = $authorization->branchScope($workspace, $actor, 'payroll.view');
         $canManage = false;
 
@@ -146,8 +156,9 @@ final class WorkspacePayrollController extends Controller
             'workspace' => [
                 'id' => (int) $workspace->getKey(),
                 'name' => $workspace->name,
-                'currency' => $workspace->organization?->currency,
+                'currency' => $organization->currency,
             ],
+            'today' => now($timezone)->toDateString(),
             'canManage' => $canManage,
             'canViewCompensation' => $canViewCompensation,
             'employees' => $employees->map(fn (PayrollEmployee $employee): array => [
