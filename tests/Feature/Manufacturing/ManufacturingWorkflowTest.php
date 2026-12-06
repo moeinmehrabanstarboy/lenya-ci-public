@@ -1719,6 +1719,44 @@ class ManufacturingWorkflowTest extends TestCase
             ]);
         }
 
+        // Shared inventory operations must apply the same active-source rule
+        // when they accept manufacturing.manage in place of operations.manage.
+        $sharedOperations = app(SharedOperationsService::class);
+        $rawProductId = $this->product($owner, $workspace->getKey(), 'MFG-ORG-REVOKED-SOURCE');
+        $branchWarehouseId = $sharedOperations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'MFG-ORG-REVOKED-SOURCE-WH',
+            'name' => 'انبار شعبه پس از غیرفعال‌سازی مبدأ',
+            'branch_id' => $thirdBranch->getKey(),
+        ]);
+        $sharedOperations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawProductId,
+            'warehouse_id' => $branchWarehouseId,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'reason' => 'موجودی اولیه برای آزمون دسترسی تولید',
+            'idempotency_key' => 'mfg-org-revoked-source-stock-in',
+        ]);
+
+        try {
+            $sharedOperations->reserveManufacturingStock(
+                $workspace->getKey(),
+                $manager,
+                $rawProductId,
+                $branchWarehouseId,
+                '1.0000',
+            );
+            $this->fail('A manager whose organization source branch is inactive must not reserve stock through the manufacturing bridge.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('operations_stock_balances', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $branchWarehouseId,
+                'product_id' => $rawProductId,
+                'quantity' => '5.0000',
+                'reserved_quantity' => '0.0000',
+            ]);
+        }
+
         // A valid manager membership in another workspace must not authorize
         // a branch ID from this workspace (even when both workspaces share a tenant).
         $otherWorkspace = Workspace::create([
