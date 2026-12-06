@@ -488,7 +488,7 @@
 - Partial/uncommitted work: no partially written GitHub file is known. Local worktree/dirty status remains unavailable via the GitHub-only environment; no user-local change has been touched or discarded.
 - Tests: no new PHP, TypeScript, Node, browser, MySQL, or concurrency tests were executed in this checkpoint. The static contract count is a source count, not a pass result. No test result is claimed for the new code.
 - Last source-verified SHA before this checkpoint: `07e437eefd4cb0d800188be6a2446ae5805e9afc`. This is a source-inspection checkpoint, not a validated/tested release SHA.
-- Current overall implementation estimate: **52%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
+- Current overall implementation estimate: **53%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
 - Next: audit Store returns, receiving, cash shift, stock valuation visibility and concurrent inventory update paths; then revisit Restaurant billing/KDS and Hospitality/Gaming UI keyboard, mobile, loading, empty and error-state coverage. Continue branch and progress checkpoints. Keep PR #67 Draft and unmerged; defer the full required test matrix until Feature Freeze.
 
 ## Recovery checkpoint — Inventory scope, store returns, stocktake and cash operations (2026-12-06)
@@ -716,3 +716,19 @@
 - Files changed: resources/js/lib/finance.ts, resources/js/pages/verticals/restaurant/live/index.tsx, tests/Frontend/Assistant4/vertical-ux-contract.test.mjs, and this Progress file.
 - Current overall implementation estimate: **52%**. This is a scope estimate only, not validation or release-readiness.
 - Next: continue reviewing Restaurant bill and payment idempotency, Gaming reservation/waitlist UI and station authorization, Hospitality housekeeping/accessibility, and Store POS/cash flows. Keep PR #67 Draft/unmerged. Continue deferring the full validation matrix until Feature Freeze.
+
+
+## Recovery checkpoint — Gaming waitlist end-session lock order and Feature coverage (2026-12-06)
+
+- Verified branch HEAD `c9efc08d244fe34d67291bedc0458425822e7bc6`; PR #67 remains open Draft with matching head and base `development`. No merge performed.
+- Found the second half of a Gaming InnoDB lock-order inversion: session start from an assigned Waitlist entry locks entry → station, but session end previously locked station before re-reading/locking the Waitlist entry.
+- Corrected GamingService::endSession(): after locking the active session, it now rejects corrupted sessions linked to both reservation and Waitlist, then locks the linked reservation or Waitlist entry before station. For Waitlist sessions it verifies same Tenant + Workspace + Branch, in_session state and station ID; the already-locked row is reused to mark the entry completed and write its event. This now matches startSession and transitionWaitlistEntry entry → station ordering.
+- Added static contract `Gaming end-session locks a linked in-session waitlist entry before the station`.
+- Added Feature test `test_waitlist_linked_session_completes_the_entry_and_releases_the_station_on_end()`: creates a station and tariff, creates a waitlist entry, transitions waiting → ready → assigned, starts a linked session, then ends it and asserts waitlist completed, station available, revisions and immutable Waitlist event. This is source-authored but unexecuted.
+- Commits: `fb34bcdab6e1d4cb13cf235e989b2c7af6a94966` (align end-session Waitlist lock order), `a48d3bc5...` (static Waitlist lock-order contract, full SHA to be confirmed below), `c9efc08d244fe34d67291bedc0458425822e7bc6` (Feature workflow), followed by this progress checkpoint.
+- Static Assistant-4 frontend contract file now has 39 test declarations. They have not been executed.
+- Source-only verification confirmed reservation and Waitlist pre-locks precede station lock; Waitlist state/station invariants are checked; end-session reuses the already-locked Waitlist row; Feature test checks event entry_id/from_status/to_status and status/revision progression.
+- No PHP/Pest/PHPUnit/Node/TypeScript/browser/MySQL/concurrency tests were run. The new Feature and static contracts are not reported as passing.
+- Files changed: app/Services/Gaming/GamingCenterService.php, tests/Feature/Gaming/GamingSessionWorkflowTest.php, tests/Frontend/Assistant4/vertical-ux-contract.test.mjs, and this Progress file.
+- Current overall implementation estimate: **53%**. This is a scope estimate only, not validation or release-readiness.
+- Next: inspect Hospitality housekeeping state/keyboard/error paths, Store POS/cash and return flows, then add remaining Feature coverage before Feature Freeze. Keep PR #67 Draft/unmerged and defer full validation matrix until Feature Freeze.
