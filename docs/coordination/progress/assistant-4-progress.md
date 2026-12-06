@@ -93,7 +93,7 @@
 - Coverage gap: repository tree currently contains only `tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php`; no dedicated test class for availability/date updates/branch-only access was found.
 - Added `tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php` with three focused scenarios: adjacent versus overlapping ranges and revision/idempotency; checked-in stay extension updates the open folio; branch-scoped members cannot read or write another branch.
 - Hospitality Feature tests ran against MySQL 8.4 on SHA `03e38944dfa32b8d2755391464224b754f63c50d`: two of three new scenarios passed (availability/overlap/revision/idempotency and checked-in extension/folio); the branch-access scenario initially failed because the test called `CreateBranch` directly after HTTP requests had cleared `CurrentTenant`. The test now explicitly restores the tenant context before the direct service call.
-- The full suite result on that SHA was 659 passed, 1 failed, 1 skipped (5,079 assertions); the one failure was the setup issue above. Formatter verification for the latest frontend format checkpoint is still pending.
+- The full suite result on SHA `03e38944dfa32b8d2755391464224b754f63c50d` was 659 passed, 1 failed, 1 skipped (5,079 assertions); the one failure was the branch test setup issue and is fixed. On SHA `f46f487d17f480bcee3c522ae5b633bad5b85933`, static checking stopped at one Pint style issue in the new test file (`Collection` import/PHPDoc); this has been corrected in the current checkpoint. Frontend Oxfmt verification is still pending.
 
 ## Exact next step
 

@@ -11,6 +11,7 @@ use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -361,7 +362,7 @@ class HospitalityReservationWorkflowTest extends TestCase
      *     tenant: mixed,
      *     workspace: mixed,
      *     branch: mixed,
-     *     rooms: \Illuminate\Support\Collection,
+     *     rooms: Collection,
      *     rateId: int,
      *     session: array<string, int>,
      *     base: array<int, int>
