@@ -2506,6 +2506,22 @@ class ProjectAccountingWorkflowTest extends TestCase
             $this->assertArrayHasKey('starts_on', $exception->errors());
         }
 
+        try {
+            $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+                'contract_amount' => '1000.0000',
+                'currency' => $currency,
+                'milestones' => [[
+                    'title' => 'مرحله دارای تاریخ نامعتبر',
+                    'amount' => '100.0000',
+                    'planned_on' => '2026-02-30',
+                ]],
+                'idempotency_key' => 'date-invalid-milestone-0001',
+            ]);
+            $this->fail('Impossible milestone dates must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('milestones.0.planned_on', $exception->errors());
+        }
+
         $revisionId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
             'contract_amount' => '1000.0000',
             'currency' => $currency,
@@ -2539,5 +2555,51 @@ class ProjectAccountingWorkflowTest extends TestCase
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('due_on', $exception->errors());
         }
+        try {
+            $projects->submitProgressReport($workspace->getKey(), $projectId, $owner, [
+                'period_start' => '2026-02-30',
+                'period_end' => '2026-03-31',
+                'summary' => 'گزارش با تاریخ نامعتبر',
+                'items' => [],
+                'idempotency_key' => 'date-invalid-progress-0001',
+            ]);
+            $this->fail('Impossible progress report dates must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('period_start', $exception->errors());
+        }
+
+        try {
+            $projects->periodReport($workspace->getKey(), $owner, '2026-02-30', '2026-03-31');
+            $this->fail('Impossible period report dates must be rejected by the service.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('starts_on', $exception->errors());
+        }
+
+        try {
+            $projects->createStage($workspace->getKey(), $projectId, $owner, [
+                'code' => 'DATE-STAGE-INVALID',
+                'title' => 'مرحله با تاریخ نامعتبر',
+                'weight_percent' => '100',
+                'budget_amount' => '0.0000',
+                'planned_start_on' => '2026-02-30',
+                'planned_finish_on' => '2026-03-31',
+                'idempotency_key' => 'date-invalid-stage-0001',
+            ]);
+            $this->fail('Impossible WBS stage dates must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('planned_start_on', $exception->errors());
+        }
+
+        try {
+            $projects->createDailyLog($workspace->getKey(), $projectId, $owner, [
+                'log_date' => '2026-02-30',
+                'work_description' => 'گزارش روزانه با تاریخ نامعتبر',
+                'idempotency_key' => 'date-invalid-daily-log-0001',
+            ]);
+            $this->fail('Impossible daily log dates must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('log_date', $exception->errors());
+        }
+
     }
 }
