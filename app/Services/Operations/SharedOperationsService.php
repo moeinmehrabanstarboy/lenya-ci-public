@@ -1763,14 +1763,13 @@ class SharedOperationsService
         DB::transaction(function () use ($workspaceId, $actor, $data) {
             $branchIds = $this->branchIdsForWarehouses($workspaceId, [(int) $data['warehouse_id']]) ?? [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
-            $delta = $data['direction'] === 'in' ? $data['quantity'] : '-'.$data['quantity'];
             $reason = filled($data['reason'] ?? null) ? trim((string) $data['reason']) : null;
             $unitCost = isset($data['unit_cost']) ? Decimal::add((string) $data['unit_cost'], '0') : null;
             $currency = isset($data['currency']) ? strtoupper(trim((string) $data['currency'])) : null;
-            if (($unitCost === null) !== ($currency === null) || ($unitCost !== null && $data['direction'] !== 'in')) {
+            if (($unitCost === null) !== ($currency === null) || (($unitCost !== null || ! empty($data['opening_valuation'])) && $data['direction'] !== 'in')) {
                 throw ValidationException::withMessages(['unit_cost' => 'برای ارزش‌گذاری، بهای واحد و ارز را فقط در ورود موجودی با هم ثبت کنید.']);
             }
-            if ($unitCost !== null) {
+            if ($unitCost !== null || ! empty($data['opening_valuation'])) {
                 $this->assertFinanceWritePermission((int) $workspace->getKey(), $actor);
                 $organizationCurrency = strtoupper((string) DB::table('organizations')
                     ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
@@ -1779,6 +1778,48 @@ class SharedOperationsService
                     throw ValidationException::withMessages(['currency' => 'ارز ارزش‌گذاری باید با ارز عملیاتی Workspace یکسان باشد.']);
                 }
             }
+
+            if (! empty($data['opening_valuation'])) {
+                if ($unitCost === null || Decimal::compare($unitCost, '0') <= 0 || $reason === null) {
+                    throw ValidationException::withMessages(['unit_cost' => 'برای ارزش‌گذاری افتتاحیه، بهای مثبت، ارز و دلیل ثبت لازم است.']);
+                }
+                $balance = DB::table('operations_stock_balances')
+                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', (int) $data['product_id'])->where('warehouse_id', (int) $data['warehouse_id'])
+                    ->lockForUpdate()->first();
+                if (! $balance || Decimal::compare((string) $balance->quantity, '0') <= 0) {
+                    throw ValidationException::withMessages(['quantity' => 'برای ارزش‌گذاری افتتاحیه باید موجودی فیزیکی مثبت از قبل ثبت شده باشد.']);
+                }
+                if ($balance->average_unit_cost !== null || $balance->valuation_currency !== null) {
+                    throw ValidationException::withMessages(['unit_cost' => 'این موجودی قبلاً ارزش‌گذاری شده است و ارزش‌گذاری مجدد مستقیم مجاز نیست.']);
+                }
+                if (DB::table('operations_inventory_movements')
+                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                    ->where('idempotency_key', $data['idempotency_key'])->exists()) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این درخواست قبلاً ثبت شده است.']);
+                }
+                DB::table('operations_stock_balances')->where('id', $balance->id)->update([
+                    'average_unit_cost' => $unitCost,
+                    'valuation_currency' => $currency,
+                    'updated_at' => now(),
+                ]);
+                DB::table('operations_inventory_movements')->insert([
+                    'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                    'warehouse_id' => (int) $data['warehouse_id'], 'product_id' => (int) $data['product_id'],
+                    'type' => 'opening_valuation', 'reason' => $reason, 'quantity' => '0.0000',
+                    'reference_type' => 'opening_valuation', 'reference_id' => null,
+                    'unit_cost' => $unitCost, 'total_cost' => Decimal::multiply((string) $balance->quantity, $unitCost),
+                    'valuation_currency' => $currency, 'idempotency_key' => $data['idempotency_key'],
+                    'created_by' => $actor->getKey(), 'created_at' => now(), 'updated_at' => now(),
+                ]);
+                $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'operations.inventory.opening_valued', 'operations_product', (int) $data['product_id'], [
+                    'warehouse_id' => (int) $data['warehouse_id'], 'has_reason' => true,
+                ]);
+
+                return;
+            }
+
+            $delta = $data['direction'] === 'in' ? $data['quantity'] : '-'.$data['quantity'];
             $this->applyStock(
                 $tenant->id, $workspace->id, (int) $data['product_id'], (int) $data['warehouse_id'],
                 $delta, $data['idempotency_key'], $actor->id, 'adjustment', 'manual_adjustment', null, $reason, $unitCost, $currency,
