@@ -18,7 +18,7 @@ Schedule::command('payments:vandar-reconcile')
 
 Schedule::command('cheques:deliver-reminders')
     ->everyThirtyMinutes()
-    ->withoutOverlapping(10);
+    ->withoutOverlapping(40);
 
 Schedule::command('payroll:finalize-contract-terminations')
     ->dailyAt('01:15')
