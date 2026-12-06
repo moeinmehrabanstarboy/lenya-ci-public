@@ -1702,7 +1702,7 @@ class SharedOperationsService
                 ->where('workspace_id', $workspaceId)
                 ->where('id', $output->production_order_id)
                 ->lockForUpdate()
-                ->first(['branch_id', 'status']);
+                ->first(['branch_id', 'status', 'product_id', 'warehouse_id']);
 
             $warehouse = DB::table('operations_warehouses')
                 ->where('tenant_id', $tenant->getKey())
@@ -1724,6 +1724,12 @@ class SharedOperationsService
             if (! $order || ! $warehouse
                 || (int) ($warehouse->branch_id ?? 0) !== (int) ($order->branch_id ?? 0)
                 || ! $movement
+                || (int) $output->created_by !== (int) $actor->getKey()
+                || (int) $movement->created_by !== (int) $actor->getKey()
+                || (int) $output->product_id !== (int) $order->product_id
+                || (int) $output->warehouse_id !== (int) $order->warehouse_id
+                || (int) $movement->product_id !== (int) $output->product_id
+                || (int) $movement->warehouse_id !== (int) $output->warehouse_id
                 || Decimal::compare((string) $movement->quantity, (string) $output->quantity) !== 0
                 || $movement->unit_cost === null
                 || $movement->total_cost === null
@@ -1772,13 +1778,17 @@ class SharedOperationsService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('idempotency_key', $idempotencyKey)
-                ->first(['id', 'type', 'reference_type', 'reference_id', 'quantity', 'total_cost', 'valuation_currency']);
+                ->first(['id', 'type', 'reference_type', 'reference_id', 'product_id', 'warehouse_id', 'quantity', 'unit_cost', 'total_cost', 'valuation_currency', 'created_by']);
 
             if ($existingMovement) {
                 if ($existingMovement->type !== 'manufacturing_output_reversal'
                     || $existingMovement->reference_type !== 'manufacturing_output_reversal'
                     || (int) $existingMovement->reference_id !== $outputId
+                    || (int) $existingMovement->product_id !== (int) $output->product_id
+                    || (int) $existingMovement->warehouse_id !== (int) $output->warehouse_id
+                    || (int) $existingMovement->created_by !== (int) $actor->getKey()
                     || Decimal::compare((string) $existingMovement->quantity, '-'.$quantity) !== 0
+                    || Decimal::compare((string) $existingMovement->unit_cost, (string) $movement->unit_cost) !== 0
                     || Decimal::compare((string) $existingMovement->total_cost, $reversalAmount) !== 0
                     || strtoupper((string) $existingMovement->valuation_currency) !== strtoupper((string) $movement->valuation_currency)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای برگشت دیگری استفاده شده است.']);
