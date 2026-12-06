@@ -933,3 +933,22 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
   - `tests/Feature/Payments/VandarCheckoutTest.php`
 - The new reconciliation tests and command have not yet been executed.
 - Latest application code SHA: `0933d03a9fb400a4dbf45f83eebd0e6ca1845e2c`.
+
+
+## Plans UI provider availability by billing interval — plan before implementation
+
+### Finding
+- ShowPlansController currently exposes one Vandar `purchasable` boolean derived from the monthly IRR amount, but the plans page reuses it for both monthly and yearly checkout buttons.
+- The backend Vandar IPG service enforces a minimum of 1,000 IRR for the selected billing interval. A small positive annual price could therefore be rendered as purchasable even though the annual checkout will reject it.
+- Direct-debit availability is currently global; the plans page can show a mandate option for an individual plan whose monthly IRR amount is absent or invalid.
+
+### Planned correction
+1. Keep the existing monthly `purchasable` field for compatibility and add a separate `yearlyPurchasable` field computed from the actual yearly amount, currency and same Provider activation gates.
+2. Add per-plan `directDebitPurchasable` requiring global direct-debit readiness plus a valid positive IRR plan amount.
+3. Update the plans page to use the selected billing interval's Vandar flag and hide direct debit for unsupported plans.
+4. Distinguish provider-wide owner approval gating from a missing/invalid per-plan price in the displayed helper message.
+5. Add a PlansPage Feature test where monthly price is valid but annual price is below the Vandar minimum; the page must show monthly Vandar purchase but disable the annual option.
+
+### Constraints
+- Server-side price/Provider checks remain authoritative; UI flags are only presentation.
+- No Provider activation settings or prices are changed.
