@@ -2601,6 +2601,49 @@ class ProjectAccountingWorkflowTest extends TestCase
         }
     }
 
+    public function test_project_workflow_isolation_rejects_another_tenants_workspace(): void
+    {
+        [$ownerA, $tenantA] = $this->business('فضای کاری پروژه اول');
+        [, , $workspaceB] = $this->business('فضای کاری پروژه دوم');
+        app(CurrentTenant::class)->set($tenantA);
+
+        $this->expectException(NotFoundHttpException::class);
+        app(ProjectAccountingService::class)->pageData($workspaceB->getKey(), $ownerA);
+    }
+
+    public function test_member_without_project_management_permission_cannot_create_project(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('کنترل مجوز ایجاد پروژه');
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+
+        try {
+            app(ProjectAccountingService::class)->createProject($workspace->getKey(), $member, [
+                'code' => 'PROJECT-MANAGEMENT-DENIED',
+                'title' => 'پروژه بدون مجوز مدیریت',
+                'budget_amount' => '0.0000',
+                'currency' => $currency,
+                'idempotency_key' => 'project-management-permission-denied',
+            ]);
+            $this->fail('A member without projects.manage must not create a project.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('project_accounting_projects', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'code' => 'PROJECT-MANAGEMENT-DENIED',
+            ]);
+        }
+    }
+
     public function test_project_contract_and_valuation_dates_reject_impossible_calendar_values(): void
     {
         [$owner, $tenant, $workspace] = $this->business('اعتبارسنجی تاریخ‌های پروژه');
