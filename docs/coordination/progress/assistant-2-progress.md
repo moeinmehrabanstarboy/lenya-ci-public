@@ -430,3 +430,28 @@ Before the next implementation checkpoint:
 - No changes to `development`, `main`, other assistant branches, payroll, subscription or cheque code.
 - Latest validated SHA: `5b844eba2335eca25d46908f2ed53c46e34e8e8e` (with the stated unrelated cheque test failure).
 - Exact next step: review shared financial account/chart and operations integrations for a supported, finance-configurable account mapping before any GL posting. Do not select or invent a WIP/variance account code; if the chart exposes no approved account, record it as a financial configuration blocker.
+
+
+## Exact-SHA validation result — Audit subject scope fix
+
+- Code SHA checked: `5b844eba2335eca25d46908f2ed53c46e34e8e8e`.
+- GitHub Actions run: `47698407742`, workflow `assistant-2-validation`.
+- All workflow jobs completed; 3/4 jobs passed:
+  - `quality`: success — SQLite purchase-receipt checks, SQLite migration rollback/reapply, Wayfinder, PHP/Pint, ESLint, TypeScript, Oxfmt, frontend contract tests and frontend build.
+  - `payment`: success — database migrations, payment gateway tests and formatting.
+  - `security`: success — Composer and npm dependency audits.
+  - `mysql`: migration step succeeded; full Laravel suite reported **660 passed, 1 failed, 1 skipped (4,984 assertions)**.
+- The only remaining MySQL suite failure is outside Assistant 2 scope: `Tests\\Feature\\Financial\\ChequeManagementTest::test_aging_report_groups_open_cheques_by_direction_currency_and_due_bucket`, expected `weightedDayOffset=-9`, actual `-10`. The test constructs due dates using application-default UTC `now()`, while the service correctly evaluates the report's `asOf` date in the Organization timezone. During this run the Organization timezone had already crossed midnight; the test does not freeze time. This is a time-dependent test fixture, not a Manufacturing or Project Accounting failure.
+- The four manufacturing costing policy approval tests passed in this run; the earlier Audit subject-scope exception is fixed.
+- Because the MySQL full-suite step failed, the subsequent MySQL rollback/reapply step was skipped. It must be re-run after the cheque fixture is made deterministic by its owning workstream; do not alter cheque files from Assistant 2.
+- Latest exact-SHA validation evidence: `5b844eba2335eca25d46908f2ed53c46e34e8e8e`; overall CI is not fully green.
+- No tests were removed, weakened or skipped by this workstream. No migrations added for the approval/Audit fix.
+- Current test evidence: 3/4 CI jobs green; 660/661 executed MySQL tests passed; 1 unrelated time-dependent cheque test failed; 1 skipped by existing test conditions.
+- Preliminary capability completion remains 43%; validation execution is approximately 90% of the available CI matrix, but full green validation is blocked by the cross-workstream cheque test and its skipped post-suite rollback step.
+- Next: (1) continue WIP/ledger reversal design using only the shared journal service; (2) design an explicit finance-managed chart-account mapping without defaults; (3) do not post production journal entries until both account mapping and authorized actor flow are safely defined; (4) complete the branch-specific exact-SHA validation after the unrelated cheque fixture becomes deterministic.
+
+## Cross-workstream blocker handoff
+
+- Owning area: Financial Cheque Management / Assistant 1.
+- Suggested isolated test correction: freeze Carbon at a safe midday timestamp in the existing aging report fixture (with a try/finally reset), or derive fixture due dates from the same Organization timezone's frozen `asOf` date. Preserve the existing expected calendar-day semantics; do not relax the assertion.
+- Assistant 2 did not change cheque service, cheque route, cheque test, payroll, tax or subscription code.
