@@ -258,6 +258,12 @@
 - Workspace-wide product, party, category and unit events remain branch-neutral. Global warehouses and workspace-wide cash shifts may retain a null branch.
 - No tests/CI were executed; branch metadata assertions will be added before Feature Freeze.
 
+## Active test-contract checkpoint — Shared Operations branch Audit
+
+- Added an unexecuted Feature workflow for a branch-owned warehouse covering stock adjustment, same-branch transfer and stocktake.
+- The regression asserts each persisted Audit event includes the correct branch reference (single branch or branch list) and exercises the new Audit branch-reference validator.
+- CI remains deferred until Feature Freeze.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.

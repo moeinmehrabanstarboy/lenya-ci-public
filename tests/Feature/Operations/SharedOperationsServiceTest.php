@@ -2069,6 +2069,81 @@ class SharedOperationsServiceTest extends TestCase
             ->count());
     }
 
+    public function test_branch_scoped_inventory_audit_events_carry_valid_branch_references(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('ممیزی موجودی شعبه');
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه انبار',
+            'code' => 'OPS-AUDIT-BRANCH',
+            'status' => 'active',
+        ]);
+        $session = ['current_tenant_id' => $tenant->getKey()];
+        $service = app(SharedOperationsService::class);
+        $productId = $this->product($owner, $workspace, 'OPS-AUDIT-PRODUCT');
+        $sourceId = $service->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'OPS-AUDIT-SOURCE',
+            'name' => 'انبار مبدأ شعبه',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $destinationId = $service->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'OPS-AUDIT-DEST',
+            'name' => 'انبار مقصد شعبه',
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.operations.inventory.adjust', ['workspace' => $workspace->getKey()]), [
+                'product_id' => $productId,
+                'warehouse_id' => $sourceId,
+                'direction' => 'in',
+                'quantity' => '5.0000',
+                'reason' => 'ورود موجودی شعبه',
+                'idempotency_key' => 'ops-audit-inventory-adjust-01',
+            ])->assertRedirect();
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.operations.inventory.transfer', ['workspace' => $workspace->getKey()]), [
+                'product_id' => $productId,
+                'from_warehouse_id' => $sourceId,
+                'to_warehouse_id' => $destinationId,
+                'quantity' => '1.0000',
+                'reason' => 'انتقال درون شعبه',
+                'idempotency_key' => 'ops-audit-inventory-transfer-01',
+            ])->assertRedirect();
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.operations.inventory.stocktakes', ['workspace' => $workspace->getKey()]), [
+                'warehouse_id' => $sourceId,
+                'reason' => 'شمارش شعبه',
+                'idempotency_key' => 'ops-audit-stocktake-0001',
+                'items' => [[
+                    'product_id' => $productId,
+                    'counted_quantity' => '4.0000',
+                    'note' => 'تطبیق پس از انتقال',
+                ]],
+            ])->assertRedirect();
+
+        $events = DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('event_key', [
+                'operations.inventory.adjusted',
+                'operations.inventory.transferred',
+                'operations.inventory.stocktake_recorded',
+            ])
+            ->get()
+            ->keyBy('event_key');
+
+        $this->assertCount(3, $events);
+        $adjusted = json_decode((string) $events['operations.inventory.adjusted']->metadata, true, flags: JSON_THROW_ON_ERROR);
+        $transferred = json_decode((string) $events['operations.inventory.transferred']->metadata, true, flags: JSON_THROW_ON_ERROR);
+        $stocktake = json_decode((string) $events['operations.inventory.stocktake_recorded']->metadata, true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertSame((int) $branch->getKey(), (int) $adjusted['branch_id']);
+        $this->assertSame([(int) $branch->getKey()], array_map('intval', $transferred['branch_ids']));
+        $this->assertSame([(int) $branch->getKey()], array_map('intval', $stocktake['branch_ids']));
+    }
+
     public function test_product_edit_revision_conflicts_are_rejected_without_breaking_idempotent_retries(): void
     {
         [$owner, $tenant, $workspace] = $this->business('تعارض نسخه کالا');
