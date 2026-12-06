@@ -103,6 +103,9 @@ class RecordAuditEvent
         'restaurant.dining_table.created' => 'restaurant_dining_table',
         'restaurant.order.created' => 'restaurant_order',
         'restaurant.order.status_changed' => 'restaurant_order',
+        'restaurant.order.inventory_reserved' => 'restaurant_order',
+        'restaurant.inventory.warehouse_assigned' => 'restaurant_inventory_setting',
+        'restaurant.menu.recipe_revision_created' => 'restaurant_menu_item_recipe',
         'restaurant.modifier_group.created' => 'restaurant_modifier_group',
         'restaurant.modifier.created' => 'restaurant_modifier',
         'restaurant.menu_item.modifier_group_attached' => 'restaurant_menu_item',
@@ -272,6 +275,9 @@ class RecordAuditEvent
         'restaurant.dining_table.created' => ['branch_id', 'capacity'],
         'restaurant.order.created' => ['branch_id', 'channel', 'currency', 'line_count'],
         'restaurant.order.status_changed' => ['branch_id', 'before', 'after', 'revision', 'has_reason'],
+        'restaurant.order.inventory_reserved' => ['branch_id', 'reservation_count', 'product_count'],
+        'restaurant.inventory.warehouse_assigned' => ['branch_id', 'warehouse_id', 'revision'],
+        'restaurant.menu.recipe_revision_created' => ['branch_id', 'menu_item_id', 'revision', 'ingredient_count', 'is_active'],
         'restaurant.modifier_group.created' => ['min_selections', 'max_selections'],
         'restaurant.modifier.created' => ['currency'],
         'restaurant.menu_item.modifier_group_attached' => ['modifier_group_id'],
@@ -529,6 +535,18 @@ class RecordAuditEvent
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'restaurant_inventory_setting' => DB::table('restaurant_inventory_settings')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
+                ->exists(),
+            'restaurant_menu_item_recipe' => DB::table('restaurant_menu_item_recipes')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('menu_item_id', $metadata['menu_item_id'] ?? 0)
                 ->exists(),
             'restaurant_dining_area' => DB::table('restaurant_dining_areas')
                 ->where('id', $subjectId)
@@ -1925,6 +1943,63 @@ class RecordAuditEvent
             }
 
             return ['modifier_group_id' => $groupId];
+        }
+
+        if ($eventKey === 'restaurant.inventory.warehouse_assigned') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
+            $warehouseId = $this->positiveIdentifier($metadata['warehouse_id'] ?? null);
+            $revision = $metadata['revision'] ?? null;
+
+            if (! is_int($revision) || $revision < 1) {
+                throw new InvalidArgumentException('Invalid restaurant inventory warehouse audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'warehouse_id' => $warehouseId,
+                'revision' => $revision,
+            ];
+        }
+
+        if ($eventKey === 'restaurant.menu.recipe_revision_created') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
+            $menuItemId = $this->positiveIdentifier($metadata['menu_item_id'] ?? null);
+            $revision = $metadata['revision'] ?? null;
+            $ingredientCount = $metadata['ingredient_count'] ?? null;
+
+            if (
+                ! is_int($revision) || $revision < 1
+                || ! is_int($ingredientCount) || $ingredientCount < 0 || $ingredientCount > 50
+            ) {
+                throw new InvalidArgumentException('Invalid restaurant recipe revision audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'menu_item_id' => $menuItemId,
+                'revision' => $revision,
+                'ingredient_count' => $ingredientCount,
+                'is_active' => $this->boolean($metadata['is_active'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'restaurant.order.inventory_reserved') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
+            $reservationCount = $metadata['reservation_count'] ?? null;
+            $productCount = $metadata['product_count'] ?? null;
+
+            if (
+                ! is_int($reservationCount) || $reservationCount < 1 || $reservationCount > 10000
+                || ! is_int($productCount) || $productCount < 1 || $productCount > $reservationCount
+            ) {
+                throw new InvalidArgumentException('Invalid restaurant inventory reservation audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'reservation_count' => $reservationCount,
+                'product_count' => $productCount,
+            ];
         }
 
         if ($eventKey === 'restaurant.order.created') {
