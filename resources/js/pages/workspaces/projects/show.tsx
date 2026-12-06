@@ -4596,7 +4596,9 @@ export default function ProjectShow() {
                                         </p>
                                         {valuation.has_active_correction && (
                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                این صورت‌وضعیت اصلاح شده است؛ مانده سند اصلی برای تسویه فعال نیست.
+                                                این صورت‌وضعیت اصلاح شده است؛
+                                                مانده سند اصلی برای تسویه فعال
+                                                نیست.
                                             </p>
                                         )}
                                         {valuation.cancelled_correction_of_id && (
