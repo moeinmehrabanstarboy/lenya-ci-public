@@ -1412,6 +1412,20 @@ class ManufacturingWorkflowTest extends TestCase
             'employee',
         );
 
+        $secondBranchOperator = User::factory()->create();
+        $tenant->users()->attach($secondBranchOperator->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($secondBranchOperator->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $secondBranch,
+            $owner,
+            (int) $secondBranchOperator->getKey(),
+            'employee',
+        );
+
         $service->approveBom($workspace->getKey(), $owner, $bomId);
         $operations = app(SharedOperationsService::class);
         $otherWarehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
@@ -1435,6 +1449,12 @@ class ManufacturingWorkflowTest extends TestCase
         );
         $this->assertCount(1, $otherBranchDetails['operations']);
         $this->assertSame('عملیات شعبه غیرمجاز', $otherBranchDetails['operations'][0]->name);
+        $eligibleOperatorIds = collect($otherBranchDetails['operators'])
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $this->assertContains((int) $secondBranchOperator->getKey(), $eligibleOperatorIds);
+        $this->assertNotContains((int) $operator->getKey(), $eligibleOperatorIds);
 
         $otherMaterialId = (int) DB::table('manufacturing_production_order_materials')
             ->where('tenant_id', $tenant->getKey())
