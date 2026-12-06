@@ -1275,6 +1275,10 @@ final class ChequeManagementService
             }
 
             $this->assertBranchScope($branchId, $branchScope);
+            $this->assertBranchScope(
+                $account->branch_id === null ? null : (int) $account->branch_id,
+                $branchScope,
+            );
             if ($account->branch_id !== null && (int) $account->branch_id !== $branchId) {
                 throw ValidationException::withMessages(['branch_id' => 'شعبه چک با شعبه حساب بانکی سازگار نیست.']);
             }
