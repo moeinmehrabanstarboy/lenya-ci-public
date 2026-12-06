@@ -690,6 +690,173 @@ export default function RestaurantLiveOperations() {
                 </section>
 
                 {(pageMode === 'all' || pageMode === 'menu') && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>انبار مواد اولیه و دستور ساخت</CardTitle>
+                            <CardDescription>موجودی مواد از انبار مشترک شعبه خوانده می‌شود؛ هر ذخیره دستور ساخت نسخه مستقل و تاریخچه غیرقابل‌ویرایش دارد.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-5">
+                            {!props.restaurantInventory.canManage && (
+                                <p role="status" className="rounded-lg border bg-muted/40 p-3 text-sm">برای مدیریت اتصال انبار و دستور مواد، دسترسی مدیریت رستوران لازم است.</p>
+                            )}
+                            <form onSubmit={saveInventoryWarehouse} className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                                <label className="grid gap-1 text-sm">
+                                    <span>انبار فعال همین شعبه</span>
+                                    <select
+                                        aria-label="انبار مواد اولیه شعبه"
+                                        required
+                                        value={inventoryWarehouseId}
+                                        disabled={!props.canManage || submitting || props.restaurantInventory.warehouses.length === 0}
+                                        onChange={(event) => setInventoryWarehouseId(event.target.value)}
+                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    >
+                                        <option value="">انتخاب انبار</option>
+                                        {props.restaurantInventory.warehouses.map((warehouse) => (
+                                            <option key={warehouse.id} value={warehouse.id}>{warehouse.name} · {warehouse.code}</option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <Button type="submit" disabled={!props.canManage || submitting || !inventoryWarehouseId || props.restaurantInventory.warehouses.length === 0} className="self-end">
+                                    اتصال انبار
+                                </Button>
+                            </form>
+                            {props.restaurantInventory.warehouses.length === 0 && (
+                                <p className="text-sm text-muted-foreground">برای این شعبه انبار فعالی وجود ندارد. ابتدا از بخش عملیات مشترک یک انبار بسازید و آن را به همین شعبه متصل کنید.</p>
+                            )}
+                            {props.restaurantInventory.warehouseId !== null && (
+                                <div className="space-y-2">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <p className="text-sm font-semibold">موجودی آزاد انبار متصل</p>
+                                        <Badge variant="outline">نسخه تنظیمات {props.restaurantInventory.settingRevision}</Badge>
+                                    </div>
+                                    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                                        {props.restaurantInventory.products.length === 0 ? (
+                                            <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground sm:col-span-2 xl:col-span-3">کالای قابل ردیابی در این Workspace ثبت نشده است.</p>
+                                        ) : props.restaurantInventory.products.map((product) => (
+                                            <div key={product.id} className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+                                                <div className="min-w-0">
+                                                    <p className="truncate font-medium">{product.name}</p>
+                                                    <p className="text-xs text-muted-foreground">{product.sku} · {product.unit}</p>
+                                                </div>
+                                                <div className="shrink-0 text-left tabular-nums">
+                                                    <p className="font-semibold">{product.availableQuantity}</p>
+                                                    <p className="text-xs text-muted-foreground">موجودی آزاد</p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                            <div className="space-y-3 rounded-lg border p-3">
+                                <div>
+                                    <h3 className="font-semibold">دستور مواد هر قلم منو</h3>
+                                    <p className="mt-1 text-xs text-muted-foreground">مقدار مصرف برای یک واحد از غذا ثبت می‌شود و هنگام سفارش در تعداد سفارش ضرب خواهد شد.</p>
+                                </div>
+                                <form onSubmit={saveMenuItemRecipe} className="space-y-3">
+                                    <label className="grid gap-1 text-sm">
+                                        <span>قلم منو</span>
+                                        <select
+                                            aria-label="قلم منو برای دستور مواد"
+                                            required
+                                            value={recipeMenuItemId}
+                                            disabled={!props.canManage || submitting || menuItems.length === 0}
+                                            onChange={(event) => selectRecipeMenuItem(event.target.value)}
+                                            className="h-10 rounded-md border bg-background px-3 text-sm"
+                                        >
+                                            <option value="">انتخاب غذا</option>
+                                            {menuItems.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                                        </select>
+                                    </label>
+                                    <div className="grid gap-2 sm:grid-cols-[1fr_9rem_auto]">
+                                        <label className="grid gap-1 text-sm">
+                                            <span>ماده اولیه</span>
+                                            <select
+                                                aria-label="ماده اولیه دستور ساخت"
+                                                value={recipeProductId}
+                                                disabled={!props.canManage || submitting || props.restaurantInventory.products.length === 0}
+                                                onChange={(event) => setRecipeProductId(event.target.value)}
+                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                            >
+                                                <option value="">انتخاب کالا</option>
+                                                {props.restaurantInventory.products.map((product) => (
+                                                    <option key={product.id} value={product.id}>{product.name} · {product.unit}</option>
+                                                ))}
+                                            </select>
+                                        </label>
+                                        <label className="grid gap-1 text-sm">
+                                            <span>مقدار برای هر پرس</span>
+                                            <input
+                                                aria-label="مقدار ماده اولیه برای هر پرس"
+                                                required
+                                                inputMode="decimal"
+                                                min="0.0001"
+                                                step="0.0001"
+                                                value={recipeQuantity}
+                                                disabled={!props.canManage || submitting}
+                                                onChange={(event) => setRecipeQuantity(event.target.value)}
+                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                            />
+                                        </label>
+                                        <Button type="button" variant="outline" disabled={!props.canManage || submitting || !recipeProductId} onClick={addRecipeIngredient} className="self-end">
+                                            <Plus className="size-4" /> افزودن ماده
+                                        </Button>
+                                    </div>
+                                    <div className="space-y-2">
+                                        {recipeIngredients.length === 0 ? (
+                                            <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">هنوز ماده‌ای به دستور ساخت اضافه نشده است.</p>
+                                        ) : recipeIngredients.map((ingredient) => {
+                                            const product = props.restaurantInventory.products.find((candidate) => candidate.id === ingredient.product_id);
+                                            return (
+                                                <div key={ingredient.product_id} className="flex items-center justify-between gap-3 rounded-lg bg-muted/30 p-3 text-sm">
+                                                    <div>
+                                                        <p className="font-medium">{product?.name ?? ('کالا #' + ingredient.product_id)}</p>
+                                                        <p className="text-xs text-muted-foreground">{ingredient.quantity_per_serving} {product?.unit ?? ''} برای هر پرس</p>
+                                                    </div>
+                                                    <Button type="button" size="sm" variant="ghost" disabled={!props.canManage || submitting} onClick={() => setRecipeIngredients((current) => current.filter((entry) => entry.product_id !== ingredient.product_id))}>
+                                                        حذف
+                                                    </Button>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                    <label className="flex items-center gap-2 text-sm">
+                                        <input type="checkbox" checked={recipeIsActive} disabled={!props.canManage || submitting} onChange={(event) => setRecipeIsActive(event.target.checked)} />
+                                        استفاده از این نسخه دستور ساخت در سفارش‌های جدید
+                                    </label>
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <p className="text-xs text-muted-foreground">
+                                            نسخه فعلی: {selectedRecipe?.revision ?? 0} · نسخه بعدی: {(selectedRecipe?.revision ?? 0) + 1}
+                                        </p>
+                                        <Button type="submit" disabled={!props.canManage || submitting || !recipeMenuItemId || (recipeIsActive && recipeIngredients.length === 0)}>
+                                            ثبت نسخه جدید دستور مواد
+                                        </Button>
+                                    </div>
+                                </form>
+                                {props.restaurantInventory.recipes.length > 0 && (
+                                    <div className="space-y-2 border-t pt-3">
+                                        <h4 className="text-sm font-semibold">نسخه‌های فعال فعلی منو</h4>
+                                        {props.restaurantInventory.recipes.map((recipe) => {
+                                            const item = menuItems.find((candidate) => candidate.id === recipe.menuItemId);
+                                            return (
+                                                <div key={recipe.menuItemId} className="rounded-lg border p-3 text-sm">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <span className="font-medium">{item?.name ?? ('قلم #' + recipe.menuItemId)} · نسخه {recipe.revision}</span>
+                                                        <Badge variant={recipe.isActive ? 'secondary' : 'outline'}>{recipe.isActive ? 'فعال' : 'غیرفعال'}</Badge>
+                                                    </div>
+                                                    <p className="mt-2 text-xs text-muted-foreground">
+                                                        {recipe.ingredients.map((ingredient) => ingredient.productName + ' ' + ingredient.quantityPerServing + ' ' + ingredient.unit).join(' · ') || 'بدون ماده اولیه'}
+                                                    </p>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {(pageMode === 'all' || pageMode === 'menu') && (
 <Card>
                     <CardHeader><CardTitle>گروه‌های افزودنی و گزینه‌ها</CardTitle><CardDescription>قواعد انتخاب توسط سرور اعتبارسنجی می‌شوند و snapshot افزودنی‌ها در سفارش حفظ می‌شود.</CardDescription></CardHeader>
                     <CardContent className="space-y-4">
