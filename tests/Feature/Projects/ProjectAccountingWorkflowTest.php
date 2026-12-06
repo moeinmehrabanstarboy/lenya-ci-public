@@ -449,6 +449,93 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_default_advance_recovery_is_clamped_to_remaining_revised_contract_allowance(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('مانده پیش‌پرداخت پس از اصلاحیه');
+        $operations = app(SharedOperationsService::class);
+        $projects = app(ProjectAccountingService::class);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+
+        $clientId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'کارفرمای سقف پیش‌پرداخت',
+            'type' => 'customer',
+        ]);
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'PRJ-ADVANCE-CLAMP',
+            'title' => 'کنترل پیشنهاد پیش‌پرداخت پس از اصلاحیه',
+            'client_party_id' => $clientId,
+            'budget_amount' => '2000.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-advance-clamp-project',
+        ]);
+        $contractId = $projects->createContract($workspace->getKey(), $projectId, $owner, [
+            'contract_number' => 'ADVANCE-CLAMP-001',
+            'contract_type' => 'main',
+            'counterparty_party_id' => $clientId,
+            'idempotency_key' => 'project-advance-clamp-contract',
+        ]);
+
+        $firstRevisionId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '1000.0000',
+            'currency' => $currency,
+            'advance_percent' => '10.0000',
+            'retention_percent' => '0.0000',
+            'guarantee_amount' => '0.0000',
+            'idempotency_key' => 'project-advance-clamp-revision-01',
+        ]);
+        $projects->approveContractRevision($workspace->getKey(), $firstRevisionId, $owner);
+
+        $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+            'contract_revision_id' => $firstRevisionId,
+            'valuation_type' => 'interim',
+            'period_start' => '2026-08-01',
+            'period_end' => '2026-08-31',
+            'items' => [[
+                'description' => 'رزرو بخش عمده سقف پیش‌پرداخت اولیه',
+                'quantity' => '1.0000',
+                'unit_rate' => '100.0000',
+            ]],
+            'advance_recovery' => '90.0000',
+            'idempotency_key' => 'project-advance-clamp-valuation-01',
+        ]);
+
+        $secondRevisionId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '1500.0000',
+            'currency' => $currency,
+            'advance_percent' => '7.0000',
+            'retention_percent' => '0.0000',
+            'guarantee_amount' => '0.0000',
+            'change_summary' => 'افزایش سقف کل و اصلاح درصد پیش‌پرداخت',
+            'idempotency_key' => 'project-advance-clamp-revision-02',
+        ]);
+        $projects->approveContractRevision($workspace->getKey(), $secondRevisionId, $owner);
+
+        $nextValuationId = $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+            'contract_revision_id' => $secondRevisionId,
+            'valuation_type' => 'interim',
+            'period_start' => '2026-09-01',
+            'period_end' => '2026-09-30',
+            'items' => [[
+                'description' => 'پیشنهاد خودکار باید فقط مانده پانزده واحدی را مصرف کند',
+                'quantity' => '1.0000',
+                'unit_rate' => '500.0000',
+            ]],
+            'idempotency_key' => 'project-advance-clamp-valuation-02',
+        ]);
+
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $nextValuationId,
+            'gross_amount' => '500.0000',
+            'advance_recovery' => '15.0000',
+            'status' => 'draft',
+        ]);
+    }
+
     public function test_project_contract_and_weighted_progress_workflow_uses_approved_leaf_weights(): void
     {
         [$owner, $tenant, $workspace] = $this->business('پروژه آزمون');
