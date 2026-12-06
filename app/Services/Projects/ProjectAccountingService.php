@@ -1275,7 +1275,25 @@ final class ProjectAccountingService
             $issuerName = trim((string) ($data['issuer_name'] ?? ''));
             $issuedOn = (string) ($data['issued_on'] ?? '');
             $expiresOn = (string) ($data['expires_on'] ?? '');
-            $amount = $this->decimal($data['amount'] ?? null, 'amount', false);
+            $amountInput = $this->decimal($data['amount'] ?? null, 'amount', false);
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency', 'currency_precision', 'rounding_mode']);
+            if (! $organization
+                || strtoupper((string) $organization->currency) !== strtoupper((string) $revision->currency)) {
+                throw ValidationException::withMessages([
+                    'currency' => 'ارز ضمانت باید با ارز مبنای سازمان و نسخه قرارداد یکسان باشد.',
+                ]);
+            }
+            $currencyPrecision = (int) ($organization->currency_precision ?? 2);
+            $roundingMode = (string) ($organization->rounding_mode ?? 'half_up');
+            $amount = $this->currencyPolicy->normalize($amountInput, $currencyPrecision, $roundingMode);
+            if (Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ ضمانت پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
             $notes = trim((string) ($data['notes'] ?? ''));
             $documentId = isset($data['document_id']) && $data['document_id'] !== ''
                 ? (int) $data['document_id']
@@ -1329,7 +1347,9 @@ final class ProjectAccountingService
                 'instrument_type' => $instrumentType,
                 'reference_number' => $referenceNumber,
                 'issuer_name' => $issuerName,
-                'amount' => $amount,
+                // Keep the original request precision in the idempotency hash so
+                // retries of guarantees created before currency normalization remain valid.
+                'amount' => $amountInput,
                 'issued_on' => $issuedOn,
                 'expires_on' => $expiresOn,
                 'notes' => $notes,
@@ -1377,7 +1397,12 @@ final class ProjectAccountingService
                 ]);
             }
 
-            if (Decimal::compare((string) $revision->guarantee_amount, '0') <= 0) {
+            $guaranteeCap = $this->currencyPolicy->normalize(
+                (string) $revision->guarantee_amount,
+                $currencyPrecision,
+                $roundingMode,
+            );
+            if (Decimal::compare($guaranteeCap, '0') <= 0) {
                 throw ValidationException::withMessages(['amount' => 'برای این نسخه قرارداد سقف ضمانت مصوب تعریف نشده است.']);
             }
 
@@ -1393,10 +1418,11 @@ final class ProjectAccountingService
                     static fn (string $total, object $guarantee): string => Decimal::add($total, (string) $guarantee->amount),
                     '0.0000',
                 );
+            $outstanding = $this->currencyPolicy->normalize($outstanding, $currencyPrecision, $roundingMode);
 
-            $available = Decimal::compare($outstanding, (string) $revision->guarantee_amount) >= 0
+            $available = Decimal::compare($outstanding, $guaranteeCap) >= 0
                 ? '0.0000'
-                : Decimal::subtract((string) $revision->guarantee_amount, $outstanding);
+                : Decimal::subtract($guaranteeCap, $outstanding);
             if (Decimal::compare($amount, $available) > 0) {
                 throw ValidationException::withMessages([
                     'amount' => 'مبلغ ضمانت از سقف تضمین باقی‌مانده در نسخه مصوب قرارداد بیشتر است.',
