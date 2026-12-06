@@ -22,14 +22,14 @@ final class FinancialDueReminderCommandTest extends TestCase
 
     public function test_due_reminder_command_queues_consent_checked_sms_and_webhook_once_per_receivable(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-12-06 08:15:00', 'UTC'));
+        Carbon::setTestNow(Carbon::parse('2026-12-06 04:45:00', 'UTC'));
 
         try {
             [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
             DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->update(['timezone' => 'UTC']);
+                ->update(['timezone' => 'Asia/Tehran']);
 
             config(['services.sms.enabled' => true]);
             DB::table('sms_workspace_settings')->insert([
