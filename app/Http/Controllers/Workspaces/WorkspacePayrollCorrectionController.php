@@ -135,6 +135,7 @@ final class WorkspacePayrollCorrectionController extends Controller
                 ->where('slips.tenant_id', $tenant->getKey())
                 ->where('slips.workspace_id', $workspace->getKey())
                 ->where('slips.run_id', $selectedRunId)
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('slips.branch_id', $branchScope))
                 ->orderBy('employees.employee_code')
                 ->get([
                     'slips.id',
@@ -281,14 +282,21 @@ final class WorkspacePayrollCorrectionController extends Controller
         $correctionLineRows = $correctionIds === []
             ? collect()
             : DB::table('payroll_run_correction_lines as lines')
+                ->join('payroll_slips as original_slips', function ($join): void {
+                    $join->on('original_slips.id', '=', 'lines.original_slip_id')
+                        ->on('original_slips.tenant_id', '=', 'lines.tenant_id')
+                        ->on('original_slips.workspace_id', '=', 'lines.workspace_id')
+                        ->on('original_slips.employee_id', '=', 'lines.employee_id');
+                })
                 ->join('payroll_employees as employees', function ($join): void {
-                    $join->on('employees.id', '=', 'lines.employee_id')
-                        ->on('employees.tenant_id', '=', 'lines.tenant_id')
-                        ->on('employees.workspace_id', '=', 'lines.workspace_id');
+                    $join->on('employees.id', '=', 'original_slips.employee_id')
+                        ->on('employees.tenant_id', '=', 'original_slips.tenant_id')
+                        ->on('employees.workspace_id', '=', 'original_slips.workspace_id');
                 })
                 ->where('lines.tenant_id', $tenant->getKey())
                 ->where('lines.workspace_id', $workspace->getKey())
                 ->whereIn('lines.correction_id', $correctionIds)
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('original_slips.branch_id', $branchScope))
                 ->orderBy('lines.id')
                 ->get([
                     'lines.id',
