@@ -311,10 +311,7 @@ void test('workspace dashboard exposes customer and integration modules through 
         controller,
         /'canManageCustomerModules' => [$]canManageCustomerModules/,
     );
-    assert.match(
-        controller,
-        /'canViewApiTokens' => [$]canViewApiTokens/,
-    );
+    assert.match(controller, /'canViewApiTokens' => [$]canViewApiTokens/);
     assert.match(controller, /workspaceWideAccess->assert/);
 });
 
