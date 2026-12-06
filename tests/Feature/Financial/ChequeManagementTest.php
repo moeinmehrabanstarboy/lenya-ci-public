@@ -629,6 +629,40 @@ class ChequeManagementTest extends TestCase
                 'یادآوری آزمون',
             );
 
+            $branchManager = User::factory()->create();
+            $unassignedManager = User::factory()->create();
+
+            foreach ([$branchManager, $unassignedManager] as $member) {
+                DB::table('tenant_user')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'user_id' => $member->getKey(),
+                    'role' => 'member',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                DB::table('workspace_user')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'user_id' => $member->getKey(),
+                    'role' => 'manager',
+                    'status' => 'active',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            DB::table('branch_memberships')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'user_id' => $branchManager->getKey(),
+                'role' => 'branch_manager',
+                'status' => 'active',
+                'is_default' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
             $this->assertSame(0, Artisan::call('cheques:deliver-reminders', ['--limit' => 100]));
             $this->assertSame(0, Artisan::call('cheques:deliver-reminders', ['--limit' => 100]));
 
@@ -641,12 +675,24 @@ class ChequeManagementTest extends TestCase
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $reminderId)
                 ->value('notified_at'));
-            $this->assertDatabaseCount('financial_cheque_reminder_inbox', 1);
+            $this->assertDatabaseCount('financial_cheque_reminder_inbox', 2);
             $this->assertDatabaseHas('financial_cheque_reminder_inbox', [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'reminder_id' => $reminderId,
                 'recipient_user_id' => $owner->getKey(),
+            ]);
+            $this->assertDatabaseHas('financial_cheque_reminder_inbox', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'reminder_id' => $reminderId,
+                'recipient_user_id' => $branchManager->getKey(),
+            ]);
+            $this->assertDatabaseMissing('financial_cheque_reminder_inbox', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'reminder_id' => $reminderId,
+                'recipient_user_id' => $unassignedManager->getKey(),
             ]);
             $this->assertSame(1, DB::table('financial_cheque_reminder_events')
                 ->where('tenant_id', $tenant->getKey())
