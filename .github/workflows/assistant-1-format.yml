@@ -38,7 +38,7 @@ jobs:
             echo "No frontend files to format."
             exit 0
           fi
-          vp fmt "${files[@]}"
+          npm exec -- vp fmt -- "${files[@]}"
           if ! git diff --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
