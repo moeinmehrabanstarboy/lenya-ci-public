@@ -4206,6 +4206,20 @@ final class ProjectAccountingService
                     throw ValidationException::withMessages(['file' => 'ذخیره امن فایل ناموفق بود.']);
                 }
 
+                // Persist integrity metadata from the bytes that reached the private
+                // disk, not only from the upload's temporary source file.
+                $storedAbsolutePath = Storage::disk('local')->path($storedPath);
+                $storedSize = filesize($storedAbsolutePath);
+                $storedHash = hash_file('sha256', $storedAbsolutePath);
+
+                if (! is_int($storedSize)
+                    || $storedSize < 1
+                    || $storedSize > 20 * 1024 * 1024
+                    || ! is_string($storedHash)
+                    || $storedHash === '') {
+                    throw ValidationException::withMessages(['file' => 'صحت فایل ذخیره‌شده قابل تأیید نیست.']);
+                }
+
                 $id = (int) DB::table('project_accounting_documents')->insertGetId([
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $workspace->getKey(),
@@ -4215,8 +4229,8 @@ final class ProjectAccountingService
                     'path' => $storedPath,
                     'original_name' => $originalName,
                     'mime_type' => $mime,
-                    'size_bytes' => (int) $file->getSize(),
-                    'sha256' => $fileHash,
+                    'size_bytes' => $storedSize,
+                    'sha256' => $storedHash,
                     'idempotency_key' => $key,
                     'payload_hash' => $payloadHash,
                     'uploaded_by' => $actor->getKey(),
@@ -4226,7 +4240,7 @@ final class ProjectAccountingService
 
                 $this->audit($tenant, $workspace, $actor, 'projects.document.uploaded', $id, [
                     'mime_type' => $mime,
-                    'size_bytes' => (int) $file->getSize(),
+                    'size_bytes' => $storedSize,
                 ]);
 
                 return $id;
