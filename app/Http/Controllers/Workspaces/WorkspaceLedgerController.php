@@ -143,11 +143,32 @@ class WorkspaceLedgerController extends Controller
 
         if (! empty($validatedFilters['search'])) {
             $term = '%'.$validatedFilters['search'].'%';
-            $entriesQuery->where(function ($query) use ($term): void {
+            $entriesQuery->where(function ($query) use ($term, $branchScope): void {
                 $query->where('description', 'like', $term)
-                    ->orWhereHas('lines.financialAccount', fn ($related) => $related->where('name', 'like', $term))
+                    ->orWhereHas('lines.financialAccount', function ($related) use ($term, $branchScope): void {
+                        $related->where('name', 'like', $term);
+
+                        if ($branchScope !== null) {
+                            $related->whereIn('branch_id', $branchScope);
+                        }
+                    })
                     ->orWhereHas('lines.category', fn ($related) => $related->where('name', 'like', $term))
-                    ->orWhereHas('lines.costCenter', fn ($related) => $related->where('name', 'like', $term))
+                    ->orWhereHas('lines.costCenter', function ($related) use ($term, $branchScope): void {
+                        $related->where('name', 'like', $term);
+
+                        if ($branchScope !== null) {
+                            if ($branchScope === []) {
+                                $related->whereRaw('1 = 0');
+
+                                return;
+                            }
+
+                            $related->where(function ($scopedQuery) use ($branchScope): void {
+                                $scopedQuery->whereNull('branch_id')
+                                    ->orWhereIn('branch_id', $branchScope);
+                            });
+                        }
+                    })
                     ->orWhereHas('lines.chartAccount', fn ($related) => $related->where('name', 'like', $term));
             });
         }
