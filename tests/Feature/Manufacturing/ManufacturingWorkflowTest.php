@@ -266,6 +266,8 @@ class ManufacturingWorkflowTest extends TestCase
             'warehouse_id' => $warehouseId,
             'direction' => 'in',
             'quantity' => '30.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'EUR',
             'idempotency_key' => 'mfg-net-stock-regression-01',
         ]);
 
@@ -582,6 +584,8 @@ class ManufacturingWorkflowTest extends TestCase
             'warehouse_id' => $warehouseId,
             'direction' => 'in',
             'quantity' => '100.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'EUR',
             'idempotency_key' => 'mfg-stock-receipt-0001',
         ]);
         $operations->adjustInventory($workspace->getKey(), $owner, [
@@ -589,6 +593,8 @@ class ManufacturingWorkflowTest extends TestCase
             'warehouse_id' => $warehouseId,
             'direction' => 'in',
             'quantity' => '100.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'EUR',
             'idempotency_key' => 'mfg-stock-receipt-alt-001',
         ]);
 
@@ -960,6 +966,8 @@ class ManufacturingWorkflowTest extends TestCase
             'warehouse_id' => $warehouseId,
             'direction' => 'in',
             'quantity' => '100.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'EUR',
             'idempotency_key' => 'multi-raw-receipt-0001',
         ]);
 
@@ -1278,6 +1286,8 @@ class ManufacturingWorkflowTest extends TestCase
             'warehouse_id' => $warehouseId,
             'direction' => 'in',
             'quantity' => '100.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'EUR',
             'idempotency_key' => 'three-raw-receipt-0001',
         ]);
 
@@ -1952,6 +1962,8 @@ class ManufacturingWorkflowTest extends TestCase
             'warehouse_id' => $branchWarehouseId,
             'direction' => 'in',
             'quantity' => '5.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'EUR',
             'reason' => 'موجودی اولیه برای آزمون دسترسی تولید',
             'idempotency_key' => 'mfg-org-revoked-source-stock-in',
         ]);
@@ -2428,6 +2440,8 @@ class ManufacturingWorkflowTest extends TestCase
             'warehouse_id' => $warehouseId,
             'direction' => 'in',
             'quantity' => '100.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'EUR',
             'idempotency_key' => 'child-alt-raw-stock-01',
         ]);
         $operations->adjustInventory($workspace->getKey(), $owner, [
@@ -2435,6 +2449,8 @@ class ManufacturingWorkflowTest extends TestCase
             'warehouse_id' => $warehouseId,
             'direction' => 'in',
             'quantity' => '100.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'EUR',
             'idempotency_key' => 'child-alt-substitute-stock-01',
         ]);
         $manufacturing->reserveMaterials($workspace->getKey(), $childOrderId, $owner, [
