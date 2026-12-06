@@ -1,7 +1,7 @@
 # Assistant 2 — Manufacturing, Factory & Project Accounting
 
 > Last updated: 2026-12-06
- > Status: `IN_PROGRESS` — manufacturing intraday shift scheduling, nested BOM alternative selection (including separately manufactured child BOMs), project document upload progress/error feedback and cumulative contract/advance/retention caps are implemented. Final mixed reconciliation evidence, authorization/storage regression review and exact-SHA validation remain.
+> Status: `IN_PROGRESS` — manufacturing intraday shift scheduling, nested BOM alternative selection (including separately manufactured child BOMs), project document upload progress/error feedback and cumulative contract/advance/retention caps are implemented. Final mixed reconciliation evidence, authorization/storage regression review and exact-SHA validation remain.
 > Source of truth: live GitHub branch refs, commit history, files and workflow results.
 
 ## 1. Mission and boundaries
@@ -22,7 +22,7 @@ Assigned scope:
 
 ## 2. Branch and recovery state
 
-- Branch HEAD at this refresh: `5dca165ea4b2d6b41abd36573f5a0ce7becdf30a`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`.
+- Branch HEAD before this documentation refresh: `5dca165ea4b2d6b41abd36573f5a0ce7becdf30a`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`.
 - GitHub compare reports the assistant branch ahead by 668 commits and behind by 0; PR #64 reports 111 changed files. Re-fetch compare and PR metadata again at feature freeze.
 - Manufacturing order writes enforce active branch membership for reservation, status transitions, material issue, output, operation status, time logs and direct costs. Branch-specific BOM operations and time-log operators are constrained to the order's branch.
 - The branch includes the earlier development integration commit `d1a8e46cc738536fe08e6b92f6c6ea3ae70cce72`; no merge has been made into `development`.
