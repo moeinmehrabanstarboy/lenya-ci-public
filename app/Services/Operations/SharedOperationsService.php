@@ -1942,6 +1942,13 @@ class SharedOperationsService
                 ->lockForUpdate()
                 ->first(['branch_id', 'status', 'warehouse_id']);
 
+            $orderMaterial = DB::table('manufacturing_production_order_materials')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('production_order_id', $issue->production_order_id)
+                ->where('id', $issue->order_material_id)
+                ->first(['product_id', 'warehouse_id']);
+
             $movement = DB::table('operations_inventory_movements')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspaceId)
@@ -1959,8 +1966,12 @@ class SharedOperationsService
                 ->where('status', 'active')
                 ->first(['branch_id']);
 
-            if (! $order || ! $movement || ! $warehouse
+            if (! $order || ! $orderMaterial || ! $movement || ! $warehouse
                 || (int) $warehouse->branch_id !== (int) $order->branch_id
+                || (int) $orderMaterial->product_id !== (int) $issue->product_id
+                || (int) $orderMaterial->warehouse_id !== (int) $issue->warehouse_id
+                || (int) $movement->product_id !== (int) $issue->product_id
+                || (int) $movement->warehouse_id !== (int) $issue->warehouse_id
                 || (int) $issue->created_by !== (int) $actor->getKey()
                 || (int) $movement->created_by !== (int) $actor->getKey()
                 || ! $issue->allocation_history_complete
@@ -2042,13 +2053,17 @@ class SharedOperationsService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('idempotency_key', $idempotencyKey)
-                ->first(['id', 'type', 'reference_type', 'reference_id', 'quantity', 'total_cost', 'valuation_currency']);
+                ->first(['id', 'type', 'reference_type', 'reference_id', 'product_id', 'warehouse_id', 'quantity', 'unit_cost', 'total_cost', 'valuation_currency', 'created_by']);
 
             if ($existingMovement) {
                 if ($existingMovement->type !== 'manufacturing_consumption_reversal'
                     || $existingMovement->reference_type !== 'manufacturing_material_issue_reversal'
                     || (int) $existingMovement->reference_id !== $issueId
+                    || (int) $existingMovement->product_id !== (int) $issue->product_id
+                    || (int) $existingMovement->warehouse_id !== (int) $issue->warehouse_id
+                    || (int) $existingMovement->created_by !== (int) $actor->getKey()
                     || Decimal::compare((string) $existingMovement->quantity, (string) $quantity) !== 0
+                    || Decimal::compare((string) $existingMovement->unit_cost, (string) $movement->unit_cost) !== 0
                     || Decimal::compare((string) $existingMovement->total_cost, $reversalAmount) !== 0
                     || strtoupper((string) $existingMovement->valuation_currency) !== strtoupper((string) $movement->valuation_currency)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای برگشت دیگری استفاده شده است.']);
@@ -2119,6 +2134,11 @@ class SharedOperationsService
 
             $nextQuantity = Decimal::add((string) $balance->quantity, $quantity);
             $nextReserved = Decimal::add((string) ($balance->reserved_quantity ?? '0.0000'), $quantity);
+            if (Decimal::compare($nextReserved, $nextQuantity) > 0) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'رزروهای موجود پس از بازگردانی این مصرف از موجودی فیزیکی بیشتر می‌شوند.',
+                ]);
+            }
 
             DB::table('operations_stock_balances')
                 ->where('tenant_id', $tenant->getKey())
