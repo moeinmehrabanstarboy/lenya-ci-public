@@ -1061,3 +1061,17 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
   - `tests/Feature/DataExchange/DataExchangeWorkflowTest.php`
 - New queued/processing recovery tests have not yet been executed.
 - Latest application code SHA: `9c097ba9c5aed6247112b9be87c7d62f538d8e22`.
+
+
+## Vandar stale renewal failure ordering checkpoint
+
+- Implementation commit: `da9655ad2f069e3c0f634da1dda9333df236ddab`.
+- Vandar direct-debit FAILED/CANCELED and REFUND reconciliation no longer selects an arbitrary active Vandar Subscription for the Tenant. It now resolves the exact Subscription ID associated with the Payment and requires the provider authorization ID to match.
+- For `direct_debit_renewal` Payments, the recorded `period_end` is compared with the current Subscription end date. A late failure/refund from an older renewal period is still recorded on its own Payment, but does not regress a newer current Subscription projection to past_due.
+- Missing/invalid period evidence on a renewal fails closed for Subscription transition; the Provider Payment fact is still stored.
+- Added Feature regression `test_late_failed_vandar_withdrawal_from_an_older_period_does_not_regress_current_subscription`: verifies the old Payment becomes failed, the newer subscription remains active with its current end date, and no payment_past_due SubscriptionEvent is appended.
+- Changed files:
+  - `app/Services/Payments/VandarSubscriptionBillingService.php`
+  - `tests/Feature/Payments/VandarSubscriptionBillingTest.php`
+- The new Vandar ordering regression has not yet been executed.
+- Latest application code SHA: `da9655ad2f069e3c0f634da1dda9333df236ddab`.
