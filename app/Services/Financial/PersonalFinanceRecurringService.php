@@ -64,19 +64,36 @@ class PersonalFinanceRecurringService
         ]);
     }
 
-    private function nextDate(string $date, string $cadence, string $timezone): string
+    private function nextDate(string $date, string $cadence, string $timezone, string $anchorDate): string
     {
         $localDate = CarbonImmutable::parse($date, $timezone);
+        $anchor = CarbonImmutable::parse($anchorDate, $timezone);
 
         $next = match ($cadence) {
             'weekly' => $localDate->addWeek(),
             'biweekly' => $localDate->addWeeks(2),
-            'monthly' => $localDate->addMonthNoOverflow(),
-            'yearly' => $localDate->addYearNoOverflow(),
+            'monthly' => $this->nextAnchoredMonth($localDate, $anchor),
+            'yearly' => $this->nextAnchoredYear($localDate, $anchor),
             default => throw ValidationException::withMessages(['cadence' => 'تناوب انتخاب‌شده پشتیبانی نمی‌شود.']),
         };
 
         return $next->toDateString();
+    }
+
+    private function nextAnchoredMonth(CarbonImmutable $date, CarbonImmutable $anchor): CarbonImmutable
+    {
+        $targetMonth = $date->startOfMonth()->addMonthNoOverflow();
+        $day = min($anchor->day, $targetMonth->endOfMonth()->day);
+
+        return $targetMonth->setDay($day);
+    }
+
+    private function nextAnchoredYear(CarbonImmutable $date, CarbonImmutable $anchor): CarbonImmutable
+    {
+        $targetMonth = $date->setDate($date->year + 1, $anchor->month, 1);
+        $day = min($anchor->day, $targetMonth->endOfMonth()->day);
+
+        return $targetMonth->setDay($day);
     }
 
     private function rulePayload(object $rule): array
@@ -186,7 +203,7 @@ class PersonalFinanceRecurringService
         }
         $following = $nextDue === null
             ? null
-            : $this->nextDate($nextDue, $rule->cadence, $rule->timezone);
+            : $this->nextDate($nextDue, $rule->cadence, $rule->timezone, $rule->start_date);
         if ($following !== null && $rule->end_date !== null && $following > $rule->end_date) {
             $following = null;
         }
@@ -632,7 +649,7 @@ class PersonalFinanceRecurringService
                 'note' => $note ?: null, 'created_at' => now(), 'updated_at' => now(),
             ]);
 
-            $next = $this->nextDate($dueDate, $rule->cadence, $rule->timezone);
+            $next = $this->nextDate($dueDate, $rule->cadence, $rule->timezone, $rule->start_date);
             $nextStatus = $rule->status;
             if ($rule->end_date !== null && $next > $rule->end_date) {
                 $nextStatus = 'completed';
