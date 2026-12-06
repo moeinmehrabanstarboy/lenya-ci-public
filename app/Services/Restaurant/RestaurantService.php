@@ -3176,37 +3176,36 @@ class RestaurantService
             }
 
             if ($reservation !== null) {
-                    DB::table('restaurant_reservations')
-                        ->where('tenant_id', $tenant->getKey())
-                        ->where('workspace_id', $workspace->getKey())
-                        ->where('branch_id', $branch->id)
-                        ->where('id', $reservation->id)
-                        ->update([
-                            'status' => 'cancelled',
-                            'revision' => DB::raw('revision + 1'),
-                            'updated_at' => now(),
-                        ]);
+                DB::table('restaurant_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $reservation->id)
+                    ->update([
+                        'status' => 'cancelled',
+                        'revision' => DB::raw('revision + 1'),
+                        'updated_at' => now(),
+                    ]);
 
-                    $reservationEventKey = hash('sha256', 'restaurant.reservation.order-cancelled:'.$order->id);
-                    $reservationHash = hash('sha256', json_encode([
-                        'order_id' => (int) $order->id,
-                        'reservation_id' => (int) $reservation->id,
-                        'reason' => $normalized['reason'],
-                    ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-                    $this->recordReservationEvent(
-                        $tenant->getKey(),
-                        $workspace->getKey(),
-                        $branch->id,
-                        (int) $reservation->id,
-                        $actor,
-                        'seated',
-                        'cancelled',
-                        $reservation->table_id === null ? null : (int) $reservation->table_id,
-                        $normalized['reason'],
-                        $reservationEventKey,
-                        $reservationHash,
-                    );
-                }
+                $reservationEventKey = hash('sha256', 'restaurant.reservation.order-cancelled:'.$order->id);
+                $reservationHash = hash('sha256', json_encode([
+                    'order_id' => (int) $order->id,
+                    'reservation_id' => (int) $reservation->id,
+                    'reason' => $normalized['reason'],
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+                $this->recordReservationEvent(
+                    $tenant->getKey(),
+                    $workspace->getKey(),
+                    $branch->id,
+                    (int) $reservation->id,
+                    $actor,
+                    'seated',
+                    'cancelled',
+                    $reservation->table_id === null ? null : (int) $reservation->table_id,
+                    $normalized['reason'],
+                    $reservationEventKey,
+                    $reservationHash,
+                );
             }
 
             DB::table('restaurant_order_events')->insert([
