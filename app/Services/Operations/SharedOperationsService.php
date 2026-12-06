@@ -2136,6 +2136,17 @@ class SharedOperationsService
                 $baseKey = 'branch-transfer-'.$transferId.'-item-'.$itemId;
 
                 if ($phase === 'ship') {
+                    $sourceBalance = DB::table('operations_stock_balances')
+                        ->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)
+                        ->where('product_id', $productId)->where('warehouse_id', (int) $item['source_warehouse_id'])
+                        ->lockForUpdate()->first();
+                    $transferUnitCost = $sourceBalance?->average_unit_cost !== null
+                        ? (string) $sourceBalance->average_unit_cost
+                        : null;
+                    $transferCurrency = $sourceBalance?->valuation_currency !== null
+                        ? (string) $sourceBalance->valuation_currency
+                        : null;
+
                     $this->applyStock(
                         $tenantId,
                         $workspaceId,
@@ -2160,8 +2171,22 @@ class SharedOperationsService
                         'branch_transfer_in_transit',
                         'branch_operation_transfer',
                         $transferId,
+                        null,
+                        $transferUnitCost,
+                        $transferCurrency,
                     );
                 } else {
+                    $transitBalance = DB::table('operations_stock_balances')
+                        ->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)
+                        ->where('product_id', $productId)->where('warehouse_id', $transitWarehouseId)
+                        ->lockForUpdate()->first();
+                    $transferUnitCost = $transitBalance?->average_unit_cost !== null
+                        ? (string) $transitBalance->average_unit_cost
+                        : null;
+                    $transferCurrency = $transitBalance?->valuation_currency !== null
+                        ? (string) $transitBalance->valuation_currency
+                        : null;
+
                     $this->applyStock(
                         $tenantId,
                         $workspaceId,
@@ -2186,6 +2211,9 @@ class SharedOperationsService
                         'branch_transfer_received',
                         'branch_operation_transfer',
                         $transferId,
+                        null,
+                        $transferUnitCost,
+                        $transferCurrency,
                     );
                 }
             }
