@@ -74,7 +74,7 @@ final class RecoverStuckCustomerIntegrations extends Command
 
         $recovered = 0;
         foreach ($ids as $id) {
-            $recoveredDelivery = DB::transaction(function () use ($id, $staleBefore): ?array {
+            $recoveredId = DB::transaction(function () use ($id, $staleBefore): ?int {
                 $message = DB::table('sms_messages')
                     ->where('id', $id)
                     ->lockForUpdate()
@@ -144,7 +144,7 @@ final class RecoverStuckCustomerIntegrations extends Command
 
         $recovered = 0;
         foreach ($ids as $id) {
-            $recoveredId = DB::transaction(function () use ($id, $staleBefore): ?int {
+            $recoveredDelivery = DB::transaction(function () use ($id, $staleBefore): ?array {
                 $delivery = DB::table('api_webhook_deliveries')
                     ->where('id', $id)
                     ->lockForUpdate()
