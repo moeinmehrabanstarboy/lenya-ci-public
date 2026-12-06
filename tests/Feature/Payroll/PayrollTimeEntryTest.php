@@ -227,6 +227,30 @@ class PayrollTimeEntryTest extends TestCase
         );
     }
 
+    public function test_unpaid_leave_cannot_be_submitted_with_paid_flag(): void
+    {
+        [$owner, , $workspace, , $employee, $period] = $this->createPayrollContext('Payroll unpaid leave consistency');
+
+        try {
+            app(PayrollTimeEntryService::class)->create($workspace, $owner, [
+                'period_id' => $period->getKey(),
+                'employee_id' => $employee->getKey(),
+                'entry_type' => 'leave',
+                'entry_date' => '2026-01-09',
+                'minutes' => 240,
+                'leave_type' => 'unpaid',
+                'is_paid' => true,
+                'idempotency_key' => 'pay-time-unpaid-paid-0001',
+            ]);
+
+            $this->fail('Unpaid leave must not be stored with a paid classification.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('is_paid', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_time_entries', 0);
+    }
+
     public function test_time_entry_must_belong_to_period_and_branch_access_scope(): void
     {
         [$owner, $tenant, $workspace, $branchA, $employeeA, $period] = $this->createPayrollContext('Payroll time branch scope');
