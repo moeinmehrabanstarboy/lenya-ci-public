@@ -75,6 +75,11 @@ Route::middleware($dashboardMiddleware)
             ->middleware('throttle:30,1')
             ->name('workspaces.restaurant.inventory.warehouse');
 
+        Route::get('/menu/items/{menuItem}/recipe/preview', [RestaurantController::class, 'previewMenuItemRecipeAvailability'])
+            ->whereNumber('menuItem')
+            ->middleware('throttle:60,1')
+            ->name('workspaces.restaurant.menu-items.recipe.preview');
+
         Route::post('/menu/items/{menuItem}/recipe', [RestaurantController::class, 'saveMenuItemRecipe'])
             ->whereNumber('menuItem')
             ->middleware('throttle:30,1')
