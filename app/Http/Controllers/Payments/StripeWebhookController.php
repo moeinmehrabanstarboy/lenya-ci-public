@@ -342,7 +342,7 @@ class StripeWebhookController extends Controller
             || (int) $chargeAmount !== (int) $payment->amount
             || $amountRefunded < 0 || $amountRefunded > $chargeAmount
             || $currency !== strtoupper((string) $payment->currency)) {
-            report(new \\RuntimeException('Stripe refund event does not match the original payment amount or currency.'));
+            report(new \RuntimeException('Stripe refund event does not match the original payment amount or currency.'));
             return;
         }
 
@@ -378,7 +378,7 @@ class StripeWebhookController extends Controller
         }
 
         if (($charge['refunded'] ?? false) !== true) {
-            report(new \\RuntimeException('Stripe refund total equals original amount without final refunded state.'));
+            report(new \RuntimeException('Stripe refund total equals original amount without final refunded state.'));
             return;
         }
 
