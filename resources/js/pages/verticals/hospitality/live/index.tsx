@@ -1843,7 +1843,7 @@ export default function HospitalityLiveOperations() {
                                                             reservation.penalty_amount,
                                                             reservation.currency,
                                                         )}{' '}
-                                                        · قابل‌استرداد:{' '}
+                                                        · مانده قابل‌استرداد:{' '}
                                                         {money(
                                                             reservation.deposit_refundable_amount,
                                                             reservation.currency,
