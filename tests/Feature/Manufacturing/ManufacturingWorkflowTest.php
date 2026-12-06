@@ -3748,7 +3748,7 @@ class ManufacturingWorkflowTest extends TestCase
             $workspace->getKey(),
             $orderId,
             (int) $materialLine->id,
-            $reverser,
+            $owner,
             [
                 'quantity' => '1.0000',
                 'scrap_quantity' => '0.1000',
