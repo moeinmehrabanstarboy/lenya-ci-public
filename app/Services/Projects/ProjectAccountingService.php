@@ -3997,8 +3997,12 @@ final class ProjectAccountingService
                 [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
                 $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
 
-                if (! $file->isValid() || $file->getSize() > 20 * 1024 * 1024) {
-                    throw ValidationException::withMessages(['file' => 'فایل معتبر نیست یا حجم آن بیشتر از ۲۰ مگابایت است.']);
+                $fileSize = $file->getSize();
+                if (! $file->isValid()
+                    || ! is_int($fileSize)
+                    || $fileSize < 1
+                    || $fileSize > 20 * 1024 * 1024) {
+                    throw ValidationException::withMessages(['file' => 'فایل باید معتبر، غیرخالی و حداکثر ۲۰ مگابایت باشد.']);
                 }
 
                 $allowedMimes = [
@@ -4014,7 +4018,12 @@ final class ProjectAccountingService
                 }
 
                 $key = $this->key($idempotencyKey);
-                $fileHash = hash_file('sha256', $file->getRealPath());
+                $temporaryPath = $file->getRealPath();
+                if (! is_string($temporaryPath) || ! is_file($temporaryPath) || ! is_readable($temporaryPath)) {
+                    throw ValidationException::withMessages(['file' => 'مسیر موقت فایل بارگذاری‌شده قابل خواندن نیست.']);
+                }
+
+                $fileHash = hash_file('sha256', $temporaryPath);
                 if (! is_string($fileHash) || $fileHash === '') {
                     throw ValidationException::withMessages(['file' => 'محاسبه اثرانگشت فایل ناموفق بود.']);
                 }
