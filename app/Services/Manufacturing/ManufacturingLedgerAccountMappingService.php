@@ -18,6 +18,7 @@ final class ManufacturingLedgerAccountMappingService
         'inventory_asset',
         'work_in_progress_asset',
         'cost_of_goods_sold_expense',
+        'opening_balance_equity',
     ];
 
     public function __construct(
@@ -36,6 +37,7 @@ final class ManufacturingLedgerAccountMappingService
                 'canManageLedgerAccountMappings' => false,
                 'ledgerAssetAccounts' => collect(),
                 'ledgerExpenseAccounts' => collect(),
+                'ledgerEquityAccounts' => collect(),
                 'ledgerAccountMappings' => collect(),
             ];
         }
@@ -115,10 +117,31 @@ final class ManufacturingLedgerAccountMappingService
                 'accounts.name',
             ]);
 
+        $equityAccounts = $scope(DB::table('financial_chart_accounts as accounts'))
+            ->where('accounts.account_type', 'equity')
+            ->where('accounts.normal_side', 'credit')
+            ->where('accounts.is_active', true)
+            ->whereNull('accounts.financial_account_id')
+            ->whereNull('accounts.financial_category_id')
+            ->whereNotExists(function ($children): void {
+                $children->selectRaw('1')
+                    ->from('financial_chart_accounts as child_accounts')
+                    ->whereColumn('child_accounts.tenant_id', 'accounts.tenant_id')
+                    ->whereColumn('child_accounts.workspace_id', 'accounts.workspace_id')
+                    ->whereColumn('child_accounts.parent_account_id', 'accounts.id');
+            })
+            ->orderBy('accounts.code')
+            ->get([
+                'accounts.id',
+                'accounts.code',
+                'accounts.name',
+            ]);
+
         return [
             'canManageLedgerAccountMappings' => true,
             'ledgerAssetAccounts' => $assetAccounts,
             'ledgerExpenseAccounts' => $expenseAccounts,
+            'ledgerEquityAccounts' => $equityAccounts,
             'ledgerAccountMappings' => $history,
         ];
     }
@@ -213,16 +236,19 @@ final class ManufacturingLedgerAccountMappingService
                 return (int) $existing->id;
             }
 
-            $expectedAccountType = $mappingRole === 'cost_of_goods_sold_expense'
-                ? 'expense'
-                : 'asset';
+            $expectedAccountType = match ($mappingRole) {
+                'cost_of_goods_sold_expense' => 'expense',
+                'opening_balance_equity' => 'equity',
+                default => 'asset',
+            };
+            $expectedNormalSide = $mappingRole === 'opening_balance_equity' ? 'credit' : 'debit';
 
             $chartAccount = DB::table('financial_chart_accounts as accounts')
                 ->where('accounts.tenant_id', $tenant->getKey())
                 ->where('accounts.workspace_id', $workspace->getKey())
                 ->where('accounts.id', $accountId)
                 ->where('accounts.account_type', $expectedAccountType)
-                ->where('accounts.normal_side', 'debit')
+                ->where('accounts.normal_side', $expectedNormalSide)
                 ->where('accounts.is_active', true)
                 ->whereNull('accounts.financial_account_id')
                 ->whereNull('accounts.financial_category_id')
@@ -238,9 +264,11 @@ final class ManufacturingLedgerAccountMappingService
 
             if ($chartAccount === null) {
                 throw ValidationException::withMessages([
-                    'chart_account_id' => $expectedAccountType === 'expense'
-                        ? 'حساب بهای تمام‌شده باید حساب معین فعال، بدهکار، از نوع هزینه، فاقد اتصال به حساب نقدی یا دسته‌بندی و متعلق به همین فضای کاری باشد.'
-                        : 'حساب انتخاب‌شده باید حساب معین فعال، بدهکار، از نوع دارایی، فاقد اتصال به حساب نقدی یا دسته‌بندی و متعلق به همین فضای کاری باشد.',
+                    'chart_account_id' => match ($mappingRole) {
+                        'cost_of_goods_sold_expense' => 'حساب بهای تمام‌شده باید حساب معین فعال، بدهکار، از نوع هزینه و متعلق به همین فضای کاری باشد.',
+                        'opening_balance_equity' => 'حساب مقابل افتتاحیه باید حساب معین فعال، بستانکار، از نوع حقوق مالکانه و متعلق به همین فضای کاری باشد.',
+                        default => 'حساب انتخاب‌شده باید حساب معین فعال، بدهکار، از نوع دارایی و متعلق به همین فضای کاری باشد.',
+                    },
                 ]);
             }
 
