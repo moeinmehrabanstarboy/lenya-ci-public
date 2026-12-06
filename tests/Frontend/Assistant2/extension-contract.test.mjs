@@ -121,15 +121,15 @@ void test('BOM routing operations are editable, scoped, and finance rates are pe
     assert.match(featureTests, /70\.0000/);
     assert.match(
         service,
-        /\$overlappingTime=DB::table\('manufacturing_operation_time_logs'\)/,
+        /\$overlappingTime\s*=\s*DB::table\('manufacturing_operation_time_logs'\)/,
     );
     assert.match(
         service,
-        /->where\('started_at','<',\$endedAt->format\('Y-m-dH:i:s'\)\)/,
+        /->where\('started_at',\s*'<',\s*\$endedAt->format\('Y-m-d H:i:s'\)\)/,
     );
     assert.match(
         service,
-        /->orWhere\('ended_at','>',\$startedAt->format\('Y-m-dH:i:s'\)\)/,
+        /->orWhere\('ended_at',\s*'>',\s*\$startedAt->format\('Y-m-d H:i:s'\)\)/,
     );
     assert.match(service, /workspace_members.*lockForUpdate/);
     assert.match(
@@ -457,7 +457,7 @@ void test('contract guarantees enforce revision caps and expose issue, expiry an
     assert.match(service, /document_name/);
     assert.match(
         service,
-        /if\(\$documentId!==null&&\(\$verifiedDocumentProjectId===null\|\|\$verifiedDocumentProjectId!==\(int\)\$contract->project_id\)\)/,
+        /if\s*\(\s*\$documentId\s*!==\s*null\s*&&\s*\(\s*\$verifiedDocumentProjectId\s*===\s*null\s*\|\|\s*\$verifiedDocumentProjectId\s*!==\s*\(int\)\s*\$contract->project_id\s*\)\s*\)/,
     );
     assert.match(page, /مدرک پشتیبان \(اختیاری\)/);
     assert.match(page, /guarantee\.document_id/);

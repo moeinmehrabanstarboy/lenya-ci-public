@@ -523,3 +523,4 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Completion assertions verify that the unused 0.4000 reservation is released through shared inventory and the reservation row transitions to released.
 - A second order in the same scenario consumes exactly the 10.0000 net BOM quantity with zero actual scrap; completion succeeds without issuing the unused 0.5000 scrap reserve and releases that reserve. This directly covers the reported zero-scrap completion regression.
 - These cases are newly authored regression coverage. They require a passing exact-SHA SQLite/MySQL execution before being treated as verified.
+- The service-contract checks account for `compact()` preserving normalized spaces between tokens, avoiding false failures from formatting while keeping the time-window and fail-closed document ownership predicates explicit.
