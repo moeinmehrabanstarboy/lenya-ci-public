@@ -2842,9 +2842,48 @@ class SharedOperationsService
         return $this->createOrder($workspaceId, $actor, $data, 'sale');
     }
 
+    /**
+     * Reject duplicated order-item references before creating receipt/return lines.
+     *
+     * @param  array<int, mixed>  $items
+     */
+    private function assertUniqueOrderItemLines(array $items): void
+    {
+        if ($items === [] || count($items) > 100) {
+            throw ValidationException::withMessages([
+                'items' => 'تعداد اقلام باید بین ۱ تا ۱۰۰ قلم باشد.',
+            ]);
+        }
+
+        $ids = [];
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                throw ValidationException::withMessages([
+                    'items' => 'ساختار اقلام سند معتبر نیست.',
+                ]);
+            }
+
+            $id = filter_var($item['order_item_id'] ?? null, FILTER_VALIDATE_INT);
+            if ($id === false || $id < 1) {
+                throw ValidationException::withMessages([
+                    'items' => 'شناسه قلم سفارش معتبر نیست.',
+                ]);
+            }
+
+            $ids[] = $id;
+        }
+
+        if (count(array_unique($ids)) !== count($ids)) {
+            throw ValidationException::withMessages([
+                'items' => 'هر قلم سفارش فقط یک‌بار در هر درخواست قابل انتخاب است.',
+            ]);
+        }
+    }
+
     public function receivePurchase(int $workspaceId, int $orderId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
+            $this->assertUniqueOrderItemLines($data['items'] ?? []);
             $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_purchase_orders', $orderId) ?? [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             $order = DB::table('operations_purchase_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
@@ -3261,6 +3300,7 @@ class SharedOperationsService
     public function returnPurchase(int $workspaceId, int $orderId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
+            $this->assertUniqueOrderItemLines($data['items'] ?? []);
             $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_purchase_orders', $orderId) ?? [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             [$idempotencyKey, $reason] = $this->normalizedReturnRequest($data);
@@ -3330,6 +3370,7 @@ class SharedOperationsService
     public function returnSale(int $workspaceId, int $orderId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
+            $this->assertUniqueOrderItemLines($data['items'] ?? []);
             $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_sales_orders', $orderId) ?? [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             [$idempotencyKey, $reason] = $this->normalizedReturnRequest($data);
