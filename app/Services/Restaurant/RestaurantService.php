@@ -298,23 +298,45 @@ class RestaurantService
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('order_id', $orders->pluck('id'))
             ->orderBy('id')
-            ->get()
+            ->get([
+                'id',
+                'tenant_id',
+                'workspace_id',
+                'order_id',
+                'menu_item_id',
+                'item_name',
+                'quantity',
+                ...($canViewFinance ? ['unit_price'] : []),
+                'currency',
+                'notes',
+                'created_at',
+                'updated_at',
+            ])
             ->groupBy('order_id');
         $orderItemModifiers = DB::table('restaurant_order_item_modifiers')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('order_item_id', $orderItems->flatten()->pluck('id'))
             ->orderBy('id')
-            ->get(['id', 'order_item_id', 'modifier_name', 'price_delta', 'currency'])
+            ->get([
+                'id',
+                'order_item_id',
+                'modifier_name',
+                ...($canViewFinance ? ['price_delta'] : []),
+                'currency',
+            ])
             ->groupBy('order_item_id');
 
-        $settlements = DB::table('restaurant_order_settlements')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->whereIn('order_id', $orders->pluck('id'))
-            ->whereNull('bill_id')
-            ->get()
-            ->keyBy('order_id');
+        $settlements = $canViewFinance
+            ? DB::table('restaurant_order_settlements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('order_id', $orders->pluck('id'))
+                ->whereNull('bill_id')
+                ->get(['id', 'order_id', 'amount', 'currency', 'settled_at', 'ledger_entry_id'])
+                ->keyBy('order_id')
+            : collect();
 
         $billRows = $canViewFinance
             ? DB::table('restaurant_order_bills')
@@ -429,12 +451,24 @@ class RestaurantService
                     'restaurant_menu_items.category_id',
                     'restaurant_menu_items.name',
                     'restaurant_menu_items.description',
-                    'restaurant_menu_items.price',
+                    ...($canViewFinance ? ['restaurant_menu_items.price'] : []),
                     'restaurant_menu_items.currency',
                     'restaurant_menu_items.is_available',
                     'restaurant_menu_items.revision',
                     'categories.status as category_status',
-                ]),
+                ])
+                ->map(fn (object $item): array => [
+                    'id' => (int) $item->id,
+                    'category_id' => (int) $item->category_id,
+                    'name' => $item->name,
+                    'description' => $item->description,
+                    'price' => $canViewFinance && isset($item->price) ? (string) $item->price : null,
+                    'currency' => $item->currency,
+                    'is_available' => (bool) $item->is_available,
+                    'revision' => (int) $item->revision,
+                    'category_status' => $item->category_status,
+                ])
+                ->values(),
             'modifierGroups' => $scope(DB::table('restaurant_modifier_groups'))
                 ->orderBy('name')
                 ->get(['id', 'name', 'min_selections', 'max_selections', 'status', 'revision']),
@@ -451,12 +485,23 @@ class RestaurantService
                     'restaurant_modifiers.id',
                     'restaurant_modifiers.group_id',
                     'restaurant_modifiers.name',
-                    'restaurant_modifiers.price_delta',
+                    ...($canViewFinance ? ['restaurant_modifiers.price_delta'] : []),
                     'restaurant_modifiers.currency',
                     'restaurant_modifiers.is_available',
                     'restaurant_modifiers.revision',
                     'groups.status as group_status',
-                ]),
+                ])
+                ->map(fn (object $modifier): array => [
+                    'id' => (int) $modifier->id,
+                    'group_id' => (int) $modifier->group_id,
+                    'name' => $modifier->name,
+                    'price_delta' => $canViewFinance && isset($modifier->price_delta) ? (string) $modifier->price_delta : null,
+                    'currency' => $modifier->currency,
+                    'is_available' => (bool) $modifier->is_available,
+                    'revision' => (int) $modifier->revision,
+                    'group_status' => $modifier->group_status,
+                ])
+                ->values(),
             'menuItemModifierGroups' => $scope(DB::table('restaurant_menu_item_modifier_groups'))
                 ->orderBy('menu_item_id')
                 ->get(['menu_item_id', 'group_id']),
@@ -531,11 +576,15 @@ class RestaurantService
                 'items' => $orderItems->get($order->id, collect())
                     ->map(fn (object $item): array => [
                         ...(array) $item,
-                        'unit_price' => $canViewFinance ? (string) $item->unit_price : null,
+                        'unit_price' => $canViewFinance && isset($item->unit_price)
+                            ? (string) $item->unit_price
+                            : null,
                         'modifiers' => $orderItemModifiers->get($item->id, collect())
                             ->map(fn (object $modifier): array => [
                                 ...(array) $modifier,
-                                'price_delta' => $canViewFinance ? (string) $modifier->price_delta : null,
+                                'price_delta' => $canViewFinance && isset($modifier->price_delta)
+                                    ? (string) $modifier->price_delta
+                                    : null,
                             ])
                             ->values(),
                     ])
