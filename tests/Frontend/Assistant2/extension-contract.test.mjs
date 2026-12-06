@@ -221,7 +221,7 @@ void test('project pages support contracts, weighted WBS, progress, documents an
     const service = compact(
         'app/Services/Projects/ProjectAccountingService.php',
     );
-    const featureTests = compact(
+    const projectFeatureTests = compact(
         'tests/Feature/Projects/ProjectAccountingWorkflowTest.php',
     );
 
@@ -283,13 +283,13 @@ void test('project pages support contracts, weighted WBS, progress, documents an
         /'cancelled_correction_of_id'\s*=>\s*\$originalCorrectionId/,
     );
     assert.match(service, /'correction_of_id'\s*=>\s*null/);
-    assert.match(featureTests, /\$projects->cancelValuationDraft/);
+    assert.match(projectFeatureTests, /\$projects->cancelValuationDraft/);
     assert.match(
-        featureTests,
+        projectFeatureTests,
         /restoredOriginalView->remaining_payable_amount/,
     );
     assert.match(
-        featureTests,
+        projectFeatureTests,
         /project-milestone-recon-correction-after-cancel/,
     );
     assert.match(page, /ledgerEntries/);
@@ -323,7 +323,7 @@ void test('project pages support contracts, weighted WBS, progress, documents an
         'app/Http/Controllers/Projects/ProjectAccountingController.php',
     );
     const routes = compact('routes/projects.php');
-    const featureTests = compact(
+    const projectFeatureTests = compact(
         'tests/Feature/Projects/ProjectAccountingWorkflowTest.php',
     );
     assert.match(service, /createWbsRevision/);
@@ -359,13 +359,13 @@ void test('project pages support contracts, weighted WBS, progress, documents an
     assert.match(service, /'project_id' => \$projectId/);
     assert.match(service, /'wbs_revision_id' => \$wbsRevision->id/);
     assert.match(
-        featureTests,
+        projectFeatureTests,
         /test_project_contract_and_weighted_progress_workflow_uses_approved_leaf_weights/,
     );
-    assert.match(featureTests, /project-wbs-revision-test-01/);
-    assert.match(featureTests, /project-wbs-stage-edit-001/);
-    assert.match(featureTests, /project-wbs-cross-revision-change/);
-    assert.match(featureTests, /project-progress-historical-01/);
+    assert.match(projectFeatureTests, /project-wbs-revision-test-01/);
+    assert.match(projectFeatureTests, /project-wbs-stage-edit-001/);
+    assert.match(projectFeatureTests, /project-wbs-cross-revision-change/);
+    assert.match(projectFeatureTests, /project-progress-historical-01/);
 });
 
 void test('contract guarantees enforce revision caps and expose issue, expiry and release controls', () => {
