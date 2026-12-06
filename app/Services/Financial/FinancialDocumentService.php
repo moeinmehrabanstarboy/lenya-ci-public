@@ -401,6 +401,11 @@ class FinancialDocumentService
     public function payablePageData(int $workspaceId, User $actor): array
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
         $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
         $this->chart->ensure($workspace, $actor);
 
@@ -412,6 +417,7 @@ class FinancialDocumentService
             })
             ->where('payables.tenant_id', $tenant->getKey())
             ->where('payables.workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('payables.branch_id', $branchScope))
             ->orderByRaw("CASE WHEN payables.status = 'draft' THEN 0 WHEN payables.status IN ('open','partially_paid') THEN 1 ELSE 2 END")
             ->orderBy('payables.due_date')
             ->orderByDesc('payables.id')
@@ -479,6 +485,7 @@ class FinancialDocumentService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('is_active', true)
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
                 ->orderBy('name')
                 ->get(['id', 'name', 'currency', 'branch_id']),
         ];
@@ -881,6 +888,11 @@ class FinancialDocumentService
     public function receivablePageData(int $workspaceId, User $actor): array
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
         $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
         $this->chart->ensure($workspace, $actor);
 
@@ -892,6 +904,7 @@ class FinancialDocumentService
             })
             ->where('receivables.tenant_id', $tenant->getKey())
             ->where('receivables.workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('receivables.branch_id', $branchScope))
             ->orderByRaw("CASE WHEN receivables.status IN ('open','partially_paid') THEN 0 ELSE 1 END")
             ->orderBy('receivables.due_date')
             ->orderByDesc('receivables.id')
@@ -957,6 +970,7 @@ class FinancialDocumentService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('is_active', true)
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
                 ->orderBy('name')
                 ->get(['id', 'name', 'currency', 'branch_id']),
         ];
