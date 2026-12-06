@@ -337,12 +337,10 @@ class VandarSubscriptionBillingService
                     ],
                 ])->save();
 
-                $subscription = Subscription::withoutGlobalScopes()
-                    ->where('tenant_id', $lockedPayment->tenant_id)
-                    ->where('payment_provider', 'vandar')
-                    ->where('status', Subscription::STATUS_ACTIVE)
-                    ->lockForUpdate()
-                    ->first();
+                $subscription = $this->subscriptionForCurrentWithdrawalPeriod(
+                    $lockedPayment,
+                    $authorizationId,
+                );
 
                 if ($subscription !== null) {
                     app(ApplySubscriptionProviderTransition::class)->execute(
@@ -403,6 +401,53 @@ class VandarSubscriptionBillingService
         }
 
         return $updated;
+    }
+
+
+    private function subscriptionForCurrentWithdrawalPeriod(
+        Payment $payment,
+        string $authorizationId,
+    ): ?Subscription {
+        if ($payment->subscription_id === null) {
+            return null;
+        }
+
+        $subscription = Subscription::withoutGlobalScopes()
+            ->where('tenant_id', $payment->tenant_id)
+            ->whereKey($payment->subscription_id)
+            ->where('payment_provider', 'vandar')
+            ->where('provider_subscription_id', $authorizationId)
+            ->where('status', Subscription::STATUS_ACTIVE)
+            ->lockForUpdate()
+            ->first();
+
+        if ($subscription === null) {
+            return null;
+        }
+
+        $snapshot = $payment->tax_snapshot ?? [];
+        if (($snapshot['vandar_flow'] ?? null) === 'direct_debit_renewal') {
+            $periodEnd = $snapshot['period_end'] ?? null;
+
+            if (! is_string($periodEnd) || $periodEnd === '' || $subscription->ends_at === null) {
+                return null;
+            }
+
+            try {
+                $paymentPeriodEnd = Carbon::parse($periodEnd);
+            } catch (\Throwable) {
+                return null;
+            }
+
+            // A late failure/refund from a previous renewal period is still
+            // recorded against its Payment, but must not regress a newer,
+            // already-paid Subscription period.
+            if ($paymentPeriodEnd->lessThan($subscription->ends_at)) {
+                return null;
+            }
+        }
+
+        return $subscription;
     }
 
     public function scheduleNextRenewal(
