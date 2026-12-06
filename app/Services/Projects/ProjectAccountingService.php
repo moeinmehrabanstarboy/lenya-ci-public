@@ -3102,18 +3102,6 @@ final class ProjectAccountingService
             $retentionInput = isset($data['retention_amount'])
                 ? $this->decimal($data['retention_amount'], 'retention_amount')
                 : null;
-            $retention = $this->currencyPolicy->normalize(
-                $retentionInput ?? $this->percentOf($gross, (string) $revision->retention_percent),
-                $currencyPrecision,
-                $roundingMode,
-            );
-            if ($retentionInput !== null
-                && Decimal::compare($retentionInput, '0') > 0
-                && Decimal::compare($retention, '0') <= 0) {
-                throw ValidationException::withMessages([
-                    'retention_amount' => 'مبلغ سپرده پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
-                ]);
-            }
             $alreadyRetained = (string) DB::table('project_accounting_valuations as valuations')
                 ->where('valuations.tenant_id', $tenant->getKey())
                 ->where('valuations.workspace_id', $workspace->getKey())
@@ -3160,6 +3148,24 @@ final class ProjectAccountingService
             $remainingRetentionCap = Decimal::compare($retentionCap, $alreadyRetained) > 0
                 ? Decimal::subtract($retentionCap, $alreadyRetained)
                 : '0.0000';
+            $suggestedRetention = $this->currencyPolicy->normalize(
+                $this->percentOf($gross, (string) $revision->retention_percent),
+                $currencyPrecision,
+                $roundingMode,
+            );
+            $retention = $retentionInput !== null
+                ? $this->currencyPolicy->normalize($retentionInput, $currencyPrecision, $roundingMode)
+                : (Decimal::compare($suggestedRetention, $remainingRetentionCap) <= 0
+                    ? $suggestedRetention
+                    : $remainingRetentionCap);
+
+            if ($retentionInput !== null
+                && Decimal::compare($retentionInput, '0') > 0
+                && Decimal::compare($retention, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'retention_amount' => 'مبلغ سپرده پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
             if (Decimal::compare($retention, $remainingRetentionCap) > 0) {
                 throw ValidationException::withMessages([
                     'retention_amount' => 'مبلغ سپرده از مانده سقف تجمعی سپرده نسخه جاری قرارداد بیشتر است.',
