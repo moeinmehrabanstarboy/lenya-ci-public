@@ -194,3 +194,14 @@
 - Test / validation completion on current assigned branch: 0%.
 - Latest validated SHA: none. Latest source-audit SHA: `5e6ccd115c3ccc6a0c4a49a7e26d5fc274d70c64`.
 - Exact next step: update `.github/workflows/assistant2-validation.yml` branch filter and trigger CI on this dedicated branch.
+
+
+## Checkpoint plan — enable CI for the assigned branch
+
+Before changing the validation workflow:
+- Target file: `.github/workflows/assistant2-validation.yml`
+- Intended change: retain the legacy branch trigger and add `assistant-2-manufacturing-costing`.
+- Reason: the assigned branch currently has no workflow runs because this workflow only listens to the prior merged branch name.
+- No job commands, services, permissions, secrets, or validation expectations will be weakened or removed.
+- Expected evidence: a new push-triggered workflow run attached to the resulting exact branch HEAD.
+- Files planned: workflow file and this Progress file only.
