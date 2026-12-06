@@ -28,3 +28,10 @@ The prior validation run for the candidate commit was cancelled before a usable 
 
 ## Branch policy
 This workstream targets `development` only. Do not merge to `main`. Do not delete source or integration branches.
+
+
+## Revalidation after development integration — 2026-12-06
+
+- Integrated the latest `development` commit as a merge parent after reconciling payroll and manufacturing/project shared files.
+- Revalidated formatting after the Decimal helper integration; the branch-specific PHP and frontend format workflows completed successfully.
+- Full CI is being rerun against the integrated branch head before PR merge.
