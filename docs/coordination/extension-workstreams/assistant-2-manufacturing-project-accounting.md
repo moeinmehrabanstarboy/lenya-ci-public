@@ -413,3 +413,11 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - The first creates two independent tenant/workspace contexts and proves that a user under Tenant A cannot resolve Tenant B's Workspace after the current tenant is reset to A. The second verifies that an active Tenant/Workspace member without `projects.manage` cannot create a project and that no project row is written.
 - Feature test commit: `80c9d402b328b46016dc1f09845838ba615a5979`.
 - Static name reconciliation now returns zero missing test references for the contract file. This is not a PHPUnit/Node test run; execution remains deferred until the feature set is frozen.
+
+
+## 24. Workspace-wide manufacturing resource write boundary — 2026-12-06
+
+- Extended `test_branch_scoped_organization_manager_cannot_change_workspace_wide_boms` to cover two additional shared-resource boundaries: a branch-scoped organization manager cannot create a work center without a branch, and cannot add a workstation to an existing branchless Workspace-wide center.
+- Both negative cases assert that no unauthorized row is written. Existing assertions in the same test already cover workspace-wide BOM creation, alternative insertion, operation insertion and BOM approval.
+- Feature test update: `a4cb87fc8a09d4ad5ee1194f3c2a6719e7357eea`.
+- These scenarios are authored but not executed; final Feature suite must run them.
