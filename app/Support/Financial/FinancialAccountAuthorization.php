@@ -9,6 +9,7 @@ use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 
 class FinancialAccountAuthorization
 {
@@ -47,6 +48,53 @@ class FinancialAccountAuthorization
 
         if ($workspace->isPersonal()) {
             $this->entitlements->assertCanUsePersonalFinance($tenant, $workspace);
+        }
+    }
+
+    /**
+     * A null scope is reserved for workspace owners/admins. An empty scope
+     * means a member has no assigned branches and must see no branch-owned data.
+     *
+     * @return list<int>|null
+     */
+    public function branchScope(Workspace $workspace, Tenant $tenant, User $user): ?array
+    {
+        $role = $this->membershipRole($workspace, $tenant, $user);
+
+        if (in_array($role, ['owner', 'admin'], true)) {
+            return null;
+        }
+
+        return DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $user->getKey())
+            ->where('status', 'active')
+            ->orderBy('branch_id')
+            ->pluck('branch_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Branch members may only access an account explicitly assigned to one
+     * of their active branches. Workspace-wide accounts remain owner/admin only.
+     */
+    public function assertCanAccessBranch(
+        Workspace $workspace,
+        Tenant $tenant,
+        User $user,
+        ?int $branchId,
+    ): void {
+        $branchScope = $this->branchScope($workspace, $tenant, $user);
+
+        if ($branchScope !== null
+            && ($branchId === null || ! in_array($branchId, $branchScope, true))) {
+            throw new AuthorizationException(
+                'You are not authorized to access financial accounts outside your assigned branches.'
+            );
         }
     }
 
