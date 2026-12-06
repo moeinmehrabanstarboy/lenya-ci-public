@@ -440,3 +440,29 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - Do not duplicate or replace the canonical entitlement calculation in individual modules.
 - Do not weaken existing role, branch or tenant isolation checks.
 - Full MySQL concurrency / multi-process validation remains part of Feature Freeze.
+
+
+## Cross-module downgrade read-only enforcement checkpoint
+
+- Implementation commit: `cc27a0735400aec5017cc8e6dc43ae01b695e6af`.
+- `WorkspacePermission::assert` now delegates all workspace-scoped mutating permissions ending in `.manage` to the canonical `EntitlementService::assertCanWriteBusinessWorkspace` after role permission succeeds.
+- `subscription.manage` is deliberately exempt so a tenant owner can regain quota by upgrading; read permissions and personal Workspaces remain unaffected.
+- The central check resolves the Workspace under the active Tenant and fails closed if the tenant/workspace context is missing or mismatched.
+- `EntitlementService::assertCanWriteBusinessWorkspace` now accepts an explicit subscription-lock flag. The central permission gate holds the subscription lock when it runs inside an existing transaction; out-of-transaction checks still re-evaluate the current entitlement but do not claim a lock that cannot protect the caller's later write.
+- `WorkspaceAuthorization` uses the same transaction-aware lock behavior.
+- Added Feature regression `test_downgraded_business_workspaces_are_read_only_through_the_shared_permission_gate`:
+  - Creates two workspaces on Growth, downgrades to Business (limit one), and checks oldest retained Workspace remains writable.
+  - Confirms read and subscription-management permissions remain available in the over-quota Workspace.
+  - Confirms API Token listing remains readable but token creation is rejected in the over-quota Workspace.
+  - Confirms API Token creation still succeeds in the quota-retained Workspace and personal workspace management is unaffected.
+- Changed files:
+  - `app/Support/Workspaces/WorkspacePermission.php`
+  - `app/Services/Subscriptions/EntitlementService.php`
+  - `app/Support/Workspaces/WorkspaceAuthorization.php`
+  - `tests/Feature/Subscriptions/EntitlementTest.php`
+- New Feature regression and any affected module tests have not yet been executed. Keep full MySQL multi-process validation in Feature Freeze.
+- Latest application code SHA: `cc27a0735400aec5017cc8e6dc43ae01b695e6af`.
+
+### Follow-up audit required
+- Recheck service entry points that perform user-triggered writes after calling their context helper outside the mutation transaction (especially Data Import and Webhook endpoint creation). Add an in-transaction quota recheck at those write boundaries before marking cross-module downgrade enforcement complete.
+- Background workers that perform business-data writes after a downgrade (notably campaign awards and confirmed imports) must also revalidate write entitlement before applying changes; maintenance/recovery jobs that preserve already-existing ledger history should remain appropriately available.
