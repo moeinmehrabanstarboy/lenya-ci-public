@@ -10,6 +10,7 @@ use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Operations\StoreCatalogExtensionService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -1011,7 +1012,7 @@ class SharedOperationsServiceTest extends TestCase
             'id' => $returnCostLink->ledger_entry_id,
             'type' => 'journal',
             'amount' => '2.0000',
-            'idempotency_key' => 'financial.sale.return.inventory-cost:'.$saleReturn->id,
+            'idempotency_key' => hash('sha256', 'financial.sale.return.inventory-cost:'.$saleReturn->id),
         ]);
         $this->assertDatabaseHas('operations_stock_balances', ['product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '4.0000']);
         $this->assertSame(1, AuditEvent::query()->where('event_key', 'operations.sale.returned')->count());
