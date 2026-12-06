@@ -207,6 +207,39 @@ class ChequeManagementTest extends TestCase
             ],
         );
 
+        foreach ([
+            ['number' => 'IN-COVER-DECIMAL-01', 'amount' => '0.1000', 'key' => 'cheque-test-coverage-0001'],
+            ['number' => 'IN-COVER-DECIMAL-02', 'amount' => '0.2000', 'key' => 'cheque-test-coverage-0002'],
+        ] as $index => $coverageCheque) {
+            app(ChequeManagementService::class)->register(
+                $workspace->getKey(),
+                $owner,
+                [
+                    'direction' => 'incoming',
+                    'financial_account_id' => $account->id,
+                    'branch_id' => $branch->id,
+                    'cheque_number' => $coverageCheque['number'],
+                    'bank_name' => 'بانک آزمایشی',
+                    'party_name' => 'مشتری چک آزمایشی',
+                    'amount' => $coverageCheque['amount'],
+                    'currency' => 'USD',
+                    'due_date' => now()->addDays(4 + $index)->toDateString(),
+                    'receivable_id' => $receivable->id,
+                    'idempotency_key' => $coverageCheque['key'],
+                ],
+            );
+        }
+
+        $forecast = app(FinancialDocumentService::class)->analytics(
+            $workspace->getKey(),
+            $owner,
+        )['cashFlowForecast'];
+        $usdForecast = collect($forecast['currencyTotals'])->firstWhere('currency', 'USD');
+
+        $this->assertNotNull($usdForecast);
+        $this->assertSame('8.0000', $usdForecast['incoming']);
+        $this->assertSame(4, $usdForecast['sourceCount']);
+
         $transferId = app(ChequeManagementService::class)->transferHolder(
             $workspace->getKey(),
             $chequeId,
