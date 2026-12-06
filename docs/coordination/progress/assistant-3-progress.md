@@ -776,3 +776,17 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - Do not increment manual retry count during automatic recovery; manual retry cap remains three owner-initiated retries.
 - Keep attempt counters, idempotency key and payload unchanged.
 - Preserve status/attempt compare-and-swap checks during recovery.
+
+
+## Webhook recovery retry-generation preservation checkpoint
+
+- Implementation commit: `4f7023d322ce7680e8fa7dda3e02cbe4096c6414`.
+- `RecoverStuckCustomerIntegrations::recoverWebhooks` now returns both delivery ID and locked `manual_retry_count` generation from the successful recovery transaction.
+- The recovery update uses compare-and-swap on status, attempts and manual retry generation, then dispatches `SendWebhookDeliveryJob` with that exact generation.
+- Automatic recovery does not increment the manual retry counter; the owner-initiated limit of three remains unchanged.
+- Extended `test_stale_sms_webhook_and_import_workers_are_requeued_without_replaying_fresh_workers` with a stale retrying Webhook in generation 2 and asserts recovery dispatches a generation-2 Job while a fresh generation-0 worker is not replayed.
+- New recovery test extension has not yet been executed.
+- Changed files:
+  - `app/Console/Commands/RecoverStuckCustomerIntegrations.php`
+  - `tests/Feature/Integrations/CustomerIntegrationFailureStateTest.php`
+- Latest application code SHA: `4f7023d322ce7680e8fa7dda3e02cbe4096c6414`.
