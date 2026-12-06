@@ -1512,6 +1512,51 @@ class ManufacturingWorkflowTest extends TestCase
             'planned_quantity' => '8.0000',
             'status' => 'planned',
         ]);
+
+        // The child order must reserve the selected substitute, never the default raw material.
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '100.0000',
+            'idempotency_key' => 'child-alt-raw-stock-01',
+        ]);
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $alternativeMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '100.0000',
+            'idempotency_key' => 'child-alt-substitute-stock-01',
+        ]);
+        $manufacturing->reserveMaterials($workspace->getKey(), $childOrderId, $owner, [
+            'idempotency_key' => 'child-alt-reserve-materials-01',
+        ]);
+
+        $this->assertDatabaseHas('manufacturing_material_reservations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'production_order_id' => $childOrderId,
+            'order_material_id' => $childMaterial->id,
+            'product_id' => $alternativeMaterialId,
+            'quantity' => '36.0000',
+            'status' => 'reserved',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $alternativeMaterialId,
+            'quantity' => '100.0000',
+            'reserved_quantity' => '36.0000',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $rawMaterialId,
+            'quantity' => '100.0000',
+            'reserved_quantity' => '0.0000',
+        ]);
     }
 
     public function test_nested_exploded_bom_allows_alternative_selection_for_production_order(): void
