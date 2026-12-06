@@ -218,3 +218,18 @@ PR #63 reported passing CI at its merge baseline: Tests, Static Quality, OpenAPI
 - Initial CI on `d1932ac` found a test import omission (the test referred to CreateBranch/ManageBranchMembers without imports); corrected in commit `109fb817d859fdb0ad9989cf70da39e54611f4e3`.
 - Formatting corrections were committed in `e6eab30a365b0111148fa86abe8921108de50072`.
 - Latest code test run on `109fb817` was queued/in progress at last inspection. Retrieve current workflow results; do not claim the branch-scope fix is validated until tests and MySQL 8.4 pass.
+
+
+## Provider checkout activation gate checkpoint
+
+- Commit `4d5360f302f9aeb98c978eccac7f9480cc8949ec` fixed provider callback transition writes to avoid tenant-session Eloquent hooks; Payment Gateway CI subsequently passed on that code path.
+- Commit `5106207b8a450caf03b0707a52d968b54c4b86e2` added an allowlist for fields that provider transitions may update and recorded provider identity in before/after snapshots.
+- Vandar expired mandate revocation now uses the shared transition service and appends `provider_mandate_revoked` history; regression test added in `a28e95ce220cf125633f5d28598c662304ff967e`.
+- New provider checkout activation is now fail-closed by default:
+  - `STRIPE_CHECKOUT_ENABLED=false`
+  - `VANDAR_CHECKOUT_ENABLED=false`
+  - `VANDAR_DIRECT_DEBIT_ENABLED=false`
+- Added explicit guard checks in Stripe and Vandar checkout services, owner-approval regression tests, `.env.example` defaults and `docs/payments.md` guidance. Provider credentials alone no longer enable new checkout.
+- Code/docs commit: `47568938d7e593fc7e32eaef175ac838e7aff766`.
+- Current Actions on `47568938` at last inspection: Payment Gateway in progress; Tests, Security Audit and Operations MySQL pending. Earlier Payment Gateway run on `4e18d9e` passed, but the latest checkout-gate changes still require fresh validation.
+- Latest exact next action: inspect all workflow results for the latest branch SHA; resolve all failures and do not activate any real provider.
