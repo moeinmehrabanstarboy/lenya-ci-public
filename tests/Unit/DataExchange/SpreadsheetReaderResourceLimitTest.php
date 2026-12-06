@@ -15,10 +15,10 @@ final class SpreadsheetReaderResourceLimitTest extends TestCase
 
         try {
             $handle = fopen($path, 'wb');
-            self::assertIsResource($handle);
+            if (! is_resource($handle)) {\n                self::fail('Unable to create the CSV fixture.');\n            }
 
             for ($row = 0; $row < 50001; $row++) {
-                fputcsv($handle, ['value-'.$row]);
+                fputcsv($handle, ['value-'.$row], ',', '\"', '\\\\');
             }
 
             fclose($handle);
@@ -71,7 +71,7 @@ final class SpreadsheetReaderResourceLimitTest extends TestCase
 
         $target = tempnam(sys_get_temp_dir(), 'lenya-xlsx-limit-');
 
-        self::assertIsString($target);
+        if (! is_string($target)) {\n            self::fail('Unable to create the XLSX target fixture.');\n        }
 
         try {
             $this->expectException(ValidationException::class);
