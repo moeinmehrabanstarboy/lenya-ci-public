@@ -54,6 +54,38 @@ class ChequeManagementTest extends TestCase
             'status' => 'active',
         ]);
 
+        try {
+            app(ChequeManagementService::class)->register(
+                (int) $workspace->getKey(),
+                $owner,
+                [
+                    'direction' => 'outgoing',
+                    'cheque_book_id' => $bookId,
+                    'financial_account_id' => $account->id,
+                    'branch_id' => $branch->id,
+                    'cheque_number' => '100ABC',
+                    'bank_name' => 'بانک آزمایشی',
+                    'party_name' => 'گیرنده آزمایشی',
+                    'amount' => '10.00',
+                    'currency' => 'USD',
+                    'exchange_rate' => '1.0000',
+                    'issue_date' => '2026-12-01',
+                    'due_date' => '2026-12-15',
+                    'idempotency_key' => 'outgoing-cheque-invalid-100',
+                ],
+            );
+
+            $this->fail('Outgoing cheque numbers must be numeric and match the next cheque-book sequence.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('cheque_number', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('financial_cheques', 0);
+        $this->assertDatabaseHas('financial_cheque_books', [
+            'id' => $bookId,
+            'next_number' => 100,
+        ]);
+
         $this->actingAs($owner)
             ->get(route('workspaces.cheques.index', $workspace))
             ->assertOk()
