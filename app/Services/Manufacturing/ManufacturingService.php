@@ -3836,6 +3836,11 @@ final class ManufacturingService
                 $allocatedWip = $wipBalance;
             }
             $outputUnitCost = Decimal::divide($allocatedWip, $quantity);
+            if (Decimal::compare($outputUnitCost, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'بهای واحد خروجی پس از دقت چهار رقم اعشار قابل ثبت نیست؛ برای حفظ ارزش واقعی WIP، مقدار خروجی را کاهش دهید.',
+                ]);
+            }
 
             $movementKey = 'mfg-output-'.substr(hash('sha256', $key), 0, 48);
             $movementId = $this->operations->receiveManufacturingStock(
@@ -3851,6 +3856,30 @@ final class ManufacturingService
                 'رسید محصول سفارش '.$order->order_number,
             );
 
+            $movement = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $movementId)
+                ->first(['unit_cost', 'total_cost', 'valuation_currency']);
+
+            if (! $movement
+                || $movement->unit_cost === null
+                || $movement->total_cost === null
+                || $movement->valuation_currency === null
+                || strtoupper((string) $movement->valuation_currency) !== $organizationCurrency) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'ارزش قطعی رسید موجودی برای تطبیق حساب WIP در دسترس نیست.',
+                ]);
+            }
+
+            $capitalizedWip = (string) $movement->total_cost;
+            if (Decimal::compare($capitalizedWip, '0') <= 0
+                || Decimal::compare($capitalizedWip, $wipBalance) > 0) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'بهای رسید خروجی با مانده واقعی WIP سازگار نیست؛ ثبت تولید متوقف شد.',
+                ]);
+            }
+
             $outputId = (int) DB::table('manufacturing_production_outputs')->insertGetId([
                 'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
                 'production_order_id' => $orderId, 'product_id' => $order->product_id,
@@ -3861,12 +3890,12 @@ final class ManufacturingService
             ]);
 
             $wipCreditKey = 'mfg-wip-output-'.substr(hash('sha256', $key), 0, 38);
-            $wipCreditHash = hash('sha256', json_encode([$orderId, $outputId, $quantity, $allocatedWip, $organizationCurrency], JSON_THROW_ON_ERROR));
+            $wipCreditHash = hash('sha256', json_encode([$orderId, $outputId, $quantity, $capitalizedWip, $organizationCurrency], JSON_THROW_ON_ERROR));
             DB::table('manufacturing_wip_entries')->insert([
                 'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
                 'production_order_id' => $orderId, 'entry_type' => 'credit',
-                'quantity' => $quantity, 'unit_cost' => $outputUnitCost,
-                'amount' => $allocatedWip, 'currency' => $organizationCurrency,
+                'quantity' => $quantity, 'unit_cost' => (string) $movement->unit_cost,
+                'amount' => $capitalizedWip, 'currency' => $organizationCurrency,
                 'source_type' => 'production_output', 'source_id' => $outputId,
                 'idempotency_key' => $wipCreditKey, 'payload_hash' => $wipCreditHash,
                 'created_by' => $actor->getKey(), 'occurred_at' => now(),

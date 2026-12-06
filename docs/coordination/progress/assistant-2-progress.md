@@ -220,3 +220,16 @@ Before changing the validation workflow:
 - Latest validated SHA remains none; latest source/workflow SHA is `25df5255e230a273d1e00d7ede9e6c25a3120fea`.
 - Capability estimate remains 40% preliminary static estimate; exact-HEAD validation remains 0%.
 - Next step: inspect exact DB chart-account schema and financial authorization, then checkpoint and implement explicit finance-managed manufacturing account mappings with no guessed defaults.
+
+
+## Checkpoint plan — four-decimal partial-output reconciliation
+
+Before implementation:
+- Source: `app/Services/Manufacturing/ManufacturingService.php`
+- Regression test: `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`
+- Behavior: WIP credit must equal the exact four-decimal `total_cost` from the shared inventory receipt, not the pre-rounded proportional target.
+- Any rounded output unit cost that becomes zero must fail closed instead of creating positive quantity with zero inventory value.
+- Any actual receipt value exceeding the available pre-output WIP balance must fail closed.
+- The difference between the proportional target and the actual four-decimal receipt value remains in WIP; the finished-stock value and WIP credit reconcile exactly.
+- Regression setup: WIP 10.0000, planned output 7, partial output 3; expected unit cost 1.4286, stock total / WIP credit 4.2858 and remaining WIP 5.7142.
+- Files planned: ManufacturingService, ManufacturingWorkflowTest and this Progress file only.

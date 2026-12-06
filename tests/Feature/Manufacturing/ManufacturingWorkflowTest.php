@@ -984,6 +984,128 @@ class ManufacturingWorkflowTest extends TestCase
         $this->assertCount(0, $redactedDetails['costs']);
     }
 
+    public function test_partial_output_keeps_wip_and_finished_stock_values_reconciled_at_four_decimal_places(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تطبیق گردکردن خروجی جزئی WIP');
+        $service = app(ManufacturingService::class);
+        $operations = app(SharedOperationsService::class);
+
+        $finishedProductId = $this->product($owner, $workspace->getKey(), 'ROUNDING-FINISHED');
+        $rawMaterialId = $this->product($owner, $workspace->getKey(), 'ROUNDING-RAW');
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->firstOrFail();
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'ROUNDING-WH-01',
+            'name' => 'انبار آزمون گردکردن',
+        ]);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '10.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'mfg-rounding-stock-0001',
+        ]);
+
+        // Seven finished units consume one raw-material unit with total WIP cost 10.0000.
+        $bomId = $service->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '7.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '1.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'mfg-rounding-bom-0001',
+        ]);
+        $service->approveBom($workspace->getKey(), $owner, $bomId);
+
+        $orderId = $service->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '7.0000',
+            'idempotency_key' => 'mfg-rounding-order-001',
+        ]);
+        $material = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->firstOrFail();
+
+        $service->reserveMaterials($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'mfg-rounding-reserve-001',
+        ]);
+        $service->transitionOrder($workspace->getKey(), $orderId, $owner, 'start', [
+            'idempotency_key' => 'mfg-rounding-start-001',
+        ]);
+        $service->consumeMaterial($workspace->getKey(), $orderId, (int) $material->id, $owner, [
+            'quantity' => '1.0000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'mfg-rounding-issue-001',
+        ]);
+
+        $outputId = $service->recordOutput($workspace->getKey(), $orderId, $owner, [
+            'quantity' => '3.0000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'mfg-rounding-output-001',
+        ]);
+        $movementId = (int) DB::table('manufacturing_production_outputs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $outputId)
+            ->value('inventory_movement_id');
+        $movement = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $movementId)
+            ->firstOrFail();
+
+        $this->assertSame('1.4286', (string) $movement->unit_cost);
+        $this->assertSame('4.2858', (string) $movement->total_cost);
+        $this->assertDatabaseHas('manufacturing_wip_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'production_order_id' => $orderId,
+            'entry_type' => 'credit',
+            'source_type' => 'production_output',
+            'source_id' => $outputId,
+            'amount' => '4.2858',
+            'currency' => $currency,
+        ]);
+
+        $wipBalance = (string) DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
+            ->value('balance');
+        $this->assertSame('5.7142', $wipBalance);
+        $this->assertSame(
+            (string) $movement->total_cost,
+            (string) DB::table('manufacturing_wip_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)
+                ->where('source_type', 'production_output')
+                ->where('source_id', $outputId)
+                ->value('amount'),
+        );
+    }
+
     public function test_multilevel_manufacturing_can_produce_semi_finished_stock_before_final_order(): void
     {
         [$owner, $tenant, $workspace] = $this->business('تولید چندمرحله‌ای');
