@@ -1548,6 +1548,50 @@ class ManufacturingWorkflowTest extends TestCase
             $this->assertArrayHasKey('branch_id', $exception->errors());
         }
 
+        $thirdBranch = $branchService->execute($workspace, $owner, [
+            'name' => 'شعبه فعال پس از غیرفعال‌سازی مبدأ مدیر',
+            'code' => 'MFG-ORG-MANAGER-C',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+        $thirdCenterId = $service->storeWorkCenter($workspace->getKey(), $owner, [
+            'code' => 'MFG-ORG-CENTER-D',
+            'name' => 'مرکز شعبه سوم',
+            'branch_id' => $thirdBranch->getKey(),
+            'idempotency_key' => 'mfg-org-center-fourth',
+        ]);
+
+        // The organization-wide designation is anchored to an active source branch.
+        // Deactivating that source revokes organization-wide access to the other branches.
+        $firstBranch->update(['status' => 'inactive']);
+        $pageAfterSourceDeactivation = $service->pageData($workspace->getKey(), $manager);
+        $sourceDeactivatedBranchIds = collect($pageAfterSourceDeactivation['branches'])
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $sourceDeactivatedCenterIds = collect($pageAfterSourceDeactivation['workCenters'])
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $this->assertNotContains((int) $thirdBranch->getKey(), $sourceDeactivatedBranchIds);
+        $this->assertNotContains($thirdCenterId, $sourceDeactivatedCenterIds);
+
+        try {
+            $service->storeWorkCenter($workspace->getKey(), $manager, [
+                'code' => 'MFG-ORG-SOURCE-INACTIVE-DENIED',
+                'name' => 'مرکز پس از غیرفعال شدن شعبه مبدأ',
+                'branch_id' => $thirdBranch->getKey(),
+                'idempotency_key' => 'mfg-org-source-inactive-denied',
+            ]);
+            $this->fail('An organization manager must lose organization-wide access when their source branch is inactive.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('manufacturing_work_centers', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'code' => 'MFG-ORG-SOURCE-INACTIVE-DENIED',
+            ]);
+        }
+
         // A valid manager membership in another workspace must not authorize
         // a branch ID from this workspace (even when both workspaces share a tenant).
         $otherWorkspace = Workspace::create([
@@ -1603,7 +1647,7 @@ class ManufacturingWorkflowTest extends TestCase
             $service->storeWorkCenter($otherWorkspace->getKey(), $manager, [
                 'code' => 'MFG-ORG-FOREIGN-BRANCH-DENIED',
                 'name' => 'مرکز با شناسه شعبه فضای کاری دیگر',
-                'branch_id' => $firstBranch->getKey(),
+                'branch_id' => $thirdBranch->getKey(),
                 'idempotency_key' => 'mfg-org-foreign-branch-denied',
             ]);
             $this->fail('A branch ID from another workspace must not be accepted.');
