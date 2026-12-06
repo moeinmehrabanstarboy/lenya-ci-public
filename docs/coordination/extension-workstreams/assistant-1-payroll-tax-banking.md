@@ -336,3 +336,11 @@ Local PHP/MySQL execution against the user's WAMP installation is not available 
 - Latest observed Actions runs on the prior head `07facd0aaf3b8e10fc4d9073b250f4c652fff170` (`operations-mysql`, `tests`, `payment-gateway`, `security-audit`) were still in progress at inspection. No run was returned for the new fix commit yet; do not claim validation.
 - Current implementation estimate remains approximately 86% overall: payroll 96%, tax invoices 55%, cheques 98%, weighted maturity/liquidity 96%. These are implementation estimates, not release readiness.
 - Next: continue implementation-only review of the remaining tax outbox/profile and payroll correction lifecycle, cheque bank allocation/reversal and working-calendar/cash-flow paths. Preserve fail-closed legal/provider gates. Run the full validation matrix only after implementation review is complete.
+
+
+## Additional implementation checkpoint — 2026-12-06
+
+- Branch-isolation review of the tax-invoice index found that branch-scoped users could see metadata for workspace-wide outbox snapshots even though the detail and download endpoints already denied those records. The index now filters outbox rows to the caller's authorized branch IDs, matching detail/download access.
+- Shared workspace-level taxpayer identifiers, terminal IDs and economic codes are now masked in the branch-scoped profile DTO. Masking fully conceals short values rather than accidentally exposing them through a last-four-character suffix. Branch-specific profiles remain visible within the caller's authorized branch scope.
+- Commits: `088728ce07272cdb86a090bea4cebcc88581331a` and `01381f49fe38dd4d600204052c6bca7e1d5e4d85`.
+- This is implementation/security work only. Final tests, static analysis and CI validation remain intentionally deferred until the remaining implementation review is complete.
