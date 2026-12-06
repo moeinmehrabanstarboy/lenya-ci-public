@@ -830,3 +830,25 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 ### Constraints
 - Payment activation still requires the existing authoritative provider verify response and exact amount/factor ID.
 - Provider errors/timeouts remain reconcilable; do not generate a second Payment or charge while gateway outcome is unknown.
+
+
+## Server-verified Vandar browser callback checkpoint
+
+- Implementation commit: `7dab78047b4d725511bbbf0f773837f57360f4be`.
+- Removed browser-provided `payment_status` from VandarPaymentCallbackController validation and service call. The redirect query no longer decides local Payment success or failure.
+- `VandarCheckoutService::complete` now always calls Vandar's transaction and verification APIs for a pending checkout token, then validates provider amount, factor number and final transaction ID before activating the subscription.
+- A provider response that is failed, incomplete or ambiguous raises validation and leaves the Payment pending; it does not mark it failed merely because of a browser query. Existing open-payment guard then reuses the same recent checkout token and prevents a duplicate Payment.
+- Already-paid callbacks remain idempotent and do not call the provider again.
+- Added Feature regressions:
+  - `test_browser_failure_query_cannot_override_a_server_verified_vandar_payment` — sends a browser return with `payment_status=FAIL` while provider transaction+verify confirm payment; local payment is paid only because provider confirms it.
+  - `test_ambiguous_vandar_transaction_response_keeps_payment_pending_for_reconciliation` — an ambiguous provider response never marks Payment failed or activates subscription; retry reuses the same token and Payment row.
+- Changed files:
+  - `app/Http/Controllers/Payments/VandarPaymentCallbackController.php`
+  - `app/Services/Payments/VandarCheckoutService.php`
+  - `tests/Feature/Payments/VandarCheckoutTest.php`
+- The new Vandar callback tests have not yet been executed.
+- Latest application code SHA: `7dab78047b4d725511bbbf0f773837f57360f4be`.
+
+### External reconciliation limitation
+- The repository does not yet have a Vandar IPG pending-payment reconciliation command equivalent to the direct-debit withdrawal reconciler. The browser callback can safely re-query the same token and the same Payment remains locked against duplicate checkout, but automated periodic reconciliation of an abandoned IPG checkout still requires a provider-supported, confirmed transaction-status query workflow and merchant configuration.
+- Do not mark an IPG Payment failed based on an undocumented Vandar transaction code. Add that provider-specific mapping only after an authoritative response contract is available.
