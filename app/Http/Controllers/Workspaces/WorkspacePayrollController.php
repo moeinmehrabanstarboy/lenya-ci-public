@@ -307,6 +307,7 @@ final class WorkspacePayrollController extends Controller
             ->get([
                 'id', 'tenant_id', 'workspace_id', 'employee_id', 'branch_id',
                 'cost_center_id', 'contract_number', 'employment_type', 'job_title',
+                'branch_id',
                 'department_name', 'starts_on', 'ends_on', 'pay_frequency',
                 'base_salary', 'currency', 'weekly_working_hours',
             ])
@@ -315,6 +316,8 @@ final class WorkspacePayrollController extends Controller
                 'employeeId' => (int) $contract->employee_id,
                 'employeeCode' => $contract->employee?->employee_code,
                 'employeeName' => $contract->employee?->full_name,
+                'branchId' => $contract->branch_id === null ? null : (int) $contract->branch_id,
+                'costCenterId' => $contract->cost_center_id === null ? null : (int) $contract->cost_center_id,
                 'number' => $contract->contract_number,
                 'employmentType' => $contract->employment_type,
                 'jobTitle' => $contract->job_title,
@@ -396,6 +399,21 @@ final class WorkspacePayrollController extends Controller
                 'currency' => $workspace->organization?->currency,
             ],
             'contracts' => $contracts,
+            'costCenters' => CostCenter::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->when($branchScope !== null, fn ($query) => $query->where(function ($nested) use ($branchScope): void {
+                    $nested->whereNull('branch_id')->orWhereIn('branch_id', $branchScope);
+                }))
+                ->orderBy('name')
+                ->get(['id', 'name', 'branch_id'])
+                ->map(static fn (CostCenter $costCenter): array => [
+                    'id' => (int) $costCenter->getKey(),
+                    'name' => (string) $costCenter->name,
+                    'branchId' => $costCenter->branch_id === null ? null : (int) $costCenter->branch_id,
+                ])
+                ->all(),
             'revisions' => $revisions,
             'terminations' => $terminations,
         ]);
