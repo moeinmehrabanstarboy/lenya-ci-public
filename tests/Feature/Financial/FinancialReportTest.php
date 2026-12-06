@@ -207,7 +207,7 @@ class FinancialReportTest extends TestCase
 
         $csv = $response->streamedContent();
 
-        $this->assertStringStartsWith("\\xEF\\xBB\\xBF", $csv);
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
         $this->assertStringContainsString('row_type', $csv);
         $this->assertStringContainsString('opening_bank_balance', $csv);
         $this->assertStringContainsString('projected_bank_balance', $csv);

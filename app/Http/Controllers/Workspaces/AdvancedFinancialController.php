@@ -196,7 +196,7 @@ class AdvancedFinancialController extends Controller
 
         $filename = 'cash-flow-forecast-'.$workspace->getKey().'-'.$forecast['asOf'].'.csv';
         $safeCsvText = static function (string $value): string {
-            return preg_match('/^[\\s\\p{Z}]*[=+\\-@]/u', $value) === 1
+            return preg_match('/^[\s\p{Z}]*[=+\-@]/u', $value) === 1
                 ? "'".$value
                 : $value;
         };
@@ -205,10 +205,10 @@ class AdvancedFinancialController extends Controller
             $stream = fopen('php://output', 'wb');
 
             if ($stream === false) {
-                throw new \\RuntimeException('Unable to open CSV output stream.');
+                throw new \RuntimeException('Unable to open CSV output stream.');
             }
 
-            fwrite($stream, "\\xEF\\xBB\\xBF");
+            fwrite($stream, "\xEF\xBB\xBF");
             fputcsv($stream, [
                 'row_type',
                 'as_of',
@@ -308,13 +308,6 @@ class AdvancedFinancialController extends Controller
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
-    }
-
-    private function safeCsvText(string $value): string
-    {
-        return preg_match('/^[\\s\\p{Z}]*[=+\\-@]/u', $value) === 1
-            ? "'".$value
-            : $value;
     }
 
     public function analytics(Workspace $workspace, Request $request, FinancialDocumentService $documents): Response
