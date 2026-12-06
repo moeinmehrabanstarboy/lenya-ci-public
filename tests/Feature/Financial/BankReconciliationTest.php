@@ -1,0 +1,192 @@
+<?php
+
+namespace Tests\Feature\Financial;
+
+use App\Models\Plan;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class BankReconciliationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_bank_transaction_allocations_require_exact_total_and_match_each_ledger_entry_once(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createBankWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'واریز بانکی آزمایشی',
+        );
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $occurredAt = now($timezone);
+        $record = app(RecordFinancialTransaction::class);
+
+        $firstEntry = $record->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '5.0000',
+            'currency' => 'USD',
+            'financial_account_id' => $account->getKey(),
+            'destination_account_id' => null,
+            'category_id' => $category->getKey(),
+            'cost_center_id' => null,
+            'branch_id' => $branch->getKey(),
+            'description' => 'واریز اول',
+            'idempotency_key' => 'bank-recon-entry-000001',
+            'occurred_at' => $occurredAt,
+        ]);
+        $secondEntry = $record->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '7.0000',
+            'currency' => 'USD',
+            'financial_account_id' => $account->getKey(),
+            'destination_account_id' => null,
+            'category_id' => $category->getKey(),
+            'cost_center_id' => null,
+            'branch_id' => $branch->getKey(),
+            'description' => 'واریز دوم',
+            'idempotency_key' => 'bank-recon-entry-000002',
+            'occurred_at' => $occurredAt,
+        ]);
+
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $occurredAt->toDateString().',12.0000,USD,Combined bank deposit,REF-BANK-12',
+        ]);
+        $file = UploadedFile::fake()->createWithContent('bank-reconciliation.csv', $csv);
+        $documents = app(FinancialDocumentService::class);
+        $import = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            $file,
+            (int) $account->getKey(),
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->value('id');
+
+        try {
+            $documents->allocateBankTransaction(
+                (int) $workspace->getKey(),
+                $bankTransactionId,
+                $owner,
+                [
+                    ['ledger_entry_id' => $firstEntry->getKey(), 'amount' => '5.0000'],
+                    ['ledger_entry_id' => $secondEntry->getKey(), 'amount' => '6.0000'],
+                ],
+            );
+
+            $this->fail('A bank transaction must not match when allocation totals differ from the imported amount.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('allocations', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('financial_bank_transaction_allocations', 0);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'unmatched',
+            'matched_ledger_entry_id' => null,
+        ]);
+
+        $count = $documents->allocateBankTransaction(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $owner,
+            [
+                ['ledger_entry_id' => $firstEntry->getKey(), 'amount' => '5.0000'],
+                ['ledger_entry_id' => $secondEntry->getKey(), 'amount' => '7.0000'],
+            ],
+        );
+
+        $this->assertSame(2, $count);
+        $this->assertDatabaseCount('financial_bank_transaction_allocations', 2);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => null,
+        ]);
+        $this->assertSame('12.0000', DB::table('financial_bank_transaction_allocations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('bank_transaction_id', $bankTransactionId)
+            ->sum('amount'));
+
+        try {
+            $documents->allocateBankTransaction(
+                (int) $workspace->getKey(),
+                $bankTransactionId,
+                $owner,
+                [
+                    ['ledger_entry_id' => $firstEntry->getKey(), 'amount' => '5.0000'],
+                    ['ledger_entry_id' => $secondEntry->getKey(), 'amount' => '7.0000'],
+                ],
+            );
+
+            $this->fail('A matched bank transaction cannot be allocated a second time.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('transaction', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('financial_bank_transaction_allocations', 2);
+    }
+
+    /**
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: \App\Models\Branch, 4: \App\Models\FinancialAccount}
+     */
+    private function createBankWorkspace(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->getKey()]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای تطبیق بانکی'],
+            ['name' => 'سازمان تطبیق بانکی', 'business_type' => 'retail'],
+        );
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه بانکی',
+            'code' => 'BANK-REC',
+            'is_main' => true,
+        ]);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب بانکی تطبیق',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        return [$owner, $tenant, $workspace, $branch, $account];
+    }
+}
