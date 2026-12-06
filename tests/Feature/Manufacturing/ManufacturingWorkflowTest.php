@@ -45,6 +45,11 @@ class ManufacturingWorkflowTest extends TestCase
         app(CurrentTenant::class)->set($tenant);
 
         if ($configureLedger) {
+            DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->update(['currency_precision' => 4]);
+
             $accounts = collect(app(ChartOfAccounts::class)->ensure($workspace, $owner))
                 ->keyBy('code');
             $mappings = app(ManufacturingLedgerAccountMappingService::class);
@@ -3699,7 +3704,7 @@ class ManufacturingWorkflowTest extends TestCase
             'product_id' => $finishedProductId,
             'output_quantity' => '1.0000',
             'yield_percent' => '100.0000',
-            'allowed_scrap_percent' => '10.0000',
+            'allowed_scrap_percent' => '0.0000',
             'items' => [[
                 'product_id' => $rawMaterialId,
                 'unit_id' => (int) $rawProduct->unit_id,
