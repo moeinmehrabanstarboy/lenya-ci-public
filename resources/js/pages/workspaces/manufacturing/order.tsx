@@ -1741,34 +1741,49 @@ export default function ManufacturingOrderPage() {
                                 aria-label="دفتر کالای در جریان ساخت"
                             >
                                 <div>
-                                    <p className="font-medium">دفتر کالای در جریان ساخت (WIP)</p>
+                                    <p className="font-medium">
+                                        دفتر کالای در جریان ساخت (WIP)
+                                    </p>
                                     <p className="text-xs text-muted-foreground">
-                                        بدهکار شامل بهای واقعی مواد و هزینه‌های تبدیل تأییدشده است؛
-                                        بستانکار، بهای محصول نهایی دریافت‌شده را نشان می‌دهد.
+                                        بدهکار شامل بهای واقعی مواد و هزینه‌های
+                                        تبدیل تأییدشده است؛ بستانکار، بهای محصول
+                                        نهایی دریافت‌شده را نشان می‌دهد.
                                     </p>
                                 </div>
                                 <div className="grid gap-3 sm:grid-cols-3">
                                     <div className="rounded-md bg-muted/40 p-3">
-                                        <p className="text-xs text-muted-foreground">جمع بدهکار WIP</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            جمع بدهکار WIP
+                                        </p>
                                         <p className="mt-1 font-semibold tabular-nums">
-                                            {props.wipDebitTotal ?? '—'} {props.currency}
+                                            {props.wipDebitTotal ?? '—'}{' '}
+                                            {props.currency}
                                         </p>
                                     </div>
                                     <div className="rounded-md bg-muted/40 p-3">
-                                        <p className="text-xs text-muted-foreground">جمع بستانکار WIP</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            جمع بستانکار WIP
+                                        </p>
                                         <p className="mt-1 font-semibold tabular-nums">
-                                            {props.wipCreditTotal ?? '—'} {props.currency}
+                                            {props.wipCreditTotal ?? '—'}{' '}
+                                            {props.currency}
                                         </p>
                                     </div>
                                     <div className="rounded-md bg-muted/40 p-3">
-                                        <p className="text-xs text-muted-foreground">مانده WIP</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            مانده WIP
+                                        </p>
                                         <p className="mt-1 text-lg font-bold tabular-nums">
-                                            {props.wipBalance ?? '—'} {props.currency}
+                                            {props.wipBalance ?? '—'}{' '}
+                                            {props.currency}
                                         </p>
                                     </div>
                                 </div>
                                 {props.wipEntries.length === 0 ? (
-                                    <Empty>برای این سفارش هنوز گردش WIP ثبت نشده است.</Empty>
+                                    <Empty>
+                                        برای این سفارش هنوز گردش WIP ثبت نشده
+                                        است.
+                                    </Empty>
                                 ) : (
                                     props.wipEntries.map((entry) => (
                                         <div
@@ -1777,10 +1792,14 @@ export default function ManufacturingOrderPage() {
                                         >
                                             <div>
                                                 <p className="font-medium">
-                                                    {entry.entry_type === 'debit' ? 'بدهکار WIP' : 'بستانکار WIP'}
+                                                    {entry.entry_type ===
+                                                    'debit'
+                                                        ? 'بدهکار WIP'
+                                                        : 'بستانکار WIP'}
                                                 </p>
                                                 <p className="text-xs text-muted-foreground">
-                                                    {entry.source_type} · {entry.created_at}
+                                                    {entry.source_type} ·{' '}
+                                                    {entry.created_at}
                                                 </p>
                                             </div>
                                             <p className="font-semibold tabular-nums">
