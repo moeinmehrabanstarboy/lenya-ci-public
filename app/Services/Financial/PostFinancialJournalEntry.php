@@ -4,16 +4,17 @@ namespace App\Services\Financial;
 
 use App\Models\AuditEvent;
 use App\Models\LedgerEntry;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
-use App\Services\Subscriptions\EntitlementService;
-use Illuminate\Auth\Access\AuthorizationException;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -294,7 +295,7 @@ class PostFinancialJournalEntry
 
     private function assertCanPostManufacturingWip(
         Workspace $workspace,
-        \App\Models\Tenant $tenant,
+        Tenant $tenant,
         User $actor,
         array $data,
         int $productionOrderId,
@@ -698,5 +699,4 @@ class PostFinancialJournalEntry
             throw new AuthorizationException('Active membership in the source branch is required for manufacturing journal posting.');
         }
     }
-
 }
