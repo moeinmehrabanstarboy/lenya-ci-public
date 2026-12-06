@@ -385,7 +385,7 @@ class PostFinancialJournalEntry
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $wipEntry->source_id)
                 ->where('production_order_id', $productionOrderId)
-                ->first(['inventory_movement_id', 'product_id', 'warehouse_id', 'quantity', 'created_by']);
+                ->first(['order_material_id', 'inventory_movement_id', 'product_id', 'warehouse_id', 'quantity', 'created_by']);
             $expectedMovementType = 'manufacturing_consumption';
         } else {
             $source = DB::table('manufacturing_production_outputs')
@@ -397,12 +397,30 @@ class PostFinancialJournalEntry
             $expectedMovementType = 'manufacturing_output';
         }
 
+        $sourceProductMatchesOrder = false;
+        if ($source) {
+            if ($wipEntry->source_type === 'material_issue') {
+                $orderMaterial = DB::table('manufacturing_production_order_materials')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('production_order_id', $productionOrderId)
+                    ->where('id', $source->order_material_id)
+                    ->first(['product_id', 'warehouse_id']);
+
+                $sourceProductMatchesOrder = $orderMaterial
+                    && (int) $orderMaterial->product_id === (int) $source->product_id
+                    && (int) $orderMaterial->warehouse_id === (int) $source->warehouse_id;
+            } else {
+                $sourceProductMatchesOrder = (int) $source->product_id === (int) $order->product_id
+                    && (int) $source->warehouse_id === (int) $order->warehouse_id;
+            }
+        }
+
         if (! $source
+            || ! $sourceProductMatchesOrder
             || (int) $source->created_by !== (int) $actor->getKey()
-            || (int) $source->product_id !== (int) $order->product_id
-            || (int) $source->warehouse_id !== (int) $order->warehouse_id
             || Decimal::compare((string) $source->quantity, (string) $wipEntry->quantity) !== 0) {
-            throw AuthorizationException::withMessages([
+            throw ValidationException::withMessages([
                 'source' => 'The manufacturing WIP entry does not match an authentic source document for this order.',
             ]);
         }
