@@ -791,7 +791,34 @@ class ManufacturingWorkflowTest extends TestCase
         ]);
         $movementId = (int) DB::table('manufacturing_production_outputs')->where('id', $outputId)->value('inventory_movement_id');
         $this->assertGreaterThan(0, $movementId);
-        $this->assertDatabaseHas('operations_inventory_movements', ['id' => $movementId]);
+        $this->assertDatabaseHas('operations_inventory_movements', [
+            'id' => $movementId,
+            'unit_cost' => '0.6420',
+            'total_cost' => '12.8400',
+            'valuation_currency' => 'EUR',
+        ]);
+        $this->assertDatabaseHas('manufacturing_wip_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'production_order_id' => $orderId,
+            'entry_type' => 'debit',
+            'amount' => '12.8400',
+            'currency' => 'EUR',
+        ]);
+        $this->assertDatabaseHas('manufacturing_wip_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'production_order_id' => $orderId,
+            'entry_type' => 'credit',
+            'amount' => '12.8400',
+            'currency' => 'EUR',
+        ]);
+        $this->assertSame('0.0000', (string) DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
+            ->value('balance'));
 
         $service->transitionOrder($workspace->getKey(), $orderId, $owner, 'complete', [
             'idempotency_key' => 'mfg-complete-test-00001',
