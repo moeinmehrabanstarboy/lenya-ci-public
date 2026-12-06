@@ -485,4 +485,3 @@ final class WorkspacePayrollCorrectionController extends Controller
         }
     }
 }
-}
