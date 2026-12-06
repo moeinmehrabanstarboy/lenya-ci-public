@@ -212,7 +212,8 @@ type PageProps = {
             | 'inventory_asset'
             | 'work_in_progress_asset'
             | 'cost_of_goods_sold_expense'
-            | 'opening_balance_equity';
+            | 'opening_balance_equity'
+            | 'wip_variance_expense';
         revision: number;
         chart_account_id: number;
         reason: string;
@@ -376,9 +377,10 @@ export default function ManufacturingIndex() {
         reason: '',
         idempotency_key: key('mfg-ledger-mapping'),
     });
-    const isCostOfGoodsSoldMapping =
-        ledgerAccountMappingForm.data.mapping_role ===
-        'cost_of_goods_sold_expense';
+    const isExpenseMapping = [
+        'cost_of_goods_sold_expense',
+        'wip_variance_expense',
+    ].includes(ledgerAccountMappingForm.data.mapping_role);
     const isOpeningBalanceEquityMapping =
         ledgerAccountMappingForm.data.mapping_role ===
         'opening_balance_equity';
@@ -406,7 +408,7 @@ export default function ManufacturingIndex() {
                     mapping.chart_account_id === account.id,
             ),
     );
-    const availableLedgerMappingAccounts = isCostOfGoodsSoldMapping
+    const availableLedgerMappingAccounts = isExpenseMapping
         ? availableLedgerExpenseAccounts
         : isOpeningBalanceEquityMapping
           ? availableLedgerEquityAccounts
@@ -1083,12 +1085,18 @@ export default function ManufacturingIndex() {
                                                 value: 'opening_balance_equity',
                                                 label: 'حساب مقابل افتتاحیه موجودی (حقوق مالکانه)',
                                             },
+                                            {
+                                                value: 'wip_variance_expense',
+                                                label: 'هزینه واریانس مجاز تولید (WIP)',
+                                            },
                                         ]}
                                     />
                                     <SelectField
                                         label={
-                                            isCostOfGoodsSoldMapping
-                                                ? 'حساب معین هزینه بهای تمام‌شده'
+                                            isExpenseMapping
+                                                ? ledgerAccountMappingForm.data.mapping_role === 'wip_variance_expense'
+                                                    ? 'حساب معین هزینه واریانس تولید'
+                                                    : 'حساب معین هزینه بهای تمام‌شده'
                                                 : isOpeningBalanceEquityMapping
                                                   ? 'حساب معین حقوق مالکانه بستانکار'
                                                   : 'حساب معین دارایی'
@@ -1176,9 +1184,11 @@ export default function ManufacturingIndex() {
                                 </form>
                             ) : (
                                 <Empty>
-                                    {isCostOfGoodsSoldMapping
-                                        ? 'حساب معین هزینه فعال و مستقلی برای نگاشت بهای تمام‌شده وجود ندارد. ابتدا یک سرفصل هزینه بدهکار و مستقل در کدینگ مالی همین فضای کاری تعریف کنید.'
-                                        : 'حساب دارایی فعال و مستقلی برای نگاشت جدید وجود ندارد. ابتدا یک سرفصل دارایی مستقل در کدینگ مالی همین فضای کاری تعریف کنید.'}{' '}
+                                    {isExpenseMapping
+                                        ? 'حساب معین هزینه فعال و مستقلی برای این نگاشت وجود ندارد. ابتدا یک سرفصل هزینه بدهکار و مستقل در کدینگ مالی همین فضای کاری تعریف کنید.'
+                                        : isOpeningBalanceEquityMapping
+                                          ? 'حساب معین حقوق مالکانه فعال و مستقلی برای افتتاحیه وجود ندارد. ابتدا یک سرفصل حقوق مالکانه بستانکار و مستقل تعریف کنید.'
+                                          : 'حساب دارایی فعال و مستقلی برای نگاشت جدید وجود ندارد. ابتدا یک سرفصل دارایی مستقل در کدینگ مالی همین فضای کاری تعریف کنید.'}{' '}
                                     هیچ حسابی خودکار انتخاب نمی‌شود.
                                 </Empty>
                             )}
