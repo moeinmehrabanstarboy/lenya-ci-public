@@ -501,3 +501,10 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Regression coverage for zero-scrap completion, consumption with documented scrap, incomplete net consumption and stock reservation release is reserved for the final feature-freeze test phase; no test/build was run for this checkpoint.
 - The completion guard now performs the net-quantity comparison with the application's exact `Decimal` arithmetic over locked material rows, avoiding SQLite/MySQL differences in SQL decimal expression evaluation.
 - The production order table labels the decreasing reservation balance as “remaining reservation” and the consumed figure as total stock issued, matching the underlying inventory movements.
+
+## 15. Final CI findings — TypeScript and real upload fixture bytes — 2026-12-06
+
+- The MySQL 8.4 CI run on `8a5bde1` completed 547 tests successfully and exposed three failures in Project Accounting document/guarantee scenarios. All three reached the private upload integrity check and failed because `UploadedFile::fake()->create()` supplied synthetic size metadata without corresponding persisted PDF bytes. Production integrity verification correctly rejected the mismatch.
+- Replaced every PDF fixture in `ProjectAccountingWorkflowTest` with `createWithContent()` and a real PDF-signature payload, so tests exercise the same size/hash/storage contract as an actual upload.
+- The same CI run exposed a TypeScript error in the material selector: a decimal string was directly compared to a number. The positivity filter now converts the server-projected decimal string to a number only for the zero/non-zero predicate; quantity arithmetic remains exact on the server.
+- These are test-fixture and type-contract corrections. The current head still requires a fresh exact-SHA CI run; prior 547-pass/3-fail results are historical diagnostics, not final pass evidence.

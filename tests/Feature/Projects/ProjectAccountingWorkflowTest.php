@@ -1806,11 +1806,7 @@ class ProjectAccountingWorkflowTest extends TestCase
         $this->assertGreaterThan(0, $milestoneId);
 
         Storage::fake('local');
-        $guaranteeDocument = UploadedFile::fake()->create(
-            'performance-guarantee.pdf',
-            12,
-            'application/pdf',
-        );
+        $guaranteeDocument = UploadedFile::fake()->createWithContent('performance-guarantee.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n");
         $documentId = $projects->attachDocument(
             $workspace->getKey(),
             $projectId,
@@ -1874,14 +1870,14 @@ class ProjectAccountingWorkflowTest extends TestCase
             $workspace->getKey(),
             $otherProjectId,
             $owner,
-            UploadedFile::fake()->create('other-project.pdf', 10, 'application/pdf'),
+            UploadedFile::fake()->createWithContent('other-project.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n"),
             'project-guarantee-other-document-01',
         );
         $tamperedDocumentId = $projects->attachDocument(
             $workspace->getKey(),
             $projectId,
             $owner,
-            UploadedFile::fake()->create('tampered-guarantee.pdf', 10, 'application/pdf'),
+            UploadedFile::fake()->createWithContent('tampered-guarantee.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n"),
             'project-guarantee-tampered-document-01',
         );
         $tamperedPath = (string) DB::table('project_accounting_documents')
@@ -2450,7 +2446,7 @@ class ProjectAccountingWorkflowTest extends TestCase
             $workspace->getKey(),
             $projectId,
             $owner,
-            UploadedFile::fake()->create('integrity-check.pdf', 12, 'application/pdf'),
+            UploadedFile::fake()->createWithContent('integrity-check.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n"),
             'private-document-integrity-upload',
         );
         $path = (string) DB::table('project_accounting_documents')
@@ -2509,7 +2505,7 @@ class ProjectAccountingWorkflowTest extends TestCase
             $workspace->getKey(),
             $projectId,
             $owner,
-            UploadedFile::fake()->create('branch-private.pdf', 12, 'application/pdf'),
+            UploadedFile::fake()->createWithContent('branch-private.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n"),
             'private-branch-document-upload',
         );
 

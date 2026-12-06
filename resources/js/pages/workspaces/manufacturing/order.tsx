@@ -1128,7 +1128,7 @@ export default function ManufacturingOrderPage() {
                                         materialForm.setData('material_id', v)
                                     }
                                     options={props.materials
-                                        .filter((m) => remaining(m) > 0)
+                                        .filter((m) => Number(remaining(m)) > 0)
                                         .map((m) => ({
                                             value: String(m.id),
                                             label:
