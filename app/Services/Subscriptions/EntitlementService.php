@@ -472,8 +472,7 @@ class EntitlementService
         Tenant $tenant,
         Workspace $workspace,
         bool $lockSubscription = true,
-    ): void
-    {
+    ): void {
         $this->assertActiveTenant($tenant);
 
         if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {

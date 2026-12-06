@@ -16,8 +16,6 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
-
-
     /**
      * @return array{User,int,int,int,int}
      */
@@ -413,5 +411,4 @@ class PersonalFinanceRecurringWorkflowTest extends TestCase
             ->where('workspace_id', $workspaceId)
             ->count());
     }
-
 }

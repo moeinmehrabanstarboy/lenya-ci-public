@@ -6,15 +6,15 @@ use App\Jobs\AwardLoyaltyCampaignJob;
 use App\Jobs\SendSmsJob;
 use App\Jobs\SendWebhookDeliveryJob;
 use App\Models\Plan;
-use App\Services\Subscriptions\ChangeSubscriptionPlan;
-use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Models\User;
 use App\Services\Loyalty\LoyaltyService;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -554,7 +554,6 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
     }
 
 
-
     public function test_campaign_bonus_queues_consented_sms_and_webhook_without_creator_membership(): void
     {
         Queue::fake();
@@ -861,6 +860,5 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
                 ->count(),
         );
     }
-
 
 }

@@ -403,7 +403,6 @@ class VandarSubscriptionBillingService
         return $updated;
     }
 
-
     private function subscriptionForCurrentWithdrawalPeriod(
         Payment $payment,
         string $authorizationId,

@@ -10,6 +10,7 @@ use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
@@ -64,7 +65,7 @@ final class WebhookDeliveryQueueTest extends TestCase
     public function test_endpoint_creation_is_rejected_for_an_over_quota_workspace_after_downgrade(): void
     {
         [$owner, $tenant] = $this->business('Webhook downgrade first workspace');
-        $readOnlyWorkspace = app(\App\Services\Workspaces\CreateBusinessWorkspace::class)->execute(
+        $readOnlyWorkspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
             ['name' => 'Webhook downgrade over quota'],
             ['name' => 'Webhook downgrade over quota organization', 'business_type' => 'retail'],
@@ -74,7 +75,7 @@ final class WebhookDeliveryQueueTest extends TestCase
         app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
         app(CurrentTenant::class)->set($tenant);
 
-        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $this->expectException(AuthorizationException::class);
 
         app(WebhookService::class)->createEndpoint(
             (int) $readOnlyWorkspace->getKey(),

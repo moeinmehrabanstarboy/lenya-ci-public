@@ -281,6 +281,7 @@ final class PublicApiTokenAccessTest extends TestCase
 
                 $currentId = $matches[1];
                 $currentBlock = [$line];
+
                 continue;
             }
 
@@ -302,14 +303,14 @@ final class PublicApiTokenAccessTest extends TestCase
                 "OpenAPI operation {$operationId} must document HTTP 429.",
             );
             $this->assertStringContainsString(
-                "#/components/responses/TooManyRequests",
+                '#/components/responses/TooManyRequests',
                 $block,
                 "OpenAPI operation {$operationId} must use the shared TooManyRequests response.",
             );
         }
 
         $this->assertStringContainsString(
-            "        Retry-After:",
+            '        Retry-After:',
             $spec,
             'The shared 429 response must document Retry-After.',
         );
