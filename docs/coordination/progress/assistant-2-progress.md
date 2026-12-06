@@ -411,3 +411,22 @@ Before the next implementation checkpoint:
 - No migration added.
 - No unrelated cheque, payroll, subscription, or shared operations code changed.
 - Exact pre-fix checkpoint: `07e010a250fbb34ee2fd5ba3d79e7917b1d54bc7`; validation after this fix is pending.
+
+
+## Validation checkpoint — MySQL Audit scope regression fixed
+
+- Exact tested code SHA: `5b844eba2335eca25d46908f2ed53c46e34e8e8e`.
+- GitHub Actions validation run: `47698407742`.
+- Quality: **passed** — PHP/Pint, ESLint, TypeScript, Oxfmt, frontend contract tests, production build, SQLite receipt integrity and SQLite migration rollback/reapply.
+- Payment: **passed** — MySQL migrations, payment gateway tests and formatting.
+- Security: **passed** — Composer and npm dependency audits.
+- MySQL 8.4: migrations **passed**; full Laravel suite **660 passed, 1 failed, 1 skipped (4,984 assertions)**.
+- Both manufacturing costing-policy approval tests that failed on the previous SHA now pass. The Audit event is validated against the exact policy row using both Tenant and Workspace IDs. No duplicate policy or ledger was created.
+- The one remaining failure is outside this workstream: `Tests\\Feature\\Financial\\ChequeManagementTest::aging report group`; expected `weightedDayOffset=-9`, actual `-10`. It originates in the cheque-aging calculation/test and must be routed to the owning finance/cheque workstream; this branch does not change it.
+- Since the MySQL full suite exits non-zero, the subsequent MySQL migration rollback/reapply step is skipped by the existing workflow. SQLite rollback/reapply did pass.
+- Project Accounting audit: service and existing Feature suite already cover contract revisions, retained/advance caps, guarantee issue/release, weighted WBS, progress report corrections, private document integrity/branch authorization, shared-ledger valuations and retry-safe partial settlement. No duplicate project workflow was introduced.
+- Remaining major implementation gates: WIP-to-general-ledger posting (currently WIP is an immutable subledger; no verified mapping for a dedicated WIP asset / variance account exists in the shared chart); material issue / output / direct-cost WIP reversal; approved FX conversion (currently fail-closed); abnormal scrap accounting policy; independent MySQL concurrency coverage; remaining UI/report gaps.
+- No migration added in this checkpoint.
+- No changes to `development`, `main`, other assistant branches, payroll, subscription or cheque code.
+- Latest validated SHA: `5b844eba2335eca25d46908f2ed53c46e34e8e8e` (with the stated unrelated cheque test failure).
+- Exact next step: review shared financial account/chart and operations integrations for a supported, finance-configurable account mapping before any GL posting. Do not select or invent a WIP/variance account code; if the chart exposes no approved account, record it as a financial configuration blocker.
