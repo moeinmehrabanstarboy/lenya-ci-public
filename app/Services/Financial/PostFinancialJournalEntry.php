@@ -361,7 +361,33 @@ class PostFinancialJournalEntry
                 'created_by',
             ]);
 
-        if (! $order || ! $wipEntry
+        if (! $order) {
+            throw new AuthorizationException('The manufacturing order is not available in this Workspace.');
+        }
+
+        $expectedBranchId = $order->branch_id === null ? null : (int) $order->branch_id;
+        $submittedBranchId = $data['branch_id'] ?? null;
+        if ($submittedBranchId !== null && (! is_int($submittedBranchId) || $submittedBranchId < 1)) {
+            throw ValidationException::withMessages([
+                'branch_id' => 'Manufacturing journal branch must be a positive integer or null.',
+            ]);
+        }
+
+        if ($submittedBranchId !== $expectedBranchId) {
+            throw ValidationException::withMessages([
+                'branch_id' => 'Manufacturing journal branch must exactly match the source production order branch.',
+            ]);
+        }
+
+        $this->assertManufacturingBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $actor->getKey(),
+            (string) $membership->role,
+            $expectedBranchId,
+        );
+
+        if (! $wipEntry
             || (int) $wipEntry->created_by !== (int) $actor->getKey()
             || ! (
                 ($wipEntry->source_type === 'material_issue' && $wipEntry->entry_type === 'debit')
@@ -613,6 +639,63 @@ class PostFinancialJournalEntry
 
         if (! $allowed) {
             throw new AuthorizationException('The actor does not have write access to the production order branch.');
+        }
+    }
+
+    private function assertManufacturingBranchScope(
+        int $tenantId,
+        int $workspaceId,
+        int $actorId,
+        string $workspaceRole,
+        ?int $branchId,
+    ): void {
+        if ($branchId === null) {
+            if (! in_array($workspaceRole, ['owner', 'admin', 'manager'], true)) {
+                throw new AuthorizationException('Only Workspace managers may post manufacturing journals for Workspace-wide orders.');
+            }
+
+            return;
+        }
+
+        $branch = DB::table('branches')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $branchId)
+            ->where('status', 'active')
+            ->first(['id', 'organization_id']);
+
+        if (! $branch) {
+            throw new AuthorizationException('The source production-order branch is not active in this Workspace.');
+        }
+
+        if (in_array($workspaceRole, ['owner', 'admin', 'manager'], true)) {
+            return;
+        }
+
+        $allowed = DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenantId)
+            ->where('memberships.workspace_id', $workspaceId)
+            ->where('memberships.user_id', $actorId)
+            ->where('memberships.status', 'active')
+            ->where('branches.status', 'active')
+            ->where(function ($query) use ($branchId, $branch): void {
+                $query->where(function ($direct) use ($branchId): void {
+                    $direct->where('memberships.branch_id', $branchId)
+                        ->whereIn('memberships.role', ['branch_manager', 'supervisor', 'employee', 'operator']);
+                })->orWhere(function ($organization) use ($branch): void {
+                    $organization->where('memberships.role', 'organization_manager')
+                        ->where('branches.organization_id', $branch->organization_id);
+                });
+            })
+            ->exists();
+
+        if (! $allowed) {
+            throw new AuthorizationException('Active membership in the source branch is required for manufacturing journal posting.');
         }
     }
 
