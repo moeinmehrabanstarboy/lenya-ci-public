@@ -2435,6 +2435,7 @@ class ProjectAccountingWorkflowTest extends TestCase
             ]);
         }
     }
+
     public function test_contract_revision_cannot_reduce_guarantee_cap_below_active_unexpired_instruments(): void
     {
         [$owner, $tenant, $workspace] = $this->business('سقف تجمعی ضمانت قرارداد');
@@ -2520,5 +2521,4 @@ class ProjectAccountingWorkflowTest extends TestCase
             'status' => 'active',
         ]);
     }
-
 }

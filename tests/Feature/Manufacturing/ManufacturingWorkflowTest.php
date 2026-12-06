@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Manufacturing;
 
+use App\Models\Organization;
 use App\Models\Plan;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Manufacturing\ManufacturingService;
@@ -1548,14 +1550,14 @@ class ManufacturingWorkflowTest extends TestCase
 
         // A valid manager membership in another workspace must not authorize
         // a branch ID from this workspace (even when both workspaces share a tenant).
-        $otherWorkspace = \App\Models\Workspace::create([
+        $otherWorkspace = Workspace::create([
             'tenant_id' => $tenant->getKey(),
             'type' => 'business',
             'name' => 'فضای کاری مستقل برای آزمون مرز شعب',
             'slug' => 'manufacturing-foreign-branch-scope-test',
             'personal_tenant_id' => null,
         ]);
-        \App\Models\Organization::create([
+        Organization::create([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $otherWorkspace->getKey(),
             'name' => 'سازمان مستقل برای آزمون مرز شعب',
