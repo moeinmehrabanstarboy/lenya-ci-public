@@ -32,6 +32,7 @@ class WorkspaceBudgetController extends Controller
 
         return Inertia::render('workspaces/budgets/index', [
             'canManage' => $authorization->canManage($workspace, $tenant, $request->user()),
+            'canManageWorkspaceWide' => $branchScope === null && $authorization->canManage($workspace, $tenant, $request->user()),
             'workspace' => [
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,
