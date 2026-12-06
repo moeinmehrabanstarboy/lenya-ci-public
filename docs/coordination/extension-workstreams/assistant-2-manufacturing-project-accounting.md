@@ -1,7 +1,7 @@
 # Assistant 2 — Manufacturing, Factory & Project Accounting
 
-> Last updated: 2026-12-05
-> Status: `IN_PROGRESS` — manufacturing intraday shift scheduling, nested BOM alternative selection/validation feedback, project document upload progress/error feedback and cumulative contract/advance/retention caps are implemented. Final mixed reconciliation evidence, authorization/storage regression review and exact-SHA validation remain.
+> Last updated: 2026-12-06
+ > Status: `IN_PROGRESS` — manufacturing intraday shift scheduling, nested BOM alternative selection (including separately manufactured child BOMs), project document upload progress/error feedback and cumulative contract/advance/retention caps are implemented. Final mixed reconciliation evidence, authorization/storage regression review and exact-SHA validation remain.
 > Source of truth: live GitHub branch refs, commit history, files and workflow results.
 
 ## 1. Mission and boundaries
@@ -22,8 +22,8 @@ Assigned scope:
 
 ## 2. Branch and recovery state
 
-- Branch HEAD at this refresh: `85c6876bc72a227e25487c7191ad5ab89e451d86`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`.
-- GitHub compare reports the assistant branch ahead by 607 commits and behind by 0; PR #64 reports 111 changed files. Re-fetch compare and PR metadata again at feature freeze.
+- Branch HEAD at this refresh: `5dca165ea4b2d6b41abd36573f5a0ce7becdf30a`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`.
+- GitHub compare reports the assistant branch ahead by 668 commits and behind by 0; PR #64 reports 111 changed files. Re-fetch compare and PR metadata again at feature freeze.
 - Manufacturing order writes enforce active branch membership for reservation, status transitions, material issue, output, operation status, time logs and direct costs. Branch-specific BOM operations and time-log operators are constrained to the order's branch.
 - The branch includes the earlier development integration commit `d1a8e46cc738536fe08e6b92f6c6ea3ae70cce72`; no merge has been made into `development`.
 - PR #64: `https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/64`, Draft, target `development`, unmerged.
@@ -36,10 +36,10 @@ Percentages are implementation estimates only and are not test-pass claims.
 | Capability | Estimated implementation | Remaining work |
 |---|---:|---|
 | BOM definition, versions, units, yield, scrap, validity and multi-level formulas | 90% | Nested BOM availability and usability refinements; validation deferred until feature freeze |
-| BOM alternatives and per-order selection | 95% | Nested alternative selection is implemented; draft BOM editor now displays server validation errors per component and preserves idempotency keys on retry |
+| BOM alternatives and per-order selection | 97% | Nested alternative selection now includes alternatives inside `explode` and `manufacture` child BOMs; child-order creation receives only valid selections for its own BOM and stale selections from inactive branches are filtered. Remaining work: final regression evidence |
 | Work centers, stations and routing operations | 99% | Weekly/date-specific calendars support up to four non-overlapping shift windows; conflict-aware allocations use exact start/end timestamps and can split an operation across windows/days; schedule release, idempotency, history and active-reservation protection remain in place |
 | Production order lifecycle, reservations, issues, outputs and history | 99% | Recursive parent/child orders, capacity-aware scheduling, immutable plan/release revisions, retry safety and a guard preventing start after capacity release are implemented |
-| Separate semi-finished production orders | 90% | Recursive child order creation, reservation/start guards and safe cancellation are implemented; deeper operational planning refinements remain |
+| Separate semi-finished production orders | 94% | Recursive child order creation, reservation/start guards, safe cancellation and propagation of nested child-BOM alternative choices are implemented; remaining operational planning refinements and regression evidence remain |
 | Direct labor/overhead costs through shared Ledger | 90% | Per-order and workspace-wide planned-vs-actual conversion-cost summaries are implemented; costing policy still excludes materials/WIP |
 | Material cost, unit cost, WIP valuation and product profitability | 20% | Blocked pending explicit valuation-policy decision; not implemented as final accounting |
 | Projects, parties, contracts, revisions, subcontractors and guarantee lifecycle | 97% | Revision rationale/terms, comparison and auditable draft cancellation are implemented; complex contract balance reconciliation needs additional workflow polish |
@@ -53,7 +53,7 @@ Percentages are implementation estimates only and are not test-pass claims.
 | Tenant/Workspace/Branch auth, finance permissions, audit and idempotency | 92% | Project branch reads now follow supported branch roles; project writes remain branch-manager-only; concurrency and broader adversarial authorization review remain |
 | CI, MySQL 8.4 and full quality evidence | Deferred | Per instruction, comprehensive test and CI execution is postponed until feature implementation is frozen; local WAMP/MySQL validation remains pending |
 
-Overall implementation estimate: **approximately 96%**. This is a scope-based engineering estimate, not a test-pass percentage. The estimate excludes the unapproved inventory valuation policy and the final test/CI phase.
+Overall implementation estimate: **approximately 97%**. This is a scope-based engineering estimate, not a test-pass percentage. The estimate excludes the unapproved inventory valuation policy and the final test/CI phase.
 
 ## 4. Implemented files and architecture
 
@@ -182,6 +182,7 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 - Added audited cancellation of draft valuations; canceled correction drafts retain the original valuation reference in a separate field and release the unique correction slot.
 - Added BOM item idempotency keys and payload hashes required by the database schema.
 - Added per-order BOM alternative selection with unit and ownership checks, quantity factor and cycle validation.
+- Extended nested alternative traversal through both exploded and separately manufactured subassemblies. The order form uses the server's current business date and highest effective approved BOM version, shows alternatives in manufactured child BOMs, filters selections from inactive branches, and passes only each child's own eligible selections into recursively created production orders.
 - Added semi-finished production workflow tests using separate production orders.
 - Enforced minimum material consumption before order completion and sequential completion of production operations.
 - Added overlap protection for operator time logs.
