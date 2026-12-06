@@ -18,6 +18,7 @@ use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -241,6 +242,90 @@ class FinancialReportTest extends TestCase
         $this->assertNotNull($forecastTotal);
         $this->assertSame('100.0000', $forecastTotal['openingBankBalance']);
         $this->assertSame('no_automatic_fx_conversion', $analytics['cashFlowForecast']['currencyPolicy']);
+    }
+
+    public function test_branch_scoped_cash_flow_forecast_excludes_other_branch_account_balances(): void
+    {
+        [$owner, $tenant, $workspace, $mainBranch, $mainAccount] = $this->createFinancialWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $otherBranch = app(CreateBranch::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'شعبه محرمانه مالی',
+                'code' => 'REPORT-PRIVATE',
+                'is_main' => false,
+            ],
+        );
+        $otherAccount = app(CreateFinancialAccount::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'صندوق شعبه دیگر',
+                'type' => 'cash',
+                'currency' => 'USD',
+                'branch_id' => $otherBranch->getKey(),
+            ],
+        );
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'واریز شعب',
+        );
+
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $mainAccount, $category, $mainBranch),
+                'amount' => '5.0000',
+                'idempotency_key' => 'branch-cashflow-main-0001',
+            ],
+        );
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $otherAccount, $category, $otherBranch),
+                'amount' => '90.0000',
+                'idempotency_key' => 'branch-cashflow-other-0001',
+            ],
+        );
+
+        $branchManager = User::factory()->create();
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $branchManager->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $mainBranch->getKey(),
+            'user_id' => $branchManager->getKey(),
+            'role' => 'branch_manager',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $forecast = app(FinancialDocumentService::class)->analytics(
+            $workspace->getKey(),
+            $branchManager,
+        )['cashFlowForecast'];
+
+        $usdTotal = collect($forecast['currencyTotals'])->firstWhere('currency', 'USD');
+
+        $this->assertNotNull($usdTotal);
+        $this->assertSame('5.0000', $usdTotal['openingBankBalance']);
+        $this->assertSame('5.0000', $usdTotal['projectedBankBalance']);
     }
 
     public function test_cash_flow_forecast_warns_when_an_open_cheque_makes_projected_bank_balance_negative(): void
