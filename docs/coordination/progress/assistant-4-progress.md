@@ -76,7 +76,7 @@
 ## Tests and validation
 
 - GitHub Actions for implementation SHA `e83612c23b02b76f88f6b44234c693bbe89d11e0`: SQLite workflow regression tests passed; SQLite migrations rolled back and reapplied; security dependency audit passed; static checks failed solely on an unused `useMemo` import in the party UI. Frontend contracts and production build were skipped because static checks halted the job.
-- MySQL 8.4 migration step passed; full Laravel suite was still running at last observation.
+- MySQL 8.4 migration step passed. The full Laravel suite completed with 656 passed, 1 failed, 1 skipped (5,021 assertions); the only failure was the new supplier-paging test expecting 25 instead of 26. The 26th row is the intentionally shared `both` party, which must appear in both customer and supplier lists. Corrected expectation is committed in the current checkpoint.
 - No local WAMP/browser test was executed.
 - Existing focused tests found:
   - `tests/Feature/Operations/StoreVerticalRoutesTest.php` includes type filtering, update audit, cross-Workspace denial and branch-scoped denial.

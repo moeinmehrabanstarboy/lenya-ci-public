@@ -588,7 +588,7 @@ class StoreVerticalRoutesTest extends TestCase
                 ->where('partyKind', 'supplier')
                 ->where('filters.search', '')
                 ->has('records.parties.data', 20)
-                ->where('records.parties.total', 25)
+                ->where('records.parties.total', 26)
                 ->where('records.parties.current_page', 1));
     }
 
