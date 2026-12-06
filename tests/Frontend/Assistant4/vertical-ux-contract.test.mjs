@@ -1660,13 +1660,31 @@ void test('Restaurant recipes reserve shared branch stock and KDS consumes or re
     );
     assert.ok(service.includes('public function setInventoryWarehouse('));
     assert.ok(service.includes('public function saveMenuItemRecipe('));
-    const warehouseAssignmentStart = service.indexOf('public function setInventoryWarehouse(');
-    const recipeSaveStart = service.indexOf('public function saveMenuItemRecipe(', warehouseAssignmentStart);
-    const warehouseAssignment = service.slice(warehouseAssignmentStart, recipeSaveStart);
-    const branchLock = warehouseAssignment.indexOf("$lockedBranch = DB::table('branches')");
-    const settingLock = warehouseAssignment.indexOf("$setting = DB::table('restaurant_inventory_settings')");
-    const warehouseLock = warehouseAssignment.indexOf("$warehouse = DB::table('operations_warehouses')");
-    assert.ok(branchLock >= 0 && branchLock < settingLock && settingLock < warehouseLock);
+    const warehouseAssignmentStart = service.indexOf(
+        'public function setInventoryWarehouse(',
+    );
+    const recipeSaveStart = service.indexOf(
+        'public function saveMenuItemRecipe(',
+        warehouseAssignmentStart,
+    );
+    const warehouseAssignment = service.slice(
+        warehouseAssignmentStart,
+        recipeSaveStart,
+    );
+    const branchLock = warehouseAssignment.indexOf(
+        "$lockedBranch = DB::table('branches')",
+    );
+    const settingLock = warehouseAssignment.indexOf(
+        "$setting = DB::table('restaurant_inventory_settings')",
+    );
+    const warehouseLock = warehouseAssignment.indexOf(
+        "$warehouse = DB::table('operations_warehouses')",
+    );
+    assert.ok(
+        branchLock >= 0 &&
+            branchLock < settingLock &&
+            settingLock < warehouseLock,
+    );
     assert.ok(service.includes('reserveRestaurantOrderIngredients('));
     assert.ok(
         operations.includes(
