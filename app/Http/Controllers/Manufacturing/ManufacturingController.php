@@ -27,6 +27,17 @@ final class ManufacturingController extends Controller
         return Inertia::render('workspaces/manufacturing/index', $this->manufacturing->pageData($workspace, $this->actor($request)));
     }
 
+    public function approveCostingPolicy(Request $request, int $workspace): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:255'],
+        ]);
+
+        $this->manufacturing->approveCostingPolicy($workspace, $this->actor($request), $data);
+
+        return back()->with('success', 'سیاست میانگین موزون متحرک دائمی برای این فضای کاری تصویب شد.');
+    }
+
     public function showOrder(Request $request, int $workspace, int $order): Response
     {
         return Inertia::render('workspaces/manufacturing/order', [

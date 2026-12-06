@@ -316,3 +316,28 @@ Required behavior:
 - Expose the action only to finance managers; make the page display a clear approved state after success.
 - Add feature tests for authorized approval, denial, audit and idempotent retry.
 - No migration is expected because the existing policy table already has the needed fields.
+
+
+## Checkpoint plan — one-time approval of the adopted costing policy
+
+Before implementation (base branch HEAD `08b5a9e6c4d6ced4d236756c6890ecb9f0fbe3a8`):
+- Implement a Workspace-scoped, one-time approval for the only adopted policy: `moving_weighted_average`.
+- Enforce `FinancialAccountAuthorization::assertCanManage(..., true)`; Manufacturing Manage alone is not sufficient.
+- Require a meaningful reason (10–255 characters), lock Workspace and policy row, persist approval actor/time, audit once, and make retries no-ops.
+- Do not expose a policy selector or alternate costing method.
+- Separate finance-management UI capability from manufacturing-management capability so an authorized finance manager can approve the policy without granting manufacturing write access.
+- Add denial, approval, Audit and idempotent retry Feature tests.
+- No new migration is expected; the current policy table already contains `selected_at` and `selected_by`.
+- Files planned: ManufacturingService, ManufacturingController, routes/manufacturing.php, manufacturing index page, ManufacturingWorkflowTest and this Progress file.
+
+
+## Costing policy approval implementation checkpoint (prepared)
+
+- Added a one-time approval service for the fixed `moving_weighted_average` value only.
+- Approval uses `FinancialAccountAuthorization` and Finance Manage authorization independently of Manufacturing Manage; it locks the Workspace and policy row, persists `selected_by`/`selected_at`, requires a reason, audits approval once, and treats retries as a no-op.
+- Existing non-empty policy values are not overwritten. A selected policy with missing approval timestamp fails closed.
+- Added throttled route/controller endpoint and Finance Manage-only UI action; the page now distinguishes pending, approved and unsupported policy states.
+- Added Feature tests for approval/audit/idempotent retry and denial without Finance Manage.
+- No migration added.
+- Files changed: `app/Services/Manufacturing/ManufacturingService.php`, `app/Http/Controllers/Manufacturing/ManufacturingController.php`, `routes/manufacturing.php`, `resources/js/pages/workspaces/manufacturing/index.tsx`, `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`, this Progress file.
+- Validation is pending until GitHub Actions runs on the resulting exact SHA.

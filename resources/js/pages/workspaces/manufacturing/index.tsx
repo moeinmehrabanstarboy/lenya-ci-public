@@ -349,6 +349,15 @@ export default function ManufacturingIndex() {
     const props = usePage().props as unknown as PageProps;
     const { workspace } = props;
     const base = '/workspaces/' + workspace.id + '/manufacturing';
+    const costingPolicyForm = useForm({ reason: '' });
+
+    function submitCostingPolicy(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        costingPolicyForm.post(base + '/costing-policy/approve', {
+            preserveScroll: true,
+            onSuccess: () => costingPolicyForm.reset(),
+        });
+    }
     const [activeTab, setActiveTab] = useState<'orders' | 'boms' | 'centers'>(
         'orders',
     );
@@ -858,25 +867,49 @@ export default function ManufacturingIndex() {
                     </p>
                 )}
 
-                <Card className="border-amber-500/30">
+                <Card className={props.costingPolicy.inventory_valuation_method === 'moving_weighted_average' ? 'border-emerald-500/30' : 'border-amber-500/30'}>
                     <CardHeader className="pb-2">
                         <CardTitle className="flex items-center gap-2 text-base">
                             <Boxes className="size-4" />
                             وضعیت بهای تمام‌شده
                         </CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-2 text-sm">
+                    <CardContent className="space-y-3 text-sm">
                         <p>{props.costingNotice}</p>
                         <p className="text-muted-foreground">
                             روش ارزش‌گذاری:{' '}
                             <strong>
-                                {props.costingPolicy
-                                    .inventory_valuation_method === 'unselected'
-                                    ? 'هنوز تصویب نشده'
-                                    : props.costingPolicy
-                                          .inventory_valuation_method}
+                                {props.costingPolicy.inventory_valuation_method === 'moving_weighted_average'
+                                    ? 'میانگین موزون متحرک دائمی'
+                                    : props.costingPolicy.inventory_valuation_method === 'unselected'
+                                      ? 'در انتظار تصویب مدیر مالی'
+                                      : 'روش ثبت‌شده پشتیبانی نمی‌شود'}
                             </strong>
                         </p>
+                        {props.canManageFinance && props.costingPolicy.inventory_valuation_method === 'unselected' && (
+                            <form onSubmit={submitCostingPolicy} className="grid gap-3 border-t pt-3">
+                                <p className="text-muted-foreground">
+                                    سیاست مصوب سامانه فقط «میانگین موزون متحرک دائمی» است. با ثبت علت، آن را برای این فضای کاری تأیید کنید.
+                                </p>
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="costing-policy-reason">علت تصویب</Label>
+                                    <Input
+                                        id="costing-policy-reason"
+                                        value={costingPolicyForm.data.reason}
+                                        onChange={(event) => costingPolicyForm.setData('reason', event.target.value)}
+                                        minLength={10}
+                                        maxLength={255}
+                                        required
+                                        disabled={costingPolicyForm.processing}
+                                        placeholder="علت و مستند تصویب سیاست را بنویسید"
+                                    />
+                                    <InputError message={costingPolicyForm.errors.reason} />
+                                </div>
+                                <Button type="submit" disabled={costingPolicyForm.processing || costingPolicyForm.data.reason.trim().length < 10}>
+                                    {costingPolicyForm.processing ? 'در حال ثبت...' : 'تصویب سیاست ارزش‌گذاری'}
+                                </Button>
+                            </form>
+                        )}
                     </CardContent>
                 </Card>
 

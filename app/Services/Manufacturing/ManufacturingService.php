@@ -8,6 +8,7 @@ use App\Services\Audit\RecordAuditEvent;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Subscriptions\EntitlementService;
+use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -24,6 +25,7 @@ final class ManufacturingService
         private readonly EntitlementService $entitlements,
         private readonly RecordAuditEvent $auditEvents,
         private readonly RecordFinancialTransaction $financialTransactions,
+        private readonly FinancialAccountAuthorization $financialAuthorization,
         private readonly SharedOperationsService $operations,
     ) {}
 
@@ -404,7 +406,7 @@ final class ManufacturingService
             ->where('workspace_id', $workspace->getKey());
         $canManage = $this->permissions->allows($membership->role, 'manufacturing.manage', (int) $workspace->getKey());
         $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', (int) $workspace->getKey());
-        $canManageFinance = $canManage && $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
+        $canManageFinance = $this->financialAuthorization->canManage($workspace, $tenant, $actor);
         $organizationCurrency = strtoupper((string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -979,8 +981,97 @@ final class ManufacturingService
             'scheduleSummary' => $scheduleSummary,
             'conversionCostSummary' => $conversionCostSummary,
             'costingPolicy' => $policy ?? (object) ['inventory_valuation_method' => 'unselected', 'selected_at' => null],
-            'costingNotice' => 'بهای مواد و ارزش تولید در جریان ساخت تا زمان تصویب روش ارزش‌گذاری موجودی، قابل محاسبه و ثبت قطعی نیست.',
+            'costingNotice' => ($policy?->inventory_valuation_method ?? 'unselected') === 'moving_weighted_average'
+                ? 'سیاست میانگین موزون متحرک دائمی برای این فضای کاری تصویب شده است؛ ارزش‌گذاری بر اساس گردش واقعی موجودی انجام می‌شود.'
+                : 'بهای مواد و ارزش تولید در جریان ساخت تا زمان تصویب سیاست مصوب میانگین موزون متحرک دائمی، قابل نهایی‌سازی نیست.',
         ];
+    }
+
+
+    public function approveCostingPolicy(int $workspaceId, User $actor, array $data): int
+    {
+        $reason = trim((string) ($data['reason'] ?? ''));
+
+        if (mb_strlen($reason) < 10 || mb_strlen($reason) > 255) {
+            throw ValidationException::withMessages([
+                'reason' => 'علت تصویب باید حداقل ۱۰ و حداکثر ۲۵۵ نویسه باشد.',
+            ]);
+        }
+
+        $tenant = $this->currentTenant->require();
+
+        return DB::transaction(function () use ($workspaceId, $actor, $reason, $tenant): int {
+            $workspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspaceId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+
+            $this->financialAuthorization->assertCanManage($workspace, $tenant, $actor, true);
+
+            $policy = DB::table('manufacturing_costing_policies')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($policy && $policy->inventory_valuation_method === 'moving_weighted_average') {
+                if ($policy->selected_at === null) {
+                    throw ValidationException::withMessages([
+                        'policy' => 'وضعیت تصویب سیاست ناقص است؛ برای اصلاح سوابق با مدیر مالی تماس بگیرید.',
+                    ]);
+                }
+
+                return (int) $policy->id;
+            }
+
+            if ($policy && $policy->inventory_valuation_method !== 'unselected') {
+                throw ValidationException::withMessages([
+                    'policy' => 'روش ارزش‌گذاری ثبت‌شده قابل بازنویسی نیست.',
+                ]);
+            }
+
+            $timestamp = now();
+            if ($policy) {
+                $policyId = (int) $policy->id;
+                DB::table('manufacturing_costing_policies')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $policyId)
+                    ->update([
+                        'inventory_valuation_method' => 'moving_weighted_average',
+                        'selected_at' => $timestamp,
+                        'selected_by' => $actor->getKey(),
+                        'updated_at' => $timestamp,
+                    ]);
+            } else {
+                $policyId = (int) DB::table('manufacturing_costing_policies')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'inventory_valuation_method' => 'moving_weighted_average',
+                    'selected_at' => $timestamp,
+                    'selected_by' => $actor->getKey(),
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ]);
+            }
+
+            $this->audit(
+                $tenant,
+                $workspace,
+                $actor,
+                'manufacturing.costing_policy.approved',
+                $policyId,
+                [
+                    'inventory_valuation_method' => 'moving_weighted_average',
+                    'reason' => $reason,
+                ],
+            );
+
+            return $policyId;
+        });
     }
 
     public function storeWorkCenter(int $workspaceId, User $actor, array $data): int

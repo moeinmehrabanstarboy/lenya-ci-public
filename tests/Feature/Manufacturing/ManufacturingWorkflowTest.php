@@ -1106,6 +1106,77 @@ class ManufacturingWorkflowTest extends TestCase
         );
     }
 
+    public function test_costing_policy_approval_is_finance_authorized_audited_and_idempotent(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تصویب سیاست ارزش‌گذاری');
+
+        $service = app(ManufacturingService::class);
+        $data = [
+            'reason' => 'تصویب سیاست مصوب مالی برای ثبت بهای موجودی',
+        ];
+
+        $policyId = $service->approveCostingPolicy($workspace->getKey(), $owner, $data);
+        $replayedId = $service->approveCostingPolicy($workspace->getKey(), $owner, [
+            'reason' => 'تکرار درخواست پس از قطع پاسخ سامانه',
+        ]);
+
+        $this->assertSame($policyId, $replayedId);
+        $this->assertDatabaseHas('manufacturing_costing_policies', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $policyId,
+            'inventory_valuation_method' => 'moving_weighted_average',
+            'selected_by' => $owner->getKey(),
+        ]);
+        $this->assertNotNull(DB::table('manufacturing_costing_policies')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $policyId)
+            ->value('selected_at'));
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'manufacturing.costing_policy.approved')
+            ->where('subject_id', $policyId)
+            ->count());
+
+        $details = $service->pageData($workspace->getKey(), $owner);
+        $this->assertSame('moving_weighted_average', $details['costingPolicy']->inventory_valuation_method);
+        $this->assertStringContainsString('تصویب شده است', $details['costingNotice']);
+    }
+
+    public function test_costing_policy_approval_denies_workspace_members_without_finance_manage(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('محدودیت مجوز تصویب ارزش‌گذاری');
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        try {
+            app(ManufacturingService::class)->approveCostingPolicy($workspace->getKey(), $member, [
+                'reason' => 'تلاش کاربر بدون مجوز مالی',
+            ]);
+            $this->fail('A workspace member without Finance Manage must not approve the costing policy.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('manufacturing_costing_policies', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'inventory_valuation_method' => 'moving_weighted_average',
+            ]);
+        }
+
+        $this->assertDatabaseMissing('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'manufacturing.costing_policy.approved',
+        ]);
+    }
+
     public function test_multilevel_manufacturing_can_produce_semi_finished_stock_before_final_order(): void
     {
         [$owner, $tenant, $workspace] = $this->business('تولید چندمرحله‌ای');
