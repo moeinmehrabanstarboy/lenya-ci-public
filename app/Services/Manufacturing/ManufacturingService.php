@@ -4681,6 +4681,20 @@ final class ManufacturingService
                     ]);
                 }
 
+                $outputAlreadyCapitalizedThisIssue = DB::table('manufacturing_wip_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('production_order_id', $orderId)
+                    ->where('source_type', 'production_output')
+                    ->where('id', '>', $original->getKey())
+                    ->exists();
+
+                if ($outputAlreadyCapitalizedThisIssue) {
+                    throw ValidationException::withMessages([
+                        'wip' => 'این مصرف پیش از یک یا چند خروجی محصول در WIP جذب شده است؛ برگشت خودکار منبع بدون محاسبه مجدد بهای خروجی مجاز نیست.',
+                    ]);
+                }
+
                 $quantity = trim((string) ($data['quantity'] ?? ''));
                 if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $quantity)
                     || Decimal::compare($quantity, (string) $materialIssue->quantity) !== 0) {
@@ -4708,6 +4722,20 @@ final class ManufacturingService
                     || strtoupper((string) $cost->currency) !== strtoupper((string) $original->currency)) {
                     throw ValidationException::withMessages([
                         'wip' => 'هزینه واقعی اصلی و ردیف WIP قابل تطبیق نیستند.',
+                    ]);
+                }
+
+                $outputAlreadyCapitalizedCost = DB::table('manufacturing_wip_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('production_order_id', $orderId)
+                    ->where('source_type', 'production_output')
+                    ->where('id', '>', $original->getKey())
+                    ->exists();
+
+                if ($outputAlreadyCapitalizedCost) {
+                    throw ValidationException::withMessages([
+                        'wip' => 'این هزینه پیش از یک یا چند خروجی محصول در WIP جذب شده است؛ برگشت خودکار منبع بدون محاسبه مجدد بهای خروجی مجاز نیست.',
                     ]);
                 }
 
