@@ -5,8 +5,8 @@
 **Work branch:** `assistant-1-compliance-operations`  
 **Target branch:** `development` (PR only; do not merge until owner approval)  
 **Baseline:** `development@77be2108a658aa12c58c828d0fa9e76277bc105c`  
-**Last implementation commit before this checkpoint update:** `eeb4e415400bbbfc3a454dd57b5e221f4910aecb` (extend hourly financial due-reminder scheduler lock)  
-**Current comparison before this checkpoint commit:** 119 commits ahead and 2 commits behind `development@d9c1f05c54cc0e32863f85e79b450eac05482c2a`; the two development-only commits add `AGENTS.md` and `docs/coordination/branch-governance.md`. They have not been merged or cherry-picked.  
+**Last implementation commit before this checkpoint update:** `8a2753511016b1c0e565623ade1e6413c39ee8fd` (exercise due reminders in a half-hour workspace timezone)  
+**Current comparison before this checkpoint commit:** 134 commits ahead and 2 commits behind `development@d9c1f05c54cc0e32863f85e79b450eac05482c2a`; the two development-only commits add `AGENTS.md` and `docs/coordination/branch-governance.md`. They have not been merged or cherry-picked.  
 **Main:** untouched.
 
 ## Assignment
@@ -15,13 +15,13 @@ Payroll, social insurance, tax administration/e-invoicing, cheque and due-date o
 
 ## Current status
 
-- **Overall workstream estimate: 80%.** This includes implementation and operational preparation, but not final acceptance. The estimate is not a test pass rate.
+- **Overall workstream estimate: 83%.** This includes implementation and operational preparation, but not final acceptance. The estimate is not a test pass rate.
 - **Test/CI validation: 0%.** No local test suite, static analysis, frontend build or CI workflow has been run on this branch. The owner explicitly requested that test execution remain deferred until feature freeze.
 - **Current branch CI:** no Actions run was returned for this branch during the latest inspection.
 - **PR:** none opened yet. Open a Draft PR to `development` only after implementation freeze and the final validation stage.
 - **No changes** have been made to `main`, `development`, or another assistant's work branch.
 - **Latest checked main SHA:** `b76c84292493a9a5f5baa17396952be5247ae864`; this workstream has not written to main.
-- **Latest branch SHA before this checkpoint commit:** `eeb4e415400bbbfc3a454dd57b5e221f4910aecb`.
+- **Latest branch SHA before this checkpoint commit:** `8a2753511016b1c0e565623ade1e6413c39ee8fd`.
 - **GitHub Actions:** no workflow runs returned for this branch. **PR:** none exists for this branch.
 
 ## Completed implementation in this workstream
@@ -117,9 +117,15 @@ The inherited code already includes payroll employees/contracts/periods/runs/pay
 - Added mid-period monthly/weekly new-hire and contract-start/end guards. Monthly/weekly full-period salary is blocked when the hire date falls after the start of the pay period until an approved proration policy exists. Time entries before the hire date are rejected both by the write service and the calculation read path.
 - Unpaid leave can no longer be submitted with a paid flag; the UI forces is_paid=false and disables the checkbox for the unpaid leave type.
 - Cheque reminder delivery now has a 40-minute scheduler lock for its 30-minute schedule, and test coverage for repeat command execution. The test verifies owner and assigned branch manager receive the inbox item while an unassigned workspace manager does not.
-- Financial due reminders have a 70-minute lock for their hourly schedule. Added an integration test that freezes the workspace timezone clock at 08:15, queues a consent-checked SMS and an enabled-endpoint Webhook once per receivable, runs the command twice, and asserts both queues stay idempotent. Jobs are faked; no real providers are called.
+- Financial due reminders run every 15 minutes with a 14-minute overlap lock. The command gates each Workspace on its own local 08:xx hour, so half-hour timezones are covered. Added an Asia/Tehran integration test at local 08:15; it queues a consent-checked SMS and enabled-endpoint Webhook once per receivable, runs twice, and asserts idempotency. Jobs are faked; no real providers are called.
 - Hardened 180-day cash-flow cheque coverage to aggregate each amount with the exact Decimal helper in PHP rather than database SUM(DECIMAL), which may become floating-point on SQLite. Added warning and count for legacy/unlinked cheques; such a cheque remains independently visible in forecast and is explicitly flagged for reconciliation.
 - Added regression coverage for two fractional linked cheques (0.1000 and 0.2000) so the forecast residual plus separate cheque movements equals the original open receivable exactly. Added a regression for the unlinked-cheque warning.
+- Cash-flow cheque coverage now uses row-wise `Decimal::add` rather than database `SUM(DECIMAL)`, avoiding SQLite floating-point aggregation. Unlinked-cheque count is calculated over all open cheques within the horizon, not only the included row cap; each included unlinked cheque stays in forecast and has a visible issue.
+- Cash-flow forecast reports negative opening balances and the first date where projected bank balance becomes negative, with currency/date-specific warnings. Regression coverage includes an opening USD balance of 5 and an outstanding cheque of 10, plus a branch-scoped test that excludes another branch's balance.
+- Financial SMS daily quota now starts at the Workspace's local midnight converted to UTC. Regression coverage crosses Asia/Tehran's midnight and asserts a new local day receives a fresh quota.
+- Added tax-profile regression coverage: branch members can only create/submit their assigned branch profile; workspace-wide profiles are visible only with masked identifiers; internal Sandbox review requires a separate Owner/Admin reviewer and records the event. This is only internal approval, not approval by the Tax Administration.
+- Added a scheduler regression asserting the due-reminder command is scheduled every 15 minutes with a 14-minute lock.
+- Tests and UI changes are code additions only. All tests remain unexecuted pending feature freeze; no pass/build/CI result is claimed.
 - These tests and code changes are committed but **not executed**. No green test/build/CI claim is made.
 - Checkpoint commits: ac28a9698252bd53befbbf118071777eaf12adf0, f2aedd6ded41da50c6c4360319ac36696fb5a760, c592a397a664c9abda8dc7cf5de419a391585452, e1eab924c7e7642882ee616899e9d48a1cba500a, e534ff1b3e2b36d15406367ba0ffc2448ea056e3, ecf2ba525c3d3a7ff963f06e30aab60fca8e9ed0, eeb4e415400bbbfc3a454dd57b5e221f4910aecb.
 
@@ -171,6 +177,7 @@ After feature freeze, run and fix failures in this order:
 - `tests/Feature/Financial/ChequeManagementTest.php`
 - `tests/Feature/Financial/BankReconciliationTest.php`
 - `tests/Feature/Financial/FinancialDueReminderCommandTest.php`
+- `tests/Feature/Integrations/SmsConsentDeliveryTest.php`
 - `tests/Feature/Queue/QueueAfterCommitDispatchTest.php`
 - `tests/Feature/Tax/SalesTaxInvoiceSnapshotTest.php`
 
