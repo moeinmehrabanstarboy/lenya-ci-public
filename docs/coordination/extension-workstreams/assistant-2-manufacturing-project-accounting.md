@@ -345,3 +345,11 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Feature regression `84dcdb6b1591e11b3c51e1c5e87aa084b1234111` covers same-key retry, the no-double-count assertion, an overlapping attempt on another production order, and a valid back-to-back interval.
 - Frontend source-contract regression `4e182b707ff93acb4aa2673e36af7179278d5df2` requires the overlap guard, membership lock and regression scenario.
 - These scenarios are authored, not executed. Final MySQL 8.4 validation must exercise the row-lock serialization behavior; SQLite and frontend checks remain part of the final matrix.
+
+
+## 18. Operator time-log index and open-ended interval handling — 2026-12-06
+
+- Added migration `5977d3d41a7e7b14c2da589f2ba917ed97591f11` with the composite index `(tenant_id, workspace_id, operator_user_id, started_at)` used by the overlap query. The migration is guarded for re-application and has a matching rollback; no production rows are rewritten.
+- Updated overlap detection in `3b7a0c2698d08afe8470134d5dc80ffe54b2d083` to treat a pre-existing row with a null end time as an open interval that blocks all later overlapping time entries.
+- Added regression coverage in `af8bef4acebf4d1a1ab76493024d5e51368a7c6e` that inserts an open-ended time log and confirms an intersecting new entry is rejected.
+- These database migration and Feature tests are authored but not executed; final SQLite rollback/reapply and MySQL 8.4 migration/index checks are pending.
