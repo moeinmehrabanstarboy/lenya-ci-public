@@ -29,6 +29,11 @@ type Warehouse = {
     name: string;
     branch_id: number | null;
 };
+type BranchOption = {
+    id: number;
+    code: string;
+    name: string;
+};
 type WorkCenterCapacityDay = {
     date: string;
     weekday: number;
@@ -155,6 +160,8 @@ type PageProps = {
     canManage: boolean;
     canViewFinance: boolean;
     canManageFinance: boolean;
+    canManageAllBranches: boolean;
+    branches: BranchOption[];
     products: Product[];
     warehouses: Warehouse[];
     workCenters: WorkCenter[];
@@ -2462,7 +2469,7 @@ export default function ManufacturingIndex() {
                                 <CardContent>
                                     <form
                                         onSubmit={submitCenter}
-                                        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
+                                        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6"
                                     >
                                         <Field
                                             label="کد خط"
@@ -2479,6 +2486,22 @@ export default function ManufacturingIndex() {
                                                 centerForm.setData('name', v)
                                             }
                                             required
+                                        />
+                                        <SelectField
+                                            label={
+                                                props.canManageAllBranches
+                                                    ? 'شعبه (خالی = سطح کل فضای کاری)'
+                                                    : 'شعبه'
+                                            }
+                                            value={centerForm.data.branch_id}
+                                            onChange={(value) =>
+                                                centerForm.setData('branch_id', value)
+                                            }
+                                            required={!props.canManageAllBranches}
+                                            options={props.branches.map((branch) => ({
+                                                value: String(branch.id),
+                                                label: branch.name + ' · ' + branch.code,
+                                            }))}
                                         />
                                         <Field
                                             label="دقیقه هر شیفت"
@@ -2526,6 +2549,7 @@ export default function ManufacturingIndex() {
                                             message={
                                                 centerForm.errors.code ||
                                                 centerForm.errors.name ||
+                                                centerForm.errors.branch_id ||
                                                 centerForm.errors
                                                     .minutes_per_shift ||
                                                 centerForm.errors
