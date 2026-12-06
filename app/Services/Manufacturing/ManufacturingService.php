@@ -2226,7 +2226,8 @@ final class ManufacturingService
     public function storeBom(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data): int {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $this->assertWorkspaceWideManagement((string) $membership->role, (int) $workspace->getKey());
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
             $productId = (int) ($data['product_id'] ?? 0);
             $product = $this->assertProduct((int) $tenant->getKey(), (int) $workspace->getKey(), $productId);
@@ -2376,7 +2377,8 @@ final class ManufacturingService
     public function addBomAlternative(int $workspaceId, int $bomItemId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $bomItemId, $actor, $data): int {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $this->assertWorkspaceWideManagement((string) $membership->role, (int) $workspace->getKey());
             $item = DB::table('manufacturing_bom_items')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2522,8 +2524,6 @@ final class ManufacturingService
         return DB::transaction(function () use ($workspaceId, $actor, $bomId, $data): int {
             [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $this->assertWorkspaceWideManagement((string) $membership->role, (int) $workspace->getKey());
-            $this->assertWorkspaceWideManagement((string) $membership->role, (int) $workspace->getKey());
-            $this->assertWorkspaceWideManagement((string) $membership->role, (int) $workspace->getKey());
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
             $bom = DB::table('manufacturing_boms')
                 ->where('tenant_id', $tenant->getKey())
@@ -2643,7 +2643,7 @@ final class ManufacturingService
     public function approveBom(int $workspaceId, User $actor, int $bomId): void
     {
         DB::transaction(function () use ($workspaceId, $actor, $bomId): void {
-            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
             $this->assertWorkspaceWideManagement((string) $membership->role, (int) $workspace->getKey());
             $bom = DB::table('manufacturing_boms')
                 ->where('tenant_id', $tenant->getKey())
