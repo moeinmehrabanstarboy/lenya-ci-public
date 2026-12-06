@@ -488,7 +488,7 @@
 - Partial/uncommitted work: no partially written GitHub file is known. Local worktree/dirty status remains unavailable via the GitHub-only environment; no user-local change has been touched or discarded.
 - Tests: no new PHP, TypeScript, Node, browser, MySQL, or concurrency tests were executed in this checkpoint. The static contract count is a source count, not a pass result. No test result is claimed for the new code.
 - Last source-verified SHA before this checkpoint: `07e437eefd4cb0d800188be6a2446ae5805e9afc`. This is a source-inspection checkpoint, not a validated/tested release SHA.
-- Current overall implementation estimate: **43%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
+- Current overall implementation estimate: **44%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
 - Next: audit Store returns, receiving, cash shift, stock valuation visibility and concurrent inventory update paths; then revisit Restaurant billing/KDS and Hospitality/Gaming UI keyboard, mobile, loading, empty and error-state coverage. Continue branch and progress checkpoints. Keep PR #67 Draft and unmerged; defer the full required test matrix until Feature Freeze.
 
 ## Recovery checkpoint — Inventory scope, store returns, stocktake and cash operations (2026-12-06)
@@ -523,4 +523,18 @@
 - Files changed: `app/Services/Operations/SharedOperationsService.php`, `app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php`, `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`, and this progress file.
 - Current overall implementation estimate: **43%**. This remains a scope estimate, not validation or release-readiness.
 - Next: continue Restaurant bill settlement/KDS, Gaming session end/settlement, and Hospitality reservation/check-in/housekeeping UX review. Continue adding regression contracts without running the comprehensive matrix before Feature Freeze; keep PR #67 Draft and unmerged.
+
+## Recovery checkpoint — Exact decimal guards for Restaurant and Gaming payments (2026-12-06)
+
+- Continued cross-vertical UI numeric audit. Found browser-side pre-validation in Restaurant `payBill()` and Gaming `payBill()` converted decimal payment strings to JavaScript `Number` before comparing against the server-provided remaining balance. Backend already checked the amounts exactly, but the client guard could reject/accept values incorrectly after floating-point rounding.
+- Added shared `compareDecimalAmounts(left, right)` in `resources/js/lib/finance.ts`. It validates the same bounded decimal shape as the Laravel payment services (up to 16 integer digits and 4 fractional digits), converts to a four-decimal scaled `BigInt`, returns -1/0/1 for valid comparisons, and returns null for invalid input.
+- Fixed the decimal-point regex in the new helper after source inspection; the current file contains a single escaped dot (not a double escape).
+- Restaurant and Gaming payment guards now compare amount > 0 and amount <= remaining with the shared exact helper; no payment operation or Backend validation was changed.
+- Added regression contract `Restaurant and Gaming payment guards compare exact decimal strings`.
+- Commits: `180160646ca6024d1163e32a79d0d44b1cc3f7c1` (shared helper), `80da5ee7690e4382ff04efad069ac226f17a95d1` (regex correction), `4829dafcb49104a79e9a1ae4a01039af3224402c` (Restaurant UI), `fa69f0fbfef310e7802205a96ab6f953b0d7e7fb` (Gaming UI), `eda20fb4590a843b9183230dda372955121f0d0c` (static regression contract), followed by this progress checkpoint.
+- Source re-read confirmed Restaurant and Gaming import the common helper and no longer contain the old amount-vs-remaining Number comparison. The Hospitality guard had already been converted to exact string comparison in the preceding checkpoint.
+- Assistant-4 static contract file now has 28 test declarations. They have not been executed. No PHP, TS, Node, browser, or MySQL test result is claimed.
+- Files changed: `resources/js/lib/finance.ts`, Restaurant and Gaming live pages, `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`, and this progress file.
+- Current overall implementation estimate: **44%**. This is a scope estimate only.
+- Next: finish reviewing end-to-end Restaurant bill/payment and Gaming end-session/payment UI, confirm Hospitality deposit/refund boundaries, and check remaining shared Operation financial data and page states. Maintain Draft PR #67 and do not merge. Defer comprehensive tests until Feature Freeze.
 
