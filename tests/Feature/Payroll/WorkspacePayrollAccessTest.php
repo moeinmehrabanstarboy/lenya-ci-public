@@ -56,6 +56,23 @@ class WorkspacePayrollAccessTest extends TestCase
                 ->assertInertia(fn (Assert $page) => $page
                     ->component('workspaces/payroll/index')
                     ->where('today', '2026-12-07'));
+
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenant->getKey()])
+                ->get(route('workspaces.payroll.time-entries.index', $workspace))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('workspaces/payroll/time-entries/index')
+                    ->where('today', '2026-12-07'));
+
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenant->getKey()])
+                ->get(route('workspaces.payroll.contract-revisions.index', $workspace))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('workspaces/payroll/contract-revisions')
+                    ->where('today', '2026-12-07')
+                    ->where('tomorrow', '2026-12-08'));
         } finally {
             Carbon::setTestNow();
         }
