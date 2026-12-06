@@ -482,3 +482,12 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 
 - Added a source-contract assertion linking the inactive-source regression to the Shared Operations service implementation. The contract now checks that the manufacturing stock bridge exists and that active-branch filtering remains present in its scope authorization query (`7c5665463440883211e3a696fa28710e344bf6f6`).
 - This is a static source contract, not execution evidence. PHPUnit and frontend contract tests remain pending for the feature-freeze validation phase.
+
+## 13. Material consumption limit and exact variance projection — 2026-12-06
+
+- Manufacturing material issues now enforce a cumulative per-order material-consumption ceiling at the service boundary: consumed quantity plus the new issue cannot exceed the approved BOM requirement, which already includes its authorized scrap allowance.
+- The check uses exact decimal arithmetic and runs after idempotency replay resolution, so a valid replay still returns its original issue while a new over-limit issue is rejected before inventory movement.
+- Order material projections now include server-computed exact remaining required quantity, any historical over-consumption and remaining scrap allowance. The order page uses the server-calculated remaining quantity for the material selector and shows a visible over-consumption warning instead of silently clamping it away in the browser.
+- No inventory valuation method, material cost or WIP posting was introduced. FIFO/weighted-average and related posting mappings remain an explicit product-owner decision.
+- Regression tests for the cumulative consumption cap, idempotent retry and historical over-consumption display are reserved for the final feature-freeze validation phase. No tests or builds were manually run for this checkpoint.
+- PR #64 remains Draft and unmerged; development, main and other assistant branches remain untouched.

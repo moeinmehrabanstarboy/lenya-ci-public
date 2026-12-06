@@ -3573,6 +3573,22 @@ final class ManufacturingService
                 throw ValidationException::withMessages(['order' => 'مصرف مواد فقط برای سفارش در حال اجرا مجاز است.']);
             }
 
+            $remainingRequired = Decimal::compare(
+                (string) $material->required_quantity,
+                (string) $material->consumed_quantity,
+            ) > 0
+                ? Decimal::subtract(
+                    (string) $material->required_quantity,
+                    (string) $material->consumed_quantity,
+                )
+                : '0.0000';
+
+            if (Decimal::compare($quantity, $remainingRequired) > 0) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'مصرف تجمعی این ماده نمی‌تواند از مقدار مصوب فرمول، با احتساب ضایعات مجاز، بیشتر شود.',
+                ]);
+            }
+
             $nextScrap = Decimal::add((string) $material->scrap_quantity, $scrap);
             if (Decimal::compare($nextScrap, (string) $material->allowed_scrap_quantity) > 0) {
                 throw ValidationException::withMessages(['scrap_quantity' => 'ضایعات ثبت‌شده از حد مجاز مصوب این ماده در فرمول بیشتر است.']);
@@ -4286,7 +4302,25 @@ final class ManufacturingService
                     'products.sku',
                     'child_orders.order_number as child_order_number',
                     'child_orders.status as child_order_status',
-                ]),
+                ])
+                ->map(static function (object $material): object {
+                    $required = (string) $material->required_quantity;
+                    $consumed = (string) $material->consumed_quantity;
+                    $allowedScrap = (string) $material->allowed_scrap_quantity;
+                    $scrap = (string) $material->scrap_quantity;
+
+                    $material->remaining_required_quantity = Decimal::compare($required, $consumed) > 0
+                        ? Decimal::subtract($required, $consumed)
+                        : '0.0000';
+                    $material->over_consumed_quantity = Decimal::compare($consumed, $required) > 0
+                        ? Decimal::subtract($consumed, $required)
+                        : '0.0000';
+                    $material->remaining_scrap_allowance = Decimal::compare($allowedScrap, $scrap) > 0
+                        ? Decimal::subtract($allowedScrap, $scrap)
+                        : '0.0000';
+
+                    return $material;
+                }),
             'events' => DB::table('manufacturing_order_events')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('production_order_id', $orderId)->orderBy('occurred_at')->get(),

@@ -76,6 +76,9 @@ type Material = {
     allowed_scrap_quantity: string;
     reserved_quantity: string;
     consumed_quantity: string;
+    remaining_required_quantity: string;
+    over_consumed_quantity: string;
+    remaining_scrap_allowance: string;
     scrap_quantity: string;
     bom_level: number;
     supply_mode: 'stock' | 'manufacture';
@@ -430,11 +433,8 @@ export default function ManufacturingOrderPage() {
         });
     }
 
-    const remaining = (material: Material) => {
-        const required = Number(material.required_quantity);
-        const consumed = Number(material.consumed_quantity);
-        return Math.max(0, required - consumed);
-    };
+    const remaining = (material: Material) =>
+        material.remaining_required_quantity;
     const totalProduced = Number(order.produced_quantity);
     const planned = Number(order.planned_quantity);
     const progress =
@@ -994,7 +994,7 @@ export default function ManufacturingOrderPage() {
                             <Empty>مواد این سفارش ثبت نشده‌اند.</Empty>
                         ) : (
                             <div className="overflow-x-auto rounded-lg border">
-                                <table className="w-full min-w-[700px] text-right text-sm">
+                                <table className="w-full min-w-[800px] text-right text-sm">
                                     <thead className="bg-muted/50">
                                         <tr>
                                             {[
@@ -1004,6 +1004,7 @@ export default function ManufacturingOrderPage() {
                                                 'موردنیاز',
                                                 'رزروشده',
                                                 'مصرف‌شده',
+                                                'مانده / مازاد',
                                                 'ضایعات',
                                             ].map((v) => (
                                                 <th
@@ -1060,6 +1061,23 @@ export default function ManufacturingOrderPage() {
                                                 </td>
                                                 <td className="px-3 py-3 tabular-nums">
                                                     {material.consumed_quantity}
+                                                </td>
+                                                <td className="px-3 py-3">
+                                                    {material.over_consumed_quantity !==
+                                                    '0.0000' ? (
+                                                        <Badge variant="destructive">
+                                                            مازاد{' '}
+                                                            {
+                                                                material.over_consumed_quantity
+                                                            }
+                                                        </Badge>
+                                                    ) : (
+                                                        <span className="text-muted-foreground">
+                                                            {
+                                                                material.remaining_required_quantity
+                                                            }
+                                                        </span>
+                                                    )}
                                                 </td>
                                                 <td className="px-3 py-3 tabular-nums">
                                                     {material.scrap_quantity} /{' '}
