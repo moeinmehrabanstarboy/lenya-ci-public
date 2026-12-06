@@ -350,7 +350,7 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
                 ->where('workspace.timezone', 'Asia/Tehran')
                 ->where('events.0.eventKey', 'snapshot_queued')
                 ->where('events.0.actorName', $owner->name)
-                ->where('events.0.occurredAt', $now->toDateTimeString())
+                ->where('events.0.occurredAt', $now->toIso8601String())
                 ->missing('events.0.actorUserId')
                 ->where('submission.providerKey', 'unconfigured')
                 ->where('submission.status', 'awaiting_provider')
