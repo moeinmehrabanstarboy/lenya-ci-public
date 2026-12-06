@@ -325,3 +325,14 @@ Local PHP/MySQL execution against the user's WAMP installation is not available 
 - No current statutory tax/insurance amount has been independently verified in this workstream. Sample/test rates must not be treated as production law.
 - Holiday-aware projection uses workspace-configured calendars. A default all-days-working policy applies until a workspace admin configures working days; official holiday lists are not guessed.
 - The current estimate reflects implemented code, not production certification. The final validation matrix and actual local WAMP migration/application verification remain outstanding.
+
+
+## Live continuation checkpoint — 2026-12-06
+
+- Branch head at this checkpoint: `549dd9f4133dc9918fffce9fe7a0e29427e7ffc6`.
+- Current `development` head observed: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; comparison reports 565 commits ahead and 1 behind. The unrelated development-only change remains excluded; coordinator-only integration rule remains in force.
+- `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`; no change to `main`, `development`, or any other workstream.
+- Implementation review found a concrete cheque-reminder worker defect: the initial reminder query omitted `reminders.cheque_id`, although the locked re-check uses it. Added the missing selected column in commit `549dd9f4133dc9918fffce9fe7a0e29427e7ffc6`. This is a focused correctness fix; no test suite was run because the requested order is implementation first, final validation last.
+- Latest observed Actions runs on the prior head `07facd0aaf3b8e10fc4d9073b250f4c652fff170` (`operations-mysql`, `tests`, `payment-gateway`, `security-audit`) were still in progress at inspection. No run was returned for the new fix commit yet; do not claim validation.
+- Current implementation estimate remains approximately 86% overall: payroll 96%, tax invoices 55%, cheques 98%, weighted maturity/liquidity 96%. These are implementation estimates, not release readiness.
+- Next: continue implementation-only review of the remaining tax outbox/profile and payroll correction lifecycle, cheque bank allocation/reversal and working-calendar/cash-flow paths. Preserve fail-closed legal/provider gates. Run the full validation matrix only after implementation review is complete.
