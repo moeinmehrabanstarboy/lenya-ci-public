@@ -1862,6 +1862,43 @@ class ManufacturingWorkflowTest extends TestCase
             'branch_id' => $branch->getKey(),
             'idempotency_key' => 'mfg-bom-branch-center-0001',
         ]);
+        $sharedCenterId = $service->storeWorkCenter($workspace->getKey(), $owner, [
+            'code' => 'MFG-BOM-WORKSPACE-CENTER',
+            'name' => 'مرکز مشترک فضای کاری',
+            'branch_id' => null,
+            'idempotency_key' => 'mfg-bom-workspace-center-0001',
+        ]);
+
+        try {
+            $service->storeWorkCenter($workspace->getKey(), $manager, [
+                'code' => 'MFG-BOM-WORKSPACE-CENTER-DENIED',
+                'name' => 'مرکز مشترک غیرمجاز',
+                'branch_id' => null,
+                'idempotency_key' => 'mfg-bom-workspace-center-denied',
+            ]);
+            $this->fail('A branch-scoped manager must not create a workspace-wide work center.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('manufacturing_work_centers', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'code' => 'MFG-BOM-WORKSPACE-CENTER-DENIED',
+            ]);
+        }
+
+        try {
+            $service->storeWorkStation($workspace->getKey(), $sharedCenterId, $manager, [
+                'code' => 'MFG-BOM-SHARED-STATION-DENIED',
+                'name' => 'ایستگاه مشترک غیرمجاز',
+                'idempotency_key' => 'mfg-bom-shared-station-denied',
+            ]);
+            $this->fail('A branch-scoped manager must not modify a workspace-wide work center.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('manufacturing_work_stations', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'code' => 'MFG-BOM-SHARED-STATION-DENIED',
+            ]);
+        }
 
         try {
             $service->storeBom($workspace->getKey(), $manager, [
