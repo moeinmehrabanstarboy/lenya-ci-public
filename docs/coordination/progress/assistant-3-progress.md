@@ -206,3 +206,15 @@ PR #63 reported passing CI at its merge baseline: Tests, Static Quality, OpenAPI
 - Never broaden export scope during a retry.
 - Keep tenant/workspace filters and private local storage paths.
 - Do not expose the internal snapshot to the frontend.
+
+
+## Export branch-scope retention guard checkpoint
+
+- Implementation commit: `d1932ac3888048bfdc681ed14c4e77cbfbde178b`.
+- Added migration `2026_12_06_130000_add_export_branch_scope_snapshot.php` with nullable JSON `data_exports.branch_scope_snapshot`.
+- During successful export build, the worker stores the exact effective branch scope it used: the selected branch when the export is filtered; otherwise all branch IDs authorized at build time; null only for workspace-wide access.
+- Both API export status and download re-check current access against the stored snapshot. A workspace-wide user may download narrower snapshots; a branch-limited user cannot download an export containing any branch outside current access. Legacy null-snapshot exports fail closed for branch-limited users.
+- Added regression coverage for losing access to Branch A while retaining Branch B access after an export has completed.
+- Initial CI on `d1932ac` found a test import omission (the test referred to CreateBranch/ManageBranchMembers without imports); corrected in commit `109fb817d859fdb0ad9989cf70da39e54611f4e3`.
+- Formatting corrections were committed in `e6eab30a365b0111148fa86abe8921108de50072`.
+- Latest code test run on `109fb817` was queued/in progress at last inspection. Retrieve current workflow results; do not claim the branch-scope fix is validated until tests and MySQL 8.4 pass.
