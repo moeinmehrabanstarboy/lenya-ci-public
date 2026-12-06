@@ -370,6 +370,102 @@ class CalculatePayrollRunTest extends TestCase
         ]);
     }
 
+    public function test_monthly_run_fails_closed_when_employee_is_hired_mid_period_without_proration_policy(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll mid-period monthly hire');
+        app(CurrentTenant::class)->set($tenant);
+
+        $employee = $this->createActiveEmployee(
+            $workspace,
+            $owner,
+            (int) $branch->getKey(),
+            'PAY-MONTHLY-MID-HIRE',
+        );
+        $this->createActiveRules($workspace, $owner);
+
+        DB::table('payroll_employees')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $employee->getKey())
+            ->update(['hired_at' => '2026-03-25']);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-MONTHLY-MID-HIRE',
+            'title' => 'Payroll monthly mid-period hire',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+            'pay_frequency' => 'monthly',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-monthly-mid-hire',
+        ]);
+
+        try {
+            app(CalculatePayrollRun::class)->execute($workspace, $owner, (int) $run->getKey(), []);
+            $this->fail('A mid-period monthly hire must not receive a full monthly salary before an approved proration policy exists.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('hired_at', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_slips', 0);
+        $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 0);
+        $this->assertDatabaseHas('payroll_runs', ['id' => $run->getKey(), 'status' => 'draft']);
+    }
+
+    public function test_weekly_run_fails_closed_when_employee_is_hired_mid_week_without_proration_policy(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll mid-week hire');
+        app(CurrentTenant::class)->set($tenant);
+
+        $employee = $this->createActiveEmployee(
+            $workspace,
+            $owner,
+            (int) $branch->getKey(),
+            'PAY-WEEKLY-MID-HIRE',
+        );
+        $this->createActiveRules($workspace, $owner);
+
+        DB::table('payroll_employees')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $employee->getKey())
+            ->update(['hired_at' => '2026-03-24']);
+        DB::table('payroll_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('employee_id', $employee->getKey())
+            ->where('status', 'active')
+            ->update(['pay_frequency' => 'weekly']);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-WEEKLY-MID-HIRE',
+            'title' => 'Payroll weekly mid-week hire',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-03-27',
+            'pay_frequency' => 'weekly',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-weekly-mid-hire',
+        ]);
+
+        try {
+            app(CalculatePayrollRun::class)->execute($workspace, $owner, (int) $run->getKey(), []);
+            $this->fail('A mid-week hire must not receive a full weekly salary before an approved proration policy exists.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('hired_at', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_slips', 0);
+        $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 0);
+        $this->assertDatabaseHas('payroll_runs', ['id' => $run->getKey(), 'status' => 'draft']);
+    }
+
     public function test_monthly_run_fails_closed_for_approved_leave_absence_and_overtime_entries(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll time policy fail closed');
