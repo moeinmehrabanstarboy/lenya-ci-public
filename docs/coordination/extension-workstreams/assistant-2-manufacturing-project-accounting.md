@@ -362,3 +362,13 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Added a true independent-process MySQL concurrency scenario in `OperationsConcurrencyTest`: it prepares two distinct production orders, starts both operations, and launches two Laravel worker processes behind the existing release barrier. Both submit the exact same operator interval to different orders; the expected result is one successful insert, one validation conflict, one stored log, and exactly one operation receiving the 30 minutes.
 - Feature test commit: `6e27d9e31735948ce8a57ccbfe8f8405fb66c591`; worker scenario commit: `89b5e85c2b545d67a6dc18b039b720698bbe39b3`.
 - The scenario is skipped outside MySQL by the existing concurrency-test setup. It has not been executed; the final MySQL 8.4 run must verify it and investigate any deadlocks, isolation-level or locking differences rather than treating an authored test as proof.
+
+
+## 20. Branch-scoped operator picker in manufacturing UI — 2026-12-06
+
+- Replaced manual numeric operator-ID entry on the production order page with a required dropdown. It lists only active Workspace members who are eligible operators for this exact order branch; users are displayed by name and internal ID, without returning email or unrelated profile data.
+- The service projection returns only `operators.id` and `operators.name`. For branch-specific orders, the query requires an active membership on the exact active branch and one of `branch_manager`, `supervisor`, `employee`, or `operator`. For workspace-wide orders, it lists active Workspace members, matching the branchless service rule.
+- Backend projection commit: `47feb8d93489f5ad2e10ef5167563edf5842d3f7`; UI commit: `3c3288a25f223bbb5d2efa6631ccf42dd9ad5d4f`.
+- Feature regression `dcdde4d6dc05a8460d1b1a138e6fcfebb2a27162` asserts that the eligible member of the order's branch is present and an employee assigned only to another branch is absent.
+- Frontend source-contract regression `872bc4eb46824a838ddc5efdeb5c62259e65f217` asserts that the page consumes the server-projected operator choices and that the MySQL concurrency test/worker remain wired into the project contract.
+- These tests are authored but not executed; final Feature/frontend regression runs remain pending.
