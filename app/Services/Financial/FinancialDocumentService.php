@@ -2953,6 +2953,9 @@ class FinancialDocumentService
             ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
 
         $accountAmount = 'COALESCE(payable_account_movements.account_amount, receivable_account_movements.account_amount, lines.amount)';
+        $bankBalanceAsOf = CarbonImmutable::now((string) $organization->timezone)
+            ->utc()
+            ->toDateTimeString();
 
         $bankBalances = DB::table('ledger_lines as lines')
             ->join('financial_accounts as accounts', function ($join): void {
@@ -2979,6 +2982,7 @@ class FinancialDocumentService
             })
             ->where('lines.tenant_id', $tenant->getKey())
             ->where('lines.workspace_id', $workspace->getKey())
+            ->where('entries.occurred_at', '<=', $bankBalanceAsOf)
             ->whereIn('accounts.type', ['cash', 'bank'])
             ->where('accounts.is_active', true)
             ->when($branchScope !== null, fn ($query) => $query->whereIn('accounts.branch_id', $branchScope))

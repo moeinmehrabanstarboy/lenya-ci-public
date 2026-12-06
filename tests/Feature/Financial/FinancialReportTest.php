@@ -12,6 +12,7 @@ use App\Models\Workspace;
 use App\Services\Financial\BuildFinancialReport;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -191,6 +192,55 @@ class FinancialReportTest extends TestCase
 
         $this->assertSame([], $report['summary']);
         $this->assertSame([], $report['categories']);
+    }
+
+    public function test_cash_flow_opening_bank_balance_excludes_future_dated_ledger_entries(): void
+    {
+        [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد پیش‌بینی',
+        );
+
+        $pastDate = now()->subDays(2)->setTime(12, 0)->toDateTimeString();
+        $futureDate = now()->addDays(5)->setTime(12, 0)->toDateTimeString();
+
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $account, $category, $branch),
+                'amount' => '100.0000',
+                'occurred_at' => $pastDate,
+            ],
+        );
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $account, $category, $branch),
+                'amount' => '50.0000',
+                'occurred_at' => $futureDate,
+            ],
+        );
+
+        $analytics = app(FinancialDocumentService::class)->analytics(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+
+        $bankAccountBalance = collect($analytics['bankBalances'])
+            ->firstWhere('accountId', (int) $account->getKey());
+        $forecastTotal = collect($analytics['cashFlowForecast']['currencyTotals'])
+            ->firstWhere('currency', 'USD');
+
+        $this->assertNotNull($bankAccountBalance);
+        $this->assertSame('100.0000', $bankAccountBalance['balance']);
+        $this->assertNotNull($forecastTotal);
+        $this->assertSame('100.0000', $forecastTotal['openingBankBalance']);
+        $this->assertSame('no_automatic_fx_conversion', $analytics['cashFlowForecast']['currencyPolicy']);
     }
 
     public function test_cash_flow_forecast_export_is_a_private_utf8_csv(): void
