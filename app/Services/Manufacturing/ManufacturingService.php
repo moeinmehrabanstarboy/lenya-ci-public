@@ -4265,8 +4265,11 @@ final class ManufacturingService
                         ->on('operations.tenant_id', '=', 'logs.tenant_id')
                         ->on('operations.workspace_id', '=', 'logs.workspace_id');
                 })
+                ->join('users as operators', 'operators.id', '=', 'logs.operator_user_id')
                 ->where('logs.tenant_id', $tenant->getKey())->where('logs.workspace_id', $workspace->getKey())
-                ->where('operations.production_order_id', $orderId)->orderBy('logs.started_at')->get(),
+                ->where('operations.production_order_id', $orderId)
+                ->orderBy('logs.started_at')
+                ->get(['logs.*', 'operators.name as operator_name']),
             'outputs' => DB::table('manufacturing_production_outputs')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('production_order_id', $orderId)->orderBy('created_at')->get(),
