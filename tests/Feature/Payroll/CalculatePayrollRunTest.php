@@ -187,6 +187,84 @@ class CalculatePayrollRunTest extends TestCase
         $this->assertSame('tax-run-v1', $event->metadata['tax_rule_version']);
     }
 
+    public function test_monthly_run_fails_closed_for_approved_leave_absence_and_overtime_entries(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll time policy fail closed');
+        app(CurrentTenant::class)->set($tenant);
+
+        $employee = $this->createActiveEmployee(
+            $workspace,
+            $owner,
+            (int) $branch->getKey(),
+            'PAY-TIME-GUARD',
+        );
+        $this->createActiveRules($workspace, $owner);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-TIME-POLICY-GUARD',
+            'title' => 'Payroll time policy guard',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-time-policy-guard',
+        ]);
+
+        foreach ([
+            ['type' => 'leave', 'date' => '2026-03-22', 'leave_type' => 'annual', 'is_paid' => true],
+            ['type' => 'absence', 'date' => '2026-03-23', 'leave_type' => null, 'is_paid' => null],
+            ['type' => 'overtime', 'date' => '2026-03-24', 'leave_type' => null, 'is_paid' => null],
+        ] as $entry) {
+            $idempotencyKey = 'pay-time-policy-'.$entry['type'];
+
+            DB::table('payroll_time_entries')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'period_id' => $period->getKey(),
+                'employee_id' => $employee->getKey(),
+                'branch_id' => $branch->getKey(),
+                'entry_type' => $entry['type'],
+                'entry_date' => $entry['date'],
+                'minutes' => 60,
+                'leave_type' => $entry['leave_type'],
+                'is_paid' => $entry['is_paid'],
+                'status' => 'approved',
+                'source' => 'manual',
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => hash('sha256', $idempotencyKey),
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            try {
+                app(CalculatePayrollRun::class)->execute(
+                    $workspace,
+                    $owner,
+                    (int) $run->getKey(),
+                );
+                $this->fail('Monthly payroll must fail closed for '.$entry['type'].' until an approved policy exists.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('time_entries', $exception->errors());
+            }
+
+            $this->assertDatabaseCount('payroll_slips', 0);
+            $this->assertDatabaseHas('payroll_runs', [
+                'id' => $run->getKey(),
+                'status' => 'draft',
+            ]);
+
+            DB::table('payroll_time_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->delete();
+        }
+    }
+
     public function test_run_rejects_unregistered_variable_pay_components_without_persisting_slips(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll unregistered component');
