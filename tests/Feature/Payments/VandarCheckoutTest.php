@@ -196,7 +196,7 @@ class VandarCheckoutTest extends TestCase
         $this->assertSame('paid', $confirmed->status);
         $this->assertSame('paid', $replayed->status);
         $this->assertSame('987654321', $confirmed->provider_payment_id);
-        $this->assertSame($plan->getKey(), $tenant->subscription()->firstOrFail()->fresh()->plan_id);
+        $this->assertSame((int) $plan->getKey(), (int) DB::table('subscriptions')->where('tenant_id', $tenant->getKey())->value('plan_id'));
         $this->assertDatabaseCount('payments', 1);
         $this->assertDatabaseHas('subscription_events', [
             'tenant_id' => $tenant->getKey(),
@@ -302,7 +302,7 @@ class VandarCheckoutTest extends TestCase
         ]))->assertRedirect(route('plans.index'));
 
         $this->assertSame('pending', $payment->fresh()->status);
-        $this->assertSame('personal', $tenant->subscription()->firstOrFail()->plan->code);
+        $this->assertSame('personal', Plan::query()->where('id', DB::table('subscriptions')->where('tenant_id', $tenant->getKey())->value('plan_id'))->value('code'));
         $this->assertDatabaseCount('payments', 1);
         Http::assertSentCount(1);
 

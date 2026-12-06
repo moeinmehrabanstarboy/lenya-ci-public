@@ -1187,6 +1187,7 @@ final class LoyaltyService
 
         // Workspace is protected by TenantScope; establish the verified tenant
         // before resolving it, and always clear the context for long-lived workers.
+        $previousTenant = $this->currentTenant->get();
         $this->currentTenant->set($tenant);
 
         try {
@@ -1468,7 +1469,7 @@ final class LoyaltyService
                 );
             }
         } finally {
-            $this->currentTenant->set(null);
+            $this->currentTenant->set($previousTenant);
         }
     }
 

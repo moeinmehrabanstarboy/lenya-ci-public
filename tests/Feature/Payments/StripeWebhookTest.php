@@ -467,7 +467,8 @@ class StripeWebhookTest extends TestCase
         $this->assertSame($newerCreated, $subscription->fresh()->provider_event_created_at->getTimestamp());
         $this->assertSame(
             1,
-            \App\Models\SubscriptionEvent::query()
+            DB::table('subscription_events')
+                ->where('tenant_id', $tenant->getKey())
                 ->where('subscription_id', $subscription->getKey())
                 ->where('event_type', 'provider_status_changed')
                 ->count(),
