@@ -18,7 +18,7 @@ This file is the hand-off source of truth. On every restart, inspect this file, 
 - Syntax correction: `942e28d367dbfb76fa5bee6eb3fb6431e3ddb5c9` — correct PHP RuntimeException namespace.
 - Subscription audit guard: `dff3aa1bc0d23068558d202f87a66f5ce1e23754` — database append-only triggers and regression test.
 - Test namespace correction: `00a3b27b62a8dfb2b97120fc9e119768179495a5`.
-- Current branch head at time of writing: `00a3b27b62a8dfb2b97120fc9e119768179495a5`.
+- Current branch head before this update: `6001d060bbf39532f93879e4465fd01431e01a84`.
 - Progress file is being updated in the next commit; use the actual branch HEAD after that commit as the newest checkpoint.
 - No changes were made to main, development, or any other branch.
 
@@ -120,8 +120,8 @@ PR #63 reported passing CI at its merge baseline: Tests, Static Quality, OpenAPI
 
 - Repository/branch inventory: complete.
 - Independent workstream audit: in progress.
-- Verified fixes committed: 2 areas (Stripe partial refund; subscription event append-only database protection), pending latest-head CI.
-- Overall workstream completion: **approximately 15%**. This is a conservative estimate; most modules exist upstream but remain unaudited by this assistant. It is not a claim that only 15% of code exists.
+- Verified fixes committed: Stripe partial refund/captured-amount handling, subscription-event append-only database protection, and provider-driven subscription transition recording. Latest-head CI is pending.
+- Overall workstream completion: **approximately 20%**. This is a conservative estimate; most modules exist upstream but remain unaudited by this assistant. It is not a claim that only 15% of code exists.
 
 ## Exact next actions after restart
 
@@ -152,3 +152,16 @@ PR #63 reported passing CI at its merge baseline: Tests, Static Quality, OpenAPI
 - Keep the service internal to provider callback processing; do not bypass owner approval or enable production providers.
 - Preserve event deduplication and transaction boundaries.
 - No changes to main, development or other assistant branches.
+
+
+## Provider-driven subscription event history checkpoint
+
+- Plan was recorded before implementation in commit `241b45d3a2d1e421a553f15d049972b92c72bd26`.
+- Implementation commit: `6001d060bbf39532f93879e4465fd01431e01a84`.
+- Added `app/Services/Subscriptions/ApplySubscriptionProviderTransition.php`, which applies a state change to a locked Subscription model and appends a SubscriptionEvent in the same caller transaction. It records before/after status, plan, period dates and cancellation state, plus provider event evidence. No-op transitions do not create duplicate history entries.
+- Replaced direct subscription query-builder updates in Stripe checkout activation, invoice payment failure, invoice renewal, subscription updated and subscription deleted callbacks with the shared transition service.
+- Replaced direct subscription query-builder updates in Vandar successful initial authorization/renewal, failed withdrawal and refund callbacks with the shared transition service.
+- Added Stripe regression assertions that checkout activation and invoice payment failure append corresponding SubscriptionEvent records.
+- Latest branch head at this checkpoint: `6001d060bbf39532f93879e4465fd01431e01a84`.
+- CI checks for this SHA were still in progress at last inspection (Tests, Security Audit, Payment Gateway, Operations MySQL); retrieve current results before declaring any fix validated.
+- Remaining concern: Stripe customer.subscription.* events are deduplicated by provider event ID, but provider event ordering has not yet been enforced. Add provider-created timestamp ordering or a durable per-subscription provider event cursor before claiming out-of-order state changes are fully handled.
