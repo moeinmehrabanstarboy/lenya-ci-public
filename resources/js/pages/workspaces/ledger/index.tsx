@@ -1039,7 +1039,7 @@ export default function WorkspaceLedger({
                                         <Button
                                             type="submit"
                                             variant="outline"
-                                            disabled={costCenter.processing}
+                                            disabled={costCenter.processing || (!canManageWorkspaceWide && branches.length === 0)}
                                         >
                                             ثبت مرکز هزینه
                                         </Button>
