@@ -292,7 +292,10 @@ void test('workspace dashboard exposes customer and integration modules through 
         '/data-exchange',
         '/api-tokens',
     ]) {
-        assert.ok(operations.includes(path), 'Missing integration shortcut: ' + path);
+        assert.ok(
+            operations.includes(path),
+            'Missing integration shortcut: ' + path,
+        );
     }
     assert.match(operations, /props\.canManageCustomerModules/);
     assert.match(operations, /props\.canViewApiTokens/);
@@ -304,8 +307,14 @@ void test('workspace dashboard exposes customer and integration modules through 
     const controller = read(
         'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
     );
-    assert.match(controller, /'canManageCustomerModules' => \$canManageCustomerModules/);
-    assert.match(controller, /'canViewApiTokens' => \$canViewApiTokens/);
+    assert.match(
+        controller,
+        /'canManageCustomerModules' => \\$canManageCustomerModules/,
+    );
+    assert.match(
+        controller,
+        /'canViewApiTokens' => \\$canViewApiTokens/,
+    );
     assert.match(controller, /workspaceWideAccess->assert/);
 });
 
