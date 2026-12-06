@@ -344,6 +344,18 @@ class HospitalityService
         int $subjectId,
         array $metadata = [],
     ): void {
+        $branchId = (int) ($metadata['branch_id'] ?? 0);
+
+        if ($branchId < 1 || ! DB::table('branches')
+            ->where('id', $branchId)
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->exists()) {
+            throw new AuthorizationException('Audit branch does not belong to the active Tenant and Workspace.');
+        }
+
+        $metadata['branch_id'] = $branchId;
+
         AuditEvent::query()->create([
             'tenant_id' => $tenantId,
             'workspace_id' => $workspaceId,
@@ -549,7 +561,7 @@ class HospitalityService
             'hospitality.housekeeping.created',
             'hospitality_housekeeping_task',
             $taskId,
-            ['room_id' => $roomId, 'task_type' => $taskType, 'priority' => $priority],
+            ['branch_id' => $branchId, 'room_id' => $roomId, 'task_type' => $taskType, 'priority' => $priority],
         );
 
         return $taskId;
@@ -1729,6 +1741,7 @@ class HospitalityService
             );
 
             $this->recordAudit($tenant->getKey(), $workspace->getKey(), $actor, 'hospitality.reservation.dates_updated', 'hospitality_reservation', $reservationId, [
+                'branch_id' => (int) $branch->id,
                 'arrival_date' => $arrival,
                 'departure_date' => $departure,
                 'revision' => $expectedRevision + 1,
@@ -1893,6 +1906,7 @@ class HospitalityService
             );
 
             $this->recordAudit($tenant->getKey(), $workspace->getKey(), $actor, 'hospitality.reservation.cancelled', 'hospitality_reservation', $reservationId, [
+                'branch_id' => (int) $branch->id,
                 'has_reason' => true,
                 'penalty_amount' => $penaltyAmount,
                 'deposit_refundable_amount' => $refundableAmount,
@@ -2111,6 +2125,7 @@ class HospitalityService
             );
 
             $this->recordAudit($tenant->getKey(), $workspace->getKey(), $actor, 'hospitality.stay.checked_in', 'hospitality_stay', $stayId, [
+                'branch_id' => (int) $branch->id,
                 'reservation_id' => $reservationId,
                 'room_id' => (int) $room->id,
                 'folio_id' => $folioId,
@@ -2359,6 +2374,7 @@ class HospitalityService
                 ]);
 
             $this->recordAudit($tenant->getKey(), $workspace->getKey(), $actor, 'hospitality.stay.checked_out', 'hospitality_stay', $stayId, [
+                'branch_id' => (int) $branch->id,
                 'room_id' => (int) $room->id,
                 'housekeeping_task_id' => $taskId,
                 'folio_id' => (int) $folio->id,
@@ -2511,6 +2527,7 @@ class HospitalityService
                 ]);
 
             $this->recordAudit($tenant->getKey(), $workspace->getKey(), $actor, 'hospitality.folio_item.created', 'hospitality_folio_item', $itemId, [
+                'branch_id' => (int) $branch->id,
                 'folio_id' => (int) $folio->id,
                 'kind' => 'service',
                 'currency' => $folio->currency,
@@ -2660,6 +2677,7 @@ class HospitalityService
                 ]);
 
             $this->recordAudit($tenant->getKey(), $workspace->getKey(), $actor, 'hospitality.folio.payment_recorded', 'hospitality_folio', $folioId, [
+                'branch_id' => (int) $branch->id,
                 'ledger_entry_id' => $ledgerEntryId,
                 'amount' => $amount,
                 'remaining_amount' => Decimal::subtract((string) $folio->total_amount, $newPaidAmount),
@@ -2927,6 +2945,7 @@ class HospitalityService
                 'hospitality_housekeeping_task',
                 $taskId,
                 [
+                    'branch_id' => (int) $branch->id,
                     'previous_assignee_user_id' => $currentAssignee,
                     'assignee_user_id' => $assigneeUserId,
                     'room_id' => (int) $task->room_id,
@@ -3071,6 +3090,7 @@ class HospitalityService
             }
 
             $this->recordAudit($tenant->getKey(), $workspace->getKey(), $actor, 'hospitality.housekeeping.status_changed', 'hospitality_housekeeping_task', $taskId, [
+                'branch_id' => (int) $branch->id,
                 'from_status' => $task->status,
                 'to_status' => $nextStatus,
                 'room_id' => (int) $room->id,

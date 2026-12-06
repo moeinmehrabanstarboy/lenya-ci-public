@@ -238,6 +238,13 @@
 - Latest development commit chain after the earlier Store return checkpoints: `b345500` (Restaurant Audit branch binding), `4dd09da` (Restaurant Audit Feature assertions), `3b02958` (Gaming Audit branch binding), `076a4ce` (Gaming Audit Feature assertions).
 - No CI has been run since the owner-directed hold; the last CI results do not validate these latest commits.
 
+## Active security checkpoint — Hospitality Audit branch enforcement
+
+- Hospitality's direct Audit writer previously accepted metadata without validating its branch reference. Added a strict Tenant + Workspace lookup for the supplied `branch_id` before any AuditEvent insert.
+- Added the branch ID to reservation date/cancel events, stay check-in/out, folio item/payment, and housekeeping create/assign/status events. Existing room type, room, rate and reservation creation events already carried it.
+- This makes every Hospitality Audit insert fail closed if its branch is missing or belongs to another Tenant/Workspace.
+- No tests/CI were executed; branch-audit assertions will be added before Feature Freeze.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.
