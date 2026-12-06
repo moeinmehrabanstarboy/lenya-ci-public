@@ -1357,7 +1357,7 @@ final class ChequeManagementService
                 return (int) $existing->id;
             }
 
-            if ($book !== null && ($book->next_number > $book->last_number || (int) $number !== (int) $book->next_number)) {
+            if ($book !== null && ($book->next_number > $book->last_number || ! ctype_digit($number) || (int) $number !== (int) $book->next_number)) {
                 throw ValidationException::withMessages([
                     'cheque_number' => 'شماره چک باید دقیقاً شماره بعدی دسته‌چک فعال باشد.',
                 ]);
