@@ -12,6 +12,8 @@ type Contract = {
     employeeId: number;
     employeeCode: string | null;
     employeeName: string | null;
+    branchId: number | null;
+    costCenterId: number | null;
     number: string;
     employmentType: string;
     jobTitle: string;
@@ -54,6 +56,7 @@ type Props = {
     contracts: Contract[];
     revisions: Revision[];
     terminations: Termination[];
+    costCenters: { id: number; name: string; branchId: number | null }[];
 };
 
 const today = new Date().toISOString().slice(0, 10);
@@ -97,6 +100,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
         base_salary: string;
         currency: string;
         weekly_working_hours: string;
+        cost_center_id: string;
         contract?: string;
     }>({
         effective_on: tomorrow,
@@ -110,6 +114,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
         base_salary: '',
         currency: props.workspace.currency ?? 'IRR',
         weekly_working_hours: '',
+        cost_center_id: '',
     });
 
     const terminationForm = useForm<{
@@ -152,6 +157,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
             base_salary: selectedContract.baseSalary,
             currency: selectedContract.currency,
             weekly_working_hours: selectedContract.weeklyWorkingHours ?? '',
+            cost_center_id: selectedContract.costCenterId?.toString() ?? '',
         }));
     }, [selectedContractId]);
 
@@ -497,6 +503,36 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                 <InputError
                                     message={form.errors.weekly_working_hours}
                                 />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="cost_center_id">
+                                    مرکز هزینه قرارداد جدید
+                                </Label>
+                                <select
+                                    id="cost_center_id"
+                                    value={form.data.cost_center_id}
+                                    onChange={(event) =>
+                                        form.setData('cost_center_id', event.target.value)
+                                    }
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                >
+                                    <option value="">استفاده از مرکز هزینه پرسنل</option>
+                                    {props.costCenters
+                                        .filter((center) =>
+                                            center.branchId === null ||
+                                            center.branchId === selectedContract?.branchId,
+                                        )
+                                        .map((center) => (
+                                            <option key={center.id} value={center.id}>
+                                                {center.name}
+                                                {center.branchId === null ? ' · عمومی' : ''}
+                                            </option>
+                                        ))}
+                                </select>
+                                <InputError message={form.errors.cost_center_id} />
+                                <p className="text-xs text-muted-foreground">
+                                    انتخاب مرکز هزینه باید با شعبه قرارداد مبنا سازگار باشد.
+                                </p>
                             </div>
                         </div>
 
