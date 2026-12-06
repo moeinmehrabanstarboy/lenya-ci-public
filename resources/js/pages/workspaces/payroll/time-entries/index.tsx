@@ -248,11 +248,7 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                 <input
                                     required
                                     type="number"
-                                    min={
-                                        form.data.entry_type === 'attendance'
-                                            ? 0
-                                            : 1
-                                    }
+                                    min={1}
                                     max={1440}
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={form.data.minutes}

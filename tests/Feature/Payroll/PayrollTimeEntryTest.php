@@ -161,6 +161,28 @@ class PayrollTimeEntryTest extends TestCase
         $this->assertDatabaseCount('payroll_time_entries', 1);
     }
 
+    public function test_zero_minute_attendance_is_rejected_and_does_not_count_as_a_working_day(): void
+    {
+        [$owner, , $workspace, , $employee, $period] = $this->createPayrollContext();
+        $service = app(PayrollTimeEntryService::class);
+
+        try {
+            $service->create($workspace, $owner, [
+                'period_id' => $period->getKey(),
+                'employee_id' => $employee->getKey(),
+                'entry_type' => 'attendance',
+                'entry_date' => '2026-01-11',
+                'minutes' => 0,
+                'idempotency_key' => 'pay-time-zero-attendance',
+            ]);
+            $this->fail('Zero-minute attendance must be rejected; absence has its own entry type.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('minutes', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_time_entries', 0);
+    }
+
     public function test_time_entry_must_belong_to_period_and_branch_access_scope(): void
     {
         [$owner, $tenant, $workspace, $branchA, $employeeA, $period] = $this->createPayrollContext('Payroll time branch scope');

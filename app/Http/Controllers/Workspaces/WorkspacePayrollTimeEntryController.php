@@ -34,7 +34,7 @@ final class WorkspacePayrollTimeEntryController extends Controller
             'employee_id' => ['required', 'integer', 'min:1'],
             'entry_type' => ['required', Rule::in(['attendance', 'leave', 'absence', 'overtime'])],
             'entry_date' => ['required', 'date_format:Y-m-d'],
-            'minutes' => ['required', 'integer', 'min:0', 'max:1440'],
+            'minutes' => ['required', 'integer', 'min:1', 'max:1440'],
             'leave_type' => ['nullable', 'required_if:entry_type,leave', Rule::in(['annual', 'sick', 'unpaid', 'other'])],
             'is_paid' => ['nullable', 'required_if:entry_type,leave', 'boolean'],
             'note' => ['nullable', 'string', 'max:255'],
