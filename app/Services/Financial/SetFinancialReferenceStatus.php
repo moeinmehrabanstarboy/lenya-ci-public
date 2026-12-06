@@ -6,9 +6,9 @@ use App\Models\CostCenter;
 use App\Models\FinancialCategory;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
-use App\Services\Audit\RecordAuditEvent;
 use Illuminate\Support\Facades\DB;
 
 class SetFinancialReferenceStatus
@@ -17,8 +17,7 @@ class SetFinancialReferenceStatus
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function setCategoryStatus(
         Workspace $workspace,
