@@ -388,6 +388,52 @@ class StoreVerticalRoutesTest extends TestCase
         ]);
     }
 
+    public function test_first_store_product_can_register_with_a_new_unit_without_prior_unit_setup(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('فروشگاه بدون واحد اولیه');
+
+        $this->assertDatabaseCount('operations_units', 0);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.operations.products.store', [
+                'workspace' => $workspace->id,
+            ]), [
+                'sku' => 'FIRST-UNIT-001',
+                'name' => 'اولین کالای فروشگاه',
+                'type' => 'product',
+                'unit' => 'عدد',
+                'track_inventory' => true,
+                'idempotency_key' => 'first-product-with-unit-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $unit = DB::table('operations_units')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('name', 'عدد')
+            ->firstOrFail();
+
+        $this->assertSame('active', $unit->status);
+        $this->assertStringStartsWith('legacy-', $unit->code);
+        $this->assertDatabaseHas('operations_products', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'sku' => 'FIRST-UNIT-001',
+            'name' => 'اولین کالای فروشگاه',
+            'unit_id' => $unit->id,
+            'type' => 'product',
+            'track_inventory' => true,
+        ]);
+        $this->assertDatabaseHas('operations_product_catalog_events', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'event_key' => 'product_created',
+            'idempotency_key' => 'first-product-with-unit-0001',
+        ]);
+    }
+
     public function test_store_products_page_uses_workspace_scoped_live_operations_data(): void
     {
         [$owner, $tenant, $workspace] = $this->business();

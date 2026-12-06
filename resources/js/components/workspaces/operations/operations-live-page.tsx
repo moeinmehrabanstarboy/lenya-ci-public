@@ -539,6 +539,11 @@ export default function OperationsLivePage({
     const val = (name: string, fallback = '') => values[name] ?? fallback;
     const set = (name: string, value: string) =>
         setValues((old) => ({ ...old, [name]: value }));
+    const availableUnitOptions = rows(records.units).filter(
+        (unit) =>
+            unit.status === 'active' ||
+            Number(unit.id) === Number(val('unit_id')),
+    );
     const filteredParties = useMemo(
         () =>
             parties.filter((row) =>
@@ -1210,6 +1215,9 @@ export default function OperationsLivePage({
                                     name: val('name'),
                                     idempotency_key: key(),
                                     description: val('description') || null,
+                                    ...(val('unit_name').trim()
+                                        ? { unit: val('unit_name').trim() }
+                                        : { unit_id: Number(val('unit_id')) }),
                                     attributes: parseAttributes(
                                         val('attributes_text'),
                                     ),
@@ -1263,19 +1271,31 @@ export default function OperationsLivePage({
                                     { value: 'service', label: 'خدمت' },
                                 ]}
                             />
-                            <SelectField
-                                label="واحد اندازه‌گیری"
-                                value={val('unit_id')}
-                                onChange={(v) => set('unit_id', v)}
-                                options={optionRows(
-                                    rows(records.units).filter(
-                                        (unit) =>
-                                            unit.status === 'active' ||
-                                            Number(unit.id) ===
-                                                Number(val('unit_id')),
-                                    ),
-                                )}
-                                required
+                            {availableUnitOptions.length > 0 ? (
+                                <SelectField
+                                    label="واحد اندازه‌گیری"
+                                    value={val('unit_id')}
+                                    onChange={(v) => {
+                                        set('unit_id', v);
+                                        set('unit_name', '');
+                                    }}
+                                    options={optionRows(availableUnitOptions)}
+                                    required={!val('unit_name').trim()}
+                                />
+                            ) : null}
+                            <Field
+                                label={
+                                    availableUnitOptions.length > 0
+                                        ? 'واحد جدید (اختیاری)'
+                                        : 'واحد اندازه‌گیری'
+                                }
+                                value={val('unit_name')}
+                                onChange={(v) => {
+                                    set('unit_name', v);
+                                    if (v.trim() !== '') set('unit_id', '');
+                                }}
+                                required={availableUnitOptions.length === 0}
+                                placeholder="مثلاً عدد، کیلوگرم یا بسته"
                             />
                             <SelectField
                                 label="دسته‌بندی"
