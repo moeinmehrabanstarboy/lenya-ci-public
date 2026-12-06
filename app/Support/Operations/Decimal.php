@@ -209,7 +209,6 @@ final class Decimal
         return self::formatScaled($quotient, $leftSign * $rightSign);
     }
 
-
     public static function multiply(string|int|float $a, string|int|float $b): string
     {
         [$leftSign, $leftValue] = self::scaled($a);
