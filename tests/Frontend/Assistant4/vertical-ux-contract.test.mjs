@@ -490,6 +490,13 @@ void test('Customer and supplier directories use server filtering and revision-s
     assert.ok(controller.includes("$filters['party_kind'] = 'customer'"));
     assert.ok(controller.includes("$filters['party_kind'] = 'supplier'"));
     assert.ok(service.includes("->whereIn('type', [$partyKind, 'both'])"));
+    assert.ok(service.includes("from('operations_sales_orders as scoped_sales_orders')"));
+    assert.ok(service.includes("from('operations_purchase_orders as scoped_purchase_orders')"));
+    assert.ok(service.includes("whereIn('scoped_sales_warehouses.branch_id', $allowedBranchIds)"));
+    assert.ok(service.includes("whereIn('scoped_purchase_warehouses.branch_id', $allowedBranchIds)"));
+    assert.ok(service.includes("if ($partyKind === 'customer')"));
+    assert.ok(service.includes("elseif ($partyKind === 'supplier')"));
+    assert.ok(!service.includes("$partiesQuery->whereRaw('1 = 0')"));
     assert.ok(service.includes('paginate(20)->withQueryString()'));
     assert.ok(service.includes('operations_party_events'));
     assert.ok(routes.includes("Route::patch('/parties/{party}'"));
