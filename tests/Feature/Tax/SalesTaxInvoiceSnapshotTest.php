@@ -64,6 +64,8 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
             'warehouse_id' => $warehouseId,
             'direction' => 'in',
             'quantity' => '5.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'USD',
             'idempotency_key' => 'tax-snapshot-stock-0001',
         ]);
 
