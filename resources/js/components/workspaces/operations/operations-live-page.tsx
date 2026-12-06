@@ -35,6 +35,7 @@ type Props = {
     workspace: { id: number; name: string; currency: string; timezone: string };
     section: Section;
     canManage: boolean;
+    canViewFinancials?: boolean;
     canManageFinancials?: boolean;
     canManageInventory?: boolean;
     inventoryManageBranchIds?: number[];
@@ -786,6 +787,7 @@ export default function OperationsLivePage({
         ? `/workspaces/${workspaceId}/store/${partyListPage}`
         : `${base}/${section}`;
     const canManage = props.canManage === true;
+    const canViewFinancials = props.canViewFinancials === true;
     const canManageFinancials = props.canManageFinancials === true;
     const canManageInventory = props.canManageInventory === true;
     const inventoryManageBranchIds = Array.isArray(
@@ -3003,7 +3005,9 @@ export default function OperationsLivePage({
                                     { key: 'number', label: 'شماره سند' },
                                     { key: 'party_name', label: 'طرف تجاری' },
                                     { key: 'status', label: 'وضعیت' },
-                                    { key: 'total_amount', label: 'جمع سند' },
+                                    ...(canViewFinancials
+                                        ? [{ key: 'total_amount', label: 'جمع سند' }]
+                                        : []),
                                     { key: 'currency', label: 'واحد پول' },
                                     {
                                         key: 'actions',
