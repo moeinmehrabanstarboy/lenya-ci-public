@@ -108,13 +108,13 @@
 
 - Current branch head before this checkpoint: `182e0e4e1f5695ba0fe4bd9a8e7b15b75474d538`.
 - Security Audit on this SHA: success.
-- Tests workflow: SQLite purchase receipt tests, SQLite workflow regressions, SQLite migration rollback/reapply and Laravel Pint passed. JS check passed with no warnings in 197 files. Changed-frontend Oxfmt check still fails on `resources/js/components/workspaces/operations/operations-live-page.tsx` and `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`; OpenAPI, frontend contract and build steps were skipped after this failure.
+- Changed-frontend Oxfmt check still fails on `resources/js/components/workspaces/operations/operations-live-page.tsx` and `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`; OpenAPI, frontend contract and build steps were skipped after this failure. A temporary branch-only workflow (`.github/workflows/assistant4-oxfmt-repair.yml`) has been added to run the locked repository formatter and commit only those two formatted files; it must be removed immediately after its output is validated.
 - MySQL 8.4 full test workflow and payment-gateway workflow were still running at last observation.
 - No local WAMP, manual browser, production or mobile test was executed.
 
 ## Exact next step
 
-1. Add `tests/Feature/Restaurant/RestaurantReservationWorkflowTest.php` with reservation and Waitlist replay, state-transition, table-overlap and branch authorization tests; keep production service unchanged unless a regression proves a defect.
-2. Resolve Oxfmt on the two changed frontend files using the formatter used by CI, then rerun the full static quality checks.
-3. Verify current MySQL 8.4 run including the corrected Hospitality branch test, then proceed to Restaurant/Gaming/Store UX and accessibility gaps.
-4. Update this progress file and commit each logical checkpoint; keep PR #67 Draft until the complete mission is validated.
+1. Let the temporary Oxfmt workflow produce its formatter-only commit and confirm the two files pass `vp fmt --check`.
+2. Remove the temporary workflow file from this branch and update this progress record.
+3. Verify the new Restaurant reservation/Waitlist Feature tests on SQLite and MySQL 8.4; correct only evidenced setup or product defects.
+4. Verify TypeScript, frontend contract, OpenAPI and production build steps, then continue Store/Gaming/Hospitality UX and accessibility review.

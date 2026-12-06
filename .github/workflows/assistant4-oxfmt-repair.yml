@@ -1,0 +1,47 @@
+name: Assistant 4 temporary Oxfmt repair
+
+on:
+  push:
+    branches:
+      - assistant-4-operations-vertical-ux
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout assistant branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install locked frontend dependencies
+        run: npm ci
+
+      - name: Apply repository Oxfmt to the two failing files
+        run: >-
+          npm exec -- vp fmt
+          resources/js/components/workspaces/operations/operations-live-page.tsx
+          tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
+
+      - name: Commit formatter output without rewriting history
+        shell: bash
+        run: |
+          if ! git diff --quiet -- resources/js/components/workspaces/operations/operations-live-page.tsx tests/Frontend/Assistant4/vertical-ux-contract.test.mjs; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add resources/js/components/workspaces/operations/operations-live-page.tsx tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
+            git commit -m "style(assistant4): apply repository Oxfmt"
+            git push origin HEAD:assistant-4-operations-vertical-ux
+          else
+            echo "Both frontend files already match Oxfmt."
+          fi
