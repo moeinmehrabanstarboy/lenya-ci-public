@@ -49,6 +49,13 @@ class SetFinancialBudgetStatus
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $this->authorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                $lockedBudget->branch_id === null ? null : (int) $lockedBudget->branch_id,
+            );
+
             if ($isActive && ! $lockedBudget->is_active) {
                 $overlap = FinancialBudget::query()
                     ->where('workspace_id', $lockedWorkspace->getKey())
