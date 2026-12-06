@@ -240,6 +240,43 @@ class ChequeManagementTest extends TestCase
         $this->assertSame('8.0000', $usdForecast['incoming']);
         $this->assertSame(4, $usdForecast['sourceCount']);
 
+        DB::table('financial_cheques')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'cheque_book_id' => null,
+            'financial_account_id' => $account->getKey(),
+            'payable_id' => null,
+            'receivable_id' => null,
+            'direction' => 'incoming',
+            'cheque_number' => 'IN-UNLINKED-LEGACY-001',
+            'bank_name' => 'بانک آزمایشی',
+            'party_name' => 'طرف‌حساب نامشخص',
+            'amount' => '1.0000',
+            'currency' => 'USD',
+            'exchange_rate' => '1.0000',
+            'issue_date' => null,
+            'due_date' => now()->addDays(6)->toDateString(),
+            'status' => 'registered',
+            'reference' => null,
+            'note' => null,
+            'idempotency_key' => 'cheque-unlinked-legacy-001',
+            'payload_hash' => hash('sha256', 'cheque-unlinked-legacy-001'),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $forecastWithUnlinked = app(FinancialDocumentService::class)->analytics(
+            $workspace->getKey(),
+            $owner,
+        )['cashFlowForecast'];
+
+        $this->assertSame(1, $forecastWithUnlinked['counts']['unlinkedCheques']);
+        $this->assertTrue(collect($forecastWithUnlinked['issues'])
+            ->contains(fn (array $issue): bool => $issue['type'] === 'unlinked_cheque'
+                && $issue['documentNumber'] === 'IN-UNLINKED-LEGACY-001'));
+
         $transferId = app(ChequeManagementService::class)->transferHolder(
             $workspace->getKey(),
             $chequeId,
