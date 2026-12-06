@@ -11,6 +11,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -41,6 +42,15 @@ final class WorkspacePayrollCorrectionController extends Controller
 
         abort_unless($membership, 403);
         $role = (string) $membership->role;
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['currency', 'currency_precision', 'timezone']);
+        abort_unless($organization, 404);
+
+        $timezone = filled($organization->timezone)
+            ? (string) $organization->timezone
+            : (string) config('app.timezone', 'UTC');
         $canManage = $permissions->allows($role, 'payroll.manage', (int) $workspace->getKey());
         $canPostLedger = $permissions->allows($role, 'finance.manage', (int) $workspace->getKey());
 
@@ -255,13 +265,13 @@ final class WorkspacePayrollCorrectionController extends Controller
                 'cancelledBy' => $correction->cancelled_by === null ? null : (int) $correction->cancelled_by,
                 'cancellerName' => $correction->canceller_name,
                 'cancelReason' => $correction->cancel_reason,
-                'cancelledAt' => $correction->cancelled_at,
+                'cancelledAt' => $correction->cancelled_at === null ? null : Carbon::parse((string) $correction->cancelled_at, (string) config('app.timezone', 'UTC'))->toIso8601String(),
                 'replacementJournalEntryId' => $correction->journal_entry_id === null ? null : (int) $correction->journal_entry_id,
                 'reversalJournalEntryId' => $correction->reversal_journal_entry_id === null ? null : (int) $correction->reversal_journal_entry_id,
-                'createdAt' => $correction->created_at,
-                'submittedAt' => $correction->submitted_at,
-                'reviewedAt' => $correction->reviewed_at,
-                'postedAt' => $correction->posted_at,
+                'createdAt' => Carbon::parse((string) $correction->created_at, (string) config('app.timezone', 'UTC'))->toIso8601String(),
+                'submittedAt' => $correction->submitted_at === null ? null : Carbon::parse((string) $correction->submitted_at, (string) config('app.timezone', 'UTC'))->toIso8601String(),
+                'reviewedAt' => $correction->reviewed_at === null ? null : Carbon::parse((string) $correction->reviewed_at, (string) config('app.timezone', 'UTC'))->toIso8601String(),
+                'postedAt' => $correction->posted_at === null ? null : Carbon::parse((string) $correction->posted_at, (string) config('app.timezone', 'UTC'))->toIso8601String(),
                 'beforeSnapshotCiphertext' => $correction->before_snapshot,
                 'afterSnapshotCiphertext' => $correction->after_snapshot,
             ])
@@ -342,7 +352,7 @@ final class WorkspacePayrollCorrectionController extends Controller
                     'summary' => (string) $event->summary,
                     'metadata' => is_string($event->metadata) ? json_decode($event->metadata, true) : [],
                     'actorName' => $event->actor_name,
-                    'occurredAt' => $event->occurred_at,
+                    'occurredAt' => Carbon::parse((string) $event->occurred_at, (string) config('app.timezone', 'UTC'))->toIso8601String(),
                 ])
                 ->all();
 
@@ -379,8 +389,9 @@ final class WorkspacePayrollCorrectionController extends Controller
             'workspace' => [
                 'id' => (int) $workspace->getKey(),
                 'name' => (string) $workspace->name,
-                'currency' => $workspace->organization?->currency,
-                'currencyPrecision' => (int) ($workspace->organization?->currency_precision ?? 2),
+                'currency' => $organization->currency,
+                'currencyPrecision' => (int) ($organization->currency_precision ?? 2),
+                'timezone' => $timezone,
             ],
             'currentUserId' => (int) $request->user()->getKey(),
             'canManage' => $canManage,
