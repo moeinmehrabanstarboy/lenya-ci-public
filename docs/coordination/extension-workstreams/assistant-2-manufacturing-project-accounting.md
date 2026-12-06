@@ -404,3 +404,12 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Added two named Feature tests that the frontend contract expected but that did not previously exist: `test_private_project_document_download_rejects_modified_file_and_records_integrity_event` and `test_private_project_document_download_is_limited_to_the_assigned_branch`. The latter grants a viewer access only to a different branch and asserts the project document remains inaccessible (`3d6cabfe28d857d1a638828e322581e4d05aed7c`).
 - Added the explicit Symfony `NotFoundHttpException` import used by the integrity assertions.
 - These test cases are authored only; no PHPUnit, frontend contract, browser, or CI execution is claimed. Final exact-SHA validation remains pending.
+
+
+## 23. Project test-contract completeness and access boundaries — 2026-12-06
+
+- Cross-checked every `test_...` reference in `tests/Frontend/Assistant2/extension-contract.test.mjs` against the Manufacturing, Project Accounting, Operations Concurrency and Workspace Permission Feature files.
+- Found two referenced Project tests missing from the actual Feature class and added them: `test_project_workflow_isolation_rejects_another_tenants_workspace` and `test_member_without_project_management_permission_cannot_create_project`.
+- The first creates two independent tenant/workspace contexts and proves that a user under Tenant A cannot resolve Tenant B's Workspace after the current tenant is reset to A. The second verifies that an active Tenant/Workspace member without `projects.manage` cannot create a project and that no project row is written.
+- Feature test commit: `80c9d402b328b46016dc1f09845838ba615a5979`.
+- Static name reconciliation now returns zero missing test references for the contract file. This is not a PHPUnit/Node test run; execution remains deferred until the feature set is frozen.
