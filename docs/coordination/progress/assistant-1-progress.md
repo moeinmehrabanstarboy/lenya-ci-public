@@ -210,6 +210,21 @@ After feature freeze, run and fix failures in this order:
   - `ac3546e4dc26cb1069fd77b0be1e500e283c9029` — regression assertions for local dates across payroll subpages.
 - All changes are confined to `assistant-1-compliance-operations`. No development/main/other assistant branch was modified; no PR has been opened because feature freeze and final validation are still pending.
 
+## Follow-up checkpoint — timezone-consistent audit history
+
+- Payroll corrections now receive the organization timezone; correction lifecycle timestamps and audit-event timestamps are serialized as ISO-8601 instants and rendered with an explicit organization timezone.
+- Cheque working-calendar changes and last-updated timestamps now follow the same contract: ISO-8601 from the server, organization-timezone formatting in the page. The aging report exposes the organization timezone.
+- Regression assertions now cover timezone props for the payroll correction page and cheque aging page. The earlier deterministic payroll date test covers the main payroll, time-entry and contract-revision pages.
+- Tests and builds remain deferred by instruction. These are authored regression assertions, not executed results.
+- New commits:
+  - `f567605958bf0025957650998f67f6f7db7d4b55` — correction controller emits timezone-normalized audit timestamps.
+  - `42c14e9a03a764470b27c520b0290f5bf1b11085` — correction UI formats audit dates in organization timezone.
+  - `fbb7f45024bfec2a44b46ceda4e629cc50ab6040` — cheque working-calendar timestamps are normalized to ISO-8601 and aging page includes timezone.
+  - `2e509f564a1ac37b9d1a2e3178fb4573c1d3eac0` — cheque calendar history formats times in organization timezone.
+  - `b5f40a5964577d5608b1350e0b5464119c9e4cfb` — payroll correction page timezone contract assertion.
+  - `41b50dfcb05ae2d22ad034d0369447e1d917d3c6` — cheque aging timezone contract assertion.
+- Primary-source legal verification remains an external gate: publicly indexed secondary summaries were found for 1405 rates, but the official source documents were not retrievable in this review. No statutory tax/insurance rates or actual tax submission provider have been activated from secondary summaries.
+
 ## Recovery instructions for a restarted assistant
 
 1. Re-read this file and `docs/coordination/assigned-workstreams/assistant-1-compliance-operations.md`.
