@@ -3,7 +3,7 @@ import type { FormDataConvertible } from '@inertiajs/core';
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, Coffee, Plus, RefreshCw, Utensils } from 'lucide-react';
 
-import { compareDecimalAmounts } from '@/lib/finance';
+import { compareDecimalAmounts, remainingDecimalAmount, sumDecimalAmounts } from '@/lib/finance';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -366,9 +366,17 @@ export default function RestaurantLiveOperations() {
         if (drafts.length === 0) return false;
 
         return order.items.every((item) => {
-            const allocated = drafts.reduce((sum, draft) => sum + Number(draft.quantities[item.id] || 0), 0);
-            return Number.isFinite(allocated) && Math.abs(allocated - Number(item.quantity)) < 0.0001;
-        }) && drafts.every((draft) => Object.values(draft.quantities).some((quantity) => Number(quantity) > 0));
+            const allocated = sumDecimalAmounts(
+                drafts.map((draft) => draft.quantities[item.id] || '0'),
+            );
+
+            return allocated !== null &&
+                compareDecimalAmounts(allocated, String(item.quantity)) === 0;
+        }) && drafts.every((draft) =>
+            Object.values(draft.quantities).some((quantity) =>
+                compareDecimalAmounts(quantity, '0') === 1,
+            ),
+        );
     }
 
     function createBills(order: RestaurantOrder) {
@@ -384,7 +392,7 @@ export default function RestaurantLiveOperations() {
             discount_value: draft.discountType === 'none' ? '0' : draft.discountValue || '0',
             tax_rate: draft.taxRate || '0',
             items: Object.entries(draft.quantities)
-                .filter(([, quantity]) => Number(quantity) > 0)
+                .filter(([, quantity]) => compareDecimalAmounts(quantity, '0') === 1)
                 .map(([orderItemId, quantity]) => ({
                     order_item_id: Number(orderItemId),
                     quantity,
@@ -717,9 +725,28 @@ export default function RestaurantLiveOperations() {
                                     <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">تقسیم سفارش به فاکتور</h3><p className="text-xs text-muted-foreground">مجموع تعداد تخصیص‌یافته در فاکتورها باید دقیقاً با تعداد سفارش برابر باشد.</p></div><Button type="button" size="sm" variant="outline" onClick={() => addBillDraft(order)} disabled={submitting || billDrafts[order.id].length >= 50}><Plus className="size-4" /> فاکتور جدید</Button></div>
                                     <div className="rounded-lg border bg-background p-3 text-xs">
                                         {order.items.map((item) => {
-                                            const allocated = billDrafts[order.id].reduce((sum, draft) => sum + Number(draft.quantities[item.id] || 0), 0);
-                                            const remaining = Number(item.quantity) - allocated;
-                                            return <p key={item.id} className="flex flex-wrap justify-between gap-2 border-b py-1 last:border-0"><span>{item.item_name} · سفارش {item.quantity}</span><strong className={Math.abs(remaining) < 0.0001 ? 'text-emerald-600' : remaining < 0 ? 'text-destructive' : 'text-amber-600'}>{Math.abs(remaining) < 0.0001 ? 'تخصیص کامل' : remaining > 0 ? 'باقی‌مانده ' + remaining : 'اضافه تخصیص ' + Math.abs(remaining)}</strong></p>;
+                                            const allocated = sumDecimalAmounts(
+                                                billDrafts[order.id].map((draft) => draft.quantities[item.id] || '0'),
+                                            );
+                                            const comparison = allocated === null
+                                                ? null
+                                                : compareDecimalAmounts(allocated, String(item.quantity));
+                                            const remaining = allocated === null
+                                                ? null
+                                                : remainingDecimalAmount(String(item.quantity), allocated);
+                                            const excess = allocated === null
+                                                ? null
+                                                : remainingDecimalAmount(allocated, String(item.quantity));
+                                            const allocationComplete = comparison === 0;
+                                            const overAllocated = comparison === 1;
+                                            const allocationLabel = allocationComplete
+                                                ? 'تخصیص کامل'
+                                                : comparison === null
+                                                  ? 'مقدار نامعتبر'
+                                                  : overAllocated
+                                                    ? 'اضافه تخصیص ' + (excess ?? '0.0000')
+                                                    : 'باقی‌مانده ' + (remaining ?? '0.0000');
+                                            return <p key={item.id} className="flex flex-wrap justify-between gap-2 border-b py-1 last:border-0"><span>{item.item_name} · سفارش {item.quantity}</span><strong className={allocationComplete ? 'text-emerald-600' : overAllocated || comparison === null ? 'text-destructive' : 'text-amber-600'}>{allocationLabel}</strong></p>;
                                         })}
                                     </div>
                                     {billDrafts[order.id].map((draft, index) => <article key={draft.key} className="space-y-3 rounded-lg border p-3">
