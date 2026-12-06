@@ -988,7 +988,8 @@ export default function ManufacturingOrderPage() {
                         </CardTitle>
                         <CardDescription>
                             نیاز خالص از فرمول محاسبه می‌شود؛ سقف برداشت شامل
-                            ضایعات مجاز است و مانده رزروشده پس از تکمیل آزاد می‌شود.
+                            ضایعات مجاز است و مانده رزروشده پس از تکمیل آزاد
+                            می‌شود.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
@@ -1056,10 +1057,16 @@ export default function ManufacturingOrderPage() {
                                                     )}
                                                 </td>
                                                 <td className="px-3 py-3 tabular-nums">
-                                                    <div>{material.base_required_quantity}</div>
+                                                    <div>
+                                                        {
+                                                            material.base_required_quantity
+                                                        }
+                                                    </div>
                                                     <p className="mt-1 text-xs text-muted-foreground">
                                                         سقف برداشت:{' '}
-                                                        {material.required_quantity}
+                                                        {
+                                                            material.required_quantity
+                                                        }
                                                     </p>
                                                 </td>
                                                 <td className="px-3 py-3 tabular-nums">
