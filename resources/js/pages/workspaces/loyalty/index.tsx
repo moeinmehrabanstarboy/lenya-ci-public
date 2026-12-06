@@ -1145,7 +1145,10 @@ export default function LoyaltyIndex({
                                             {campaign.bonus_points.toLocaleString(
                                                 'fa-IR',
                                             )}{' '}
-                                            امتیاز · {campaignStatusLabels[campaign.status] ?? campaign.status}
+                                            امتیاز ·{' '}
+                                            {campaignStatusLabels[
+                                                campaign.status
+                                            ] ?? campaign.status}
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             {campaign.awarded_members.toLocaleString(

@@ -93,31 +93,15 @@ if (files.length === 0) {
 }
 
 const command = process.platform === 'win32' ? 'vp.cmd' : 'vp';
-const formatFiles = [
-    'resources/js/pages/plans/index.tsx',
-    'resources/js/pages/workspaces/loyalty/index.tsx',
-];
-const result = spawnSync(command, ['fmt', ...formatFiles], {
+const result = spawnSync(command, ['fmt', '--check', ...files], {
     cwd: root,
     stdio: 'inherit',
     shell: process.platform === 'win32',
 });
 
-if (result.error || result.status !== 0) {
-    console.error(result.error?.message || 'Oxfmt did not complete successfully.');
-    process.exit(result.status ?? 1);
+if (result.error) {
+    console.error(result.error.message);
+    process.exit(1);
 }
 
-const diff = spawnSync('git', ['diff', '--', ...formatFiles], {
-    cwd: root,
-    encoding: 'utf8',
-});
-
-if (diff.error || diff.status !== 0) {
-    console.error(diff.error?.message || diff.stderr || 'Could not read the Oxfmt diff.');
-    process.exit(diff.status ?? 1);
-}
-
-process.stdout.write('\\n=== OXFMT_CANONICAL_DIFF_START ===\\n');
-process.stdout.write(diff.stdout);
-process.stdout.write('\\n=== OXFMT_CANONICAL_DIFF_END ===\\n');
+process.exit(result.status ?? 1);
