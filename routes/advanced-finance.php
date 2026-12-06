@@ -134,6 +134,10 @@ Route::middleware($dashboardMiddleware)
             ->middleware('throttle:20,1')
             ->name('workspaces.financial-balances.store');
 
+        Route::get('/financial-analytics/cash-flow/export', [AdvancedFinancialController::class, 'exportCashFlowForecast'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.financial-analytics.cash-flow.export');
+
         Route::get('/financial-analytics', [AdvancedFinancialController::class, 'analytics'])
             ->name('workspaces.financial-analytics.index');
     });

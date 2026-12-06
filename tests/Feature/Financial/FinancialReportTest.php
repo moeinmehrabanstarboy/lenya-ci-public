@@ -193,6 +193,27 @@ class FinancialReportTest extends TestCase
         $this->assertSame([], $report['categories']);
     }
 
+    public function test_cash_flow_forecast_export_is_a_private_utf8_csv(): void
+    {
+        [$owner, , $workspace] = $this->createFinancialWorkspace();
+
+        $response = $this->actingAs($owner)
+            ->get(route('workspaces.financial-analytics.cash-flow.export', $workspace));
+
+        $response->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8')
+            ->assertHeader('cache-control', 'private, no-store')
+            ->assertHeader('x-content-type-options', 'nosniff');
+
+        $csv = $response->streamedContent();
+
+        $this->assertStringStartsWith("\\xEF\\xBB\\xBF", $csv);
+        $this->assertStringContainsString('row_type', $csv);
+        $this->assertStringContainsString('opening_bank_balance', $csv);
+        $this->assertStringContainsString('projected_bank_balance', $csv);
+        $this->assertStringContainsString('source_examples_max_10', $csv);
+    }
+
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: FinancialAccount}
      */

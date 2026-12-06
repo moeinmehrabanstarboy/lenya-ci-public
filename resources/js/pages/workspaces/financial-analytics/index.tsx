@@ -430,16 +430,29 @@ export default function FinancialAnalyticsPage() {
                             <h2 className="text-lg font-semibold">
                                 پیش‌بینی جریان نقدی تا ۱۸۰ روز آینده
                             </h2>
-                            <Link
-                                href={
-                                    '/workspaces/' +
-                                    props.workspace.id +
-                                    '/cheques/aging'
-                                }
-                                className="text-xs text-muted-foreground underline"
-                            >
-                                تنظیم تقویم کاری و مشاهده سررسید چک‌ها
-                            </Link>
+                            <div className="flex flex-wrap items-center gap-3">
+                                <Link
+                                    href={
+                                        '/workspaces/' +
+                                        props.workspace.id +
+                                        '/cheques/aging'
+                                    }
+                                    className="text-xs text-muted-foreground underline"
+                                >
+                                    تنظیم تقویم کاری و مشاهده سررسید چک‌ها
+                                </Link>
+                                <a
+                                    href={
+                                        '/workspaces/' +
+                                        props.workspace.id +
+                                        '/financial-analytics/cash-flow/export'
+                                    }
+                                    className="text-xs text-muted-foreground underline"
+                                    download
+                                >
+                                    دریافت CSV پیش‌بینی نقدینگی
+                                </a>
+                            </div>
                         </div>
                         <p className="text-sm leading-6 text-muted-foreground">
                             پیش‌بینی بر پایه مانده اسناد دریافتنی و پرداختنی باز
