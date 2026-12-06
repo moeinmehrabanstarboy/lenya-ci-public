@@ -294,6 +294,10 @@ final class WorkspaceTaxInvoiceController extends Controller
             'workspace' => [
                 'id' => (int) $lockedWorkspace->getKey(),
                 'name' => (string) $lockedWorkspace->name,
+                'timezone' => (string) (DB::table('organizations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->value('timezone') ?: config('app.timezone', 'UTC')),
             ],
             'canManage' => $canManage,
             'canManageWorkspaceProfile' => $canManageWorkspaceProfile,
@@ -399,9 +403,10 @@ final class WorkspaceTaxInvoiceController extends Controller
         ) && ($branchScope === null || $profileMatchesBranch);
 
         $events = DB::table('tax_invoice_outbox_events')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $lockedWorkspace->getKey())
-            ->where('submission_id', $record->id)
+            ->leftJoin('users', 'users.id', '=', 'tax_invoice_outbox_events.actor_user_id')
+            ->where('tax_invoice_outbox_events.tenant_id', $tenant->getKey())
+            ->where('tax_invoice_outbox_events.workspace_id', $lockedWorkspace->getKey())
+            ->where('tax_invoice_outbox_events.submission_id', $record->id)
             ->orderBy('occurred_at')
             ->orderBy('id')
             ->get([
@@ -411,8 +416,9 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'to_status',
                 'response_code',
                 'response_summary',
-                'actor_user_id',
-                'occurred_at',
+                'tax_invoice_outbox_events.actor_user_id',
+                'users.name as actor_name',
+                'tax_invoice_outbox_events.occurred_at',
             ])
             ->map(static fn (object $event): array => [
                 'id' => (int) $event->id,
@@ -421,7 +427,7 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'toStatus' => (string) $event->to_status,
                 'responseCode' => $event->response_code,
                 'responseSummary' => $event->response_summary,
-                'actorUserId' => $event->actor_user_id === null ? null : (int) $event->actor_user_id,
+                'actorName' => $event->actor_name,
                 'occurredAt' => $event->occurred_at,
             ]);
 
