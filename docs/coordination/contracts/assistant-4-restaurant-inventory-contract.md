@@ -5,7 +5,7 @@ Owner: Assistant 4 — Restaurant / shared operations boundary
 Scope: restaurant menu recipes, order ingredie## Verified current state
 
 - Restaurant menu items, modifiers, orders, KDS queue/status transitions, reservations, bills and settlements are persisted through the Restaurant backend.
-- `RestaurantService` now reads branch inventory settings and active Shared Operations stock, creates immutable recipe revisions, snapshots recipe requirements into accepted order items, and calls the shared stock reservation lifecycle.
+- `RestaurantService` reads branch inventory settings and active Shared Operations stock, creates immutable recipe revisions, snapshots recipe requirements into accepted order items, and calls the shared stock reservation lifecycle.
 - `restaurant_inventory_settings` provides a branch-scoped warehouse assignment with an optimistic revision and immutable setting history. The selected warehouse is validated against the same Tenant, Workspace and Branch.
 - `restaurant_menu_item_recipes` and its ingredient rows preserve immutable recipe revisions and unit snapshots. Recipe changes use an expected revision and idempotency key.
 - Order submission resolves the active recipe and calls `SharedOperationsService::reserveRestaurantOrderIngredients()` within the same outer transaction as order and order-item creation. The shared service locks the order and stock rows, checks free quantity (physical quantity less already-reserved quantity), rejects insufficient stock, and records reservation events.
