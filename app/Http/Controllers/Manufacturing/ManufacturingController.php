@@ -56,7 +56,7 @@ final class ManufacturingController extends Controller
             'days' => ['required', 'array', 'size:7'],
             'days.*.weekday' => ['required', 'integer', 'between:1,7'],
             'days.*.is_working_day' => ['required', 'boolean'],
-            'days.*.capacity_minutes' => ['required', 'integer', 'between:0,5760'],
+            'days.*.capacity_minutes' => ['required', 'integer', 'between:0,1440'],
             'days.*.shift_windows' => ['nullable', 'array', 'max:4'],
             'days.*.shift_windows.*.start_time' => ['required', 'string', 'regex:/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/'],
             'days.*.shift_windows.*.end_time' => ['required', 'string', 'regex:/^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$/'],
