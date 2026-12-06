@@ -455,3 +455,19 @@ Before the next implementation checkpoint:
 - Owning area: Financial Cheque Management / Assistant 1.
 - Suggested isolated test correction: freeze Carbon at a safe midday timestamp in the existing aging report fixture (with a try/finally reset), or derive fixture due dates from the same Organization timezone's frozen `asOf` date. Preserve the existing expected calendar-day semantics; do not relax the assertion.
 - Assistant 2 did not change cheque service, cheque route, cheque test, payroll, tax or subscription code.
+
+
+## Planned implementation checkpoint — pre-output WIP source reversal
+
+Before writing code for this bounded WIP reversal:
+- Scope is intentionally limited to reversing a debit WIP source before any production output is posted. Once finished/semi-finished output has been recorded, reject source reversal; do not recalculate already-capitalized source costs implicitly.
+- Eligible source rows: `material_issue` and `direct_cost` WIP debits only. Reversal is a new immutable WIP credit referencing the original WIP row; never update/delete the original WIP record.
+- Material issue reversal must restore the exact original product/warehouse/quantity at the issue's original unit-cost and currency snapshot through an explicit shared `SharedOperationsService` reversal movement, never by falsely classifying it as production output or an ordinary opening valuation.
+- Persist the per-issue scrap quantity snapshot. On material reversal, decrement the order-material aggregate consumed/scrap totals with row locks; return inventory as available stock (reservation must be explicitly re-created by the normal reserve flow).
+- Direct-cost WIP reversal removes only that WIP allocation; the original financial expense/payment ledger entry remains unchanged because no approved WIP GL capitalization map exists yet. Do not reverse actual cash/payment facts.
+- Require Finance Manage + Manufacturing Manage + Tenant/Workspace membership + branch authorization, reason, idempotency key and same-transaction Audit/order-event records.
+- Lock order, source WIP row, source material/cost row, and stock balance in a deterministic order. Require same organization currency; reject if WIP balance cannot fully cover reversal.
+- Require order status `in_progress` or `paused`, no output rows, and no existing reversal. Retry with same payload returns the original reversal; changed payload under same key is rejected.
+- Output reversal and general-ledger reversal remain explicitly unavailable until WIP GL account mapping and output stock reversal policy are resolved. No unapproved journal entries will be generated.
+- Planned files: `app/Services/Operations/SharedOperationsService.php`, `app/Services/Manufacturing/ManufacturingService.php`, `app/Http/Controllers/Manufacturing/ManufacturingController.php`, `routes/manufacturing.php`, `app/Services/Audit/RecordAuditEvent.php`, manufacturing stock/WIP migration(s), `resources/js/pages/workspaces/manufacturing/order.tsx`, relevant Feature tests, and this Progress file.
+- First validation gate: Oxfmt/Pint/TypeScript/frontend build/SQLite; second gate: full MySQL 8.4 suite. The known cheque-aging date fixture remains outside this branch's ownership.
