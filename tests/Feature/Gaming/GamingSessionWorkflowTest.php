@@ -550,11 +550,25 @@ class GamingSessionWorkflowTest extends TestCase
             'status' => 'partial',
         ]);
 
-        $this->post($paymentRoute, [
+        $settlementRoute = route('workspaces.gaming.sessions.settlement', [
+            $workspace->getKey(),
+            $branch->id,
+            $session->id,
+        ]);
+        $settlementPayload = [
             ...$paymentBase,
-            'amount' => '16.0000',
-            'idempotency_key' => 'gaming-bill-payment-0002',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+            'idempotency_key' => 'gaming-bill-settle-0001',
+        ];
+
+        $this->post($settlementRoute, $settlementPayload)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        // A retry after the bill has reached zero returns the original payment
+        // ledger entry instead of trying to submit a zero-amount payment.
+        $this->post($settlementRoute, $settlementPayload)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('gaming_session_bills', [
             'id' => $bill->id,
