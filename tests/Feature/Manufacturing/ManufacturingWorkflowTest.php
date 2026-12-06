@@ -3834,6 +3834,61 @@ class ManufacturingWorkflowTest extends TestCase
             'valuation_currency' => 'IRR',
         ]);
 
+        $firstSourceAllocation = $allocations->first();
+        $reservation = DB::table('manufacturing_material_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $firstSourceAllocation->reservation_id)
+            ->firstOrFail();
+
+        DB::table('manufacturing_material_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $reservation->id)
+            ->update(['product_id' => $finishedProductId]);
+
+        try {
+            $manufacturing->reverseWipEntry(
+                $workspace->getKey(),
+                $orderId,
+                (int) $originalWip->id,
+                $reverser,
+                [
+                    'quantity' => '1.0000',
+                    'reason' => 'تلاش برای برگشت به رزرو کالای دیگر',
+                    'idempotency_key' => 'mfg-issue-reversal-wrong-reservation-01',
+                ],
+            );
+            $this->fail('A material issue reversal must reject a reservation with a different product identity.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('reservation', $exception->errors());
+        }
+
+        DB::table('manufacturing_material_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $reservation->id)
+            ->update(['product_id' => $rawMaterialId]);
+
+        $this->assertSame(0, DB::table('manufacturing_wip_reversals')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('original_wip_entry_id', $originalWip->id)
+            ->count());
+        $this->assertSame(0, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'manufacturing_consumption_reversal')
+            ->count());
+        $this->assertDatabaseHas('manufacturing_material_reservations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $reservation->id,
+            'product_id' => $rawMaterialId,
+            'consumed_quantity' => '1.0000',
+            'status' => 'consumed',
+        ]);
+
         $reversalPayload = [
             'quantity' => '1.0000',
             'reason' => 'اصلاح کامل مصرف اشتباه مواد اولیه',
