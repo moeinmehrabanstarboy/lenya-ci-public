@@ -3452,12 +3452,44 @@ final class ManufacturingService
                     throw ValidationException::withMessages(['produced_quantity' => 'برای تکمیل سفارش باید مقدار محصول نهایی به میزان برنامه‌ریزی‌شده ثبت شود.']);
                 }
 
-                $unconsumedMaterials = DB::table('manufacturing_production_order_materials')
+                $materialRows = DB::table('manufacturing_production_order_materials')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('production_order_id', $orderId)
-                    ->whereRaw('(consumed_quantity - scrap_quantity) < (required_quantity - allowed_scrap_quantity)')
-                    ->exists();
+                    ->lockForUpdate()
+                    ->get([
+                        'required_quantity',
+                        'allowed_scrap_quantity',
+                        'consumed_quantity',
+                        'scrap_quantity',
+                    ]);
+
+                $unconsumedMaterials = false;
+                foreach ($materialRows as $material) {
+                    $baseRequired = Decimal::compare(
+                        (string) $material->required_quantity,
+                        (string) $material->allowed_scrap_quantity,
+                    ) > 0
+                        ? Decimal::subtract(
+                            (string) $material->required_quantity,
+                            (string) $material->allowed_scrap_quantity,
+                        )
+                        : '0.0000';
+                    $usableConsumed = Decimal::compare(
+                        (string) $material->consumed_quantity,
+                        (string) $material->scrap_quantity,
+                    ) >= 0
+                        ? Decimal::subtract(
+                            (string) $material->consumed_quantity,
+                            (string) $material->scrap_quantity,
+                        )
+                        : '0.0000';
+
+                    if (Decimal::compare($usableConsumed, $baseRequired) < 0) {
+                        $unconsumedMaterials = true;
+                        break;
+                    }
+                }
 
                 if ($unconsumedMaterials) {
                     throw ValidationException::withMessages(['materials' => 'برای تکمیل سفارش، مصرف تمام مواد موردنیاز باید ثبت شده باشد.']);
