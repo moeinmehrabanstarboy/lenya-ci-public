@@ -4530,4 +4530,173 @@ class ManufacturingWorkflowTest extends TestCase
     }
 
 
+    public function test_direct_cost_wip_reversal_is_blocked_after_a_finished_output_has_capitalized_it(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('جلوگیری از برگشت هزینه جذب‌شده در محصول', true);
+        $manufacturing = app(ManufacturingService::class);
+        $operations = app(SharedOperationsService::class);
+
+        $finishedProductId = $this->product($owner, $workspace->getKey(), 'COST-OUTPUT-GUARD-FINISHED');
+        $rawMaterialId = $this->product($owner, $workspace->getKey(), 'COST-OUTPUT-GUARD-RAW');
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->firstOrFail();
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'COST-OUTPUT-GUARD-WH',
+            'name' => 'انبار جلوگیری از دوباره‌کسر هزینه',
+        ]);
+
+        $bomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '1.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'mfg-cost-output-guard-bom-01',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $bomId);
+
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '2.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'mfg-cost-output-guard-stock-01',
+        ]);
+
+        $orderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '1.0000',
+            'idempotency_key' => 'mfg-cost-output-guard-order-01',
+        ]);
+        $materialLine = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->firstOrFail();
+
+        $manufacturing->reserveMaterials($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'mfg-cost-output-guard-reserve-01',
+        ]);
+        $manufacturing->transitionOrder($workspace->getKey(), $orderId, $owner, 'start', [
+            'idempotency_key' => 'mfg-cost-output-guard-start-01',
+        ]);
+        $manufacturing->consumeMaterial($workspace->getKey(), $orderId, (int) $materialLine->id, $owner, [
+            'quantity' => '1.0000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'mfg-cost-output-guard-issue-01',
+        ]);
+
+        $financialAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب پرداخت هزینه پیش از خروجی',
+            'type' => 'cash',
+            'currency' => $currency,
+        ]);
+        $expenseCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه واقعی پیش از خروجی تولید',
+        );
+        $costEntryId = $manufacturing->recordDirectCost($workspace->getKey(), $orderId, $owner, [
+            'cost_type' => 'labor',
+            'amount' => '5.0000',
+            'currency' => $currency,
+            'financial_account_id' => $financialAccount->getKey(),
+            'category_id' => $expenseCategory->getKey(),
+            'occurred_at' => now()->toIso8601String(),
+            'idempotency_key' => 'mfg-cost-output-guard-cost-01',
+        ]);
+        $originalWip = DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_type', 'direct_cost')
+            ->where('source_id', $costEntryId)
+            ->firstOrFail();
+
+        $manufacturing->recordOutput($workspace->getKey(), $orderId, $owner, [
+            'quantity' => '1.0000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'mfg-cost-output-guard-output-01',
+        ]);
+
+        $ledgerCountBeforeReversal = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $outputWipEntry = DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->where('source_type', 'production_output')
+            ->firstOrFail();
+        $this->assertGreaterThan((int) $originalWip->id, (int) $outputWipEntry->id);
+
+        try {
+            $manufacturing->reverseWipEntry(
+                $workspace->getKey(),
+                $orderId,
+                (int) $originalWip->id,
+                $owner,
+                [
+                    'amount' => '5.0000',
+                    'reason' => 'هزینه قبلاً در بهای محصول جذب شده است',
+                    'idempotency_key' => 'mfg-cost-output-guard-reversal-01',
+                ],
+            );
+            $this->fail('A direct cost already absorbed by a finished output must not be reversed independently.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('wip', $exception->errors());
+        }
+
+        $this->assertSame(0, DB::table('manufacturing_wip_reversals')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('original_wip_entry_id', $originalWip->id)
+            ->count());
+        $this->assertSame($ledgerCountBeforeReversal, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertDatabaseHas('manufacturing_production_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $orderId,
+            'produced_quantity' => '1.0000',
+            'status' => 'in_progress',
+        ]);
+        $this->assertSame('0.0000', (string) DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
+            ->value('balance'));
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $finishedProductId,
+            'quantity' => '1.0000',
+            'average_unit_cost' => '7.0000',
+            'valuation_currency' => $currency,
+        ]);
+    }
+
+
 }
