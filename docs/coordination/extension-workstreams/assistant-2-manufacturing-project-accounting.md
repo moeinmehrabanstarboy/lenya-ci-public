@@ -421,3 +421,11 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Both negative cases assert that no unauthorized row is written. Existing assertions in the same test already cover workspace-wide BOM creation, alternative insertion, operation insertion and BOM approval.
 - Feature test update: `a4cb87fc8a09d4ad5ee1194f3c2a6719e7357eea`.
 - These scenarios are authored but not executed; final Feature suite must run them.
+
+
+## 25. Shared work-center calendar authorization regression — 2026-12-06
+
+- Extended the branch-scoped organization-manager regression to attempt editing a branchless Workspace-wide work center's weekly calendar and adding a date-specific capacity override. Both requests must throw authorization errors before validating or writing their payloads; the Feature test asserts no date-override row is created.
+- The same test now covers unauthorized creation of a branchless work center, workstation creation on a branchless center, shared BOM creation, BOM alternatives, BOM operations and BOM approval.
+- Feature test update: `55fad9dca0d4ad337d0d792ca7ba940a366ee75e`.
+- Authored only; not run. Comprehensive validation remains reserved for final feature freeze.
