@@ -456,6 +456,53 @@ class FinancialAccountTest extends TestCase
                 ->where('entries.total', 2)
                 ->where('canManageWorkspaceWide', false));
 
+        $foreignEntryId = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $otherBranch->getKey())
+            ->value('id');
+        $this->assertNotNull($foreignEntryId);
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.ledger.reverse', [$workspace, $foreignEntryId]), [
+                'reason' => 'برگشت غیرمجاز از شعبه دیگر',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.financial-categories.store', $workspace), [
+                'type' => 'expense',
+                'name' => 'دسته غیرمجاز مشترک',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.financial-categories.status', [$workspace, $category]), [
+                'is_active' => false,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.cost-centers.store', $workspace), [
+                'code' => 'BRANCH-COST-0001',
+                'name' => 'مرکز هزینه شعبه مجاز',
+                'branch_id' => $mainBranch->getKey(),
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.cost-centers.store', $workspace), [
+                'code' => 'SHARED-COST-0001',
+                'name' => 'مرکز هزینه مشترک غیرمجاز',
+                'branch_id' => null,
+            ])
+            ->assertForbidden();
+
         $this->actingAs($viewer)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.ledger.index', [
