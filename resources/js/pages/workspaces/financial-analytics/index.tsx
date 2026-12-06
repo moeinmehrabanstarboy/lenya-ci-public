@@ -60,6 +60,7 @@ type CashFlowForecast = {
         includedPayables: number;
         includedReceivables: number;
         includedCheques: number;
+        unlinkedCheques: number;
         truncated: boolean;
     };
     calendarConfigured: boolean;
@@ -473,7 +474,8 @@ export default function FinancialAnalyticsPage() {
                             از {props.cashFlowForecast.counts.receivables}{' '}
                             دریافتنی و{' '}
                             {props.cashFlowForecast.counts.includedCheques} از{' '}
-                            {props.cashFlowForecast.counts.cheques} چک
+                            {props.cashFlowForecast.counts.cheques} چک ·{' '}
+                            {props.cashFlowForecast.counts.unlinkedCheques} چک بدون پیوند
                         </p>
                     </div>
 
