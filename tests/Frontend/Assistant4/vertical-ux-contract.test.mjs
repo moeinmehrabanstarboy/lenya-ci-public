@@ -516,11 +516,14 @@ void test('Store catalog validation errors are announced to assistive technology
 
 void test('Hospitality Folio payment compares decimal amounts without floating-point rounding', () => {
     const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+    const finance = read('resources/js/lib/finance.ts');
 
-    assert.ok(page.includes('const compareDecimalAmounts ='));
+    assert.ok(page.includes("import { compareDecimalAmounts } from '@/lib/finance';"));
+    assert.ok(!page.includes('const compareDecimalAmounts ='));
+    assert.ok(finance.includes('export function compareDecimalAmounts('));
     assert.ok(page.includes("compareDecimalAmounts(amount, '0')"));
     assert.ok(page.includes("stay.folio_remaining ?? '0'"));
-    assert.ok(page.includes("padEnd(4, '0')"));
+    assert.ok(finance.includes("padEnd(4, '0')"));
     assert.ok(!page.includes('Number(amount) > Number(stay.folio_remaining ?? 0)'));
 });
 
@@ -1203,4 +1206,16 @@ void test('Gaming end-session locks a linked in-session waitlist entry before th
             "->where('id', $waitlistEntry->id)\n                    ->update([\n                        'status' => 'completed'",
         ),
     );
+});
+
+
+void test('Cash register controls require finance management and cash movement keys are validated', () => {
+    const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+    const controller = read('app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php');
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+
+    assert.ok(page.includes('برای مشاهده شیفت‌ها و گردش صندوق، مجوز مشاهده امور مالی لازم است.'));
+    assert.ok(page.includes('<Button disabled={!canManageFinancials || processing}>'));
+    assert.ok(controller.includes("'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/']"));
+    assert.ok(service.includes("preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey)"));
 });
