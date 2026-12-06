@@ -155,7 +155,7 @@ final class QueueTaxInvoiceSubmission
                     ->first(['id']);
             }
 
-            if (! $profile) {
+            if (! $profile && in_array((string) $membership->role, ['owner', 'admin'], true)) {
                 $profile = DB::table('tax_invoice_profiles')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $lockedWorkspace->getKey())
