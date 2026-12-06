@@ -6,8 +6,8 @@
 - Dedicated branch: `assistant-1-compliance-operations`
 - Baseline commit: `fc750dadbe363bed89bd9e4562587d311f4103ad`
 - Baseline parent / development snapshot: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Last completed checkpoint commit: `86872a031ade11a7e72162279c086c2a6925c554` (initial progress-file commit)
-- Status: Recovery and source audit in progress; no product-code changes made in this workstream yet.
+- Last completed checkpoint commit: `0508b7e9ae301dde87d3a498443d725dce0650c1` (cash-flow CSV implementation and encoding fix)
+- Status: Recovery completed; initial cash-flow forecast CSV gap implemented. Source audit continues. No test suite has been run on this branch yet.
 
 ## Verified repository state at start
 - Dedicated branch exists and pointed to `fc750dadbe363bed89bd9e4562587d311f4103ad`.
@@ -28,15 +28,16 @@
 - Confirmed repository identity and push permission.
 - Confirmed dedicated branch and exact baseline/parent SHA.
 - Confirmed the branch is based directly on current `development`.
-- Confirmed the progress file was missing.
+- Confirmed the progress file was missing and created this durable recovery file.
 - Identified historical PR #62 and the relevant code inventory on development.
-- Created this durable recovery file (this commit).
+- Added a dedicated private/no-store UTF-8 CSV download for the existing 180-day cash-flow forecast.
+- Reused `FinancialDocumentService::analytics()` so workspace and branch authorization remain enforced by the existing service and forecast calculations are not duplicated.
+- Added a dashboard download link and a feature regression test for the CSV response headers, BOM and key forecast columns.
+- Corrected PHP source escaping for the UTF-8 BOM, RuntimeException and spreadsheet-formula neutralization regex; removed an unused helper.
 
 ## In progress
-- Audit of the inherited implementation is underway. The payroll, tax outbox, cheque, working-calendar, bank-allocation and 180-day cash-flow forecast artifacts are present on `development`; source-level review is still incomplete.
-- Confirmed gap: financial analytics renders the 180-day cash-flow forecast, but `routes/advanced-finance.php` exposes no forecast CSV endpoint and the analytics UI has no forecast CSV download link. The existing CSV endpoint exports cheque aging, not the forecast.
-- Next logical slice: add a branch-scoped, UTF-8 CSV export using the existing `FinancialDocumentService::analytics()` result and existing workspace authorization. Do not duplicate forecast calculations or change accounting data.
-- Planned files: `app/Http/Controllers/Workspaces/AdvancedFinancialController.php`, `routes/advanced-finance.php`, `resources/js/pages/workspaces/financial-analytics/index.tsx`, `tests/Feature/Financial/FinancialReportTest.php`.
+- Audit of inherited payroll, tax outbox, cheque, working-calendar, bank-allocation and forecast implementation continues; presence of code is not treated as full verification.
+- Next: inspect the payroll time-entry contract and migration, including explicit absence handling and historical policy behavior; then inspect the remaining cheque settlement, bank allocations and tax-profile lifecycle.
 
 ## Remaining
 - Verify all requested payroll features and policy gates.
@@ -50,11 +51,14 @@
 - Create/update a Draft PR to `development`; do not merge it.
 
 ## Changed files
-- `docs/coordination/progress/assistant-1-progress.md` — initial recovery checkpoint only (this commit).
-- Product files not yet changed; forecast CSV is the first planned implementation slice.
+- `docs/coordination/progress/assistant-1-progress.md` — durable recovery state and implementation checkpoints.
+- `app/Http/Controllers/Workspaces/AdvancedFinancialController.php` — secure forecast CSV response.
+- `routes/advanced-finance.php` — throttled export route.
+- `resources/js/pages/workspaces/financial-analytics/index.tsx` — forecast CSV download link.
+- `tests/Feature/Financial/FinancialReportTest.php` — CSV response regression test.
 
 ## Partially changed files
-- None.
+- None; forecast CSV slice is implemented, test added but not executed.
 
 ## Technical decisions
 - Shared accounting must use the existing shared ledger posting service. Do not create a parallel ledger.
@@ -74,15 +78,17 @@
 - Local tests: not run; no repository checkout/runtime is available in this GitHub-API session.
 - Historical PR #62 CI evidence: see above; it must not be described as a current-SHA rerun.
 - Last validation SHA: none for this new workstream yet.
-- Validation percentage: 0% (current-SHA validation not performed).
-- Development completion estimate: 10% (initial audit/recovery only; capability presence is not counted as verified completion).
+- Validation percentage: 0% (current branch SHA has not been tested or linted).
+- Development completion estimate: 15% (recovery plus one discrete export gap completed; the broad mission remains under audit).
 
 ## Last successful action
 - Read repository, branch, baseline commit, development tree and merged PR #62 metadata.
-- Created initial progress checkpoint.
+- Created and updated the recovery file.
+- Implemented and committed the cash-flow CSV endpoint, route, UI link and regression test.
+- Re-fetched the modified PHP and test ranges and confirmed corrected UTF-8/escaping literals in GitHub source.
 
 ## Last unsuccessful action
 - Attempt to fetch this progress path before creation returned HTTP 404, confirming it did not yet exist.
 
 ## Exact next step
-- Implement the identified cash-flow forecast CSV download with the same workspace/branch scope as the existing analytics page, neutralize formula-like CSV text, add a feature regression test, and checkpoint the completed slice.
+- Fetch and audit `PayrollTimeEntryService`, its schema and UI contract for absence and leave/overtime semantics. Record any unsupported valuation as fail-closed pending an approved policy; do not guess a multiplier or legal rate.
