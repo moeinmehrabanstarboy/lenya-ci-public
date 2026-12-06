@@ -6,7 +6,7 @@
 - Dedicated branch: `assistant-1-compliance-operations`
 - Baseline commit: `fc750dadbe363bed89bd9e4562587d311f4103ad`
 - Baseline parent / development snapshot: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Last completed checkpoint commit: `0613accfcdd4ea1d77391fd18b7084e596315073` (absence recording and payroll fail-closed regression coverage checkpoint)
+- Last completed checkpoint commit: `9406d1c657304d7b49dc1ed63ae567caef13df49` (zero-minute attendance hardening checkpoint)
 - Status: Recovery completed; cash-flow forecast CSV and absence/fail-closed payroll slice implemented. Regression tests added but intentionally not executed before feature freeze.
 
 ## Verified repository state at start
@@ -37,13 +37,14 @@
 
 ## In progress
 - Audit of inherited payroll, tax outbox, cheque, working-calendar, bank-allocation and forecast implementation continues; presence of code is not treated as full verification.
-- Additional payroll issue: the current attendance contract allowed `minutes = 0`, while daily payroll counts any attendance record as one attendance day. This can grant a full daily rate for a zero-minute entry.
-- Planned correction: require at least one minute for every recorded time entry at the controller and service boundaries, align the UI minimum, and add a regression test. Use the explicit `absence` type for missed time.
+- Corrected the zero-minute attendance issue: controller validation, service validation and UI now require at least one minute for all time-entry types; the separate `absence` type records missed time.
+- Added regression coverage to reject zero-minute attendance and assert no entry is persisted.
 - Source audit found another gap: no explicit absence entry type exists in the time-entry API/UI/schema enum contract, and monthly payroll silently ignores approved leave/overtime inputs while non-monthly calculations fail closed. No approved legal/contract policy was found in the repository to value these entries.
 - Added `absence` to the time-entry service, controller validation and RTL UI. Absence is recorded with minutes and optional note; no paid/unpaid classification or deduction is guessed.
 - Added `absence_minutes` to immutable payroll slip time summaries through an additive migration.
 - Added a common calculator guard across monthly/hourly/daily/weekly runs; any approved leave, absence or overtime blocks payroll until a versioned approved valuation policy exists.
 - Added regression coverage for absence record/approval and for monthly runs failing closed for each of leave, absence and overtime.
+- Rejected zero-minute attendance in controller/service/UI and added a regression test proving no row is persisted.
 - No tests executed yet; testing remains deferred to feature freeze as instructed.
 
 ## Remaining
@@ -67,7 +68,7 @@
 - `app/Http/Controllers/Workspaces/WorkspacePayrollTimeEntryController.php` — accepts absence type.
 - `app/Services/Payroll/CalculatePayrollRun.php` — absence summary and common fail-closed guard.
 - `resources/js/pages/workspaces/payroll/time-entries/index.tsx` — absence UI and policy warning.
-- `tests/Feature/Payroll/PayrollTimeEntryTest.php` — absence record/approval regression.
+- `tests/Feature/Payroll/PayrollTimeEntryTest.php` — absence and zero-minute attendance regressions.
 - `tests/Feature/Payroll/CalculatePayrollRunTest.php` — monthly leave/absence/overtime fail-closed regression.
 - `database/migrations/2026_12_06_100000_add_absence_minutes_to_payroll_slip_time_summaries.php` — additive summary column.
 
@@ -94,8 +95,8 @@
 - Historical PR #62 CI evidence: see above; it must not be described as a current-SHA rerun.
 - Last validation SHA: none for this new workstream yet.
 - Validation percentage: 0% (current branch SHA has not been tested or linted).
-- Development completion estimate: 22% (two discrete gaps closed; inherited modules and legal/policy gates remain under source audit).
-- Current branch head: `fbb86a9cfdcef498a3c86650f70558309b3fac3e`.
+- Development completion estimate: 25% (three concrete gaps closed; inherited modules and legal/policy gates remain under source audit).
+- Current branch head: `9406d1c657304d7b49dc1ed63ae567caef13df49`.
 
 ## Last successful action
 - Read repository, branch, baseline commit, development tree and merged PR #62 metadata.
@@ -103,9 +104,10 @@
 - Implemented and committed the cash-flow CSV endpoint, route, UI link and regression test.
 - Re-fetched the modified PHP and test ranges and confirmed corrected UTF-8/escaping literals in GitHub source.
 - Implemented and committed absence records, UI/controller/service contract, immutable summary column, fail-closed payroll guard and regression tests.
+- Rejected zero-minute attendance in all input layers and added a no-persistence regression test.
 
 ## Last unsuccessful action
 - Attempt to fetch this progress path before creation returned HTTP 404, confirming it did not yet exist.
 
 ## Exact next step
-- Reject zero-minute attendance consistently in controller/service/UI, add the regression test and checkpoint; then continue correction/contract and tax/outbox audits. Continue to defer test execution until feature freeze.
+- Audit correction approval/posting, employee/contract snapshots and payroll report branch/cost-center scoping for security and immutability; then inspect tax profile/outbox lifecycle. Continue to defer test execution until feature freeze.
