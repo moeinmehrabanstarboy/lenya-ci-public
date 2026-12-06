@@ -17,6 +17,7 @@ type Token = {
 };
 type Props = {
     workspace: { id: number };
+    canManage: boolean;
     tokens: Token[];
     availableScopes: string[];
     createdToken: string | null;
@@ -40,6 +41,7 @@ const scopeLabels: Record<string, string> = {
 
 export default function ApiTokensIndex({
     workspace,
+    canManage,
     tokens,
     availableScopes,
     createdToken,
@@ -105,8 +107,9 @@ export default function ApiTokensIndex({
                         </Button>
                     </section>
                 ) : null}
-                <section className="rounded-xl border p-5">
-                    <h2 className="font-semibold">ایجاد توکن</h2>
+                {canManage ? (
+                    <section className="rounded-xl border p-5">
+                        <h2 className="font-semibold">ایجاد توکن</h2>
                     <form onSubmit={submit} className="mt-4 space-y-4">
                         <div>
                             <Label htmlFor="token-name">نام اتصال</Label>
@@ -189,7 +192,12 @@ export default function ApiTokensIndex({
                             ایجاد توکن
                         </Button>
                     </form>
-                </section>
+                    </section>
+                ) : (
+                    <p role="status" className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+                        دسترسی شما به این بخش فقط برای مشاهده توکن‌های صادرشده است.
+                    </p>
+                )}
                 <section className="overflow-hidden rounded-xl border">
                     <div className="border-b p-4">
                         <h2 className="font-semibold">توکن‌های صادرشده</h2>
@@ -230,7 +238,7 @@ export default function ApiTokensIndex({
                                     انقضا:{' '}
                                     {token.expiresAt ?? 'بدون انقضای زمان‌دار'}
                                 </p>
-                                {!token.revokedAt ? (
+                                {canManage && !token.revokedAt ? (
                                     <Button
                                         type="button"
                                         size="sm"
