@@ -3569,15 +3569,46 @@ class SharedOperationsService
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
                 if ($product->track_inventory) {
                     $originalSaleMovement = DB::table('operations_inventory_movements')
-                        ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('type', 'sale')
+                        ->where('reference_type', 'sale_order')
+                        ->where('reference_id', $orderId)
+                        ->where('product_id', $item->product_id)
+                        ->where('warehouse_id', $order->warehouse_id)
                         ->where('idempotency_key', 'sale:'.$orderId.':'.$item->id)
-                        ->first(['unit_cost', 'valuation_currency']);
+                        ->first([
+                            'quantity',
+                            'unit_cost',
+                            'total_cost',
+                            'valuation_currency',
+                        ]);
+
+                    if (! $originalSaleMovement
+                        || Decimal::compare(
+                            (string) $originalSaleMovement->quantity,
+                            '-'.(string) $item->quantity,
+                        ) !== 0
+                        || $originalSaleMovement->unit_cost === null
+                        || $originalSaleMovement->total_cost === null
+                        || $originalSaleMovement->valuation_currency === null
+                        || Decimal::compare((string) $originalSaleMovement->unit_cost, '0') <= 0
+                        || Decimal::compare((string) $originalSaleMovement->total_cost, '0') <= 0
+                        || Decimal::compare(
+                            (string) $originalSaleMovement->total_cost,
+                            Decimal::multiply((string) $item->quantity, (string) $originalSaleMovement->unit_cost),
+                        ) !== 0) {
+                        throw ValidationException::withMessages([
+                            'inventory_cost' => 'برای مرجوعی کالای انباری، Snapshot معتبر بهای خروج اصلی لازم است؛ مرجوعی بدون بهای تاریخی انجام نمی‌شود.',
+                        ]);
+                    }
+
                     $this->applyStock(
                         $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
                         (string) $line['quantity'], hash('sha256', $data['idempotency_key'].':'.$item->id),
                         $actor->id, 'sale_return', 'sale_return', $returnId, null,
-                        $originalSaleMovement?->unit_cost !== null ? (string) $originalSaleMovement->unit_cost : null,
-                        $originalSaleMovement?->valuation_currency !== null ? (string) $originalSaleMovement->valuation_currency : null,
+                        (string) $originalSaleMovement->unit_cost,
+                        (string) $originalSaleMovement->valuation_currency,
                     );
                 }
                 DB::table('operations_sales_order_items')->where('id', $item->id)->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
