@@ -2435,4 +2435,90 @@ class ProjectAccountingWorkflowTest extends TestCase
             ]);
         }
     }
+    public function test_contract_revision_cannot_reduce_guarantee_cap_below_active_unexpired_instruments(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('سقف تجمعی ضمانت قرارداد');
+        $operations = app(SharedOperationsService::class);
+        $projects = app(ProjectAccountingService::class);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+
+        $clientId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'کارفرمای سقف ضمانت',
+            'type' => 'customer',
+        ]);
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'GUARANTEE-CAP-01',
+            'title' => 'کنترل سقف ضمانت قرارداد',
+            'client_party_id' => $clientId,
+            'budget_amount' => '0.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'guarantee-cap-project-0001',
+        ]);
+        $contractId = $projects->createContract($workspace->getKey(), $projectId, $owner, [
+            'contract_number' => 'GUARANTEE-CAP-MAIN-01',
+            'contract_type' => 'main',
+            'counterparty_party_id' => $clientId,
+            'idempotency_key' => 'guarantee-cap-contract-0001',
+        ]);
+        $firstRevisionId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '1000.0000',
+            'currency' => $currency,
+            'guarantee_amount' => '500.0000',
+            'idempotency_key' => 'guarantee-cap-revision-0001',
+        ]);
+        $projects->approveContractRevision($workspace->getKey(), $firstRevisionId, $owner);
+
+        $guaranteeId = $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
+            'contract_revision_id' => $firstRevisionId,
+            'guarantee_type' => 'performance',
+            'instrument_type' => 'bank_guarantee',
+            'reference_number' => 'BG-CAP-0001',
+            'issuer_name' => 'بانک سقف ضمانت',
+            'amount' => '300.0000',
+            'issued_on' => '2026-01-01',
+            'expires_on' => '2027-12-31',
+            'idempotency_key' => 'guarantee-cap-issue-0001',
+        ]);
+
+        $secondRevisionId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '1000.0000',
+            'currency' => $currency,
+            'guarantee_amount' => '250.0000',
+            'change_summary' => 'کاهش سقف ضمانت با حفظ تعهدهای جاری',
+            'idempotency_key' => 'guarantee-cap-revision-0002',
+        ]);
+
+        try {
+            $projects->approveContractRevision($workspace->getKey(), $secondRevisionId, $owner);
+            $this->fail('A revised guarantee cap must not fall below active, unexpired guarantees.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('guarantee_amount', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('project_accounting_contract_revisions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $firstRevisionId,
+            'status' => 'approved',
+        ]);
+        $this->assertDatabaseHas('project_accounting_contract_revisions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $secondRevisionId,
+            'status' => 'draft',
+        ]);
+        $this->assertDatabaseHas('project_accounting_contract_guarantees', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $guaranteeId,
+            'contract_id' => $contractId,
+            'contract_revision_id' => $firstRevisionId,
+            'amount' => '300.0000',
+            'status' => 'active',
+        ]);
+    }
+
 }
