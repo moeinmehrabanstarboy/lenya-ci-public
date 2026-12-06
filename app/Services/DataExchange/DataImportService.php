@@ -1039,7 +1039,7 @@ final class DataImportService
         }
 
         DB::transaction(function () use ($importId, $tenant, $workspace, $actor): void {
-            app(\App\Services\Subscriptions\EntitlementService::class)
+            app(EntitlementService::class)
                 ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
             $locked = DB::table('data_imports')
@@ -1101,7 +1101,7 @@ final class DataImportService
                 ->chunkById(250, function ($rows) use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $processingToken, &$leaseLost): bool {
                     foreach ($rows as $item) {
                         $owned = DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $item, $processingToken): bool {
-                            app(\App\Services\Subscriptions\EntitlementService::class)
+                            app(EntitlementService::class)
                                 ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
                             $lockedImport = DB::table('data_imports')

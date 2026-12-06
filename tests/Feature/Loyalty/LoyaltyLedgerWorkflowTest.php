@@ -553,7 +553,6 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
         ]);
     }
 
-
     public function test_campaign_bonus_queues_consented_sms_and_webhook_without_creator_membership(): void
     {
         Queue::fake();
@@ -860,5 +859,4 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
                 ->count(),
         );
     }
-
 }
