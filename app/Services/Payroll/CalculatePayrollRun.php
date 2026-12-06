@@ -236,6 +236,7 @@ final class CalculatePayrollRun
                 $timeSummaries[$employeeId] ??= [
                     'attendance_minutes' => 0,
                     'attendance_days' => 0,
+                    'attendance_dates' => [],
                     'paid_leave_minutes' => 0,
                     'unpaid_leave_minutes' => 0,
                     'overtime_minutes' => 0,
@@ -246,7 +247,12 @@ final class CalculatePayrollRun
                 $minutes = (int) $entry->minutes;
                 if ($entry->entry_type === 'attendance') {
                     $timeSummaries[$employeeId]['attendance_minutes'] += $minutes;
-                    $timeSummaries[$employeeId]['attendance_days']++;
+                    $attendanceDate = (string) $entry->entry_date;
+
+                    if (! isset($timeSummaries[$employeeId]['attendance_dates'][$attendanceDate])) {
+                        $timeSummaries[$employeeId]['attendance_dates'][$attendanceDate] = true;
+                        $timeSummaries[$employeeId]['attendance_days']++;
+                    }
                 } elseif ($entry->entry_type === 'overtime') {
                     $timeSummaries[$employeeId]['overtime_minutes'] += $minutes;
                 } elseif ($entry->entry_type === 'leave' && (bool) $entry->is_paid) {
