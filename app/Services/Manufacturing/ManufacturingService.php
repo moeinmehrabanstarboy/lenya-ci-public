@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Manufacturing\ManufacturingCostingLedgerService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Financial\FinancialAccountAuthorization;
@@ -28,6 +29,7 @@ final class ManufacturingService
         private readonly FinancialAccountAuthorization $financialAuthorization,
         private readonly SharedOperationsService $operations,
         private readonly ManufacturingLedgerAccountMappingService $ledgerAccountMappings,
+        private readonly ManufacturingCostingLedgerService $costingLedger,
     ) {}
 
     private function context(int $workspaceId, User $actor, bool $write = false): array
@@ -3642,7 +3644,7 @@ final class ManufacturingService
                     }
                     $varianceKey = 'mfg-wip-variance-'.substr(hash('sha256', $key), 0, 40);
                     $varianceHash = hash('sha256', json_encode([$orderId, $wipBalance, $varianceReason, $wipCurrency], JSON_THROW_ON_ERROR));
-                    DB::table('manufacturing_wip_entries')->insert([
+                    $wipEntryId = (int) DB::table('manufacturing_wip_entries')->insertGetId([
                         'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
                         'production_order_id' => $orderId, 'entry_type' => 'credit',
                         'quantity' => '0.0000', 'unit_cost' => $wipBalance,
@@ -3833,7 +3835,7 @@ final class ManufacturingService
 
             $wipKey = 'mfg-wip-issue-'.substr(hash('sha256', $key), 0, 40);
             $wipPayloadHash = hash('sha256', json_encode([$orderId, $issueId, $quantity, $movement->total_cost, $movement->valuation_currency], JSON_THROW_ON_ERROR));
-            DB::table('manufacturing_wip_entries')->insert([
+            $wipEntryId = (int) DB::table('manufacturing_wip_entries')->insertGetId([
                 'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
                 'production_order_id' => $orderId, 'entry_type' => 'debit',
                 'quantity' => $quantity, 'unit_cost' => $movement->unit_cost,
@@ -3843,6 +3845,7 @@ final class ManufacturingService
                 'created_by' => $actor->getKey(), 'occurred_at' => now(),
                 'created_at' => now(), 'updated_at' => now(),
             ]);
+            $this->costingLedger->postWipEntry($workspace, $actor, $wipEntryId);
 
             DB::table('manufacturing_production_order_materials')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
@@ -4011,6 +4014,7 @@ final class ManufacturingService
                 'created_by' => $actor->getKey(), 'occurred_at' => now(),
                 'created_at' => now(), 'updated_at' => now(),
             ]);
+            $this->costingLedger->postWipEntry($workspace, $actor, $wipEntryId);
             DB::table('manufacturing_production_orders')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('id', $orderId)->update(['produced_quantity' => $nextProduced, 'updated_at' => now()]);
@@ -4331,7 +4335,7 @@ final class ManufacturingService
             if (in_array($costType, ['labor', 'overhead', 'operation'], true)) {
                 $wipKey = 'mfg-wip-cost-'.substr(hash('sha256', $key), 0, 40);
                 $wipHash = hash('sha256', json_encode([$orderId, $id, $costType, (string) $entry->amount, $currency], JSON_THROW_ON_ERROR));
-                DB::table('manufacturing_wip_entries')->insert([
+                $wipEntryId = (int) DB::table('manufacturing_wip_entries')->insertGetId([
                     'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
                     'production_order_id' => $orderId, 'entry_type' => 'debit',
                     'quantity' => '1.0000', 'unit_cost' => $entry->amount,
@@ -4341,6 +4345,7 @@ final class ManufacturingService
                     'created_by' => $actor->getKey(), 'occurred_at' => now(),
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
+                $this->costingLedger->postWipEntry($workspace, $actor, $wipEntryId);
             }
             $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.cost_recorded', $orderId, ['cost_type' => $costType]);
 

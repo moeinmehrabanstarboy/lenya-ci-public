@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Manufacturing\ManufacturingCostingLedgerService;
 use App\Services\Integrations\SmsService;
 use App\Services\Integrations\WebhookService;
 use App\Services\Loyalty\LoyaltyService;
@@ -28,6 +29,7 @@ class SharedOperationsService
         private readonly FinancialDocumentService $financialDocuments,
         private readonly EntitlementService $entitlements,
         private readonly WorkspacePermission $permissions,
+        private readonly ManufacturingCostingLedgerService $manufacturingCostingLedger,
     ) {}
 
     private function context(int $workspaceId, User $actor, bool $write = true, array $requiredBranchIds = [], bool $allowInactiveOrganizationWrite = false, bool $allowManufacturingPermission = false): array
@@ -1827,7 +1829,7 @@ class SharedOperationsService
                     'valuation_currency' => $currency,
                     'updated_at' => now(),
                 ]);
-                DB::table('operations_inventory_movements')->insert([
+                $openingMovementId = (int) DB::table('operations_inventory_movements')->insertGetId([
                     'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
                     'warehouse_id' => (int) $data['warehouse_id'], 'product_id' => (int) $data['product_id'],
                     'type' => 'opening_valuation', 'reason' => $reason, 'quantity' => '0.0000',
@@ -1836,6 +1838,7 @@ class SharedOperationsService
                     'valuation_currency' => $currency, 'idempotency_key' => $data['idempotency_key'],
                     'created_by' => $actor->getKey(), 'created_at' => now(), 'updated_at' => now(),
                 ]);
+                $this->manufacturingCostingLedger->postOpeningValuation($workspace, $actor, $openingMovementId);
                 $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'operations.inventory.opening_valued', 'operations_product', (int) $data['product_id'], [
                     'warehouse_id' => (int) $data['warehouse_id'], 'has_reason' => true,
                 ]);

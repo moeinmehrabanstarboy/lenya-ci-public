@@ -1,0 +1,449 @@
+<?php
+
+namespace App\Services\Manufacturing;
+
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Financial\PostFinancialJournalEntry;
+use App\Support\Financial\CurrencyPolicy;
+use App\Support\Operations\Decimal;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class ManufacturingCostingLedgerService
+{
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly PostFinancialJournalEntry $journals,
+        private readonly CurrencyPolicy $currencyPolicy,
+    ) {}
+
+    public function postWipEntry(Workspace $workspace, User $actor, int $wipEntryId): int
+    {
+        $tenant = $this->currentTenant->require();
+
+        return DB::transaction(function () use ($tenant, $workspace, $actor, $wipEntryId): int {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $entry = DB::table('manufacturing_wip_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $wipEntryId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $entry) {
+                abort(404);
+            }
+
+            $existing = DB::table('manufacturing_cost_ledger_links')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('source_type', 'wip_entry')
+                ->where('source_id', $wipEntryId)
+                ->lockForUpdate()
+                ->first(['ledger_entry_id', 'amount', 'currency']);
+
+            if ($existing) {
+                if (Decimal::compare((string) $existing->amount, (string) $entry->amount) !== 0
+                    || strtoupper((string) $existing->currency) !== strtoupper((string) $entry->currency)) {
+                    throw ValidationException::withMessages([
+                        'wip' => 'The existing manufacturing journal link does not match the immutable WIP source.',
+                    ]);
+                }
+
+                return (int) $existing->ledger_entry_id;
+            }
+
+            if (Decimal::compare((string) $entry->amount, '0') <= 0) {
+                throw ValidationException::withMessages(['wip' => 'Only positive actual WIP amounts may be posted.']);
+            }
+
+            $order = DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $entry->production_order_id)
+                ->first(['id', 'order_number', 'branch_id']);
+
+            if (! $order) {
+                abort(404);
+            }
+
+            $organization = $this->organization((int) $tenant->getKey(), (int) $lockedWorkspace->getKey());
+            $currency = strtoupper((string) $entry->currency);
+            if ($currency !== strtoupper((string) $organization->currency)) {
+                throw ValidationException::withMessages([
+                    'currency' => 'WIP currency must match the Workspace functional currency; no implicit FX conversion is allowed.',
+                ]);
+            }
+            $this->assertExactLedgerAmount((string) $entry->amount, $organization);
+
+            $wipAccountId = $this->mappedAccount(
+                $tenant,
+                $lockedWorkspace,
+                'work_in_progress_asset',
+                'asset',
+                'debit',
+            );
+
+            $inventoryAccountId = $this->mappedAccount(
+                $tenant,
+                $lockedWorkspace,
+                'inventory_asset',
+                'asset',
+                'debit',
+            );
+
+            if ($wipAccountId === $inventoryAccountId) {
+                throw ValidationException::withMessages([
+                    'chart_account_id' => 'Inventory and WIP must use distinct control accounts.',
+                ]);
+            }
+
+            $sourceExpenseAccountId = null;
+            if ($entry->source_type === 'direct_cost' && $entry->entry_type === 'debit') {
+                $sourceExpenseAccountId = $this->directCostExpenseAccount(
+                    (int) $tenant->getKey(),
+                    (int) $lockedWorkspace->getKey(),
+                    (int) $entry->source_id,
+                    (string) $entry->amount,
+                );
+            }
+
+            if ($entry->source_type === 'material_issue' && $entry->entry_type === 'debit') {
+                $debitAccountId = $wipAccountId;
+                $creditAccountId = $inventoryAccountId;
+                $sourceLabel = 'material issue';
+            } elseif ($entry->source_type === 'production_output' && $entry->entry_type === 'credit') {
+                $debitAccountId = $inventoryAccountId;
+                $creditAccountId = $wipAccountId;
+                $sourceLabel = 'finished output';
+            } elseif ($entry->source_type === 'direct_cost' && $entry->entry_type === 'debit' && $sourceExpenseAccountId !== null) {
+                $debitAccountId = $wipAccountId;
+                $creditAccountId = $sourceExpenseAccountId;
+                $sourceLabel = 'actual direct cost';
+            } else {
+                throw ValidationException::withMessages([
+                    'wip' => 'This WIP source type is not enabled for automatic general-ledger posting.',
+                ]);
+            }
+
+            if ($debitAccountId === $creditAccountId) {
+                throw ValidationException::withMessages(['chart_account_id' => 'Debit and credit accounts must be different.']);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'source_type' => 'wip_entry',
+                'source_id' => $wipEntryId,
+                'debit_account_id' => $debitAccountId,
+                'credit_account_id' => $creditAccountId,
+                'amount' => (string) $entry->amount,
+                'currency' => $currency,
+            ], JSON_THROW_ON_ERROR));
+
+            $idempotencyKey = 'manufacturing-wip-ledger-'.substr(hash('sha256', 'wip:'.$wipEntryId), 0, 40);
+            $payload = [
+                'currency' => $currency,
+                'idempotency_key' => $idempotencyKey,
+                'description' => 'Manufacturing '.$sourceLabel.' · '.$order->order_number,
+                'occurred_at' => \Carbon\CarbonImmutable::parse((string) $entry->occurred_at, 'UTC')->toIso8601String(),
+                'source_type' => 'manufacturing_wip_entry',
+                'source_id' => $wipEntryId,
+                'branch_id' => $order->branch_id === null ? null : (int) $order->branch_id,
+                'lines' => [
+                    ['chart_account_id' => $debitAccountId, 'side' => 'debit', 'amount' => (string) $entry->amount],
+                    ['chart_account_id' => $creditAccountId, 'side' => 'credit', 'amount' => (string) $entry->amount],
+                ],
+            ];
+
+            if (in_array($entry->source_type, ['material_issue', 'production_output'], true)) {
+                $ledgerEntryId = $this->journals->executeForManufacturing(
+                    $lockedWorkspace,
+                    $actor,
+                    $payload,
+                    (int) $entry->production_order_id,
+                );
+            } else {
+                // Direct-cost entry creation already requires Finance Manage.
+                $ledgerEntryId = $this->journals->execute($lockedWorkspace, $actor, $payload);
+            }
+
+            DB::table('manufacturing_cost_ledger_links')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'source_type' => 'wip_entry',
+                'source_id' => $wipEntryId,
+                'wip_entry_id' => $wipEntryId,
+                'inventory_movement_id' => null,
+                'production_order_id' => $entry->production_order_id,
+                'ledger_entry_id' => $ledgerEntryId,
+                'debit_chart_account_id' => $debitAccountId,
+                'credit_chart_account_id' => $creditAccountId,
+                'amount' => $entry->amount,
+                'currency' => $currency,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'occurred_at' => $entry->occurred_at,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            return $ledgerEntryId;
+        });
+    }
+
+    public function postOpeningValuation(Workspace $workspace, User $actor, int $movementId): int
+    {
+        $tenant = $this->currentTenant->require();
+
+        return DB::transaction(function () use ($tenant, $workspace, $actor, $movementId): int {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $movement = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $movementId)
+                ->where('type', 'opening_valuation')
+                ->where('reference_type', 'opening_valuation')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $movement || (int) $movement->created_by !== (int) $actor->getKey()) {
+                throw ValidationException::withMessages([
+                    'opening_valuation' => 'The opening valuation source is not valid for this actor.',
+                ]);
+            }
+
+            $existing = DB::table('manufacturing_cost_ledger_links')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('source_type', 'opening_valuation')
+                ->where('source_id', $movementId)
+                ->lockForUpdate()
+                ->first(['ledger_entry_id', 'amount', 'currency']);
+
+            if ($existing) {
+                if (Decimal::compare((string) $existing->amount, (string) $movement->total_cost) !== 0
+                    || strtoupper((string) $existing->currency) !== strtoupper((string) $movement->valuation_currency)) {
+                    throw ValidationException::withMessages([
+                        'opening_valuation' => 'The existing opening valuation link does not match its immutable movement.',
+                    ]);
+                }
+
+                return (int) $existing->ledger_entry_id;
+            }
+
+            if ($movement->unit_cost === null
+                || $movement->total_cost === null
+                || $movement->valuation_currency === null
+                || Decimal::compare((string) $movement->unit_cost, '0') <= 0
+                || Decimal::compare((string) $movement->total_cost, '0') <= 0
+                || Decimal::compare((string) $movement->quantity, '0') !== 0
+                || trim((string) $movement->reason) === '') {
+                throw ValidationException::withMessages([
+                    'opening_valuation' => 'Opening valuation must have a positive immutable cost, currency, reason and zero physical quantity.',
+                ]);
+            }
+
+            $organization = $this->organization((int) $tenant->getKey(), (int) $lockedWorkspace->getKey());
+            $currency = strtoupper((string) $movement->valuation_currency);
+            if ($currency !== strtoupper((string) $organization->currency)) {
+                throw ValidationException::withMessages([
+                    'currency' => 'Opening valuation currency must match the Workspace functional currency.',
+                ]);
+            }
+            $this->assertExactLedgerAmount((string) $movement->total_cost, $organization);
+
+            $inventoryAccountId = $this->mappedAccount(
+                $tenant,
+                $lockedWorkspace,
+                'inventory_asset',
+                'asset',
+                'debit',
+            );
+            $openingEquityAccountId = $this->mappedAccount(
+                $tenant,
+                $lockedWorkspace,
+                'opening_balance_equity',
+                'equity',
+                'credit',
+            );
+
+            if ($inventoryAccountId === $openingEquityAccountId) {
+                throw ValidationException::withMessages([
+                    'chart_account_id' => 'Inventory and opening-balance offset accounts must be different.',
+                ]);
+            }
+
+            $idempotencyKey = 'manufacturing-opening-ledger-'.substr(hash('sha256', 'opening:'.$movementId), 0, 32);
+            $payloadHash = hash('sha256', json_encode([
+                'source_type' => 'opening_valuation',
+                'source_id' => $movementId,
+                'debit_account_id' => $inventoryAccountId,
+                'credit_account_id' => $openingEquityAccountId,
+                'amount' => (string) $movement->total_cost,
+                'currency' => $currency,
+            ], JSON_THROW_ON_ERROR));
+
+            $ledgerEntryId = $this->journals->execute($lockedWorkspace, $actor, [
+                'currency' => $currency,
+                'idempotency_key' => $idempotencyKey,
+                'description' => 'Opening inventory valuation · '.$movementId,
+                'occurred_at' => \Carbon\CarbonImmutable::parse((string) $movement->created_at, 'UTC')->toIso8601String(),
+                'source_type' => 'manufacturing_opening_valuation',
+                'source_id' => $movementId,
+                'lines' => [
+                    ['chart_account_id' => $inventoryAccountId, 'side' => 'debit', 'amount' => (string) $movement->total_cost],
+                    ['chart_account_id' => $openingEquityAccountId, 'side' => 'credit', 'amount' => (string) $movement->total_cost],
+                ],
+            ]);
+
+            DB::table('manufacturing_cost_ledger_links')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'source_type' => 'opening_valuation',
+                'source_id' => $movementId,
+                'wip_entry_id' => null,
+                'inventory_movement_id' => $movementId,
+                'production_order_id' => null,
+                'ledger_entry_id' => $ledgerEntryId,
+                'debit_chart_account_id' => $inventoryAccountId,
+                'credit_chart_account_id' => $openingEquityAccountId,
+                'amount' => $movement->total_cost,
+                'currency' => $currency,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'occurred_at' => $movement->created_at,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            return $ledgerEntryId;
+        });
+    }
+
+    private function directCostExpenseAccount(int $tenantId, int $workspaceId, int $costEntryId, string $expectedAmount): int
+    {
+        $costEntry = DB::table('manufacturing_production_cost_entries')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $costEntryId)
+            ->first(['ledger_entry_id', 'amount', 'currency']);
+
+        if (! $costEntry || Decimal::compare((string) $costEntry->amount, $expectedAmount) !== 0) {
+            throw ValidationException::withMessages([
+                'wip' => 'The actual direct-cost WIP source does not match its posted expense transaction.',
+            ]);
+        }
+
+        $expenseLines = DB::table('ledger_lines')
+            ->join('financial_chart_accounts as accounts', function ($join): void {
+                $join->on('accounts.id', '=', 'ledger_lines.chart_account_id')
+                    ->on('accounts.tenant_id', '=', 'ledger_lines.tenant_id')
+                    ->on('accounts.workspace_id', '=', 'ledger_lines.workspace_id');
+            })
+            ->where('ledger_lines.tenant_id', $tenantId)
+            ->where('ledger_lines.workspace_id', $workspaceId)
+            ->where('ledger_lines.ledger_entry_id', $costEntry->ledger_entry_id)
+            ->where('ledger_lines.side', 'debit')
+            ->where('accounts.account_type', 'expense')
+            ->where('accounts.is_active', true)
+            ->get(['ledger_lines.chart_account_id', 'ledger_lines.amount']);
+
+        if ($expenseLines->count() !== 1
+            || Decimal::compare((string) $expenseLines->first()->amount, $expectedAmount) !== 0) {
+            throw ValidationException::withMessages([
+                'wip' => 'The posted direct cost must resolve to one exact active expense chart line before capitalization.',
+            ]);
+        }
+
+        return (int) $expenseLines->first()->chart_account_id;
+    }
+
+    private function mappedAccount(
+        Tenant $tenant,
+        Workspace $workspace,
+        string $role,
+        string $expectedType,
+        string $expectedNormalSide,
+    ): int {
+        $mapping = DB::table('manufacturing_ledger_account_mappings')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('mapping_role', $role)
+            ->orderByDesc('revision')
+            ->lockForUpdate()
+            ->first(['chart_account_id']);
+
+        if (! $mapping) {
+            throw ValidationException::withMessages([
+                'chart_account_id' => 'Finance must configure the '.$role.' account mapping before manufacturing posting is enabled.',
+            ]);
+        }
+
+        $account = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $mapping->chart_account_id)
+            ->where('is_active', true)
+            ->first(['id', 'account_type', 'normal_side', 'financial_account_id', 'financial_category_id']);
+
+        if (! $account
+            || $account->account_type !== $expectedType
+            || $account->normal_side !== $expectedNormalSide
+            || $account->financial_account_id !== null
+            || $account->financial_category_id !== null
+            || DB::table('financial_chart_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('parent_account_id', $account->id ?? 0)
+                ->exists()) {
+            throw ValidationException::withMessages([
+                'chart_account_id' => 'The configured '.$role.' account is inactive or no longer a compatible leaf control account.',
+            ]);
+        }
+
+        return (int) $account->id;
+    }
+
+    private function organization(int $tenantId, int $workspaceId): object
+    {
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->first(['currency', 'currency_precision', 'rounding_mode']);
+
+        if (! $organization) {
+            throw ValidationException::withMessages(['workspace' => 'Organization finance settings are unavailable.']);
+        }
+
+        return $organization;
+    }
+
+    private function assertExactLedgerAmount(string $amount, object $organization): void
+    {
+        $normalized = $this->currencyPolicy->normalize(
+            $amount,
+            (int) $organization->currency_precision,
+            (string) $organization->rounding_mode,
+        );
+
+        if (Decimal::compare($normalized, $amount) !== 0) {
+            throw ValidationException::withMessages([
+                'amount' => 'The source amount cannot be represented exactly at Workspace ledger currency precision.',
+            ]);
+        }
+    }
+}
