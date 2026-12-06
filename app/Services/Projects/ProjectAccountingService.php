@@ -3076,8 +3076,7 @@ final class ProjectAccountingService
                     && (string) $existingRetry->valuation_type === $type
                     && (string) $existingRetry->period_start === $periodStart
                     && (string) $existingRetry->period_end === $periodEnd
-                    && (! array_key_exists('due_on', $data)
-                        || (string) ($existingRetry->due_on ?? '') === (string) ($data['due_on'] ?? ''))
+                    && (string) ($existingRetry->due_on ?? '') === (string) ($data['due_on'] ?? '')
                     && strtoupper((string) $existingRetry->currency) === strtoupper((string) ($retryRevision?->currency ?? ''))
                     && ($existingRetry->correction_of_id === null
                         ? null
