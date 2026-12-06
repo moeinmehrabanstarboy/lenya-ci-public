@@ -277,6 +277,82 @@ class RestaurantWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->firstOrFail();
 
+        $this->put(route('workspaces.restaurant.menu.entities.update', [
+            $workspace->getKey(), $branch->id, 'categories', $category->id,
+        ]), [
+            'name' => 'نوشیدنی‌های گرم',
+            'sort_order' => 2,
+            'expected_revision' => 1,
+            'idempotency_key' => 'restaurant-menu-category-update-001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $menuStateUrl = route('workspaces.restaurant.menu.state', [
+            $workspace->getKey(), $branch->id,
+        ]);
+        $this->patch($menuStateUrl, [
+            'subject_type' => 'menu_category',
+            'subject_id' => $category->id,
+            'expected_revision' => 2,
+            'next_state' => 'inactive',
+            'idempotency_key' => 'restaurant-menu-category-inactive-001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->patch($menuStateUrl, [
+            'subject_type' => 'menu_category',
+            'subject_id' => $category->id,
+            'expected_revision' => 3,
+            'next_state' => 'active',
+            'idempotency_key' => 'restaurant-menu-category-active-001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->put(route('workspaces.restaurant.dining-tables.update', [
+            $workspace->getKey(), $branch->id, $table->id,
+        ]), [
+            'area_id' => $area->id,
+            'table_number' => 'T-01A',
+            'capacity' => 5,
+            'expected_revision' => 1,
+            'idempotency_key' => 'restaurant-table-update-0001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $tableStatusUrl = route('workspaces.restaurant.dining-tables.status', [
+            $workspace->getKey(), $branch->id, $table->id,
+        ]);
+        $this->patch($tableStatusUrl, [
+            'expected_revision' => 2,
+            'next_status' => 'out_of_service',
+            'idempotency_key' => 'restaurant-table-out-of-service-001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->patch($tableStatusUrl, [
+            'expected_revision' => 3,
+            'next_status' => 'available',
+            'idempotency_key' => 'restaurant-table-available-001',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        foreach ([
+            'restaurant.menu.entity_updated' => 'restaurant_menu_entity',
+            'restaurant.menu.state_changed' => 'restaurant_menu_entity',
+            'restaurant.dining_table.updated' => 'restaurant_dining_table',
+            'restaurant.dining_table.status_changed' => 'restaurant_dining_table',
+        ] as $eventKey => $subjectType) {
+            $this->assertDatabaseHas('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'event_key' => $eventKey,
+                'subject_type' => $subjectType,
+                'subject_id' => $eventKey === 'restaurant.menu.entity_updated' || $eventKey === 'restaurant.menu.state_changed'
+                    ? $category->id
+                    : $table->id,
+            ]);
+        }
+
+        $tableAuditMetadata = json_decode((string) DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'restaurant.dining_table.updated')
+            ->where('subject_id', $table->id)
+            ->value('metadata'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame((int) $branch->id, $tableAuditMetadata['branch_id']);
+
         $payload = [
             'channel' => 'dine_in',
             'table_id' => $table->id,

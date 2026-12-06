@@ -64,6 +64,21 @@ class RestaurantReservationWorkflowTest extends TestCase
         $this->assertSame('pending', $first->status);
         $this->assertSame(1, (int) $first->revision);
 
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'restaurant.reservation.created',
+            'subject_type' => 'restaurant_reservation',
+            'subject_id' => $first->id,
+        ]);
+        $reservationAuditMetadata = json_decode((string) DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'restaurant.reservation.created')
+            ->where('subject_id', $first->id)
+            ->value('metadata'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame((int) $branch->id, $reservationAuditMetadata['branch_id']);
+
         // A replay of the exact request returns the same reservation and event.
         $this->actingAs($owner)
             ->withSession($session)
@@ -126,6 +141,14 @@ class RestaurantReservationWorkflowTest extends TestCase
         $this->assertDatabaseHas('restaurant_dining_tables', [
             'id' => $tableId,
             'status' => 'reserved',
+        ]);
+
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'restaurant.reservation.confirmed',
+            'subject_type' => 'restaurant_reservation',
+            'subject_id' => $first->id,
         ]);
 
         // Exact confirmation replay must not append another reservation event.
@@ -203,6 +226,14 @@ class RestaurantReservationWorkflowTest extends TestCase
             'id' => $first->id,
             'status' => 'cancelled',
             'revision' => 3,
+        ]);
+
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'restaurant.reservation.status_changed',
+            'subject_type' => 'restaurant_reservation',
+            'subject_id' => $first->id,
         ]);
 
         // The second reservation can now acquire the released table.
@@ -305,6 +336,14 @@ class RestaurantReservationWorkflowTest extends TestCase
         $this->assertDatabaseCount('restaurant_waitlist_entries', 1);
         $this->assertDatabaseCount('restaurant_waitlist_events', 1);
 
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'restaurant.waitlist.created',
+            'subject_type' => 'restaurant_waitlist_entry',
+            'subject_id' => $entry->id,
+        ]);
+
         $this->actingAs($owner)
             ->withSession($session)
             ->post($url, [...$payload, 'guest_name' => 'نام متفاوت'])
@@ -336,6 +375,14 @@ class RestaurantReservationWorkflowTest extends TestCase
             'id' => $entry->id,
             'status' => 'ready',
             'revision' => 2,
+        ]);
+
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'restaurant.waitlist.status_changed',
+            'subject_type' => 'restaurant_waitlist_entry',
+            'subject_id' => $entry->id,
         ]);
         $this->assertSame(
             2,

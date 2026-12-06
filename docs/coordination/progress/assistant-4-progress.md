@@ -211,6 +211,12 @@
 - Workspace-wide menu configuration events remain Workspace-scoped by design; no branch ID was added to shared menu entities.
 - This is a source-only checkpoint; no tests/CI were executed. Added assertions for these new event contracts are the next step.
 
+## Active test-contract checkpoint — Restaurant branch Audit events
+
+- Added unexecuted Feature assertions for Audit rows emitted by Restaurant menu entity/state changes, dining-table updates/status changes, reservation create/confirm/status transitions and Waitlist create/status transitions.
+- The tests also assert that a branch-owned reservation Audit record carries the exact branch ID. Dining table and order event subjects now use the same Tenant + Workspace + Branch resolution contract.
+- CI remains intentionally deferred until Feature Freeze.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.
