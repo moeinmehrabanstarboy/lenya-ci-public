@@ -1080,10 +1080,18 @@ export default function ManufacturingOrderPage() {
                                                     )}
                                                 </td>
                                                 <td className="px-3 py-3 tabular-nums">
-                                                    {material.scrap_quantity} /{' '}
-                                                    {
-                                                        material.allowed_scrap_quantity
-                                                    }
+                                                    <div>
+                                                        {material.scrap_quantity} /{' '}
+                                                        {
+                                                            material.allowed_scrap_quantity
+                                                        }
+                                                    </div>
+                                                    <p className="mt-1 text-xs text-muted-foreground">
+                                                        مانده مجاز:{' '}
+                                                        {
+                                                            material.remaining_scrap_allowance
+                                                        }
+                                                    </p>
                                                 </td>
                                             </tr>
                                         ))}
