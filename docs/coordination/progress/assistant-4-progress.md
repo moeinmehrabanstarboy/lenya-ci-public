@@ -7,7 +7,7 @@
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Working branch: `assistant-4-operations-vertical-ux`
 - Mission base commit: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Latest checkpoint: `66621812119aa8d75a5239b25a4bdb85f1429972` (restored the Store return panel wrappers after adding partial-return inputs and optional financial controls).
+- Latest checkpoint: `076a4cee5a19f83a8e4b19a06dd3c5924c19665b` (Gaming Audit subjects and branch-specific test contracts now include Branch scope).
 - Scope: shared operations, customers/suppliers, Store, Restaurant, Gaming Center, Hospitality, and UX.
 - Exclusions: payroll/tax/cheques; manufacturing/WIP/project accounting; subscriptions, external payments, loyalty, API, webhooks and import/export except documented consumer contracts.
 - Do not modify `development`, `main`, or any other assistant branch. No branch deletion or force push.
@@ -15,7 +15,7 @@
 ## Current status
 
 - Mission state: party/customer/supplier UI and backend revision-safe history completed; Hospitality reservation/availability/branch coverage added and passed on MySQL 8.4; Restaurant reservation/Waitlist tests added; Restaurant reservation, Waitlist, menu and dining-table Audit events registered with Tenant/Workspace subject checks and allowlisted metadata; stale Store/Hospitality prototype aliases now point to canonical backend pages; Store returns slug routes to persisted sales-return workflow.
-- Actual overall progress: **20%**. Repository/history inventory, customer/supplier defects, revision-safe party edits, Hospitality reservation regression coverage and Restaurant reservation/Waitlist test coverage are complete as code checkpoints; full vertical UX/security audit and comprehensive CI remain.
+- Actual overall progress: **22%**. Repository/history inventory, customer/supplier defects, revision-safe party edits, Hospitality reservation regression coverage and Restaurant reservation/Waitlist test coverage are complete as code checkpoints; full vertical UX/security audit and comprehensive CI remain.
 - Completed audit findings:
   - The customer/supplier filter already runs in the server Query Builder before `paginate(20)`; it includes `both` records for either relevant directory.
   - Existing server route `PATCH /workspaces/{workspace}/operations/parties/{party}`, Controller validation and `SharedOperationsService::updateParty()` already exist.
@@ -229,6 +229,14 @@
 - Extended Gaming Feature tests to assert branch IDs for tariff creation, station creation/status, session start/end and bill settlement Audit events.
 - Added a branch-bound reservation/Waitlist workflow test covering creation, reservation confirmation/cancellation and Waitlist ready transition; each Audit record must carry the active branch ID.
 - Test code is committed but intentionally not executed until Feature Freeze.
+
+## Latest branch-scoped Audit checkpoint
+
+- Restaurant Audit subject checks now bind dining areas/tables, orders, reservations and Waitlist entries to Tenant + Workspace + Branch. Workspace-wide menu entities remain Workspace-scoped.
+- Gaming Audit subject checks now bind branch-owned tariffs (nullable branch for shared tariffs), stations, sessions, bills/payments, results, reservations and Waitlist entries to the correct branch. Existing branch checks for service lines, time packages and result corrections are retained.
+- Added Restaurant and Gaming Feature assertions for branch metadata on the new Audit event paths. These tests are committed but not executed.
+- Latest development commit chain after the earlier Store return checkpoints: `b345500` (Restaurant Audit branch binding), `4dd09da` (Restaurant Audit Feature assertions), `3b02958` (Gaming Audit branch binding), `076a4ce` (Gaming Audit Feature assertions).
+- No CI has been run since the owner-directed hold; the last CI results do not validate these latest commits.
 
 ## Latest CI checkpoint
 
