@@ -89,6 +89,33 @@ class FinancialBudgetTest extends TestCase
         ]);
     }
 
+    public function test_budget_form_uses_organization_local_date(): void
+    {
+        $previousTestNow = now();
+        Illuminate\Support\Carbon::setTestNow(
+            Illuminate\Support\Carbon::parse('2026-12-06 21:00:00', 'UTC'),
+        );
+
+        try {
+            [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
+
+            DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->update(['timezone' => 'Asia/Tehran']);
+
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenant->getKey()])
+                ->get(route('workspaces.budgets.index', $workspace))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('workspaces/budgets/index')
+                    ->where('today', '2026-12-07'));
+        } finally {
+            Illuminate\Support\Carbon::setTestNow();
+        }
+    }
+
     public function test_owner_can_view_and_create_a_budget_through_workspace_routes(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createFinancialWorkspace();
