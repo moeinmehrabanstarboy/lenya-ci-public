@@ -145,3 +145,24 @@ The development tree already contains implementation and tests for most requeste
 2. Implement Stripe partial/full refund callback handling using the existing immutable PaymentEvent model and provider-event deduplication.
 3. Add focused regression tests; preserve existing full refund and webhook behavior.
 4. Trigger and inspect Payment Gateway CI via a draft PR only after the code change is ready for validation.
+
+
+## Stripe partial-refund correction checkpoint
+
+- Commit: `f891411b6f13b23112b134cd4063cb70ebb43182`.
+- Changed files:
+  - `app/Http/Controllers/Payments/StripeWebhookController.php`
+  - `tests/Feature/Payments/StripeWebhookTest.php`
+- Replaced unconditional `charge.refunded => status=refunded` behavior with cumulative refund validation:
+  - Resolve PaymentIntent (string or expanded object).
+  - Lock the matching Stripe payment row.
+  - Require exact original charge amount and currency match.
+  - Validate cumulative `amount_refunded` range.
+  - Ignore zero, duplicate and stale/out-of-order cumulative refund totals.
+  - Keep payment in its current paid/refund-pending state for partial refunds and persist provider cumulative refund metadata.
+  - Append `payment.partial_refunded` PaymentEvent with provider event ID and remaining balance.
+  - Mark fully refunded only when cumulative refunded amount equals original amount and Stripe's `refunded` flag is true; append `payment.provider_refunded`.
+- Added four focused regression tests: partial refund + duplicate replay, full refund, stale/out-of-order event, and mismatched amount/currency.
+- No tests have yet run against this new commit. The connector can edit GitHub but cannot run the repository's PHP runtime locally; validation must be triggered through GitHub Actions and reviewed from run logs.
+- Implementation note: MySQL/SQLite database triggers already append generic payment status-change events. The explicit provider event preserves the Stripe event ID and refund amount in the immutable audit history.
+- Next exact step: open a draft PR to `development` to trigger CI; inspect every failed job and logs. Do not mark the change complete until focused Payment Gateway and full required checks pass.
