@@ -699,3 +699,20 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 ### Constraints
 - Retain 120/minute token and API route limits; keep the tighter webhook activate/rotate limits intact.
 - Provider callback remains bearer-token-free and HMAC protected.
+
+
+## OpenAPI rate-limit contract parity checkpoint
+
+- Implementation commits:
+  - `d640edc51ec9fe377096f6bcf94f449978a87f28` — shared HTTP 429 response in OpenAPI.
+  - `daebec7a03fc2e573fd7558b3127ded4dad1e49d` — Feature contract regression.
+- OpenAPI now documents HTTP 429 for all 28 operations (27 bearer-token operations plus the signed SMS delivery-report callback).
+- Added reusable `TooManyRequests` response with `Retry-After` header and a JSON `oneOf` covering the actual two response shapes: token-level Lenya error envelope and route-level framework throttling message.
+- Runtime limits were not changed: token/API route limit remains 120/minute; webhook activate and rotate-secret retain their stricter route limits; SMS delivery callback remains HMAC-protected and bearer-token-free.
+- Added Feature regression `test_openapi_documents_rate_limit_responses_for_all_versioned_operations`, which asserts all 28 operation blocks document the shared 429 response and Retry-After.
+- OpenAPI/YAML and new Feature regression have not yet been executed/validated with an OpenAPI parser.
+- Changed files:
+  - `docs/api/v1/openapi.yaml`
+  - `tests/Feature/Integrations/PublicApiTokenAccessTest.php`
+- Latest application code SHA: `885e7b5308894e9855b30cf80808930f29f84b77`.
+- Latest branch head including documentation/test checkpoints: `daebec7a03fc2e573fd7558b3127ded4dad1e49d`.
