@@ -38,6 +38,24 @@ export function remainingDecimalAmount(total: string, consumed: string): string 
     );
 }
 
+export function sumDecimalAmounts(values: string[]): string | null {
+    let totalUnits = 0n;
+
+    for (const value of values) {
+        const units = parseFixedDecimalUnits(value);
+
+        if (units === null) {
+            return null;
+        }
+
+        totalUnits += units;
+    }
+
+    const maximumUnits = 9999999999999999n * DECIMAL_SCALE + 9999n;
+
+    return totalUnits > maximumUnits ? null : decimalFromUnits(totalUnits);
+}
+
 export function decimalUnits(value: string): bigint {
     const match = /^(-?)(\d+)(?:\.(\d{1,4}))?$/.exec(value.trim());
 
