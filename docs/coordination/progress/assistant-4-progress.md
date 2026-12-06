@@ -427,7 +427,7 @@
 - Added regression contract `Restaurant dine-in order locks the arrived reservation before its dining table` to `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`.
 - Commits: `439105d957b2a9b43b6fb8bc23422c57b021a606` (align reservation/table lock order), `53679639349797d62db0a1970e1e8baad0fca239` (lock-order regression contract), followed by this progress checkpoint.
 - Reviewed the existing Restaurant Feature test files: `RestaurantBranchAccessTest.php`, `RestaurantReservationWorkflowTest.php`, and `RestaurantWorkflowTest.php`. No concurrency test was added or executed in this checkpoint; the static regression contract is added but remains unrun until Feature Freeze.
-- Current overall implementation estimate: **35%**. This reflects the code-level lock-order correction plus recent Hospitality precision and Store accessibility work; it does not represent verified concurrency safety or passing CI.
+- Current overall implementation estimate: **36%**. This reflects the code-level lock-order correction plus recent Hospitality precision and Store accessibility work; it does not represent verified concurrency safety or passing CI.
 - Next: inspect the remaining Restaurant reservation/order transition lock paths for inversions, then complete the Gaming session/reservation concurrency audit and common-operation party filter review. Keep PR #67 Draft and unmerged.
 
 ## Recovery checkpoint — Hospitality check-out lock-order correction (2026-12-06)
@@ -441,4 +441,20 @@
 - No tests, CI, or concurrency simulation were run. This is a source-level prevention of the identified lock cycle, not proof of deadlock-free behavior under production load.
 - Current overall implementation estimate: **35%**. This reflects the recent Store/Hospitality UX and Restaurant/Hospitality lock-order improvements only.
 - Next: complete Gaming session/station lock-flow review and inspect common-operation party filter/query update behavior; then review all four verticals' UI error/loading/empty states and responsive constraints. Keep PR #67 Draft and unmerged; run full CI only after Feature Freeze.
+
+## Recovery checkpoint — Branch-scoped customer/supplier directory access (2026-12-06)
+
+- Continued the shared-operations party directory audit. The existing server filter already applies the requested `customer` / `supplier` type restriction, search and status before `paginate(20)`; the update endpoint uses a locked party row, optimistic revision, idempotency key, field validation and revision/audit event history.
+- Found that `pageData()` forced `whereRaw('1 = 0')` for every branch-scoped member. This was safe against contact-directory disclosure but made the customer/supplier pages completely empty for authorized branch managers, despite the sales/purchase records themselves being correctly branch-scoped.
+- Replaced the empty-list behavior with branch-filtered `whereExists` queries:
+  - Customer directory: party must be referenced by an `operations_sales_orders` record whose joined warehouse belongs to one of the actor's active allowed branches.
+  - Supplier directory: party must be referenced by an `operations_purchase_orders` record whose joined warehouse belongs to one of the actor's active allowed branches.
+  - Combined directory: either a scoped sales order or scoped purchase order must exist.
+  - All correlated matches include Tenant and Workspace key equality; the existing type/status/search filters remain before pagination.
+- This limits discoverability to contacts already related to that user's permitted branch documents and does not expose the full Workspace-wide address book. Workspace-wide authorized users retain the existing complete directory.
+- Added regression assertions to the existing Customer/Supplier contract in `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`, covering both document paths, branch filters and removal of the unconditional empty result.
+- Commits: `a398a6115e298002d49cc40c876ceeec8e1bc1bd` (branch-scoped directory query), `284aa6263558c9fedb8d4b86f2f8b823ebc55f27` (regression contract), followed by this progress checkpoint.
+- Source verification after commit confirmed both scoped subqueries and no unconditional `1 = 0` party filter. No tests or CI were executed; the updated regression contract remains unrun until Feature Freeze.
+- Current overall implementation estimate: **36%**. This reflects the recent branch-scoped UX/security repair and is not a test/readiness score.
+- Next: finish Gaming session/reservation concurrency review, review Store inventory/return and cash-shift edge cases, and check cross-vertical responsive/keyboard/loading/error states. Keep PR #67 Draft and unmerged; run comprehensive CI at Feature Freeze.
 
