@@ -397,3 +397,23 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - No real SMS or webhook provider is enabled by this test.
 - No campaign award should write an existing ledger row; replay uses the same append-only idempotency key.
 - Run in the final focused validation phase.
+
+
+## Loyalty campaign replay/audience test checkpoint
+
+- Test implementation commit: `6625b316cb6f30a247eb7735f782566f10eca55a`.
+- Added Feature regression `test_campaign_audience_and_worker_replay_are_idempotent_after_partial_completion` to `tests/Feature/Loyalty/LoyaltyLedgerWorkflowTest.php`.
+- The test creates two customers and only one has qualifying lifetime spend; the campaign filters on minimum spend.
+- It fakes the queue, verifies activation dispatches `AwardLoyaltyCampaignJob`, runs the campaign worker directly, and checks only the matching member receives the campaign bonus.
+- It then simulates a worker crash after ledger awards but before durable campaign completion, reactivates the failed campaign and reruns the worker; assertions prove the member balance and the single append-only campaign ledger entry do not change on replay.
+- No campaign production logic was changed because the code audit found the existing campaign/member locks and deterministic idempotency key already provide the expected replay protection.
+- This new test has not yet been executed; it belongs in focused/final validation.
+- Latest application code SHA: `6625b316cb6f30a247eb7735f782566f10eca55a`.
+- Files changed in this checkpoint: `tests/Feature/Loyalty/LoyaltyLedgerWorkflowTest.php`.
+
+### Additional audit notes
+- OpenAPI currently includes the signed `/sms/delivery-report` callback with timestamp/HMAC headers and no bearer token; route and middleware contract align.
+- SMS remains disabled by default through `SMS_ENABLED=false`. The workspace-level consent and category settings are rechecked under lock immediately before sending. Callback terminal-delivered precedence and replay handling are covered by existing feature tests.
+- `HttpSmsProvider` requires HTTPS, exact allowlisted host, public IPv4 DNS pinning, cURL resolve pinning, and redirects disabled. No actual provider selection, credentials or production activation has been approved.
+- Import uses private local storage, per-row dry run and explicit confirmation, 50k row/100-column CSV bounds, XLSX expanded-entry and XML protections, bounded ZIP reads, and per-workspace processing leases. Exports are private, time-limited, formula-sanitized, bounded and now retain branch authorization snapshots.
+- Remaining integration detail to revisit: campaign-issued `campaign_bonus` ledger entries do not currently publish a corresponding SMS/Webhook loyalty-points event. Designing this safely requires a system-event dispatch path that does not depend on a campaign creator still having active workspace membership; do not make background delivery fail because of a removed creator.
