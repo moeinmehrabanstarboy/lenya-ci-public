@@ -1,7 +1,7 @@
 # Assistant 2 — Manufacturing, Factory & Project Accounting
 
 > Last updated: 2026-12-06
-> Status: `IN_PROGRESS` — manufacturing intraday shift scheduling, nested BOM alternative selection (including separately manufactured child BOMs), project document upload progress/error feedback and cumulative contract/advance/retention caps are implemented. Final mixed reconciliation evidence, authorization/storage regression review and exact-SHA validation remain.
+ > Status: `IN_PROGRESS` — manufacturing intraday shift scheduling, nested BOM alternative selection (including separately manufactured child BOMs), project document upload progress/error feedback, cumulative contract/advance/retention caps and integrity-verified private document streaming are implemented. Final mixed reconciliation evidence, authorization/storage regression review and exact-SHA validation remain.
 > Source of truth: live GitHub branch refs, commit history, files and workflow results.
 
 ## 1. Mission and boundaries
@@ -22,8 +22,8 @@ Assigned scope:
 
 ## 2. Branch and recovery state
 
-- Branch code HEAD before this documentation refresh: `e67588071d0893118595220fd26792f216845206`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`.
-- GitHub compare reports the assistant branch ahead by 668 commits and behind by 0; PR #64 reports 111 changed files. Re-fetch compare and PR metadata again at feature freeze.
+- Branch code HEAD before this documentation refresh: `7f21af1ebf85e414ecaf3a10c1204fe2667d5a67`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`.
+- GitHub compare reports the assistant branch ahead by 692 commits and behind by 0; PR #64 reports 111 changed files. Re-fetch compare and PR metadata again at feature freeze.
 - Manufacturing order writes enforce active branch membership for reservation, status transitions, material issue, output, operation status, time logs and direct costs. Branch-specific BOM operations and time-log operators are constrained to the order's branch.
 - The branch includes the earlier development integration commit `d1a8e46cc738536fe08e6b92f6c6ea3ae70cce72`; no merge has been made into `development`.
 - PR #64: `https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/64`, Draft, target `development`, unmerged.
@@ -48,7 +48,7 @@ Percentages are implementation estimates only and are not test-pass claims.
 | WBS hierarchy and approved weights | 97% | Draft cloning, versioned stage changes, approval/supersession, draft cancellation and historical report pinning are implemented |
 | Weighted physical and financial progress and daily reporting | 99% | Weighted trend, planned-vs-actual progress, immutable rejection evidence, historical item snapshots and explicitly linked/idempotent correction chains are implemented |
 | Valuations, journal posting, corrections and partial settlements | 99% | Shared-ledger posting, reversals, partial settlements, draft-correction cancellation, full contract amount caps, cumulative advance recovery and unreleased retention caps across revisions, correction-chain replacement and retry-safe reservations are implemented; final mixed scenario evidence remains |
-| Private project documents and downloads | 98% | Branch-role visibility and download isolation are covered for employee members; upload displays field errors and transfer progress, and storage failures clean up orphaned files; final adversarial permission/storage regression review remains |
+| Private project documents and downloads | 99% | Tenant/workspace/project-scoped UUID paths, local-disk enforcement, MIME/extension matching, SHA-256 and exact-size verification, an immutable verified temporary byte stream for download, branch authorization and integrity-failure Audit are implemented; adversarial streaming/cleanup regression evidence remains |
 | RTL React/Inertia screens | 99% | Capacity forecasts, weekly/date-specific shift editing, schedule start-time input, exact allocation windows/history, contract/WBS draft cancellation, valuation correction release, progress-report review/return, contract cap feedback, BOM alternative validation and project upload progress/errors are visible; final interaction polish remains |
 | Tenant/Workspace/Branch auth, finance permissions, audit and idempotency | 92% | Project branch reads now follow supported branch roles; project writes remain branch-manager-only; concurrency and broader adversarial authorization review remain |
 | CI, MySQL 8.4 and full quality evidence | Deferred | Per instruction, comprehensive test and CI execution is postponed until feature implementation is frozen; local WAMP/MySQL validation remains pending |
@@ -255,6 +255,12 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 - Project write controls are permission-gated by both the Workspace permission and an active branch-manager / organization-manager grant; legacy branchless projects remain visible but are writable only by Workspace-wide managers.
 - Project index branch options and cost centers are limited to branches the actor can actually manage, while project visibility still includes the actor's read-authorized branches.
 - PR #64 remains open and Draft. No merge to `development` or change to `main` was performed.
+
+
+- New contract valuations are rejected by the backend unless they reference the latest approved revision; historical revisions remain valid only for a correction linked to its source valuation. The latest-revision check occurs after the idempotency lookup so an existing valuation retry still returns the original record after a later amendment.
+- Private project document downloads now copy the source into a private `php://temp` stream while computing SHA-256 and byte count. The controller streams that exact verified snapshot instead of reopening the stored path after verification, preventing a file-replacement/content-modification race between integrity check and response.
+- Project document integrity failure now records the allowlisted `projects.document.integrity_failed` Audit event for missing/unreadable content, copy failure, size mismatch or SHA-256 mismatch; content mismatch takes precedence in the reason field when both hash and size differ.
+- Feature regression tests have been authored for child-BOM alternative propagation/reservation, rejection of new valuations on superseded revisions, idempotent historical valuation retries after amendments and modified private-document integrity. They are authored only and have not been executed on the current HEAD.
 
 ## 10. Remaining work and explicit dependencies
 
