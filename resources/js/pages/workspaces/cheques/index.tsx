@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+
+import { Button } from '@/components/ui/button';
 import type { FormEvent } from 'react';
 
 type Account = {
@@ -203,25 +205,24 @@ export default function WorkspaceChequesPage() {
     }
     function submitHolder(event: FormEvent<HTMLFormElement>, item: Cheque) {
         event.preventDefault();
-        holder
-            .transform((data) => ({
-                ...data,
-                transfer_type:
-                    item.direction === 'outgoing'
-                        ? 'endorsement'
-                        : data.transfer_type,
-            }))
-            .post(
-                '/workspaces/' +
-                    props.workspace.id +
-                    '/cheques/' +
-                    item.id +
-                    '/holder',
-                {
-                    preserveScroll: true,
-                    onSuccess: () => holder.reset(),
-                },
-            );
+        holder.transform((data) => ({
+            ...data,
+            transfer_type:
+                item.direction === 'outgoing'
+                    ? 'endorsement'
+                    : data.transfer_type,
+        }));
+        holder.post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/cheques/' +
+                item.id +
+                '/holder',
+            {
+                preserveScroll: true,
+                onSuccess: () => holder.reset(),
+            },
+        );
     }
 
     function transition(item: Cheque, status: string) {
@@ -1268,6 +1269,7 @@ function ReverseChequeSettlementForm({
     chequeId: number;
 }) {
     const form = useForm({ reason: '' });
+    const formErrors = form.errors as unknown as Record<string, string | undefined>;
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -1317,14 +1319,14 @@ function ReverseChequeSettlementForm({
             >
                 {form.processing ? 'در حال برگشت…' : 'برگشت تسویه و سند'}
             </button>
-            {form.errors.cheque ? (
+            {formErrors.cheque ? (
                 <span className="w-full text-xs text-destructive">
-                    {form.errors.cheque}
+                    {formErrors.cheque}
                 </span>
             ) : null}
-            {form.errors.payment ? (
+            {formErrors.payment ? (
                 <span className="w-full text-xs text-destructive">
-                    {form.errors.payment}
+                    {formErrors.payment}
                 </span>
             ) : null}
         </form>
@@ -1405,7 +1407,7 @@ function ChequeSettlementAllocationForm({
     const allocationsValid = parsedAmounts.every(
         (amount) => amount !== null && amount > 0n,
     );
-    const allocatedUnits = parsedAmounts.reduce(
+    const allocatedUnits = parsedAmounts.reduce<bigint>(
         (total, amount) => total + (amount ?? 0n),
         0n,
     );

@@ -504,7 +504,7 @@ function BankMultiAllocationForm({
     const validAmounts = parsedAmounts.every(
         (value) => value !== null && value > 0n,
     );
-    const allocatedUnits = parsedAmounts.reduce(
+    const allocatedUnits = parsedAmounts.reduce<bigint>(
         (total, value) => total + (value ?? 0n),
         0n,
     );

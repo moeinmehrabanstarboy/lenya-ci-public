@@ -85,7 +85,20 @@ export default function PayrollContractRevisionsPage(props: Props) {
         props.contracts[0]?.id.toString() ?? '',
     );
 
-    const form = useForm({
+    const form = useForm<{
+        effective_on: string;
+        reason: string;
+        contract_number: string;
+        employment_type: string;
+        job_title: string;
+        department_name: string;
+        ends_on: string;
+        pay_frequency: string;
+        base_salary: string;
+        currency: string;
+        weekly_working_hours: string;
+        contract?: string;
+    }>({
         effective_on: tomorrow,
         reason: '',
         contract_number: '',
@@ -99,7 +112,11 @@ export default function PayrollContractRevisionsPage(props: Props) {
         weekly_working_hours: '',
     });
 
-    const terminationForm = useForm({
+    const terminationForm = useForm<{
+        last_working_day: string;
+        reason: string;
+        contract?: string;
+    }>({
         last_working_day: today,
         reason: '',
     });
