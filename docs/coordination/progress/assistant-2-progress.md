@@ -582,3 +582,14 @@ Base branch HEAD: `fe207422ab5c9977b0589a1c09fa03f748e8e3d6`
 - Confirmed UI's `is_current` contract is numeric: mapping service SQL returns `CASE ... THEN 1 ELSE 0 END AS is_current`, and TS type is `number`; filter `mapping.is_current === 1` is correct.
 - Regression fixture now uses the second Workspace owner when initializing its own chart of accounts; foreign-account check restores the first Tenant. This correction is present in `38ca5bd766218085f55154b34d9fcf1efb2a1584` and descendants.
 - Prepared style fix is based on current HEAD `b090549f1e05965d00872e4a362278a5198bc4f0`; not yet published while MySQL run `47700708351` remains in progress.
+
+
+## Pint fix published / new validation started
+
+- Pint correction is published in Commit `1cb4755c4a04d25bc0e40b043bb538d98f05b92f` (parent `b090549f1e05965d00872e4a362278a5198bc4f0`).
+- The correction adds `Illuminate\\Database\\QueryException` to imports and uses the short class name in both catches. No test behavior/assertion changed.
+- Previous validation `47700708351`, exact SHA `2cd115fca3ef72c7bf88de8c89f6cfe3abd01c89`: Security and Payment succeeded; Quality failed only the Pint import style check; MySQL 8.4 reported 663 passed, 1 failed, 1 skipped (the only failing test was the unrelated Cheque date-boundary test).
+- The two mapping tests, all WMA approval tests, and all manufacturing tests passed in that MySQL run; the earlier incorrect second-Workspace owner fixture is fixed.
+- New complete validation run `47701175290` is running against exact code SHA `1cb4755c4a04d25bc0e40b043bb538d98f05b92f`; Security has succeeded, while Quality build, MySQL suite and Payment are still running.
+- Current code SHA under validation: `1cb4755c4a04d25bc0e40b043bb538d98f05b92f`.
+- Branch Progress update itself uses only `docs/coordination/progress/**`, which is ignored by the validation workflow; it does not change application code or the tested source tree.
