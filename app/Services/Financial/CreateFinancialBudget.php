@@ -51,6 +51,12 @@ class CreateFinancialBudget
             }
 
             $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
+            $this->authorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                $branchId,
+            );
 
             if ($branchId !== null) {
                 $branchExists = Branch::query()
