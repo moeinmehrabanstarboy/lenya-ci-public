@@ -303,3 +303,15 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - This check is authored but intentionally not executed yet. Comprehensive validation remains reserved for feature freeze. At this snapshot, a push-triggered assistant-2-validation workflow was queued and must not be treated as a final result.
 - The data model is one Organization per Workspace; therefore an additional branch from a different Organization cannot exist inside the same Workspace. The relevant isolation test is foreign-Workspace branch-ID rejection, plus inactive-branch rejection and same-Organization cross-branch access. Prior notes requesting a same-Workspace cross-Organization scenario should be interpreted under this structural constraint, not as permission to create multiple Organizations per Workspace.
 - Latest code/test commit at this checkpoint: `f6d1ae348d9edf72ed3a40657929513038ebfabf`. Compare currently reports 723 commits ahead / 0 behind `development@d811ca0c6881a2ab9281a9a030ce6f978f34e58a`. PR #64 remains Draft and unmerged; `main` and other assistants' branches were not modified.
+
+
+## 14. Authorization hardening — inactive organization-manager source branch — 2026-12-06
+
+- Security finding: a branch-scoped `organization_manager` membership could continue granting organization-wide access after the branch on which that membership was recorded became inactive. Checking only the target branch was insufficient; the source membership branch itself must remain active.
+- Manufacturing fix: `fca2721fe457bbab07c221158cc73f3992dcfed5` adds an active-source-branch predicate to authorization and to the membership query used to derive visible organization branches/work centres.
+- Project-accounting fix: `02fa88cc9efadcfed6aef6d61a7e04329d7714b1` adds the same active-source predicate to project read/write authorization, the project index scope and period-report branch scope.
+- Manufacturing regression coverage: `f504bcfdd9ee9e92514bab302fff5174ece5e34b` extends the organization-manager workflow to deactivate the manager's source branch and assert that another still-active peer branch/work centre disappears and writes are rejected. The same test also retains the foreign-workspace branch-ID denial case.
+- Project regression coverage: `480f943e32793c010d67d8d5a6d59bd0f05a5e7e` verifies that an organization manager can initially view/manage a project in a peer branch, then loses project-list visibility and dashboard access after the source branch is deactivated.
+- Both regression paths are authored only; no local test or final CI pass is claimed. The exact-SHA validation stage must execute them on the final branch head.
+- The membership query now consistently requires `branches.status = active` in the authorization methods and the branch-scope discovery queries. A source branch deactivation therefore revokes the organization-wide grant rather than leaving a stale organization capability.
+- PR #64 remains Draft and unmerged, targeting `development`. `main`, `development` and other assistant branches remain untouched.
