@@ -7,21 +7,21 @@
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Working branch: `assistant-4-operations-vertical-ux`
 - Mission base commit: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Latest checkpoint: `d6d739793595a9dd6dda2b79ae8cde07071772be` (progress file bootstrap)
+- Latest checkpoint: `f979955d62bc51ed6a8ab0a841baeef0108dd46e` (CI Oxfmt formatter-only commit; temporary formatter workflow removed in the following checkpoint).
 - Scope: shared operations, customers/suppliers, Store, Restaurant, Gaming Center, Hospitality, and UX.
 - Exclusions: payroll/tax/cheques; manufacturing/WIP/project accounting; subscriptions, external payments, loyalty, API, webhooks and import/export except documented consumer contracts.
 - Do not modify `development`, `main`, or any other assistant branch. No branch deletion or force push.
 
 ## Current status
 
-- Mission state: party/customer/supplier checkpoint committed; Hospitality reservation date/availability/branch-authorization test coverage is the active workstream.
-- Actual overall progress: **10%**. Repository/history audit, customer/supplier end-to-end review and the first revision-safe party UI/backend checkpoint are complete; vertical audit and feature work remain.
+- Mission state: party/customer/supplier UI and backend revision-safe history completed; Hospitality reservation/availability/branch coverage added and passed on MySQL 8.4; Restaurant reservation/Waitlist coverage added and awaiting CI.
+- Actual overall progress: **16%**. Repository/history inventory, customer/supplier defects, revision-safe party edits, Hospitality reservation regression coverage and Restaurant reservation/Waitlist test coverage are complete as code checkpoints; full vertical UX/security audit and comprehensive CI remain.
 - Completed audit findings:
   - The customer/supplier filter already runs in the server Query Builder before `paginate(20)`; it includes `both` records for either relevant directory.
   - Existing server route `PATCH /workspaces/{workspace}/operations/parties/{party}`, Controller validation and `SharedOperationsService::updateParty()` already exist.
   - Service updates are transaction-scoped, lock the party row, enforce Tenant/Workspace scope, reject duplicate name/code and write an Audit event.
   - Branch-scoped users are intentionally denied access to the workspace-wide party directory; existing feature coverage checks read and update denial.
-  - UI is stale/incorrect: it states server filtering and editing do not exist; its search submits to the general `/operations/parties` URL even on customer/supplier Store pages, dropping the vertical's `party_kind`; there is no party edit form/action; local filtering is applied only to the current page.
+- Customer/supplier UI defects are corrected: server-side type filter survives search, list filtering is no longer client-only, stale warning removed, edit form uses the real PATCH route, and update payload includes revision plus idempotency key.
 - Existing route/page families found:
   - Store live pages: overview, products, inventory, purchases, purchase payments, sales, orders, customers, suppliers, variants, returns and reports.
   - Restaurant: menu, floor, orders, reservations, billing and reports.
@@ -37,16 +37,12 @@
 
 ## Files changed / unfinished work
 
-- Mission code checkpoint committed in `e83612c23b02b76f88f6b44234c693bbe89d11e0`: Store party UI, Controller/Service update revision+idempotency, append-only party history migration, and Feature/Frontend regression tests.
-- Progress file bootstrapped in `d6d739793595a9dd6dda2b79ae8cde07071772be` and party audit checkpoint updated in `9e3fb7605752123ab5d7cfaaa546df4fe236e5d2`.
-- Current CI lint issue being fixed in this checkpoint: unused `useMemo` import left behind after switching party list to server filtering.
-- Local working-tree contents are not observable through GitHub connector; preserve and inspect them when using a local clone. No local changes have been deleted.
-- Next planned code files:
-  - `resources/js/components/workspaces/operations/operations-live-page.tsx`: correct search URL, remove current-page-only filtering, add real edit form using existing PATCH route, pass optimistic revision token.
-  - `app/Services/Operations/SharedOperationsService.php`: validate optimistic timestamp/revision token within existing transaction and include revision facts in safe audit metadata.
-  - `app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php`: validate optional expected update token.
-  - `tests/Feature/Operations/StoreVerticalRoutesTest.php`: prove filter-before-pagination, search and stale-edit handling.
-  - `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`: guard against regressing to wrong customer/supplier URL and missing real edit route.
+- Party checkpoint committed in `e83612c23b02b76f88f6b44234c693bbe89d11e0`: Store party UI, Controller/Service update revision+idempotency, append-only party history migration, Feature and Frontend contract tests.
+- Hospitality test checkpoint committed in `03e38944dfa32b8d2755391464224b754f63c50d`; branch fixture correction and Pint style correction committed in `39a192cfe0e16597aa572f0c9ebe6e1227ed92bd` and `182e0e4e1f5695ba0fe4bd9a8e7b15b75474d538`.
+- Restaurant reservation/Waitlist tests committed in `1ef3cfc4b2f0b1f2aae9b890346dcc622e1d067f`; SQLite/MySQL execution is pending.
+- Oxfmt formatter commit created by the temporary runner: `f979955d62bc51ed6a8ab0a841baeef0108dd46e`. The temporary workflow was removed after formatter execution; CI `vp fmt --check` is still required to prove the result.
+- Latest progress checkpoint and handoff updates are committed with every logical stage. Local working-tree status remains unavailable through the GitHub connector; no local changes were deleted.
+- Remaining work is now the vertical audit and UX/security completion, not the party implementation.
 
 ## Backend contracts and ownership
 
@@ -93,7 +89,7 @@
 - Coverage gap: repository tree currently contains only `tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php`; no dedicated test class for availability/date updates/branch-only access was found.
 - Added `tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php` with three focused scenarios: adjacent versus overlapping ranges and revision/idempotency; checked-in stay extension updates the open folio; branch-scoped members cannot read or write another branch.
 - Hospitality Feature tests ran against MySQL 8.4 on SHA `03e38944dfa32b8d2755391464224b754f63c50d`: two of three new scenarios passed (availability/overlap/revision/idempotency and checked-in extension/folio); the branch-access scenario initially failed because the test called `CreateBranch` directly after HTTP requests had cleared `CurrentTenant`. The test now explicitly restores the tenant context before the direct service call.
-- The full suite result on SHA `03e38944dfa32b8d2755391464224b754f63c50d` was 659 passed, 1 failed, 1 skipped (5,079 assertions); the one failure was the branch test setup issue and is fixed. On SHA `f46f487d17f480bcee3c522ae5b633bad5b85933`, static checking stopped at one Pint style issue in the new test file (`Collection` import/PHPDoc); this has been corrected in the current checkpoint. Frontend Oxfmt verification is still pending.
+- MySQL 8.4 workflow on SHA `182e0e4e1f5695ba0fe4bd9a8e7b15b75474d538` succeeded: **660 passed, 1 skipped (5,083 assertions)** in 103.61 seconds. This includes the Hospitality reservation/date-extension/branch-isolation tests after their fixture correction. The Restaurant reservation/Waitlist test class was added after this run and is not included in that count.
 
 ## Active workstream checkpoint — Restaurant reservation and Waitlist
 
@@ -106,15 +102,15 @@
 
 ## Latest CI checkpoint
 
-- Current branch head before this checkpoint: `182e0e4e1f5695ba0fe4bd9a8e7b15b75474d538`.
+- Current branch head before this cleanup checkpoint: `f979955d62bc51ed6a8ab0a841baeef0108dd46e`.
 - Security Audit on this SHA: success.
-- Changed-frontend Oxfmt check still fails on `resources/js/components/workspaces/operations/operations-live-page.tsx` and `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`; OpenAPI, frontend contract and build steps were skipped after this failure. A temporary branch-only workflow (`.github/workflows/assistant4-oxfmt-repair.yml`) has been added to run the locked repository formatter and commit only those two formatted files; it must be removed immediately after its output is validated.
-- MySQL 8.4 full test workflow and payment-gateway workflow were still running at last observation.
+- The temporary Oxfmt repair workflow ran successfully and produced formatter commit `f979955d62bc51ed6a8ab0a841baeef0108dd46e`; it was removed from the branch immediately after use. The next normal CI run must confirm `vp fmt --check` passes for both formatted files.
+- On SHA `1ef3cfc4b2f0b1f2aae9b890346dcc622e1d067f`, MySQL 8.4 reached migrations but its full test job was cancelled by the subsequent formatter push; it did not validate the new Restaurant tests. The payment-gateway workflow on the previous SHA succeeded.
 - No local WAMP, manual browser, production or mobile test was executed.
 
 ## Exact next step
 
-1. Let the temporary Oxfmt workflow produce its formatter-only commit and confirm the two files pass `vp fmt --check`.
-2. Remove the temporary workflow file from this branch and update this progress record.
-3. Verify the new Restaurant reservation/Waitlist Feature tests on SQLite and MySQL 8.4; correct only evidenced setup or product defects.
-4. Verify TypeScript, frontend contract, OpenAPI and production build steps, then continue Store/Gaming/Hospitality UX and accessibility review.
+1. Confirm this branch cleanup commit triggers CI and that Oxfmt, TypeScript, frontend contracts, OpenAPI and production build complete.
+2. Run the new `RestaurantReservationWorkflowTest` on SQLite and MySQL 8.4; fix any demonstrated test setup or product defect without weakening assertions.
+3. Continue Store, Restaurant, Gaming and Hospitality UX, keyboard/accessibility, financial permission display and responsive audits.
+4. Run the final comprehensive suite after Feature Freeze, update this file with exact outcomes, and keep PR #67 Draft until review; never merge directly.
