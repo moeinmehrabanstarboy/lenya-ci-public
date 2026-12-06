@@ -17,6 +17,7 @@ paths:
     get:
       operationId: listParties
       summary: List customers, suppliers, and business partners
+      description: Requires parties:read and workspace-wide access. Branch-scoped tokens are rejected with 403 because parties do not yet have branch ownership.
       security:
         - BearerToken: []
       parameters:
@@ -164,6 +165,7 @@ paths:
     get:
       operationId: listProducts
       summary: List products and services
+      description: Requires products:read and workspace-wide access. Branch-scoped tokens are rejected with 403 because products do not yet have branch ownership.
       parameters:
         - name: status
           in: query
@@ -299,6 +301,7 @@ paths:
     get:
       operationId: listSales
       summary: List sales records within the caller's permitted branches
+      description: Requires sales:read. Results are restricted to the branches currently assigned to the caller.
       parameters:
         - name: status
           in: query
@@ -517,6 +520,7 @@ paths:
     get:
       operationId: getImportStatus
       summary: Read import processing status and row counts
+      description: Requires imports:read and returns only records in the token-bound workspace.
       responses:
         '200':
           description: Import status, validation counts, and non-sensitive processing metadata.
@@ -694,6 +698,7 @@ paths:
     get:
       operationId: getExportStatus
       summary: Read export status and its temporary download URL
+      description: Requires exports:read and returns only records in the token-bound workspace.
       responses:
         '200':
           description: Export status and an optional URL requiring the same bearer token.
@@ -718,6 +723,7 @@ paths:
     get:
       operationId: downloadExport
       summary: Download a private export while its 24-hour validity window is open
+      description: Requires exports:read and the bearer token bound to the workspace that owns the export.
       responses:
         '200':
           description: CSV or XLSX file.
@@ -858,6 +864,7 @@ paths:
     delete:
       operationId: disableWebhookEndpoint
       summary: Disable a webhook endpoint without deleting its history
+      description: Requires webhooks:manage. The endpoint is disabled while delivery history is retained.
       responses:
         '200':
           description: Endpoint disabled without deleting its delivery history.
@@ -880,7 +887,7 @@ paths:
     post:
       operationId: retryWebhookDelivery
       summary: Manually retry a failed delivery
-      description: Up to three manual retries are allowed per delivery.
+      description: Requires webhooks:manage. Up to three manual retries are allowed per delivery.
       responses:
         '202':
           description: Retry queued.
