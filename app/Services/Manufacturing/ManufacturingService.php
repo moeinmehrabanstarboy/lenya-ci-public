@@ -77,6 +77,18 @@ final class ManufacturingService
         return [$tenant, $workspace, $membership];
     }
 
+    private function assertWorkspaceWideManagement(string $role, int $workspaceId): void
+    {
+        if (in_array($role, ['owner', 'admin', 'manager'], true)
+            || $this->permissions->allows($role, 'workspace.manage', $workspaceId)) {
+            return;
+        }
+
+        throw new AuthorizationException(
+            'فرمول‌های تولید در سطح کل فضای کاری مشترک‌اند؛ مدیریت آن‌ها فقط برای مدیران فضای کاری مجاز است.',
+        );
+    }
+
     private function assertBranchAccess(
         int $tenantId,
         int $workspaceId,
@@ -2509,6 +2521,9 @@ final class ManufacturingService
     {
         return DB::transaction(function () use ($workspaceId, $actor, $bomId, $data): int {
             [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $this->assertWorkspaceWideManagement((string) $membership->role, (int) $workspace->getKey());
+            $this->assertWorkspaceWideManagement((string) $membership->role, (int) $workspace->getKey());
+            $this->assertWorkspaceWideManagement((string) $membership->role, (int) $workspace->getKey());
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
             $bom = DB::table('manufacturing_boms')
                 ->where('tenant_id', $tenant->getKey())
@@ -2629,6 +2644,7 @@ final class ManufacturingService
     {
         DB::transaction(function () use ($workspaceId, $actor, $bomId): void {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $this->assertWorkspaceWideManagement((string) $membership->role, (int) $workspace->getKey());
             $bom = DB::table('manufacturing_boms')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
