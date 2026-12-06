@@ -225,6 +225,18 @@ After feature freeze, run and fix failures in this order:
   - `41b50dfcb05ae2d22ad034d0369447e1d917d3c6` — cheque aging timezone contract assertion.
 - Primary-source legal verification remains an external gate: publicly indexed secondary summaries were found for 1405 rates, but the official source documents were not retrievable in this review. No statutory tax/insurance rates or actual tax submission provider have been activated from secondary summaries.
 
+## Security checkpoint — branch-isolated payroll corrections
+
+- The payroll correction page had defense-in-depth gaps: selected-run slips were fetched by tenant/workspace/run only, and correction lines were joined to employees without verifying that the line referenced that employee's immutable historical slip.
+- Both data paths now fail closed for branch-scoped users: payslips are restricted by `slips.branch_id`; correction lines join the original slip on tenant, workspace, slip ID and employee ID, then restrict by `original_slips.branch_id`. Workspace-wide owner/admin access remains unchanged because its branch scope is `null`.
+- Added a regression test that deliberately simulates inconsistent legacy records by attaching a foreign-branch slip/line to a visible run/correction while the draft is still mutable. The page must return only the authorized branch's slip and correction lines, with filtered snapshot totals.
+- Regression test code is committed but not executed. The complete feature test suite, static analysis, frontend build and Actions remain deferred to the final validation phase.
+- Commits:
+  - `2e5ff3cd05a5d159abec35563a4b49a252bff4e7` — branch filtering and employee-to-slip join integrity in correction page.
+  - `73c51847082dee1f222da1a75814bc4363e849e3` — cross-branch correction data leakage regression test.
+- No migration/schema changes were required; current composite tenant/workspace foreign keys already support the tested fixture.
+- The active branch remains separate from `development`; no PR or merge has been created. Preserve the existing branch for review and recovery.
+
 ## Recovery instructions for a restarted assistant
 
 1. Re-read this file and `docs/coordination/assigned-workstreams/assistant-1-compliance-operations.md`.
