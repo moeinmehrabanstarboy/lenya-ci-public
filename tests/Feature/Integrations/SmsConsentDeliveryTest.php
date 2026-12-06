@@ -253,5 +253,41 @@ final class SmsConsentDeliveryTest extends TestCase
             ->where('event_key', 'sms.message.delivered')
             ->where('subject_id', $messageId)
             ->count());
+
+        $lateFailure = [
+            'message_id' => $providerMessageId,
+            'status' => 'failed',
+            'status_code' => 503,
+        ];
+        $lateFailureBody = json_encode($lateFailure, JSON_THROW_ON_ERROR);
+        $lateFailureTimestamp = (string) (time() + 1);
+        $lateFailureSignature = hash_hmac(
+            'sha256',
+            $lateFailureTimestamp.'.'.$lateFailureBody,
+            $secret,
+        );
+
+        $this->postJson('/api/v1/sms/delivery-report', $lateFailure, [
+            'X-Sms-Timestamp' => $lateFailureTimestamp,
+            'X-Sms-Signature' => $lateFailureSignature,
+        ])->assertOk()->assertJsonPath('data.accepted', true);
+
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $messageId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'delivered',
+            'provider_status_code' => 200,
+        ]);
+        $this->assertDatabaseHas('sms_delivery_reports', [
+            'provider_message_id' => $providerMessageId,
+            'status' => 'delivered',
+        ]);
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'sms.message.delivered')
+            ->where('subject_id', $messageId)
+            ->count());
     }
 }
