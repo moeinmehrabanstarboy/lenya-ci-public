@@ -678,6 +678,8 @@ final class WorkspacePayrollController extends Controller
             ],
         ]);
 
+    }
+
     public function downloadCalculationSnapshot(
         Request $request,
         Workspace $workspace,
@@ -750,6 +752,5 @@ final class WorkspacePayrollController extends Controller
                 'X-Content-Type-Options' => 'nosniff',
             ],
         );
-    }
     }
 }
