@@ -5,6 +5,7 @@ namespace Tests\Feature\Queue;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Tests\TestCase;
@@ -67,6 +68,21 @@ class QueueAfterCommitDispatchTest extends TestCase
                 "Queue connection [{$connection}] must keep a job reserved longer than its maximum execution timeout.",
             );
         }
+    }
+
+    public function test_financial_due_reminders_run_frequently_enough_for_workspace_local_timezones(): void
+    {
+        $event = collect(Schedule::events())->first(
+            static fn ($scheduled): bool => str_contains(
+                (string) $scheduled->command,
+                'financial:send-due-reminders',
+            ),
+        );
+
+        $this->assertNotNull($event);
+        $this->assertSame('*/15 * * * *', $event->expression);
+        $this->assertTrue($event->withoutOverlapping);
+        $this->assertSame(14, $event->expiresAt);
     }
 
     public function test_all_supported_async_queue_drivers_default_to_after_commit_dispatch(): void
