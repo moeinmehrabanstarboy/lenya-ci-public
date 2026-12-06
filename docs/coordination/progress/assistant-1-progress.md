@@ -237,6 +237,28 @@ After feature freeze, run and fix failures in this order:
 - No migration/schema changes were required; current composite tenant/workspace foreign keys already support the tested fixture.
 - The active branch remains separate from `development`; no PR or merge has been created. Preserve the existing branch for review and recovery.
 
+## Security checkpoint — branch-isolated ledger, accounts and budgets
+
+- Added shared branch-scope authorization to the finance authorization support. Workspace owners/admins retain workspace-wide access; branch-scoped users are limited to active branch memberships. Empty branch scope fails closed.
+- Financial account index now limits account names, branch options and balances to assigned branches. Balances are aggregated from ledger lines joined to their owning ledger entries and filtered by the entry branch; workspace-wide accounts are not exposed to branch users. Account create/update/status services now enforce both current and target account branch access.
+- Financial reports now apply the same branch scope to all summary/category aggregates, reject explicitly selected unauthorized branches, and only return assigned branches in filters. The same service guard also protects export.
+- Ledger read now scopes entries, account filters, branch filters, accounts, cost centers and branch selectors. It hides shared/foreign account names from line details and search, and branch-scoped users cannot select unassigned branch/account filters. Reversal is restricted to the original entry's branch.
+- Ledger writes enforce branch access for the target branch and every financial account. Branch users cannot post to another branch or use workspace-wide accounts. Cost-center create/status operations are branch scoped; workspace-wide category create/status changes are reserved for workspace owners/admins.
+- Budgets are limited to assigned branches in list, branch selectors, currency choices, create and status services. Workspace-wide and other-branch budgets are hidden and cannot be changed by branch members. Budget form date default now comes from the organization's timezone; users without a branch cannot submit unusable forms.
+- Added regression coverage for account/balance/report isolation, ledger read/search/post/reversal and shared reference permissions, and budget visibility/create/status boundaries. This is test-code coverage only; test execution, PHP static analysis, TypeScript checks, frontend build and Actions remain intentionally deferred until final validation.
+- Relevant commits:
+  - `cb6fcf8281a8939dbfbc8414d19dbc429eb4c932`, `8312dc3923dbccb131d627c85d55c59ad4184777`, `869c7fd3ba895261b04985e46538ac7031bb62e8` — financial account authorization, branch-only listings/balances and cleanup.
+  - `cce08ca12444594f9ea913d446cdf3c92f802a82`, `50fae8a395d1ee345e43c2d87769230c65b0be7f` — financial report data and branch-filter authorization.
+  - `f582e385aaeee849ce6e8ffbe3c82a02c267c89d`, `460c71affafc38a90befcfd1ddcf315f91379e7a`, `a2558c9acc727da35fe825c46c08be842ae07a7b` — financial account create/update/status branch guards.
+  - `a93369f4010b93f313c92a32a7011d16d3f9470d` — account/report cross-branch regression test.
+  - `90a9b41f2e70f7cfc202e4f818a83689c66705c5`, `1be82038a51b9f7556788085310efaed4d6607d6`, `a9b2efa5a7ef55a21b81d45f32ed4fd8fc4affc3` — workspace-wide reference guard, ledger posting scope and reversal scope.
+  - `82376f4f123fda3f60831961681f0c66bb69bcae`, `d06786994bc1bd283f0064126950eed1e0cf0284`, `b3986905935da91ed0263ae4bc5231c9e4d1c42e` — cost-center and category mutation boundaries.
+  - `dd65c54b18ff2aafeaab26fde745c88a90cf7df1`, `285efb874dc7e7fa74c6134e4f4af711d31397c7`, `582d8db270219d438a85341a4a65af0fe6d630d9` — budget create/status/list branch scope.
+  - `86ec9a011f9ce1aa9615608ca27225c9ca0b157f`, `6a1c55c2dcd9dd46b608af9551fe2f3c7468499f`, `e434909bea617bd92db5dfaf746e65cc04fd3fa1` — budget selectors, organization-local date default and UI scope.
+  - `e26da8a15f487f9020fd89f806c42a302cacb49c`, `3bba9bea87c1ad02ad6e9b3bf0416708f2f10894`, `2e6d5ccfe2ea4d0b9d23cd67f80d5a729e47706f`, `6621b364636fc2a2a33f2da79b22f79ea3e32597` — ledger read scope, permission props, UI controls and scoped search.
+  - `bd5281fea4be23b7d46e47af9ea907e48dcbeac1`, `ab3e5fc9a3cf08a41f62c2c30830ba5e5db659b8`, `ededa69af943c55e9ada78401cf1f20ae7f5426c`, `5030766229b5a89cf4437e6c2f3c5d13499eae93` — regression tests and no-branch UX guards.
+- All changes remain on `assistant-1-compliance-operations`. `development`, `main`, historical branches and the other assistants' branches were not modified. No PR was opened; feature freeze and final validation are still required.
+
 ## Recovery instructions for a restarted assistant
 
 1. Re-read this file and `docs/coordination/assigned-workstreams/assistant-1-compliance-operations.md`.
