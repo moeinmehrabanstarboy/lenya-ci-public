@@ -97,15 +97,50 @@ final class CreateSalesTaxInvoiceSnapshot
                 abort_unless($allowed, 403, 'برای تهیه صورتحساب باید دسترسی به شعبه فروش داشته باشید.');
             }
 
-            $ledgerEntryExists = DB::table('ledger_entries')
+            $receivable = DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('sale_order_id', $saleOrderId)
+                ->lockForUpdate()
+                ->first([
+                    'branch_id',
+                    'journal_entry_id',
+                    'currency',
+                    'total_amount',
+                    'base_total',
+                ]);
+
+            if (! $receivable
+                || $receivable->journal_entry_id === null
+                || (int) $receivable->journal_entry_id !== (int) $order->ledger_entry_id
+                || (int) ($receivable->branch_id ?? 0) !== (int) ($branchId ?? 0)
+                || strtoupper((string) $receivable->currency) !== strtoupper((string) $order->currency)
+                || Decimal::compare((string) $receivable->total_amount, (string) $order->total_amount) !== 0) {
+                throw ValidationException::withMessages([
+                    'sale_order' => 'ارتباط سفارش فروش، سند دریافتنی و دفترکل سازگار نیست؛ Snapshot مالیاتی متوقف شد.',
+                ]);
+            }
+
+            $organizationCurrency = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('status', 'active')
+                ->value('currency');
+
+            $ledgerEntry = DB::table('ledger_entries')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('id', $order->ledger_entry_id)
-                ->exists();
+                ->first(['type', 'branch_id', 'amount', 'currency']);
 
-            if (! $ledgerEntryExists) {
+            if (! $ledgerEntry
+                || $ledgerEntry->type !== 'journal'
+                || (int) ($ledgerEntry->branch_id ?? 0) !== (int) ($branchId ?? 0)
+                || ! is_string($organizationCurrency)
+                || strtoupper((string) $ledgerEntry->currency) !== strtoupper($organizationCurrency)
+                || Decimal::compare((string) $ledgerEntry->amount, (string) $receivable->base_total) !== 0) {
                 throw ValidationException::withMessages([
-                    'sale_order' => 'سند دفترکل فروش پیدا نشد؛ تهیه Snapshot مالیاتی متوقف شد.',
+                    'sale_order' => 'سند دفترکل با دریافتنی ثبت‌شده فروش سازگار نیست؛ Snapshot مالیاتی متوقف شد.',
                 ]);
             }
 
