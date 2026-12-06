@@ -4,7 +4,6 @@ namespace Tests\Feature\Tax;
 
 use App\Models\Plan;
 use App\Models\User;
-use App\Models\Workspace;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tax\CreateSalesTaxInvoiceSnapshot;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -107,7 +106,7 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
 
         try {
             app(CreateSalesTaxInvoiceSnapshot::class)->execute($workspace, $owner, $firstOrderId);
-            $this->fail('A sale must not create a tax snapshot from another sale\'s ledger entry.');
+            $this->fail('A sale must not create a tax snapshot from another sale ledger entry.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('sale_order', $exception->errors());
         }
