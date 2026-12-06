@@ -27,7 +27,9 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -102,7 +104,7 @@ class CalculatePayrollRunTest extends TestCase
         $employee = $this->createActiveEmployee($workspace, $owner, $branch->getKey(), 'PAY-001');
         $this->createPayrollComponent($workspace, $owner, 'ALLOWANCE', 'مزایای ماهانه', 'earning', true, false);
         $this->createPayrollComponent($workspace, $owner, 'ADVANCE', 'مساعده', 'deduction', false, false);
-        [$taxRules, $insuranceRules] = $this->createActiveRules($workspace, $owner);
+        [$taxRules, $insuranceRules] = $this->createActiveRules($workspace, $owner, '2026-03-21', null, 'year_to_date');
 
         $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
             'period_code' => 'PAY-2026-03',
@@ -139,6 +141,8 @@ class CalculatePayrollRunTest extends TestCase
                             'is_insurable' => false,
                         ],
                     ],
+                    'taxable_income_ytd' => '22000',
+                    'tax_paid_ytd' => '1000',
                 ],
             ],
         ];
@@ -169,6 +173,64 @@ class CalculatePayrollRunTest extends TestCase
             'net_amount' => '11000.0000',
             'status' => 'draft',
         ]);
+        $slipId = (int) DB::table('payroll_slips')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('run_id', $run->getKey())
+            ->value('id');
+        $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 1);
+
+        $snapshotRecord = DB::table('payroll_slip_calculation_snapshots')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('slip_id', $slipId)
+            ->first(['snapshot_version', 'snapshot_ciphertext', 'snapshot_hash']);
+
+        $this->assertNotNull($snapshotRecord);
+        $this->assertSame('lenya.payroll.calculation.v1', $snapshotRecord->snapshot_version);
+        $this->assertStringNotContainsString('22000', $snapshotRecord->snapshot_ciphertext);
+
+        $snapshotJson = Crypt::decryptString((string) $snapshotRecord->snapshot_ciphertext);
+        $snapshot = json_decode($snapshotJson, true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame(hash('sha256', $snapshotJson), $snapshotRecord->snapshot_hash);
+        $this->assertSame($slipId, $snapshot['scope']['slip_id']);
+        $this->assertSame((int) $employee->getKey(), $snapshot['scope']['employee_id']);
+        $this->assertSame((int) $contractId = DB::table('payroll_slips')->where('id', $slipId)->value('contract_id'), $snapshot['scope']['contract_id']);
+        $this->assertSame('22000', $snapshot['inputs']['submitted']['taxable_income_ytd']);
+        $this->assertSame('1000', $snapshot['inputs']['submitted']['tax_paid_ytd']);
+        $this->assertSame('1000', $snapshot['inputs']['resolved']['tax_paid_ytd']);
+        $this->assertSame('year_to_date', $snapshot['rules']['income_tax']['rules']['basis']);
+        $this->assertSame('tax-run-v1', $snapshot['rules']['income_tax']['version']);
+        $this->assertSame('10000.0000', $snapshot['contract']['base_salary']);
+        $this->assertSame('12000.0000', $snapshot['result']['gross_total']);
+        $this->assertSame('11000.0000', $snapshot['result']['net_total']);
+
+        try {
+            DB::table('payroll_slip_calculation_snapshots')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('slip_id', $slipId)
+                ->update(['snapshot_hash' => str_repeat('0', 64)]);
+            $this->fail('Payroll calculation snapshots must reject updates at database level.');
+        } catch (QueryException) {
+            $this->assertSame(
+                $snapshotRecord->snapshot_hash,
+                DB::table('payroll_slip_calculation_snapshots')->where('slip_id', $slipId)->value('snapshot_hash'),
+            );
+        }
+
+        try {
+            DB::table('payroll_slip_calculation_snapshots')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('slip_id', $slipId)
+                ->delete();
+            $this->fail('Payroll calculation snapshots must reject deletes at database level.');
+        } catch (QueryException) {
+            $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 1);
+        }
+
         $this->assertDatabaseCount('payroll_slip_lines', 3);
         $this->assertDatabaseHas('payroll_slip_lines', [
             'slip_id' => DB::table('payroll_slips')->where('run_id', $run->getKey())->value('id'),
@@ -667,14 +729,15 @@ class CalculatePayrollRunTest extends TestCase
         User $owner,
         string $startsOn = '2026-03-21',
         ?string $endsOn = null,
+        string $taxBasis = 'period',
     ): array {
         return [
-            $this->createTaxRule($workspace, $owner, 'tax-run-v1', $startsOn, $endsOn),
+            $this->createTaxRule($workspace, $owner, 'tax-run-v1', $startsOn, $endsOn, $taxBasis),
             $this->createInsuranceRule($workspace, $owner, 'insurance-run-v1', $startsOn, $endsOn),
         ];
     }
 
-    private function createTaxRule(Workspace $workspace, User $owner, string $version, string $startsOn, ?string $endsOn): PayrollRuleSet
+    private function createTaxRule(Workspace $workspace, User $owner, string $version, string $startsOn, ?string $endsOn, string $basis = 'period'): PayrollRuleSet
     {
         $rule = app(CreatePayrollRuleSet::class)->execute($workspace, $owner, [
             'rule_type' => 'income_tax',
@@ -687,7 +750,7 @@ class CalculatePayrollRunTest extends TestCase
             'source_document_date' => $startsOn,
             'source_url' => 'https://tax.gov.ir/payroll-rule',
             'rules' => [
-                'basis' => 'period',
+                'basis' => $basis,
                 'exemption' => '0',
                 'base_salary_taxable' => false,
                 'brackets' => [
