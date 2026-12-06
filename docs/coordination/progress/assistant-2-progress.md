@@ -250,13 +250,27 @@ Before implementation:
 
 ## Prepared implementation — partial-output WIP reconciliation
 
-- Prepared commit: `c37b5bb97dff76a25447287c68a823786f92cff3` (parent `b411d882eee8f2b1ac618b815e5b69a43822d845`); not yet moved to the branch ref.
+- Implementation commit: `c37b5bb97dff76a25447287c68a823786f92cff3` (parent `b411d882eee8f2b1ac618b815e5b69a43822d845`), included in the fast-forwarded branch head `b7d14982c2090ddcb1fcc62d87066723e745b97d`.
 - `ManufacturingService::recordOutput` now validates a non-zero rounded output unit cost, reads the authoritative shared inventory movement cost, rejects missing/mismatched currency or a capitalization amount exceeding WIP, and writes the WIP credit using the actual receipt `total_cost` and unit cost.
 - The rounding difference stays in WIP instead of allowing finished-stock value and WIP credit to diverge.
 - Added regression test `test_partial_output_keeps_wip_and_finished_stock_values_reconciled_at_four_decimal_places`: input WIP 10.0000, planned quantity 7, output quantity 3; expected stock total and WIP credit 4.2858, residual WIP 5.7142.
-- The new code and regression test are not yet executed; the test remains pending.
+- The implementation is now on the branch. Regression and full-suite validation are pending GitHub Actions run `47696593069` on exact HEAD `b7d14982c2090ddcb1fcc62d87066723e745b97d`.
 
 ## Progress-only commit CI behavior
 
 - Updated the same validation workflow to ignore pushes that change only `docs/coordination/progress/**`. This prevents a routine durable checkpoint from cancelling a full validation run under the shared `cancel-in-progress` concurrency group.
 - The assigned branch and legacy branch push filters remain; `workflow_dispatch` remains. No jobs or assertions are removed.
+
+
+## Branch checkpoint — partial-output WIP reconciliation published
+
+- Branch: `assistant-2-manufacturing-costing`
+- New branch HEAD: `b7d14982c2090ddcb1fcc62d87066723e745b97d`
+- This is a verified fast-forward from `b411d882eee8f2b1ac618b815e5b69a43822d845`; no force update.
+- Commits in this checkpoint: `c37b5bb97dff76a25447287c68a823786f92cff3` (WIP rounding fix + regression test) and `b7d14982c2090ddcb1fcc62d87066723e745b97d` (CI paths-ignore and durable report).
+- Files changed: `app/Services/Manufacturing/ManufacturingService.php`, `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`, `.github/workflows/assistant2-validation.yml`, `docs/coordination/progress/assistant-2-progress.md`.
+- No migration was added.
+- New GitHub Actions run on the exact new HEAD: `47696593069`, currently `in_progress` at this checkpoint.
+- Latest validated SHA remains pre-fix baseline `b411d882eee8f2b1ac618b815e5b69a43822d845` with run `47696145927` success. New HEAD validation is pending.
+- Capability completion estimate: 41% (preliminary, static); validation for new HEAD: pending.
+- Exact next step: inspect the new Actions run and address real failures, then extend the WIP/ledger workstream.
