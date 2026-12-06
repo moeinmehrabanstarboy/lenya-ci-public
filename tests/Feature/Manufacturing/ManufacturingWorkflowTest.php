@@ -1661,6 +1661,139 @@ class ManufacturingWorkflowTest extends TestCase
 
     }
 
+    public function test_branch_scoped_organization_manager_cannot_change_workspace_wide_boms(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('محدودیت فرمول مشترک برای مدیر شعبه');
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مدیر محدود',
+            'code' => 'MFG-BOM-BRANCH-ONLY',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+
+        $manager = User::factory()->create();
+        $roleKey = 'mfg-branch-bom-restricted';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'مدیر شعبه با دسترسی تولید',
+            'permissions' => json_encode(
+                ['manufacturing.view', 'manufacturing.manage'],
+                JSON_THROW_ON_ERROR,
+            ),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $roleKey,
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $branch,
+            $owner,
+            (int) $manager->getKey(),
+            'organization_manager',
+        );
+
+        $service = app(ManufacturingService::class);
+        $finishedProductId = $this->product($owner, $workspace->getKey(), 'MFG-BOM-SHARED-FINISHED');
+        $componentProductId = $this->product($owner, $workspace->getKey(), 'MFG-BOM-SHARED-COMPONENT');
+        $alternativeProductId = $this->product($owner, $workspace->getKey(), 'MFG-BOM-SHARED-ALTERNATIVE');
+        $component = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $componentProductId)
+            ->firstOrFail(['unit_id']);
+
+        $bomId = $service->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $componentProductId,
+                'unit_id' => (int) $component->unit_id,
+                'quantity' => '2.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'mfg-shared-bom-owner-create-01',
+        ]);
+        $bomItemId = (int) DB::table('manufacturing_bom_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('bom_id', $bomId)
+            ->value('id');
+
+        $centerId = $service->storeWorkCenter($workspace->getKey(), $owner, [
+            'code' => 'MFG-BOM-BRANCH-CENTER',
+            'name' => 'مرکز شعبه برای عملیات',
+            'branch_id' => $branch->getKey(),
+            'idempotency_key' => 'mfg-bom-branch-center-0001',
+        ]);
+
+        try {
+            $service->storeBom($workspace->getKey(), $manager, [
+                'product_id' => $finishedProductId,
+                'output_quantity' => '1.0000',
+                'yield_percent' => '100.0000',
+                'allowed_scrap_percent' => '0.0000',
+                'items' => [[
+                    'product_id' => $componentProductId,
+                    'unit_id' => (int) $component->unit_id,
+                    'quantity' => '3.0000',
+                    'scrap_percent' => '0.0000',
+                    'supply_mode' => 'stock',
+                ]],
+                'idempotency_key' => 'mfg-branch-shared-bom-new-01',
+            ]);
+            $this->fail('A branch-scoped manager must not create a workspace-wide BOM.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('manufacturing_boms', 1);
+        }
+
+        foreach ([
+            'alternative' => fn () => $service->addBomAlternative($workspace->getKey(), $bomItemId, $manager, [
+                'product_id' => $alternativeProductId,
+                'quantity_factor' => '1.0000',
+                'idempotency_key' => 'mfg-branch-shared-alt-denied',
+            ]),
+            'operation' => fn () => $service->addBomOperation($workspace->getKey(), $manager, $bomId, [
+                'work_center_id' => $centerId,
+                'name' => 'عملیات مشترک ممنوع',
+                'standard_minutes' => '30.0000',
+                'idempotency_key' => 'mfg-branch-shared-op-denied',
+            ]),
+            'approval' => fn () => $service->approveBom($workspace->getKey(), $manager, $bomId),
+        ] as $action => $attempt) {
+            try {
+                $attempt();
+                $this->fail('A branch-scoped manager must not change workspace-wide BOM '.$action.'.');
+            } catch (AuthorizationException) {
+                $this->assertSame('draft', DB::table('manufacturing_boms')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $bomId)
+                    ->value('status'));
+            }
+        }
+
+        $this->assertDatabaseMissing('manufacturing_bom_item_alternatives', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'bom_item_id' => $bomItemId,
+        ]);
+        $this->assertDatabaseMissing('manufacturing_bom_operations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'bom_id' => $bomId,
+        ]);
+    }
+
     public function test_manufactured_child_orders_receive_parent_nested_alternative_selections(): void
     {
         [$owner, $tenant, $workspace] = $this->business('جایگزین سفارش فرزند ساخت');
