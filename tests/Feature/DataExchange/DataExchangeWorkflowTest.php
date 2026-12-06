@@ -6,13 +6,13 @@ use App\Jobs\CreateDataExportJob;
 use App\Jobs\PrepareDataImportJob;
 use App\Models\Plan;
 use App\Models\User;
-use App\Services\Workspaces\CreateBranch;
-use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\DataExchange\DataExportService;
 use App\Services\DataExchange\DataImportService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -336,6 +336,4 @@ final class DataExchangeWorkflowTest extends TestCase
         $this->expectException(AuthorizationException::class);
         $exports->download($workspaceId, $exportId, $staff);
     }
-
-
 }

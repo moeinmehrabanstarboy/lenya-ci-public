@@ -419,6 +419,7 @@ class StripeWebhookController extends Controller
         if ($originalChargeAmount === false || (int) $originalChargeAmount < 1
             || (int) $chargeAmount !== (int) $originalChargeAmount) {
             report(new \RuntimeException('Stripe refund event amount does not match the recorded captured amount.'));
+
             return;
         }
 
