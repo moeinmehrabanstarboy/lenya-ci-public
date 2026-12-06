@@ -202,7 +202,7 @@ final class SpreadsheetWriter
     }
 
     /** @param resource $handle
-     *  @param array<int, mixed> $values
+     * @param  array<int, mixed>  $values
      */
     private function writeWorksheetRow($handle, array $values, int $rowNumber): void
     {
