@@ -616,6 +616,8 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
             'signing_secret_encrypted' => Crypt::encryptString('test-campaign-webhook-secret'),
             'events' => json_encode(['loyalty.points.earned'], JSON_THROW_ON_ERROR),
             'is_active' => true,
+            'max_attempts' => 6,
+            'timeout_seconds' => 10,
             'created_by' => $owner->getKey(),
             'created_at' => now(),
             'updated_at' => now(),

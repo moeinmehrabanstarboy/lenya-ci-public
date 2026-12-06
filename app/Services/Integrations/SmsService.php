@@ -550,7 +550,7 @@ final class SmsService
                 $trustedOperation,
             );
         } catch (ValidationException) {
-            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'sms.event.skipped', 'operations_party', $partyId, [
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor?->getKey(), 'sms.event.skipped', 'operations_party', $partyId, [
                 'event_key' => $eventKey,
                 'source_id' => $sourceId,
                 'reason' => 'workspace_policy_or_rate_limit',
