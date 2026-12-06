@@ -3123,24 +3123,24 @@ class GamingCenterService
                 ]);
 
             if ($reservation !== null) {
-                    DB::table('gaming_reservations')
-                        ->where('tenant_id', $tenant->getKey())
-                        ->where('workspace_id', $workspace->getKey())
-                        ->where('branch_id', $branch->id)
-                        ->where('id', $reservation->id)
-                        ->update(['status' => 'completed', 'revision' => DB::raw('revision + 1'), 'updated_at' => $endedAt]);
+                DB::table('gaming_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $reservation->id)
+                    ->update(['status' => 'completed', 'revision' => DB::raw('revision + 1'), 'updated_at' => $endedAt]);
 
-                    $reservationEventKey = hash('sha256', 'gaming.reservation.session-ended:'.$session->id);
-                    $reservationHash = hash('sha256', json_encode([
-                        'session_id' => (int) $session->id,
-                        'reservation_id' => (int) $reservation->id,
-                        'status' => 'completed',
-                    ], JSON_THROW_ON_ERROR));
-                    $this->recordReservationEvent(
-                        $tenant->getKey(), $workspace->getKey(), $branch->id,
-                        (int) $reservation->id, $actor, 'in_session', 'completed',
-                        (int) $station->id, null, $reservationEventKey, $reservationHash,
-                    );
+                $reservationEventKey = hash('sha256', 'gaming.reservation.session-ended:'.$session->id);
+                $reservationHash = hash('sha256', json_encode([
+                    'session_id' => (int) $session->id,
+                    'reservation_id' => (int) $reservation->id,
+                    'status' => 'completed',
+                ], JSON_THROW_ON_ERROR));
+                $this->recordReservationEvent(
+                    $tenant->getKey(), $workspace->getKey(), $branch->id,
+                    (int) $reservation->id, $actor, 'in_session', 'completed',
+                    (int) $station->id, null, $reservationEventKey, $reservationHash,
+                );
             }
 
             if ($waitlistEntry !== null) {
