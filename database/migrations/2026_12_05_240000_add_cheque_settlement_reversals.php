@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     private const UPDATE_TRIGGER = 'financial_cheque_settlement_reversals_no_update';
+
     private const DELETE_TRIGGER = 'financial_cheque_settlement_reversals_no_delete';
 
     public function up(): void

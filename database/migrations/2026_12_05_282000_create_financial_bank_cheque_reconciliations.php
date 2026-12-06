@@ -8,8 +8,11 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     private const HEADER_UPDATE = 'financial_bank_cheque_reconciliations_no_update';
+
     private const HEADER_DELETE = 'financial_bank_cheque_reconciliations_no_delete';
+
     private const ITEM_UPDATE = 'financial_bank_cheque_reconciliation_items_no_update';
+
     private const ITEM_DELETE = 'financial_bank_cheque_reconciliation_items_no_delete';
 
     public function up(): void

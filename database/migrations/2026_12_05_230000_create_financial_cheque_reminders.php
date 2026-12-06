@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     private const REMINDERS_DELETE_TRIGGER = 'financial_cheque_reminders_no_delete';
+
     private const EVENTS_UPDATE_TRIGGER = 'financial_cheque_reminder_events_no_update';
+
     private const EVENTS_DELETE_TRIGGER = 'financial_cheque_reminder_events_no_delete';
 
     public function up(): void
