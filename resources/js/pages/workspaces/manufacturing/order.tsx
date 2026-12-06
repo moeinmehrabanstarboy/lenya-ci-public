@@ -102,6 +102,7 @@ type EventRow = {
 type TimeLog = {
     id: number;
     operator_user_id: number;
+    operator_name: string;
     started_at: string;
     ended_at: string;
     minutes: string;
@@ -1773,11 +1774,8 @@ export default function ManufacturingOrderPage() {
                                         className="rounded-lg border p-3 text-sm"
                                     >
                                         <p className="font-medium">
-                                            اپراتور #
-                                            {log.operator_user_id.toLocaleString(
-                                                'fa-IR',
-                                            )}{' '}
-                                            · {log.minutes} دقیقه
+                                            {log.operator_name} ·{' '}
+                                            {log.minutes} دقیقه
                                         </p>
                                         <p className="text-xs text-muted-foreground">
                                             {log.started_at} تا {log.ended_at}
