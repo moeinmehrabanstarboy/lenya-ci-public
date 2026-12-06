@@ -65,6 +65,8 @@ class StoreVerticalRoutesTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('workspaces/operations/index')
                 ->where('workspace.id', $workspace->id)
+                ->where('canManageCustomerModules', true)
+                ->where('canViewApiTokens', true)
                 ->where('metrics.products', 1)
                 ->where('metrics.warehouses', 1)
                 ->has('recentSales')
