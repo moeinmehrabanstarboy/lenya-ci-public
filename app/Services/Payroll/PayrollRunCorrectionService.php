@@ -936,6 +936,8 @@ final class PayrollRunCorrectionService
                     $newPayloadHash = hash('sha256', json_encode([
                         'payroll_slip_id' => (int) $payable->payroll_slip_id,
                         'run_id' => (int) $run->getKey(),
+                        'employee_id' => (int) $effectiveSlip['employee_id'],
+                        'branch_id' => $effectiveSlip['branch_id'] === null ? null : (int) $effectiveSlip['branch_id'],
                         'journal_entry_id' => $replacementEntryId,
                         'currency' => strtoupper((string) $payable->currency),
                         'net_amount' => $newAmount,
