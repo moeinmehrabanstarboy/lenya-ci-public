@@ -180,6 +180,25 @@ type RestaurantInventory = {
         }[];
     }[];
 };
+type RecipeAvailabilityPreview = {
+    menuItemId: number;
+    menuItemName: string;
+    recipeRevision: number;
+    servings: number;
+    warehouseId: number;
+    warehouseName: string;
+    canProduce: boolean;
+    previewOnly: boolean;
+    ingredients: {
+        productId: number;
+        productName: string;
+        requiredQuantity: string;
+        availableQuantity: string;
+        shortfallQuantity: string;
+        unit: string;
+        sufficient: boolean;
+    }[];
+};
 type RestaurantOrder = {
     id: number;
     table_id: number | null;
@@ -298,6 +317,11 @@ export default function RestaurantLiveOperations() {
     const [recipeIngredients, setRecipeIngredients] = useState<
         { product_id: number; quantity_per_serving: string }[]
     >([]);
+    const [previewServings, setPreviewServings] = useState('1');
+    const [recipePreview, setRecipePreview] =
+        useState<RecipeAvailabilityPreview | null>(null);
+    const [previewingRecipe, setPreviewingRecipe] = useState(false);
+    const [recipePreviewError, setRecipePreviewError] = useState('');
     const [areaName, setAreaName] = useState('');
     const [tableNumber, setTableNumber] = useState('');
     const [tableArea, setTableArea] = useState('');
@@ -437,6 +461,8 @@ export default function RestaurantLiveOperations() {
             })) ?? [],
         );
         setRecipeIsActive(recipe?.isActive ?? true);
+        setRecipePreview(null);
+        setRecipePreviewError('');
     }
 
     function addRecipeIngredient() {
@@ -471,6 +497,8 @@ export default function RestaurantLiveOperations() {
         ]);
         setRecipeProductId('');
         setRecipeQuantity('1');
+        setRecipePreview(null);
+        setRecipePreviewError('');
         setNotice('ماده اولیه به پیش‌نویس دستور ساخت اضافه شد.');
     }
 
@@ -520,10 +548,13 @@ export default function RestaurantLiveOperations() {
             },
             {
                 preserveScroll: true,
-                onSuccess: () =>
+                onSuccess: () => {
+                    setRecipePreview(null);
+                    setRecipePreviewError('');
                     setNotice(
                         'نسخه جدید دستور مواد به‌صورت تغییرناپذیر ثبت شد.',
-                    ),
+                    );
+                },
                 onError: () =>
                     setNotice(
                         'نسخه دستور مواد ذخیره نشد؛ موجودی کالاها یا تعارض نسخه را بررسی کنید.',
@@ -531,6 +562,80 @@ export default function RestaurantLiveOperations() {
                 onFinish: () => setSubmitting(false),
             },
         );
+    }
+
+    async function previewRecipeAvailability() {
+        const menuItemId = Number(recipeMenuItemId);
+        const servings = Number(previewServings);
+
+        if (!props.canManage || previewingRecipe || !menuItemId) return;
+        if (
+            !Number.isSafeInteger(servings) ||
+            servings < 1 ||
+            servings > 10000
+        ) {
+            setRecipePreviewError('تعداد پرس باید عدد صحیح بین ۱ تا ۱۰۰۰۰ باشد.');
+            setRecipePreview(null);
+            return;
+        }
+        if (!props.restaurantInventory.warehouseId) {
+            setRecipePreviewError('ابتدا انبار فعال همین شعبه را متصل کنید.');
+            setRecipePreview(null);
+            return;
+        }
+
+        setPreviewingRecipe(true);
+        setRecipePreview(null);
+        setRecipePreviewError('');
+
+        try {
+            const response = await fetch(
+                base +
+                    '/menu/items/' +
+                    menuItemId +
+                    '/recipe/preview?servings=' +
+                    encodeURIComponent(String(servings)),
+                {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                },
+            );
+            const payload = (await response.json()) as
+                | RecipeAvailabilityPreview
+                | {
+                      message?: string;
+                      errors?: Record<string, string[]>;
+                  };
+
+            if (!response.ok) {
+                const errorPayload = payload as {
+                    message?: string;
+                    errors?: Record<string, string[]>;
+                };
+                const firstValidationError = Object.values(
+                    errorPayload.errors ?? {},
+                )[0]?.[0];
+                throw new Error(
+                    firstValidationError ??
+                        errorPayload.message ??
+                        'پیش‌نمایش موجودی از سرور دریافت نشد.',
+                );
+            }
+
+            setRecipePreview(payload as RecipeAvailabilityPreview);
+        } catch (error) {
+            setRecipePreviewError(
+                error instanceof Error
+                    ? error.message
+                    : 'ارتباط با سرور برای پیش‌نمایش موجودی برقرار نشد.',
+            );
+        } finally {
+            setPreviewingRecipe(false);
+        }
     }
 
     function addOrderLine() {
@@ -2083,6 +2188,144 @@ export default function RestaurantLiveOperations() {
                                         </Button>
                                     </div>
                                 </form>
+                                <section
+                                    className="space-y-3 rounded-lg border p-3"
+                                    aria-live="polite"
+                                >
+                                    <div className="grid gap-3 sm:grid-cols-[minmax(8rem,12rem)_auto] sm:items-end">
+                                        <label className="grid gap-1 text-sm">
+                                            <span>تعداد پرس برای پیش‌نمایش</span>
+                                            <input
+                                                type="number"
+                                                min="1"
+                                                max="10000"
+                                                step="1"
+                                                inputMode="numeric"
+                                                value={previewServings}
+                                                disabled={previewingRecipe}
+                                                onChange={(event) => {
+                                                    setPreviewServings(
+                                                        event.target.value,
+                                                    );
+                                                    setRecipePreview(null);
+                                                    setRecipePreviewError('');
+                                                }}
+                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                            />
+                                        </label>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            disabled={
+                                                !props.canManage ||
+                                                previewingRecipe ||
+                                                !recipeMenuItemId ||
+                                                !selectedRecipe?.isActive ||
+                                                props.restaurantInventory
+                                                    .warehouseId === null
+                                            }
+                                            onClick={previewRecipeAvailability}
+                                        >
+                                            {previewingRecipe
+                                                ? 'در حال بررسی موجودی...'
+                                                : 'پیش‌نمایش مواد و موجودی'}
+                                        </Button>
+                                    </div>
+                                    <p className="text-xs text-muted-foreground">
+                                        این بررسی فقط‌خواندنی است و هیچ رزروی
+                                        ثبت نمی‌کند؛ نتیجه بر اساس آخرین نسخه
+                                        فعال ذخیره‌شده دستور مواد و موجودی آزاد
+                                        همین شعبه است.
+                                    </p>
+                                    {recipePreviewError && (
+                                        <p
+                                            role="alert"
+                                            className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
+                                        >
+                                            {recipePreviewError}
+                                        </p>
+                                    )}
+                                    {recipePreview && (
+                                        <div className="space-y-3 rounded-lg bg-muted/30 p-3">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <div>
+                                                    <p className="font-semibold">
+                                                        {recipePreview.menuItemName}
+                                                    </p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        نسخه{' '}
+                                                        {recipePreview.recipeRevision}
+                                                        {' · '}
+                                                        {recipePreview.servings}
+                                                        {' پرس · انبار '}
+                                                        {recipePreview.warehouseName}
+                                                    </p>
+                                                </div>
+                                                <Badge
+                                                    variant={
+                                                        recipePreview.canProduce
+                                                            ? 'default'
+                                                            : 'destructive'
+                                                    }
+                                                >
+                                                    {recipePreview.canProduce
+                                                        ? 'موجودی کافی است'
+                                                        : 'موجودی کافی نیست'}
+                                                </Badge>
+                                            </div>
+                                            <div className="space-y-2">
+                                                {recipePreview.ingredients.map(
+                                                    (ingredient) => (
+                                                        <div
+                                                            key={ingredient.productId}
+                                                            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background p-3 text-sm"
+                                                        >
+                                                            <div>
+                                                                <p className="font-medium">
+                                                                    {ingredient.productName}
+                                                                </p>
+                                                                <p className="text-xs text-muted-foreground">
+                                                                    موردنیاز:{' '}
+                                                                    {ingredient.requiredQuantity}
+                                                                    {' '}
+                                                                    {ingredient.unit}
+                                                                    {' · موجودی آزاد: '}
+                                                                    {ingredient.availableQuantity}
+                                                                    {' '}
+                                                                    {ingredient.unit}
+                                                                </p>
+                                                            </div>
+                                                            <div className="text-left">
+                                                                <Badge
+                                                                    variant={
+                                                                        ingredient.sufficient
+                                                                            ? 'outline'
+                                                                            : 'destructive'
+                                                                    }
+                                                                >
+                                                                    {ingredient.sufficient
+                                                                        ? 'کافی'
+                                                                        : 'کسری ' +
+                                                                          ingredient.shortfallQuantity +
+                                                                          ' ' +
+                                                                          ingredient.unit}
+                                                                </Badge>
+                                                            </div>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
+                                            <p
+                                                role="status"
+                                                className="text-xs text-muted-foreground"
+                                            >
+                                                {recipePreview.previewOnly
+                                                    ? 'این نتیجه رزرو موجودی نیست؛ موجودی نهایی هنگام ثبت سفارش دوباره در سرور کنترل و به‌صورت اتمیک رزرو می‌شود.'
+                                                    : ''}
+                                            </p>
+                                        </div>
+                                    )}
+                                </section>
                                 {props.restaurantInventory.recipes.length >
                                     0 && (
                                     <div className="space-y-2 border-t pt-3">
