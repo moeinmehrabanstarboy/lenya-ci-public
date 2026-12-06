@@ -113,6 +113,57 @@ class SubscriptionLifecycleTest extends TestCase
         $this->assertTrue($subscription->fresh()->cancel_at_period_end);
     }
 
+    public function test_stripe_cancel_state_is_not_saved_when_provider_returns_a_mismatched_subscription_response(): void
+    {
+        [$owner, $tenant, $subscription] = $this->createFiniteSubscription();
+        app(CurrentTenant::class)->set($tenant);
+
+        config(['services.stripe.secret' => 'sk_test_fake']);
+        Payment::query()->create([
+            'tenant_id' => $tenant->id,
+            'subscription_id' => $subscription->id,
+            'plan_id' => $subscription->plan_id,
+            'provider' => 'stripe',
+            'provider_subscription_id' => 'sub_expected_123',
+            'status' => 'paid',
+            'amount' => 1000,
+            'currency' => 'EUR',
+            'billing_interval' => 'month',
+        ]);
+
+        Http::fake([
+            'api.stripe.com/v1/subscriptions/sub_expected_123' => Http::response([
+                'id' => 'sub_other_456',
+                'cancel_at_period_end' => true,
+            ], 200),
+        ]);
+
+        try {
+            app(ManageSubscriptionCancellation::class)->schedule($tenant, $owner);
+            $this->fail('A 2xx response for another Stripe subscription must not change local cancellation state.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('subscription', $exception->errors());
+        }
+
+        $this->assertFalse($subscription->fresh()->cancel_at_period_end);
+        $this->assertSame(
+            0,
+            DB::table('subscription_events')
+                ->where('tenant_id', $tenant->id)
+                ->where('subscription_id', $subscription->id)
+                ->where('event_type', 'cancellation_scheduled')
+                ->count(),
+        );
+        $this->assertSame(
+            0,
+            DB::table('audit_events')
+                ->where('tenant_id', $tenant->id)
+                ->where('event_key', 'subscription.cancellation_scheduled')
+                ->where('subject_id', $subscription->id)
+                ->count(),
+        );
+    }
+
     public function test_non_owner_cannot_manage_subscription_cancellation(): void
     {
         [, $tenant] = $this->createFiniteSubscription();
