@@ -4206,42 +4206,22 @@ final class ProjectAccountingService
                     throw ValidationException::withMessages(['file' => 'ذخیره امن فایل ناموفق بود.']);
                 }
 
-                // Persist integrity metadata from the bytes that reached the private
-                // disk, using the filesystem stream rather than assuming a local path.
-                $storedStream = Storage::disk('local')->readStream($storedPath);
-                if (! is_resource($storedStream)) {
+                // Read back the persisted private object and derive integrity metadata
+                // from those bytes, not only from the upload's temporary source.
+                $storedContents = Storage::disk('local')->get($storedPath);
+                if (! is_string($storedContents)) {
                     throw ValidationException::withMessages(['file' => 'خواندن فایل ذخیره‌شده برای بررسی صحت ناموفق بود.']);
                 }
 
-                $storedHashContext = hash_init('sha256');
-                $storedSize = 0;
-                try {
-                    while (! feof($storedStream)) {
-                        $chunk = fread($storedStream, 1024 * 1024);
-                        if ($chunk === false) {
-                            throw ValidationException::withMessages(['file' => 'خواندن کامل فایل ذخیره‌شده برای بررسی صحت ناموفق بود.']);
-                        }
-                        if ($chunk === '') {
-                            if (! feof($storedStream)) {
-                                throw ValidationException::withMessages(['file' => 'جریان فایل ذخیره‌شده ناقص است.']);
-                            }
+                $storedSize = strlen($storedContents);
+                $storedHash = hash('sha256', $storedContents);
+                unset($storedContents);
 
-                            break;
-                        }
-
-                        $storedSize += strlen($chunk);
-                        if ($storedSize > 20 * 1024 * 1024) {
-                            throw ValidationException::withMessages(['file' => 'اندازه فایل ذخیره‌شده از حد مجاز بیشتر است.']);
-                        }
-                        hash_update($storedHashContext, $chunk);
-                    }
-                } finally {
-                    fclose($storedStream);
-                }
-                $storedHash = hash_final($storedHashContext);
-
-                if ($storedSize < 1 || $storedHash === '') {
-                    throw ValidationException::withMessages(['file' => 'صحت فایل ذخیره‌شده قابل تأیید نیست.']);
+                if ($storedSize < 1
+                    || $storedSize > 20 * 1024 * 1024
+                    || ! hash_equals($fileHash, $storedHash)
+                    || $storedSize !== $fileSize) {
+                    throw ValidationException::withMessages(['file' => 'بایت‌های فایل ذخیره‌شده با فایل بارگذاری‌شده مطابقت ندارند.']);
                 }
 
                 $id = (int) DB::table('project_accounting_documents')->insertGetId([
