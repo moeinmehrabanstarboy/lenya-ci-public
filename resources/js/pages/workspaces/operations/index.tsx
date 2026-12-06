@@ -393,27 +393,36 @@ export default function OperationsDashboard() {
                 {(props.canManageCustomerModules || props.canViewApiTokens) && (
                     <section className="space-y-4">
                         <div className="space-y-1">
-                            <h2 className="text-lg font-semibold">باشگاه مشتریان و یکپارچه‌سازی</h2>
+                            <h2 className="text-lg font-semibold">
+                                باشگاه مشتریان و یکپارچه‌سازی
+                            </h2>
                             <p className="text-sm text-muted-foreground">
-                                ابزارهای مدیریتی و اتصال سیستم‌های بیرونی این فضای کاری
+                                ابزارهای مدیریتی و اتصال سیستم‌های بیرونی این
+                                فضای کاری
                             </p>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                            {integrationShortcuts.filter((item) => item.available).map((item) => (
-                                <Link
-                                    key={item.href}
-                                    href={item.href}
-                                    className="flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                >
-                                    <span className="rounded-lg bg-primary/10 p-2.5 text-primary">
-                                        {item.icon}
-                                    </span>
-                                    <span className="min-w-0">
-                                        <span className="block text-sm font-medium">{item.title}</span>
-                                        <span className="mt-1 block text-xs text-muted-foreground">{item.detail}</span>
-                                    </span>
-                                </Link>
-                            ))}
+                            {integrationShortcuts
+                                .filter((item) => item.available)
+                                .map((item) => (
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        className="flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    >
+                                        <span className="rounded-lg bg-primary/10 p-2.5 text-primary">
+                                            {item.icon}
+                                        </span>
+                                        <span className="min-w-0">
+                                            <span className="block text-sm font-medium">
+                                                {item.title}
+                                            </span>
+                                            <span className="mt-1 block text-xs text-muted-foreground">
+                                                {item.detail}
+                                            </span>
+                                        </span>
+                                    </Link>
+                                ))}
                         </div>
                     </section>
                 )}
