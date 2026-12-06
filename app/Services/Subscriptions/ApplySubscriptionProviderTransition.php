@@ -36,20 +36,25 @@ final class ApplySubscriptionProviderTransition
             'canceled_at' => $subscription->canceled_at?->toIso8601String(),
         ];
 
-        $subscription->events()->create([
+        $occurredAt = now();
+
+        DB::table('subscription_events')->insert([
             'tenant_id' => $subscription->tenant_id,
+            'subscription_id' => $subscription->getKey(),
             'event_type' => $eventType,
             'from_plan_id' => $before['plan_id'],
             'to_plan_id' => $after['plan_id'],
             'actor_user_id' => null,
-            'metadata' => [
+            'metadata' => json_encode([
                 ...$metadata,
                 'from_status' => $before['status'],
                 'to_status' => $after['status'],
                 'before' => $before,
                 'after' => $after,
-            ],
-            'occurred_at' => now(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+            'occurred_at' => $occurredAt,
+            'created_at' => $occurredAt,
+            'updated_at' => $occurredAt,
         ]);
 
         return true;
