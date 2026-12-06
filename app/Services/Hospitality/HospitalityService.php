@@ -868,6 +868,10 @@ class HospitalityService
             ])
             ->values();
 
+        $formatAmount = static fn ($value): ?string => $value === null
+            ? null
+            : Decimal::add((string) $value, '0');
+
         return [
             'workspace' => [
                 'id' => $workspace->getKey(),
@@ -885,14 +889,14 @@ class HospitalityService
             'rates' => $rates->values(),
             'reservations' => $reservations->map(fn (object $reservation): array => [
                 ...(array) $reservation,
-                'nightly_rate_snapshot' => $canViewFinance ? (string) $reservation->nightly_rate_snapshot : null,
-                'subtotal_amount' => $canViewFinance ? (string) $reservation->subtotal_amount : null,
-                'tax_rate' => $canViewFinance ? (string) $reservation->tax_rate : null,
-                'tax_amount' => $canViewFinance ? (string) $reservation->tax_amount : null,
-                'total_amount' => $canViewFinance ? (string) $reservation->total_amount : null,
-                'deposit_amount' => $canViewFinance ? (string) $reservation->deposit_amount : null,
-                'penalty_amount' => $canViewFinance ? (string) $reservation->penalty_amount : null,
-                'deposit_refundable_amount' => $canViewFinance ? (string) $reservation->deposit_refundable_amount : null,
+                'nightly_rate_snapshot' => $canViewFinance ? $formatAmount($reservation->nightly_rate_snapshot) : null,
+                'subtotal_amount' => $canViewFinance ? $formatAmount($reservation->subtotal_amount) : null,
+                'tax_rate' => $canViewFinance ? $formatAmount($reservation->tax_rate) : null,
+                'tax_amount' => $canViewFinance ? $formatAmount($reservation->tax_amount) : null,
+                'total_amount' => $canViewFinance ? $formatAmount($reservation->total_amount) : null,
+                'deposit_amount' => $canViewFinance ? $formatAmount($reservation->deposit_amount) : null,
+                'penalty_amount' => $canViewFinance ? $formatAmount($reservation->penalty_amount) : null,
+                'deposit_refundable_amount' => $canViewFinance ? $formatAmount($reservation->deposit_refundable_amount) : null,
                 'events' => $reservationEvents->get($reservation->id, collect())->map(fn (object $event): array => [
                     'id' => (int) $event->id,
                     'fromStatus' => $event->from_status,
