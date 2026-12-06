@@ -10,8 +10,8 @@
 - Assigned base commit: `49554381f121d244cc5a21da8985665042eaf0f4`
 - Base parent / development SHA at assignment: `77be2108a658aa12c58c828d0fa9e76277bc105c`
 - Initial branch HEAD: `49554381f121d244cc5a21da8985665042eaf0f4`
-- Latest completed checkpoint: initial progress-plan checkpoint (being created)
-- Last validated SHA: none yet; no tests have been run in this work session
+- Latest completed checkpoint: initial recovery plan and static code audit
+- Last validated SHA: none yet; no tests have been run on this branch during this work session
 - Scope: production/manufacturing, perpetual moving weighted-average costing, legacy stock opening valuation, WIP, shared-ledger posting bridge, and project/contract accounting
 - Explicit exclusions: payroll, statutory tax rules, subscription/payment lifecycle, and unrelated workstreams
 
@@ -30,13 +30,13 @@
 
 | Area | Status | Notes |
 |---|---|---|
-| 1. Audit policies, existing code, migrations, tests, routes, permissions and old PRs | In progress | Identify reusable services and all gaps before changing feature code |
-| 2. Inventory valuation | Pending audit | Moving weighted average at Tenant + Workspace + Warehouse + Product; four-decimal precision; no fabricated legacy cost |
-| 3. WIP and actual-cost capture | Pending audit | Materials, labor, overhead and operations; approved actual costs only |
-| 4. Shared-ledger bridge | Pending audit | Reuse shared posting service; atomic, balanced, idempotent and reversible |
-| 5. Production/factory workflows | Pending audit | BOM, routing, scheduling, reservations, outputs, scrap and branch scope |
-| 6. Project and contracting accounting | Pending audit | Contract revisions, WBS, valuations, advances, retention, guarantees and payment corrections |
-| 7. Frontend and reports | Pending audit | Server projections, authorization, RTL, responsiveness and accessible interactions |
+| 1. Audit policies, existing code, migrations, tests, routes, permissions and old PRs | Complete (static) | Policies, main services, core migrations, current tests, shared ledger APIs, branch and prior PR inspected |
+| 2. Inventory valuation | Implemented foundation; validation gaps | Moving average/opening valuation exists; ledger posting and dedicated concurrency/edge tests remain |
+| 3. WIP and actual-cost capture | Implemented foundation; reversal gap | Material issue, output allocation and posted direct-cost subledger exist; WIP reversal absent |
+| 4. Shared-ledger bridge | Not implemented for stock/WIP | Use PostFinancialJournalEntry and ReverseFinancialTransaction; account mapping policy/configuration is a dependency |
+| 5. Production/factory workflows | Broad foundation present | BOM, multilevel explosion, alternatives, work centers, shifts, schedule, reservations, operation logs, outputs and branch gates present |
+| 6. Project and contracting accounting | Broad foundation present | Contract revisions, WBS, weighted progress, valuations, partial settlements, advance/retention, guarantees, correction/reversal and private docs present |
+| 7. Frontend and reports | Existing pages present; detailed review pending | Manufacturing and projects pages/reports exist; frontend contract and responsive interaction review remains |
 | 8. Feature freeze and comprehensive validation | Pending | Exact-SHA MySQL 8.4 / SQLite / migration / concurrency / frontend / security matrix |
 | 9. Draft PR to development | Pending | Do not merge; wait for owner approval |
 
@@ -134,3 +134,63 @@
 3. Identify existing ledger posting entry points and idempotency keys.
 4. Map relevant tests (including tests added after the historical PR's cited SHA) to each policy requirement.
 5. Produce a gap matrix in this Progress file before implementing the first feature.
+
+
+## Static audit findings — 2026-12-06
+
+### Repository / coordination audit
+- The assigned branch head was `49554381f121d244cc5a21da8985665042eaf0f4`; its only parent is `development@77be2108a658aa12c58c828d0fa9e76277bc105c`.
+- PR #64 (`assistant-2-manufacturing-project-accounting`) is already merged. The inherited current code contains that implementation; no cherry-pick is needed.
+- PR #64's recorded final validation was on an earlier SHA (`93e58357fd96d9b87be5cd1f7a0f9cdf3f3b06fd`), so it does not validate the current assignment branch.
+- The current branch has no Actions runs because `.github/workflows/assistant2-validation.yml` only listens to `assistant-2-manufacturing-project-accounting`, not `assistant-2-manufacturing-costing`. Preserve the legacy trigger and add the assigned branch trigger.
+- No current-workstream PR exists yet; PR #64 is closed and merged.
+- Repository APIs expose no local filesystem working-tree status. A direct Git remote query from this execution environment failed due unavailable DNS/network, so local `git status`, local WAMP/MySQL and browser execution cannot be claimed.
+
+### Capability audit matrix
+
+| Requirement | Existing implementation evidence | Gap / next action |
+|---|---|---|
+| Moving weighted average | `SharedOperationsService::applyStock` uses Decimal arithmetic under stock-balance row locks; purchase receipts and transfers carry cost snapshots | Add focused zero/unknown-cost, partial/retry and independent-connection MySQL tests; verify rounding boundary and all movement types |
+| Legacy opening valuation | Finance-gated, positive existing balance, mandatory reason, workspace currency, zero-quantity movement, audit event; physical quantity is unchanged | No matching GL entry; add audited ledger source linkage after finance chart mapping is explicitly configured |
+| Material cost snapshot | `consumeManufacturingStock` snapshots current source average onto immutable inventory movement; WIP debit references material issue | No journal posting to reclassify Inventory to WIP; no safe issue-reversal workflow |
+| Finished output | Partial WIP is allocated and a costed finished-goods receipt plus immutable WIP credit is recorded | No journal posting from WIP to inventory; inspect/resolve four-decimal unit-cost × quantity residual so inventory movement total equals WIP credit |
+| Labor / overhead / operation | `recordDirectCost` posts a real shared financial expense and adds WIP debit; planned time/rates do not create WIP | Expense remains in operating expense in the general ledger; add explicit, balanced reclassification to WIP when approved account mapping exists; add linked reversal |
+| WIP close variance | Finance permission, mandatory reason and Audit exist; closure inserts WIP credit | It does not create a balancing GL journal or select an approved variance account; keep close blocked until mapping exists |
+| WIP reversal | WIP entries are append-only and protected by MySQL/SQLite triggers | No reversal relationship/workflow/route/test. Add append-only reversal references and reverse related stock/GL effects atomically |
+| Scrap | BOM yield/allowed scrap, material/output scrap quantities and limits exist | Abnormal-scrap accounting intentionally absent; do not invent threshold/account. Keep abnormal path blocked pending approved policy |
+| Transfers / returns | Warehouse transfers carry source average; sales returns restore the original sales issue cost | Complete valuation coverage for all transfer legs and returns; ensure the cost movements later connect to shared GL |
+| Currency | Workspace functional currency checks reject unsupported cross-currency costing; project accounting uses currency policy | Verify every inventory/WIP source and return path; fail closed where FX is unavailable |
+| Production | BOM versions, multi-level BOM, alternatives, work centers, shifts, capacity, schedule revisions, parent/child orders, reservations, operator logs and outputs exist | Broad UI/security regression and additional manufacturing concurrency tests remain |
+| Project accounting | Contract revisions, milestone/WBS, weighted progress, daily logs, private documents, guarantees, valuations, partial settlement, advance/retention caps and correction/reversal chains exist | Audit end-to-end correction and partial-payment edge cases on current head; fill only proven gaps |
+| Security / tenancy | Current services filter Tenant + Workspace and apply finance / manufacturing / branch authorization; shared stock bridge checks active branch membership | Add isolation regressions for every new ledger bridge and reversal path |
+| CI | Existing validation workflow runs SQLite, MySQL 8.4 full suite, migration rollback/reapply, static checks, frontend contracts/build, payment and security checks | Branch trigger excludes current assigned branch; fix before feature commits |
+
+### Shared-ledger contract audit
+- Reusable posting API: `App\\Services\\Financial\\PostFinancialJournalEntry::execute(Workspace, User, array)`. It enforces active workspace finance authorization, workspace functional currency, exact debit/credit equality, active chart account and branch/cost-center scope, idempotency hash, append-only journal insertion and audit.
+- Reusable reversal API: `App\\Services\\Financial\\ReverseFinancialTransaction::execute(Workspace, LedgerEntry, User, ?reason)`. It writes exactly one linked immutable reversal after validating that the original ledger lines balance.
+- The current chart seeds standard accounts including `1200` inventory goods, `1300` other current assets, `3000` equity, `5000` cost of goods sold and `6000` operating expenses. It does not define a dedicated manufacturing WIP account or an approved mapping for opening balance / production variance / abnormal scrap.
+- Do not silently assume that `1300`, `3000`, `5000` or `6000` are the approved manufacturing posting accounts. Before GL integration, implement a finance-managed Workspace account mapping (no guessed defaults) or obtain an explicit approved account mapping. Until then, accounting-sensitive completion must fail closed.
+
+### Test coverage currently present (not yet executed in this session)
+- `SharedOperationsServiceTest`: controlled opening valuation; perpetual moving average for purchase receipts; internal transfer idempotency and stock constraints; purchase return and sale-return workflows; ledger-linked sales/payment flows; inventory immutability.
+- `OperationsConcurrencyTest`: independent-process inventory adjustments, cash/ledger concurrency, manufacturing reservations and operator time-log overlap. It does not currently prove competing moving-average receipts/issues or production WIP/GL posting under concurrency.
+- `ManufacturingWorkflowTest`: net BOM consumption ceilings, scrap allowance, WIP close reason/audit, multilevel/child orders, material issue/output, branch access and organization-manager permissions. No WIP reversal or manufacturing journal bridge test exists.
+- `ProjectAccountingWorkflowTest`: contract revision caps, weighted WBS progress, ledger-linked valuation, retry-safe partial settlement, correction chains, guarantees, private document delivery and branch/Tenant isolation.
+- Existing historical Actions validation on the old PR branch is not treated as a current test result.
+
+### Revised next implementation sequence
+1. Add current branch to the dedicated validation workflow (keep the old branch trigger).
+2. Add focused accounting-safe shared-ledger mapping setup with mandatory finance approval and no default account assumptions.
+3. Add immutable journal references to inventory/WIP source records and a shared manufacturing posting bridge; ensure issue, output, opening valuation and actual conversion costs post balanced journals in the same transaction.
+4. Fix and test output allocation rounding so stock receipt value and WIP credit reconcile to the exact same four-decimal amount; preserve any unallocated rounding residual in WIP.
+5. Add WIP reversal for supported source types with append-only linkage and atomic inventory / WIP / ledger reversals. Prevent reversals that would make stock negative or invalidate downstream production history.
+6. Only implement abnormal-scrap posting once an explicit approved policy threshold and account mapping exists; otherwise keep prohibited excess scrap blocked.
+7. Audit the full project-accounting correction/settlement flows and Frontend contract, then run all validation after feature freeze.
+
+## Updated progress metrics — after static audit
+- Static repository audit: complete for core policy, shared-ledger contracts, primary services, critical migrations, primary feature tests, current branch and prior PR.
+- Core existing implementation: substantial foundations present across inventory, manufacturing, WIP subledger and project accounting; the mandatory manufacturing GL bridge and WIP reversal are still absent.
+- Estimated capability completion: 40% (preliminary static estimate; not a test-pass percentage).
+- Test / validation completion on current assigned branch: 0%.
+- Latest validated SHA: none. Latest source-audit SHA: `5e6ccd115c3ccc6a0c4a49a7e26d5fc274d70c64`.
+- Exact next step: update `.github/workflows/assistant2-validation.yml` branch filter and trigger CI on this dedicated branch.
