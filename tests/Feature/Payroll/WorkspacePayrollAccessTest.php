@@ -94,6 +94,14 @@ class WorkspacePayrollAccessTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('workspaces/payroll/slips/show')
                 ->where('workspace.timezone', 'Asia/Tehran'));
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.payroll.corrections.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/payroll/corrections/index')
+                ->where('workspace.timezone', 'Asia/Tehran'));
     }
 
     public function test_payroll_view_hides_compensation_and_compensation_access_remains_branch_scoped(): void
