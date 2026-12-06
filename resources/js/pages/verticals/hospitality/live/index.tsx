@@ -212,14 +212,14 @@ const money = (amount: string | null, currency: string | null) =>
 
 const compareDecimalAmounts = (left: string, right: string): number | null => {
     const toScaledInteger = (value: string): string | null => {
-        const match = /^(0|[1-9][0-9]{0,15})(?:\\.([0-9]{1,4}))?$/.exec(
+        const match = /^(0|[1-9][0-9]{0,15})(?:\.([0-9]{1,4}))?$/.exec(
             value.trim(),
         );
 
         if (!match) return null;
 
         return (match[1] + (match[2] ?? '').padEnd(4, '0')).replace(
-            /^0+(?=\\d)/,
+            /^0+(?=\d)/,
             '',
         );
     };
