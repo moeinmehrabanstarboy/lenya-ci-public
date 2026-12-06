@@ -167,6 +167,28 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
         $this->assertNotNull($profile);
         $this->assertSame((int) $mainBranch->getKey(), (int) $profile->branch_id);
         $this->assertNotSame('11122233344455', $profile->taxpayer_identifier);
+
+        $this->actingAs($owner)
+            ->post(route('workspaces.tax-invoices.profiles.store', $workspace), [
+                'seller_legal_name' => 'پروفایل عمومی سازمان',
+                'taxpayer_identifier' => '99988877766655',
+                'terminal_id' => 'TAX-WORKSPACE-001',
+                'economic_code' => 'TAX-WORKSPACE-EC',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($branchManager)
+            ->get(route('workspaces.tax-invoices.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('workspaces/tax-invoices/index')
+                ->has('profiles', 2)
+                ->where('profiles.0.identifiersMasked', false)
+                ->where('profiles.0.taxpayerIdentifier', '11122233344455')
+                ->where('profiles.1.identifiersMasked', true)
+                ->where('profiles.1.taxpayerIdentifier', '••••3333')
+                ->where('profiles.1.terminalId', '••••001')
+            );
     }
 
     public function test_tax_profile_sandbox_approval_requires_a_distinct_owner_or_admin_reviewer(): void
