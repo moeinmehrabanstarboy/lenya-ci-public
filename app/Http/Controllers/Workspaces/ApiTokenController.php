@@ -33,15 +33,20 @@ final class ApiTokenController extends Controller
 
         $canManage = $role !== null
             && $this->permissions->allows((string) $role, 'operations.manage', $workspace);
+        $createdToken = $canManage
+            ? $request->session()->pull('api_token_secret')
+            : null;
+
+        if (! $canManage) {
+            $request->session()->forget('api_token_secret');
+        }
 
         return Inertia::render('workspaces/api-tokens/index', [
             'workspace' => ['id' => $workspace],
             'canManage' => $canManage,
             'tokens' => $this->tokens->index($workspace, $request->user()),
             'availableScopes' => ApiTokenService::SCOPES,
-            'createdToken' => $canManage
-                ? $request->session()->pull('api_token_secret')
-                : null,
+            'createdToken' => $createdToken,
         ]);
     }
 
