@@ -2495,13 +2495,23 @@ export default function ManufacturingIndex() {
                                             }
                                             value={centerForm.data.branch_id}
                                             onChange={(value) =>
-                                                centerForm.setData('branch_id', value)
+                                                centerForm.setData(
+                                                    'branch_id',
+                                                    value,
+                                                )
                                             }
-                                            required={!props.canManageAllBranches}
-                                            options={props.branches.map((branch) => ({
-                                                value: String(branch.id),
-                                                label: branch.name + ' · ' + branch.code,
-                                            }))}
+                                            required={
+                                                !props.canManageAllBranches
+                                            }
+                                            options={props.branches.map(
+                                                (branch) => ({
+                                                    value: String(branch.id),
+                                                    label:
+                                                        branch.name +
+                                                        ' · ' +
+                                                        branch.code,
+                                                }),
+                                            )}
                                         />
                                         <Field
                                             label="دقیقه هر شیفت"
