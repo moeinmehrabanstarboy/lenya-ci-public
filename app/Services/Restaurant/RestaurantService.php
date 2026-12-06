@@ -831,21 +831,6 @@ class RestaurantService
             );
             $this->assertRestaurantIdempotencyKey($idempotencyKey);
 
-            $warehouse = DB::table('operations_warehouses')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $branch->id)
-                ->where('id', $warehouseId)
-                ->where('status', 'active')
-                ->lockForUpdate()
-                ->first(['id']);
-
-            if (! $warehouse) {
-                throw ValidationException::withMessages([
-                    'warehouse_id' => 'فقط انبار فعال متعلق به همین شعبه قابل انتخاب است.',
-                ]);
-            }
-
             $payloadHash = hash('sha256', json_encode([
                 'branch_id' => (int) $branch->id,
                 'warehouse_id' => $warehouseId,
@@ -869,6 +854,15 @@ class RestaurantService
                 return;
             }
 
+            $lockedBranch = DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $branch->id)
+                ->lockForUpdate()
+                ->first(['id']);
+
+            abort_unless($lockedBranch, 404);
+
             $setting = DB::table('restaurant_inventory_settings')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -879,6 +873,21 @@ class RestaurantService
             $currentRevision = $setting === null ? 0 : (int) $setting->revision;
             if ($currentRevision !== $expectedRevision) {
                 abort(409, 'تنظیم انبار توسط کاربر دیگری تغییر کرده است؛ صفحه را تازه‌سازی کنید.');
+            }
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $warehouseId)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first(['id']);
+
+            if (! $warehouse) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'فقط انبار فعال متعلق به همین شعبه قابل انتخاب است.',
+                ]);
             }
 
             $nextRevision = $currentRevision + 1;
