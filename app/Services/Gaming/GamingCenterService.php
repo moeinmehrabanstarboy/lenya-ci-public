@@ -2357,6 +2357,52 @@ class GamingCenterService
                 ]);
             }
 
+            if ($reservationId !== null && $waitlistEntryId !== null) {
+                throw ValidationException::withMessages([
+                    'reservation_id' => 'یک نشست نمی‌تواند هم‌زمان از رزرو و صف انتظار استفاده کند.',
+                ]);
+            }
+
+            $nowUtc = now()->utc();
+            $reservation = null;
+            if ($reservationId !== null) {
+                $reservation = DB::table('gaming_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $reservationId)
+                    ->where('station_id', $stationId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $reservation) {
+                    throw ValidationException::withMessages([
+                        'reservation_id' => 'رزرو برای ایستگاه و شعبه انتخاب‌شده پیدا نشد.',
+                    ]);
+                }
+            }
+
+            $waitlistEntry = null;
+            if ($waitlistEntryId !== null) {
+                $waitlistEntry = DB::table('gaming_waitlist_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $waitlistEntryId)
+                    ->where('station_id', $stationId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $waitlistEntry) {
+                    throw ValidationException::withMessages([
+                        'waitlist_entry_id' => 'نوبت برای ایستگاه و شعبه انتخاب‌شده پیدا نشد.',
+                    ]);
+                }
+            }
+
+            // Reservation confirmation uses reservation -> station; waitlist
+            // assignment uses entry -> station. Lock the selected source record
+            // first so session start follows the same order and avoids deadlocks.
             $station = DB::table('gaming_stations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2420,25 +2466,8 @@ class GamingCenterService
                 ]);
             }
 
-            if ($reservationId !== null && $waitlistEntryId !== null) {
-                throw ValidationException::withMessages([
-                    'reservation_id' => 'یک نشست نمی‌تواند هم‌زمان از رزرو و صف انتظار استفاده کند.',
-                ]);
-            }
-
-            $nowUtc = now()->utc();
-            $reservation = null;
-            if ($reservationId !== null) {
-                $reservation = DB::table('gaming_reservations')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('branch_id', $branch->id)
-                    ->where('id', $reservationId)
-                    ->where('station_id', $station->id)
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $reservation || $reservation->status !== 'arrived'
+            if ($reservation !== null) {
+                if ($reservation->status !== 'arrived'
                     || $reservation->device_type !== $station->device_type
                     || CarbonImmutable::parse((string) $reservation->starts_at, 'UTC')->greaterThan($nowUtc)
                     || CarbonImmutable::parse((string) $reservation->ends_at, 'UTC')->lessThanOrEqualTo($nowUtc)) {
@@ -2463,17 +2492,8 @@ class GamingCenterService
                 }
             }
 
-            $waitlistEntry = null;
-            if ($waitlistEntryId !== null) {
-                $waitlistEntry = DB::table('gaming_waitlist_entries')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('branch_id', $branch->id)
-                    ->where('id', $waitlistEntryId)
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $waitlistEntry || $waitlistEntry->status !== 'assigned'
+            if ($waitlistEntry !== null) {
+                if ($waitlistEntry->status !== 'assigned'
                     || (int) $waitlistEntry->station_id !== (int) $station->id
                     || $waitlistEntry->device_type !== $station->device_type
                     || (int) $waitlistEntry->party_size > (int) $station->capacity) {
