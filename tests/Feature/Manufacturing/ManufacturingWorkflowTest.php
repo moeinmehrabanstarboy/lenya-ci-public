@@ -1996,7 +1996,7 @@ class ManufacturingWorkflowTest extends TestCase
         ]);
         $service->approveBom($workspace->getKey(), $owner, $bomId);
 
-        $branchWarehouseId = app(\\App\\Services\\Operations\\SharedOperationsService::class)->storeWarehouse(
+        $branchWarehouseId = app(SharedOperationsService::class)->storeWarehouse(
             $workspace->getKey(),
             $owner,
             [
