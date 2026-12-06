@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Gaming;
 
+use App\Models\Branch;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Gaming\GamingCenterService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -253,7 +256,7 @@ class GamingCenterBranchAccessTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: \App\Models\Branch, 4: \App\Models\Branch}
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: Branch}
      */
     private function scenario(): array
     {
@@ -303,8 +306,8 @@ class GamingCenterBranchAccessTest extends TestCase
     }
 
     private function addWorkspaceMember(
-        \App\Models\Tenant $tenant,
-        \App\Models\Workspace $workspace,
+        Tenant $tenant,
+        Workspace $workspace,
     ): User {
         $member = User::factory()->create();
         $tenant->users()->attach($member->getKey(), ['role' => 'member']);
