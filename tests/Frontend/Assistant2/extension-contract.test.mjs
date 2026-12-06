@@ -126,11 +126,11 @@ void test('BOM routing operations are editable, scoped, and finance rates are pe
     assert.match(service, /assigned_branches\.organization_id/);
     assert.match(service, /organization_manager/);
     assert.match(service, /assigned_branch_status === 'active'/);
+    assert.match(service, /whereIn\('memberships\.role',\s*\[/);
     assert.match(
         service,
-        /whereIn\('memberships\.role',\s*\[/,
+        /whereNotNull\(\$column\)\.whereIn\(\$column, \$branchIds\)/,
     );
-    assert.match(service, /whereNotNull\(\$column\)\.whereIn\(\$column, \$branchIds\)/);
     assert.match(service, /whereIn\('organization_id', \$organizationIds\)/);
     assert.match(service, /عملیات نوشتن روی منابع مشترک بدون شعبه/);
     assert.match(page, /canManageAllBranches/);
