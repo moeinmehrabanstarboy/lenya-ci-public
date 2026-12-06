@@ -466,3 +466,37 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 ### Follow-up audit required
 - Recheck service entry points that perform user-triggered writes after calling their context helper outside the mutation transaction (especially Data Import and Webhook endpoint creation). Add an in-transaction quota recheck at those write boundaries before marking cross-module downgrade enforcement complete.
 - Background workers that perform business-data writes after a downgrade (notably campaign awards and confirmed imports) must also revalidate write entitlement before applying changes; maintenance/recovery jobs that preserve already-existing ledger history should remain appropriately available.
+
+
+## Downgrade enforcement at asynchronous and multi-step write boundaries
+
+- Implementation commits:
+  - `bb7832709c424f91eb60fd2415577ec7dcdbe85e` — Import / Webhook write-boundary rechecks.
+  - `b969a72d02f47c7b32be8f0f4a8384e1e3ce8ae6` — loyalty campaign worker entitlement guard.
+  - `87cd2210986c886947dd51696a5d88c227705f30` — duplicate test import cleanup.
+- Data Import now rechecks and locks the active subscription inside the actual write transaction for:
+  - File upload after the Workspace lock and before insertion.
+  - Mapping update before modifying import state and deleting prior row previews.
+  - Explicit confirmation before queueing a confirmed import.
+  - Each processing row in the worker before applying an import adapter.
+- Webhook endpoint creation now rechecks and locks the subscription inside the endpoint creation transaction. Other endpoint state changes and manual retries already enter the transaction before permission checks.
+- Loyalty campaign worker injects the canonical EntitlementService and rechecks the quota inside each member award transaction. If a Workspace has become read-only since the campaign was queued, the worker stops, marks the active campaign failed, records an audit event, and preserves already-appended member ledger rows without undoing or rewriting them.
+- Added regression tests:
+  - `test_import_upload_is_rejected_for_an_over_quota_workspace_after_downgrade`
+  - `test_endpoint_creation_is_rejected_for_an_over_quota_workspace_after_downgrade`
+  - `test_queued_campaign_stops_without_awarding_points_after_workspace_downgrade`
+- Loyalty ledger append-only and campaign replay tests remain in the same Feature suite. New tests have not yet been executed against this latest SHA.
+- Changed files in these checkpoints:
+  - `app/Services/DataExchange/DataImportService.php`
+  - `app/Services/Integrations/WebhookService.php`
+  - `app/Services/Loyalty/LoyaltyService.php`
+  - `tests/Feature/DataExchange/DataExchangeWorkflowTest.php`
+  - `tests/Feature/Integrations/WebhookDeliveryQueueTest.php`
+  - `tests/Feature/Loyalty/LoyaltyLedgerWorkflowTest.php`
+- Latest application code SHA: `87cd2210986c886947dd51696a5d88c227705f30`.
+
+### Next exact audit checkpoint
+- Review subscription checkout/refund reconciliation, provider transition signatures and retry behavior; preserve all real providers disabled until owner settings and credentials are approved.
+- Review API rate limits, token scopes, webhook signing and network restrictions against the versioned OpenAPI document.
+- Review SMS callback ordering and provider idempotency, plus campaign/points event dispatch.
+- Finish Data Exchange worker recovery and OpenAPI parity, then Feature Freeze and run the complete test/security/TypeScript/build/MySQL suite.
