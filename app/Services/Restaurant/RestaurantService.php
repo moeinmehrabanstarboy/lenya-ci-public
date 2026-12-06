@@ -2759,6 +2759,38 @@ class RestaurantService
                 ]);
             }
 
+            if ($normalized['reservation_id'] !== null && (
+                $normalized['channel'] !== 'dine_in' || $normalized['table_id'] === null
+            )) {
+                throw ValidationException::withMessages([
+                    'reservation_id' => 'ارجاع رزرو فقط برای سفارش سالن دارای میز مجاز است.',
+                ]);
+            }
+
+            // Lock a reservation before its dining table. Reservation transitions use
+            // the same reservation -> table lock order, preventing a cancellation/order
+            // creation deadlock when both requests target the same arrived reservation.
+            $reservation = null;
+            if ($normalized['reservation_id'] !== null) {
+                $reservation = DB::table('restaurant_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', (int) $normalized['reservation_id'])
+                    ->where('table_id', (int) $normalized['table_id'])
+                    ->where('status', 'arrived')
+                    ->where('starts_at', '<=', $nowUtc)
+                    ->where('ends_at', '>', $nowUtc)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $reservation) {
+                    throw ValidationException::withMessages([
+                        'reservation_id' => 'رزرو حاضر و معتبر برای این میز و زمان پیدا نشد.',
+                    ]);
+                }
+            }
+
             $table = null;
             if ($normalized['table_id'] !== null) {
                 $table = DB::table('restaurant_dining_tables')
@@ -2777,19 +2809,7 @@ class RestaurantService
                 }
 
                 if ($normalized['reservation_id'] !== null) {
-                    $reservation = DB::table('restaurant_reservations')
-                        ->where('tenant_id', $tenant->getKey())
-                        ->where('workspace_id', $workspace->getKey())
-                        ->where('branch_id', $branch->id)
-                        ->where('id', (int) $normalized['reservation_id'])
-                        ->where('table_id', $table->id)
-                        ->where('status', 'arrived')
-                        ->where('starts_at', '<=', $nowUtc)
-                        ->where('ends_at', '>', $nowUtc)
-                        ->lockForUpdate()
-                        ->first();
-
-                    if (! $reservation) {
+                    if (! $reservation || (int) $reservation->table_id !== (int) $table->id) {
                         throw ValidationException::withMessages([
                             'reservation_id' => 'رزرو حاضر و معتبر برای این میز و زمان پیدا نشد.',
                         ]);
@@ -2811,14 +2831,6 @@ class RestaurantService
                         ]);
                     }
                 }
-            }
-
-            if ($normalized['reservation_id'] !== null && (
-                $normalized['channel'] !== 'dine_in' || $normalized['table_id'] === null
-            )) {
-                throw ValidationException::withMessages([
-                    'reservation_id' => 'ارجاع رزرو فقط برای سفارش سالن دارای میز مجاز است.',
-                ]);
             }
 
             $itemIds = array_values(array_unique(array_column($normalized['items'], 'menu_item_id')));
@@ -2931,15 +2943,8 @@ class RestaurantService
             ]);
 
             if ($normalized['reservation_id'] !== null) {
-                $reservation = DB::table('restaurant_reservations')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('branch_id', $branch->id)
-                    ->where('id', (int) $normalized['reservation_id'])
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $reservation || $reservation->status !== 'arrived' || (int) $reservation->table_id !== (int) $table->id) {
+                if (! $reservation || $reservation->status !== 'arrived'
+                    || (int) $reservation->table_id !== (int) $table->id) {
                     throw ValidationException::withMessages([
                         'reservation_id' => 'رزرو پیش از ثبت سفارش تغییر کرده است.',
                     ]);
