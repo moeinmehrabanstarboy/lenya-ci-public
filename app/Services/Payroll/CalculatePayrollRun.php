@@ -13,6 +13,7 @@ use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -576,6 +577,149 @@ final class CalculatePayrollRun
                         );
                     }
                 }
+
+                $capturedAt = now();
+                $taxRuleSet = $rulesAtStart['tax_rule_set'];
+                $insuranceRuleSet = $rulesAtStart['insurance_rule_set'];
+                $originalEmployeeInput = $inputsByEmployee[$employee->getKey()] ?? [
+                    'earnings' => [],
+                    'deductions' => [],
+                    'taxable_income_ytd' => null,
+                    'tax_paid_ytd' => null,
+                ];
+
+                $calculationSnapshot = [
+                    'schema' => 'lenya.payroll.calculation.v1',
+                    'generated_at' => $capturedAt->toIso8601String(),
+                    'scope' => [
+                        'tenant_id' => (int) $tenant->getKey(),
+                        'workspace_id' => (int) $lockedWorkspace->getKey(),
+                        'run_id' => (int) $run->getKey(),
+                        'slip_id' => (int) $slip->getKey(),
+                        'employee_id' => (int) $employee->getKey(),
+                        'branch_id' => $employee->branch_id === null ? null : (int) $employee->branch_id,
+                        'cost_center_id' => $contract->cost_center_id === null ? null : (int) $contract->cost_center_id,
+                        'period_id' => (int) $period->getKey(),
+                    ],
+                    'period' => [
+                        'code' => (string) $period->period_code,
+                        'starts_on' => $period->starts_on->toDateString(),
+                        'ends_on' => $period->ends_on->toDateString(),
+                        'pay_frequency' => (string) $period->pay_frequency,
+                        'payable_on' => $period->payable_on?->toDateString(),
+                    ],
+                    'contract' => [
+                        'id' => (int) $contract->getKey(),
+                        'contract_number' => (string) $contract->contract_number,
+                        'employment_type' => (string) $contract->employment_type,
+                        'job_title' => (string) $contract->job_title,
+                        'department_name' => $contract->department_name,
+                        'starts_on' => $contract->starts_on?->toDateString(),
+                        'ends_on' => $contract->ends_on?->toDateString(),
+                        'pay_frequency' => (string) $contract->pay_frequency,
+                        'base_salary' => (string) $contract->base_salary,
+                        'weekly_working_hours' => $contract->weekly_working_hours === null
+                            ? null
+                            : (string) $contract->weekly_working_hours,
+                        'currency' => strtoupper((string) $contract->currency),
+                        'branch_id' => $contract->branch_id === null ? null : (int) $contract->branch_id,
+                        'cost_center_id' => $contract->cost_center_id === null ? null : (int) $contract->cost_center_id,
+                    ],
+                    'currency_policy' => [
+                        'currency' => $currency,
+                        'precision' => $precision,
+                        'rounding_mode' => $roundingMode,
+                        'organization_currency' => strtoupper((string) $organization->currency),
+                        'organization_precision' => (int) $organization->currency_precision,
+                        'organization_rounding_mode' => (string) $organization->rounding_mode,
+                    ],
+                    'rules' => [
+                        'income_tax' => [
+                            'rule_set_id' => (int) $taxRuleSet->getKey(),
+                            'version' => (string) $taxRuleSet->version,
+                            'effective_from' => $taxRuleSet->effective_from?->toDateString(),
+                            'effective_to' => $taxRuleSet->effective_to?->toDateString(),
+                            'source_authority' => $taxRuleSet->source_authority,
+                            'source_reference' => $taxRuleSet->source_reference,
+                            'source_document_date' => $taxRuleSet->source_document_date?->toDateString(),
+                            'source_url' => $taxRuleSet->source_url,
+                            'reviewed_by' => $taxRuleSet->reviewed_by === null ? null : (int) $taxRuleSet->reviewed_by,
+                            'reviewed_at' => $taxRuleSet->reviewed_at?->toIso8601String(),
+                            'rules' => $rulesAtStart['tax_rules'],
+                        ],
+                        'social_insurance' => [
+                            'rule_set_id' => (int) $insuranceRuleSet->getKey(),
+                            'version' => (string) $insuranceRuleSet->version,
+                            'effective_from' => $insuranceRuleSet->effective_from?->toDateString(),
+                            'effective_to' => $insuranceRuleSet->effective_to?->toDateString(),
+                            'source_authority' => $insuranceRuleSet->source_authority,
+                            'source_reference' => $insuranceRuleSet->source_reference,
+                            'source_document_date' => $insuranceRuleSet->source_document_date?->toDateString(),
+                            'source_url' => $insuranceRuleSet->source_url,
+                            'reviewed_by' => $insuranceRuleSet->reviewed_by === null ? null : (int) $insuranceRuleSet->reviewed_by,
+                            'reviewed_at' => $insuranceRuleSet->reviewed_at?->toIso8601String(),
+                            'rules' => $rulesAtStart['insurance_rules'],
+                        ],
+                    ],
+                    'inputs' => [
+                        'submitted' => $originalEmployeeInput,
+                        'resolved' => [
+                            'base_salary_amount' => $baseSalaryAmount,
+                            'earnings' => $employeeInput['earnings'],
+                            'deductions' => $employeeInput['deductions'],
+                            'taxable_income_ytd' => $employeeInput['taxable_income_ytd'],
+                            'tax_paid_ytd' => $employeeInput['tax_paid_ytd'],
+                        ],
+                    ],
+                    'time' => [
+                        'attendance_minutes' => (int) $timeSummary['attendance_minutes'],
+                        'attendance_days' => (int) $timeSummary['attendance_days'],
+                        'absence_minutes' => (int) $timeSummary['absence_minutes'],
+                        'paid_leave_minutes' => (int) $timeSummary['paid_leave_minutes'],
+                        'unpaid_leave_minutes' => (int) $timeSummary['unpaid_leave_minutes'],
+                        'overtime_minutes' => (int) $timeSummary['overtime_minutes'],
+                        'approved_entry_count' => (int) $timeSummary['approved_entry_count'],
+                        'entries' => $timeSummary['entries'],
+                        'entries_hash' => hash(
+                            'sha256',
+                            json_encode($timeSummary['entries'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                        ),
+                    ],
+                    'result' => [
+                        'gross_total' => (string) $calculation['gross_total'],
+                        'deduction_total' => (string) $calculation['deduction_total'],
+                        'tax_total' => (string) $calculation['tax_total'],
+                        'employee_insurance_total' => (string) $calculation['employee_insurance_total'],
+                        'employer_insurance_total' => (string) $calculation['employer_insurance_total'],
+                        'net_total' => (string) $calculation['net_total'],
+                        'taxable_income' => (string) $calculation['taxable_income'],
+                        'insurable_income' => (string) $calculation['insurable_income'],
+                        'employer_total_cost' => (string) $calculation['employer_total_cost'],
+                        'lines' => $calculation['lines'],
+                    ],
+                ];
+
+                $snapshotJson = json_encode(
+                    $calculationSnapshot,
+                    JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+                );
+
+                DB::table('payroll_slip_calculation_snapshots')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $lockedWorkspace->getKey(),
+                    'slip_id' => $slip->getKey(),
+                    'run_id' => $run->getKey(),
+                    'employee_id' => $employee->getKey(),
+                    'contract_id' => $contract->getKey(),
+                    'branch_id' => $employee->branch_id,
+                    'period_id' => $period->getKey(),
+                    'snapshot_version' => 'lenya.payroll.calculation.v1',
+                    'snapshot_ciphertext' => Crypt::encryptString($snapshotJson),
+                    'snapshot_hash' => hash('sha256', $snapshotJson),
+                    'captured_at' => $capturedAt,
+                    'created_at' => $capturedAt,
+                    'updated_at' => $capturedAt,
+                ]);
 
                 foreach (array_keys($totals) as $totalKey) {
                     $totals[$totalKey] = Decimal::add($totals[$totalKey], $calculation[$totalKey]);
