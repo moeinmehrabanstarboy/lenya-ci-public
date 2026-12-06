@@ -2390,6 +2390,127 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_private_project_document_download_rejects_modified_file_and_records_integrity_event(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('اعتبارسنجی دانلود مدرک خصوصی');
+        $projects = app(ProjectAccountingService::class);
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'PRIVATE-DOCUMENT-INTEGRITY',
+            'title' => 'آزمون صحت دانلود مدرک خصوصی',
+            'budget_amount' => '0.0000',
+            'currency' => strtoupper((string) DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->value('currency')),
+            'idempotency_key' => 'private-document-integrity-project',
+        ]);
+
+        Storage::fake('local');
+        $documentId = $projects->attachDocument(
+            $workspace->getKey(),
+            $projectId,
+            $owner,
+            UploadedFile::fake()->create('integrity-check.pdf', 12, 'application/pdf'),
+            'private-document-integrity-upload',
+        );
+        $path = (string) DB::table('project_accounting_documents')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $documentId)
+            ->value('path');
+        Storage::disk('local')->put($path, 'tampered content with a different digest');
+
+        try {
+            $projects->documentDownload($workspace->getKey(), $documentId, $owner);
+            $this->fail('A private document whose stored bytes no longer match SHA-256 must not be downloaded.');
+        } catch (NotFoundHttpException) {
+            $this->assertDatabaseHas('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'event_key' => 'projects.document.integrity_failed',
+                'subject_id' => $documentId,
+            ]);
+        }
+    }
+
+    public function test_private_project_document_download_is_limited_to_the_assigned_branch(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('محدودیت شعبه در دانلود مدارک');
+        $branchService = app(CreateBranch::class);
+        $projectBranch = $branchService->execute($workspace, $owner, [
+            'name' => 'شعبه صاحب پروژه',
+            'code' => 'DOC-PROJECT-A',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+        $readerBranch = $branchService->execute($workspace, $owner, [
+            'name' => 'شعبه کاربر مشاهده‌گر',
+            'code' => 'DOC-READER-B',
+            'is_main' => false,
+            'status' => 'active',
+        ]);
+
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $projects = app(ProjectAccountingService::class);
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'PRIVATE-BRANCH-DOCUMENT',
+            'title' => 'مدرک محدود به شعبه پروژه',
+            'branch_id' => $projectBranch->getKey(),
+            'budget_amount' => '0.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'private-branch-document-project',
+        ]);
+
+        Storage::fake('local');
+        $documentId = $projects->attachDocument(
+            $workspace->getKey(),
+            $projectId,
+            $owner,
+            UploadedFile::fake()->create('branch-private.pdf', 12, 'application/pdf'),
+            'private-branch-document-upload',
+        );
+
+        $reader = User::factory()->create();
+        $readerRole = 'private-document-branch-viewer';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $readerRole,
+            'name' => 'مشاهده‌گر مدارک شعبه',
+            'permissions' => json_encode(['projects.view'], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($reader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $readerRole,
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $readerBranch,
+            $owner,
+            (int) $reader->getKey(),
+            'viewer',
+        );
+
+        try {
+            $projects->documentDownload($workspace->getKey(), $documentId, $reader);
+            $this->fail('A viewer assigned to a different branch must not download this project document.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('project_accounting_documents', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'id' => $documentId,
+                'project_id' => $projectId,
+            ]);
+        }
+    }
+
     public function test_inactive_organization_manager_source_branch_revokes_project_access_to_other_branches(): void
     {
         [$owner, $tenant, $workspace] = $this->business('لغو دسترسی مدیر سازمان با غیرفعال شدن شعبه مبدأ');
