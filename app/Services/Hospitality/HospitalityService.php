@@ -907,7 +907,7 @@ class HospitalityService
                 'depositRefunds' => $canViewFinance
                     ? $reservationDepositRefunds->get($reservation->id, collect())->map(fn (object $refund): array => [
                         'id' => (int) $refund->id,
-                        'amount' => (string) $refund->amount,
+                        'amount' => $formatAmount($refund->amount),
                         'currency' => (string) $refund->currency,
                         'financialAccountId' => (int) $refund->financial_account_id,
                         'financialAccountName' => $refund->financial_account_name,
@@ -918,20 +918,36 @@ class HospitalityService
             ])->values(),
             'stays' => $stays->map(fn (object $stay): array => [
                 ...(array) $stay,
-                'folio_total' => $canViewFinance ? (string) $stay->folio_total : null,
-                'folio_subtotal' => $canViewFinance ? (string) $stay->folio_subtotal : null,
-                'folio_tax' => $canViewFinance ? (string) $stay->folio_tax : null,
-                'folio_paid' => $canViewFinance ? (string) $stay->folio_paid : null,
-                'folio_deposit_applied' => $canViewFinance ? (string) $stay->folio_deposit_applied : null,
+                'folio_total' => $canViewFinance ? $formatAmount($stay->folio_total) : null,
+                'folio_subtotal' => $canViewFinance ? $formatAmount($stay->folio_subtotal) : null,
+                'folio_tax' => $canViewFinance ? $formatAmount($stay->folio_tax) : null,
+                'folio_paid' => $canViewFinance ? $formatAmount($stay->folio_paid) : null,
+                'folio_deposit_applied' => $canViewFinance ? $formatAmount($stay->folio_deposit_applied) : null,
                 'folio_remaining' => $canViewFinance && $stay->folio_total !== null
                     ? Decimal::subtract((string) $stay->folio_total, (string) $stay->folio_paid)
                     : null,
                 'folio_recognized_at' => $canViewFinance ? $stay->folio_recognized_at : null,
                 'folioItems' => $canViewFinance
-                    ? $folioItems->get($stay->folio_id, collect())->map(fn (object $item): array => (array) $item)->values()
+                    ? $folioItems->get($stay->folio_id, collect())->map(function (object $item) use ($formatAmount): array {
+                        $formatted = (array) $item;
+                        foreach (['quantity', 'unit_amount', 'subtotal_amount', 'tax_rate', 'tax_amount', 'total_amount'] as $field) {
+                            if (array_key_exists($field, $formatted)) {
+                                $formatted[$field] = $formatAmount($formatted[$field]);
+                            }
+                        }
+
+                        return $formatted;
+                    })->values()
                     : collect(),
                 'folioPayments' => $canViewFinance
-                    ? $folioPayments->get($stay->folio_id, collect())->map(fn (object $payment): array => (array) $payment)->values()
+                    ? $folioPayments->get($stay->folio_id, collect())->map(function (object $payment) use ($formatAmount): array {
+                        $formatted = (array) $payment;
+                        if (array_key_exists('amount', $formatted)) {
+                            $formatted['amount'] = $formatAmount($formatted['amount']);
+                        }
+
+                        return $formatted;
+                    })->values()
                     : collect(),
             ])->values(),
             'tasks' => $tasks->map(fn (object $task): array => [
