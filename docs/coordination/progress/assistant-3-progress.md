@@ -596,3 +596,49 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - Campaign points remain append-only; notification errors must never rewrite or remove ledger entries.
 - SMS sending remains disabled by default outside an explicitly enabled test/provider environment.
 - User-facing message and endpoint management APIs continue to require a real authorized actor.
+
+
+## Stripe invoice evidence and campaign notification checkpoint
+
+### Stripe recurring invoice evidence
+- Implementation commits:
+  - `597b541a06b09e6865c1cf8bf84484bb539f71fd` — strict recurring invoice validation.
+  - `bb309a3669872d37782c1f54fadbb47000066d24` — retain original Stripe Price evidence when earlier renewal payments predate the new snapshot field.
+- Stripe `invoice.paid` is now accepted for subscription renewal only when:
+  - Invoice status is paid, `paid=true`, `paid_out_of_band` is not true, `amount_remaining=0`, positive integer `amount_paid`, non-empty invoice ID and matching currency.
+  - Billing reason is `subscription_create` or `subscription_cycle`.
+  - Invoice line collection is complete and contains exactly one non-proration subscription line, quantity one, with the original Stripe recurring Price ID.
+  - Matching subscription line has a valid current period start/end.
+  - Existing linked Payment and Subscription match the Stripe provider, tenant, plan and provider subscription identity.
+- Captured invoice total, subtotal, tax and Price ID are persisted separately; tax-inclusive amount is not compared with the pre-tax recurring Price.
+- The original Price evidence is selected from the latest Payment with a saved `stripe_price_id`, so older renewal rows without that field do not block later renewals.
+- Added Feature regression `test_invoice_paid_requires_a_collected_invoice_and_the_configured_recurring_price` with valid, out-of-band, unpaid, wrong-Price, wrong-currency and incomplete-lines cases.
+- New Stripe invoice code/test has not been executed against this SHA.
+
+### API scope contract
+- Audit of `RequireApiScope` confirmed `products:write` was already mapped to `operations.manage`; no production change was needed.
+- Added contract regression `test_products_write_scope_is_mapped_to_workspace_write_permission` in commit `741f7655ac0d34da34514277a0ce75e11a086033`.
+
+### Campaign bonus notifications
+- Implementation commits:
+  - `9fbfcac69a5b024dcc861ef75b4b9eccd1ad1150` — queue campaign bonus notification events.
+  - `62a1148bd065aabb07369facdaa8021199e4f4ad` — null-actor audit safety and webhook fixture completion.
+- `LoyaltyService::appendLedger` now returns the inserted immutable ledger row ID.
+- Each campaign bonus appends `loyalty.points.earned` to active Webhook endpoints and queues transactional SMS through the existing template/consent path. Both use the unique ledger ID as source ID, so a replay cannot duplicate either notification.
+- SmsService and WebhookService allow a null actor only for explicit trusted internal calls; the tenant and active business Workspace are still resolved from CurrentTenant. Non-trusted/user-facing calls require a real user, tenant membership, workspace membership, role permission and workspace-wide access.
+- SMS notifications require Workspace transactional SMS settings, a current granted consent, an active party with phone, and an active transactional template. `sms_messages.created_by` remains null for system-originated messages; no creator is impersonated.
+- Added Feature regression `test_campaign_bonus_queues_consented_sms_and_webhook_without_creator_membership`: suspends the creator's Workspace membership before the campaign worker runs, verifies queueing through both channels, then simulates a retry and asserts one immutable ledger row and one notification per channel.
+- SMS sending remains disabled by default; the regression fakes the queue and makes no live provider call.
+- New campaign notification Feature test has not yet been executed.
+
+### Files in latest implementation checkpoints
+- `app/Http/Controllers/Payments/StripeWebhookController.php`
+- `app/Services/Integrations/SmsService.php`
+- `app/Services/Integrations/WebhookService.php`
+- `app/Services/Loyalty/LoyaltyService.php`
+- `tests/Feature/Payments/StripeWebhookTest.php`
+- `tests/Feature/Integrations/PublicApiTokenAccessTest.php`
+- `tests/Feature/Loyalty/LoyaltyLedgerWorkflowTest.php`
+
+- Latest application code SHA: `62a1148bd065aabb07369facdaa8021199e4f4ad`.
+- Broad CI and all new tests remain deferred to Feature Freeze as instructed.
