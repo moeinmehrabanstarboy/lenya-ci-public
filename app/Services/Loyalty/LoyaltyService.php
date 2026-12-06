@@ -238,10 +238,10 @@ final class LoyaltyService
         ?int $reversesEntryId = null,
         ?string $expiresAt = null,
         array $metadata = [],
-    ): void {
+    ): int {
         $next = (int) $membership->points_balance + $delta;
 
-        DB::table('loyalty_points_ledger')->insert([
+        $ledgerEntryId = (int) DB::table('loyalty_points_ledger')->insertGetId([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'membership_id' => $membership->id,
@@ -267,6 +267,8 @@ final class LoyaltyService
             ->update(['points_balance' => $next, 'updated_at' => now()]);
 
         $membership->points_balance = $next;
+
+        return $ledgerEntryId;
     }
 
     private function refreshTier(object $tenant, Workspace $workspace, object $membership): void
@@ -1359,7 +1361,7 @@ final class LoyaltyService
                                     'updated_at' => now(),
                                 ]);
 
-                            $this->appendLedger(
+                            $ledgerEntryId = $this->appendLedger(
                                 $tenant,
                                 $workspace,
                                 $memberState,
@@ -1374,7 +1376,42 @@ final class LoyaltyService
                                 ['campaign_name' => $campaign->name],
                             );
 
-                                $this->refreshTier($tenant, $workspace, $memberState);
+                            $notificationPayload = [
+                                'membership_id' => (int) $locked->id,
+                                'member_number' => (string) $locked->member_number,
+                                'campaign_id' => (int) $campaign->id,
+                                'campaign_name' => (string) $campaign->name,
+                                'points_earned' => (int) $campaign->bonus_points,
+                                'points_balance' => (int) $memberState->points_balance,
+                                'ledger_entry_id' => $ledgerEntryId,
+                                'occurred_at' => now()->toIso8601String(),
+                            ];
+
+                            app(WebhookService::class)->queueEvent(
+                                (int) $workspace->getKey(),
+                                null,
+                                'loyalty.points.earned',
+                                $ledgerEntryId,
+                                $notificationPayload,
+                                true,
+                            );
+
+                            app(SmsService::class)->queueEvent(
+                                (int) $workspace->getKey(),
+                                (int) $locked->party_id,
+                                null,
+                                'loyalty.points.earned',
+                                $ledgerEntryId,
+                                [
+                                    'member_number' => (string) $locked->member_number,
+                                    'campaign_name' => (string) $campaign->name,
+                                    'points_earned' => (int) $campaign->bonus_points,
+                                    'points_balance' => (int) $memberState->points_balance,
+                                ],
+                                true,
+                            );
+
+                            $this->refreshTier($tenant, $workspace, $memberState);
                             });
                         } catch (AuthorizationException) {
                             // The Workspace may have moved outside the active plan's

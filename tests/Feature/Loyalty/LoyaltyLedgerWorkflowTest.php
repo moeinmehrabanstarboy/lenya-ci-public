@@ -3,6 +3,8 @@
 namespace Tests\Feature\Loyalty;
 
 use App\Jobs\AwardLoyaltyCampaignJob;
+use App\Jobs\SendSmsJob;
+use App\Jobs\SendWebhookDeliveryJob;
 use App\Models\Plan;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -13,6 +15,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -551,6 +554,151 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
     }
 
 
+
+    public function test_campaign_bonus_queues_consented_sms_and_webhook_without_creator_membership(): void
+    {
+        Queue::fake();
+        config(['services.sms.enabled' => true]);
+
+        [$owner, $tenant, $workspace] = $this->business('Campaign system notifications');
+        $workspaceId = (int) $workspace->getKey();
+        $partyId = $this->customer($owner, $workspaceId);
+        DB::table('operations_parties')->where('id', $partyId)->update([
+            'phone' => '09120000000',
+        ]);
+
+        $loyalty = app(LoyaltyService::class);
+        $this->configureProgram($workspaceId, $owner);
+        $membershipId = $loyalty->enroll($workspaceId, $partyId, $owner);
+
+        DB::table('sms_workspace_settings')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'sender_id' => 'LENYA',
+            'enabled' => true,
+            'transactional_enabled' => true,
+            'marketing_enabled' => false,
+            'daily_message_limit' => 20,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $templateId = (int) DB::table('sms_templates')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'code' => 'loyalty-earned-campaign',
+            'name' => 'Campaign points earned',
+            'category' => 'transactional',
+            'event_key' => 'loyalty.points.earned',
+            'body' => '{{campaign_name}}: {{points_earned}} points. Balance: {{points_balance}}.',
+            'is_active' => true,
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('sms_consents')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'party_id' => $partyId,
+            'category' => 'transactional',
+            'status' => 'granted',
+            'source' => 'recorded_consent',
+            'recorded_by' => $owner->getKey(),
+            'granted_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $endpointId = (int) DB::table('api_webhook_endpoints')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'name' => 'Campaign points endpoint',
+            'url' => 'https://trusted.example.test/events',
+            'signing_secret_encrypted' => Crypt::encryptString('test-campaign-webhook-secret'),
+            'events' => json_encode(['loyalty.points.earned'], JSON_THROW_ON_ERROR),
+            'is_active' => true,
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $campaignId = $loyalty->storeCampaign($workspaceId, $owner, [
+            'name' => 'Campaign notification award',
+            'description' => 'A transactional notification follows a successful immutable ledger award.',
+            'bonus_points' => 35,
+            'starts_at' => null,
+            'ends_at' => null,
+            'audience' => [],
+        ]);
+        $loyalty->activateCampaign($workspaceId, $campaignId, $owner);
+
+        // A delayed campaign worker must not require the creator to remain a
+        // tenant/workspace member after the campaign was activated.
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'suspended']);
+
+        $loyalty->awardCampaign($campaignId);
+
+        $ledger = DB::table('loyalty_points_ledger')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('membership_id', $membershipId)
+            ->where('idempotency_key', 'campaign:'.$campaignId.':membership:'.$membershipId)
+            ->first();
+        $this->assertNotNull($ledger);
+        $this->assertSame(35, (int) $ledger->points_delta);
+
+        $this->assertDatabaseHas('sms_messages', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'party_id' => $partyId,
+            'template_id' => $templateId,
+            'category' => 'transactional',
+            'event_key' => 'loyalty.points.earned',
+            'idempotency_key' => 'event:loyalty.points.earned:'.$ledger->id,
+            'status' => 'queued',
+            'created_by' => null,
+        ]);
+
+        $this->assertDatabaseHas('api_webhook_deliveries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'endpoint_id' => $endpointId,
+            'event_key' => 'loyalty.points.earned',
+            'idempotency_key' => 'webhook:'.$endpointId.':loyalty.points.earned:'.$ledger->id,
+            'status' => 'queued',
+        ]);
+
+        Queue::assertPushed(SendSmsJob::class, 1);
+        Queue::assertPushed(SendWebhookDeliveryJob::class, 1);
+
+        // Simulate a retried campaign worker after the ledger commit. The same
+        // ledger key prevents a second notification from being queued.
+        DB::table('loyalty_campaigns')->where('id', $campaignId)->update([
+            'status' => 'active',
+            'updated_at' => now(),
+        ]);
+        $loyalty->awardCampaign($campaignId);
+
+        $this->assertSame(1, DB::table('loyalty_points_ledger')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('membership_id', $membershipId)
+            ->where('idempotency_key', 'campaign:'.$campaignId.':membership:'.$membershipId)
+            ->count());
+        $this->assertSame(1, DB::table('sms_messages')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('idempotency_key', 'event:loyalty.points.earned:'.$ledger->id)
+            ->count());
+        $this->assertSame(1, DB::table('api_webhook_deliveries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('idempotency_key', 'webhook:'.$endpointId.':loyalty.points.earned:'.$ledger->id)
+            ->count());
+    }
 
     public function test_queued_campaign_stops_without_awarding_points_after_workspace_downgrade(): void
     {

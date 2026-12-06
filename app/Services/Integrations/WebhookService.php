@@ -49,7 +49,7 @@ final class WebhookService
         private readonly WorkspaceWideAccess $workspaceWideAccess,
     ) {}
 
-    private function context(int $workspaceId, User $actor, bool $write = false, bool $trustedOperation = false): array
+    private function context(int $workspaceId, ?User $actor, bool $write = false, bool $trustedOperation = false): array
     {
         $tenant = $this->currentTenant->require();
         $workspace = Workspace::query()
@@ -58,6 +58,14 @@ final class WebhookService
             ->firstOrFail();
 
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+
+        if ($actor === null) {
+            if (! $trustedOperation) {
+                throw new AuthorizationException('برای عملیات کاربرمحور، Actor معتبر لازم است.');
+            }
+
+            return [$tenant, $workspace];
+        }
 
         $tenantMember = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
@@ -315,7 +323,7 @@ final class WebhookService
 
     public function queueEvent(
         int $workspaceId,
-        User $actor,
+        ?User $actor,
         string $eventKey,
         int $sourceId,
         array $payload,
