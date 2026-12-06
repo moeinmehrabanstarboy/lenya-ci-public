@@ -807,6 +807,199 @@ class RestaurantService
         ];
     }
 
+    /**
+     * Preview recipe requirements against the branch's current free stock.
+     *
+     * This method is read-only. Order submission remains the only operation
+     * that creates ingredient reservations.
+     *
+     * @return array{
+     *   menuItemId:int,
+     *   menuItemName:string,
+     *   recipeRevision:int,
+     *   servings:int,
+     *   warehouseId:int,
+     *   warehouseName:string,
+     *   canProduce:bool,
+     *   previewOnly:bool,
+     *   ingredients:list<array{productId:int,productName:string,requiredQuantity:string,availableQuantity:string,shortfallQuantity:string,unit:string,sufficient:bool}>
+     * }
+     */
+    public function previewMenuItemRecipeAvailability(
+        int $workspaceId,
+        int $branchId,
+        int $menuItemId,
+        int $servings,
+        User $actor,
+    ): array {
+        if ($servings < 1 || $servings > 10000) {
+            throw ValidationException::withMessages([
+                'servings' => 'تعداد پرس برای پیش‌نمایش باید بین ۱ تا ۱۰۰۰۰ باشد.',
+            ]);
+        }
+
+        [$tenant, $workspace, $branch] = $this->context(
+            $workspaceId,
+            $branchId,
+            $actor,
+            true,
+        );
+
+        $menuItem = DB::table('restaurant_menu_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $menuItemId)
+            ->first(['id', 'name', 'is_available']);
+
+        abort_unless($menuItem && (bool) $menuItem->is_available, 404);
+
+        $setting = DB::table('restaurant_inventory_settings')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->first(['warehouse_id']);
+
+        if ($setting === null) {
+            throw ValidationException::withMessages([
+                'inventory' => 'برای این شعبه هنوز انبار مواد اولیه متصل نشده است.',
+            ]);
+        }
+
+        $warehouse = DB::table('operations_warehouses')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('id', $setting->warehouse_id)
+            ->where('status', 'active')
+            ->first(['id', 'name']);
+
+        if ($warehouse === null) {
+            throw ValidationException::withMessages([
+                'inventory' => 'انبار متصل به شعبه فعال نیست؛ ابتدا اتصال انبار را اصلاح کنید.',
+            ]);
+        }
+
+        $recipe = DB::table('restaurant_menu_item_recipes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('menu_item_id', $menuItemId)
+            ->orderByDesc('revision')
+            ->first(['id', 'revision', 'is_active']);
+
+        if ($recipe === null || ! (bool) $recipe->is_active) {
+            throw ValidationException::withMessages([
+                'recipe' => 'برای این قلم منو نسخه فعال دستور مواد ذخیره نشده است.',
+            ]);
+        }
+
+        $recipeIngredientCount = DB::table('restaurant_menu_item_recipe_ingredients')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('recipe_id', $recipe->id)
+            ->count();
+
+        $ingredients = DB::table('restaurant_menu_item_recipe_ingredients as ingredients')
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'ingredients.product_id')
+                    ->on('products.tenant_id', '=', 'ingredients.tenant_id')
+                    ->on('products.workspace_id', '=', 'ingredients.workspace_id');
+            })
+            ->where('ingredients.tenant_id', $tenant->getKey())
+            ->where('ingredients.workspace_id', $workspace->getKey())
+            ->where('ingredients.recipe_id', $recipe->id)
+            ->orderBy('ingredients.sort_order')
+            ->orderBy('products.name')
+            ->get([
+                'ingredients.product_id',
+                'ingredients.quantity_per_serving',
+                'ingredients.unit_snapshot',
+                'products.name as product_name',
+                'products.status as product_status',
+                'products.type as product_type',
+                'products.track_inventory',
+                'products.unit as current_unit',
+            ]);
+
+        if (
+            $recipeIngredientCount < 1
+            || $ingredients->count() !== $recipeIngredientCount
+            || $ingredients->contains(fn (object $ingredient): bool => (
+                $ingredient->product_status !== 'active'
+                || $ingredient->product_type !== 'product'
+                || ! (bool) $ingredient->track_inventory
+                || (string) $ingredient->current_unit !== (string) $ingredient->unit_snapshot
+            ))
+        ) {
+            throw ValidationException::withMessages([
+                'recipe' => 'یکی از مواد اولیه دستور فعال نیست یا مشخصات واحد آن تغییر کرده است؛ ابتدا دستور مواد را بازبینی کنید.',
+            ]);
+        }
+
+        $balances = DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouse->id)
+            ->whereIn('product_id', $ingredients->pluck('product_id'))
+            ->get(['product_id', 'quantity', 'reserved_quantity'])
+            ->keyBy('product_id');
+
+        $canProduce = true;
+        $previewIngredients = $ingredients->map(function (object $ingredient) use (
+            $balances,
+            $servings,
+            &$canProduce,
+        ): array {
+            try {
+                $required = Decimal::multiply(
+                    (string) $ingredient->quantity_per_serving,
+                    (string) $servings,
+                );
+            } catch (\\InvalidArgumentException) {
+                throw ValidationException::withMessages([
+                    'servings' => 'مقدار موردنیاز مواد از محدوده عددی پشتیبانی‌شده بیشتر است.',
+                ]);
+            }
+
+            $balance = $balances->get($ingredient->product_id);
+            $available = $balance === null
+                ? '0.0000'
+                : Decimal::subtract(
+                    (string) $balance->quantity,
+                    (string) ($balance->reserved_quantity ?? '0.0000'),
+                );
+            $sufficient = Decimal::compare($available, $required) >= 0;
+            $shortfall = $sufficient
+                ? '0.0000'
+                : Decimal::subtract($required, $available);
+
+            if (! $sufficient) {
+                $canProduce = false;
+            }
+
+            return [
+                'productId' => (int) $ingredient->product_id,
+                'productName' => (string) $ingredient->product_name,
+                'requiredQuantity' => $required,
+                'availableQuantity' => $available,
+                'shortfallQuantity' => $shortfall,
+                'unit' => (string) $ingredient->unit_snapshot,
+                'sufficient' => $sufficient,
+            ];
+        })->values()->all();
+
+        return [
+            'menuItemId' => (int) $menuItem->id,
+            'menuItemName' => (string) $menuItem->name,
+            'recipeRevision' => (int) $recipe->revision,
+            'servings' => $servings,
+            'warehouseId' => (int) $warehouse->id,
+            'warehouseName' => (string) $warehouse->name,
+            'canProduce' => $canProduce,
+            'previewOnly' => true,
+            'ingredients' => $previewIngredients,
+        ];
+    }
+
     public function setInventoryWarehouse(
         int $workspaceId,
         int $branchId,
