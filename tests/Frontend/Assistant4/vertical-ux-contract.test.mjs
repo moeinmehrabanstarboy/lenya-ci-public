@@ -613,3 +613,57 @@ void test('Gaming session start locks reservation or waitlist entry before the s
     assert.ok(startSession.includes("->where('station_id', $stationId)"));
     assert.ok(startSession.includes("'status' => 'busy'"));
 });
+
+void test('Shared operations omit inventory valuation and order prices without finance view permission', () => {
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+    const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+
+    assert.ok(!service.includes("'operations_stock_balances.*'"));
+    assert.ok(!service.includes("'operations_inventory_movements.*'"));
+    assert.ok(
+        service.includes(
+            "...($canViewFinancials ? ['operations_purchase_orders.total_amount'] : [])",
+        ),
+    );
+    assert.ok(
+        service.includes(
+            "...($canViewFinancials ? ['operations_sales_orders.total_amount'] : [])",
+        ),
+    );
+    assert.ok(service.includes("...($canViewFinancials ? [$orderItemsTable.'.unit_price'] : [])"));
+    assert.ok(service.includes("'canViewFinancials' => $canViewFinancials"));
+    assert.ok(page.includes('const canViewFinancials = props.canViewFinancials === true'));
+    assert.ok(
+        page.includes(
+            "...(canViewFinancials ? [{ key: 'total_amount', label: 'جمع سند' }] : [])",
+        ),
+    );
+});
+
+void test('Store catalog and product detail only select price-list amounts for finance-authorized users', () => {
+    const service = read('app/Services/Operations/StoreCatalogExtensionService.php');
+    const page = read('resources/js/pages/verticals/store/variants/index.tsx');
+
+    assert.ok(
+        service.includes(
+            "...($canViewFinance ? ['unit_price'] : [])",
+        ),
+    );
+    assert.ok(
+        service.includes(
+            "...($canViewFinance ? ['items.unit_price'] : [])",
+        ),
+    );
+    assert.ok(
+        service.includes(
+            "...($canViewFinance ? ['unitPrice' => (string) $item->unit_price] : [])",
+        ),
+    );
+    assert.ok(service.includes("'canViewFinancials' => $canViewFinance"));
+    assert.ok(page.includes('canViewFinancials?: boolean;'));
+    assert.ok(page.includes('price.unitPrice ??'));
+    assert.ok(page.includes('item.unitPrice ??'));
+    assert.ok(
+        page.includes('مبلغ قیمت‌نامه نیازمند مجوز مشاهده مالی است.'),
+    );
+});
