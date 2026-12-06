@@ -390,6 +390,66 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseCount('operations_inventory_movements', 1);
     }
 
+    public function test_purchase_receipts_update_perpetual_moving_weighted_average_cost(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('میانگین موزون موجودی');
+        DB::table('organizations')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->update(['currency' => 'USD']);
+        $product = $this->product($owner, $workspace, 'MOVING-AVERAGE-PRODUCT');
+        $warehouse = $this->warehouse($owner, $workspace, 'MOVING-AVERAGE-WH');
+        $supplier = app(SharedOperationsService::class)->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده میانگین موزون',
+            'type' => 'supplier',
+        ]);
+        $operations = app(SharedOperationsService::class);
+
+        foreach ([
+            ['quantity' => '2.0000', 'unit_price' => '2.0000', 'order_key' => 'moving-average-order-001', 'receipt_key' => 'moving-average-receipt-001'],
+            ['quantity' => '2.0000', 'unit_price' => '4.0000', 'order_key' => 'moving-average-order-002', 'receipt_key' => 'moving-average-receipt-002'],
+        ] as $purchase) {
+            $orderId = $operations->createPurchase($workspace->getKey(), $owner, [
+                'party_id' => $supplier,
+                'warehouse_id' => $warehouse,
+                'currency' => 'USD',
+                'idempotency_key' => $purchase['order_key'],
+                'items' => [[
+                    'product_id' => $product,
+                    'quantity' => $purchase['quantity'],
+                    'unit_price' => $purchase['unit_price'],
+                ]],
+            ]);
+            $itemId = (int) DB::table('operations_purchase_order_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('purchase_order_id', $orderId)
+                ->value('id');
+            $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+                'idempotency_key' => $purchase['receipt_key'],
+                'items' => [['order_item_id' => $itemId, 'quantity' => $purchase['quantity']]],
+            ]);
+        }
+
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouse,
+            'product_id' => $product,
+            'quantity' => '4.0000',
+            'average_unit_cost' => '3.0000',
+            'valuation_currency' => 'USD',
+        ]);
+        $movements = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $product)
+            ->where('type', 'purchase_receipt')
+            ->orderBy('id')
+            ->get();
+        $this->assertCount(2, $movements);
+        $this->assertSame('4.0000', (string) $movements[0]->total_cost);
+        $this->assertSame('8.0000', (string) $movements[1]->total_cost);
+        $this->assertSame('USD', $movements[1]->valuation_currency);
+    }
+
     public function test_purchase_receipts_are_partial_idempotent_and_returns_cannot_exceed_received_quantity(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
