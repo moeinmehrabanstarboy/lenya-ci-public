@@ -4699,4 +4699,125 @@ class ManufacturingWorkflowTest extends TestCase
     }
 
 
+    public function test_wip_control_account_cannot_be_reassigned_while_open_wip_balance_remains(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('ثبات حساب کنترل WIP', true);
+
+        $chartAccounts = collect(app(ChartOfAccounts::class)->ensure($workspace, $owner))
+            ->keyBy('code');
+        $currentWip = $chartAccounts->get('1300');
+        $alternateAsset = $chartAccounts->get('1500');
+        $this->assertNotNull($currentWip);
+        $this->assertNotNull($alternateAsset);
+
+        $manufacturing = app(ManufacturingService::class);
+        $operations = app(SharedOperationsService::class);
+        $finishedProductId = $this->product($owner, $workspace->getKey(), 'WIP-MAP-GUARD-FINISHED');
+        $rawMaterialId = $this->product($owner, $workspace->getKey(), 'WIP-MAP-GUARD-RAW');
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->firstOrFail();
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'WIP-MAP-GUARD-WH',
+            'name' => 'انبار کنترل نگاشت WIP',
+        ]);
+
+        $bomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '1.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'mfg-wip-map-guard-bom-01',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $bomId);
+
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'unit_cost' => '2.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'mfg-wip-map-guard-stock-01',
+        ]);
+
+        $orderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '1.0000',
+            'idempotency_key' => 'mfg-wip-map-guard-order-01',
+        ]);
+        $materialLine = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->firstOrFail();
+
+        $manufacturing->reserveMaterials($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'mfg-wip-map-guard-reserve-01',
+        ]);
+        $manufacturing->transitionOrder($workspace->getKey(), $orderId, $owner, 'start', [
+            'idempotency_key' => 'mfg-wip-map-guard-start-01',
+        ]);
+        $manufacturing->consumeMaterial($workspace->getKey(), $orderId, (int) $materialLine->id, $owner, [
+            'quantity' => '1.0000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'mfg-wip-map-guard-issue-01',
+        ]);
+
+        $openWip = DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
+            ->value('balance');
+        $this->assertSame('2.0000', (string) $openWip);
+
+        try {
+            app(ManufacturingLedgerAccountMappingService::class)->createRevision(
+                $workspace->getKey(),
+                $owner,
+                [
+                    'mapping_role' => 'work_in_progress_asset',
+                    'chart_account_id' => (int) $alternateAsset->id,
+                    'reason' => 'تغییر حساب کنترل با مانده باز WIP',
+                    'idempotency_key' => 'mfg-wip-map-guard-revision-01',
+                ],
+            );
+            $this->fail('The WIP control account must not change while any currency has an open WIP balance.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('chart_account_id', $exception->errors());
+        }
+
+        $this->assertSame(
+            (int) $currentWip->id,
+            (int) DB::table('manufacturing_ledger_account_mappings')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('mapping_role', 'work_in_progress_asset')
+                ->orderByDesc('revision')
+                ->value('chart_account_id'),
+        );
+        $this->assertSame(1, DB::table('manufacturing_ledger_account_mappings')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('mapping_role', 'work_in_progress_asset')
+            ->count());
+    }
+
+
 }
