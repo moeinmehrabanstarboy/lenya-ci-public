@@ -896,6 +896,47 @@ class ManufacturingWorkflowTest extends TestCase
         );
 
         try {
+            app(PostFinancialJournalEntry::class)->executeForManufacturing(
+                $workspace,
+                $owner,
+                [
+                    'currency' => (string) $materialWipEntry->currency,
+                    'idempotency_key' => 'mfg-writer-reject-wrong-branch',
+                    'description' => 'Rejected manufacturing branch mismatch',
+                    'occurred_at' => now()->toIso8601String(),
+                    'source_type' => 'manufacturing_wip_entry',
+                    'source_id' => (int) $materialWipEntry->id,
+                    'branch_id' => 999999,
+                    'lines' => [
+                        [
+                            'chart_account_id' => (int) $materialLedgerLink->debit_chart_account_id,
+                            'side' => 'debit',
+                            'amount' => (string) $materialWipEntry->amount,
+                        ],
+                        [
+                            'chart_account_id' => (int) $materialLedgerLink->credit_chart_account_id,
+                            'side' => 'credit',
+                            'amount' => (string) $materialWipEntry->amount,
+                        ],
+                    ],
+                ],
+                $orderId,
+            );
+            $this->fail('The shared writer must reject a manufacturing journal with a mismatched branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('branch_id', $exception->errors());
+        }
+
+        $this->assertSame(
+            $journalCountBeforeInvalidSourcePosting,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+            'A branch-mismatched manufacturing request must not create a ledger entry.',
+        );
+
+        try {
             $service->transitionOrder($workspace->getKey(), $orderId, $owner, 'cancel', [
                 'idempotency_key' => 'mfg-cancel-with-wip-0001',
             ]);
@@ -3726,6 +3767,40 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('wip_entry_id', $originalWip->id)
             ->firstOrFail();
+
+        try {
+            $manufacturing->reverseWipEntry(
+                $workspace->getKey(),
+                $orderId,
+                (int) $originalWip->id,
+                $owner,
+                [
+                    'quantity' => '0.5000',
+                    'reason' => 'درخواست برگشت جزئی مصرف مواد اولیه',
+                    'idempotency_key' => 'mfg-issue-reversal-partial-01',
+                ],
+            );
+            $this->fail('Material issue reversal must reject partial quantities.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        $this->assertSame(0, DB::table('manufacturing_wip_reversals')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('original_wip_entry_id', $originalWip->id)
+            ->count());
+
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $rawMaterialId,
+            'quantity' => '9.0000',
+            'reserved_quantity' => '0.1000',
+            'average_unit_cost' => '2.0000',
+            'valuation_currency' => 'IRR',
+        ]);
 
         $reversalPayload = [
             'quantity' => '1.0000',
