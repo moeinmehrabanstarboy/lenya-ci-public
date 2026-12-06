@@ -2697,7 +2697,17 @@ class SharedOperationsService
                 $returnTotal = Decimal::add($returnTotal, Decimal::multiply((string) $line['quantity'], (string) $item->unit_price));
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
                 if ($product->track_inventory) {
-                    $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, (string) $line['quantity'], hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'sale_return', 'sale_return', $returnId);
+                    $originalSaleMovement = DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                        ->where('idempotency_key', 'sale:'.$orderId.':'.$item->id)
+                        ->first(['unit_cost', 'valuation_currency']);
+                    $this->applyStock(
+                        $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
+                        (string) $line['quantity'], hash('sha256', $data['idempotency_key'].':'.$item->id),
+                        $actor->id, 'sale_return', 'sale_return', $returnId, null,
+                        $originalSaleMovement?->unit_cost !== null ? (string) $originalSaleMovement->unit_cost : null,
+                        $originalSaleMovement?->valuation_currency !== null ? (string) $originalSaleMovement->valuation_currency : null,
+                    );
                 }
                 DB::table('operations_sales_order_items')->where('id', $item->id)->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
                 DB::table('operations_sales_return_items')->insert([
