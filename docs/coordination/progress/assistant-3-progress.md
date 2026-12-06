@@ -375,3 +375,25 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - The new migration and Feature test have not yet been executed. MySQL 8.4 and SQLite validation are required before marking complete.
 - Latest application code SHA: `6295596c2ade9f16b80e0beffb6005942075933d`.
 - Next audit: verify campaign duplicate/replay and reward usage-count concurrency, then continue SMS/API/Webhook/Data Exchange. Keep broad CI in the final Feature Freeze phase.
+
+
+## Loyalty campaign replay/audience regression — plan before implementation
+
+### Audit result
+- Campaign activation locks the campaign, schedules the worker after commit, and permits recovery from a failed campaign.
+- The worker serializes campaign cancellation with each member's award, rechecks audience membership while locking the member, and writes one deterministic ledger idempotency key per campaign/member.
+- Existing Loyalty Feature tests cover sales, redemptions, returns, debt repayment and expiry, but no dedicated campaign worker replay/audience test exists.
+
+### Planned test
+1. Create a business workspace, enable its program and enroll two customers.
+2. Give only one customer qualifying lifetime spend.
+3. Create and activate a campaign filtered by minimum spend, using a fake queue so the job can be run deterministically.
+4. Execute the campaign worker and assert only the qualifying customer gets the bonus.
+5. Simulate a worker crash after ledger awards but before campaign completion by resetting campaign status to failed, reactivate and run the worker again.
+6. Assert the per-member campaign ledger entry and points balance are unchanged after retry; verify campaign returns to completed.
+7. Do not change campaign behavior unless the regression exposes a real defect.
+
+### Constraints
+- No real SMS or webhook provider is enabled by this test.
+- No campaign award should write an existing ledger row; replay uses the same append-only idempotency key.
+- Run in the final focused validation phase.
