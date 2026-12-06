@@ -96,6 +96,7 @@ jobs:
         run: php artisan test
 
       - name: Verify latest MySQL migrations roll back and reapply
+        if: always()
         run: |
           php artisan migrate:rollback --step=3 --force
           php artisan migrate --force
