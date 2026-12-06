@@ -92,11 +92,13 @@ final class ApplySubscriptionProviderTransition
         // Provider callbacks have no authenticated CurrentTenant session.
         // Update the already locked model snapshot without firing tenant-bound
         // Eloquent saving hooks, then append the event in this transaction.
-        $subscription->forceFill($changes);
+        $subscription->forceFill([...$changes, 'updated_at' => $occurredAt]);
 
         $after = [
             'status' => $subscription->status,
             'plan_id' => $subscription->plan_id === null ? null : (int) $subscription->plan_id,
+            'payment_provider' => $subscription->payment_provider,
+            'provider_subscription_id' => $subscription->provider_subscription_id,
             'starts_at' => $subscription->starts_at?->toIso8601String(),
             'ends_at' => $subscription->ends_at?->toIso8601String(),
             'cancel_at_period_end' => (bool) $subscription->cancel_at_period_end,
