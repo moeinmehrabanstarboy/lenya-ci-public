@@ -77,9 +77,14 @@ final class ManufacturingService
         return [$tenant, $workspace, $membership];
     }
 
+    private function canManageWorkspaceWideResources(string $role): bool
+    {
+        return in_array($role, ['owner', 'admin', 'manager'], true);
+    }
+
     private function assertWorkspaceWideManagement(string $role, int $workspaceId): void
     {
-        if (in_array($role, ['owner', 'admin', 'manager'], true)) {
+        if ($this->canManageWorkspaceWideResources($role)) {
             return;
         }
 
@@ -1629,10 +1634,16 @@ final class ManufacturingService
             if ($centers->count() !== count($centerIds)) {
                 throw ValidationException::withMessages(['work_center_id' => 'یکی از مراکز عملیات دیگر فعال یا در دسترس نیست.']);
             }
+            $canUseWorkspaceWideCenters = $this->canManageWorkspaceWideResources((string) $membership->role);
             foreach ($centers as $center) {
                 if ($center->status !== 'active'
                     || ($center->branch_id !== null && (int) $center->branch_id !== (int) $order->branch_id)) {
                     throw ValidationException::withMessages(['work_center_id' => 'مرکز هر عملیات باید فعال و متعلق به محدوده شعب سفارش باشد.']);
+                }
+                if ($center->branch_id === null && ! $canUseWorkspaceWideCenters) {
+                    throw new AuthorizationException(
+                        'رزرو ظرفیت مرکز مشترک فضای کاری فقط برای مدیران فضای کاری مجاز است.',
+                    );
                 }
                 if ($center->calendar_configured_at === null) {
                     throw ValidationException::withMessages([
@@ -2892,14 +2903,33 @@ final class ManufacturingService
 
             $branchId = $warehouse->branch_id !== null ? (int) $warehouse->branch_id : null;
             $this->assertBranchAccess((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(), (string) $membership->role, $branchId, true);
+            $canUseWorkspaceWideCenters = $this->canManageWorkspaceWideResources((string) $membership->role);
             $centerId = isset($data['work_center_id']) && $data['work_center_id'] !== '' ? (int) $data['work_center_id'] : null;
             if ($centerId !== null) {
                 $center = DB::table('manufacturing_work_centers')
                     ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                     ->where('id', $centerId)->where('status', 'active')->first();
-                if (! $center || ($center->branch_id !== null && (int) $center->branch_id !== $branchId)) {
-                    throw ValidationException::withMessages(['work_center_id' => 'مرکز تولید متعلق به این فضای کاری یا شعبه نیست.']);
+                if (! $center
+                    || ($center->branch_id !== null && (int) $center->branch_id !== $branchId)
+                    || ($center->branch_id === null && ! $canUseWorkspaceWideCenters)) {
+                    throw ValidationException::withMessages(['work_center_id' => 'مرکز تولید متعلق به شعبه یا محدوده مجاز شما نیست.']);
                 }
+            }
+
+            if (! $canUseWorkspaceWideCenters && DB::table('manufacturing_bom_operations as operations')
+                ->join('manufacturing_work_centers as centers', function ($join): void {
+                    $join->on('centers.id', '=', 'operations.work_center_id')
+                        ->on('centers.tenant_id', '=', 'operations.tenant_id')
+                        ->on('centers.workspace_id', '=', 'operations.workspace_id');
+                })
+                ->where('operations.tenant_id', $tenant->getKey())
+                ->where('operations.workspace_id', $workspace->getKey())
+                ->where('operations.bom_id', $bomId)
+                ->whereNull('centers.branch_id')
+                ->exists()) {
+                throw new AuthorizationException(
+                    'فرمول انتخاب‌شده از مرکز تولید مشترک فضای کاری استفاده می‌کند؛ ثبت سفارش با این مرکز فقط برای مدیر فضای کاری مجاز است.',
+                );
             }
 
             $eligibleBomItemIds = $this->expandableBomItemIds(
@@ -3038,8 +3068,11 @@ final class ManufacturingService
                 ->where('operations.tenant_id', $tenant->getKey())
                 ->where('operations.workspace_id', $workspace->getKey())
                 ->where('operations.bom_id', $bomId)
-                ->where(function ($query) use ($branchId): void {
-                    $query->whereNull('centers.branch_id')->orWhere('centers.branch_id', $branchId);
+                ->where(function ($query) use ($branchId, $canUseWorkspaceWideCenters): void {
+                    $query->where('centers.branch_id', $branchId);
+                    if ($canUseWorkspaceWideCenters) {
+                        $query->orWhereNull('centers.branch_id');
+                    }
                 })
                 ->orderBy('operations.sequence')
                 ->get('operations.*');
