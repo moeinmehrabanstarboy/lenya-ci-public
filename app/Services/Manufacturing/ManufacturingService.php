@@ -4114,6 +4114,9 @@ final class ManufacturingService
             if ($order->status === 'cancelled') {
                 throw ValidationException::withMessages(['order' => 'برای سفارش لغوشده امکان ثبت هزینه جدید وجود ندارد.']);
             }
+            if (! in_array($order->status, ['in_progress', 'paused'], true)) {
+                throw ValidationException::withMessages(['order' => 'هزینه واقعی فقط برای سفارش در حال اجرا یا متوقف‌شده قابل ثبت است.']);
+            }
             $organizationCurrency = strtoupper((string) DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->value('currency'));
