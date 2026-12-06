@@ -3616,7 +3616,22 @@ class FinancialDocumentService
             }
         }
 
+        $unlinkedChequeCount = 0;
         foreach ($cheques as $cheque) {
+            $isUnlinked = $cheque->direction === 'outgoing'
+                ? $cheque->payable_id === null
+                : $cheque->receivable_id === null;
+
+            if ($isUnlinked) {
+                $unlinkedChequeCount++;
+                $issues[] = [
+                    'type' => 'unlinked_cheque',
+                    'documentNumber' => (string) $cheque->cheque_number,
+                    'message' => 'این چک به سند پرداختنی یا دریافتنی پیوند نشده است؛ مبلغ آن مستقل در پیش‌بینی محاسبه شده و نیاز به تطبیق دارد.',
+                    'currency' => (string) $cheque->currency,
+                ];
+            }
+
             $dueDate = (string) $cheque->due_date;
             $addMovement(
                 $adjustDate($dueDate),
@@ -3697,6 +3712,7 @@ class FinancialDocumentService
                 'includedPayables' => $payables->count(),
                 'includedReceivables' => $receivables->count(),
                 'includedCheques' => $cheques->count(),
+                'unlinkedCheques' => $unlinkedChequeCount,
                 'truncated' => $payableCount > $payables->count()
                     || $receivableCount > $receivables->count()
                     || $chequeCount > $cheques->count(),
