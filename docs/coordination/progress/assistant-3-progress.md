@@ -166,3 +166,14 @@ The development tree already contains implementation and tests for most requeste
 - No tests have yet run against this new commit. The connector can edit GitHub but cannot run the repository's PHP runtime locally; validation must be triggered through GitHub Actions and reviewed from run logs.
 - Implementation note: MySQL/SQLite database triggers already append generic payment status-change events. The explicit provider event preserves the Stripe event ID and refund amount in the immutable audit history.
 - Next exact step: open a draft PR to `development` to trigger CI; inspect every failed job and logs. Do not mark the change complete until focused Payment Gateway and full required checks pass.
+
+
+## CI failure and correction checkpoint
+
+- Initial draft PR: #68, targeting `development`.
+- Initial PR head `a2bd02f5948ecd8c4e6146710be64ffb75852837` triggered Tests, Security Audit, Payment Gateway and Operations MySQL workflows.
+- The first two workflows failed during Composer's Laravel package discovery, before any tests ran. Exact cause: a PHP namespace was committed with two literal backslashes before `RuntimeException`, causing a ParseError in `StripeWebhookController.php:345`.
+- Corrected the namespace in commit `942e28d367dbfb76fa5bee6eb3fb6431e3ddb5c9`. This was a syntax-only correction; no test was weakened.
+- At the time of this checkpoint, the MySQL and Payment Gateway runs from the initial PR head were still running; the corrected head must be revalidated by fresh Actions runs.
+- Important: the initial CI failure is a real regression introduced by this workstream and remains recorded here. Do not report the first CI attempt as passing.
+- Next: inspect the corrected PR head's new Actions runs; if failures persist, retrieve full job logs and fix the root cause before proceeding.
