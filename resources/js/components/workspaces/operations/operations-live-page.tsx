@@ -3573,7 +3573,7 @@ export default function OperationsLivePage({
                                                     {canManageFinancials ? (
                                                         <div className="grid gap-2 rounded-md border p-2 sm:grid-cols-3">
                                                             <p className="text-xs text-muted-foreground sm:col-span-3">
-                                                                ثبت دریافت مالی اختیاری است؛ بدون مبلغ، فقط مرجوعی کالا ثبت می‌شود.
+                                                                ثبت دریافت مالی اختیاری است؛ مبلغ باید برابر ارزش اقلام مرجوعی باشد. بدون مبلغ، فقط مرجوعی کالا ثبت می‌شود.
                                                             </p>
                                                             <label className="grid gap-1 text-xs">
                                                                 مبلغ دریافتی از تأمین‌کننده
@@ -3678,6 +3678,7 @@ export default function OperationsLivePage({
                                                                             line.quantity > line.available,
                                                                     )
                                                                 ) {
+                                                                    setFeedbackType('alert');
                                                                     setFeedback('مقدار مرجوعی باید بین صفر و مقدار قابل برگشت هر قلم باشد.');
                                                                     return;
                                                                 }
@@ -3696,6 +3697,7 @@ export default function OperationsLivePage({
                                                                     !financialAccountId ||
                                                                     !categoryId
                                                                 )) {
+                                                                    setFeedbackType('alert');
                                                                     setFeedback('برای ثبت دریافت مالی، مبلغ مثبت، حساب و دسته درآمد را کامل کنید.');
                                                                     return;
                                                                 }
@@ -3768,7 +3770,7 @@ export default function OperationsLivePage({
                                                     {canManageFinancials ? (
                                                         <div className="grid gap-2 rounded-md border p-2 sm:grid-cols-3">
                                                             <p className="text-xs text-muted-foreground sm:col-span-3">
-                                                                بازپرداخت مالی اختیاری است؛ بدون مبلغ، فقط برگشت کالا ثبت می‌شود.
+                                                                بازپرداخت مالی اختیاری است؛ مبلغ باید برابر ارزش اقلام برگشتی باشد. بدون مبلغ، فقط برگشت کالا ثبت می‌شود.
                                                             </p>
                                                             <label className="grid gap-1 text-xs">
                                                                 مبلغ بازپرداخت به مشتری
@@ -3873,6 +3875,7 @@ export default function OperationsLivePage({
                                                                             line.quantity > line.available,
                                                                     )
                                                                 ) {
+                                                                    setFeedbackType('alert');
                                                                     setFeedback('مقدار برگشت باید بین صفر و مقدار قابل برگشت هر قلم باشد.');
                                                                     return;
                                                                 }
@@ -3891,6 +3894,7 @@ export default function OperationsLivePage({
                                                                     !financialAccountId ||
                                                                     !categoryId
                                                                 )) {
+                                                                    setFeedbackType('alert');
                                                                     setFeedback('برای ثبت بازپرداخت مالی، مبلغ مثبت، حساب و دسته هزینه را کامل کنید.');
                                                                     return;
                                                                 }

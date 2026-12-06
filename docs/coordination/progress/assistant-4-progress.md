@@ -7,7 +7,7 @@
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Working branch: `assistant-4-operations-vertical-ux`
 - Mission base commit: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Latest checkpoint: `ed4d78b75ccee30f67771529c634eff56e771010` (permission-gated optional financial controls for purchase and sale returns).
+- Latest checkpoint: `66621812119aa8d75a5239b25a4bdb85f1429972` (restored the Store return panel wrappers after adding partial-return inputs and optional financial controls).
 - Scope: shared operations, customers/suppliers, Store, Restaurant, Gaming Center, Hospitality, and UX.
 - Exclusions: payroll/tax/cheques; manufacturing/WIP/project accounting; subscriptions, external payments, loyalty, API, webhooks and import/export except documented consumer contracts.
 - Do not modify `development`, `main`, or any other assistant branch. No branch deletion or force push.
@@ -15,7 +15,7 @@
 ## Current status
 
 - Mission state: party/customer/supplier UI and backend revision-safe history completed; Hospitality reservation/availability/branch coverage added and passed on MySQL 8.4; Restaurant reservation/Waitlist tests added; Restaurant reservation, Waitlist, menu and dining-table Audit events registered with Tenant/Workspace subject checks and allowlisted metadata; stale Store/Hospitality prototype aliases now point to canonical backend pages; Store returns slug routes to persisted sales-return workflow.
-- Actual overall progress: **19%**. Repository/history inventory, customer/supplier defects, revision-safe party edits, Hospitality reservation regression coverage and Restaurant reservation/Waitlist test coverage are complete as code checkpoints; full vertical UX/security audit and comprehensive CI remain.
+- Actual overall progress: **20%**. Repository/history inventory, customer/supplier defects, revision-safe party edits, Hospitality reservation regression coverage and Restaurant reservation/Waitlist test coverage are complete as code checkpoints; full vertical UX/security audit and comprehensive CI remain.
 - Completed audit findings:
   - The customer/supplier filter already runs in the server Query Builder before `paginate(20)`; it includes `both` records for either relevant directory.
   - Existing server route `PATCH /workspaces/{workspace}/operations/parties/{party}`, Controller validation and `SharedOperationsService::updateParty()` already exist.
@@ -196,6 +196,13 @@
 - Source review of the permission-gated return controls found the two newly expanded return panels needed their original outer flex containers retained around the quantity, optional settlement, reason and submit controls.
 - Restored the outer containers for both purchase and sale return panels and extended the source-contract regression to guard the layout wrapper.
 - This is a source review correction only; no test or CI workflow was run.
+
+## Active UX checkpoint — Return feedback and settlement clarity
+
+- Clarified in both purchase and sale return panels that any optional ledger amount must equal the server-calculated value of the selected return quantities; leaving it blank records no financial entry.
+- Local quantity and financial-control validation now uses the alert feedback state rather than a neutral status announcement.
+- The current optional financial controls remain permission-gated; the service enforces the final amount, account, category, currency and finance permission checks.
+- No tests or CI were run.
 
 ## Latest CI checkpoint
 
