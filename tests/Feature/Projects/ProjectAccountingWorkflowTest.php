@@ -1852,6 +1852,18 @@ class ProjectAccountingWorkflowTest extends TestCase
         Storage::disk('local')->put($tamperedPath, 'modified private document content');
 
         try {
+            $projects->documentDownload($workspace->getKey(), $tamperedDocumentId, $owner);
+            $this->fail('A private document with a modified SHA-256 digest must not be downloaded.');
+        } catch (NotFoundHttpException) {
+            $this->assertDatabaseHas('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'event_key' => 'projects.document.integrity_failed',
+                'subject_id' => $tamperedDocumentId,
+            ]);
+        }
+
+        try {
             $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
                 ...$guaranteeData,
                 'document_id' => $tamperedDocumentId,
