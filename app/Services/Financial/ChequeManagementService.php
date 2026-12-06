@@ -1228,10 +1228,14 @@ final class ChequeManagementService
                 ->lockForUpdate()
                 ->first();
 
-            $baseCurrency = strtoupper((string) DB::table('organizations')
+            $organization = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->value('currency'));
+                ->first(['currency', 'currency_precision', 'rounding_mode']);
+
+            abort_unless($organization, 404);
+
+            $baseCurrency = strtoupper((string) $organization->currency);
             if ($currency !== $baseCurrency && empty($data['exchange_rate'])) {
                 throw ValidationException::withMessages([
                     'exchange_rate' => 'برای چک با ارز متفاوت از ارز مبنای سازمان، نرخ تبدیل الزامی است.',
@@ -1272,7 +1276,24 @@ final class ChequeManagementService
                 throw ValidationException::withMessages(['branch_id' => 'شعبه چک با شعبه حساب بانکی سازگار نیست.']);
             }
 
-            $amount = $this->currencyPolicy->normalize((string) $data['amount'], 4);
+            $amountPrecision = $currency === $baseCurrency
+                ? (int) $organization->currency_precision
+                : $this->currencyPolicy->precision($currency);
+            $amountRoundingMode = $currency === $baseCurrency
+                ? (string) $organization->rounding_mode
+                : 'half_up';
+            $rawAmount = (string) $data['amount'];
+            $amount = $this->currencyPolicy->normalize(
+                $rawAmount,
+                $amountPrecision,
+                $amountRoundingMode,
+            );
+
+            if (\App\Support\Operations\Decimal::compare($rawAmount, $amount) !== 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ چک با دقت مجاز ارز سازگار نیست؛ مبلغ را بدون گردکردن و با رقم اعشار مجاز وارد کنید.',
+                ]);
+            }
             $idempotencyKey = trim((string) $data['idempotency_key']);
             $payloadHash = hash('sha256', json_encode([
                 'direction' => $direction,
