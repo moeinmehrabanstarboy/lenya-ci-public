@@ -1157,3 +1157,25 @@ On PR #68, the previous check set for HEAD `2024fbc4b629b0fe481df546eebad7a43023
 4. Obtain owner-approved Stripe/Vandar merchant and sandbox details plus tax, currency, country, price, refund and recurring-debit rules before any live Provider switch.
 5. Obtain the SMS Provider selection and official sandbox/idempotency/callback contract before enabling live SMS.
 6. Re-run CI on the resulting code SHA, update this file with the exact results, and leave PR #68 as Draft until the owner completes local acceptance and authorizes the PR/merge.
+
+## Latest CI revalidation — branch head d553bd692023c16b9724563d6d961fd318397a30
+
+- This revalidation ran against the current PR head after the formatting and test-fixture commits. The branch head for this checkpoint is d553bd692023c16b9724563d6d961fd318397a30; it adds only this progress documentation to the latest validated code/test commit eaea4fe6599259d4663c641bebe55f50b57cd3d7.
+- PR #68 remains open and Draft, targeting development. No merge was performed.
+- main remains b76c84292493a9a5f5baa17396952be5247ae864; development remains d9c1f05c54cc0e32863f85e79b450eac05482c2a.
+- Current-head CI run IDs:
+  - Tests / Static Quality / OpenAPI / Frontend contract / Build: 47717029608 — success.
+  - Payment Gateway: 47717029682 — success; all 40 tests passed with 237 assertions, including Stripe checkout/refunds/webhooks, Vandar IPG/direct debit/refunds/subscription billing and the payment Pint check.
+  - Security Audit: 47717029663 — success; Composer and npm audits completed.
+  - Operations MySQL 8.4: 47717029610 — failure only at one out-of-scope cheque test.
+- MySQL 8.4 migrations completed successfully. The full Laravel suite reported 691 passed, 1 skipped, 1 failed (5,276 assertions). The sole failure is Tests\\Feature\\Financial\\ChequeManagementTest::test_aging_report_groups_open_cheques_by_direction_currency_and_due_bucket: expected weightedDayOffset=-9, actual -10 (test assertion at line 507). This is the same known one-day cheque-aging boundary mismatch; it belongs to the cheque/payroll workstream and remains intentionally untouched here.
+- Because the MySQL full suite fails before its final step, MySQL latest-migration rollback/reapply did not run in this attempt. SQLite rollback/reapply passed in the Tests workflow.
+- Additional API security re-audit:
+  - Token authentication verifies prefix/hash, expiry/revocation, Tenant and Workspace ownership, active memberships, per-token rate limiting, and derives branch scope from active branch memberships.
+  - PublicApiController sales applies api_allowed_branch_ids directly to the warehouse branch join; an empty branch allowlist returns no sales.
+  - Import services call the workspace-wide authorization guard; export services compute an explicit allowed-branch set and enforce resource/download snapshots. Endpoints that cannot enforce branch-level filters fail closed.
+  - Webhook destinations are exact-host allowlisted, re-resolved at send/activation time, pinned to a public IPv4 via cURL, and redirects/proxies are disabled.
+  - SMS callbacks require a timestamped HMAC over the raw body; duplicate and out-of-order reports are handled idempotently, with delivered treated as terminal over a delayed failure.
+- No further in-scope product-code changes are required by the current CI findings. Remaining delivery blockers are owner-approved live provider/sandbox/tax/merchant decisions, SMS provider selection and confirmation of its official callback/idempotency contract, owner local acceptance, and the independent cheque-aging test fix.
+- Keep PR #68 Draft and do not merge. Re-run the MySQL suite and the final MySQL rollback/reapply after the cheque workstream fixes the one-day expectation.
+
