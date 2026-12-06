@@ -189,7 +189,7 @@ class VandarCheckoutTest extends TestCase
         ]);
 
         $service = app(VandarCheckoutService::class);
-        $confirmed = $service->complete('vandar-token-456', true);
+        $confirmed = $service->complete('vandar-token-456');
         $replayed = $service->complete('vandar-token-456', true);
 
         $this->assertSame('paid', $confirmed->status);
@@ -199,6 +199,96 @@ class VandarCheckoutTest extends TestCase
         $this->assertDatabaseCount('payments', 1);
 
         Http::assertSentCount(2);
+    }
+
+    public function test_browser_failure_query_cannot_override_a_server_verified_vandar_payment(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+        ]);
+
+        [$user, $tenant, $plan] = $this->billingContext();
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_checkout_id' => 'vandar-token-browser-failed',
+            'status' => 'pending',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+        ]);
+
+        Http::fake([
+            'ipg.vandar.io/api/v3/transaction' => Http::response([
+                'status' => 1,
+                'code' => 1,
+                'amount' => '1200000',
+                'factorNumber' => (string) $payment->getKey(),
+                'transId' => 987654322,
+            ], 200),
+            'ipg.vandar.io/api/v3/verify' => Http::response([
+                'status' => 1,
+                'amount' => '1200000',
+                'realAmount' => 1200000,
+                'factorNumber' => (string) $payment->getKey(),
+                'transId' => 987654322,
+            ], 200),
+        ]);
+
+        $this->get(route('payments.vandar.callback', [
+            'token' => 'vandar-token-browser-failed',
+            'payment_status' => 'FAIL',
+        ]))->assertRedirect(route('plans.index'));
+
+        $this->assertSame('paid', $payment->fresh()->status);
+        $this->assertSame('987654322', $payment->fresh()->provider_payment_id);
+        $this->assertSame($plan->getKey(), $tenant->subscription()->firstOrFail()->fresh()->plan_id);
+        Http::assertSentCount(2);
+    }
+
+    public function test_ambiguous_vandar_transaction_response_keeps_payment_pending_for_reconciliation(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+        ]);
+
+        [, $tenant, $plan] = $this->billingContext();
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_checkout_id' => 'vandar-token-ambiguous',
+            'status' => 'pending',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+        ]);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'ipg.vandar.io/api/v3/transaction' => Http::response([
+                'status' => 0,
+                'code' => 0,
+            ], 200),
+        ]);
+
+        $this->get(route('payments.vandar.callback', [
+            'token' => 'vandar-token-ambiguous',
+            'payment_status' => 'OK',
+        ]))->assertRedirect(route('plans.index'));
+
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertSame('personal', $tenant->subscription()->firstOrFail()->plan->code);
+        $this->assertDatabaseCount('payments', 1);
+        Http::assertSentCount(1);
+
+        $url = app(VandarCheckoutService::class)->create($tenant, $plan, '09120000000');
+        $this->assertSame('https://ipg.vandar.io/v3/vandar-token-ambiguous', $url);
+        $this->assertDatabaseCount('payments', 1);
+        Http::assertSentCount(1);
     }
 
     public function test_vandar_callback_rejects_a_mismatched_verified_amount(): void
@@ -228,7 +318,7 @@ class VandarCheckoutTest extends TestCase
         ]);
 
         try {
-            app(VandarCheckoutService::class)->complete('vandar-token-wrong-amount', true);
+            app(VandarCheckoutService::class)->complete('vandar-token-wrong-amount');
             $this->fail('A mismatched transaction amount must not be accepted.');
         } catch (ValidationException) {
             $this->assertSame('pending', $payment->fresh()->status);

@@ -136,7 +136,7 @@ class VandarCheckoutService
         }, attempts: 1);
     }
 
-    public function complete(string $token, bool $paymentStatusOk): Payment
+    public function complete(string $token): Payment
     {
         $apiKey = (string) config('services.vandar.api_key');
 
@@ -146,7 +146,7 @@ class VandarCheckoutService
             ]);
         }
 
-        return DB::transaction(function () use ($token, $paymentStatusOk, $apiKey): Payment {
+        return DB::transaction(function () use ($token, $apiKey): Payment {
             $payment = Payment::query()
                 ->where('provider', 'vandar')
                 ->where('provider_checkout_id', $token)
@@ -161,12 +161,6 @@ class VandarCheckoutService
                 throw ValidationException::withMessages([
                     'payment' => 'این پرداخت در وضعیت قابل تأیید نیست.',
                 ]);
-            }
-
-            if ($paymentStatusOk === false) {
-                $payment->forceFill(['status' => 'failed'])->save();
-
-                return $payment;
             }
 
             $transactionResponse = Http::asForm()
