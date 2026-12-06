@@ -3885,13 +3885,15 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('type', 'manufacturing_consumption_reversal')
             ->count());
+        // 0.1000 of the original scrap allowance remains reserved after
+        // consuming 1.0000, so this reservation is still open.
         $this->assertDatabaseHas('manufacturing_material_reservations', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'id' => $reservation->id,
             'product_id' => $rawMaterialId,
             'consumed_quantity' => '1.0000',
-            'status' => 'consumed',
+            'status' => 'reserved',
         ]);
 
         $reversalPayload = [
