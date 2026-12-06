@@ -3929,6 +3929,11 @@ export default function OperationsLivePage({
         }
         return (
             <>
+                {!canViewFinancials && (
+                    <p role="status" className="rounded-lg border bg-muted/40 p-3 text-sm">
+                        برای مشاهده شیفت‌ها و گردش صندوق، مجوز مشاهده امور مالی لازم است.
+                    </p>
+                )}
                 {panel(
                     'شروع شیفت صندوق',
                     'حساب مالی و شعبه باید متعلق به همین Workspace باشند.',
@@ -3966,9 +3971,11 @@ export default function OperationsLivePage({
                             type="number"
                             value={val('opening_amount')}
                             onChange={(v) => set('opening_amount', v)}
+                            min={0}
+                            step={0.0001}
                             required
                         />
-                        <Button disabled={!canManage || processing}>
+                        <Button disabled={!canManageFinancials || processing}>
                             شروع شیفت
                         </Button>
                     </form>,
@@ -4016,6 +4023,8 @@ export default function OperationsLivePage({
                             type="number"
                             value={val('amount')}
                             onChange={(v) => set('amount', v)}
+                            min={0.0001}
+                            step={0.0001}
                             required
                         />
                         <Field
@@ -4040,7 +4049,7 @@ export default function OperationsLivePage({
                             value={val('reason')}
                             onChange={(v) => set('reason', v)}
                         />
-                        <Button disabled={!canManage || processing}>
+                        <Button disabled={!canManageFinancials || processing}>
                             ثبت گردش صندوق
                         </Button>
                     </form>,
@@ -4066,6 +4075,8 @@ export default function OperationsLivePage({
                                             <Input
                                                 aria-label="موجودی پایان شیفت"
                                                 type="number"
+                                                min="0"
+                                                step="0.0001"
                                                 value={val(`close_${row.id}`)}
                                                 onChange={(e) =>
                                                     set(
@@ -4079,7 +4090,7 @@ export default function OperationsLivePage({
                                                 size="sm"
                                                 variant="outline"
                                                 disabled={
-                                                    !canManage ||
+                                                    !canManageFinancials ||
                                                     processing ||
                                                     !val(`close_${row.id}`)
                                                 }
