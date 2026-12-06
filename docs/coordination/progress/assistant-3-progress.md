@@ -716,3 +716,23 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
   - `tests/Feature/Integrations/PublicApiTokenAccessTest.php`
 - Latest application code SHA: `885e7b5308894e9855b30cf80808930f29f84b77`.
 - Latest branch head including documentation/test checkpoints: `daebec7a03fc2e573fd7558b3127ded4dad1e49d`.
+
+
+## Subscription expiry transition unification — plan before implementation
+
+### Finding
+- Provider-driven transitions use ApplySubscriptionProviderTransition, which writes the Subscription state and immutable before/after SubscriptionEvent snapshot in one transaction.
+- The scheduled expiry command currently duplicates this logic with a raw subscriptions UPDATE and a hand-built subscription_events INSERT.
+- This creates two independent status-transition implementations and event metadata formats for the same Subscription lifecycle.
+
+### Planned correction
+1. Keep the existing chunking, row-level FOR UPDATE lock, end-date check, target status and effective timestamp.
+2. Load the locked row as a Subscription model without tenant scopes inside the transaction.
+3. Delegate the status/canceled_at change and append-only event to ApplySubscriptionProviderTransition with event type expired or canceled and metadata for effective_at and scheduled cancellation.
+4. Keep RecordAuditEvent inside the same transaction, after a successful transition.
+5. Add a Feature assertion for the shared transition's before/after snapshots and idempotent second command execution.
+6. Do not change subscription plan assignment, mandate revocation, provider enablement or end-date semantics.
+
+### Constraints
+- SubscriptionEvent remains append-only and the transition must happen exactly once.
+- Vandar expired-mandate revocation remains a separate provider action after local expiry processing.
