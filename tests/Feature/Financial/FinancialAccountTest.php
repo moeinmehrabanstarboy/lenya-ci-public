@@ -444,6 +444,81 @@ class FinancialAccountTest extends TestCase
 
         $this->actingAs($viewer)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.ledger.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/ledger/index')
+                ->has('accounts', 1)
+                ->has('branches', 1)
+                ->has('filterBranches', 1)
+                ->has('filterAccounts', 1)
+                ->has('entries.data', 2)
+                ->where('entries.total', 2)
+                ->where('canManageWorkspaceWide', false));
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.ledger.index', [
+                $workspace,
+                'branch_id' => $otherBranch->getKey(),
+            ]))
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.ledger.index', [
+                $workspace,
+                'account_id' => $otherAccount->getKey(),
+            ]))
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.ledger.store', $workspace), [
+                'type' => 'income',
+                'amount' => '15.0000',
+                'currency' => 'USD',
+                'financial_account_id' => $mainAccount->getKey(),
+                'category_id' => $category->getKey(),
+                'branch_id' => $mainBranch->getKey(),
+                'description' => 'ثبت مجاز در شعبه خود',
+                'occurred_at' => now()->toDateTimeString(),
+                'idempotency_key' => 'ledger-branch-main-00001',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.ledger.store', $workspace), [
+                'type' => 'income',
+                'amount' => '15.0000',
+                'currency' => 'USD',
+                'financial_account_id' => $otherAccount->getKey(),
+                'category_id' => $category->getKey(),
+                'branch_id' => $otherBranch->getKey(),
+                'description' => 'ثبت غیرمجاز در شعبه دیگر',
+                'occurred_at' => now()->toDateTimeString(),
+                'idempotency_key' => 'ledger-branch-other-001',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.ledger.store', $workspace), [
+                'type' => 'income',
+                'amount' => '15.0000',
+                'currency' => 'USD',
+                'financial_account_id' => $workspaceAccount->getKey(),
+                'category_id' => $category->getKey(),
+                'branch_id' => $mainBranch->getKey(),
+                'description' => 'ثبت غیرمجاز در حساب مشترک',
+                'occurred_at' => now()->toDateTimeString(),
+                'idempotency_key' => 'ledger-shared-account-001',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.financial-accounts.store', $workspace), [
                 'name' => 'حساب مجاز شعبه اول',
                 'type' => 'bank',
