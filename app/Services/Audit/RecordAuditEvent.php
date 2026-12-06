@@ -268,22 +268,22 @@ class RecordAuditEvent
         'subscription.canceled' => ['from_status', 'to_status', 'effective_at'],
         'restaurant.menu_category.created' => ['sort_order'],
         'restaurant.menu_item.created' => ['currency', 'is_available'],
-        'restaurant.dining_area.created' => [],
-        'restaurant.dining_table.created' => ['capacity'],
-        'restaurant.order.created' => ['channel', 'currency', 'line_count'],
-        'restaurant.order.status_changed' => ['before', 'after', 'revision', 'has_reason'],
+        'restaurant.dining_area.created' => ['branch_id'],
+        'restaurant.dining_table.created' => ['branch_id', 'capacity'],
+        'restaurant.order.created' => ['branch_id', 'channel', 'currency', 'line_count'],
+        'restaurant.order.status_changed' => ['branch_id', 'before', 'after', 'revision', 'has_reason'],
         'restaurant.modifier_group.created' => ['min_selections', 'max_selections'],
         'restaurant.modifier.created' => ['currency'],
         'restaurant.menu_item.modifier_group_attached' => ['modifier_group_id'],
         'restaurant.menu.entity_updated' => ['subject_type', 'revision', 'name', 'sort_order', 'category_id', 'description', 'price', 'currency', 'min_selections', 'max_selections', 'group_id', 'price_delta'],
         'restaurant.menu.state_changed' => ['subject_type', 'from', 'to'],
-        'restaurant.dining_table.updated' => ['area_id', 'table_number', 'capacity', 'previous_revision'],
-        'restaurant.dining_table.status_changed' => ['before', 'after', 'reason'],
-        'restaurant.reservation.created' => ['party_size', 'starts_at'],
-        'restaurant.reservation.confirmed' => ['table_id'],
-        'restaurant.reservation.status_changed' => ['from', 'to', 'table_id'],
-        'restaurant.waitlist.created' => ['party_size'],
-        'restaurant.waitlist.status_changed' => ['from', 'to'],
+        'restaurant.dining_table.updated' => ['branch_id', 'area_id', 'table_number', 'capacity', 'previous_revision'],
+        'restaurant.dining_table.status_changed' => ['branch_id', 'before', 'after', 'reason'],
+        'restaurant.reservation.created' => ['branch_id', 'party_size', 'starts_at'],
+        'restaurant.reservation.confirmed' => ['branch_id', 'table_id'],
+        'restaurant.reservation.status_changed' => ['branch_id', 'from', 'to', 'table_id'],
+        'restaurant.waitlist.created' => ['branch_id', 'party_size'],
+        'restaurant.waitlist.status_changed' => ['branch_id', 'from', 'to'],
         'gaming.tariff.created' => ['branch_id', 'device_type', 'currency', 'billing_unit_minutes', 'minimum_units'],
         'gaming.tariff.updated' => ['revision', 'device_type', 'currency'],
         'gaming.tariff.status_changed' => ['is_active', 'revision'],
@@ -534,16 +534,19 @@ class RecordAuditEvent
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'restaurant_dining_table' => DB::table('restaurant_dining_tables')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'restaurant_order' => DB::table('restaurant_orders')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'restaurant_menu_entity' => match ($metadata['subject_type'] ?? null) {
                 'menu_category' => DB::table('restaurant_menu_categories'),
@@ -559,11 +562,13 @@ class RecordAuditEvent
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'restaurant_waitlist_entry' => DB::table('restaurant_waitlist_entries')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
             'restaurant_modifier_group' => DB::table('restaurant_modifier_groups')
                 ->where('id', $subjectId)
@@ -1739,6 +1744,7 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'restaurant.dining_table.updated') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
             $previousRevision = $metadata['previous_revision'] ?? null;
 
             if (! is_int($previousRevision) || $previousRevision < 1) {
@@ -1746,6 +1752,7 @@ class RecordAuditEvent
             }
 
             return [
+                'branch_id' => $branchId,
                 'area_id' => $this->positiveIdentifier($metadata['area_id'] ?? null),
                 'capacity' => $this->boundedCount($metadata['capacity'] ?? null, 1, 100),
                 'previous_revision' => $previousRevision,
@@ -1753,6 +1760,7 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'restaurant.dining_table.status_changed') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
             $before = $metadata['before'] ?? null;
             $after = $metadata['after'] ?? null;
 
@@ -1762,6 +1770,7 @@ class RecordAuditEvent
             }
 
             return [
+                'branch_id' => $branchId,
                 'before' => $before,
                 'after' => $after,
                 'has_reason' => $this->boolean(isset($metadata['reason']) && $metadata['reason'] !== ''),
@@ -1769,6 +1778,7 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'restaurant.reservation.created') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
             $partySize = $metadata['party_size'] ?? null;
             $startsAt = $metadata['starts_at'] ?? null;
 
@@ -1777,14 +1787,18 @@ class RecordAuditEvent
                 throw new InvalidArgumentException('Invalid restaurant reservation audit metadata.');
             }
 
-            return ['party_size' => $partySize, 'starts_at' => $startsAt];
+            return ['branch_id' => $branchId, 'party_size' => $partySize, 'starts_at' => $startsAt];
         }
 
         if ($eventKey === 'restaurant.reservation.confirmed') {
-            return ['table_id' => $this->positiveIdentifier($metadata['table_id'] ?? null)];
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'table_id' => $this->positiveIdentifier($metadata['table_id'] ?? null),
+            ];
         }
 
         if ($eventKey === 'restaurant.reservation.status_changed') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
             $from = $metadata['from'] ?? null;
             $to = $metadata['to'] ?? null;
 
@@ -1794,6 +1808,7 @@ class RecordAuditEvent
             }
 
             return [
+                'branch_id' => $branchId,
                 'from' => $from,
                 'to' => $to,
                 'table_id' => isset($metadata['table_id'])
@@ -1803,16 +1818,18 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'restaurant.waitlist.created') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
             $partySize = $metadata['party_size'] ?? null;
 
             if (! is_int($partySize) || $partySize < 1 || $partySize > 100) {
                 throw new InvalidArgumentException('Invalid restaurant waitlist audit metadata.');
             }
 
-            return ['party_size' => $partySize];
+            return ['branch_id' => $branchId, 'party_size' => $partySize];
         }
 
         if ($eventKey === 'restaurant.waitlist.status_changed') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
             $from = $metadata['from'] ?? null;
             $to = $metadata['to'] ?? null;
 
@@ -1821,7 +1838,7 @@ class RecordAuditEvent
                 throw new InvalidArgumentException('Invalid restaurant waitlist status audit metadata.');
             }
 
-            return ['from' => $from, 'to' => $to];
+            return ['branch_id' => $branchId, 'from' => $from, 'to' => $to];
         }
 
         if ($eventKey === 'restaurant.menu_category.created') {
@@ -1842,7 +1859,7 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'restaurant.dining_area.created') {
-            return [];
+            return ['branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null)];
         }
 
         if ($eventKey === 'restaurant.dining_table.created') {
@@ -1852,7 +1869,10 @@ class RecordAuditEvent
                 throw new InvalidArgumentException('Invalid restaurant table capacity.');
             }
 
-            return ['capacity' => $capacity];
+            return [
+                'branch_id' => $this->positiveIdentifier($metadata['branch_id'] ?? null),
+                'capacity' => $capacity,
+            ];
         }
 
         if ($eventKey === 'restaurant.modifier_group.created') {
@@ -1885,6 +1905,7 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'restaurant.order.created') {
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
             $channel = $metadata['channel'] ?? null;
             $lineCount = $metadata['line_count'] ?? null;
 
@@ -1894,6 +1915,7 @@ class RecordAuditEvent
             }
 
             return [
+                'branch_id' => $branchId,
                 'channel' => $channel,
                 'currency' => $this->currency($metadata['currency'] ?? null),
                 'line_count' => $lineCount,
@@ -1903,6 +1925,7 @@ class RecordAuditEvent
         if ($eventKey === 'restaurant.order.status_changed') {
             $before = $metadata['before'] ?? null;
             $after = $metadata['after'] ?? null;
+            $branchId = $this->positiveIdentifier($metadata['branch_id'] ?? null);
             $revision = $metadata['revision'] ?? null;
 
             if (! is_string($before) || ! in_array($before, ['submitted', 'confirmed', 'preparing', 'ready'], true)
@@ -1912,6 +1935,7 @@ class RecordAuditEvent
             }
 
             return [
+                'branch_id' => $branchId,
                 'before' => $before,
                 'after' => $after,
                 'revision' => $revision,

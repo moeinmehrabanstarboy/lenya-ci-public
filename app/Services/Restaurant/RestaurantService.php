@@ -1985,6 +1985,7 @@ class RestaurantService
                 'restaurant.dining_table.updated',
                 $tableId,
                 [
+                    'branch_id' => (int) $branch->id,
                     'area_id' => $areaId,
                     'table_number' => $tableNumber,
                     'capacity' => $capacity,
@@ -2288,6 +2289,7 @@ class RestaurantService
                 'restaurant.dining_table.status_changed',
                 $tableId,
                 [
+                    'branch_id' => (int) $branch->id,
                     'before' => $table->status,
                     'after' => $nextStatus,
                     'reason' => $reason !== '' ? $reason : null,
@@ -2624,7 +2626,7 @@ class RestaurantService
                 $actor,
                 'restaurant.dining_area.created',
                 $id,
-                [],
+                ['branch_id' => (int) $branch->id],
             );
 
             return $id;
@@ -2687,7 +2689,7 @@ class RestaurantService
                 $actor,
                 'restaurant.dining_table.created',
                 $id,
-                ['capacity' => $capacity],
+                ['branch_id' => (int) $branch->id, 'capacity' => $capacity],
             );
 
             return $id;
@@ -3029,6 +3031,7 @@ class RestaurantService
                 'restaurant.order.created',
                 $orderId,
                 [
+                    'branch_id' => (int) $branch->id,
                     'channel' => $normalized['channel'],
                     'currency' => $currency,
                     'line_count' => count($normalized['items']),
@@ -3217,6 +3220,7 @@ class RestaurantService
                 'restaurant.order.status_changed',
                 (int) $order->id,
                 [
+                    'branch_id' => (int) $branch->id,
                     'before' => $order->status,
                     'after' => $normalized['next_status'],
                     'revision' => $nextRevision,
@@ -3459,6 +3463,7 @@ class RestaurantService
             $this->recordReservationEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $id, $actor,
                 null, 'pending', null, null, $key, $payloadHash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'restaurant.reservation.created', $id, [
+                'branch_id' => (int) $branch->id,
                 'party_size' => $partySize, 'starts_at' => $startsAt->toISOString(),
             ]);
 
@@ -3538,6 +3543,7 @@ class RestaurantService
             $this->recordReservationEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $reservationId, $actor,
                 'pending', 'confirmed', $tableId, null, $idempotencyKey, $payloadHash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'restaurant.reservation.confirmed', $reservationId, [
+                'branch_id' => (int) $branch->id,
                 'table_id' => $tableId,
             ]);
         });
@@ -3634,6 +3640,7 @@ class RestaurantService
             $this->recordReservationEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $reservationId, $actor,
                 $reservation->status, $nextStatus, $reservation->table_id, $reason ?: null, $idempotencyKey, $payloadHash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'restaurant.reservation.status_changed', $reservationId, [
+                'branch_id' => (int) $branch->id,
                 'from' => $reservation->status, 'to' => $nextStatus, 'table_id' => $reservation->table_id,
             ]);
         });
@@ -3724,6 +3731,7 @@ class RestaurantService
             $this->recordWaitlistEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $id, $actor,
                 null, 'waiting', null, $key, $hash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'restaurant.waitlist.created', $id, [
+                'branch_id' => (int) $branch->id,
                 'party_size' => $partySize,
             ]);
 
@@ -3774,6 +3782,7 @@ class RestaurantService
             $this->recordWaitlistEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $entryId, $actor,
                 $entry->status, $nextStatus, $reason ?: null, $idempotencyKey, $hash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'restaurant.waitlist.status_changed', $entryId, [
+                'branch_id' => (int) $branch->id,
                 'from' => $entry->status, 'to' => $nextStatus,
             ]);
         });

@@ -204,6 +204,13 @@
 - The current optional financial controls remain permission-gated; the service enforces the final amount, account, category, currency and finance permission checks.
 - No tests or CI were run.
 
+## Active security checkpoint — Branch-bound Restaurant Audit subjects
+
+- Extended Restaurant Audit payloads for all branch-owned records (dining areas/tables, orders, reservations and Waitlist entries) to include the originating `branch_id`.
+- The central Audit subject resolver now verifies Tenant + Workspace + Branch for those records. Metadata normalizers validate branch IDs as positive identifiers and continue to omit raw guest contact, table free-form reasons, and other unnecessary personal or descriptive values.
+- Workspace-wide menu configuration events remain Workspace-scoped by design; no branch ID was added to shared menu entities.
+- This is a source-only checkpoint; no tests/CI were executed. Added assertions for these new event contracts are the next step.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.
