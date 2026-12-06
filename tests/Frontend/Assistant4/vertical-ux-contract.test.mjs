@@ -1248,3 +1248,12 @@ void test('POS finalization requires finance management permission in the client
     const postSale = service.slice(postSaleStart, returnRequestStart);
     assert.ok(postSale.includes("$this->assertFinanceWritePermission($workspace->getKey(), $actor)"));
 });
+
+void test('Restaurant linked-order cancellation records a valid seated reservation audit transition', () => {
+    const audit = read('app/Services/Audit/RecordAuditEvent.php');
+    const service = read('app/Services/Restaurant/RestaurantService.php');
+
+    assert.ok(audit.includes("! in_array($from, ['confirmed', 'arrived', 'seated'], true)"));
+    assert.ok(service.includes("'from' => 'seated'"));
+    assert.ok(service.includes("'to' => 'cancelled'"));
+});
