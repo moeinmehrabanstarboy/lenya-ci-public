@@ -93,6 +93,7 @@ type ChartAccount = {
     normal_side: string;
 };
 type Props = {
+    today: string;
     workspace: { id: number; name: string; currency: string | null };
     canManage: boolean;
     canViewCompensation: boolean;
@@ -106,7 +107,6 @@ type Props = {
     chartAccounts: ChartAccount[];
 };
 
-const today = new Date().toISOString().slice(0, 10);
 const taxDefaults = JSON.stringify(
     {
         basis: 'year_to_date',
@@ -141,6 +141,7 @@ const statusText: Record<string, string> = {
 
 export default function WorkspacePayrollIndex(props: Props) {
     const { workspace, canManage } = props;
+    const today = props.today;
     const [tab, setTab] = useState<'people' | 'periods' | 'rules'>('people');
     const [message, setMessage] = useState('');
     const [calcJson, setCalcJson] = useState('[]');
