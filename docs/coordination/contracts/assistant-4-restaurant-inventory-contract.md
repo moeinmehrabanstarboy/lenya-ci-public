@@ -2,7 +2,7 @@
 
 Status: **core workflow implemented in source; full acceptance and current-head CI verification pending**  
 Owner: Assistant 4 — Restaurant / shared operations boundary  
-Scope: restaurant menu recipes, order ingredie
+Scope: restaurant menu recipes, order ingredient reservation/consumption, branch warehouse selection
 
 ## Verified current state
 
