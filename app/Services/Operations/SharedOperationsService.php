@@ -423,11 +423,49 @@ class SharedOperationsService
                 ->orWhere('phone', 'like', "%{$search}%")))
             ->orderBy('name');
 
-        // The business partner directory is Workspace-wide and has no Branch
-        // owner. Branch-scoped users only see partner names attached to their
-        // own filtered orders, not the complete contact directory.
+        // Parties are Workspace-wide records, but a Branch-scoped member may
+        // only discover partners already referenced by documents in their own
+        // branches. Customer and supplier directories use their matching document
+        // type so a supplier-only relationship does not reveal a customer record.
         if ($allowedBranchIds !== null) {
-            $partiesQuery->whereRaw('1 = 0');
+            $salesPartyOrders = function ($query) use ($allowedBranchIds): void {
+                $query->selectRaw('1')
+                    ->from('operations_sales_orders as scoped_sales_orders')
+                    ->join('operations_warehouses as scoped_sales_warehouses', function ($join): void {
+                        $join->on('scoped_sales_warehouses.id', '=', 'scoped_sales_orders.warehouse_id')
+                            ->on('scoped_sales_warehouses.tenant_id', '=', 'scoped_sales_orders.tenant_id')
+                            ->on('scoped_sales_warehouses.workspace_id', '=', 'scoped_sales_orders.workspace_id');
+                    })
+                    ->whereColumn('scoped_sales_orders.party_id', 'operations_parties.id')
+                    ->whereColumn('scoped_sales_orders.tenant_id', 'operations_parties.tenant_id')
+                    ->whereColumn('scoped_sales_orders.workspace_id', 'operations_parties.workspace_id')
+                    ->whereIn('scoped_sales_warehouses.branch_id', $allowedBranchIds);
+            };
+
+            $purchasePartyOrders = function ($query) use ($allowedBranchIds): void {
+                $query->selectRaw('1')
+                    ->from('operations_purchase_orders as scoped_purchase_orders')
+                    ->join('operations_warehouses as scoped_purchase_warehouses', function ($join): void {
+                        $join->on('scoped_purchase_warehouses.id', '=', 'scoped_purchase_orders.warehouse_id')
+                            ->on('scoped_purchase_warehouses.tenant_id', '=', 'scoped_purchase_orders.tenant_id')
+                            ->on('scoped_purchase_warehouses.workspace_id', '=', 'scoped_purchase_orders.workspace_id');
+                    })
+                    ->whereColumn('scoped_purchase_orders.party_id', 'operations_parties.id')
+                    ->whereColumn('scoped_purchase_orders.tenant_id', 'operations_parties.tenant_id')
+                    ->whereColumn('scoped_purchase_orders.workspace_id', 'operations_parties.workspace_id')
+                    ->whereIn('scoped_purchase_warehouses.branch_id', $allowedBranchIds);
+            };
+
+            if ($partyKind === 'customer') {
+                $partiesQuery->whereExists($salesPartyOrders);
+            } elseif ($partyKind === 'supplier') {
+                $partiesQuery->whereExists($purchasePartyOrders);
+            } else {
+                $partiesQuery->where(function ($query) use ($salesPartyOrders, $purchasePartyOrders): void {
+                    $query->whereExists($salesPartyOrders)
+                        ->orWhereExists($purchasePartyOrders);
+                });
+            }
         }
 
         $parties = $partiesQuery->paginate(20)->withQueryString();
