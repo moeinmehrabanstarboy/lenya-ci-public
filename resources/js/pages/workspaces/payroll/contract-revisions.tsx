@@ -53,19 +53,14 @@ type Termination = {
 
 type Props = {
     workspace: { id: number; name: string; currency: string | null };
+    today: string;
+    tomorrow: string;
     contracts: Contract[];
     revisions: Revision[];
     terminations: Termination[];
     costCenters: { id: number; name: string; branchId: number | null }[];
 };
 
-const today = new Date().toISOString().slice(0, 10);
-
-const tomorrow = (() => {
-    const date = new Date();
-    date.setDate(date.getDate() + 1);
-    return date.toISOString().slice(0, 10);
-})();
 
 const employmentTypes = [
     ['permanent', 'دائم'],
@@ -84,6 +79,8 @@ const payFrequencies = [
 ] as const;
 
 export default function PayrollContractRevisionsPage(props: Props) {
+    const today = props.today;
+    const tomorrow = props.tomorrow;
     const [selectedContractId, setSelectedContractId] = useState(
         props.contracts[0]?.id.toString() ?? '',
     );
