@@ -2188,7 +2188,7 @@ class ProjectAccountingWorkflowTest extends TestCase
             $workspace->getKey(),
             $projectId,
             $owner,
-            UploadedFile::fake()->createWithContent('integrity.pdf', "%PDF-1.7\noriginal private document"),
+            UploadedFile::fake()->create('integrity.pdf', 8, 'application/pdf'),
             'project-document-integrity-01',
         );
         $storedPath = (string) DB::table('project_accounting_documents')
