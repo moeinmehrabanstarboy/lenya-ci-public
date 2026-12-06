@@ -45,7 +45,8 @@ return new class extends Migration
 
             $table->foreign(['tenant_id', 'workspace_id', 'setting_id'], 'restaurant_inventory_setting_events_setting_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('restaurant_inventory_settings')->restrictOnDelete();
-            $table->foreign('actor_user_id', 'restaurant_order_ingredient_events_actor_fk')->references('id')->on('users')->nullOnDelete();
+            $table->foreign('actor_user_id', 'restaurant_inventory_setting_events_actor_fk')
+                ->references('id')->on('users')->nullOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'from_warehouse_id'], 'restaurant_inventory_setting_events_from_warehouse_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_warehouses')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'to_warehouse_id'], 'restaurant_inventory_setting_events_to_warehouse_fk')
