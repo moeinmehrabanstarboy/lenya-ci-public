@@ -29,10 +29,13 @@ class WorkspaceBudgetController extends Controller
     ): Response {
         $tenant = $currentTenant->require();
         $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
+        $timezone = $workspace->organization?->timezone ?: (string) config('app.timezone', 'UTC');
+        $today = now($timezone)->toDateString();
 
         return Inertia::render('workspaces/budgets/index', [
             'canManage' => $authorization->canManage($workspace, $tenant, $request->user()),
             'canManageWorkspaceWide' => $branchScope === null && $authorization->canManage($workspace, $tenant, $request->user()),
+            'today' => $today,
             'workspace' => [
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,
