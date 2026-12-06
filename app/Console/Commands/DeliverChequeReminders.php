@@ -41,7 +41,7 @@ final class DeliverChequeReminders extends Command
             ->whereNull('workspaces.archived_at')
             ->orderBy('reminders.remind_on')
             ->orderBy('reminders.id')
-            ->get([
+            ->select([
                 'reminders.id',
                 'reminders.cheque_id',
                 'reminders.tenant_id',
@@ -55,7 +55,8 @@ final class DeliverChequeReminders extends Command
                 'cheques.currency',
                 'cheques.due_date',
                 'cheques.status as cheque_status',
-            ]);
+            ])
+            ->cursor();
 
         $delivered = 0;
         $processed = 0;
