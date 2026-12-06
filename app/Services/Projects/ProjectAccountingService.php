@@ -1377,18 +1377,16 @@ final class ProjectAccountingService
             }
 
             if ($documentId !== null) {
-                $document = DB::table('project_accounting_documents')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('project_id', $contract->project_id)
-                    ->where('id', $documentId)
-                    ->first(['disk', 'path']);
+                $document = $this->resolvePrivateDocument(
+                    $workspaceId,
+                    $documentId,
+                    $actor,
+                    false,
+                );
 
-                if (! $document
-                    || $document->disk !== 'local'
-                    || ! Storage::disk('local')->exists((string) $document->path)) {
+                if ((int) $document['project_id'] !== (int) $contract->project_id) {
                     throw ValidationException::withMessages([
-                        'document_id' => 'مدرک باید در پرونده همین پروژه موجود و در فضای خصوصی ذخیره شده باشد.',
+                        'document_id' => 'مدرک باید متعلق به همین پروژه قرارداد باشد.',
                     ]);
                 }
             }
