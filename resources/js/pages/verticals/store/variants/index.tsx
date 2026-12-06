@@ -50,7 +50,7 @@ type PriceList = {
     validFrom: string | null;
     validUntil: string | null;
     status: string;
-    items: { productId: number; unitPrice: string }[];
+    items: { productId: number; unitPrice?: string }[];
 };
 type ReservationEvent = {
     id: number;
@@ -78,7 +78,7 @@ type SalesOrder = {
     id: number;
     number: string;
     status: string;
-    totalAmount: string;
+    totalAmount: string | null;
     currency: string;
     createdAt: string;
     warehouseId: number;
@@ -113,6 +113,7 @@ type CatalogDetailVariant = {
     events: CatalogDetailEvent[];
 };
 type CatalogDetail = {
+    canViewFinancials: boolean;
     productId: number;
     product: CatalogDetailVariant;
     parent: CatalogDetailVariant;
@@ -147,7 +148,7 @@ type CatalogDetail = {
         branchId: number | null;
         validFrom: string | null;
         validUntil: string | null;
-        unitPrice: string;
+        unitPrice?: string;
     }[];
 };
 type ProductsPagination = {
@@ -171,6 +172,7 @@ type CatalogFilters = {
 };
 type Props = {
     workspace: { id: number; name: string };
+    canViewFinancials?: boolean;
     canManageCatalog: boolean;
     canManagePriceLists: boolean;
     manageableBranchIds?: number[];
@@ -1229,10 +1231,9 @@ export default function StoreVariants() {
                                                                 </p>
                                                             </div>
                                                             <span className="font-semibold tabular-nums">
-                                                                {
-                                                                    price.unitPrice
-                                                                }{' '}
-                                                                {price.currency}
+                                                                {productDetail.canViewFinancials
+                                                                    ? (price.unitPrice ?? '') + ' ' + price.currency
+                                                                    : 'مبلغ قیمت‌نامه نیازمند مجوز مشاهده مالی است.'}
                                                             </span>
                                                         </div>
                                                     ),
@@ -2256,7 +2257,9 @@ export default function StoreVariants() {
                                                     item.productId,
                                             )?.name ??
                                                 'کالای #' + item.productId}
-                                            : {item.unitPrice} {list.currency}
+                                            : {props.canViewFinancials
+                                                ? (item.unitPrice ?? '') + ' ' + list.currency
+                                                : 'مبلغ قیمت‌نامه نیازمند مجوز مشاهده مالی است.'}
                                         </p>
                                     ))}
                                 </article>
