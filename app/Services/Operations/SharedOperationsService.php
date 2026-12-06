@@ -1670,6 +1670,233 @@ class SharedOperationsService
         });
     }
 
+    /**
+     * Reverse a finished-good receipt only while it is still the latest valued
+     * stock movement for that product/warehouse. This prevents a reversal from
+     * silently removing stock that has since been sold, transferred or consumed.
+     * The caller's transaction also posts the opposite WIP journal.
+     */
+    public function reverseManufacturingOutputStock(
+        int $workspaceId,
+        User $actor,
+        int $outputId,
+        string $quantity,
+        string $idempotencyKey,
+        string $reason,
+    ): int {
+        return DB::transaction(function () use ($workspaceId, $actor, $outputId, $quantity, $idempotencyKey, $reason): int {
+            $tenant = $this->currentTenant->require();
+            $output = DB::table('manufacturing_production_outputs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $outputId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $output) {
+                abort(404);
+            }
+
+            $order = DB::table('manufacturing_production_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $output->production_order_id)
+                ->lockForUpdate()
+                ->first(['branch_id', 'status']);
+
+            $movement = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $output->inventory_movement_id)
+                ->where('type', 'manufacturing_output')
+                ->where('reference_type', 'manufacturing_order')
+                ->where('reference_id', $output->production_order_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $order || ! $movement
+                || Decimal::compare((string) $movement->quantity, (string) $output->quantity) !== 0
+                || $movement->unit_cost === null
+                || $movement->total_cost === null
+                || $movement->valuation_currency === null
+                || Decimal::compare((string) $movement->unit_cost, '0') <= 0
+                || Decimal::compare((string) $movement->total_cost, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'wip' => 'رسید اصلی محصول کامل یا دارای مبنای بهای قابل‌اعتماد نیست.',
+                ]);
+            }
+
+            if (! in_array($order->status, ['in_progress', 'paused'], true)) {
+                throw ValidationException::withMessages([
+                    'order' => 'برگشت خروجی فقط پیش از تکمیل یا لغو سفارش تولید مجاز است.',
+                ]);
+            }
+
+            $branchIds = $this->branchIdsForWarehouses($workspaceId, [(int) $output->warehouse_id]);
+            if ($branchIds === null) {
+                throw ValidationException::withMessages(['warehouse_id' => 'محدوده شعبه انبار برای برگشت معتبر نیست.']);
+            }
+
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds, false, true);
+            $this->assertFinanceWritePermission($workspaceId, $actor);
+            $this->assertBranchAccess(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                (string) DB::table('workspace_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('user_id', $actor->getKey())
+                    ->where('status', 'active')
+                    ->value('role'),
+                $order->branch_id === null ? null : (int) $order->branch_id,
+                true,
+            );
+
+            if (Decimal::compare($quantity, '0') <= 0
+                || Decimal::compare($quantity, (string) $output->quantity) > 0) {
+                throw ValidationException::withMessages(['quantity' => 'مقدار برگشت باید مثبت و از مقدار خروجی اصلی بیشتر نباشد.']);
+            }
+
+            $priorReversals = DB::table('manufacturing_wip_reversals')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('source_type', 'production_output')
+                ->where('source_id', $outputId)
+                ->lockForUpdate()
+                ->get(['quantity']);
+
+            $alreadyReversed = '0.0000';
+            foreach ($priorReversals as $reversal) {
+                $alreadyReversed = Decimal::add($alreadyReversed, (string) $reversal->quantity);
+            }
+
+            $remainingOutput = Decimal::subtract((string) $output->quantity, $alreadyReversed);
+            if (Decimal::compare($quantity, $remainingOutput) > 0) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'مقدار برگشت از بخش باقی‌مانده این رسید بیشتر است.',
+                ]);
+            }
+
+            $laterMovementsExist = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('warehouse_id', $output->warehouse_id)
+                ->where('product_id', $output->product_id)
+                ->where('id', '>', $movement->id)
+                ->where('quantity', '<>', '0.0000')
+                ->where(function ($query) use ($outputId): void {
+                    $query->where('type', '<>', 'manufacturing_output_reversal')
+                        ->orWhere('reference_type', '<>', 'manufacturing_output_reversal')
+                        ->orWhere('reference_id', '<>', $outputId);
+                })
+                ->exists();
+
+            if ($laterMovementsExist) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'پس از این رسید، گردش دیگری روی کالای انبار ثبت شده است؛ برگشت خودکار برای حفظ میانگین موزون مجاز نیست.',
+                ]);
+            }
+
+            $balance = DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('warehouse_id', $output->warehouse_id)
+                ->where('product_id', $output->product_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $balance
+                || $balance->average_unit_cost === null
+                || strtoupper((string) $balance->valuation_currency) !== strtoupper((string) $movement->valuation_currency)
+                || Decimal::compare((string) $balance->quantity, $quantity) < 0
+                || Decimal::compare(
+                    Decimal::subtract((string) $balance->quantity, (string) ($balance->reserved_quantity ?? '0.0000')),
+                    $quantity,
+                ) < 0) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'موجودی آزاد و ارزش‌گذاری فعلی برای برگشت کامل این خروجی کافی یا معتبر نیست.',
+                ]);
+            }
+
+            $reversalAmount = Decimal::multiply($quantity, (string) $movement->unit_cost);
+            $currentValue = Decimal::multiply((string) $balance->quantity, (string) $balance->average_unit_cost);
+            if (Decimal::compare($reversalAmount, $currentValue) > 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'ارزش خروجی اصلی از ارزش فعلی موجودی بیشتر است؛ برگشت خودکار متوقف شد.',
+                ]);
+            }
+
+            $nextQuantity = Decimal::subtract((string) $balance->quantity, $quantity);
+            $remainingValue = Decimal::subtract($currentValue, $reversalAmount);
+            $nextAverageCost = null;
+
+            if (Decimal::compare($nextQuantity, '0') === 0) {
+                if (Decimal::compare($remainingValue, '0') !== 0) {
+                    throw ValidationException::withMessages([
+                        'amount' => 'پس از برگشت، مانده ارزش موجودی صفر نمی‌شود؛ تطبیق دستی لازم است.',
+                    ]);
+                }
+            } else {
+                $nextAverageCost = Decimal::divide($remainingValue, $nextQuantity);
+                if (Decimal::compare(
+                    Decimal::multiply($nextAverageCost, $nextQuantity),
+                    $remainingValue,
+                ) !== 0) {
+                    throw ValidationException::withMessages([
+                        'amount' => 'بهای برگشتی با دقت چهار رقم اعشار قابل تطبیق نیست.',
+                    ]);
+                }
+            }
+
+            $existingMovement = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first(['id', 'quantity', 'total_cost', 'valuation_currency']);
+
+            if ($existingMovement) {
+                if (Decimal::compare((string) $existingMovement->quantity, '-'.$quantity) !== 0
+                    || Decimal::compare((string) $existingMovement->total_cost, $reversalAmount) !== 0
+                    || strtoupper((string) $existingMovement->valuation_currency) !== strtoupper((string) $movement->valuation_currency)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای برگشت دیگری استفاده شده است.']);
+                }
+
+                return (int) $existingMovement->id;
+            }
+
+            DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $balance->id)
+                ->update([
+                    'quantity' => $nextQuantity,
+                    'average_unit_cost' => $nextAverageCost,
+                    'valuation_currency' => Decimal::compare($nextQuantity, '0') === 0 ? null : $movement->valuation_currency,
+                    'updated_at' => now(),
+                ]);
+
+            return (int) DB::table('operations_inventory_movements')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'warehouse_id' => $output->warehouse_id,
+                'product_id' => $output->product_id,
+                'type' => 'manufacturing_output_reversal',
+                'reason' => $reason,
+                'quantity' => '-'.$quantity,
+                'reference_type' => 'manufacturing_output_reversal',
+                'reference_id' => $outputId,
+                'unit_cost' => $movement->unit_cost,
+                'total_cost' => $reversalAmount,
+                'valuation_currency' => $movement->valuation_currency,
+                'idempotency_key' => $idempotencyKey,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+    }
+
     private function applyStock(int $tenantId, int $workspaceId, int $productId, int $warehouseId, string $delta, string $key, int $actorId, string $type, ?string $referenceType = null, ?int $referenceId = null, ?string $reason = null, ?string $unitCost = null, ?string $currency = null): void
     {
         if (DB::table('operations_inventory_movements')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('idempotency_key', $key)->exists()) {
