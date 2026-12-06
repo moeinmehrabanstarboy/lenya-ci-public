@@ -912,16 +912,36 @@ void test('Hospitality omits reservation and Folio financial columns from querie
     assert.ok(pageDataStart >= 0 && availabilityStart > pageDataStart);
     const pageData = service.slice(pageDataStart, availabilityStart);
 
-    assert.ok(
-        pageData.includes('...($canViewFinance ? [') &&
-            pageData.includes("'hospitality_reservations.total_amount'") === false &&
-            pageData.includes("'hospitality_reservations.deposit_amount'") === false,
-        'Reservation financial fields must not be unconditional select columns.',
+    const reservationQueryStart = pageData.indexOf(
+        "$reservations = DB::table('hospitality_reservations')",
     );
+    const reservationSelectStart = pageData.indexOf('->get([', reservationQueryStart);
+    const reservationFinanceGuard = pageData.indexOf(
+        '...($canViewFinance ? [',
+        reservationSelectStart,
+    );
+    const reservationSelect = pageData.slice(
+        reservationSelectStart,
+        reservationFinanceGuard,
+    );
+    assert.ok(reservationQueryStart >= 0 && reservationSelectStart > reservationQueryStart);
+    assert.ok(reservationFinanceGuard > reservationSelectStart);
+    assert.ok(!reservationSelect.includes('hospitality_reservations.total_amount'));
+    assert.ok(!reservationSelect.includes('hospitality_reservations.deposit_amount'));
+
+    const stayQueryStart = pageData.indexOf("$stays = DB::table('hospitality_stays')");
+    const staySelectStart = pageData.indexOf('->get([', stayQueryStart);
+    const stayFinanceGuard = pageData.indexOf(
+        '...($canViewFinance ? [',
+        staySelectStart,
+    );
+    const staySelect = pageData.slice(staySelectStart, stayFinanceGuard);
+    assert.ok(stayQueryStart >= 0 && stayFinanceGuard > staySelectStart);
+    assert.ok(!staySelect.includes('hospitality_folios.total_amount as folio_total'));
+    assert.ok(!staySelect.includes('hospitality_folios.paid_amount as folio_paid'));
     assert.ok(
         pageData.includes("'hospitality_folios.total_amount as folio_total'") &&
-            pageData.includes("'hospitality_folios.paid_amount as folio_paid'") &&
-            pageData.includes('...($canViewFinance ? ['),
+            pageData.includes("'hospitality_folios.paid_amount as folio_paid'"),
     );
     assert.ok(pageData.includes('$folioItems = $canViewFinance'));
     assert.ok(pageData.includes('$folioPayments = $canViewFinance'));
