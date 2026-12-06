@@ -24,6 +24,8 @@ use Throwable;
 
 final class DataImportService
 {
+    private const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
@@ -322,6 +324,11 @@ final class DataImportService
         $temporaryPath = $file->getRealPath();
         if (! is_string($temporaryPath) || ! is_file($temporaryPath)) {
             throw ValidationException::withMessages(['file' => 'فایل بارگذاری‌شده قابل خواندن نیست.']);
+        }
+
+        $fileSize = filesize($temporaryPath);
+        if (! is_int($fileSize) || $fileSize < 1 || $fileSize > self::MAX_UPLOAD_BYTES) {
+            throw ValidationException::withMessages(['file' => 'فایل ورودی باید بزرگ‌تر از صفر و حداکثر ۱۰ مگابایت باشد.']);
         }
 
         $hash = hash_file('sha256', $temporaryPath);

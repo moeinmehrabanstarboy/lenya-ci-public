@@ -62,6 +62,33 @@ final class DataExchangeWorkflowTest extends TestCase
         );
     }
 
+    public function test_import_service_rejects_files_over_ten_mib_before_private_storage_or_database_insert(): void
+    {
+        Storage::fake('local');
+
+        [$owner, $tenant, $workspace] = $this->business('Import service file size limit');
+        $workspaceId = (int) $workspace->getKey();
+
+        try {
+            app(DataImportService::class)->upload(
+                $workspaceId,
+                $owner,
+                UploadedFile::fake()->create('oversized.csv', 10241),
+                'parties',
+                'import-oversized-file-0001',
+            );
+            $this->fail('The Data Import service must reject files larger than 10 MiB even when called without a controller.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('file', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('data_imports', 0);
+        $this->assertSame(
+            [],
+            Storage::disk('local')->allFiles('data-exchange/'.$tenant->getKey().'/'.$workspaceId.'/imports'),
+        );
+    }
+
     public function test_import_upload_is_rejected_for_an_over_quota_workspace_after_downgrade(): void
     {
         Storage::fake('local');
