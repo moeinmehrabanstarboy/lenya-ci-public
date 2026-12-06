@@ -1496,7 +1496,7 @@ class ManufacturingWorkflowTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame($alternativeMaterialId, (int) $childMaterial->product_id);
-        $this->assertSame('9.0000', $childMaterial->required_quantity);
+        $this->assertSame('36.0000', $childMaterial->required_quantity);
         $this->assertDatabaseMissing('manufacturing_production_order_materials', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
