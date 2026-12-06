@@ -5,8 +5,8 @@
 **Work branch:** `assistant-1-compliance-operations`  
 **Target branch:** `development` (PR only; do not merge until owner approval)  
 **Baseline:** `development@77be2108a658aa12c58c828d0fa9e76277bc105c`  
-**Last implementation commit before this checkpoint update:** `8a2753511016b1c0e565623ade1e6413c39ee8fd` (exercise due reminders in a half-hour workspace timezone)  
-**Current comparison before this checkpoint commit:** 134 commits ahead and 2 commits behind `development@d9c1f05c54cc0e32863f85e79b450eac05482c2a`; the two development-only commits add `AGENTS.md` and `docs/coordination/branch-governance.md`. They have not been merged or cherry-picked.  
+**Last implementation commit before this checkpoint update:** `7a63f05cad9746079000e9086d7f20376dcef383` (tax submission history event and timezone contract)  
+**Current comparison before this checkpoint commit:** 140 commits ahead and 2 commits behind `development@d9c1f05c54cc0e32863f85e79b450eac05482c2a`; the two development-only commits add `AGENTS.md` and `docs/coordination/branch-governance.md`. They have not been merged or cherry-picked.  
 **Main:** untouched.
 
 ## Assignment
@@ -15,13 +15,13 @@ Payroll, social insurance, tax administration/e-invoicing, cheque and due-date o
 
 ## Current status
 
-- **Overall workstream estimate: 83%.** This includes implementation and operational preparation, but not final acceptance. The estimate is not a test pass rate.
+- **Overall workstream estimate: 84%.** This includes implementation and operational preparation, but not final acceptance. The estimate is not a test pass rate.
 - **Test/CI validation: 0%.** No local test suite, static analysis, frontend build or CI workflow has been run on this branch. The owner explicitly requested that test execution remain deferred until feature freeze.
 - **Current branch CI:** no Actions run was returned for this branch during the latest inspection.
 - **PR:** none opened yet. Open a Draft PR to `development` only after implementation freeze and the final validation stage.
 - **No changes** have been made to `main`, `development`, or another assistant's work branch.
 - **Latest checked main SHA:** `b76c84292493a9a5f5baa17396952be5247ae864`; this workstream has not written to main.
-- **Latest branch SHA before this checkpoint commit:** `8a2753511016b1c0e565623ade1e6413c39ee8fd`.
+- **Latest branch SHA before this checkpoint commit:** `7a63f05cad9746079000e9086d7f20376dcef383`.
 - **GitHub Actions:** no workflow runs returned for this branch. **PR:** none exists for this branch.
 
 ## Completed implementation in this workstream
@@ -128,6 +128,15 @@ The inherited code already includes payroll employees/contracts/periods/runs/pay
 - Tests and UI changes are code additions only. All tests remain unexecuted pending feature freeze; no pass/build/CI result is claimed.
 - These tests and code changes are committed but **not executed**. No green test/build/CI claim is made.
 - Checkpoint commits: ac28a9698252bd53befbbf118071777eaf12adf0, f2aedd6ded41da50c6c4360319ac36696fb5a760, c592a397a664c9abda8dc7cf5de419a391585452, e1eab924c7e7642882ee616899e9d48a1cba500a, e534ff1b3e2b36d15406367ba0ffc2448ea056e3, ecf2ba525c3d3a7ff963f06e30aab60fca8e9ed0, eeb4e415400bbbfc3a454dd57b5e221f4910aecb.
+
+## Completed checkpoint — tax submission history UX and accessibility data
+
+- The tax submission detail controller now joins the event actor to the user table and returns the actor's display name, not the raw user ID.
+- The submission detail page now receives the Workspace timezone, displays event timestamps and cancellation/submission milestones in the Persian calendar using the organization's timezone, and uses explicit accessible `time` elements with `dateTime`.
+- Tax event keys and source/provider values used by the internal Outbox are translated into clear Persian labels. Unknown values retain a visible fallback so new event types are not hidden.
+- Added a feature regression for the Inertia contract: Workspace timezone, event key, actor name, timestamp, and the unconfigured provider status must be returned correctly. This is test code only and remains unexecuted.
+- The event query explicitly qualifies every selected, ordered and filtered event column after joining users, avoiding ambiguous SQL column names.
+- Branch access remains checked before event retrieval; branch members can only view a branch profile matching their assigned branch, and shared workspace profiles remain hidden from the submission detail route.
 
 ## Next active checkpoint
 
