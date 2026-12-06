@@ -2,7 +2,9 @@
 
 Status: **core workflow implemented in source; full acceptance and current-head CI verification pending**  
 Owner: Assistant 4 — Restaurant / shared operations boundary  
-Scope: restaurant menu recipes, order ingredie## Verified current state
+Scope: restaurant menu recipes, order ingredie
+
+## Verified current state
 
 - Restaurant menu items, modifiers, orders, KDS queue/status transitions, reservations, bills and settlements are persisted through the Restaurant backend.
 - `RestaurantService` reads branch inventory settings and active Shared Operations stock, creates immutable recipe revisions, snapshots recipe requirements into accepted order items, and calls the shared stock reservation lifecycle.
