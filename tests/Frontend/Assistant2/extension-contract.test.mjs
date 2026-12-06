@@ -583,6 +583,9 @@ void test('manufacturing and project Feature tests cover tenant isolation, mater
     const projects = compact(
         'tests/Feature/Projects/ProjectAccountingWorkflowTest.php',
     );
+    const sharedOperations = compact(
+        'app/Services/Operations/SharedOperationsService.php',
+    );
 
     assert.match(
         manufacturing,
@@ -597,6 +600,12 @@ void test('manufacturing and project Feature tests cover tenant isolation, mater
         /test_multilevel_manufacturing_can_produce_semi_finished_stock_before_final_order/,
     );
     assert.match(manufacturing, /mfg-bom-alternative-001/);
+    assert.match(
+        manufacturing,
+        /A manager whose organization source branch is inactive must not reserve stock/,
+    );
+    assert.match(sharedOperations, /reserveManufacturingStock/);
+    assert.match(sharedOperations, /where\('branches\.status', 'active'\)/);
     assert.match(
         projects,
         /test_project_workflow_isolation_rejects_another_tenants_workspace/,
