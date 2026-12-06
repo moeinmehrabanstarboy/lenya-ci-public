@@ -41,6 +41,8 @@ type PageProps = {
     workspace: { id: number; name: string; currency: string };
     canManage: boolean;
     canManageInventory: boolean;
+    canManageCustomerModules: boolean;
+    canViewApiTokens: boolean;
     metrics: {
         products: number;
         warehouses: number;
@@ -206,30 +208,35 @@ export default function OperationsDashboard() {
         {
             title: 'باشگاه مشتریان',
             detail: 'مدیریت امتیازها، سطح‌ها و پاداش‌ها',
+            available: props.canManageCustomerModules,
             href: workspaceBase + '/loyalty',
             icon: <Award className="size-5" />,
         },
         {
             title: 'پیامک',
             detail: 'قالب‌ها، رضایت و گزارش ارسال',
+            available: props.canManageCustomerModules,
             href: workspaceBase + '/sms',
             icon: <MessageSquareText className="size-5" />,
         },
         {
             title: 'وب‌هوک‌ها',
             detail: 'اتصال امن سرویس‌های بیرونی',
+            available: props.canManageCustomerModules,
             href: workspaceBase + '/webhooks',
             icon: <Webhook className="size-5" />,
         },
         {
             title: 'تبادل داده',
             detail: 'ورود و خروج فایل‌های CSV و XLSX',
+            available: props.canManageCustomerModules,
             href: workspaceBase + '/data-exchange',
             icon: <ArrowDownUp className="size-5" />,
         },
         {
             title: 'توکن‌های API',
             detail: 'مدیریت دسترسی برنامه‌های متصل',
+            available: props.canViewApiTokens,
             href: workspaceBase + '/api-tokens',
             icon: <Code2 className="size-5" />,
         },
@@ -383,7 +390,7 @@ export default function OperationsDashboard() {
                     </Card>
                 </section>
 
-                {props.canManage && (
+                {(props.canManageCustomerModules || props.canViewApiTokens) && (
                     <section className="space-y-4">
                         <div className="space-y-1">
                             <h2 className="text-lg font-semibold">باشگاه مشتریان و یکپارچه‌سازی</h2>
@@ -392,7 +399,7 @@ export default function OperationsDashboard() {
                             </p>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                            {integrationShortcuts.map((item) => (
+                            {integrationShortcuts.filter((item) => item.available).map((item) => (
                                 <Link
                                     key={item.href}
                                     href={item.href}
