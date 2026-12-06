@@ -346,6 +346,7 @@ final class CreateSalesTaxInvoiceSnapshot
             );
         });
     }
+
     private function decryptProfileIdentifier(string $ciphertext): string
     {
         if ($ciphertext === '') {
