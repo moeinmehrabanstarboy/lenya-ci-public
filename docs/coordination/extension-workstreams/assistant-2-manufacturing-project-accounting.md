@@ -22,8 +22,8 @@ Assigned scope:
 
 ## 2. Branch and recovery state
 
-- Branch code HEAD before this documentation refresh: `7f21af1ebf85e414ecaf3a10c1204fe2667d5a67`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`.
-- GitHub compare reports the assistant branch ahead by 692 commits and behind by 0; PR #64 reports 111 changed files. Re-fetch compare and PR metadata again at feature freeze.
+- Branch code HEAD before this documentation refresh: `4acae8efe29d154ad9eb92185a858f6230d2666d`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`.
+- GitHub compare reports the assistant branch ahead by 704 commits and behind by 0; PR #64 reports 111 changed files. Re-fetch compare and PR metadata again at feature freeze.
 - Manufacturing order writes enforce active branch membership for reservation, status transitions, material issue, output, operation status, time logs and direct costs. Branch-specific BOM operations and time-log operators are constrained to the order's branch.
 - The branch includes the earlier development integration commit `d1a8e46cc738536fe08e6b92f6c6ea3ae70cce72`; no merge has been made into `development`.
 - PR #64: `https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/64`, Draft, target `development`, unmerged.
@@ -261,6 +261,17 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 - Private project document downloads now copy the source into a private `php://temp` stream while computing SHA-256 and byte count. The controller streams that exact verified snapshot instead of reopening the stored path after verification, preventing a file-replacement/content-modification race between integrity check and response.
 - Project document integrity failure now records the allowlisted `projects.document.integrity_failed` Audit event for missing/unreadable content, copy failure, size mismatch or SHA-256 mismatch; content mismatch takes precedence in the reason field when both hash and size differ.
 - Feature regression tests have been authored for child-BOM alternative propagation/reservation, rejection of new valuations on superseded revisions, idempotent historical valuation retries after amendments and modified private-document integrity. They are authored only and have not been executed on the current HEAD.
+
+
+## 12. Continuation checkpoint — 2026-12-06
+
+- Implementation snapshot before this documentation update: `4acae8efe29d154ad9eb92185a858f6230d2666d`; comparison to `development@d811ca0c6881a2ab9281a9a030ce6f978f34e58a`: 704 ahead / 0 behind. `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`.
+- Organization-manager branch scope now exposes active branches and manufacturing work centers only within the organization tied to the manager's active branch membership. Backend rejects workspace-wide writes without a branch, inactive/foreign-workspace branches, and cross-organization access. A custom Workspace role must still explicitly carry `manufacturing.manage`; no global permission is granted to the built-in `member` role.
+- The work-center form now accepts an authorized branch assignment. The manager's available branch list is derived from active direct/organization memberships, and branch scope is revalidated by the service before writes.
+- Existing valuation idempotency is resolved before recalculating cumulative contract/advance/retention caps. The retry verifies the stored payload hash, line items, amounts, due date and identity. When the original request omitted `contract_revision_id`, the existing record's revision is retained for retry; superseded WBS stages are accepted only for an existing matching idempotency key. New requests still require the latest approved contract revision and currently approved WBS stages.
+- Private project-document delivery now hashes and copies the source into a private `php://temp` stream, verifies exact byte count and SHA-256, then sends that exact verified stream without reopening the storage path. Tampered content, unreadable files, copy failures and inconsistent metadata are audited as `projects.document.integrity_failed`; content tampering is classified as `sha256_mismatch` even when its size also changed.
+- Additional regression cases have been authored for organization-manager branch scope, new valuation rejection on superseded revisions, retry of historical valuations after amendments, child-order alternative reservations and private-document integrity. They have not been treated as passing evidence unless a workflow reports success for the exact same SHA.
+- GitHub Actions are triggered automatically on branch/PR updates. The current workflow state must be read from Actions for the exact current HEAD; earlier successful format/security runs and previously cancelled test runs do not establish full validation for this snapshot.
 
 ## 10. Remaining work and explicit dependencies
 
