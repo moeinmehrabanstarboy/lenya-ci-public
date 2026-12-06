@@ -330,6 +330,7 @@ void test('read-only API token access cannot create or revoke credentials from t
     assert.match(page, /فقط برای مشاهده توکن‌های صادرشده است/);
 });
 
+// Keep the signed provider callback outside bearer-token scope enforcement.
 void test('public API routes stay aligned with OpenAPI operations and required scopes', () => {
     const routes = readFileSync(resolve(root, 'routes/api.php'), 'utf8');
     const spec = readFileSync(
