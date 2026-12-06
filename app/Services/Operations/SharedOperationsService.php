@@ -1704,6 +1704,13 @@ class SharedOperationsService
                 ->lockForUpdate()
                 ->first(['branch_id', 'status']);
 
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $output->warehouse_id)
+                ->where('status', 'active')
+                ->first(['branch_id']);
+
             $movement = DB::table('operations_inventory_movements')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspaceId)
@@ -1714,7 +1721,9 @@ class SharedOperationsService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $order || ! $movement
+            if (! $order || ! $warehouse
+                || (int) ($warehouse->branch_id ?? 0) !== (int) ($order->branch_id ?? 0)
+                || ! $movement
                 || Decimal::compare((string) $movement->quantity, (string) $output->quantity) !== 0
                 || $movement->unit_cost === null
                 || $movement->total_cost === null
@@ -1756,6 +1765,26 @@ class SharedOperationsService
             if (Decimal::compare($quantity, '0') <= 0
                 || Decimal::compare($quantity, (string) $output->quantity) > 0) {
                 throw ValidationException::withMessages(['quantity' => 'مقدار برگشت باید مثبت و از مقدار خروجی اصلی بیشتر نباشد.']);
+            }
+
+            $reversalAmount = Decimal::multiply($quantity, (string) $movement->unit_cost);
+            $existingMovement = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first(['id', 'type', 'reference_type', 'reference_id', 'quantity', 'total_cost', 'valuation_currency']);
+
+            if ($existingMovement) {
+                if ($existingMovement->type !== 'manufacturing_output_reversal'
+                    || $existingMovement->reference_type !== 'manufacturing_output_reversal'
+                    || (int) $existingMovement->reference_id !== $outputId
+                    || Decimal::compare((string) $existingMovement->quantity, '-'.$quantity) !== 0
+                    || Decimal::compare((string) $existingMovement->total_cost, $reversalAmount) !== 0
+                    || strtoupper((string) $existingMovement->valuation_currency) !== strtoupper((string) $movement->valuation_currency)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای برگشت دیگری استفاده شده است.']);
+                }
+
+                return (int) $existingMovement->id;
             }
 
             $priorReversals = DB::table('manufacturing_wip_reversals')
@@ -1819,7 +1848,6 @@ class SharedOperationsService
                 ]);
             }
 
-            $reversalAmount = Decimal::multiply($quantity, (string) $movement->unit_cost);
             $currentValue = Decimal::multiply((string) $balance->quantity, (string) $balance->average_unit_cost);
             if (Decimal::compare($reversalAmount, $currentValue) > 0) {
                 throw ValidationException::withMessages([
@@ -1847,22 +1875,6 @@ class SharedOperationsService
                         'amount' => 'بهای برگشتی با دقت چهار رقم اعشار قابل تطبیق نیست.',
                     ]);
                 }
-            }
-
-            $existingMovement = DB::table('operations_inventory_movements')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)
-                ->first(['id', 'quantity', 'total_cost', 'valuation_currency']);
-
-            if ($existingMovement) {
-                if (Decimal::compare((string) $existingMovement->quantity, '-'.$quantity) !== 0
-                    || Decimal::compare((string) $existingMovement->total_cost, $reversalAmount) !== 0
-                    || strtoupper((string) $existingMovement->valuation_currency) !== strtoupper((string) $movement->valuation_currency)) {
-                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای برگشت دیگری استفاده شده است.']);
-                }
-
-                return (int) $existingMovement->id;
             }
 
             DB::table('operations_stock_balances')
