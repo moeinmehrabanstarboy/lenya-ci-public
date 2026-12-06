@@ -132,6 +132,7 @@ type Props = {
         name: string;
         currency: string | null;
         currencyPrecision: number;
+        timezone: string;
     };
     currentUserId: number;
     canManage: boolean;
@@ -378,8 +379,22 @@ export default function PayrollCorrectionsIndex(props: Props) {
         );
     }
 
-    const formatDate = (value: string | null) =>
-        value ? new Date(value).toLocaleString('fa-IR') : '—';
+    const formatDate = (value: string | null) => {
+        if (!value) {
+            return '—';
+        }
+
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) {
+            return value;
+        }
+
+        return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+            timeZone: props.workspace.timezone,
+        }).format(date);
+    };
 
     return (
         <>
