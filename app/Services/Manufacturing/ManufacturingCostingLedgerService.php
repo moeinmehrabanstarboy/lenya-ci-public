@@ -381,7 +381,10 @@ final class ManufacturingCostingLedgerService
 
         if (! $reversal
             || (int) $reversal->original_wip_entry_id !== (int) $entry->source_id
+            || (int) $reversal->production_order_id !== (int) $entry->production_order_id
             || (int) $reversal->created_by !== (int) $entry->created_by
+            || Decimal::compare((string) $reversal->quantity, (string) $entry->quantity) !== 0
+            || Decimal::compare((string) $reversal->unit_cost, (string) $entry->unit_cost) !== 0
             || Decimal::compare((string) $reversal->amount, (string) $entry->amount) !== 0
             || strtoupper((string) $reversal->currency) !== strtoupper((string) $entry->currency)) {
             throw ValidationException::withMessages([
@@ -405,6 +408,8 @@ final class ManufacturingCostingLedgerService
         if (! $original || ! $originalLink
             || (int) $original->production_order_id !== (int) $entry->production_order_id
             || strtoupper((string) $original->currency) !== strtoupper((string) $entry->currency)
+            || (int) $original->source_id !== (int) $reversal->source_id
+            || (int) $originalLink->source_id !== (int) $original->id
             || Decimal::compare((string) $originalLink->amount, (string) $original->amount) !== 0
             || strtoupper((string) $originalLink->currency) !== strtoupper((string) $original->currency)) {
             throw ValidationException::withMessages([
@@ -416,18 +421,54 @@ final class ManufacturingCostingLedgerService
             'production_output' => $original->source_type === 'production_output'
                 && $original->entry_type === 'credit'
                 && $entry->entry_type === 'debit'
+                && $reversal->original_inventory_movement_id !== null
                 && $reversal->reversal_inventory_movement_id !== null,
             'direct_cost' => $original->source_type === 'direct_cost'
                 && $original->entry_type === 'debit'
                 && $entry->entry_type === 'credit'
+                && $reversal->original_inventory_movement_id === null
                 && $reversal->reversal_inventory_movement_id === null,
             default => false,
         };
 
-        if (! $validKind) {
+        if (! $validKind
+            || Decimal::compare((string) $original->amount, '0') <= 0
+            || ($reversal->source_type === 'production_output'
+                && Decimal::compare((string) $reversal->amount, '0') <= 0)) {
             throw ValidationException::withMessages([
                 'wip' => 'نوع برگشت برای منبع WIP پشتیبانی یا تأیید نشده است.',
             ]);
+        }
+
+        if ($reversal->source_type === 'production_output') {
+            $sourceMovement = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $reversal->original_inventory_movement_id)
+                ->where('type', 'manufacturing_output')
+                ->where('reference_id', $reversal->source_id)
+                ->first();
+
+            $reversalMovement = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $reversal->reversal_inventory_movement_id)
+                ->where('type', 'manufacturing_output_reversal')
+                ->where('reference_type', 'manufacturing_output_reversal')
+                ->where('reference_id', $reversal->source_id)
+                ->first();
+
+            if (! $sourceMovement || ! $reversalMovement
+                || (int) $sourceMovement->id !== (int) $originalLink->inventory_movement_id
+                || (int) $reversalMovement->created_by !== (int) $reversal->created_by
+                || Decimal::compare((string) $reversalMovement->quantity, '-'.(string) $reversal->quantity) !== 0
+                || Decimal::compare((string) $reversalMovement->unit_cost, (string) $reversal->unit_cost) !== 0
+                || Decimal::compare((string) $reversalMovement->total_cost, (string) $reversal->amount) !== 0
+                || strtoupper((string) $reversalMovement->valuation_currency) !== strtoupper((string) $reversal->currency)) {
+                throw ValidationException::withMessages([
+                    'wip' => 'حرکت انبار برگشت با سند منبع قابل تطبیق نیست.',
+                ]);
+            }
         }
 
         $originalLines = DB::table('ledger_lines')
