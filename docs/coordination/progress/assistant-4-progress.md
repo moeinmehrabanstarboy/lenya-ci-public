@@ -7,7 +7,7 @@
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Working branch: `assistant-4-operations-vertical-ux`
 - Mission base commit: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Latest checkpoint: `e8283a64ba6742f6d59a50776a97605361a3aac0` (partial Store return UX regression test; next checkpoint adds permission-gated optional settlements).
+- Latest checkpoint: `ed4d78b75ccee30f67771529c634eff56e771010` (permission-gated optional financial controls for purchase and sale returns).
 - Scope: shared operations, customers/suppliers, Store, Restaurant, Gaming Center, Hospitality, and UX.
 - Exclusions: payroll/tax/cheques; manufacturing/WIP/project accounting; subscriptions, external payments, loyalty, API, webhooks and import/export except documented consumer contracts.
 - Do not modify `development`, `main`, or any other assistant branch. No branch deletion or force push.
@@ -190,6 +190,12 @@
 - The backend now shares `canManageFinancials` separately from general operations management. Finance managers implicitly receive the account/category data needed to use that capability; users without `finance.manage` do not receive the settlement controls. The service still enforces `finance.manage` when a ledger entry is attempted.
 - Purchase-return financial receipts use an income category; sale-return refunds use an expense category. Account choices are filtered to the Workspace currency. If no amount is entered, no ledger entry is requested and the UI explicitly says only the stock return will be recorded.
 - Added frontend contract coverage for permission gating and matching category types. Tests remain unexecuted until Feature Freeze.
+
+## UI structure correction — return panels
+
+- Source review of the permission-gated return controls found the two newly expanded return panels needed their original outer flex containers retained around the quantity, optional settlement, reason and submit controls.
+- Restored the outer containers for both purchase and sale return panels and extended the source-contract regression to guard the layout wrapper.
+- This is a source review correction only; no test or CI workflow was run.
 
 ## Latest CI checkpoint
 

@@ -3538,7 +3538,8 @@ export default function OperationsLivePage({
                                                 ].includes(
                                                     String(row.status),
                                                 ) ? (
-                                                    <div className="grid gap-2 rounded-md border p-2">
+                                                    <div className="flex min-w-[15rem] flex-col gap-2">
+                                                        <div className="grid gap-2 rounded-md border p-2">
                                                         {orderLines(row.id).map((line) => {
                                                             const available = Math.max(
                                                                 0,
@@ -3732,7 +3733,8 @@ export default function OperationsLivePage({
                                                 ) : null}
                                                 {!purchase &&
                                                 row.status === 'posted' ? (
-                                                    <div className="grid gap-2 rounded-md border p-2">
+                                                    <div className="flex min-w-[15rem] flex-col gap-2">
+                                                        <div className="grid gap-2 rounded-md border p-2">
                                                         {orderLines(row.id).map((line) => {
                                                             const available = Math.max(
                                                                 0,

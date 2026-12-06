@@ -67,6 +67,7 @@ void test('Store returns support bounded partial quantities and require server-s
     assert.ok(page.includes('purchase_return_quantity_${row.id}_${line.id}'));
     assert.ok(page.includes('sale_return_quantity_${row.id}_${line.id}'));
     assert.ok(page.includes('max={available}'));
+    assert.ok(page.includes('flex min-w-[15rem] flex-col gap-2'));
     assert.ok(page.includes('line.quantity > line.available'));
     assert.ok(page.includes('line.quantity.toFixed(4)'));
     assert.ok(
