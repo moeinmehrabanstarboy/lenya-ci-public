@@ -422,13 +422,6 @@ class StoreCatalogExtensionService
             ->orderBy('name')
             ->get();
 
-        $priceItems = DB::table('operations_price_list_items')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->whereIn('price_list_id', $priceLists->pluck('id'))
-            ->get()
-            ->groupBy('price_list_id');
-
         $workspaceRole = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -436,7 +429,21 @@ class StoreCatalogExtensionService
             ->where('status', 'active')
             ->value('role');
         $canManageWorkspaceCatalog = $this->permissions->allows((string) $workspaceRole, 'operations.manage', (int) $workspace->getKey());
-        $canViewFinance = $this->permissions->allows((string) $workspaceRole, 'finance.view', (int) $workspace->getKey());
+        $canViewFinance = $workspaceRole !== null && (
+            $this->permissions->allows((string) $workspaceRole, 'finance.view', (int) $workspace->getKey())
+            || $this->permissions->allows((string) $workspaceRole, 'finance.manage', (int) $workspace->getKey())
+        );
+
+        $priceItems = DB::table('operations_price_list_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('price_list_id', $priceLists->pluck('id'))
+            ->get([
+                'price_list_id',
+                'product_id',
+                ...($canViewFinance ? ['unit_price'] : []),
+            ])
+            ->groupBy('price_list_id');
 
         $branchMemberships = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
@@ -632,6 +639,7 @@ class StoreCatalogExtensionService
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'canViewFinancials' => $canViewFinance,
             'canManageCatalog' => $canManageWorkspaceCatalog,
             'canManagePriceLists' => $canManageWorkspaceCatalog || $manageableBranchIds !== [],
             'manageableBranchIds' => $manageableBranchIds,
@@ -669,10 +677,12 @@ class StoreCatalogExtensionService
                     'validFrom' => $list->valid_from,
                     'validUntil' => $list->valid_until,
                     'status' => $list->status,
-                    'items' => $priceItems->get($list->id, collect())->map(fn (object $item): array => [
-                        'productId' => (int) $item->product_id,
-                        'unitPrice' => (string) $item->unit_price,
-                    ])->values(),
+                    'items' => $priceItems->get($list->id, collect())->map(function (object $item) use ($canViewFinance): array {
+                        return [
+                            'productId' => (int) $item->product_id,
+                            ...($canViewFinance ? ['unitPrice' => (string) $item->unit_price] : []),
+                        ];
+                    })->values(),
                 ];
             })->values(),
             'barcodeUniqueness' => 'workspace',
@@ -682,6 +692,16 @@ class StoreCatalogExtensionService
     public function productDetail(int $workspaceId, int $productId, User $actor): array
     {
         [$tenant, $workspace, $allowedBranchIds] = $this->context($workspaceId, $actor);
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        $canViewFinance = $workspaceRole !== null && (
+            $this->permissions->allows((string) $workspaceRole, 'finance.view', (int) $workspace->getKey())
+            || $this->permissions->allows((string) $workspaceRole, 'finance.manage', (int) $workspace->getKey())
+        );
 
         $product = DB::table('operations_products')
             ->where('tenant_id', $tenant->getKey())
@@ -844,25 +864,30 @@ class StoreCatalogExtensionService
             }))
             ->orderBy('lists.name')
             ->get([
-                'items.product_id', 'items.unit_price', 'lists.id as price_list_id',
+                'items.product_id',
+                ...($canViewFinance ? ['items.unit_price'] : []),
+                'lists.id as price_list_id',
                 'lists.code', 'lists.name', 'lists.currency', 'lists.branch_id',
                 'lists.valid_from', 'lists.valid_until',
             ])
-            ->map(fn (object $item): array => [
-                'productId' => (int) $item->product_id,
-                'priceListId' => (int) $item->price_list_id,
-                'priceListCode' => $item->code,
-                'priceListName' => $item->name,
-                'currency' => $item->currency,
-                'branchId' => $item->branch_id === null ? null : (int) $item->branch_id,
-                'validFrom' => $item->valid_from,
-                'validUntil' => $item->valid_until,
-                'unitPrice' => (string) $item->unit_price,
-            ])
+            ->map(function (object $item) use ($canViewFinance): array {
+                return [
+                    'productId' => (int) $item->product_id,
+                    'priceListId' => (int) $item->price_list_id,
+                    'priceListCode' => $item->code,
+                    'priceListName' => $item->name,
+                    'currency' => $item->currency,
+                    'branchId' => $item->branch_id === null ? null : (int) $item->branch_id,
+                    'validFrom' => $item->valid_from,
+                    'validUntil' => $item->valid_until,
+                    ...($canViewFinance ? ['unitPrice' => (string) $item->unit_price] : []),
+                ];
+            })
             ->values();
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'canViewFinancials' => $canViewFinance,
             'productId' => $productId,
             'product' => $variants->firstWhere('id', $productId),
             'parent' => $variants->firstWhere('id', $parentId),
