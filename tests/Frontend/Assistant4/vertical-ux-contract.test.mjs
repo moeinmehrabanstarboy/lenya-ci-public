@@ -846,3 +846,30 @@ void test('Hospitality deposit refunds require finance permission and post immut
             page.includes('پس از پاسخ موفق سرور و ثبت سند دفترکل کاهش می‌یابد.'),
     );
 });
+
+void test('Gaming full-session settlement returns the original payment on an exact retry', () => {
+    const service = read('app/Services/Gaming/GamingCenterService.php');
+    const feature = read('tests/Feature/Gaming/GamingSessionWorkflowTest.php');
+
+    const settleStart = service.indexOf('public function settleSession(');
+    const payStart = service.indexOf('public function paySessionBill(', settleStart);
+    assert.ok(settleStart >= 0 && payStart > settleStart);
+    const settle = service.slice(settleStart, payStart);
+
+    const existingLookup = settle.indexOf(
+        "DB::table('gaming_session_payments')",
+    );
+    const remainingCalculation = settle.indexOf(
+        'Decimal::subtract((string) $bill->total_amount, (string) $bill->paid_amount)',
+    );
+    assert.ok(existingLookup >= 0);
+    assert.ok(remainingCalculation > existingLookup);
+    assert.ok(settle.includes('->lockForUpdate()'));
+    assert.ok(settle.includes('return (int) $existingPayment->ledger_entry_id;'));
+    assert.ok(settle.includes('gaming.session.settlement:'));
+    assert.ok(settle.includes('$this->paySessionBill('));
+
+    assert.ok(feature.includes("route('workspaces.gaming.sessions.settlement'"));
+    assert.ok(feature.includes("'gaming-bill-settle-0001'"));
+    assert.ok(feature.includes('A retry after the bill has reached zero returns the original payment'));
+});
