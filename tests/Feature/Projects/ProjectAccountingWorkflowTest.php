@@ -2211,7 +2211,7 @@ class ProjectAccountingWorkflowTest extends TestCase
             $this->assertArrayHasKey('amount', $exception->errors());
         }
 
-        $guaranteeId = $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, [
+        $guaranteeData = [
             'contract_revision_id' => $firstRevisionId,
             'guarantee_type' => 'performance',
             'instrument_type' => 'bank_guarantee',
@@ -2221,7 +2221,8 @@ class ProjectAccountingWorkflowTest extends TestCase
             'issued_on' => '2026-01-01',
             'expires_on' => '2027-12-31',
             'idempotency_key' => 'guarantee-round-300-0001',
-        ]);
+        ];
+        $guaranteeId = $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, $guaranteeData);
 
         $this->assertDatabaseHas('project_accounting_contract_guarantees', [
             'tenant_id' => $tenant->getKey(),
@@ -2230,6 +2231,11 @@ class ProjectAccountingWorkflowTest extends TestCase
             'amount' => '300.0100',
             'currency' => $currency,
         ]);
+        $this->assertSame(
+            $guaranteeId,
+            $projects->issueContractGuarantee($workspace->getKey(), $contractId, $owner, $guaranteeData),
+            'The original raw amount payload must remain idempotent after currency normalization.',
+        );
 
         $secondRevisionId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
             'contract_amount' => '1000.0000',
