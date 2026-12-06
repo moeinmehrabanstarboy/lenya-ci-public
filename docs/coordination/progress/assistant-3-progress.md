@@ -1023,3 +1023,24 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - Data Exchange index/import pages: import, export, row and cleanup statuses have Persian labels for the persisted lifecycle states.
 - Recurring rules and occurrences have Persian status labels.
 - Loyalty campaign statuses are now translated; membership statuses were already localized.
+
+
+## Stale queued export dispatch recovery — plan before implementation
+
+### Finding
+- Export creation writes a `queued` data_exports row and dispatches `CreateDataExportJob` after commit.
+- `RecoverStuckDataExports` currently scans only `processing` rows with expired processing leases.
+- If the initial queue dispatch is lost after the database commit, the export remains `queued` indefinitely because the recovery command never scans stale queued rows.
+
+### Planned correction
+1. Include `queued` exports whose `updated_at` is older than the one-hour recovery threshold, alongside stale `processing` exports.
+2. Lock and re-check current status/age before changing the row.
+3. For stale processing rows, reset status to queued and clear processing lease/token. For stale queued rows, preserve queued state and only refresh the recovery checkpoint timestamp.
+4. Use compare-and-swap on the observed status and processing token; do not overwrite a new claim.
+5. Dispatch the same `CreateDataExportJob(exportId)` for the recovered existing record.
+6. Extend Feature coverage for an old queued row representing a lost initial dispatch, plus the existing stale processing test.
+
+### Constraints
+- Never create a second Export record or duplicate artifact; the original export ID and idempotency key remain unchanged.
+- Keep the one-hour threshold and every-15-minute scheduled recovery cadence.
+- Never expose private export storage paths.
