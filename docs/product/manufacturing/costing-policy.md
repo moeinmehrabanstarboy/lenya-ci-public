@@ -64,9 +64,12 @@ Implemented on the Assistant 2 feature branch:
 - Costed material issues and finished-goods receipts; order-level append-only WIP debit/credit entries.
 - Posted labor, overhead and operation expense transactions are capitalized into WIP; planned rates and time logs alone are not.
 - Partial output allocation, weighted-average cost carry through direct/branch transfers, and original-cost restoration on sales returns.
-- Production-order completion rejects a non-zero WIP balance.
+- Production-order completion rejects non-zero WIP while planned output remains. After the full planned good output is recorded, finance-managed users may close a residual WIP balance as an audited variance with a required reason; cancellation remains blocked while WIP is non-zero.
+- Finance-authorized users can inspect WIP debit/credit totals and immutable entries on the production-order detail page; other roles receive no WIP amounts or entries.
+- Approved conversion costs must be posted before the final planned output so they can be allocated to remaining good units.
 
 Not yet implemented:
 - Approved FX conversion for cross-currency receipts/costs (those operations are blocked rather than guessed).
-- WIP reversal/variance workflow and automated abnormal-scrap accounting.
+- WIP reversal workflow and automated abnormal-scrap accounting.
+- General-ledger journal reclassification for material issues, finished outputs, opening valuations and WIP variances. The current WIP ledger is an immutable order-level subledger; it is not yet a full general-ledger posting bridge.
 - Full local WAMP/browser smoke testing and exact-SHA MySQL 8.4 validation of this new implementation.
