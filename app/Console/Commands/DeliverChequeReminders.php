@@ -37,7 +37,7 @@ final class DeliverChequeReminders extends Command
             // A workspace in UTC+14 can already be on the next local date.
             // Fetch that one-day UTC candidate window, then apply each
             // organization's exact local date below before processing.
-            ->whereDate('reminders.remind_on', '<=', now()->addDay()->toDateString())
+            ->whereDate('reminders.remind_on', '<=', Carbon::now('UTC')->addDay()->toDateString())
             ->whereNull('workspaces.archived_at')
             ->orderBy('reminders.remind_on')
             ->orderBy('reminders.id')
