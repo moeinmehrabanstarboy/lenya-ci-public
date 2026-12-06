@@ -4095,6 +4095,22 @@ final class ManufacturingService
             }
             $amount = $this->positiveQuantity($data['amount'] ?? null, 'amount');
             $currency = strtoupper((string) $data['currency']);
+            $existing = DB::table('manufacturing_production_cost_entries')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)->first();
+            if ($existing) {
+                if ((int) $existing->production_order_id !== $orderId
+                    || $existing->cost_type !== $costType
+                    || Decimal::compare((string) $existing->amount, $amount) !== 0
+                    || strtoupper((string) $existing->currency) !== $currency) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای هزینه تولید متفاوتی استفاده شده است.']);
+                }
+
+                return (int) $existing->id;
+            }
+            if ($order->status === 'completed') {
+                throw ValidationException::withMessages(['order' => 'پس از تکمیل سفارش، هزینه جدید باید از مسیر اصلاح/واریانس مالی ثبت شود.']);
+            }
             $organizationCurrency = strtoupper((string) DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->value('currency'));
@@ -4113,13 +4129,6 @@ final class ManufacturingService
                 'occurred_at' => $data['occurred_at'] ?? now(),
                 'idempotency_key' => 'mfg-cost-'.substr(hash('sha256', $key), 0, 48),
             ]);
-
-            $existing = DB::table('manufacturing_production_cost_entries')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $key)->first();
-            if ($existing) {
-                return (int) $existing->id;
-            }
 
             $id = (int) DB::table('manufacturing_production_cost_entries')->insertGetId([
                 'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
