@@ -3,6 +3,7 @@
 namespace App\Services\Subscriptions;
 
 use App\Models\Subscription;
+use Illuminate\Support\Facades\DB;
 
 final class ApplySubscriptionProviderTransition
 {
