@@ -1402,6 +1402,118 @@ class ManufacturingWorkflowTest extends TestCase
         ));
     }
 
+    public function test_manufactured_child_orders_receive_parent_nested_alternative_selections(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('جایگزین سفارش فرزند ساخت');
+        $manufacturing = app(ManufacturingService::class);
+        $operations = app(SharedOperationsService::class);
+
+        $finishedProductId = $this->product($owner, $workspace->getKey(), 'CHILD-ALT-FINISHED');
+        $semiFinishedProductId = $this->product($owner, $workspace->getKey(), 'CHILD-ALT-SEMI');
+        $rawMaterialId = $this->product($owner, $workspace->getKey(), 'CHILD-ALT-RAW');
+        $alternativeMaterialId = $this->product($owner, $workspace->getKey(), 'CHILD-ALT-SUBSTITUTE');
+
+        $products = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('id', [$semiFinishedProductId, $rawMaterialId, $alternativeMaterialId])
+            ->get(['id', 'unit_id'])
+            ->keyBy('id');
+
+        $semiBomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $semiFinishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $products[$rawMaterialId]->unit_id,
+                'quantity' => '3.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'child-alt-semi-bom-0001',
+        ]);
+        $semiBomItemId = (int) DB::table('manufacturing_bom_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('bom_id', $semiBomId)
+            ->value('id');
+
+        $manufacturing->addBomAlternative($workspace->getKey(), $semiBomItemId, $owner, [
+            'product_id' => $alternativeMaterialId,
+            'quantity_factor' => '1.5000',
+            'idempotency_key' => 'child-alt-semi-item-alt-01',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $semiBomId);
+
+        $finishedBomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $semiFinishedProductId,
+                'unit_id' => (int) $products[$semiFinishedProductId]->unit_id,
+                'quantity' => '2.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'manufacture',
+            ]],
+            'idempotency_key' => 'child-alt-finished-bom-0001',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $finishedBomId);
+
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'CHILD-ALT-WH',
+            'name' => 'انبار سفارش فرزند',
+        ]);
+
+        $parentOrderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $finishedBomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '4.0000',
+            'alternatives' => [
+                $semiBomItemId => $alternativeMaterialId,
+            ],
+            'idempotency_key' => 'child-alt-parent-order-01',
+        ]);
+
+        $parentMaterial = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $parentOrderId)
+            ->firstOrFail();
+        $this->assertSame('manufacture', $parentMaterial->supply_mode);
+        $this->assertSame($semiFinishedProductId, (int) $parentMaterial->product_id);
+        $this->assertNotNull($parentMaterial->child_production_order_id);
+
+        $childOrderId = (int) $parentMaterial->child_production_order_id;
+        $childMaterial = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $childOrderId)
+            ->firstOrFail();
+
+        $this->assertSame($alternativeMaterialId, (int) $childMaterial->product_id);
+        $this->assertSame('9.0000', $childMaterial->required_quantity);
+        $this->assertDatabaseMissing('manufacturing_production_order_materials', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'production_order_id' => $childOrderId,
+            'product_id' => $rawMaterialId,
+        ]);
+        $this->assertDatabaseHas('manufacturing_production_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $childOrderId,
+            'parent_production_order_id' => $parentOrderId,
+            'product_id' => $semiFinishedProductId,
+            'planned_quantity' => '8.0000',
+            'status' => 'planned',
+        ]);
+    }
+
     public function test_nested_exploded_bom_allows_alternative_selection_for_production_order(): void
     {
         [$owner, $tenant, $workspace] = $this->business('جایگزین فرمول چندسطحی');
