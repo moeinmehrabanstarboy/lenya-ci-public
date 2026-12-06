@@ -3351,6 +3351,18 @@ class FinancialDocumentService
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
 
         $chequeCount = (clone $chequesQuery)->count();
+        $unlinkedChequeCount = (clone $chequesQuery)
+            ->where(function ($query): void {
+                $query->where(function ($incomingOrOutgoing): void {
+                    $incomingOrOutgoing->where('direction', 'outgoing')
+                        ->whereNull('payable_id');
+                })->orWhere(function ($incomingOrOutgoing): void {
+                    $incomingOrOutgoing->where('direction', 'incoming')
+                        ->whereNull('receivable_id');
+                });
+            })
+            ->count();
+
         $cheques = (clone $chequesQuery)
             ->whereDate('due_date', '<', $today->toDateString())
             ->orderByDesc('due_date')
@@ -3629,14 +3641,12 @@ class FinancialDocumentService
             }
         }
 
-        $unlinkedChequeCount = 0;
         foreach ($cheques as $cheque) {
             $isUnlinked = $cheque->direction === 'outgoing'
                 ? $cheque->payable_id === null
                 : $cheque->receivable_id === null;
 
             if ($isUnlinked) {
-                $unlinkedChequeCount++;
                 $issues[] = [
                     'type' => 'unlinked_cheque',
                     'documentNumber' => (string) $cheque->cheque_number,
