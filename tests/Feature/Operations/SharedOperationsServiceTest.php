@@ -284,7 +284,8 @@ class SharedOperationsServiceTest extends TestCase
 
     public function test_inventory_never_goes_negative_and_failed_adjustment_rolls_back(): void
     {
-        [$owner, , $workspace] = $this->business();
+        [$owner, $tenant, $workspace] = $this->business();
+        DB::table('organizations')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->update(['currency' => 'USD']);
         $product = $this->product($owner, $workspace);
         $warehouse = $this->warehouse($owner, $workspace);
 
@@ -389,9 +390,170 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseCount('operations_inventory_movements', 1);
     }
 
+    public function test_legacy_stock_can_receive_one_controlled_opening_valuation_without_quantity_change(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('ارزش‌گذاری افتتاحیه موجودی');
+        $product = $this->product($owner, $workspace, 'OPENING-VALUATION-PRODUCT');
+        $warehouse = $this->warehouse($owner, $workspace, 'OPENING-VALUATION-WH');
+        $operations = app(SharedOperationsService::class);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'reason' => 'ثبت موجودی فیزیکی قدیمی',
+            'idempotency_key' => 'opening-stock-physical-0001',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouse,
+            'product_id' => $product,
+            'quantity' => '5.0000',
+            'average_unit_cost' => null,
+            'valuation_currency' => null,
+        ]);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'opening_valuation' => true,
+            'unit_cost' => '2.5000',
+            'currency' => 'IRR',
+            'reason' => 'ارزش‌گذاری افتتاحیه با تأیید مالی',
+            'idempotency_key' => 'opening-stock-valuation-0001',
+        ]);
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'opening_valuation' => true,
+            'unit_cost' => '2.5000',
+            'currency' => 'IRR',
+            'reason' => 'ارزش‌گذاری افتتاحیه با تأیید مالی',
+            'idempotency_key' => 'opening-stock-valuation-0001',
+        ]);
+
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouse,
+            'product_id' => $product,
+            'quantity' => '5.0000',
+            'average_unit_cost' => '2.5000',
+            'valuation_currency' => 'IRR',
+        ]);
+        $this->assertDatabaseHas('operations_inventory_movements', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouse,
+            'product_id' => $product,
+            'type' => 'opening_valuation',
+            'quantity' => '0.0000',
+            'unit_cost' => '2.5000',
+            'total_cost' => '12.5000',
+            'valuation_currency' => 'IRR',
+        ]);
+        $this->assertSame(1, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'opening_valuation')
+            ->count());
+    }
+
+    public function test_purchase_receipts_update_perpetual_moving_weighted_average_cost(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('میانگین موزون موجودی');
+        DB::table('organizations')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->update(['currency' => 'USD']);
+        $product = $this->product($owner, $workspace, 'MOVING-AVERAGE-PRODUCT');
+        $warehouse = $this->warehouse($owner, $workspace, 'MOVING-AVERAGE-WH');
+        $supplier = app(SharedOperationsService::class)->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده میانگین موزون',
+            'type' => 'supplier',
+        ]);
+        $operations = app(SharedOperationsService::class);
+
+        foreach ([
+            ['quantity' => '2.0000', 'unit_price' => '2.0000', 'order_key' => 'moving-average-order-001', 'receipt_key' => 'moving-average-receipt-001'],
+            ['quantity' => '2.0000', 'unit_price' => '4.0000', 'order_key' => 'moving-average-order-002', 'receipt_key' => 'moving-average-receipt-002'],
+        ] as $purchase) {
+            $orderId = $operations->createPurchase($workspace->getKey(), $owner, [
+                'party_id' => $supplier,
+                'warehouse_id' => $warehouse,
+                'currency' => 'USD',
+                'idempotency_key' => $purchase['order_key'],
+                'items' => [[
+                    'product_id' => $product,
+                    'quantity' => $purchase['quantity'],
+                    'unit_price' => $purchase['unit_price'],
+                ]],
+            ]);
+            $itemId = (int) DB::table('operations_purchase_order_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('purchase_order_id', $orderId)
+                ->value('id');
+            $operations->receivePurchase($workspace->getKey(), $orderId, $owner, [
+                'idempotency_key' => $purchase['receipt_key'],
+                'items' => [['order_item_id' => $itemId, 'quantity' => $purchase['quantity']]],
+            ]);
+        }
+
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouse,
+            'product_id' => $product,
+            'quantity' => '4.0000',
+            'average_unit_cost' => '3.0000',
+            'valuation_currency' => 'USD',
+        ]);
+        $movements = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $product)
+            ->where('type', 'purchase_receipt')
+            ->orderBy('id')
+            ->get();
+        $this->assertCount(2, $movements);
+        $this->assertSame(0, Decimal::compare((string) $movements[0]->total_cost, '4.0000'));
+        $this->assertSame(0, Decimal::compare((string) $movements[1]->total_cost, '8.0000'));
+        $this->assertSame('USD', $movements[1]->valuation_currency);
+
+        $destinationWarehouse = $this->warehouse($owner, $workspace, 'MOVING-AVERAGE-DEST');
+        $operations->transferInventory($workspace->getKey(), $owner, [
+            'product_id' => $product,
+            'from_warehouse_id' => $warehouse,
+            'to_warehouse_id' => $destinationWarehouse,
+            'quantity' => '1.0000',
+            'idempotency_key' => 'moving-average-transfer-0001',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $destinationWarehouse,
+            'product_id' => $product,
+            'quantity' => '1.0000',
+            'average_unit_cost' => '3.0000',
+            'valuation_currency' => 'USD',
+        ]);
+        $this->assertDatabaseHas('operations_inventory_movements', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $destinationWarehouse,
+            'product_id' => $product,
+            'type' => 'transfer_in',
+            'total_cost' => '3.0000',
+            'valuation_currency' => 'USD',
+        ]);
+    }
+
     public function test_purchase_receipts_are_partial_idempotent_and_returns_cannot_exceed_received_quantity(): void
     {
-        [$owner, , $workspace] = $this->business();
+        [$owner, $tenant, $workspace] = $this->business();
+        DB::table('organizations')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->update(['currency' => 'USD']);
         $product = $this->product($owner, $workspace);
         $warehouse = $this->warehouse($owner, $workspace);
         $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, ['name' => 'تأمین‌کننده', 'type' => 'supplier']);
@@ -532,6 +694,7 @@ class SharedOperationsServiceTest extends TestCase
     public function test_purchase_receipt_item_must_belong_to_its_receipt_purchase_order(): void
     {
         [$owner, $tenant, $workspace] = $this->business('صحت ارتباط رسید خرید');
+        DB::table('organizations')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->update(['currency' => 'USD']);
         $product = $this->product($owner, $workspace);
         $warehouse = $this->warehouse($owner, $workspace);
         $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
@@ -618,6 +781,7 @@ class SharedOperationsServiceTest extends TestCase
     public function test_supplier_payables_use_immutable_receipt_cost_and_currency_snapshots(): void
     {
         [$owner, $tenant, $workspace] = $this->business('پرداختنی بر پایه رسید');
+        DB::table('organizations')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->update(['currency' => 'USD']);
 
         $product = $this->product($owner, $workspace, 'SNAPSHOT-PAYABLE-PRODUCT');
         $warehouse = $this->warehouse($owner, $workspace, 'SNAPSHOT-PAYABLE-WAREHOUSE');
@@ -927,7 +1091,8 @@ class SharedOperationsServiceTest extends TestCase
 
     public function test_purchase_return_financial_mismatch_rolls_back_stock_and_return_records(): void
     {
-        [$owner, , $workspace] = $this->business();
+        [$owner, $tenant, $workspace] = $this->business();
+        DB::table('organizations')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->update(['currency' => 'USD']);
         $product = $this->product($owner, $workspace);
         $warehouse = $this->warehouse($owner, $workspace);
         $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [

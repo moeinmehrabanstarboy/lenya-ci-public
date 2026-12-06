@@ -18,8 +18,7 @@ class DeleteBranch
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspaceAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function execute(Branch $branch, User $user, ?int $replacementBranchId = null): void
     {

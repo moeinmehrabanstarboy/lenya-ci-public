@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasTenantScope;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,14 +13,14 @@ class LedgerLine extends Model
     protected static function booted(): void
     {
         static::updating(function (self $record): void {
-            throw new \Illuminate\Auth\Access\AuthorizationException(
-                'Posted ledger records are immutable.'
+            throw new AuthorizationException(
+                'Posted ledger records are immutable.',
             );
         });
 
         static::deleting(function (self $record): void {
-            throw new \Illuminate\Auth\Access\AuthorizationException(
-                'Posted ledger records are immutable.'
+            throw new AuthorizationException(
+                'Posted ledger records are immutable.',
             );
         });
     }

@@ -20,8 +20,7 @@ class CreateBranch
         private readonly WorkspaceAuthorization $authorization,
         private readonly EntitlementService $entitlements,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function execute(
         Workspace $workspace,

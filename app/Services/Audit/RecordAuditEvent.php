@@ -54,6 +54,33 @@ class RecordAuditEvent
         'branch.operation_transfer.cancelled' => 'branch_operation_transfer',
         'financial.transaction.recorded' => 'ledger_entry',
         'financial.transaction.reversed' => 'ledger_entry',
+        'payroll.employee.created' => 'payroll_employee',
+        'payroll.employee.terminated' => 'payroll_employee',
+        'payroll.employee.reactivated' => 'payroll_employee',
+        'payroll.contract.activated' => 'payroll_contract',
+        'payroll.contract.created' => 'payroll_contract',
+        'payroll.contract.revised' => 'payroll_contract_revision',
+        'payroll.contract.terminated' => 'payroll_contract_termination',
+        'tax_invoice.profile.saved' => 'tax_invoice_profile',
+        'tax_invoice.profile.review_requested' => 'tax_invoice_profile',
+        'tax_invoice.profile.reviewed' => 'tax_invoice_profile',
+        'tax_invoice.profile.rejected' => 'tax_invoice_profile',
+        'tax_invoice.profile.submitted' => 'tax_invoice_profile',
+        'tax_invoice.profile.approved_for_sandbox' => 'tax_invoice_profile',
+        'payroll.period.created' => 'payroll_period',
+        'payroll.run.created' => 'payroll_run',
+        'payroll.rule_set.created' => 'payroll_rule_set',
+        'payroll.rule_set.activated' => 'payroll_rule_set',
+        'payroll.run.calculated' => 'payroll_run',
+        'payroll.run.approved' => 'payroll_run',
+        'payroll.run.ledger_posted' => 'payroll_run',
+        'payroll.run.correction.created' => 'payroll_run_correction',
+        'payroll.run.correction.submitted' => 'payroll_run_correction',
+        'payroll.run.correction.approved' => 'payroll_run_correction',
+        'payroll.run.correction.rejected' => 'payroll_run_correction',
+        'payroll.run.correction.cancelled' => 'payroll_run_correction',
+        'payroll.run.correction.posted' => 'payroll_run_correction',
+        'payroll.period.locked' => 'payroll_period',
         'financial.account.created' => 'financial_account',
         'financial.account.updated' => 'financial_account',
         'financial.account.status_changed' => 'financial_account',
@@ -97,6 +124,52 @@ class RecordAuditEvent
         'gaming.reservation.confirmed' => 'gaming_reservation',
         'gaming.reservation.status_changed' => 'gaming_reservation',
         'gaming.waitlist.created' => 'gaming_waitlist_entry',
+        'manufacturing.work_center.created' => 'manufacturing_work_center',
+        'manufacturing.work_center.weekly_calendar_updated' => 'manufacturing_work_center',
+        'manufacturing.work_center.date_override_set' => 'manufacturing_work_center',
+        'manufacturing.work_center.date_override_cleared' => 'manufacturing_work_center',
+        'manufacturing.work_station.created' => 'manufacturing_work_station',
+        'manufacturing.bom.created' => 'manufacturing_bom',
+        'manufacturing.bom.alternative_added' => 'manufacturing_bom',
+        'manufacturing.bom.operation_added' => 'manufacturing_bom',
+        'manufacturing.bom.approved' => 'manufacturing_bom',
+        'manufacturing.production_order.created' => 'manufacturing_production_order',
+        'manufacturing.production_order.reserved' => 'manufacturing_production_order',
+        'manufacturing.production_order.status_changed' => 'manufacturing_production_order',
+        'manufacturing.production_order.material_consumed' => 'manufacturing_production_order',
+        'manufacturing.production_order.output_recorded' => 'manufacturing_production_order',
+        'manufacturing.production_order.cost_recorded' => 'manufacturing_production_order',
+        'manufacturing.production_order.operation_status_changed' => 'manufacturing_production_order',
+        'manufacturing.production_order.time_recorded' => 'manufacturing_production_order',
+        'manufacturing.production_order.schedule_planned' => 'manufacturing_production_order',
+        'manufacturing.production_order.schedule_cleared' => 'manufacturing_production_order',
+        'manufacturing.production_order.wip_variance_closed' => 'manufacturing_production_order',
+        'projects.project.created' => 'project_accounting_project',
+        'projects.contract.created' => 'project_accounting_contract',
+        'projects.contract.revision.created' => 'project_accounting_contract_revision',
+        'projects.contract.revision.approved' => 'project_accounting_contract_revision',
+        'projects.contract.revision.superseded' => 'project_accounting_contract_revision',
+        'projects.contract.revision.cancelled' => 'project_accounting_contract_revision',
+        'projects.stage.created' => 'project_accounting_stage',
+        'projects.stage.updated' => 'project_accounting_stage',
+        'projects.stage.approved' => 'project_accounting_stage',
+        'projects.wbs.revision.created' => 'project_accounting_wbs_revision',
+        'projects.wbs.revision.approved' => 'project_accounting_wbs_revision',
+        'projects.wbs.revision.cancelled' => 'project_accounting_wbs_revision',
+        'projects.progress.submitted' => 'project_accounting_progress_report',
+        'projects.progress.rejected' => 'project_accounting_progress_report',
+        'projects.progress.approved' => 'project_accounting_progress_report',
+        'projects.daily_log.created' => 'project_accounting_daily_log',
+        'projects.document.uploaded' => 'project_accounting_document',
+        'projects.document.integrity_failed' => 'project_accounting_document',
+        'projects.valuation.created' => 'project_accounting_valuation',
+        'projects.valuation.draft_cancelled' => 'project_accounting_valuation',
+        'projects.valuation.approved' => 'project_accounting_valuation',
+        'projects.valuation.payment_recorded' => 'project_accounting_valuation_payment',
+        'projects.valuation.retention_released' => 'project_accounting_valuation',
+        'projects.contract.guarantee.issued' => 'project_accounting_contract_guarantee',
+        'projects.contract.guarantee.released' => 'project_accounting_contract_guarantee',
+        'projects.ledger.allocated' => 'project_accounting_ledger_allocation',
         'gaming.waitlist.status_changed' => 'gaming_waitlist_entry',
     ];
 
@@ -141,6 +214,33 @@ class RecordAuditEvent
         'branch.operation_transfer.cancelled' => ['has_reason'],
         'financial.transaction.recorded' => ['type', 'currency'],
         'financial.transaction.reversed' => ['currency', 'reversal_of_id'],
+        'payroll.employee.created' => ['employee_code', 'branch_id', 'cost_center_id', 'has_national_id'],
+        'payroll.employee.terminated' => ['employee_code', 'last_working_day', 'termination_id'],
+        'payroll.employee.reactivated' => ['employee_code', 'contract_id', 'starts_on'],
+        'payroll.contract.activated' => ['contract_number', 'effective_on', 'has_end_date', 'currency'],
+        'payroll.contract.created' => ['contract_number', 'employee_id', 'starts_on', 'has_end_date', 'currency', 'branch_id'],
+        'payroll.contract.revised' => ['previous_contract_id', 'replacement_contract_id', 'effective_on', 'reason_length'],
+        'payroll.contract.terminated' => ['contract_id', 'employee_id', 'last_working_day', 'reason_length'],
+        'tax_invoice.profile.saved' => ['branch_id', 'environment'],
+        'tax_invoice.profile.review_requested' => ['branch_id', 'environment'],
+        'tax_invoice.profile.reviewed' => ['branch_id', 'environment'],
+        'tax_invoice.profile.rejected' => ['branch_id', 'environment'],
+        'tax_invoice.profile.submitted' => ['branch_id', 'environment'],
+        'tax_invoice.profile.approved_for_sandbox' => ['branch_id', 'environment'],
+        'payroll.period.created' => ['period_code', 'starts_on', 'ends_on', 'has_payable_date'],
+        'payroll.run.created' => ['period_id', 'branch_id', 'revision', 'currency'],
+        'payroll.rule_set.created' => ['rule_type', 'version', 'effective_from', 'effective_to'],
+        'payroll.rule_set.activated' => ['rule_type', 'version', 'source_authority', 'source_reference', 'effective_from', 'effective_to'],
+        'payroll.run.calculated' => ['employee_count', 'revision', 'currency', 'tax_rule_version', 'insurance_rule_version'],
+        'payroll.run.approved' => ['employee_count', 'revision', 'currency'],
+        'payroll.run.ledger_posted' => ['journal_entry_id', 'revision', 'currency'],
+        'payroll.run.correction.created' => ['original_run_id', 'original_journal_entry_id', 'line_count', 'currency', 'reason_length'],
+        'payroll.run.correction.submitted' => ['original_run_id', 'line_count'],
+        'payroll.run.correction.approved' => ['original_run_id', 'created_by', 'submitted_by'],
+        'payroll.run.correction.rejected' => ['original_run_id', 'reason_length'],
+        'payroll.run.correction.cancelled' => ['original_run_id', 'reason_length'],
+        'payroll.run.correction.posted' => ['original_run_id', 'original_journal_entry_id', 'reversal_journal_entry_id', 'replacement_journal_entry_id', 'currency', 'line_count'],
+        'payroll.period.locked' => ['period_code', 'run_count', 'employee_count'],
         'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
         'financial.account.updated' => ['before', 'after', 'changed_fields'],
         'financial.account.status_changed' => ['before', 'after'],
@@ -184,6 +284,52 @@ class RecordAuditEvent
         'gaming.reservation.confirmed' => ['station_id'],
         'gaming.reservation.status_changed' => ['from', 'to', 'station_id'],
         'gaming.waitlist.created' => ['device_type', 'party_size'],
+        'manufacturing.work_center.created' => ['branch_scoped', 'minutes_per_shift', 'shifts_per_day', 'role'],
+        'manufacturing.work_center.weekly_calendar_updated' => ['working_days', 'previous', 'current', 'role'],
+        'manufacturing.work_center.date_override_set' => ['calendar_date', 'previous', 'current', 'role'],
+        'manufacturing.work_center.date_override_cleared' => ['calendar_date', 'previous', 'role'],
+        'manufacturing.work_station.created' => ['work_center_id', 'role'],
+        'manufacturing.bom.created' => ['version', 'line_count', 'role'],
+        'manufacturing.bom.alternative_added' => ['alternative_count', 'role'],
+        'manufacturing.bom.operation_added' => ['operation_id', 'sequence', 'role'],
+        'manufacturing.bom.approved' => ['version', 'role'],
+        'manufacturing.production_order.created' => ['material_lines', 'role'],
+        'manufacturing.production_order.reserved' => ['line_count', 'role'],
+        'manufacturing.production_order.status_changed' => ['from', 'to', 'role'],
+        'manufacturing.production_order.material_consumed' => ['product_id', 'role'],
+        'manufacturing.production_order.output_recorded' => ['output_id', 'role'],
+        'manufacturing.production_order.cost_recorded' => ['cost_type', 'role'],
+        'manufacturing.production_order.operation_status_changed' => ['operation_id', 'to', 'role'],
+        'manufacturing.production_order.time_recorded' => ['operation_id', 'operator_user_id', 'role'],
+        'manufacturing.production_order.schedule_planned' => ['revision', 'start_on', 'start_time', 'finish_on', 'allocation_count', 'role'],
+        'manufacturing.production_order.schedule_cleared' => ['revision', 'released_center_ids', 'role'],
+        'manufacturing.production_order.wip_variance_closed' => ['amount', 'currency', 'reason', 'role'],
+        'projects.project.created' => ['code', 'branch_scoped', 'role'],
+        'projects.contract.created' => ['contract_type', 'role'],
+        'projects.contract.revision.created' => ['revision_number', 'change_summary', 'role'],
+        'projects.contract.revision.approved' => ['revision_number', 'change_summary', 'superseded_revision_ids', 'role'],
+        'projects.contract.revision.superseded' => ['superseded_by_revision_id', 'revision_number', 'role'],
+        'projects.contract.revision.cancelled' => ['contract_id', 'revision_number', 'change_summary', 'role'],
+        'projects.stage.created' => ['wbs_revision_id', 'parent_stage_id', 'weight_percent', 'role'],
+        'projects.stage.updated' => ['revision_id', 'before', 'after', 'role'],
+        'projects.stage.approved' => ['revision_id', 'weight_percent', 'role'],
+        'projects.wbs.revision.created' => ['revision_number', 'based_on_revision_id', 'cloned_stage_count', 'has_reason', 'role'],
+        'projects.wbs.revision.approved' => ['revision_number', 'based_on_revision_id', 'leaf_count', 'total_weight_percent', 'role'],
+        'projects.wbs.revision.cancelled' => ['project_id', 'revision_number', 'change_reason', 'role'],
+        'projects.progress.submitted' => ['report_number', 'correction_of_id', 'item_count', 'role'],
+        'projects.progress.rejected' => ['report_number', 'rejection_reason', 'role'],
+        'projects.progress.approved' => ['report_number', 'weighted_progress', 'role'],
+        'projects.daily_log.created' => ['stage_scoped', 'workforce_count', 'role'],
+        'projects.document.uploaded' => ['mime_type', 'size_bytes', 'role'],
+        'projects.document.integrity_failed' => ['reason', 'role'],
+        'projects.valuation.created' => ['valuation_number', 'valuation_type', 'net_amount', 'role'],
+        'projects.valuation.draft_cancelled' => ['correction_of_id', 'valuation_number', 'role'],
+        'projects.valuation.approved' => ['valuation_number', 'net_amount', 'role'],
+        'projects.valuation.payment_recorded' => ['valuation_id', 'amount', 'currency', 'role'],
+        'projects.valuation.retention_released' => ['valuation_number', 'retention_amount', 'currency', 'release_note', 'role'],
+        'projects.contract.guarantee.issued' => ['contract_id', 'contract_revision_id', 'contract_milestone_id', 'guarantee_type', 'amount', 'currency', 'expires_on', 'role'],
+        'projects.contract.guarantee.released' => ['contract_id', 'amount', 'currency', 'role'],
+        'projects.ledger.allocated' => ['allocation_type', 'allocated_amount', 'currency', 'role'],
         'gaming.waitlist.status_changed' => ['from', 'to', 'station_id'],
     ];
 
@@ -278,6 +424,46 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'ledger_entry' => DB::table('ledger_entries')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_employee' => DB::table('payroll_employees')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_contract' => DB::table('payroll_contracts')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_contract_revision' => DB::table('payroll_contract_revisions')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'tax_invoice_profile' => DB::table('tax_invoice_profiles')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_period' => DB::table('payroll_periods')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_run' => DB::table('payroll_runs')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_run_correction' => DB::table('payroll_run_corrections')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'payroll_rule_set' => DB::table('payroll_rule_sets')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -401,6 +587,22 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
+            'manufacturing_work_center' => DB::table('manufacturing_work_centers')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
+            'manufacturing_work_station' => DB::table('manufacturing_work_stations')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
+            'manufacturing_bom' => DB::table('manufacturing_boms')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
+            'manufacturing_production_order' => DB::table('manufacturing_production_orders')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
+            'project_accounting_project' => DB::table('project_accounting_projects')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
+            'project_accounting_contract' => DB::table('project_accounting_contracts')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
+            'project_accounting_contract_revision' => DB::table('project_accounting_contract_revisions')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
+            'project_accounting_stage' => DB::table('project_accounting_stages')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
+            'project_accounting_wbs_revision' => DB::table('project_accounting_wbs_revisions')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
+            'project_accounting_progress_report' => DB::table('project_accounting_progress_reports')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
+            'project_accounting_daily_log' => DB::table('project_accounting_daily_logs')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
+            'project_accounting_document' => DB::table('project_accounting_documents')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
+            'project_accounting_valuation' => DB::table('project_accounting_valuations')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
+            'project_accounting_valuation_payment' => DB::table('project_accounting_valuation_payments')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
+            'project_accounting_contract_guarantee' => DB::table('project_accounting_contract_guarantees')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
+            'project_accounting_ledger_allocation' => DB::table('project_accounting_ledger_allocations')->where('id', $subjectId)->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->exists(),
             'gaming_waitlist_entry' => DB::table('gaming_waitlist_entries')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
@@ -790,6 +992,341 @@ class RecordAuditEvent
 
         if (str_starts_with($eventKey, 'branch.operation_transfer.')) {
             return [];
+        }
+
+        if ($eventKey === 'payroll.employee.created') {
+            $employeeCode = $metadata['employee_code'] ?? null;
+            $branchId = $metadata['branch_id'] ?? null;
+            $costCenterId = $metadata['cost_center_id'] ?? null;
+
+            if (! is_string($employeeCode)
+                || preg_match('/^[A-Za-z0-9._-]{1,48}$/', $employeeCode) !== 1
+                || ($branchId !== null && (! is_int($branchId) || $branchId < 1))
+                || ($costCenterId !== null && (! is_int($costCenterId) || $costCenterId < 1))) {
+                throw new InvalidArgumentException('Invalid payroll employee audit metadata.');
+            }
+
+            return [
+                'employee_code' => $employeeCode,
+                'branch_id' => $branchId,
+                'cost_center_id' => $costCenterId,
+                'has_national_id' => $this->boolean($metadata['has_national_id'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.employee.terminated') {
+            $employeeCode = $metadata['employee_code'] ?? null;
+            $terminationId = $metadata['termination_id'] ?? null;
+
+            if (! is_string($employeeCode)
+                || preg_match('/^[A-Za-z0-9._-]{1,48}$/', $employeeCode) !== 1
+                || ! is_int($terminationId)
+                || $terminationId < 1) {
+                throw new InvalidArgumentException('Invalid payroll employee termination audit metadata.');
+            }
+
+            return [
+                'employee_code' => $employeeCode,
+                'last_working_day' => $this->date($metadata['last_working_day'] ?? null),
+                'termination_id' => $terminationId,
+            ];
+        }
+
+        if ($eventKey === 'payroll.employee.reactivated') {
+            $employeeCode = $metadata['employee_code'] ?? null;
+            $contractId = $metadata['contract_id'] ?? null;
+
+            if (! is_string($employeeCode)
+                || preg_match('/^[A-Za-z0-9._-]{1,48}$/', $employeeCode) !== 1
+                || ! is_int($contractId)
+                || $contractId < 1) {
+                throw new InvalidArgumentException('Invalid payroll employee reactivation audit metadata.');
+            }
+
+            return [
+                'employee_code' => $employeeCode,
+                'contract_id' => $contractId,
+                'starts_on' => $this->date($metadata['starts_on'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.contract.activated') {
+            $contractNumber = $metadata['contract_number'] ?? null;
+
+            if (! is_string($contractNumber)
+                || trim($contractNumber) === ''
+                || mb_strlen($contractNumber) > 64) {
+                throw new InvalidArgumentException('Invalid payroll contract activation audit metadata.');
+            }
+
+            return [
+                'contract_number' => trim($contractNumber),
+                'effective_on' => $this->date($metadata['effective_on'] ?? null),
+                'has_end_date' => $this->boolean($metadata['has_end_date'] ?? null),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.contract.created') {
+            $contractNumber = $metadata['contract_number'] ?? null;
+            $employeeId = $metadata['employee_id'] ?? null;
+            $branchId = $metadata['branch_id'] ?? null;
+
+            if (! is_string($contractNumber)
+                || trim($contractNumber) === ''
+                || mb_strlen($contractNumber) > 64
+                || ! is_int($employeeId) || $employeeId < 1
+                || ($branchId !== null && (! is_int($branchId) || $branchId < 1))) {
+                throw new InvalidArgumentException('Invalid payroll contract audit metadata.');
+            }
+
+            return [
+                'contract_number' => trim($contractNumber),
+                'employee_id' => $employeeId,
+                'starts_on' => $this->date($metadata['starts_on'] ?? null),
+                'has_end_date' => $this->boolean($metadata['has_end_date'] ?? null),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'branch_id' => $branchId,
+            ];
+        }
+
+        if ($eventKey === 'payroll.contract.revised') {
+            $previousContractId = $metadata['previous_contract_id'] ?? null;
+            $replacementContractId = $metadata['replacement_contract_id'] ?? null;
+            $reasonLength = $metadata['reason_length'] ?? null;
+
+            if (! is_int($previousContractId) || $previousContractId < 1
+                || ! is_int($replacementContractId) || $replacementContractId < 1
+                || ! is_int($reasonLength) || $reasonLength < 5 || $reasonLength > 500) {
+                throw new InvalidArgumentException('Invalid payroll contract revision audit metadata.');
+            }
+
+            return [
+                'previous_contract_id' => $previousContractId,
+                'replacement_contract_id' => $replacementContractId,
+                'effective_on' => $this->date($metadata['effective_on'] ?? null),
+                'reason_length' => $reasonLength,
+            ];
+        }
+
+        if (str_starts_with($eventKey, 'tax_invoice.profile.')) {
+            $branchId = $metadata['branch_id'] ?? null;
+            $environment = $metadata['environment'] ?? null;
+
+            if (($branchId !== null && (! is_int($branchId) || $branchId < 1))
+                || $environment !== 'sandbox') {
+                throw new InvalidArgumentException('Invalid tax invoice profile audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'environment' => $environment,
+            ];
+        }
+
+        if ($eventKey === 'tax_invoice.profile.submitted') {
+            $branchId = $metadata['branch_id'] ?? null;
+            $environment = $metadata['environment'] ?? null;
+
+            if (($branchId !== null && (! is_int($branchId) || $branchId < 1))
+                || $environment !== 'sandbox') {
+                throw new InvalidArgumentException('Invalid tax invoice profile submission audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'environment' => $environment,
+            ];
+        }
+
+        if ($eventKey === 'tax_invoice.profile.approved_for_sandbox') {
+            $branchId = $metadata['branch_id'] ?? null;
+            $environment = $metadata['environment'] ?? null;
+
+            if (($branchId !== null && (! is_int($branchId) || $branchId < 1))
+                || $environment !== 'sandbox') {
+                throw new InvalidArgumentException('Invalid tax invoice profile approval audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'environment' => $environment,
+            ];
+        }
+
+        if ($eventKey === 'payroll.period.created') {
+            $periodCode = $metadata['period_code'] ?? null;
+
+            if (! is_string($periodCode)
+                || preg_match('/^[A-Z0-9._-]{1,40}$/', $periodCode) !== 1) {
+                throw new InvalidArgumentException('Invalid payroll period audit metadata.');
+            }
+
+            return [
+                'period_code' => $periodCode,
+                'starts_on' => $this->date($metadata['starts_on'] ?? null),
+                'ends_on' => $this->date($metadata['ends_on'] ?? null),
+                'has_payable_date' => $this->boolean($metadata['has_payable_date'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.run.created') {
+            $periodId = $metadata['period_id'] ?? null;
+            $branchId = $metadata['branch_id'] ?? null;
+            $revision = $metadata['revision'] ?? null;
+
+            if (! is_int($periodId) || $periodId < 1
+                || ! is_int($revision) || $revision < 1
+                || ($branchId !== null && (! is_int($branchId) || $branchId < 1))) {
+                throw new InvalidArgumentException('Invalid payroll run audit metadata.');
+            }
+
+            return [
+                'period_id' => $periodId,
+                'branch_id' => $branchId,
+                'revision' => $revision,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.rule_set.created') {
+            $ruleType = $metadata['rule_type'] ?? null;
+            $version = $metadata['version'] ?? null;
+
+            if (! is_string($ruleType)
+                || ! in_array($ruleType, ['income_tax', 'social_insurance'], true)
+                || ! is_string($version)
+                || preg_match('/^[A-Za-z0-9._-]{1,40}$/', $version) !== 1) {
+                throw new InvalidArgumentException('Invalid payroll rule-set creation audit metadata.');
+            }
+
+            return [
+                'rule_type' => $ruleType,
+                'version' => $version,
+                'effective_from' => $this->date($metadata['effective_from'] ?? null),
+                'effective_to' => ($metadata['effective_to'] ?? null) === null
+                    ? null
+                    : $this->date($metadata['effective_to']),
+            ];
+        }
+
+        if ($eventKey === 'payroll.rule_set.activated') {
+            $ruleType = $metadata['rule_type'] ?? null;
+            $version = $metadata['version'] ?? null;
+            $authority = $metadata['source_authority'] ?? null;
+            $reference = $metadata['source_reference'] ?? null;
+
+            if (! is_string($ruleType)
+                || ! in_array($ruleType, ['income_tax', 'social_insurance'], true)
+                || ! is_string($version)
+                || preg_match('/^[A-Za-z0-9._-]{1,40}$/', $version) !== 1
+                || ! is_string($authority)
+                || trim($authority) === ''
+                || mb_strlen(trim($authority)) > 160
+                || ! is_string($reference)
+                || trim($reference) === ''
+                || mb_strlen(trim($reference)) > 160) {
+                throw new InvalidArgumentException('Invalid payroll rule-set activation audit metadata.');
+            }
+
+            return [
+                'rule_type' => $ruleType,
+                'version' => $version,
+                'source_authority' => trim($authority),
+                'source_reference' => trim($reference),
+                'effective_from' => $this->date($metadata['effective_from'] ?? null),
+                'effective_to' => ($metadata['effective_to'] ?? null) === null
+                    ? null
+                    : $this->date($metadata['effective_to']),
+            ];
+        }
+
+        if ($eventKey === 'payroll.run.calculated') {
+            return [
+                'employee_count' => $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000),
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 4294967295),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'tax_rule_version' => $this->payrollRuleVersion($metadata['tax_rule_version'] ?? null),
+                'insurance_rule_version' => $this->payrollRuleVersion($metadata['insurance_rule_version'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.run.approved') {
+            return [
+                'employee_count' => $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000),
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 4294967295),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'payroll.run.ledger_posted') {
+            return [
+                'journal_entry_id' => $this->positiveIdentifier($metadata['journal_entry_id'] ?? null),
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 4294967295),
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
+        if (str_starts_with($eventKey, 'payroll.run.correction.')) {
+            $originalRunId = $this->positiveIdentifier($metadata['original_run_id'] ?? null);
+
+            if ($eventKey === 'payroll.run.correction.created') {
+                return [
+                    'original_run_id' => $originalRunId,
+                    'original_journal_entry_id' => $this->positiveIdentifier($metadata['original_journal_entry_id'] ?? null),
+                    'line_count' => $this->boundedCount($metadata['line_count'] ?? null, 2, 80),
+                    'currency' => $this->currency($metadata['currency'] ?? null),
+                    'reason_length' => $this->boundedCount($metadata['reason_length'] ?? null, 5, 500),
+                ];
+            }
+
+            if ($eventKey === 'payroll.run.correction.submitted') {
+                return [
+                    'original_run_id' => $originalRunId,
+                    'line_count' => $this->boundedCount($metadata['line_count'] ?? null, 2, 80),
+                ];
+            }
+
+            if ($eventKey === 'payroll.run.correction.approved') {
+                return [
+                    'original_run_id' => $originalRunId,
+                    'created_by' => $this->positiveIdentifier($metadata['created_by'] ?? null),
+                    'submitted_by' => $this->positiveIdentifier($metadata['submitted_by'] ?? null),
+                ];
+            }
+
+            if ($eventKey === 'payroll.run.correction.rejected'
+                || $eventKey === 'payroll.run.correction.cancelled') {
+                return [
+                    'original_run_id' => $originalRunId,
+                    'reason_length' => $this->boundedCount($metadata['reason_length'] ?? null, 5, 500),
+                ];
+            }
+
+            if ($eventKey === 'payroll.run.correction.posted') {
+                return [
+                    'original_run_id' => $originalRunId,
+                    'original_journal_entry_id' => $this->positiveIdentifier($metadata['original_journal_entry_id'] ?? null),
+                    'reversal_journal_entry_id' => $this->positiveIdentifier($metadata['reversal_journal_entry_id'] ?? null),
+                    'replacement_journal_entry_id' => $this->positiveIdentifier($metadata['replacement_journal_entry_id'] ?? null),
+                    'currency' => $this->currency($metadata['currency'] ?? null),
+                    'line_count' => $this->boundedCount($metadata['line_count'] ?? null, 2, 40),
+                ];
+            }
+        }
+
+        if ($eventKey === 'payroll.period.locked') {
+            $periodCode = $metadata['period_code'] ?? null;
+            if (! is_string($periodCode)
+                || preg_match('/^[A-Z0-9._-]{1,40}$/', $periodCode) !== 1) {
+                throw new InvalidArgumentException('Invalid payroll period lock audit metadata.');
+            }
+
+            return [
+                'period_code' => $periodCode,
+                'run_count' => $this->boundedCount($metadata['run_count'] ?? null, 1, 100000),
+                'employee_count' => $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000),
+            ];
         }
 
         if ($eventKey === 'financial.transaction.recorded') {
@@ -1280,6 +1817,332 @@ class RecordAuditEvent
             ];
         }
 
+        if ($eventKey === 'projects.contract.revision.approved') {
+            $changeSummary = $metadata['change_summary'] ?? null;
+            $supersededIds = $metadata['superseded_revision_ids'] ?? null;
+            if (($changeSummary !== null
+                    && (! is_string($changeSummary) || mb_strlen(trim($changeSummary)) > 500))
+                || ! is_array($supersededIds)
+                || count($supersededIds) > 1000) {
+                throw new InvalidArgumentException('Invalid approved contract revision audit metadata.');
+            }
+
+            $normalizedSupersededIds = [];
+            foreach ($supersededIds as $supersededId) {
+                $normalizedSupersededIds[] = $this->positiveIdentifier($supersededId);
+            }
+            if (count(array_unique($normalizedSupersededIds)) !== count($normalizedSupersededIds)) {
+                throw new InvalidArgumentException('Duplicate superseded contract revision audit identifiers.');
+            }
+
+            return [
+                'revision_number' => $this->boundedCount($metadata['revision_number'] ?? null, 1, 1000000),
+                'change_summary' => $changeSummary === null || trim($changeSummary) === ''
+                    ? null
+                    : trim($changeSummary),
+                'superseded_revision_ids' => $normalizedSupersededIds,
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.contract.revision.superseded') {
+            return [
+                'superseded_by_revision_id' => $this->positiveIdentifier($metadata['superseded_by_revision_id'] ?? null),
+                'revision_number' => $this->boundedCount($metadata['revision_number'] ?? null, 1, 1000000),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.progress.submitted') {
+            $reportNumber = $metadata['report_number'] ?? null;
+            $correctionOfId = $metadata['correction_of_id'] ?? null;
+            if (! is_string($reportNumber)
+                || trim($reportNumber) === ''
+                || strlen($reportNumber) > 80
+                || ($correctionOfId !== null && (! is_int($correctionOfId) || $correctionOfId < 1))) {
+                throw new InvalidArgumentException('Invalid submitted progress report audit metadata.');
+            }
+
+            return [
+                'report_number' => trim($reportNumber),
+                'correction_of_id' => $correctionOfId,
+                'item_count' => $this->boundedCount($metadata['item_count'] ?? null, 1, 200),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.wbs.revision.created') {
+            $basedOnRevisionId = $metadata['based_on_revision_id'] ?? null;
+
+            return [
+                'revision_number' => $this->boundedCount($metadata['revision_number'] ?? null, 1, 1000000),
+                'based_on_revision_id' => $basedOnRevisionId === null
+                    ? null
+                    : $this->positiveIdentifier($basedOnRevisionId),
+                'cloned_stage_count' => $this->boundedCount($metadata['cloned_stage_count'] ?? null, 0, 1000),
+                'has_reason' => $this->boolean($metadata['has_reason'] ?? null),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.wbs.revision.approved') {
+            $totalWeight = $metadata['total_weight_percent'] ?? null;
+            if (! is_string($totalWeight)
+                || preg_match('/^(?:0|[1-9][0-9]{0,2})\\.[0-9]{4}$/', $totalWeight) !== 1
+                || Decimal::compare($totalWeight, '0') < 0
+                || Decimal::compare($totalWeight, '100.0000') > 0) {
+                throw new InvalidArgumentException('Invalid WBS total weight audit metadata.');
+            }
+            $basedOnRevisionId = $metadata['based_on_revision_id'] ?? null;
+
+            return [
+                'revision_number' => $this->boundedCount($metadata['revision_number'] ?? null, 1, 1000000),
+                'based_on_revision_id' => $basedOnRevisionId === null
+                    ? null
+                    : $this->positiveIdentifier($basedOnRevisionId),
+                'leaf_count' => $this->boundedCount($metadata['leaf_count'] ?? null, 1, 1000),
+                'total_weight_percent' => $totalWeight,
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.stage.created') {
+            $parentId = $metadata['parent_stage_id'] ?? null;
+
+            return [
+                'wbs_revision_id' => $this->positiveIdentifier($metadata['wbs_revision_id'] ?? null),
+                'parent_stage_id' => $parentId === null ? null : $this->positiveIdentifier($parentId),
+                'weight_percent' => $this->auditPercent($metadata['weight_percent'] ?? null, 100),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.stage.approved') {
+            return [
+                'revision_id' => $this->positiveIdentifier($metadata['revision_id'] ?? null),
+                'weight_percent' => $this->auditPercent($metadata['weight_percent'] ?? null, 100),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.stage.updated') {
+            return [
+                'revision_id' => $this->positiveIdentifier($metadata['revision_id'] ?? null),
+                'before' => $this->wbsStageState($metadata['before'] ?? null),
+                'after' => $this->wbsStageState($metadata['after'] ?? null),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.contract.revision.cancelled') {
+            $changeSummary = $metadata['change_summary'] ?? null;
+            if ($changeSummary !== null
+                && (! is_string($changeSummary) || mb_strlen(trim($changeSummary)) > 500)) {
+                throw new InvalidArgumentException('Invalid cancelled contract revision summary metadata.');
+            }
+
+            return [
+                'contract_id' => $this->positiveIdentifier($metadata['contract_id'] ?? null),
+                'revision_number' => $this->boundedCount($metadata['revision_number'] ?? null, 1, 1000000),
+                'change_summary' => $changeSummary === null || trim($changeSummary) === ''
+                    ? null
+                    : trim($changeSummary),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.wbs.revision.cancelled') {
+            $changeReason = $metadata['change_reason'] ?? null;
+            if (! is_string($changeReason)
+                || mb_strlen(trim($changeReason)) < 5
+                || mb_strlen(trim($changeReason)) > 2000) {
+                throw new InvalidArgumentException('Invalid cancelled WBS revision reason metadata.');
+            }
+
+            return [
+                'project_id' => $this->positiveIdentifier($metadata['project_id'] ?? null),
+                'revision_number' => $this->boundedCount($metadata['revision_number'] ?? null, 1, 1000000),
+                'change_reason' => trim($changeReason),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.progress.rejected') {
+            $reportNumber = $metadata['report_number'] ?? null;
+            $rejectionReason = $metadata['rejection_reason'] ?? null;
+            if (! is_string($reportNumber)
+                || trim($reportNumber) === ''
+                || strlen($reportNumber) > 80
+                || ! is_string($rejectionReason)
+                || mb_strlen(trim($rejectionReason)) < 5
+                || mb_strlen(trim($rejectionReason)) > 1000) {
+                throw new InvalidArgumentException('Invalid rejected progress report audit metadata.');
+            }
+
+            return [
+                'report_number' => trim($reportNumber),
+                'rejection_reason' => trim($rejectionReason),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.valuation.draft_cancelled') {
+            $correctionOfId = $metadata['correction_of_id'] ?? null;
+            $valuationNumber = $metadata['valuation_number'] ?? null;
+            if (($correctionOfId !== null && (! is_int($correctionOfId) || $correctionOfId < 1))
+                || ! is_string($valuationNumber)
+                || trim($valuationNumber) === ''
+                || strlen($valuationNumber) > 80) {
+                throw new InvalidArgumentException('Invalid cancelled valuation audit metadata.');
+            }
+
+            return [
+                'correction_of_id' => $correctionOfId,
+                'valuation_number' => trim($valuationNumber),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.contract.guarantee.issued') {
+            $amount = $metadata['amount'] ?? null;
+            $guaranteeType = $metadata['guarantee_type'] ?? null;
+
+            if (! is_string($amount)
+                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $amount) !== 1
+                || Decimal::compare($amount, '0') <= 0
+                || ! is_string($guaranteeType)
+                || ! in_array($guaranteeType, ['advance', 'performance', 'retention', 'other'], true)) {
+                throw new InvalidArgumentException('Invalid contract guarantee issuance audit metadata.');
+            }
+
+            $milestoneId = $metadata['contract_milestone_id'] ?? null;
+
+            return [
+                'contract_id' => $this->positiveIdentifier($metadata['contract_id'] ?? null),
+                'contract_revision_id' => $this->positiveIdentifier($metadata['contract_revision_id'] ?? null),
+                'contract_milestone_id' => $milestoneId === null ? null : $this->positiveIdentifier($milestoneId),
+                'guarantee_type' => $guaranteeType,
+                'amount' => $amount,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'expires_on' => $this->date($metadata['expires_on'] ?? null),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.contract.guarantee.released') {
+            $amount = $metadata['amount'] ?? null;
+
+            if (! is_string($amount)
+                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $amount) !== 1
+                || Decimal::compare($amount, '0') <= 0) {
+                throw new InvalidArgumentException('Invalid contract guarantee release audit amount.');
+            }
+
+            return [
+                'contract_id' => $this->positiveIdentifier($metadata['contract_id'] ?? null),
+                'amount' => $amount,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'manufacturing.work_center.created') {
+            return [
+                'branch_scoped' => $this->boolean($metadata['branch_scoped'] ?? null),
+                'minutes_per_shift' => $this->boundedCount($metadata['minutes_per_shift'] ?? null, 1, 1440),
+                'shifts_per_day' => $this->boundedCount($metadata['shifts_per_day'] ?? null, 1, 4),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'manufacturing.work_center.weekly_calendar_updated') {
+            return [
+                'working_days' => $this->boundedCount($metadata['working_days'] ?? null, 0, 7),
+                'previous' => $this->workCenterWeeklyCalendarSnapshot($metadata['previous'] ?? null),
+                'current' => $this->workCenterWeeklyCalendarSnapshot($metadata['current'] ?? null),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'manufacturing.work_center.date_override_set') {
+            return [
+                'calendar_date' => $this->date($metadata['calendar_date'] ?? null),
+                'previous' => $this->workCenterDateOverrideSnapshot($metadata['previous'] ?? null, true),
+                'current' => $this->workCenterDateOverrideSnapshot($metadata['current'] ?? null, false),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'manufacturing.work_center.date_override_cleared') {
+            return [
+                'calendar_date' => $this->date($metadata['calendar_date'] ?? null),
+                'previous' => $this->workCenterDateOverrideSnapshot($metadata['previous'] ?? null, false),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'manufacturing.production_order.schedule_planned') {
+            $startOn = $this->date($metadata['start_on'] ?? null);
+            $finishOn = $this->date($metadata['finish_on'] ?? null);
+            if ($finishOn < $startOn) {
+                throw new InvalidArgumentException('Invalid manufacturing schedule date range audit metadata.');
+            }
+
+            return [
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 1000000),
+                'start_on' => $startOn,
+                'finish_on' => $finishOn,
+                'allocation_count' => $this->boundedCount($metadata['allocation_count'] ?? null, 1, 1000000),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'manufacturing.production_order.schedule_cleared') {
+            $centerIds = $metadata['released_center_ids'] ?? null;
+            if (! is_array($centerIds) || count($centerIds) < 1 || count($centerIds) > 500) {
+                throw new InvalidArgumentException('Invalid released work-center audit identifiers.');
+            }
+            $normalizedCenterIds = [];
+            foreach ($centerIds as $centerId) {
+                $normalizedCenterIds[] = $this->positiveIdentifier($centerId);
+            }
+            if (count(array_unique($normalizedCenterIds)) !== count($normalizedCenterIds)) {
+                throw new InvalidArgumentException('Duplicate released work-center audit identifiers.');
+            }
+
+            return [
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 1000000),
+                'released_center_ids' => $normalizedCenterIds,
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
+        if ($eventKey === 'projects.valuation.retention_released') {
+            $amount = $metadata['retention_amount'] ?? null;
+            $valuationNumber = $metadata['valuation_number'] ?? null;
+            $releaseNote = $metadata['release_note'] ?? null;
+
+            if (! is_string($amount)
+                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $amount) !== 1
+                || Decimal::compare($amount, '0') <= 0
+                || ! is_string($valuationNumber)
+                || trim($valuationNumber) === ''
+                || strlen($valuationNumber) > 80
+                || ! is_string($releaseNote)
+                || mb_strlen(trim($releaseNote)) < 5
+                || mb_strlen(trim($releaseNote)) > 500) {
+                throw new InvalidArgumentException('Invalid project valuation retention release audit metadata.');
+            }
+
+            return [
+                'valuation_number' => trim($valuationNumber),
+                'retention_amount' => $amount,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+                'release_note' => trim($releaseNote),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
         $normalized = [
             'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
         ];
@@ -1349,6 +2212,69 @@ class RecordAuditEvent
         }
     }
 
+    private function auditPercent(mixed $value, int $maximum): string
+    {
+        if (! is_string($value)
+            || preg_match('/^(?:0|[1-9][0-9]{0,2})\\.[0-9]{4}$/', $value) !== 1
+            || Decimal::compare($value, '0') < 0
+            || Decimal::compare($value, (string) $maximum.'.0000') > 0) {
+            throw new InvalidArgumentException('Invalid project stage audit percentage.');
+        }
+
+        return $value;
+    }
+
+    /**
+     * @return array<string, int|string|null>
+     */
+    private function wbsStageState(mixed $value): array
+    {
+        if (! is_array($value)) {
+            throw new InvalidArgumentException('Invalid WBS stage audit snapshot.');
+        }
+
+        $parentId = $value['parent_stage_id'] ?? null;
+        $code = $value['code'] ?? null;
+        $title = $value['title'] ?? null;
+        $weight = $value['weight_percent'] ?? null;
+        $sortOrder = $value['sort_order'] ?? null;
+
+        if (($parentId !== null && (! is_int($parentId) || $parentId < 1))
+            || ! is_string($code) || trim($code) === '' || strlen($code) > 64
+            || ! is_string($title) || trim($title) === '' || mb_strlen($title) > 180
+            || ! is_string($weight)
+            || preg_match('/^(?:0|[1-9][0-9]{0,2})\\.[0-9]{4}$/', $weight) !== 1
+            || Decimal::compare($weight, '0') < 0
+            || Decimal::compare($weight, '100.0000') > 0
+            || ! is_int($sortOrder) || $sortOrder < 0) {
+            throw new InvalidArgumentException('Invalid WBS stage audit snapshot.');
+        }
+
+        $normalized = [
+            'parent_stage_id' => $parentId,
+            'code' => trim($code),
+            'title' => trim($title),
+            'weight_percent' => $weight,
+            'sort_order' => $sortOrder,
+        ];
+
+        foreach (['planned_start_on', 'planned_finish_on'] as $dateField) {
+            $date = $value[$dateField] ?? null;
+            $normalized[$dateField] = $date === null ? null : $this->date($date);
+        }
+
+        if (array_key_exists('budget_amount', $value)) {
+            $budget = $value['budget_amount'];
+            if (! is_string($budget)
+                || preg_match('/^(?:0|[1-9][0-9]{0,15})\\.[0-9]{4}$/', $budget) !== 1) {
+                throw new InvalidArgumentException('Invalid WBS stage budget audit metadata.');
+            }
+            $normalized['budget_amount'] = $budget;
+        }
+
+        return $normalized;
+    }
+
     private function boundedCount(mixed $value, int $minimum, int $maximum): int
     {
         if (! is_int($value) || $value < $minimum || $value > $maximum) {
@@ -1356,6 +2282,76 @@ class RecordAuditEvent
         }
 
         return $value;
+    }
+
+    /**
+     * @return list<array{weekday: int, is_working_day: bool, capacity_minutes: int}>
+     */
+    private function workCenterWeeklyCalendarSnapshot(mixed $value): array
+    {
+        if (! is_array($value) || count($value) !== 7) {
+            throw new InvalidArgumentException('Invalid work-center weekly calendar audit snapshot.');
+        }
+
+        $normalized = [];
+        $seenWeekdays = [];
+        foreach ($value as $day) {
+            if (! is_array($day)) {
+                throw new InvalidArgumentException('Invalid work-center weekly calendar day snapshot.');
+            }
+
+            $weekday = $this->boundedCount($day['weekday'] ?? null, 1, 7);
+            $isWorking = $this->boolean($day['is_working_day'] ?? null);
+            $capacity = $this->boundedCount($day['capacity_minutes'] ?? null, 0, 5760);
+            if (isset($seenWeekdays[$weekday])
+                || ($isWorking && $capacity < 1)
+                || (! $isWorking && $capacity !== 0)) {
+                throw new InvalidArgumentException('Inconsistent work-center weekly calendar audit day.');
+            }
+
+            $seenWeekdays[$weekday] = true;
+            $normalized[] = [
+                'weekday' => $weekday,
+                'is_working_day' => $isWorking,
+                'capacity_minutes' => $capacity,
+            ];
+        }
+
+        if (count($seenWeekdays) !== 7) {
+            throw new InvalidArgumentException('Incomplete work-center weekly calendar audit snapshot.');
+        }
+
+        usort($normalized, static fn (array $left, array $right): int => $left['weekday'] <=> $right['weekday']);
+
+        return $normalized;
+    }
+
+    /**
+     * @return array{is_working_day: bool, capacity_minutes: int, note: ?string}|null
+     */
+    private function workCenterDateOverrideSnapshot(mixed $value, bool $nullable): ?array
+    {
+        if ($value === null && $nullable) {
+            return null;
+        }
+        if (! is_array($value)) {
+            throw new InvalidArgumentException('Invalid work-center date override audit snapshot.');
+        }
+
+        $isWorking = $this->boolean($value['is_working_day'] ?? null);
+        $capacity = $this->boundedCount($value['capacity_minutes'] ?? null, 0, 5760);
+        $note = $value['note'] ?? null;
+        if (($isWorking && $capacity < 1)
+            || (! $isWorking && $capacity !== 0)
+            || ($note !== null && (! is_string($note) || mb_strlen($note) > 500))) {
+            throw new InvalidArgumentException('Inconsistent work-center date override audit metadata.');
+        }
+
+        return [
+            'is_working_day' => $isWorking,
+            'capacity_minutes' => $capacity,
+            'note' => $note === null ? null : trim($note),
+        ];
     }
 
     private function positiveIdentifier(mixed $value): int
@@ -1644,6 +2640,15 @@ class RecordAuditEvent
         }
 
         return $currency;
+    }
+
+    private function payrollRuleVersion(mixed $version): string
+    {
+        if (! is_string($version) || preg_match('/^[A-Za-z0-9._-]{1,40}$/', $version) !== 1) {
+            throw new InvalidArgumentException('Invalid payroll rule version audit metadata.');
+        }
+
+        return $version;
     }
 
     private function workspaceMembershipRole(mixed $role, Tenant $tenant, Workspace $workspace): string

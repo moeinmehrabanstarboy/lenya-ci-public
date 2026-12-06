@@ -40,11 +40,47 @@ final class WorkspacePermissionCatalog
                 'finance.manage' => 'ثبت و مدیریت عملیات مالی',
             ],
         ],
+        'payroll' => [
+            'label' => 'حقوق و دستمزد',
+            'permissions' => [
+                'payroll.view' => 'مشاهده اطلاعات پایه پرسنل و قراردادها',
+                'payroll.compensation.view' => 'مشاهده مبالغ حقوق، کسورات و فیش‌های حقوقی',
+                'payroll.manage' => 'مدیریت پرسنل، قراردادها و حقوق',
+            ],
+        ],
+        'tax_invoices' => [
+            'label' => 'صورتحساب الکترونیکی',
+            'permissions' => [
+                'tax_invoices.view' => 'مشاهده صورتحساب‌های مالیاتی',
+                'tax_invoices.manage' => 'مدیریت و ارسال صورتحساب‌های مالیاتی',
+            ],
+        ],
+        'cheques' => [
+            'label' => 'چک و عملیات بانکی',
+            'permissions' => [
+                'cheques.view' => 'مشاهده چک‌ها و دسته‌چک‌ها',
+                'cheques.manage' => 'مدیریت و تغییر وضعیت چک‌ها',
+            ],
+        ],
         'operations' => [
             'label' => 'عملیات و انبار',
             'permissions' => [
                 'operations.view' => 'مشاهده عملیات و موجودی',
                 'operations.manage' => 'مدیریت عملیات و موجودی',
+            ],
+        ],
+        'manufacturing' => [
+            'label' => 'تولید و کارخانه',
+            'permissions' => [
+                'manufacturing.view' => 'مشاهده تولید و سفارش‌ها',
+                'manufacturing.manage' => 'مدیریت فرمول‌ها و تولید',
+            ],
+        ],
+        'projects' => [
+            'label' => 'پروژه و پیمانکاری',
+            'permissions' => [
+                'projects.view' => 'مشاهده پروژه‌ها و قراردادها',
+                'projects.manage' => 'مدیریت پروژه‌ها و قراردادها',
             ],
         ],
         'restaurant' => [
@@ -102,7 +138,7 @@ final class WorkspacePermissionCatalog
     }
 
     /**
-     * @param array<mixed> $permissions
+     * @param  array<mixed>  $permissions
      * @return list<string>
      */
     public function normalize(array $permissions): array
@@ -136,6 +172,14 @@ final class WorkspacePermissionCatalog
                     $normalized[] = $readPermission;
                 }
             }
+        }
+
+        if (in_array('payroll.manage', $normalized, true)) {
+            $normalized[] = 'payroll.compensation.view';
+        }
+
+        if (in_array('payroll.compensation.view', $normalized, true)) {
+            $normalized[] = 'payroll.view';
         }
 
         return array_values(array_unique($normalized));

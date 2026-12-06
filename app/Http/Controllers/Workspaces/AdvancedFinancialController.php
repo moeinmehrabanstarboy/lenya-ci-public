@@ -116,6 +116,46 @@ class AdvancedFinancialController extends Controller
         return back()->with('success', 'تراکنش بانکی با ثبت دفترکل تطبیق داده شد.');
     }
 
+    public function allocateBankTransaction(
+        Workspace $workspace,
+        int $transaction,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'allocations' => ['required', 'array', 'min:2', 'max:20'],
+            'allocations.*.ledger_entry_id' => ['required', 'integer', 'min:1', 'distinct'],
+            'allocations.*.amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+        ]);
+
+        $count = $documents->allocateBankTransaction(
+            (int) $workspace->getKey(),
+            $transaction,
+            $request->user(),
+            $data['allocations'],
+        );
+
+        return back()->with(
+            'success',
+            'تراکنش بانکی با '.$count.' سند دفترکل مستقل و با تطبیق دقیق مبلغ ثبت شد.',
+        );
+    }
+
+    public function matchBankCheque(
+        Workspace $workspace,
+        int $transaction,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $documents->matchBankTransactionToCheque(
+            (int) $workspace->getKey(),
+            $transaction,
+            $request->user(),
+        );
+
+        return back()->with('success', 'تراکنش بانکی با تسویه چک مرتبط تطبیق داده شد.');
+    }
+
     public function balances(Workspace $workspace, Request $request, FinancialDocumentService $documents): Response
     {
         return Inertia::render(

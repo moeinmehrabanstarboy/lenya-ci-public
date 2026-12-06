@@ -5,6 +5,8 @@ import {
     Building2,
     CircleUserRound,
     ClipboardList,
+    Factory,
+    FolderKanban,
     Settings,
     ShoppingBag,
     Store,
@@ -207,13 +209,53 @@ export default function WorkspaceCard({ workspace }: Props) {
                 {!isPersonal && workspace.canReadOperations && (
                     <Button asChild variant="outline" className="w-full">
                         <Link
-                            href={'/workspaces/' + workspace.id + '/operations'}
+                            href={
+                                '/workspaces/' +
+                                workspace.id +
+                                '/operations'
+                            }
                         >
                             <ClipboardList
                                 aria-hidden="true"
                                 className="ml-2 size-4"
                             />
                             داشبورد عملیات
+                            <ArrowLeft
+                                aria-hidden="true"
+                                className="mr-auto size-4"
+                            />
+                        </Link>
+                    </Button>
+                )}
+                {!isPersonal && workspace.canReadManufacturing && (
+                    <Button asChild variant="outline" className="w-full">
+                        <Link
+                            href={
+                                '/workspaces/' + workspace.id + '/manufacturing'
+                            }
+                        >
+                            <Factory
+                                aria-hidden="true"
+                                className="ml-2 size-4"
+                            />
+                            تولید و مدیریت کارخانه
+                            <ArrowLeft
+                                aria-hidden="true"
+                                className="mr-auto size-4"
+                            />
+                        </Link>
+                    </Button>
+                )}
+                {!isPersonal && workspace.canReadProjects && (
+                    <Button asChild variant="outline" className="w-full">
+                        <Link
+                            href={'/workspaces/' + workspace.id + '/projects'}
+                        >
+                            <FolderKanban
+                                aria-hidden="true"
+                                className="ml-2 size-4"
+                            />
+                            پروژه و پیمانکاری
                             <ArrowLeft
                                 aria-hidden="true"
                                 className="mr-auto size-4"

@@ -95,6 +95,9 @@ jobs:
       - name: Run SQLite workflow regression tests
         run: |
           php artisan test tests/Feature/Operations/StoreVerticalRoutesTest.php --filter=test_first_store_product_can_register_with_a_new_unit_without_prior_unit_setup
+          php artisan test tests/Feature/Financial/ChequeManagementTest.php --filter=test_aging_report_uses_the_organization_timezone_for_weighted_maturity
+          php artisan test tests/Feature/Payroll/PayrollTimeEntryTest.php --filter=test_time_entry_mutations_authorize_workspace_before_looking_up_record_ids
+          php artisan test tests/Feature/Tax/SalesTaxInvoiceSnapshotTest.php
           php artisan test tests/Feature/Restaurant/RestaurantWorkflowTest.php --filter=test_order_can_be_split_into_taxed_discounted_bills_and_paid_in_multiple_ledger_payments
           php artisan test tests/Feature/Gaming/GamingSessionWorkflowTest.php --filter=test_time_package_services_and_partial_payments_produce_an_itemized_bill
           php artisan test tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php --filter=test_hospitality_deposits_cancellation_tax_and_partial_folio_payments_post_balanced_ledger_entries
