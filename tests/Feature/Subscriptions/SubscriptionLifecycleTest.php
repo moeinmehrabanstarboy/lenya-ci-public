@@ -202,4 +202,45 @@ class SubscriptionLifecycleTest extends TestCase
 
         return [$owner, $tenant, $subscription->fresh()];
     }
+
+    public function test_subscription_event_history_cannot_be_updated_or_deleted_through_raw_queries(): void
+    {
+        [$owner, $tenant, $subscription] = $this->createFiniteSubscription();
+        $event = $subscription->events()->create([
+            'event_type' => 'audit_integrity_test',
+            'from_plan_id' => $subscription->plan_id,
+            'to_plan_id' => $subscription->plan_id,
+            'actor_user_id' => $owner->getKey(),
+            'metadata' => ['source' => 'regression_test'],
+            'occurred_at' => now(),
+        ]);
+
+        try {
+            DB::table('subscription_events')->where('id', $event->getKey())->update([
+                'event_type' => 'tampered',
+            ]);
+            $this->fail('Raw SQL must not update immutable subscription history.');
+        } catch (\\Illuminate\\Database\\QueryException) {
+            $this->assertDatabaseHas('subscription_events', [
+                'id' => $event->getKey(),
+                'event_type' => 'audit_integrity_test',
+            ]);
+        }
+
+        try {
+            DB::table('subscription_events')->where('id', $event->getKey())->delete();
+            $this->fail('Raw SQL must not delete immutable subscription history.');
+        } catch (\\Illuminate\\Database\\QueryException) {
+            $this->assertDatabaseHas('subscription_events', ['id' => $event->getKey()]);
+        }
+
+        try {
+            DB::table('subscriptions')->where('id', $subscription->getKey())->delete();
+            $this->fail('A subscription with audit history must not be deleted.');
+        } catch (\\Illuminate\\Database\\QueryException) {
+            $this->assertDatabaseHas('subscriptions', ['id' => $subscription->getKey()]);
+            $this->assertDatabaseHas('subscription_events', ['id' => $event->getKey()]);
+        }
+    }
+
 }
