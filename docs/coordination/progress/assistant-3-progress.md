@@ -360,3 +360,18 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - No balance rebuild or ledger rewrite.
 - Do not change points awards, redemption, return, expiry or campaign policy during this database-hardening change.
 - Run focused Actions after feature freeze; MySQL 8.4 migration and SQLite regression evidence are required before marking complete.
+
+
+## Loyalty points ledger immutability checkpoint
+
+- Implementation commit: `6295596c2ade9f16b80e0beffb6005942075933d`.
+- Added migration `2026_12_06_140000_enforce_loyalty_points_ledger_append_only.php`.
+- MySQL and SQLite now reject direct `UPDATE` and `DELETE` statements against `loyalty_points_ledger` using database triggers. INSERT remains supported for earn, redemption, return reversal and expiry compensation entries.
+- Existing composite foreign keys continue to restrict deletion of memberships referenced by ledger rows; this migration does not change cascade semantics.
+- Added Feature regression `test_points_ledger_rejects_raw_updates_and_deletes_at_the_database_layer`: creates an actual earned-points entry, attempts raw update/delete, checks both are rejected, and verifies ledger row and membership balance remain unchanged.
+- Changed files:
+  - `database/migrations/2026_12_06_140000_enforce_loyalty_points_ledger_append_only.php`
+  - `tests/Feature/Loyalty/LoyaltyLedgerWorkflowTest.php`
+- The new migration and Feature test have not yet been executed. MySQL 8.4 and SQLite validation are required before marking complete.
+- Latest application code SHA: `6295596c2ade9f16b80e0beffb6005942075933d`.
+- Next audit: verify campaign duplicate/replay and reward usage-count concurrency, then continue SMS/API/Webhook/Data Exchange. Keep broad CI in the final Feature Freeze phase.
