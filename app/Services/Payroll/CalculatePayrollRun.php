@@ -211,28 +211,46 @@ final class CalculatePayrollRun
                 ->get()
                 ->groupBy('employee_id');
 
-            $approvedTimeEntries = DB::table('payroll_time_entries')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('period_id', $period->getKey())
-                ->whereIn('employee_id', $employeeIds)
-                ->where('status', 'approved')
-                ->whereBetween('entry_date', [
+            $approvedTimeEntries = DB::table('payroll_time_entries as entries')
+                ->join('payroll_employees as employees', function ($join): void {
+                    $join->on('employees.id', '=', 'entries.employee_id')
+                        ->on('employees.tenant_id', '=', 'entries.tenant_id')
+                        ->on('employees.workspace_id', '=', 'entries.workspace_id');
+                })
+                ->where('entries.tenant_id', $tenant->getKey())
+                ->where('entries.workspace_id', $lockedWorkspace->getKey())
+                ->where('entries.period_id', $period->getKey())
+                ->whereIn('entries.employee_id', $employeeIds)
+                ->where('entries.status', 'approved')
+                ->whereBetween('entries.entry_date', [
                     $period->starts_on->toDateString(),
                     $period->ends_on->toDateString(),
                 ])
-                ->when($branchId !== null, fn ($query) => $query->where('branch_id', $branchId))
-                ->orderBy('employee_id')
-                ->orderBy('entry_date')
-                ->orderBy('id')
+                ->when($branchId !== null, fn ($query) => $query->where('entries.branch_id', $branchId))
+                ->orderBy('entries.employee_id')
+                ->orderBy('entries.entry_date')
+                ->orderBy('entries.id')
                 ->lockForUpdate()
                 ->get([
-                    'id', 'employee_id', 'branch_id', 'entry_type',
-                    'entry_date', 'minutes', 'leave_type', 'is_paid',
+                    'entries.id',
+                    'entries.employee_id',
+                    'entries.branch_id',
+                    'entries.entry_type',
+                    'entries.entry_date',
+                    'entries.minutes',
+                    'entries.leave_type',
+                    'entries.is_paid',
+                    'employees.hired_at as employee_hired_at',
                 ]);
 
             $timeSummaries = [];
             foreach ($approvedTimeEntries as $entry) {
+                if ((string) $entry->entry_date < (string) $entry->employee_hired_at) {
+                    throw ValidationException::withMessages([
+                        'time_entries' => 'یک ورودی کارکرد پیش از تاریخ شروع همکاری پرسنل ثبت شده است؛ محاسبه برای حفظ صحت حقوق متوقف شد.',
+                    ]);
+                }
+
                 $employeeId = (int) $entry->employee_id;
                 $timeSummaries[$employeeId] ??= [
                     'attendance_minutes' => 0,
@@ -328,6 +346,15 @@ final class CalculatePayrollRun
                 if (strtoupper((string) $contract->currency) !== $currency) {
                     throw ValidationException::withMessages([
                         'currency' => 'ارز قرارداد تمام پرسنل باید با ارز اجرای حقوق یکسان باشد.',
+                    ]);
+                }
+
+                $hiredOn = $employee->hired_at?->toDateString();
+                if (in_array($contract->pay_frequency, ['monthly', 'weekly'], true)
+                    && $hiredOn !== null
+                    && $hiredOn > $period->starts_on->toDateString()) {
+                    throw ValidationException::withMessages([
+                        'hired_at' => 'استخدام در میانه دوره ماهانه یا هفتگی است. تا تأیید سیاست رسمی تسهیم حقوق دوره ناقص، محاسبه متوقف می‌شود.',
                     ]);
                 }
 
