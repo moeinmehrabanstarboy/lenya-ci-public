@@ -192,7 +192,7 @@ final class RecoverStuckCustomerIntegrations extends Command
         return $recovered;
     }
 
-    private function recoverImports(Carbon $staleBefore, int $limit): int
+    private function recoverImports(\DateTimeInterface $staleBefore, int $limit): int
     {
         $ids = DB::table('data_imports')
             ->whereIn('status', ['validating', 'processing'])
