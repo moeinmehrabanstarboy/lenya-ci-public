@@ -293,6 +293,86 @@ class ChequeManagementTest extends TestCase
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
             ->count());
+        $reversalId = app(ChequeManagementService::class)->reverseSettlement(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            'برگشت آزمایشی چک به دلیل اصلاح بانکی',
+        );
+
+        $this->assertDatabaseHas('financial_cheque_settlement_reversals', [
+            'id' => $reversalId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'cheque_id' => $chequeId,
+            'settlement_sequence' => 1,
+            'payment_id' => $paymentId,
+        ]);
+        $this->assertNotNull(DB::table('financial_receivable_payments')
+            ->where('id', $paymentId)
+            ->value('reversed_at'));
+        $this->assertSame('2.0000', DB::table('financial_receivables')
+            ->where('id', $receivable->id)
+            ->value('received_amount'));
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'status' => 'returned',
+            'settlement_revision' => 1,
+        ]);
+        $this->assertSame($ledgerCountBeforeCheque + 2, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->count());
+
+        try {
+            app(ChequeManagementService::class)->reverseSettlement(
+                $workspace->getKey(),
+                $chequeId,
+                $owner,
+                'تلاش برای برگشت تکراری همان تسویه',
+            );
+            $this->fail('A returned cheque cannot reverse the same settlement again.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('cheque', $exception->errors());
+        }
+
+        app(ChequeManagementService::class)->transition(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            'deposited',
+        );
+        $secondPaymentId = app(ChequeManagementService::class)->settle(
+            $workspace->getKey(),
+            $chequeId,
+            $owner,
+            app(FinancialDocumentService::class),
+        );
+
+        $this->assertNotSame($paymentId, $secondPaymentId);
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'status' => 'cleared',
+            'settlement_revision' => 2,
+        ]);
+        $this->assertDatabaseHas('financial_receivable_payments', [
+            'id' => $secondPaymentId,
+            'receivable_id' => $receivable->id,
+            'amount' => '3.0000',
+            'reversed_at' => null,
+        ]);
+        $this->assertSame('5.0000', DB::table('financial_receivables')
+            ->where('id', $receivable->id)
+            ->value('received_amount'));
+        $this->assertSame($ledgerCountBeforeCheque + 3, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->count());
+        $this->assertDatabaseHas('financial_cheque_events', [
+            'cheque_id' => $chequeId,
+            'event_key' => 'settled',
+            'note' => 'payment_id:'.$secondPaymentId,
+        ]);
     }
 
     public function test_cheque_event_history_is_append_only(): void
