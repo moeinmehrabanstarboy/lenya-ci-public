@@ -4108,7 +4108,7 @@ final class ProjectAccountingService
             fclose($verified);
             $reason = $copyFailed
                 ? 'file_read_failed'
-                : (! $sizeMatches ? 'size_mismatch' : 'sha256_mismatch');
+                : (! $hashMatches ? 'sha256_mismatch' : 'size_mismatch');
 
             $this->audit($tenant, $workspace, $actor, 'projects.document.integrity_failed', $documentId, [
                 'reason' => $reason,
