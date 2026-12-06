@@ -1100,4 +1100,44 @@ void test('Gaming omits actual session charge and currency snapshot from queries
     );
 });
 
+void test('Gaming omits tariff, package and catalog service prices without finance view permission', () => {
+    const service = read('app/Services/Gaming/GamingCenterService.php');
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
 
+    const pageDataStart = service.indexOf('public function pageData(');
+    const sessionPayloadStart = service.indexOf(
+        'private function sessionPayload(',
+        pageDataStart,
+    );
+    assert.ok(pageDataStart >= 0 && sessionPayloadStart > pageDataStart);
+    const pageData = service.slice(pageDataStart, sessionPayloadStart);
+
+    const tariffStart = pageData.indexOf("$tariffs = DB::table('gaming_tariffs')");
+    const packageStart = pageData.indexOf("$timePackages = DB::table('gaming_time_packages')");
+    const serviceStart = pageData.indexOf("$catalogServices = DB::table('gaming_catalog_services')");
+    assert.ok(tariffStart >= 0 && packageStart > tariffStart && serviceStart > packageStart);
+
+    const tariffQuery = pageData.slice(tariffStart, packageStart);
+    const packageQuery = pageData.slice(packageStart, serviceStart);
+    const serviceQuery = pageData.slice(serviceStart, pageData.indexOf('$workspaceRole =', serviceStart));
+    assert.ok(tariffQuery.includes("...($canViewFinance ? ['rate_amount'] : [])"));
+    assert.ok(packageQuery.includes("...($canViewFinance ? ['package_price'] : [])"));
+    assert.ok(serviceQuery.includes("...($canViewFinance ? ['unit_price'] : [])"));
+    assert.ok(tariffQuery.includes("'rate_amount' => $canViewFinance && isset($tariff->rate_amount)"));
+    assert.ok(packageQuery.includes("'package_price' => $canViewFinance && isset($package->package_price)"));
+    assert.ok(serviceQuery.includes("'unit_price' => $canViewFinance && isset($service->unit_price)"));
+
+    const managedStart = pageData.indexOf('$managedTariffs =');
+    const paymentStart = pageData.indexOf('$sessionPayments =', managedStart);
+    const managedQuery = pageData.slice(managedStart, paymentStart);
+    assert.ok(managedQuery.includes("...($canViewFinance ? ['rate_amount'] : [])"));
+
+    assert.ok(page.includes('rate_amount: string | null'));
+    assert.ok(page.includes('package_price: string | null'));
+    assert.ok(page.includes('unit_price: string | null'));
+    assert.ok(page.includes('const financialPriceLabel ='));
+    assert.ok(page.includes('نیازمند مجوز مشاهده مالی'));
+    assert.ok(page.includes('financialPriceLabel(\n                                                                    tariff.rate_amount'));
+    assert.ok(page.includes('financialPriceLabel(\n                                                                    item.package_price'));
+    assert.ok(page.includes('financialPriceLabel(\n                                                item.unit_price'));
+});
