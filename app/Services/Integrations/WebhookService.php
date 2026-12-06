@@ -372,7 +372,7 @@ final class WebhookService
                     ->value('id');
 
                 if ($inserted > 0) {
-                    SendWebhookDeliveryJob::dispatch($deliveryId)->afterCommit();
+                    SendWebhookDeliveryJob::dispatch($deliveryId, 0)->afterCommit();
                 }
                 $queued[] = $deliveryId;
             }
@@ -418,27 +418,29 @@ final class WebhookService
                 'updated_at' => now(),
             ]);
 
-            SendWebhookDeliveryJob::dispatch($deliveryId)->afterCommit();
+            SendWebhookDeliveryJob::dispatch($deliveryId, (int) $delivery->manual_retry_count + 1)->afterCommit();
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'webhook.delivery.retry_requested', 'api_webhook_delivery', $deliveryId, [
                 'manual_retry_count' => (int) $delivery->manual_retry_count + 1,
             ]);
         });
     }
 
-    public function deliver(int $deliveryId): void
+    public function deliver(int $deliveryId, ?int $generation = null): void
     {
         $snapshot = DB::table('api_webhook_deliveries')->where('id', $deliveryId)->first();
-        if (! $snapshot || in_array($snapshot->status, ['delivered', 'failed'], true)) {
+        if (! $snapshot || in_array($snapshot->status, ['delivered', 'failed'], true)
+            || ($generation !== null && (int) $snapshot->manual_retry_count !== $generation)) {
             return;
         }
 
-        $result = DB::transaction(function () use ($deliveryId): ?array {
+        $result = DB::transaction(function () use ($deliveryId, $generation): ?array {
             $delivery = DB::table('api_webhook_deliveries')
                 ->where('id', $deliveryId)
                 ->lockForUpdate()
                 ->first();
 
-            if (! $delivery || in_array($delivery->status, ['delivered', 'failed'], true)) {
+            if (! $delivery || in_array($delivery->status, ['delivered', 'failed'], true)
+                || ($generation !== null && (int) $delivery->manual_retry_count !== $generation)) {
                 return null;
             }
 
@@ -506,6 +508,7 @@ final class WebhookService
                 'delivery' => $delivery,
                 'endpoint' => $endpoint,
                 'attempt' => $attempt,
+                'generation' => (int) $delivery->manual_retry_count,
             ];
         });
 
@@ -516,6 +519,7 @@ final class WebhookService
         $delivery = $result['delivery'];
         $endpoint = $result['endpoint'];
         $attempt = $result['attempt'];
+        $generation = $result['generation'];
 
         try {
             $resolved = $this->urlPolicy->resolve((string) $endpoint->url);
@@ -549,13 +553,14 @@ final class WebhookService
 
             $status = $response->status();
             if ($response->successful()) {
-                DB::transaction(function () use ($delivery, $endpoint, $deliveryId, $attempt, $status): void {
+                DB::transaction(function () use ($delivery, $endpoint, $deliveryId, $attempt, $generation, $status): void {
                     $updated = DB::table('api_webhook_deliveries')
                         ->where('tenant_id', $delivery->tenant_id)
                         ->where('workspace_id', $delivery->workspace_id)
                         ->where('id', $deliveryId)
                         ->where('status', 'sending')
                         ->where('attempts', $attempt)
+                        ->where('manual_retry_count', $generation)
                         ->update([
                             'status' => 'delivered',
                             'response_status' => $status,
@@ -588,7 +593,7 @@ final class WebhookService
             }
 
             $retryable = $status >= 500 || $status === 429;
-            $this->recordFailure($delivery, $endpoint, $deliveryId, $attempt, $status, 'Remote endpoint returned HTTP '.$status, $retryable);
+            $this->recordFailure($delivery, $endpoint, $deliveryId, $attempt, $generation, $status, 'Remote endpoint returned HTTP '.$status, $retryable);
             if ($retryable && $attempt < (int) $endpoint->max_attempts) {
                 throw new \RuntimeException('Webhook target returned a retryable HTTP status.');
             }
@@ -633,6 +638,7 @@ final class WebhookService
         object $endpoint,
         int $deliveryId,
         int $attempt,
+        int $generation,
         ?int $status,
         string $reason,
         bool $retryable,
@@ -648,6 +654,7 @@ final class WebhookService
             ->where('id', $deliveryId)
             ->where('status', 'sending')
             ->where('attempts', $attempt)
+            ->where('manual_retry_count', $generation)
             ->update([
                 'status' => $canRetry ? 'retrying' : 'failed',
                 'response_status' => $status,
@@ -669,15 +676,16 @@ final class WebhookService
         }
     }
 
-    public function markFailed(int $deliveryId): void
+    public function markFailed(int $deliveryId, int $generation = 0): void
     {
-        DB::transaction(function () use ($deliveryId): void {
+        DB::transaction(function () use ($deliveryId, $generation): void {
             $delivery = DB::table('api_webhook_deliveries')
                 ->where('id', $deliveryId)
                 ->lockForUpdate()
                 ->first();
 
-            if (! $delivery || ! in_array($delivery->status, ['queued', 'sending', 'retrying'], true)) {
+            if (! $delivery || ! in_array($delivery->status, ['queued', 'sending', 'retrying'], true)
+                || (int) $delivery->manual_retry_count !== $generation) {
                 return;
             }
 
@@ -699,6 +707,7 @@ final class WebhookService
                 ->where('id', $deliveryId)
                 ->whereIn('status', ['queued', 'sending', 'retrying'])
                 ->where('attempts', (int) $delivery->attempts)
+                ->where('manual_retry_count', $generation)
                 ->update([
                     'status' => 'failed',
                     'last_error' => 'Webhook پس از تلاش‌های مجاز ناموفق بود یا Endpoint دیگر فعال نیست.',

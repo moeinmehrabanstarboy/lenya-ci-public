@@ -18,18 +18,18 @@ final class SendWebhookDeliveryJob implements ShouldQueue
 
     public array $backoff = [60, 120, 240, 480, 900, 1800];
 
-    public function __construct(public readonly int $deliveryId)
+    public function __construct(public readonly int $deliveryId, public readonly int $generation = 0)
     {
         $this->afterCommit();
     }
 
     public function handle(WebhookService $webhooks): void
     {
-        $webhooks->deliver($this->deliveryId);
+        $webhooks->deliver($this->deliveryId, $this->generation);
     }
 
     public function failed(Throwable $exception): void
     {
-        app(WebhookService::class)->markFailed($this->deliveryId);
+        app(WebhookService::class)->markFailed($this->deliveryId, $this->generation);
     }
 }

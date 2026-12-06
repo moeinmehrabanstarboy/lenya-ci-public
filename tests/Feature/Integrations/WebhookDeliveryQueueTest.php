@@ -437,4 +437,37 @@ final class WebhookDeliveryQueueTest extends TestCase
         );
         $this->assertSame('Remote endpoint returned HTTP 503', $delivery->last_error);
     }
+
+    public function test_stale_job_from_before_manual_retry_cannot_claim_or_overwrite_new_generation(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Webhook retry generation fencing');
+        $endpointId = $this->endpoint($owner, $tenant->getKey(), $workspace->getKey(), ['sale.posted']);
+        $deliveryId = (int) DB::table('api_webhook_deliveries')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'endpoint_id' => $endpointId,
+            'event_key' => 'sale.posted',
+            'idempotency_key' => 'webhook:generation:'.$endpointId.':9010',
+            'payload' => json_encode(['id' => 'generation-event', 'event' => 'sale.posted', 'data' => []], JSON_THROW_ON_ERROR),
+            'status' => 'queued',
+            'attempts' => 0,
+            'manual_retry_count' => 1,
+            'next_attempt_at' => now()->subMinute(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        Http::fake();
+        app(WebhookService::class)->deliver($deliveryId, 0);
+
+        Http::assertNothingSent();
+        $this->assertDatabaseHas('api_webhook_deliveries', [
+            'id' => $deliveryId,
+            'status' => 'queued',
+            'attempts' => 0,
+            'manual_retry_count' => 1,
+        ]);
+    }
+
+
 }
