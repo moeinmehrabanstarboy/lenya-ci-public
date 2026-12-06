@@ -6,7 +6,7 @@
 - Dedicated branch: `assistant-1-compliance-operations`
 - Baseline commit: `fc750dadbe363bed89bd9e4562587d311f4103ad`
 - Baseline parent / development snapshot: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Last completed checkpoint commit: `0508b7e9ae301dde87d3a498443d725dce0650c1` (cash-flow CSV implementation and encoding fix)
+- Last completed checkpoint commit: `cf8d5a56ebe0f6c59cbfd7c9a772d4fd61d8adea` (cash-flow CSV implementation checkpoint)
 - Status: Recovery completed; initial cash-flow forecast CSV gap implemented. Source audit continues. No test suite has been run on this branch yet.
 
 ## Verified repository state at start
@@ -37,10 +37,12 @@
 
 ## In progress
 - Audit of inherited payroll, tax outbox, cheque, working-calendar, bank-allocation and forecast implementation continues; presence of code is not treated as full verification.
-- Next: inspect the payroll time-entry contract and migration, including explicit absence handling and historical policy behavior; then inspect the remaining cheque settlement, bank allocations and tax-profile lifecycle.
+- Source audit found another gap: no explicit absence entry type exists in the time-entry API/UI/schema enum contract, and monthly payroll silently ignores approved leave/overtime inputs while non-monthly calculations fail closed. No approved legal/contract policy was found in the repository to value these entries.
+- Before implementation: add an explicit absence time entry and immutable time-summary field, and move leave/absence/overtime fail-closed validation to a common guard across all pay frequencies. Keep raw entries recorded for audit, but do not infer deductions, premiums or paid status for absence.
+- Planned files: `app/Services/Payroll/PayrollTimeEntryService.php`, `app/Http/Controllers/Workspaces/WorkspacePayrollTimeEntryController.php`, `app/Services/Payroll/CalculatePayrollRun.php`, `resources/js/pages/workspaces/payroll/time-entries/index.tsx`, `tests/Feature/Payroll/PayrollTimeEntryTest.php`, `database/migrations/2026_12_06_100000_add_absence_minutes_to_payroll_slip_time_summaries.php`.
 
 ## Remaining
-- Verify all requested payroll features and policy gates.
+- Verify all requested payroll features and policy gates, including the absence-recording/fail-closed slice now planned.
 - Verify official insurance/tax sources and legally versioned rule-set architecture; do not activate unapproved rates.
 - Verify official electronic tax invoice provider contract and authorized sandbox; leave provider unconfigured without them.
 - Verify complete cheque/checkbook lifecycle, printing, CSV exports and due-date calendar.
@@ -56,13 +58,15 @@
 - `routes/advanced-finance.php` — throttled export route.
 - `resources/js/pages/workspaces/financial-analytics/index.tsx` — forecast CSV download link.
 - `tests/Feature/Financial/FinancialReportTest.php` — CSV response regression test.
+- Payroll/absence files are planned but not yet changed.
 
 ## Partially changed files
 - None; forecast CSV slice is implemented, test added but not executed.
 
 ## Technical decisions
 - Shared accounting must use the existing shared ledger posting service. Do not create a parallel ledger.
-- Statutory rates, tax/insurance exemptions, leave, overtime and proration require authoritative dated sources and explicit owner approval; otherwise fail closed / remain unconfigured.
+- Statutory rates, tax/insurance exemptions, leave, absence, overtime and proration require authoritative dated sources and explicit owner approval; otherwise fail closed / remain unconfigured.
+- A web search did not surface a usable current primary-source publication for Iranian statutory rates or the tax API; third-party/historical figures are not used.
 - Preserve historical payroll, invoice and cheque events; corrections use reversal/replacement records, never overwrite posted history.
 - Currency forecasts remain separated by currency unless an explicitly approved conversion rate is available.
 - Provider submissions must be idempotent and recoverable; no live-delivery claim until contract, credentials/certificate and authorized sandbox are verified.
@@ -91,4 +95,4 @@
 - Attempt to fetch this progress path before creation returned HTTP 404, confirming it did not yet exist.
 
 ## Exact next step
-- Fetch and audit `PayrollTimeEntryService`, its schema and UI contract for absence and leave/overtime semantics. Record any unsupported valuation as fail-closed pending an approved policy; do not guess a multiplier or legal rate.
+- Implement the absence entry type and common fail-closed payroll calculation guard (monthly, hourly, daily and weekly), add the absence summary migration and regression coverage, then checkpoint. Do not execute tests yet.
