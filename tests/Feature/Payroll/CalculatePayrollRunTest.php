@@ -405,6 +405,7 @@ class CalculatePayrollRunTest extends TestCase
 
         $this->assertSame($first->getKey(), $replay->getKey());
         $this->assertDatabaseCount('payroll_slips', 1);
+        $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 1);
 
         try {
             $service->execute($workspace, $owner, (int) $run->getKey(), [
@@ -429,6 +430,7 @@ class CalculatePayrollRunTest extends TestCase
         }
 
         $this->assertDatabaseCount('payroll_slips', 1);
+        $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 1);
     }
 
     public function test_calculation_fails_when_statutory_rules_change_inside_the_period(): void
