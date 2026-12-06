@@ -3978,6 +3978,28 @@ final class ProjectAccountingService
 
     public function document(int $workspaceId, int $documentId, User $actor): array
     {
+        return $this->resolvePrivateDocument($workspaceId, $documentId, $actor, false);
+    }
+
+    /**
+     * Return the exact private byte stream whose SHA-256 digest was verified.
+     *
+     * @return array<string, mixed>
+     */
+    public function documentDownload(int $workspaceId, int $documentId, User $actor): array
+    {
+        return $this->resolvePrivateDocument($workspaceId, $documentId, $actor, true);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function resolvePrivateDocument(
+        int $workspaceId,
+        int $documentId,
+        User $actor,
+        bool $keepVerifiedStream,
+    ): array {
         [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
         $document = DB::table('project_accounting_documents')
             ->where('tenant_id', $tenant->getKey())
@@ -3988,7 +4010,15 @@ final class ProjectAccountingService
         if (! $document) {
             abort(404);
         }
-        $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $document->project_id, false, $actor, (string) $membership->role);
+
+        $this->project(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $document->project_id,
+            false,
+            $actor,
+            (string) $membership->role,
+        );
 
         $extensionPattern = match ((string) $document->mime_type) {
             'application/pdf' => 'pdf',
@@ -4006,36 +4036,96 @@ final class ProjectAccountingService
             || ! is_string($document->path)
             || preg_match($pathPattern, $document->path) !== 1
             || ! is_string($document->sha256)
-            || preg_match('/^[a-f0-9]{64}$/i', $document->sha256) !== 1) {
+            || preg_match('/^[a-f0-9]{64}$/i', $document->sha256) !== 1
+            || ! is_numeric($document->size_bytes)
+            || (int) $document->size_bytes < 0
+            || (int) $document->size_bytes > 20 * 1024 * 1024) {
             abort(404);
         }
 
-        $disk = Storage::disk((string) $document->disk);
-        $stream = $disk->readStream((string) $document->path);
-        if (! is_resource($stream)) {
+        $source = Storage::disk('local')->readStream((string) $document->path);
+        if (! is_resource($source)) {
             $this->audit($tenant, $workspace, $actor, 'projects.document.integrity_failed', $documentId, [
                 'reason' => 'file_missing_or_unreadable',
             ]);
             abort(404);
         }
 
-        $hashContext = hash_init('sha256');
-        try {
-            $bytesRead = hash_update_stream($hashContext, $stream);
-        } finally {
-            fclose($stream);
-        }
-        $actualHash = hash_final($hashContext);
-
-        if ($bytesRead === false || ! hash_equals(strtolower($document->sha256), strtolower($actualHash))) {
+        // Copy the source into a private temporary stream while hashing the exact
+        // bytes. The controller later sends this same verified snapshot, not a
+        // second disk read that could race with file replacement or modification.
+        $verified = fopen('php://temp/maxmemory:5242880', 'w+b');
+        if (! is_resource($verified)) {
+            fclose($source);
             $this->audit($tenant, $workspace, $actor, 'projects.document.integrity_failed', $documentId, [
-                'reason' => 'sha256_mismatch',
+                'reason' => 'verification_buffer_unavailable',
             ]);
             abort(404);
         }
 
-        return (array) $document;
+        $hashContext = hash_init('sha256');
+        $bytesCopied = 0;
+        $copyFailed = false;
+
+        try {
+            while (! feof($source)) {
+                $chunk = fread($source, 1024 * 1024);
+                if ($chunk === false) {
+                    $copyFailed = true;
+                    break;
+                }
+                if ($chunk === '') {
+                    if (! feof($source)) {
+                        $copyFailed = true;
+                    }
+                    break;
+                }
+
+                hash_update($hashContext, $chunk);
+                $chunkLength = strlen($chunk);
+                $offset = 0;
+                while ($offset < $chunkLength) {
+                    $written = fwrite($verified, substr($chunk, $offset));
+                    if ($written === false || $written === 0) {
+                        $copyFailed = true;
+                        break 2;
+                    }
+
+                    $offset += $written;
+                    $bytesCopied += $written;
+                }
+            }
+        } finally {
+            fclose($source);
+        }
+
+        $actualHash = hash_final($hashContext);
+        $expectedSize = (int) $document->size_bytes;
+        $sizeMatches = $bytesCopied === $expectedSize;
+        $hashMatches = hash_equals(strtolower((string) $document->sha256), strtolower($actualHash));
+
+        if ($copyFailed || ! $sizeMatches || ! $hashMatches || ! rewind($verified)) {
+            fclose($verified);
+            $reason = $copyFailed
+                ? 'file_read_failed'
+                : (! $sizeMatches ? 'size_mismatch' : 'sha256_mismatch');
+
+            $this->audit($tenant, $workspace, $actor, 'projects.document.integrity_failed', $documentId, [
+                'reason' => $reason,
+            ]);
+            abort(404);
+        }
+
+        $result = (array) $document;
+        if ($keepVerifiedStream) {
+            $result['verified_stream'] = $verified;
+        } else {
+            fclose($verified);
+        }
+
+        return $result;
     }
+
 
     private function plannedPhysicalProgressForDate($stages, string $date): ?string
     {
