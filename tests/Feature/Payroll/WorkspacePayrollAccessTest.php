@@ -78,6 +78,11 @@ class WorkspacePayrollAccessTest extends TestCase
             ->get(route('workspaces.payroll.slips.show', [$workspace, $mainSlip]))
             ->assertForbidden();
 
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.payroll.slips.calculation-snapshot', [$workspace, $mainSlip]))
+            ->assertForbidden();
+
         $compensationViewer = $this->addWorkspaceMember(
             $owner,
             $tenant,
@@ -105,9 +110,25 @@ class WorkspacePayrollAccessTest extends TestCase
                 ->component('workspaces/payroll/slips/show')
                 ->where('slip.gross', $runGross));
 
+        $snapshotResponse = $this->actingAs($compensationViewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.payroll.slips.calculation-snapshot', [$workspace, $mainSlip]));
+
+        $snapshotResponse
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'private, no-store')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertJsonPath('schema', 'lenya.payroll.calculation.v1')
+            ->assertJsonPath('scope.slip_id', $mainSlip);
+
         $this->actingAs($compensationViewer)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.payroll.slips.show', [$workspace, $secondarySlip]))
+            ->assertForbidden();
+
+        $this->actingAs($compensationViewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.payroll.slips.calculation-snapshot', [$workspace, $secondarySlip]))
             ->assertForbidden();
     }
 
