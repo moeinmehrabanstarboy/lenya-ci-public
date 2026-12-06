@@ -364,7 +364,10 @@ void test('project pages support contracts, weighted WBS, progress, documents an
     );
     assert.match(projectWorkflowFeatureTests, /project-wbs-revision-test-01/);
     assert.match(projectWorkflowFeatureTests, /project-wbs-stage-edit-001/);
-    assert.match(projectWorkflowFeatureTests, /project-wbs-cross-revision-change/);
+    assert.match(
+        projectWorkflowFeatureTests,
+        /project-wbs-cross-revision-change/,
+    );
     assert.match(projectWorkflowFeatureTests, /project-progress-historical-01/);
 });
 
