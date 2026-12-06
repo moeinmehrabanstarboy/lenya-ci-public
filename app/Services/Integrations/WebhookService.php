@@ -170,6 +170,8 @@ final class WebhookService
         }
 
         return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $resolved, $events): array {
+            app(\App\Services\Subscriptions\EntitlementService::class)
+                ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
             $secret = Str::random(64);
             $id = (int) DB::table('api_webhook_endpoints')->insertGetId([

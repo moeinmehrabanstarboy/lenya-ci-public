@@ -377,6 +377,9 @@ final class DataImportService
                     throw new AuthorizationException('فضای کاری برای بارگذاری Import دیگر معتبر نیست.');
                 }
 
+                app(\App\Services\Subscriptions\EntitlementService::class)
+                    ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
+
                 $existing = DB::table('data_imports')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -681,6 +684,9 @@ final class DataImportService
         }
 
         DB::transaction(function () use ($tenant, $workspace, $importId, $mapping, $duplicatePolicy): void {
+            app(\App\Services\Subscriptions\EntitlementService::class)
+                ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
+
             $lockedImport = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1025,6 +1031,9 @@ final class DataImportService
         }
 
         DB::transaction(function () use ($importId, $tenant, $workspace, $actor): void {
+            app(\App\Services\Subscriptions\EntitlementService::class)
+                ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
+
             $locked = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1084,6 +1093,9 @@ final class DataImportService
                 ->chunkById(250, function ($rows) use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $processingToken, &$leaseLost): bool {
                     foreach ($rows as $item) {
                         $owned = DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $item, $processingToken): bool {
+                            app(\App\Services\Subscriptions\EntitlementService::class)
+                                ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
+
                             $lockedImport = DB::table('data_imports')
                                 ->where('tenant_id', $tenant->getKey())
                                 ->where('workspace_id', $workspace->getKey())

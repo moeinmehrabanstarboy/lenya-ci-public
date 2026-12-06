@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\DataExchange\DataExportService;
 use App\Services\DataExchange\DataImportService;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -58,6 +59,32 @@ final class DataExchangeWorkflowTest extends TestCase
             $file,
             'parties',
             $key,
+        );
+    }
+
+    public function test_import_upload_is_rejected_for_an_over_quota_workspace_after_downgrade(): void
+    {
+        Storage::fake('local');
+
+        [$owner, $tenant, $firstWorkspace] = $this->business('Import downgrade first workspace');
+        $readOnlyWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Import downgrade over quota'],
+            ['name' => 'Import downgrade over quota organization', 'business_type' => 'retail'],
+        );
+
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(DataImportService::class)->upload(
+            (int) $readOnlyWorkspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('parties.csv', "name,type\nBlocked,customer\n"),
+            'parties',
+            'import-downgrade-block-0001',
         );
     }
 

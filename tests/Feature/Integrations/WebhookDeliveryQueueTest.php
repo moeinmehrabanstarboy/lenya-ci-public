@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\WebhookService;
 use App\Services\Integrations\WebhookUrlPolicy;
+use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -58,6 +59,34 @@ final class WebhookDeliveryQueueTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+    }
+
+    public function test_endpoint_creation_is_rejected_for_an_over_quota_workspace_after_downgrade(): void
+    {
+        [$owner, $tenant] = $this->business('Webhook downgrade first workspace');
+        $readOnlyWorkspace = app(\App\Services\Workspaces\CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Webhook downgrade over quota'],
+            ['name' => 'Webhook downgrade over quota organization', 'business_type' => 'retail'],
+        );
+
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+
+        app(WebhookService::class)->createEndpoint(
+            (int) $readOnlyWorkspace->getKey(),
+            $owner,
+            [
+                'name' => 'Blocked endpoint',
+                'url' => 'https://trusted.example.test/events',
+                'events' => ['sale.posted'],
+                'max_attempts' => 6,
+                'timeout_seconds' => 10,
+            ],
+        );
     }
 
     public function test_duplicate_webhook_delivery_key_is_persisted_only_once(): void
