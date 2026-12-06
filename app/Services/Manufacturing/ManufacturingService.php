@@ -848,6 +848,7 @@ final class ManufacturingService
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'asOfDate' => today()->toDateString(),
             'canManage' => $canManage,
             'canViewFinance' => $canViewFinance,
             'canManageFinance' => $canManageFinance,
@@ -2715,7 +2716,7 @@ final class ManufacturingService
                 $eligibleIds[] = (int) $item->id;
             }
 
-            if ($item->supply_mode !== 'explode') {
+            if (! in_array($item->supply_mode, ['explode', 'manufacture'], true)) {
                 continue;
             }
 
@@ -2874,6 +2875,15 @@ final class ManufacturingService
                     }
 
                     $childKey = 'mfg-child-'.substr(hash('sha256', $key.':'.$materialId), 0, 48);
+                    $childEligibleAlternativeIds = $this->expandableBomItemIds(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        (int) $childBom->id,
+                    );
+                    $childAlternatives = array_intersect_key(
+                        $normalizedAlternatives,
+                        array_fill_keys($childEligibleAlternativeIds, true),
+                    );
                     $childOrderId = $this->createProductionOrder($workspaceId, $actor, [
                         'product_id' => (int) $requirement['product_id'],
                         'bom_id' => (int) $childBom->id,
@@ -2881,6 +2891,7 @@ final class ManufacturingService
                         'planned_quantity' => $requirement['required_quantity'],
                         'planned_start_on' => $start,
                         'planned_finish_on' => $finish,
+                        'alternatives' => $childAlternatives,
                         'idempotency_key' => $childKey,
                         'notes' => 'سفارش فرزند خودکار برای سفارش '.$number,
                     ]);
