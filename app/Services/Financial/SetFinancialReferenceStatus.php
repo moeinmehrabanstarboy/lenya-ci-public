@@ -42,6 +42,7 @@ class SetFinancialReferenceStatus
                 ->firstOrFail();
 
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $this->authorization->assertCanManageWorkspaceWide($lockedWorkspace, $tenant, $actor);
 
             $lockedCategory = FinancialCategory::query()
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -95,6 +96,13 @@ class SetFinancialReferenceStatus
                 ->whereKey($costCenter->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $this->authorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                $lockedCostCenter->branch_id === null ? null : (int) $lockedCostCenter->branch_id,
+            );
 
             if ($lockedCostCenter->is_active !== $isActive) {
                 $before = $lockedCostCenter->is_active;
