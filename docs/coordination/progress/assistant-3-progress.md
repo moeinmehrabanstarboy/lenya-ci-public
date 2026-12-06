@@ -736,3 +736,23 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 ### Constraints
 - SubscriptionEvent remains append-only and the transition must happen exactly once.
 - Vandar expired-mandate revocation remains a separate provider action after local expiry processing.
+
+
+## Unified subscription expiry transition checkpoint
+
+- Implementation commit: `7b2df5a7161665cc3fd1cb20489e1186d8a1874a`.
+- `subscriptions:expire` now loads the eligible Subscription model under `FOR UPDATE` and delegates status/canceled_at change plus immutable before/after SubscriptionEvent snapshot to `ApplySubscriptionProviderTransition`.
+- The existing target semantics remain unchanged: due active subscriptions become `expired`, while due subscriptions with `cancel_at_period_end` become `canceled`; effective_at remains the stored end date.
+- RecordAuditEvent still executes in the same DB transaction after the shared transition succeeds.
+- The Vandar expired-mandate revocation pass remains separate and unchanged after local expiry processing.
+- The existing expiry Feature test now asserts the event source and `before.status=active` / `after.status=expired` shared transition snapshot, in addition to second-run idempotency.
+- Changed files:
+  - `app/Console/Commands/ExpireSubscriptions.php`
+  - `tests/Feature/Subscriptions/SubscriptionLifecycleTest.php`
+- The updated subscription lifecycle tests have not been executed against this SHA.
+- Latest application code SHA: `7b2df5a7161665cc3fd1cb20489e1186d8a1874a`.
+
+### Next exact audit checkpoint
+- Review subscription transition ordering across Vandar vs Stripe and make sure stale external Vandar callbacks cannot overwrite a more recent terminal provider state.
+- Inspect Vandar refund final-status limitations and update the operations checklist without guessing undocumented endpoints.
+- Review queue recovery commands and scheduled task registration for SMS, Webhook, Import, Export and payment reconciliation.
