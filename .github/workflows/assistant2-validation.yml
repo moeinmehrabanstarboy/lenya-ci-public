@@ -4,10 +4,10 @@ on:
   push:
     branches:
       - assistant-2-manufacturing-project-accounting
+      - assistant-2-manufacturing-costing
     paths-ignore:
       - 'docs/coordination/progress/**'
-  # Assistant 2's costing branch is intentionally held until Feature Freeze.
-  # Run this workflow manually on that branch after all development is frozen.
+  # The costing workstream is now in validation; push runs execute its full CI matrix.
   workflow_dispatch:
 
 permissions:
