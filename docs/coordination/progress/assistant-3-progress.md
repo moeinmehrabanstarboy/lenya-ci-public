@@ -233,3 +233,48 @@ PR #63 reported passing CI at its merge baseline: Tests, Static Quality, OpenAPI
 - Code/docs commit: `47568938d7e593fc7e32eaef175ac838e7aff766`.
 - Current Actions on `47568938` at last inspection: Payment Gateway in progress; Tests, Security Audit and Operations MySQL pending. Earlier Payment Gateway run on `4e18d9e` passed, but the latest checkout-gate changes still require fresh validation.
 - Latest exact next action: inspect all workflow results for the latest branch SHA; resolve all failures and do not activate any real provider.
+
+
+## Consolidated checkpoint — 2026-12-06
+
+### Latest code and PR
+- Latest application code SHA validated by CI: `f2f7e304fd9275be1bd90d00ae31c2c6c6ccc29e`.
+- Branch: `assistant-3-billing-customer-ux`.
+- Draft PR: #68 → development, https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/68.
+- `development` remains `77be2108a658aa12c58c828d0fa9e76277bc105c`; `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`. Neither branch was changed or merged.
+- No branches deleted; no force push; no secrets or credentials committed.
+
+### Implemented and committed in this workstream
+- Stripe partial refunds now distinguish cumulative partial vs full refunds and compare against the captured tax-inclusive amount, not the pre-tax plan subtotal; event amount/currency mismatch and stale cumulative totals are rejected.
+- Stripe/Vandar provider-driven subscription state transitions use one shared transition service, persist immutable SubscriptionEvent history with before/after state and provider evidence, and bypass browser-only tenant session hooks safely via explicit tenant-scoped DB updates.
+- Provider transition service has an attribute/status/provider allowlist; Vandar expired mandate revocation now records a subscription event.
+- SubscriptionEvent update/delete and deletion of subscriptions with event history are guarded by MySQL/SQLite database triggers.
+- Webhook delivery jobs carry a manual-retry generation; late success/failure callbacks from old workers cannot overwrite a newer manual retry generation.
+- Data exports persist the effective branch authorization snapshot and reject downloads when the creator's current branch scope no longer covers the exported data; legacy exports fail closed for branch-limited users.
+- Stripe and Vandar new checkout are fail-closed by default with `STRIPE_CHECKOUT_ENABLED=false`, `VANDAR_CHECKOUT_ENABLED=false`; Vandar direct debit remains separately disabled by default. UI options reflect these gates. Owner approval tests and docs/env examples added.
+- Subscription/payment docs reconciled with current adapter implementation; provider selection, merchant policy and production activation remain owner-controlled.
+- Progress file, branch-specific docs and Draft PR maintained.
+
+### Latest CI evidence for code SHA f2f7e30
+- Tests workflow: **success**. SQLite purchase/receipt integrity tests, SQLite workflow regression suite, SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contract suite and React production build all passed.
+- Payment Gateway workflow: **success**. Stripe and Vandar checkout/refund/webhook/direct-debit/subscription tests and payment formatting passed.
+- Security Audit: **success**.
+- Operations MySQL 8.4: migrations succeeded; full suite ran twice and reported 668 passed, 1 skipped, 1 failed (5,021 assertions). Both runs failed at the same unrelated test in `tests/Feature/Financial/ChequeManagementTest.php`: expected `weightedMaturities.0.weightedDayOffset = -9`, actual `-10`. This is the cheque/payroll-finance workstream owned by Assistant 1; do not change its code or tests from this branch. Escalate to Assistant 1/owner.
+- Because the MySQL full suite fails at that unrelated cheque assertion, the subsequent MySQL migration rollback/reapply step is skipped. SQLite migration rollback/reapply passed; MySQL migrations themselves completed successfully.
+- MySQL multi-process concurrency/crash-recovery tests have not been independently demonstrated.
+
+### Remaining work and external blockers
+1. Continue detailed audit/test coverage for recurring rules, loyalty, SMS, API/Webhook and Import/Export beyond the concrete defects already fixed.
+2. Add/verify focused recurring month-end, leap-year and DST regression tests; preserve reminder/review-only behavior.
+3. Add/verify multi-process MySQL concurrency and crash-recovery evidence for payment, loyalty, quota, SMS and data exchange.
+4. Obtain owner decisions for payment provider, merchant, jurisdiction, currency, price/tax/trial/refund policy and authorized sandbox credentials. Keep new checkout/direct debit disabled until then.
+5. Obtain owner selection and authorized sandbox credentials for SMS provider and callback contract. Keep live SMS disabled.
+6. Coordinate the MySQL cheque aging failure with Assistant 1; do not modify their owned files here.
+7. Owner WAMP/MySQL/browser acceptance and independent penetration test remain external.
+8. Complete final feature freeze, comprehensive re-run after remaining work, update PR #68 body and keep PR draft (no merge).
+
+### Current progress estimate
+- Independently audited/fixed and CI-validated areas: payment refund lifecycle, subscription event history, provider activation gates/UI, webhook generation fencing, export branch-scope retention, plus relevant docs.
+- Workstream progress: **approximately 35%**. The wider mission includes several substantial modules and provider/owner gates still open; do not report 100%.
+- Latest code SHA with green SQLite/frontend/payment/security workflows: `f2f7e304fd9275be1bd90d00ae31c2c6c6ccc29e`.
+- Latest exact next action: continue on this branch with recurring/loyalty/SMS/API/Data Exchange audit and tests, while coordinating the unrelated MySQL cheque test failure with Assistant 1. Never merge PR #68 directly.
