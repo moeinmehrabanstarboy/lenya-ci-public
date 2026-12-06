@@ -169,6 +169,7 @@ type Valuation = {
     retention_release_note?: string | null;
     remaining_payable_amount: string;
     can_release_retention: boolean;
+    has_active_correction: boolean;
     status: string;
     correction_of_id: number | null;
     correction_of_valuation_number?: string | null;
@@ -4593,6 +4594,11 @@ export default function ProjectShow() {
                                             {valuation.remaining_payable_amount}{' '}
                                             {valuation.currency}
                                         </p>
+                                        {valuation.has_active_correction && (
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                این صورت‌وضعیت اصلاح شده است؛ مانده سند اصلی برای تسویه فعال نیست.
+                                            </p>
+                                        )}
                                         {valuation.cancelled_correction_of_id && (
                                             <p className="mt-1 text-xs text-muted-foreground">
                                                 پیش‌نویس اصلاحی لغوشده برای
