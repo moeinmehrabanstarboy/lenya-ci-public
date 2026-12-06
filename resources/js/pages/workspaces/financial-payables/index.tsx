@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 type Account = { id: number; name: string; currency: string; branch_id: number | null };
-type Payment = { id: number; amount: string; currency: string; paidAt: string; note: string | null; journalEntryId: number };
+type Payment = { id: number; amount: string; currency: string; paidAt: string; note: string | null; journalEntryId: number; reversedAt: string | null; reversalJournalEntryId: number | null };
 type Payable = {
     id: number; number: string; sourceType: 'supplier' | 'payroll'; supplier: string;
     payrollEmployeeCode: string | null; payrollPeriodCode: string | null;
@@ -150,8 +150,17 @@ export default function FinancialPayablesPage() {
                                         <h3 className="text-sm font-semibold">سوابق پرداخت</h3>
                                         {item.payments.map((payment) => (
                                             <div key={payment.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
-                                                <span>{payment.paidAt}{payment.note ? ' · ' + payment.note : ''}</span>
-                                                <span className="font-medium tabular-nums">{money(payment.amount, payment.currency)} · سند #{payment.journalEntryId}</span>
+                                                <span>
+                                                    {payment.paidAt}{payment.note ? ' · ' + payment.note : ''}
+                                                    {payment.reversedAt ? ' · تاریخ برگشت: ' + payment.reversedAt : ''}
+                                                </span>
+                                                <span className="flex flex-wrap items-center gap-2 font-medium tabular-nums">
+                                                    <Badge variant={payment.reversedAt ? 'destructive' : 'outline'}>
+                                                        {payment.reversedAt ? 'پرداخت برگشت‌خورده' : 'پرداخت ثبت‌شده'}
+                                                    </Badge>
+                                                    {money(payment.amount, payment.currency)} · سند #{payment.journalEntryId}
+                                                    {payment.reversalJournalEntryId ? ' · سند برگشت #' + payment.reversalJournalEntryId : ''}
+                                                </span>
                                             </div>
                                         ))}
                                     </section>
