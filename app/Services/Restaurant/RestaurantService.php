@@ -3446,6 +3446,13 @@ class RestaurantService
                 'updated_at' => now(),
             ]);
 
+            $inventorySetting = DB::table('restaurant_inventory_settings')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->lockForUpdate()
+                ->first();
+
             if ($normalized['reservation_id'] !== null) {
                 if (! $reservation || $reservation->status !== 'arrived'
                     || (int) $reservation->table_id !== (int) $table->id) {
@@ -3475,6 +3482,8 @@ class RestaurantService
                 );
             }
 
+            $ingredientReservationItems = [];
+
             foreach ($normalized['items'] as $line) {
                 $menuItem = $menuItems->get($line['menu_item_id']);
                 $orderItemId = (int) DB::table('restaurant_order_items')->insertGetId([
@@ -3491,6 +3500,49 @@ class RestaurantService
                     'updated_at' => now(),
                 ]);
 
+                if ($inventorySetting !== null) {
+                    $recipe = DB::table('restaurant_menu_item_recipes')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('menu_item_id', $menuItem->id)
+                        ->orderByDesc('revision')
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $recipe || ! (bool) $recipe->is_active) {
+                        throw ValidationException::withMessages([
+                            'items' => 'برای همه اقلام این شعبه باید دستور مواد فعال ثبت شده باشد.',
+                        ]);
+                    }
+
+                    $recipeIngredients = DB::table('restaurant_menu_item_recipe_ingredients')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('recipe_id', $recipe->id)
+                        ->orderBy('product_id')
+                        ->get(['product_id', 'quantity_per_serving', 'unit_snapshot']);
+
+                    if ($recipeIngredients->isEmpty()) {
+                        throw ValidationException::withMessages([
+                            'items' => 'دستور مواد فعال فاقد مواد اولیه است؛ سفارش ثبت نشد.',
+                        ]);
+                    }
+
+                    foreach ($recipeIngredients as $ingredient) {
+                        $ingredientReservationItems[] = [
+                            'order_item_id' => $orderItemId,
+                            'menu_item_id' => (int) $menuItem->id,
+                            'recipe_id' => (int) $recipe->id,
+                            'product_id' => (int) $ingredient->product_id,
+                            'quantity' => Decimal::multiply(
+                                (string) $ingredient->quantity_per_serving,
+                                (string) $line['quantity'],
+                            ),
+                            'unit_snapshot' => (string) $ingredient->unit_snapshot,
+                        ];
+                    }
+                }
+
                 foreach ($selectedModifiersByItem[$line['menu_item_id']] as $modifier) {
                     DB::table('restaurant_order_item_modifiers')->insert([
                         'tenant_id' => $tenant->getKey(),
@@ -3504,6 +3556,31 @@ class RestaurantService
                         'updated_at' => now(),
                     ]);
                 }
+            }
+
+            if ($inventorySetting !== null) {
+                $reservedIngredients = $this->operations->reserveRestaurantOrderIngredients(
+                    $workspaceId,
+                    (int) $branch->id,
+                    $orderId,
+                    (int) $inventorySetting->warehouse_id,
+                    $actor,
+                    $ingredientReservationItems,
+                    hash('sha256', 'restaurant-order-ingredients:'.$data['idempotency_key']),
+                );
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    'restaurant.order.inventory_reserved',
+                    $orderId,
+                    [
+                        'branch_id' => (int) $branch->id,
+                        'reservation_count' => count($reservedIngredients),
+                        'product_count' => count(array_unique(array_column($reservedIngredients, 'productId'))),
+                    ],
+                );
             }
 
             if ($table) {
