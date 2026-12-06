@@ -5,7 +5,7 @@
 **Work branch:** `assistant-1-compliance-operations`  
 **Target branch:** `development` (PR only; do not merge until owner approval)  
 **Baseline:** `development@77be2108a658aa12c58c828d0fa9e76277bc105c`  
-**Last implementation commit before this checkpoint update:** `72ad3e8529ff411d782942b6034e06b33e9bda52` (timezone-stable cheque-aging test fixture)  
+**Last implementation commit before this checkpoint update:** `ba8f13e1fba1f4c86918b164b854b9b64ab7e3bc` (payable payment reversal history UI)  
 **Branch comparison before checkpoint update:** 52 commits ahead, 0 behind `development`.  
 **Main:** untouched.
 
@@ -68,13 +68,22 @@ Payroll, social insurance, tax administration/e-invoicing, cheque and due-date o
 
 The inherited code already includes payroll employees/contracts/periods/runs/payslips, approval and shared-ledger posting; tax invoice profiles, immutable snapshots and Outbox state; cheque books, status/event and holder history, settlement and reversal; bank CSV import/deduplication/matching; and per-currency liquidity forecasting. The work above hardens or extends those flows rather than replacing them with parallel systems.
 
-## Active checkpoint — reversed payment history visibility
+## Completed checkpoint — reversed payment history visibility
 
 - Audited payroll payable payment, cheque settlement/reversal and cash-flow coverage paths.
 - Cheque settlement uses the shared `payPayable`/`receiveReceivable` services; reversal creates a reversal journal, stamps the original payment with `reversed_at` and `reversal_journal_entry_id`, and restores the payable/receivable paid balance within one transaction.
 - The 180-day forecast subtracts linked outstanding cheque coverage from the document's uncovered balance, then forecasts the cheque separately by its own due date; coverage is grouped by document, branch and currency and warns on over-coverage or branch/currency mismatch.
-- Found a UI read-model gap: payable payment history currently omits reversal fields, so a reversed payment appears indistinguishable from an active payment. Next change: expose reversal state and reversal journal ID in the existing read model and render an explicit status. No payment or ledger behavior will change.
-- Current branch head was `48906758d5d1b68a14a3f2161fc57bf36b7a0bb3` before this checkpoint update; no code was changed after the timezone-stable test fix.
+- Updated `FinancialDocumentService::payablePageData()` to return payment reversal timestamp and reversal journal ID.
+- Updated the shared financial payables UI to visibly label reversed payments and display the reversal time and reversal journal reference.
+- Commits: `43c3ea7501a153b6a5614c22b51713b7002c867e` and `ba8f13e1fba1f4c86918b164b854b9b64ab7e3bc`.
+- Tests remain deferred; this change has not been executed in a test/runtime environment.
+- Current branch head before this checkpoint update: `ba8f13e1fba1f4c86918b164b854b9b64ab7e3bc`.
+
+## Next active checkpoint
+
+- Continue bank reconciliation and cheque lifecycle audit, focusing on duplicate import protection, allocation reversal integrity, branch filters and CSV injection boundaries.
+- Continue forecast audit for record limits, unlinked cheques, negative/overdue balances and per-currency roll-up.
+- No payment or ledger behavior was changed in the reversal-history UI task.
 
 ## Remaining engineering work
 
