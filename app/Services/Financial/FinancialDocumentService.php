@@ -2295,6 +2295,11 @@ class FinancialDocumentService
                 ]);
             }
 
+            $organization = $this->organization(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+            );
+
             $settlementEvent = DB::table('financial_cheque_events')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2355,11 +2360,13 @@ class FinancialDocumentService
                     $paymentTable = $cheque->direction === 'outgoing'
                         ? 'financial_payable_payments'
                         : 'financial_receivable_payments';
+                    $paymentTimestampColumn = $cheque->direction === 'outgoing' ? 'paid_at' : 'received_at';
                     $payment = DB::table($paymentTable)
                         ->where('tenant_id', $tenant->getKey())
                         ->where('workspace_id', $workspace->getKey())
                         ->where('id', $allocation->payment_id)
                         ->where('financial_account_id', $bank->financial_account_id)
+                        ->lockForUpdate()
                         ->first([
                             'journal_entry_id',
                             'amount',
@@ -2367,6 +2374,7 @@ class FinancialDocumentService
                             'base_amount',
                             'account_currency',
                             'reversed_at',
+                            $paymentTimestampColumn,
                         ]);
 
                     if (! $payment
@@ -2394,6 +2402,15 @@ class FinancialDocumentService
                     if (Decimal::compare($bankAccountAmount, '0') <= 0) {
                         throw ValidationException::withMessages([
                             'cheque' => 'مبلغ معادل یکی از تخصیص‌ها در ارز حساب بانکی معتبر نیست.',
+                        ]);
+                    }
+
+                    $paymentTimestamp = $payment->{$paymentTimestampColumn};
+                    if (CarbonImmutable::parse($paymentTimestamp, 'UTC')
+                        ->setTimezone((string) $organization->timezone)
+                        ->toDateString() !== (string) $bank->transaction_date) {
+                        throw ValidationException::withMessages([
+                            'cheque' => 'تاریخ محلی پرداخت یکی از تخصیص‌ها با تاریخ تراکنش بانکی یکسان نیست.',
                         ]);
                     }
 
