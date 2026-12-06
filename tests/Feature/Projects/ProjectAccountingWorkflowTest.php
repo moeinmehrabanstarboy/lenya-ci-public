@@ -116,6 +116,25 @@ class ProjectAccountingWorkflowTest extends TestCase
         ]);
         $projects->approveContractRevision($workspace->getKey(), $secondRevisionId, $owner);
 
+        $retriedFirstValuationId = $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+            'contract_revision_id' => $firstRevisionId,
+            'valuation_type' => 'interim',
+            'period_start' => '2026-10-01',
+            'period_end' => '2026-10-31',
+            'items' => [[
+                'description' => 'استفاده بخشی از پیش‌پرداخت نسخه اول',
+                'quantity' => '1.0000',
+                'unit_rate' => '100.0000',
+            ]],
+            'advance_recovery' => '30.0000',
+            'idempotency_key' => 'project-advance-carry-valuation-01',
+        ]);
+        $this->assertSame(
+            $firstValuationId,
+            $retriedFirstValuationId,
+            'An idempotent retry of an existing historical valuation must still succeed after a contract amendment.',
+        );
+
         try {
             $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
                 'contract_revision_id' => $firstRevisionId,
