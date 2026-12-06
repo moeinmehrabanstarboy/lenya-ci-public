@@ -1340,7 +1340,7 @@ final class ProjectAccountingService
             try {
                 $issuedDate = Carbon::createFromFormat('!Y-m-d', $issuedOn);
                 $expiresDate = Carbon::createFromFormat('!Y-m-d', $expiresOn);
-            } catch (\\Throwable) {
+            } catch (\Throwable) {
                 $issuedDate = false;
                 $expiresDate = false;
             }
