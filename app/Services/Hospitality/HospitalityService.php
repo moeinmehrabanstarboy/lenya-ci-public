@@ -1937,6 +1937,177 @@ class HospitalityService
         });
     }
 
+    public function refundReservationDeposit(
+        int $workspaceId,
+        int $branchId,
+        int $reservationId,
+        User $actor,
+        int $financialAccountId,
+        string $amount,
+        string $idempotencyKey,
+    ): int {
+        return DB::transaction(function () use (
+            $workspaceId,
+            $branchId,
+            $reservationId,
+            $actor,
+            $financialAccountId,
+            $amount,
+            $idempotencyKey,
+        ): int {
+            [$tenant, $workspace, , $branch] = $this->context(
+                $workspaceId,
+                $branchId,
+                $actor,
+                true,
+            );
+            $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $this->assertIdempotencyKey($idempotencyKey);
+
+            $amount = trim($amount);
+            if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $amount)
+                || ! preg_match('/[1-9]/', $amount)) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ بازپرداخت باید معتبر و بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
+            $reservation = DB::table('hospitality_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $reservationId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($reservation, 404);
+
+            $currencySettings = $this->currencySettings($tenant, $workspace);
+            $rawAmount = $amount;
+            $amount = $this->normalizeCurrencyAmount($amount, $currencySettings);
+            if (Decimal::compare($rawAmount, '0') > 0 && Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ بازپرداخت پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'reservation_id' => $reservationId,
+                'financial_account_id' => $financialAccountId,
+                'amount' => $amount,
+                'currency' => (string) $reservation->currency,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('hospitality_reservation_deposit_refunds')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)
+                    || (int) $existing->reservation_id !== $reservationId) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه برای بازپرداخت دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existing->ledger_entry_id;
+            }
+
+            if ($reservation->status !== 'cancelled') {
+                throw ValidationException::withMessages([
+                    'reservation' => 'بازپرداخت پیش‌پرداخت فقط پس از لغو رزرو مجاز است.',
+                ]);
+            }
+
+            $remainingRefundable = (string) $reservation->deposit_refundable_amount;
+            if (Decimal::compare($remainingRefundable, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'برای این رزرو مانده پیش‌پرداخت قابل بازپرداخت وجود ندارد.',
+                ]);
+            }
+
+            if (Decimal::compare($amount, $remainingRefundable) > 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ بازپرداخت نمی‌تواند از مانده قابل‌استرداد بیشتر باشد.',
+                ]);
+            }
+
+            $cashChartId = $this->financialAccountChartId(
+                $tenant,
+                $workspace,
+                $actor,
+                $financialAccountId,
+                (int) $branch->id,
+                (string) $reservation->currency,
+            );
+            $advanceChartId = $this->chartAccountId($tenant, $workspace, $actor, '2200');
+            $ledgerEntryId = $this->postJournal(
+                $workspace,
+                $actor,
+                (int) $branch->id,
+                (string) $reservation->currency,
+                'بازپرداخت پیش‌پرداخت رزرو #'.$reservationId,
+                hash('sha256', 'hospitality.reservation.deposit.refund:'.$tenant->getKey().':'.$workspace->getKey().':'.$idempotencyKey),
+                $reservationId,
+                [
+                    ['chart_account_id' => $advanceChartId, 'side' => 'debit', 'amount' => $amount],
+                    ['chart_account_id' => $cashChartId, 'side' => 'credit', 'amount' => $amount],
+                ],
+            );
+
+            DB::table('hospitality_reservation_deposit_refunds')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'reservation_id' => $reservationId,
+                'financial_account_id' => $financialAccountId,
+                'ledger_entry_id' => $ledgerEntryId,
+                'amount' => $amount,
+                'currency' => $reservation->currency,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'refunded_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $newRemainingRefundable = Decimal::subtract($remainingRefundable, $amount);
+            DB::table('hospitality_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $reservationId)
+                ->update([
+                    'deposit_refundable_amount' => $newRemainingRefundable,
+                    'revision' => DB::raw('revision + 1'),
+                    'updated_at' => now(),
+                ]);
+
+            $this->recordAudit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor,
+                'hospitality.reservation.deposit_refunded',
+                'hospitality_reservation',
+                $reservationId,
+                [
+                    'branch_id' => (int) $branch->id,
+                    'ledger_entry_id' => $ledgerEntryId,
+                    'amount' => $amount,
+                    'remaining_refundable_amount' => $newRemainingRefundable,
+                    'currency' => (string) $reservation->currency,
+                ],
+            );
+
+            return $ledgerEntryId;
+        });
+    }
+
     public function checkIn(
         int $workspaceId,
         int $branchId,
