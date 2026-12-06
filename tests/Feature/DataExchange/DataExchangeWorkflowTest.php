@@ -328,6 +328,7 @@ final class DataExchangeWorkflowTest extends TestCase
             json_decode((string) $export->branch_scope_snapshot, true),
         );
 
+        app(CurrentTenant::class)->set($tenant);
         $branchMembers->update($firstBranch, $owner, $staff, 'employee', 'inactive');
         $branchMembers->add($secondBranch, $owner, (int) $staff->getKey(), 'employee');
         app(CurrentTenant::class)->set($tenant);
