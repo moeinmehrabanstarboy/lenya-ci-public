@@ -35,6 +35,7 @@ final class DeliverChequeReminders extends Command
             ->limit($limit)
             ->get([
                 'reminders.id',
+                'reminders.cheque_id',
                 'reminders.tenant_id',
                 'reminders.workspace_id',
                 'reminders.branch_id',
