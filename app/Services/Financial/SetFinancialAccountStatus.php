@@ -52,6 +52,13 @@ class SetFinancialAccountStatus
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $this->authorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                $lockedAccount->branch_id === null ? null : (int) $lockedAccount->branch_id,
+            );
+
             if ($lockedAccount->is_active !== $isActive) {
                 $before = $lockedAccount->is_active;
                 $lockedAccount->update(['is_active' => $isActive]);
