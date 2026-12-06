@@ -2596,7 +2596,19 @@ class SharedOperationsService
                     throw ValidationException::withMessages(['quantity' => 'مقدار دریافت از مقدار سفارش بیشتر است.']);
                 }
                 if ($product->track_inventory) {
-                    $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, $quantity, hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'purchase_receipt', 'purchase_receipt', (int) $item->id);
+                    $organizationCurrency = strtoupper((string) DB::table('organizations')
+                        ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                        ->value('currency'));
+                    $receiptCurrency = strtoupper((string) $order->currency);
+                    if ($organizationCurrency === '' || $receiptCurrency !== $organizationCurrency) {
+                        throw ValidationException::withMessages(['currency' => 'دریافت خرید با ارز عملیاتی Workspace یکسان نیست؛ ثبت نرخ تبدیل تأییدشده هنوز در دسترس نیست.']);
+                    }
+                    $this->applyStock(
+                        $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
+                        $quantity, hash('sha256', $data['idempotency_key'].':'.$item->id),
+                        $actor->id, 'purchase_receipt', 'purchase_receipt', (int) $item->id, null,
+                        (string) $item->unit_price, $receiptCurrency,
+                    );
                 }
                 DB::table('operations_purchase_receipt_items')->insert([
                     'tenant_id' => $tenant->id,
