@@ -872,3 +872,17 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - Payment success continues to require provider verification.
 - SubscriptionEvent and PaymentEvent remain append-only.
 - No live Vandar provider is enabled by this change.
+
+
+## Vandar IPG activation audit-history parity checkpoint
+
+- Implementation commit: `5d01fd33714d492f6ac9f4172e90d2aa145bde13`.
+- After provider transaction and Verify validation, `VandarCheckoutService::complete` now delegates Subscription plan/status/period activation to `ApplySubscriptionProviderTransition`.
+- The append-only `activated` event stores provider=vandar, local Payment ID, provider transaction ID and checkout reference along with the common before/after state snapshot.
+- Payment status=paid update remains in the same DB transaction as Subscription activation and the PaymentEvent DB trigger continues to append payment history.
+- Added assertions to `test_vandar_callback_verifies_amount_and_activates_subscription_once` confirming the previous/target plan IDs, provider evidence, before/after status and exactly one activated event after callback replay.
+- Changed files:
+  - `app/Services/Payments/VandarCheckoutService.php`
+  - `tests/Feature/Payments/VandarCheckoutTest.php`
+- Updated Vandar IPG callback and audit tests have not yet been executed.
+- Latest application code SHA: `5d01fd33714d492f6ac9f4172e90d2aa145bde13`.
