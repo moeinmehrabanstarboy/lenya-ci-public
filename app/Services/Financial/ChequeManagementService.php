@@ -1120,6 +1120,15 @@ final class ChequeManagementService
         [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
 
         return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $branchScope): int {
+            // Serialize range-overlap checks across concurrent cheque-book creations.
+            // Locking the shared workspace row prevents two transactions from both
+            // observing an empty/available number range and inserting overlapping books.
+            DB::table('workspaces')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('id', $workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $account = DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
