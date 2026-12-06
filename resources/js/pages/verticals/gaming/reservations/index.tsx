@@ -96,12 +96,20 @@ export default function GamingReservations() {
         active: props.reservations.filter((item) => item.status === 'in_session').length,
     };
 
-    function submit(path: string, data: Record<string, FormDataConvertible>, success: string) {
+    function submit(
+        path: string,
+        data: Record<string, FormDataConvertible>,
+        success: string,
+        afterSuccess?: () => void,
+    ) {
         if (busy) return;
         setBusy(true);
         router.post(base + path, data, {
             preserveScroll: true,
-            onSuccess: () => setNotice(success),
+            onSuccess: () => {
+                setNotice(success);
+                afterSuccess?.();
+            },
             onError: () => setNotice('عملیات انجام نشد؛ وضعیت رزرو، ایستگاه و دسترسی را بررسی کنید.'),
             onFinish: () => setBusy(false),
         });
@@ -129,9 +137,10 @@ export default function GamingReservations() {
             preferred_station_id: preferredStation ? Number(preferredStation) : null,
             starts_at: date + ' ' + time + ':00',
             idempotency_key: key(),
-        }, 'درخواست رزرو در وضعیت انتظار ثبت شد.');
-        setGuest('');
-        setContact('');
+        }, 'درخواست رزرو در وضعیت انتظار ثبت شد.', () => {
+            setGuest('');
+            setContact('');
+        });
     }
 
     function confirm(reservation: Reservation) {

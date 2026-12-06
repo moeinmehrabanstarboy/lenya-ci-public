@@ -113,12 +113,19 @@
 ## Active workstream checkpoint — Frontend contract and gaming form recovery
 
 - CI on `a0b7883acbff1cab3f30ee6fcdf7ffea19a4771e`: PHP/static quality, OpenAPI lint, SQLite purchase/workflow tests and SQLite migration rollback/reapply passed; dependency audit passed.
-- Frontend contract tests: 144 passed / 2 failed of 146. Both failures are stale assertions in `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`: one expects the pre-Oxfmt formatting string for the revision token; the other expects obsolete copy saying the backend party filter/edit do not exist. Update assertions to the current source behavior; do not revert functionality.
+- Frontend contract tests on SHA `a0b7883acbff1cab3f30ee6fcdf7ffea19a4771e`: 144 passed / 2 failed of 146. Both failures are stale Assistant 4 assertions: one expects a pre-Oxfmt literal; the other expects obsolete copy claiming server filtering/edit do not exist. Both assertions are corrected in this checkpoint to verify the real current server filter and revision-safe update contract.
 - MySQL 8.4 migrations passed and full Laravel suite is still running at this checkpoint.
-- Gaming live reservation and Waitlist pages currently clear guest/contact fields immediately after calling `router.post`, before the server result. This loses the user's draft on validation/authorization failures.
+- Gaming live reservation and Waitlist pages now clear guest/contact drafts only in Inertia `onSuccess`; validation/authorization failures leave the entered data intact.
 - Planned files: `resources/js/pages/verticals/gaming/waitlist/index.tsx`, `resources/js/pages/verticals/gaming/reservations/index.tsx`, `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`, `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`.
 - Intended change: move draft clearing into each Inertia `onSuccess` callback; leave fields untouched on `onError`; add explicit regression tests for that behavior.
 - No changes to production gaming service or API contract are planned.
+
+## Latest validation checkpoint
+
+- Commit SHA when this work began: `b140fe678e10afbbca4a45e6e2635702e5154e89`.
+- Static quality, OpenAPI lint, Oxfmt and SQLite migration checks passed on SHA `a0b7883acbff1cab3f30ee6fcdf7ffea19a4771e`.
+- Frontend contract failures were test assertions only; functionality was not rolled back.
+- MySQL 8.4 full suite was still running after successful migration when this checkpoint was prepared.
 
 ## Exact next step
 

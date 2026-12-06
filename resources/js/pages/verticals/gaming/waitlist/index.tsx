@@ -74,12 +74,20 @@ export default function GamingWaitlist() {
         inSession: props.entries.filter((entry) => entry.status === 'in_session').length,
     };
 
-    function post(path: string, data: Record<string, FormDataConvertible>, success: string) {
+    function post(
+        path: string,
+        data: Record<string, FormDataConvertible>,
+        success: string,
+        afterSuccess?: () => void,
+    ) {
         if (busy) return;
         setBusy(true);
         router.post(base + path, data, {
             preserveScroll: true,
-            onSuccess: () => setNotice(success),
+            onSuccess: () => {
+                setNotice(success);
+                afterSuccess?.();
+            },
             onError: () => setNotice('عملیات انجام نشد؛ وضعیت نوبت، ایستگاه و دسترسی را بررسی کنید.'),
             onFinish: () => setBusy(false),
         });
@@ -104,9 +112,10 @@ export default function GamingWaitlist() {
             device_type: deviceType,
             party_size: Number(partySize),
             idempotency_key: key(),
-        }, 'مهمان در انتهای صف همین شعبه ثبت شد.');
-        setGuest('');
-        setContact('');
+        }, 'مهمان در انتهای صف همین شعبه ثبت شد.', () => {
+            setGuest('');
+            setContact('');
+        });
     }
 
     function transition(entry: Entry, nextStatus: 'ready' | 'assigned' | 'cancelled') {

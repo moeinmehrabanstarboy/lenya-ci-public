@@ -66,7 +66,7 @@ void test('Store party directories preserve server-side kind filters and support
     assert.ok(page.includes('const filteredParties = parties;'));
     assert.ok(page.includes('ویرایش طرف تجاری'));
     assert.ok(page.includes('send( `/parties/${editingPartyId}`'));
-    assert.ok(page.includes('expected_revision: Number(val('));
+    assert.match(page, /expected_revision:\s*Number\(\s*val\(/);
     assert.ok(page.includes('idempotency_key: val('));
     assert.ok(!page.includes('API ویرایش مشخصات هنوز ارائه نشده است'));
     assert.ok(
@@ -342,7 +342,7 @@ void test('Gaming results use the persisted API contract and fail closed until e
     assert.ok(page.includes('value="billiard"'));
 });
 
-void test('Customer and supplier pages distinguish intent without pretending the Backend filters the shared directory', () => {
+void test('Customer and supplier directories use server filtering and revision-safe updates', () => {
     const customerPage = read(
         'resources/js/pages/verticals/store/live/customers/index.tsx',
     );
@@ -352,21 +352,26 @@ void test('Customer and supplier pages distinguish intent without pretending the
     const operationsPage = read(
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
+    const controller = read(
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    );
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+    const routes = read('routes/operations.php');
 
     assert.ok(customerPage.includes('partyKind="customer"'));
     assert.ok(supplierPage.includes('partyKind="supplier"'));
-    assert.ok(
-        operationsPage.includes("type PartyKind = 'customer' | 'supplier'"),
-    );
-    assert.ok(operationsPage.includes('const defaultPartyType = partyKind ??'));
-    assert.ok(operationsPage.includes("partyKind === 'customer'"));
-    assert.ok(operationsPage.includes("partyKind === 'supplier'"));
-    assert.ok(
-        operationsPage.includes('همه طرف‌های تجاری Workspace را نمایش می‌دهد'),
-    );
-    assert.ok(
-        operationsPage.includes('فیلتر سروری مستقل برای مشتری/تأمین‌کننده'),
-    );
-    assert.ok(operationsPage.includes('API ویرایش مشخصات هنوز ارائه نشده است'));
-    assert.ok(operationsPage.includes('aria-live="polite"'));
+    assert.ok(operationsPage.includes("type PartyKind = 'customer' | 'supplier'"));
+    assert.ok(operationsPage.includes('const partyListUrl = partyKind'));
+    assert.ok(operationsPage.includes('const filteredParties = parties;'));
+    assert.ok(operationsPage.includes('فهرست با فیلتر نوع'));
+    assert.ok(operationsPage.includes('ویرایش طرف تجاری'));
+    assert.ok(operationsPage.includes('expected_revision: Number('));
+    assert.ok(operationsPage.includes('idempotency_key: val('));
+    assert.ok(!operationsPage.includes('API ویرایش مشخصات هنوز ارائه نشده است'));
+    assert.ok(controller.includes("$filters['party_kind'] = 'customer'"));
+    assert.ok(controller.includes("$filters['party_kind'] = 'supplier'"));
+    assert.ok(service.includes("->whereIn('type', [$partyKind, 'both'])"));
+    assert.ok(service.includes('paginate(20)->withQueryString()'));
+    assert.ok(service.includes('operations_party_events'));
+    assert.ok(routes.includes("Route::patch('/parties/{party}'"));
 });

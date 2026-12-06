@@ -452,6 +452,31 @@ void test('gaming waitlist uses server-backed intake, compatible station assignm
     assert.match(source, /aria-live="polite"/);
 });
 
+void test('gaming reservation and waitlist forms retain guest drafts until the server confirms success', () => {
+    const waitlist = read(
+        'resources/js/pages/verticals/gaming/waitlist/index.tsx',
+    );
+    const reservations = read(
+        'resources/js/pages/verticals/gaming/reservations/index.tsx',
+    );
+
+    for (const [source, helper, endpoint] of [
+        [waitlist, 'post', "'/waitlist'"],
+        [reservations, 'submit', "'/reservations'"],
+    ]) {
+        assert.ok(source.includes('function ' + helper + '('));
+        assert.ok(source.includes('afterSuccess?: () => void'));
+        assert.ok(
+            source.includes(
+                'onSuccess: () => { setNotice(success); afterSuccess?.(); }',
+            ),
+        );
+        assert.ok(source.includes(endpoint));
+        assert.ok(source.includes("setGuest(''); setContact(''); });"));
+        assert.ok(source.includes('onError: () => setNotice('));
+    }
+});
+
 void test('hospitality reservation dates use revision-guarded server updates', () => {
     const page = read(
         'resources/js/pages/verticals/hospitality/live/index.tsx',
