@@ -58,7 +58,52 @@ permissions:
   contents: read
 
 jobs:
+  format:
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout assistant 4 branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Format changed assistant 4 frontend files
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          git fetch --no-tags origin development
+          mapfile -t changed_files < <(git diff --name-only --diff-filter=ACMR origin/development...HEAD -- resources/js tests/Frontend)
+          if [ "${#changed_files[@]}" -eq 0 ]; then
+            echo "No changed frontend files to format."
+            exit 0
+          fi
+          vp fmt "${changed_files[@]}"
+          if git diff --quiet -- "${changed_files[@]}"; then
+            echo "Frontend formatting is already clean."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "${changed_files[@]}"
+          git commit -m "style: format assistant 4 frontend files"
+          git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
+
   quality:
+    needs: format
+    if: ${{ always() && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -66,6 +111,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.sha }}
           persist-credentials: false
 
       - name: Setup PHP
