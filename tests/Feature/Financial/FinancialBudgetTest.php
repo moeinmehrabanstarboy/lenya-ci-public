@@ -91,7 +91,6 @@ class FinancialBudgetTest extends TestCase
 
     public function test_budget_form_uses_organization_local_date(): void
     {
-        $previousTestNow = now();
         Illuminate\Support\Carbon::setTestNow(
             Illuminate\Support\Carbon::parse('2026-12-06 21:00:00', 'UTC'),
         );
