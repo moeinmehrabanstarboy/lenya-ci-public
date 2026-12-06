@@ -4,10 +4,11 @@ namespace Tests\Feature\Restaurant;
 
 use App\Models\Plan;
 use App\Models\User;
-use App\Support\Operations\Decimal;
+use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -300,7 +301,7 @@ class RestaurantInventoryRecipeWorkflowTest extends TestCase
         ]);
         app(CurrentTenant::class)->set($tenant);
 
-        $operations = app(\App\Services\Operations\SharedOperationsService::class);
+        $operations = app(SharedOperationsService::class);
         $productId = $operations->storeProduct($workspace->getKey(), $owner, [
             'idempotency_key' => 'restaurant-recipe-product-0001',
             'sku' => 'RESTAURANT-RECIPE-INGREDIENT',
