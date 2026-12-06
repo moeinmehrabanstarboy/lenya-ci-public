@@ -37,6 +37,7 @@ type Entry = {
 
 type Props = {
     workspace: { id: number; name: string };
+    today: string;
     canManage: boolean;
     employees: Employee[];
     periods: Period[];
@@ -44,7 +45,6 @@ type Props = {
     flash?: { success?: string };
 };
 
-const today = new Date().toISOString().slice(0, 10);
 const key = () =>
     globalThis.crypto?.randomUUID?.() ??
     'time-entry-' + Date.now() + '-' + Math.random().toString(36).slice(2);
@@ -74,6 +74,7 @@ const minutesLabel = (minutes: number) =>
 
 export default function WorkspacePayrollTimeEntriesPage() {
     const props = usePage().props as unknown as Props;
+    const today = props.today;
     const form = useForm({
         period_id: props.periods[0] ? String(props.periods[0].id) : '',
         employee_id: '',
