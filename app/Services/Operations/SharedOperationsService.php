@@ -121,6 +121,7 @@ class SharedOperationsService
                 ->where('membership.user_id', $actorId)
                 ->where('membership.role', 'organization_manager')
                 ->where('membership.status', 'active')
+                ->where('branches.status', 'active')
                 ->where('branches.organization_id', $branch->organization_id)
                 ->exists();
 
