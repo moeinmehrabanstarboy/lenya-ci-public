@@ -1660,6 +1660,20 @@ void test('Restaurant recipes reserve shared branch stock and KDS consumes or re
     );
     assert.ok(service.includes('public function setInventoryWarehouse('));
     assert.ok(service.includes('public function saveMenuItemRecipe('));
+    assert.ok(
+        service.includes('public function previewMenuItemRecipeAvailability('),
+    );
+    const recipePreviewStart = service.indexOf(
+        'public function previewMenuItemRecipeAvailability(',
+    );
+    const recipePreviewEnd = service.indexOf(
+        'public function setInventoryWarehouse(',
+        recipePreviewStart,
+    );
+    const recipePreview = service.slice(recipePreviewStart, recipePreviewEnd);
+    assert.ok(!recipePreview.includes('DB::transaction('));
+    assert.ok(!recipePreview.includes('->insert('));
+    assert.ok(!recipePreview.includes('->update('));
     const warehouseAssignmentStart = service.indexOf(
         'public function setInventoryWarehouse(',
     );
@@ -1705,14 +1719,27 @@ void test('Restaurant recipes reserve shared branch stock and KDS consumes or re
     assert.ok(controller.includes('public function saveInventoryWarehouse('));
     assert.ok(controller.includes('public function saveMenuItemRecipe('));
     assert.ok(
+        controller.includes(
+            'public function previewMenuItemRecipeAvailability(',
+        ),
+    );
+    assert.ok(
         routes.includes("->name('workspaces.restaurant.inventory.warehouse')"),
     );
     assert.ok(
         routes.includes("->name('workspaces.restaurant.menu-items.recipe')"),
     );
+    assert.ok(
+        routes.includes(
+            "->name('workspaces.restaurant.menu-items.recipe.preview')",
+        ),
+    );
     assert.ok(live.includes('saveInventoryWarehouse'));
     assert.ok(live.includes('saveMenuItemRecipe'));
     assert.ok(live.includes('دستور مواد هر قلم منو'));
+    assert.ok(live.includes('previewRecipeAvailability'));
+    assert.ok(live.includes('پیش‌نمایش مواد و موجودی'));
+    assert.ok(live.includes('previewOnly'));
     assert.ok(kitchen.includes('inventoryConfigured'));
     assert.ok(kitchen.includes('ingredientStatusLabel'));
     assert.ok(kitchen.includes('مواد اولیه'));
