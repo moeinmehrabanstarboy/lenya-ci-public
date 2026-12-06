@@ -282,17 +282,11 @@ class WorkspacePayrollAccessTest extends TestCase
     public function test_posted_corrections_adjust_open_salary_payables_and_block_after_payment(): void
     {
         $scenario = $this->createPayrollScenario('Payroll payable correction lifecycle');
-        [
-            $owner,
-            $tenant,
-            $workspace,
-            $mainBranch,
-            ,
-            $mainSlip,
-            ,
-            ,
-            ,
-        ] = $scenario;
+        $owner = $scenario[0];
+        $tenant = $scenario[1];
+        $workspace = $scenario[2];
+        $mainBranch = $scenario[3];
+        $mainSlip = (int) $scenario[5];
         $periodId = (int) $scenario[9];
         $mainRunId = (int) $scenario[10];
         $secondaryRunId = (int) $scenario[11];
