@@ -348,3 +348,18 @@ Before implementation (base branch HEAD `08b5a9e6c4d6ced4d236756c6890ecb9f0fbe3a
 - Preserved the existing `canManageFinance` meaning for direct production-cost forms, so users who lack Manufacturing Manage do not gain controls that the write service would reject.
 - Added a separate `canApproveCostingPolicy` projection via `FinancialAccountAuthorization::canManage`; the approval action is now shown only to an authorized finance manager independently of Manufacturing Manage.
 - No change to the authorization enforced inside the approval service.
+
+
+## Checkpoint plan — costing approval audit and CI remediation
+
+Before the next implementation checkpoint:
+- Add the missing `manufacturing.costing_policy.approved` event and approved metadata keys to the central Audit allowlist. This is required because the policy approval service already emits that event.
+- Keep the existing Finance-only approval capability separate from Manufacturing Manage; preserve `canManageFinance` for direct production-cost forms.
+- Add a Feature test proving a Workspace manager with Finance Manage but without Manufacturing Manage can view and approve the adopted costing policy.
+- Reject inconsistent legacy policy rows that say `unselected` while already containing approval metadata; do not overwrite those values.
+- Require the owning business Organization to remain active during approval.
+- Extend the existing Oxfmt automation to this dedicated branch only; use a branch-specific concurrency group and preserve the legacy branch trigger.
+- Validate the resulting exact code SHA with the existing validation workflow; do not reduce tests or alter unrelated job commands.
+- Planned files: `app/Services/Audit/RecordAuditEvent.php`, `app/Services/Manufacturing/ManufacturingService.php`, `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`, `.github/workflows/assistant2-frontend-format.yml`, and this Progress file.
+- No migration is planned.
+- Current evidence before implementation: branch HEAD `368cee5e137b13364d2ffaf9dfbd36aafbfa0268`; validation run `47697473798` has security and payment passed, quality failed only its changed-frontend Oxfmt check, and MySQL full suite is pending.
