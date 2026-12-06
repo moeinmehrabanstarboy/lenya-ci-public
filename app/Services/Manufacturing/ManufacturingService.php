@@ -85,8 +85,12 @@ final class ManufacturingService
         ?int $branchId,
         bool $write = false,
     ): void {
-        if ($branchId === null || in_array($role, ['owner', 'admin', 'manager'], true)) {
-            return;
+        if ($branchId === null) {
+            if (! $write || in_array($role, ['owner', 'admin', 'manager'], true)) {
+                return;
+            }
+
+            throw new AuthorizationException('عملیات نوشتن روی منابع مشترک بدون شعبه فقط برای مدیران فضای کاری مجاز است.');
         }
 
         $branch = DB::table('branches')
@@ -98,6 +102,10 @@ final class ManufacturingService
 
         if (! $branch) {
             throw new AuthorizationException('شعبه فعال و متعلق به همین فضای کاری یافت نشد.');
+        }
+
+        if (in_array($role, ['owner', 'admin', 'manager'], true)) {
+            return;
         }
 
         $branchRoles = $write
@@ -927,8 +935,16 @@ final class ManufacturingService
                 if (! $branchExists) {
                     throw ValidationException::withMessages(['branch_id' => 'شعبه انتخاب‌شده معتبر یا فعال نیست.']);
                 }
-                $this->assertBranchAccess((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(), (string) $membership->role, $branchId, true);
             }
+
+            $this->assertBranchAccess(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                (string) $membership->role,
+                $branchId,
+                true,
+            );
 
             $hash = hash('sha256', json_encode([
                 'branch_id' => $branchId,
