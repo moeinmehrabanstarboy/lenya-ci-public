@@ -325,3 +325,12 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Feature regression `38cfe2957ea0e405e4bc38e25e46ae134126134f`: during the multi-milestone correction workflow, assert the original has an active correction, zero remaining payable, cannot release retention, and rejects an attempted receipt.
 - Frontend source-contract regression `764b9028564faefd2f7915101f552c7855e962d7`: assert the API projection and UI explanation remain wired together.
 - These tests are authored but not executed. The complete exact-SHA validation stage must include the MySQL 8.4 / SQLite project-accounting regression and frontend contract/build checks.
+
+
+## 16. Payable projection only for eligible valuations — 2026-12-06
+
+- Follow-up review identified a second boundary in the same dashboard projection: a newly-created draft valuation was also shown with a positive remaining-payable number even though the settlement mutation only accepts approved or partially-paid valuations.
+- Service update `780e9cfbb7b2da41b5e8fc061b4c5fcf12b1300c` now calculates a positive remaining payable only when the valuation has no active correction and its status is `approved` or `partially_paid`. Draft, cancelled and corrected source records project zero remaining payable.
+- Feature test update `8c42e14634eedaa2d006e4d969c4a5f62b1275d7` now asserts that both the corrected original and a not-yet-approved draft correction have zero payable balance; the original also rejects attempted settlement.
+- Frontend contract update `6fa4c8f9566584c355e47111f99b71a978890725` requires the eligible-status guard and the linked UI state contract.
+- No tests/build/CI pass is claimed for these latest changes; final exact-SHA validation remains pending.
