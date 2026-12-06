@@ -84,19 +84,31 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'profiles.created_at',
                 'profiles.updated_at',
             ])
-            ->map(static fn (object $profile): array => [
-                'id' => (int) $profile->id,
-                'branchId' => $profile->branch_id === null ? null : (int) $profile->branch_id,
-                'branchName' => $profile->branch_name,
-                'sellerLegalName' => (string) $profile->seller_legal_name,
-                'taxpayerIdentifier' => (string) $profile->taxpayer_identifier,
-                'terminalId' => (string) $profile->terminal_id,
-                'economicCode' => $profile->economic_code,
-                'environment' => (string) $profile->environment,
-                'providerKey' => (string) $profile->provider_key,
-                'status' => (string) $profile->status,
-                'updatedAt' => $profile->updated_at,
-            ]);
+            ->map(static function (object $profile) use ($branchScope): array {
+                $isSharedWorkspaceProfile = $profile->branch_id === null;
+                $maskSharedIdentifiers = $branchScope !== null && $isSharedWorkspaceProfile;
+
+                return [
+                    'id' => (int) $profile->id,
+                    'branchId' => $profile->branch_id === null ? null : (int) $profile->branch_id,
+                    'branchName' => $profile->branch_name,
+                    'sellerLegalName' => (string) $profile->seller_legal_name,
+                    'taxpayerIdentifier' => $maskSharedIdentifiers
+                        ? '••••'.mb_substr((string) $profile->taxpayer_identifier, -4)
+                        : (string) $profile->taxpayer_identifier,
+                    'terminalId' => $maskSharedIdentifiers
+                        ? '•••'.mb_substr((string) $profile->terminal_id, -3)
+                        : (string) $profile->terminal_id,
+                    'economicCode' => $maskSharedIdentifiers && filled($profile->economic_code)
+                        ? '••••'.mb_substr((string) $profile->economic_code, -4)
+                        : $profile->economic_code,
+                    'identifiersMasked' => $maskSharedIdentifiers,
+                    'environment' => (string) $profile->environment,
+                    'providerKey' => (string) $profile->provider_key,
+                    'status' => (string) $profile->status,
+                    'updatedAt' => $profile->updated_at,
+                ];
+            });
 
         $latestProfileSubmissions = DB::table('tax_invoice_profile_events as events')
             ->leftJoin('users', 'users.id', '=', 'events.actor_user_id')
@@ -127,9 +139,7 @@ final class WorkspaceTaxInvoiceController extends Controller
         $submissions = DB::table('tax_invoice_outbox')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
-            ->when($branchScope !== null, fn ($query) => $query->where(function ($nested) use ($branchScope): void {
-                $nested->whereNull('branch_id')->orWhereIn('branch_id', $branchScope);
-            }))
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(100)
