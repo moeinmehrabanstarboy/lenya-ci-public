@@ -667,7 +667,7 @@ class StoreCatalogExtensionService
             ],
             'warehouses' => $warehouses,
             'balances' => $balances,
-            'priceLists' => $priceLists->map(function (object $list) use ($priceItems): array {
+            'priceLists' => $priceLists->map(function (object $list) use ($priceItems, $canViewFinance): array {
                 return [
                     'id' => (int) $list->id,
                     'branchId' => $list->branch_id === null ? null : (int) $list->branch_id,
