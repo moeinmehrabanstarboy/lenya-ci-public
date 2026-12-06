@@ -221,34 +221,6 @@ const requestKey = () =>
 const money = (amount: string | null, currency: string | null) =>
     amount === null ? '—' : amount + ' ' + (currency ?? '');
 
-const compareDecimalAmounts = (left: string, right: string): number | null => {
-    const toScaledInteger = (value: string): string | null => {
-        const match = /^(0|[1-9][0-9]{0,15})(?:\.([0-9]{1,4}))?$/.exec(
-            value.trim(),
-        );
-
-        if (!match) return null;
-
-        return (match[1] + (match[2] ?? '').padEnd(4, '0')).replace(
-            /^0+(?=\d)/,
-            '',
-        );
-    };
-
-    const normalizedLeft = toScaledInteger(left);
-    const normalizedRight = toScaledInteger(right);
-
-    if (normalizedLeft === null || normalizedRight === null) return null;
-    if (normalizedLeft.length !== normalizedRight.length) {
-        return normalizedLeft.length < normalizedRight.length ? -1 : 1;
-    }
-
-    return normalizedLeft === normalizedRight
-        ? 0
-        : normalizedLeft < normalizedRight
-          ? -1
-          : 1;
-};
 const nightsBetween = (arrival: string, departure: string) => {
     const start = new Date(arrival + 'T00:00:00');
     const end = new Date(departure + 'T00:00:00');
