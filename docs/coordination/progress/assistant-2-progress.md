@@ -500,3 +500,15 @@ Base branch HEAD: `fe207422ab5c9977b0589a1c09fa03f748e8e3d6`
 - No account ID/code is seeded, no opening-offset / variance / scrap mapping is created, and no GL posting is enabled by this schema.
 - Migration rollback removes only its own triggers and table.
 - Migration test execution is pending GitHub Actions on the resulting branch SHA.
+
+
+## Service implementation checkpoint — Finance-managed chart-account mapping revisions
+
+- Current verified branch HEAD before service implementation: `37280104e9512444311fbf5bee177211cfde5607`. The new immutable table migration from the preceding checkpoint is retained; no duplicate migration will be created.
+- Next logical changes: add a dedicated `ManufacturingLedgerAccountMappingService` for Finance Manage authorization, append-only revision creation, explicit active asset chart-account validation, reason, idempotency, same-Workspace locking and shared Audit; expose current/history rows and active asset choices only to Finance Manage users.
+- Integrate the read model into manufacturing page data, add a rate-limited route/controller action and the Audit event/subject existence registration.
+- Add Feature tests for two distinct mapping roles, explicit asset choice, tenant/workspace isolation, authorization denial, idempotent retry, revision history, audit and DB immutability.
+- UI will show the existing revision history and require a human selection; never preselect an account or imply any GL posting has been enabled.
+- Planned files: `app/Services/Manufacturing/ManufacturingLedgerAccountMappingService.php`, `app/Services/Manufacturing/ManufacturingService.php`, `app/Http/Controllers/Manufacturing/ManufacturingController.php`, `routes/manufacturing.php`, `app/Services/Audit/RecordAuditEvent.php`, `resources/js/pages/workspaces/manufacturing/index.tsx`, `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php`, and this Progress file.
+- GL posting remains disabled. This feature records approved account roles only; no journal entry is posted.
+- No change planned to shared ledger behavior, cheque, payroll, subscription, `development`, `main` or other assistant branches.
