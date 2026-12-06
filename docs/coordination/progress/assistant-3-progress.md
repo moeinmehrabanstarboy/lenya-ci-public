@@ -756,3 +756,23 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - Review subscription transition ordering across Vandar vs Stripe and make sure stale external Vandar callbacks cannot overwrite a more recent terminal provider state.
 - Inspect Vandar refund final-status limitations and update the operations checklist without guessing undocumented endpoints.
 - Review queue recovery commands and scheduled task registration for SMS, Webhook, Import, Export and payment reconciliation.
+
+
+## Webhook recovery retry-generation preservation — plan before implementation
+
+### Finding
+- `SendWebhookDeliveryJob` carries a manual retry generation and `WebhookService::deliver/markFailed` deliberately reject stale generations.
+- `WebhookService::retry` increments `manual_retry_count` and dispatches the matching generation.
+- `RecoverStuckCustomerIntegrations::recoverWebhooks` currently returns only a delivery ID and dispatches `SendWebhookDeliveryJob($id)`, whose default generation is zero.
+- Consequently a stale/retrying delivery from manual retry generation 1–3 is requeued as generation zero and immediately ignored by the worker. Its status can remain retrying indefinitely.
+
+### Planned correction
+1. Have the recovery transaction return both the delivery ID and its locked `manual_retry_count` generation when it successfully changes the delivery to retrying.
+2. Dispatch the recovered Webhook job with the exact generation snapshot from that transaction.
+3. Extend the existing stale-worker recovery Feature test with a second stale Webhook in generation 2; assert the recovered job carries generation 2 and the current generation state is preserved.
+4. Keep stale jobs from older generations rejected by the existing service guards.
+
+### Constraints
+- Do not increment manual retry count during automatic recovery; manual retry cap remains three owner-initiated retries.
+- Keep attempt counters, idempotency key and payload unchanged.
+- Preserve status/attempt compare-and-swap checks during recovery.
