@@ -2813,9 +2813,10 @@ final class ProjectAccountingService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $contract || $contract->status !== 'active') {
-                throw ValidationException::withMessages(['contract_id' => 'قرارداد فعال همین پروژه انتخاب کنید.']);
+            if (! $contract) {
+                throw ValidationException::withMessages(['contract_id' => 'قرارداد معتبر همین پروژه انتخاب کنید.']);
             }
+            $contractIsActive = $contract->status === 'active';
 
             $correctionId = isset($data['correction_of_id']) && $data['correction_of_id'] !== ''
                 ? (int) $data['correction_of_id']
@@ -2959,6 +2960,121 @@ final class ProjectAccountingService
 
             if (Decimal::compare($gross, '0') <= 0) {
                 throw ValidationException::withMessages(['items' => 'مبلغ ناخالص صورت‌وضعیت باید بزرگ‌تر از صفر باشد.']);
+            }
+
+            $deductionsInput = $this->decimal($data['deductions_amount'] ?? '0', 'deductions_amount');
+            $deductions = $this->currencyPolicy->normalize(
+                $deductionsInput,
+                $currencyPrecision,
+                $roundingMode,
+            );
+            if (Decimal::compare($deductionsInput, '0') > 0
+                && Decimal::compare($deductions, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'deductions_amount' => 'مبلغ کسورات پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
+            // Resolve an idempotent retry before re-evaluating current cumulative
+            // caps. Later valuations or amendments must not invalidate an operation
+            // that already committed under the same key and payload.
+            $existingRetry = DB::table('project_accounting_valuations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingRetry) {
+                $requestedAdvanceInput = isset($data['advance_recovery'])
+                    ? $this->decimal($data['advance_recovery'], 'advance_recovery')
+                    : null;
+                $requestedRetentionInput = isset($data['retention_amount'])
+                    ? $this->decimal($data['retention_amount'], 'retention_amount')
+                    : null;
+
+                $explicitAmountsMatch = true;
+                if ($requestedAdvanceInput !== null) {
+                    $requestedAdvance = $this->currencyPolicy->normalize(
+                        $requestedAdvanceInput,
+                        $currencyPrecision,
+                        $roundingMode,
+                    );
+                    if (Decimal::compare($requestedAdvanceInput, '0') > 0
+                        && Decimal::compare($requestedAdvance, '0') <= 0) {
+                        throw ValidationException::withMessages([
+                            'advance_recovery' => 'مبلغ استهلاک پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
+                        ]);
+                    }
+                    $explicitAmountsMatch = $explicitAmountsMatch
+                        && Decimal::compare($requestedAdvance, (string) $existingRetry->advance_recovery) === 0;
+                }
+
+                if ($requestedRetentionInput !== null) {
+                    $requestedRetention = $this->currencyPolicy->normalize(
+                        $requestedRetentionInput,
+                        $currencyPrecision,
+                        $roundingMode,
+                    );
+                    if (Decimal::compare($requestedRetentionInput, '0') > 0
+                        && Decimal::compare($requestedRetention, '0') <= 0) {
+                        throw ValidationException::withMessages([
+                            'retention_amount' => 'مبلغ سپرده پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
+                        ]);
+                    }
+                    $explicitAmountsMatch = $explicitAmountsMatch
+                        && Decimal::compare($requestedRetention, (string) $existingRetry->retention_amount) === 0;
+                }
+
+                $existingAdvance = (string) $existingRetry->advance_recovery;
+                $existingRetention = (string) $existingRetry->retention_amount;
+                $existingNet = Decimal::subtract(
+                    $gross,
+                    Decimal::add(Decimal::add($existingAdvance, $existingRetention), $deductions),
+                );
+                $retryHash = hash('sha256', json_encode([
+                    'project_id' => $projectId,
+                    'contract_id' => $contractId,
+                    'revision_id' => $revisionId,
+                    'type' => $type,
+                    'period_start' => $periodStart,
+                    'period_end' => $periodEnd,
+                    'gross' => $gross,
+                    'advance' => $existingAdvance,
+                    'retention' => $existingRetention,
+                    'deductions' => $deductions,
+                    'net' => $existingNet,
+                    'items' => $normalizedItems,
+                    'correction_of_id' => $correctionId,
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+                $identityMatches = (int) $existingRetry->project_id === $projectId
+                    && (int) $existingRetry->contract_id === $contractId
+                    && (int) $existingRetry->contract_revision_id === $revisionId
+                    && (string) $existingRetry->valuation_type === $type
+                    && (string) $existingRetry->period_start === $periodStart
+                    && (string) $existingRetry->period_end === $periodEnd
+                    && strtoupper((string) $existingRetry->currency) === strtoupper((string) $revision->currency)
+                    && ($existingRetry->correction_of_id === null
+                        ? null
+                        : (int) $existingRetry->correction_of_id) === $correctionId
+                    && Decimal::compare((string) $existingRetry->gross_amount, $gross) === 0
+                    && Decimal::compare((string) $existingRetry->deductions_amount, $deductions) === 0
+                    && Decimal::compare((string) $existingRetry->net_amount, $existingNet) === 0;
+
+                if (! $identityMatches
+                    || ! $explicitAmountsMatch
+                    || ! hash_equals((string) $existingRetry->payload_hash, $retryHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه برای صورت‌وضعیت دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existingRetry->id;
+            }
+
+            if (! $contractIsActive) {
+                throw ValidationException::withMessages(['contract_id' => 'قرارداد فعال همین پروژه انتخاب کنید.']);
             }
 
             $alreadyValued = DB::table('project_accounting_valuations as valuations')
@@ -3171,19 +3287,6 @@ final class ProjectAccountingService
                     'retention_amount' => 'مبلغ سپرده از مانده سقف تجمعی سپرده نسخه جاری قرارداد بیشتر است.',
                 ]);
             }
-            $deductionsInput = $this->decimal($data['deductions_amount'] ?? '0', 'deductions_amount');
-            $deductions = $this->currencyPolicy->normalize(
-                $deductionsInput,
-                $currencyPrecision,
-                $roundingMode,
-            );
-            if (Decimal::compare($deductionsInput, '0') > 0
-                && Decimal::compare($deductions, '0') <= 0) {
-                throw ValidationException::withMessages([
-                    'deductions_amount' => 'مبلغ کسورات پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
-                ]);
-            }
-
             $deductionsTotal = Decimal::add(Decimal::add($advance, $retention), $deductions);
             if (Decimal::compare($deductionsTotal, $gross) > 0) {
                 throw ValidationException::withMessages(['deductions_amount' => 'مجموع پیش‌پرداخت مستهلک‌شده، سپرده و کسورات از مبلغ ناخالص بیشتر است.']);
