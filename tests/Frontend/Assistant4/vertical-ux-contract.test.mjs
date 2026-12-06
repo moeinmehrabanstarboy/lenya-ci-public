@@ -51,6 +51,19 @@ void test('Store operations use server pagination and guarded live mutations', (
     }
 });
 
+void test('Finance managers can view operational financial data while settlement remains manage-gated', () => {
+    const restaurant = read('app/Services/Restaurant/RestaurantService.php');
+    const gaming = read('app/Services/Gaming/GamingCenterService.php');
+    const hospitality = read('app/Services/Hospitality/HospitalityService.php');
+
+    assert.ok(restaurant.includes("|| $this->permissions->allows($workspaceRole, 'finance.manage'"));
+    assert.ok(gaming.includes("|| $this->permissions->allows($workspaceRole, 'finance.manage'"));
+    assert.ok(gaming.includes("|| $this->permissions->allows((string) $workspaceRole, 'finance.manage'"));
+    assert.ok(hospitality.includes("'canViewFinance' => $canViewFinance"));
+    assert.ok(hospitality.includes("'canSettle' => $canManageFinance"));
+    assert.ok(hospitality.includes("$this->permissions->allows($role, 'finance.view'"));
+});
+
 void test('POS only exposes inputs consumed by the server financial contract', () => {
     const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
     const controller = read('app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php');

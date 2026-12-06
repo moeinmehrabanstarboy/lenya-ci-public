@@ -270,7 +270,8 @@ class RestaurantService
             ->writableBusinessWorkspaceIds($tenant)
             ->contains((int) $workspace->getKey());
         $canManage = $canManage && $isWorkspaceWritable;
-        $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey());
+        $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey())
+            || $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
         $canSettle = $isWorkspaceWritable
             && $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
         $reservationNow = now()->utc();

@@ -310,6 +310,12 @@
 - Removed the inert selector and payload, retaining the required payment account and exact order amount. The UI now explains that the revenue account follows the Workspace chart of accounts instead of implying a per-sale category choice.
 - Added a source-contract regression. No tests/CI were executed.
 
+## Active finance visibility checkpoint — View versus manage permissions
+
+- Restaurant and Gaming financial payloads now treat finance.manage as an implicit finance.view permission, matching Shared Operations and operational reports. Settlement actions remain gated by finance.manage.
+- Hospitality now separates canViewFinance from canSettle: read-only finance viewers can see reservation totals, folio totals/items/payments and account/category context, while settlement controls still require finance.manage and writable Workspace entitlement.
+- Added Frontend source-contract assertions. No tests/CI were executed.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.

@@ -144,6 +144,10 @@ class HospitalityService
             throw new AuthorizationException('برای مشاهده عملیات اقامتگاه این شعبه، عضویت شعبه‌ای فعال لازم است.');
         }
 
+        $canManageFinance = $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey());
+        $canViewFinance = $this->permissions->allows($role, 'finance.view', (int) $workspace->getKey())
+            || $canManageFinance;
+
         return [
             $tenant,
             $workspace,
@@ -151,7 +155,8 @@ class HospitalityService
             $branch,
             strtoupper((string) $organization->currency),
             $canManage,
-            $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey()),
+            $canManageFinance,
+            $canViewFinance,
         ];
     }
 
@@ -569,7 +574,7 @@ class HospitalityService
 
     public function pageData(int $workspaceId, int $branchId, User $actor): array
     {
-        [$tenant, $workspace, $organization, $branch, $currency, $canManage, $canManageFinance] =
+        [$tenant, $workspace, $organization, $branch, $currency, $canManage, $canManageFinance, $canViewFinance] =
             $this->context($workspaceId, $branchId, $actor);
         $isWorkspaceWritable = $this->entitlements
             ->writableBusinessWorkspaceIds($tenant)
@@ -841,19 +846,20 @@ class HospitalityService
             'branch' => ['id' => $branch->id, 'name' => $branch->name],
             'canManage' => $canManage,
             'canSettle' => $canManageFinance,
+            'canViewFinance' => $canViewFinance,
             'roomTypes' => $roomTypes->values(),
             'rooms' => $rooms->values(),
             'rates' => $rates->values(),
             'reservations' => $reservations->map(fn (object $reservation): array => [
                 ...(array) $reservation,
-                'nightly_rate_snapshot' => $canManageFinance ? (string) $reservation->nightly_rate_snapshot : null,
-                'subtotal_amount' => $canManageFinance ? (string) $reservation->subtotal_amount : null,
-                'tax_rate' => $canManageFinance ? (string) $reservation->tax_rate : null,
-                'tax_amount' => $canManageFinance ? (string) $reservation->tax_amount : null,
-                'total_amount' => $canManageFinance ? (string) $reservation->total_amount : null,
-                'deposit_amount' => $canManageFinance ? (string) $reservation->deposit_amount : null,
-                'penalty_amount' => $canManageFinance ? (string) $reservation->penalty_amount : null,
-                'deposit_refundable_amount' => $canManageFinance ? (string) $reservation->deposit_refundable_amount : null,
+                'nightly_rate_snapshot' => $canViewFinance ? (string) $reservation->nightly_rate_snapshot : null,
+                'subtotal_amount' => $canViewFinance ? (string) $reservation->subtotal_amount : null,
+                'tax_rate' => $canViewFinance ? (string) $reservation->tax_rate : null,
+                'tax_amount' => $canViewFinance ? (string) $reservation->tax_amount : null,
+                'total_amount' => $canViewFinance ? (string) $reservation->total_amount : null,
+                'deposit_amount' => $canViewFinance ? (string) $reservation->deposit_amount : null,
+                'penalty_amount' => $canViewFinance ? (string) $reservation->penalty_amount : null,
+                'deposit_refundable_amount' => $canViewFinance ? (string) $reservation->deposit_refundable_amount : null,
                 'events' => $reservationEvents->get($reservation->id, collect())->map(fn (object $event): array => [
                     'id' => (int) $event->id,
                     'fromStatus' => $event->from_status,
@@ -864,19 +870,19 @@ class HospitalityService
             ])->values(),
             'stays' => $stays->map(fn (object $stay): array => [
                 ...(array) $stay,
-                'folio_total' => $canManageFinance ? (string) $stay->folio_total : null,
-                'folio_subtotal' => $canManageFinance ? (string) $stay->folio_subtotal : null,
-                'folio_tax' => $canManageFinance ? (string) $stay->folio_tax : null,
-                'folio_paid' => $canManageFinance ? (string) $stay->folio_paid : null,
-                'folio_deposit_applied' => $canManageFinance ? (string) $stay->folio_deposit_applied : null,
-                'folio_remaining' => $canManageFinance && $stay->folio_total !== null
+                'folio_total' => $canViewFinance ? (string) $stay->folio_total : null,
+                'folio_subtotal' => $canViewFinance ? (string) $stay->folio_subtotal : null,
+                'folio_tax' => $canViewFinance ? (string) $stay->folio_tax : null,
+                'folio_paid' => $canViewFinance ? (string) $stay->folio_paid : null,
+                'folio_deposit_applied' => $canViewFinance ? (string) $stay->folio_deposit_applied : null,
+                'folio_remaining' => $canViewFinance && $stay->folio_total !== null
                     ? Decimal::subtract((string) $stay->folio_total, (string) $stay->folio_paid)
                     : null,
-                'folio_recognized_at' => $canManageFinance ? $stay->folio_recognized_at : null,
-                'folioItems' => $canManageFinance
+                'folio_recognized_at' => $canViewFinance ? $stay->folio_recognized_at : null,
+                'folioItems' => $canViewFinance
                     ? $folioItems->get($stay->folio_id, collect())->map(fn (object $item): array => (array) $item)->values()
                     : collect(),
-                'folioPayments' => $canManageFinance
+                'folioPayments' => $canViewFinance
                     ? $folioPayments->get($stay->folio_id, collect())->map(fn (object $payment): array => (array) $payment)->values()
                     : collect(),
             ])->values(),
@@ -892,7 +898,7 @@ class HospitalityService
                 ])->values(),
             ])->values(),
             'assignees' => $assignees,
-            'financialAccounts' => $canManageFinance
+            'financialAccounts' => $canViewFinance
                 ? DB::table('financial_accounts')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -905,7 +911,7 @@ class HospitalityService
                     ->get(['id', 'name', 'currency', 'branch_id'])
                     ->values()
                 : collect(),
-            'incomeCategories' => $canManageFinance
+            'incomeCategories' => $canViewFinance
                 ? DB::table('financial_categories')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())

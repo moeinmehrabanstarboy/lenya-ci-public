@@ -676,7 +676,8 @@ class GamingCenterService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->value('role');
-        $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey());
+        $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey())
+            || $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
         $canSettle = $isWorkspaceWritable
             && $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
 
@@ -1132,7 +1133,8 @@ class GamingCenterService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->value('role');
-        $canViewFinance = $this->permissions->allows((string) $workspaceRole, 'finance.view', (int) $workspace->getKey());
+        $canViewFinance = $this->permissions->allows((string) $workspaceRole, 'finance.view', (int) $workspace->getKey())
+            || $this->permissions->allows((string) $workspaceRole, 'finance.manage', (int) $workspace->getKey());
 
         $financial = null;
         if ($canViewFinance) {
