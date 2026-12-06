@@ -9,7 +9,7 @@
 - Required base: `946bb5ef847bef892fb3a0238d37ccf7376d7309`
 - Base parent / development at assignment: `77be2108a658aa12c58c828d0fa9e76277bc105c`
 - Initial branch HEAD: `946bb5ef847bef892fb3a0238d37ccf7376d7309`
-- Latest commit: `946bb5ef847bef892fb3a0238d37ccf7376d7309` (before this progress-file checkpoint)
+- Latest commit before this audit checkpoint: `8da175bda2976ccdd61b4e8fbaa7c35dcb29ce9b` (initial durable progress record)
 - Initial working tree: not available through GitHub connector; no remote file changes observed on the assigned branch.
 - Main must remain unchanged. Do not edit development, other workstreams, or other branches. Do not force-push or delete branches.
 
@@ -72,7 +72,7 @@ The development tree already contains implementation and tests for most requeste
 ## Files changed by this workstream
 
 - At assignment start: none.
-- Expected first file: `docs/coordination/progress/assistant-3-progress.md`.
+- `docs/coordination/progress/assistant-3-progress.md` (created in commit `8da175bda2976ccdd61b4e8fbaa7c35dcb29ce9b`; updating at each checkpoint).
 
 ## Partial work / recovery notes
 
@@ -121,3 +121,27 @@ The development tree already contains implementation and tests for most requeste
 - Workstream progress: **0% independently audited/completed by this assistant** at initial discovery. Existing upstream implementation is substantial but must not be counted as verified before code/test audit.
 - Repository inventory: complete enough to identify existing domains and avoid duplicate implementation; detailed file-by-file audit pending.
 - First checkpoint next action: commit this progress record, then audit `docs/coordination/extension-workstreams/assistant-3-customer-data-integrations.md`, `docs/payments.md`, `docs/product/subscriptions/backend-contract.md`, `docs/integrations/sms-provider-contract.md` and `docs/api/v1/openapi.yaml` before selecting the first payment/subscription test and code path.
+
+
+## Payment audit checkpoint — 2026-12-06
+
+### Audited contracts and implementation
+- Read `docs/payments.md`, `docs/product/subscriptions/backend-contract.md`, `docs/product/subscriptions-entitlements.md`, `docs/integrations/sms-provider-contract.md`, and the prior customer/integrations workstream log.
+- Reviewed Vandar and Stripe checkout/refund services, Stripe webhook controller, Payment and PaymentEvent models, payment-event migration, Subscription and SubscriptionEvent models/migration, cancellation and plan-change services, Vandar withdrawal reconciliation, current payment tests and Payment Gateway workflow.
+- Payment ledger history is enforced at the database layer for payments: payment creation/status transitions append PaymentEvent rows and direct SQL cannot mutate payment identity or erase history.
+- Subscription history has immutable model-level update/delete guards, but the reviewed Stripe/Vandar webhook/billing paths include direct subscription-table updates. These paths need a dedicated audit/event-history review before they can be considered complete.
+- The legacy subscription backend-contract document is stale: it says checkout/payment/webhook/renewal are out of scope, while current code and `docs/payments.md` implement Vandar/Stripe billing paths. Documentation reconciliation is required.
+- Existing payment integration test suite covers checkout, signature/timestamp verification, payment confirmation, refunds and Vandar direct-debit/reconciliation. Current tests do not include Stripe's partial-refund charge event behavior.
+
+### Confirmed defect — Stripe partial refund
+- Official Stripe Event API docs describe `charge.refunded` as occurring for both full and partial refunds (source: https://docs.stripe.com/api/events/retrieve).
+- Current `StripeWebhookController` marks any matching Stripe Payment as `refunded` on `charge.refunded` without comparing cumulative `amount_refunded` with the original Payment amount or validating original charge amount/currency.
+- This can mark a partially refunded payment as fully refunded.
+- Planned correction: validate payment intent, amount and currency; compare cumulative `amount_refunded` to the immutable original amount; leave partial refunds non-final and append a dedicated immutable PaymentEvent with the provider event ID and cumulative amount; mark `refunded` only when the full original amount has been refunded. Add tests for partial, full, duplicate and invalid/mismatched callback data.
+- Do not silently convert a partial provider refund into a full refund or infer the missing amount.
+
+### Planned next checkpoint
+1. Add the defect and correction plan to the branch log (this checkpoint).
+2. Implement Stripe partial/full refund callback handling using the existing immutable PaymentEvent model and provider-event deduplication.
+3. Add focused regression tests; preserve existing full refund and webhook behavior.
+4. Trigger and inspect Payment Gateway CI via a draft PR only after the code change is ready for validation.
