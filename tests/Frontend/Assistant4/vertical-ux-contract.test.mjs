@@ -544,3 +544,30 @@ void test('Restaurant dine-in order locks the arrived reservation before its din
     assert.ok(createOrder.includes("'status', 'arrived'"));
     assert.ok(createOrder.includes("'status' => 'seated'"));
 });
+
+void test('Hospitality check-out locks stay reservation room and Folio in a consistent order', () => {
+    const service = read('app/Services/Hospitality/HospitalityService.php');
+    const checkOutStart = service.indexOf('public function checkOut(');
+    const addFolioItemStart = service.indexOf(
+        'public function addFolioItem(',
+        checkOutStart,
+    );
+    assert.ok(checkOutStart >= 0 && addFolioItemStart > checkOutStart);
+
+    const checkOut = service.slice(checkOutStart, addFolioItemStart);
+    const stayLock = checkOut.indexOf("DB::table('hospitality_stays')");
+    const reservationLock = checkOut.indexOf(
+        "DB::table('hospitality_reservations')",
+    );
+    const roomLock = checkOut.indexOf("DB::table('hospitality_rooms')");
+    const folioLock = checkOut.indexOf("DB::table('hospitality_folios')");
+
+    assert.ok(stayLock >= 0);
+    assert.ok(reservationLock > stayLock);
+    assert.ok(roomLock > reservationLock);
+    assert.ok(folioLock > roomLock);
+    assert.ok(
+        checkOut.indexOf('->lockForUpdate()', reservationLock) < roomLock,
+        'The reservation row must be locked before the room row.',
+    );
+});
