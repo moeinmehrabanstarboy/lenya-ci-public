@@ -1234,3 +1234,17 @@ void test('Hospitality housekeeping inspection result input has an accessible na
     assert.ok(page.includes('maxLength={500}'));
     assert.ok(page.includes("if (nextStatus === 'completed' && !reason.trim())"));
 });
+
+void test('POS finalization requires finance management permission in the client and service', () => {
+    const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+    const controller = read('app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php');
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+
+    assert.ok(page.includes("(section === 'pos' && !canManageFinancials)"));
+    assert.ok(controller.includes("public function postPosSale("));
+    assert.ok(controller.includes("$this->operations->postSale($workspace, $order, $request->user(), $data)"));
+    const postSaleStart = service.indexOf('public function postSale(');
+    const returnRequestStart = service.indexOf('private function normalizedReturnRequest(', postSaleStart);
+    const postSale = service.slice(postSaleStart, returnRequestStart);
+    assert.ok(postSale.includes("$this->assertFinanceWritePermission($workspace->getKey(), $actor)"));
+});
