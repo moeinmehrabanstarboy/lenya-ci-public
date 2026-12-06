@@ -117,6 +117,7 @@ return new class extends Migration
             $table->timestamp('consumed_at')->nullable();
             $table->timestamps();
 
+            $table->unique(['tenant_id', 'workspace_id', 'id'], 'restaurant_order_ingredient_reservations_scope_id_unique');
             $table->foreign(['tenant_id', 'workspace_id', 'branch_id', 'order_id'], 'restaurant_order_ingredient_order_fk')
                 ->references(['tenant_id', 'workspace_id', 'branch_id', 'id'])->on('restaurant_orders')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'order_id', 'order_item_id'], 'restaurant_order_ingredient_order_item_fk')
