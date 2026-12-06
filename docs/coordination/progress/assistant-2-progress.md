@@ -488,3 +488,15 @@ Base branch HEAD: `fe207422ab5c9977b0589a1c09fa03f748e8e3d6`
 - No automatic GL posting is enabled by this feature; it only captures approved account mapping. Do not expose a production-posting action until the source-bound bridge is designed and tested.
 - Planned files: a new migration; new mapping model/service or methods inside ManufacturingService (prefer dedicated service); ManufacturingController; routes/manufacturing.php; manufacturing index TSX; ManufacturingWorkflowTest; RecordAuditEvent allowlists; Progress.
 - Exact next step: add the migration with composite Tenant/Workspace/chart-account FKs, role+revision unique key and MySQL/SQLite immutability triggers; then implement the Finance-authorized revision action.
+
+
+## Migration checkpoint — immutable manufacturing account-mapping history
+
+- Added `database/migrations/2026_12_06_110000_create_manufacturing_ledger_account_mappings.php` to create Workspace/Tenant-scoped account-mapping history.
+- Mapping roles are data values only; the service will accept only `inventory_asset` and `work_in_progress_asset`.
+- Composite foreign keys enforce exact Workspace and Chart Account ownership.
+- Unique keys enforce one revision number per role and one idempotency key per Workspace.
+- MySQL and SQLite triggers reject every update/delete; a changed mapping is a new revision.
+- No account ID/code is seeded, no opening-offset / variance / scrap mapping is created, and no GL posting is enabled by this schema.
+- Migration rollback removes only its own triggers and table.
+- Migration test execution is pending GitHub Actions on the resulting branch SHA.
