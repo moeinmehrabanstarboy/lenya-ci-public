@@ -1825,7 +1825,7 @@ class RecordAuditEvent
             $from = $metadata['from'] ?? null;
             $to = $metadata['to'] ?? null;
 
-            if (! is_string($from) || ! in_array($from, ['confirmed', 'arrived'], true)
+            if (! is_string($from) || ! in_array($from, ['confirmed', 'arrived', 'seated'], true)
                 || ! is_string($to) || ! in_array($to, ['arrived', 'cancelled', 'no_show'], true)) {
                 throw new InvalidArgumentException('Invalid restaurant reservation status audit metadata.');
             }
