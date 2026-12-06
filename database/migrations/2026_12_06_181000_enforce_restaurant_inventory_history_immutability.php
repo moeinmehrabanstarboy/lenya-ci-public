@@ -6,27 +6,27 @@ use Illuminate\Support\Facades\DB;
 return new class extends Migration
 {
     private const TRIGGERS = [
-        {
-                'table' => "restaurant_inventory_setting_events",
-                'update' => "restaurant_inventory_history_1_update",
-                'delete' => "restaurant_inventory_history_1_delete"
-        },
-        {
-                'table' => "restaurant_menu_item_recipes",
-                'update' => "restaurant_inventory_history_2_update",
-                'delete' => "restaurant_inventory_history_2_delete"
-        },
-        {
-                'table' => "restaurant_menu_item_recipe_ingredients",
-                'update' => "restaurant_inventory_history_3_update",
-                'delete' => "restaurant_inventory_history_3_delete"
-        },
-        {
-                'table' => "restaurant_order_ingredient_reservation_events",
-                'update' => "restaurant_inventory_history_4_update",
-                'delete' => "restaurant_inventory_history_4_delete"
-        }
-];
+        [
+            'table' => 'restaurant_inventory_setting_events',
+            'update' => 'restaurant_inventory_history_1_update',
+            'delete' => 'restaurant_inventory_history_1_delete',
+        ],
+        [
+            'table' => 'restaurant_menu_item_recipes',
+            'update' => 'restaurant_inventory_history_2_update',
+            'delete' => 'restaurant_inventory_history_2_delete',
+        ],
+        [
+            'table' => 'restaurant_menu_item_recipe_ingredients',
+            'update' => 'restaurant_inventory_history_3_update',
+            'delete' => 'restaurant_inventory_history_3_delete',
+        ],
+        [
+            'table' => 'restaurant_order_ingredient_reservation_events',
+            'update' => 'restaurant_inventory_history_4_update',
+            'delete' => 'restaurant_inventory_history_4_delete',
+        ],
+    ];
 
     public function up(): void
     {
