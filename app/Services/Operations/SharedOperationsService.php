@@ -1794,10 +1794,20 @@ class SharedOperationsService
                 if ($balance->average_unit_cost !== null || $balance->valuation_currency !== null) {
                     throw ValidationException::withMessages(['unit_cost' => 'این موجودی قبلاً ارزش‌گذاری شده است و ارزش‌گذاری مجدد مستقیم مجاز نیست.']);
                 }
-                if (DB::table('operations_inventory_movements')
+                $existingValuation = DB::table('operations_inventory_movements')
                     ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                    ->where('idempotency_key', $data['idempotency_key'])->exists()) {
-                    throw ValidationException::withMessages(['idempotency_key' => 'این درخواست قبلاً ثبت شده است.']);
+                    ->where('idempotency_key', $data['idempotency_key'])->first();
+                if ($existingValuation) {
+                    if ($existingValuation->type === 'opening_valuation'
+                        && (int) $existingValuation->product_id === (int) $data['product_id']
+                        && (int) $existingValuation->warehouse_id === (int) $data['warehouse_id']
+                        && Decimal::compare((string) $existingValuation->unit_cost, $unitCost) === 0
+                        && strtoupper((string) $existingValuation->valuation_currency) === $currency
+                        && (string) $existingValuation->reason === $reason) {
+                        return;
+                    }
+
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای ارزش‌گذاری متفاوتی استفاده شده است.']);
                 }
                 DB::table('operations_stock_balances')->where('id', $balance->id)->update([
                     'average_unit_cost' => $unitCost,
