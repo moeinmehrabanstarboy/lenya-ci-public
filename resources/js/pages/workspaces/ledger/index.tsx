@@ -859,59 +859,62 @@ export default function WorkspaceLedger({
                                         onSubmit={submitCategory}
                                         className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
                                     >
-                                    <div className="space-y-2">
-                                        <Label htmlFor="category_type">
-                                            نوع
-                                        </Label>
-                                        <select
-                                            id="category_type"
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                            value={categoryType}
-                                            onChange={(event) => {
-                                                const value = event.target
-                                                    .value as
-                                                    | 'income'
-                                                    | 'expense';
-                                                setCategoryType(value);
-                                                category.setData('type', value);
-                                            }}
-                                        >
-                                            <option value="income">
-                                                درآمد
-                                            </option>
-                                            <option value="expense">
-                                                هزینه
-                                            </option>
-                                        </select>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="category_name">
-                                            {categoryLabels[categoryType]}
-                                        </Label>
-                                        <Input
-                                            id="category_name"
-                                            value={category.data.name}
-                                            onChange={(event) =>
-                                                category.setData(
-                                                    'name',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            maxLength={120}
-                                            required
-                                        />
-                                        <InputError
-                                            message={category.errors.name}
-                                        />
-                                    </div>
-                                    <div className="flex items-end">
-                                        <Button
-                                            type="submit"
-                                            disabled={category.processing}
-                                        >
-                                            افزودن
-                                        </Button>
-                                    </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="category_type">
+                                                نوع
+                                            </Label>
+                                            <select
+                                                id="category_type"
+                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                value={categoryType}
+                                                onChange={(event) => {
+                                                    const value = event.target
+                                                        .value as
+                                                        | 'income'
+                                                        | 'expense';
+                                                    setCategoryType(value);
+                                                    category.setData(
+                                                        'type',
+                                                        value,
+                                                    );
+                                                }}
+                                            >
+                                                <option value="income">
+                                                    درآمد
+                                                </option>
+                                                <option value="expense">
+                                                    هزینه
+                                                </option>
+                                            </select>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="category_name">
+                                                {categoryLabels[categoryType]}
+                                            </Label>
+                                            <Input
+                                                id="category_name"
+                                                value={category.data.name}
+                                                onChange={(event) =>
+                                                    category.setData(
+                                                        'name',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                maxLength={120}
+                                                required
+                                            />
+                                            <InputError
+                                                message={category.errors.name}
+                                            />
+                                        </div>
+                                        <div className="flex items-end">
+                                            <Button
+                                                type="submit"
+                                                disabled={category.processing}
+                                            >
+                                                افزودن
+                                            </Button>
+                                        </div>
                                     </form>
                                 )}
                                 <div className="mt-4 space-y-2">
@@ -937,7 +940,10 @@ export default function WorkspaceLedger({
                                                     type="button"
                                                     size="sm"
                                                     variant="outline"
-                                                    disabled={pendingStatusKey !== null}
+                                                    disabled={
+                                                        pendingStatusKey !==
+                                                        null
+                                                    }
                                                     onClick={() =>
                                                         toggleFinancialSetting(
                                                             'category',
@@ -947,7 +953,8 @@ export default function WorkspaceLedger({
                                                         )
                                                     }
                                                 >
-                                                    {pendingStatusKey === 'category:' + item.id
+                                                    {pendingStatusKey ===
+                                                    'category:' + item.id
                                                         ? 'در حال ذخیره...'
                                                         : item.is_active
                                                           ? 'غیرفعال‌سازی'
@@ -1039,7 +1046,11 @@ export default function WorkspaceLedger({
                                         <Button
                                             type="submit"
                                             variant="outline"
-                                            disabled={costCenter.processing || (!canManageWorkspaceWide && branches.length === 0)}
+                                            disabled={
+                                                costCenter.processing ||
+                                                (!canManageWorkspaceWide &&
+                                                    branches.length === 0)
+                                            }
                                         >
                                             ثبت مرکز هزینه
                                         </Button>
@@ -1062,12 +1073,19 @@ export default function WorkspaceLedger({
                                             </span>
                                             {(canManageWorkspaceWide ||
                                                 (center.branch_id !== null &&
-                                                    branches.some((branch) => branch.id === center.branch_id))) && (
+                                                    branches.some(
+                                                        (branch) =>
+                                                            branch.id ===
+                                                            center.branch_id,
+                                                    ))) && (
                                                 <Button
                                                     type="button"
                                                     size="sm"
                                                     variant="outline"
-                                                    disabled={pendingStatusKey !== null}
+                                                    disabled={
+                                                        pendingStatusKey !==
+                                                        null
+                                                    }
                                                     onClick={() =>
                                                         toggleFinancialSetting(
                                                             'cost-center',
@@ -1077,7 +1095,8 @@ export default function WorkspaceLedger({
                                                         )
                                                     }
                                                 >
-                                                    {pendingStatusKey === 'cost-center:' + center.id
+                                                    {pendingStatusKey ===
+                                                    'cost-center:' + center.id
                                                         ? 'در حال ذخیره...'
                                                         : center.is_active
                                                           ? 'غیرفعال‌سازی'

@@ -344,7 +344,8 @@ export default function WorkspaceBudgets({
                                     disabled={
                                         form.processing ||
                                         categories.length === 0 ||
-                                        (!canManageWorkspaceWide && branches.length === 0)
+                                        (!canManageWorkspaceWide &&
+                                            branches.length === 0)
                                     }
                                 >
                                     <Plus className="ml-2 size-4" />

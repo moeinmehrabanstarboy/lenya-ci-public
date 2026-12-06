@@ -475,7 +475,8 @@ export default function FinancialAnalyticsPage() {
                             دریافتنی و{' '}
                             {props.cashFlowForecast.counts.includedCheques} از{' '}
                             {props.cashFlowForecast.counts.cheques} چک ·{' '}
-                            {props.cashFlowForecast.counts.unlinkedCheques} چک بدون پیوند
+                            {props.cashFlowForecast.counts.unlinkedCheques} چک
+                            بدون پیوند
                         </p>
                     </div>
 

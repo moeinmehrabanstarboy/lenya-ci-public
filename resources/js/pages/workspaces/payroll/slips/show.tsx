@@ -73,7 +73,11 @@ type Props = {
         employerInsurance: string;
         net: string;
         issuedAt: string | null;
-        calculationSnapshot: { version: string; hash: string; capturedAt: string } | null;
+        calculationSnapshot: {
+            version: string;
+            hash: string;
+            capturedAt: string;
+        } | null;
         timeSummary: TimeSummary | null;
         effectiveTotals: EffectiveTotals | null;
         correctionLines: CorrectionLine[];
@@ -123,7 +127,13 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                     <div className="flex flex-wrap items-center gap-2">
                         {slip.calculationSnapshot ? (
                             <a
-                                href={'/workspaces/' + workspace.id + '/payroll/slips/' + slip.id + '/calculation-snapshot'}
+                                href={
+                                    '/workspaces/' +
+                                    workspace.id +
+                                    '/payroll/slips/' +
+                                    slip.id +
+                                    '/calculation-snapshot'
+                                }
                                 className="inline-flex min-h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium hover:bg-muted"
                             >
                                 <Download className="size-4" />
@@ -173,11 +183,18 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                     </section>
                     {slip.calculationSnapshot ? (
                         <section className="space-y-2 rounded-xl border p-4">
-                            <h2 className="font-semibold">ردپای محاسبه و حسابرسی</h2>
+                            <h2 className="font-semibold">
+                                ردپای محاسبه و حسابرسی
+                            </h2>
                             <p className="text-xs leading-6 text-muted-foreground">
-                                نسخه {slip.calculationSnapshot.version} · ثبت‌شده در {formatWorkspaceDateTime(slip.calculationSnapshot.capturedAt, workspace.timezone)}
+                                نسخه {slip.calculationSnapshot.version} · ثبت‌شده
+                                در{' '}
+                                {formatWorkspaceDateTime(
+                                    slip.calculationSnapshot.capturedAt,
+                                    workspace.timezone,
+                                )}
                             </p>
-                            <p className="break-all font-mono text-xs text-muted-foreground">
+                            <p className="font-mono text-xs break-all text-muted-foreground">
                                 SHA-256: {slip.calculationSnapshot.hash}
                             </p>
                         </section>
@@ -380,7 +397,10 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                                                             )}
                                                         </td>
                                                         <td className="p-2">
-                                                            {formatWorkspaceDateTime(line.postedAt, workspace.timezone)}
+                                                            {formatWorkspaceDateTime(
+                                                                line.postedAt,
+                                                                workspace.timezone,
+                                                            )}
                                                         </td>
                                                     </tr>
                                                 ),
@@ -481,7 +501,13 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                         </p>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                        تاریخ صدور: {slip.issuedAt ? formatWorkspaceDateTime(slip.issuedAt, workspace.timezone) : 'هنوز صادر نشده'}
+                        تاریخ صدور:{' '}
+                        {slip.issuedAt
+                            ? formatWorkspaceDateTime(
+                                  slip.issuedAt,
+                                  workspace.timezone,
+                              )
+                            : 'هنوز صادر نشده'}
                     </p>
                 </article>
             </main>

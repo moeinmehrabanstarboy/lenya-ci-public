@@ -247,7 +247,10 @@ export default function ChequeAgingPage() {
                         ) : (
                             <p className="text-xs text-muted-foreground">
                                 آخرین تغییر:{' '}
-                                {formatWorkspaceDateTime(props.workingCalendar.updatedAt, props.workspace.timezone)}
+                                {formatWorkspaceDateTime(
+                                    props.workingCalendar.updatedAt,
+                                    props.workspace.timezone,
+                                )}
                             </p>
                         )}
                     </div>
@@ -487,7 +490,10 @@ export default function ChequeAgingPage() {
                                                     event.eventKey}
                                             </p>
                                             <span className="text-xs text-muted-foreground">
-                                                {formatWorkspaceDateTime(event.occurredAt, props.workspace.timezone)}
+                                                {formatWorkspaceDateTime(
+                                                    event.occurredAt,
+                                                    props.workspace.timezone,
+                                                )}
                                             </span>
                                         </div>
                                         <p className="text-xs text-muted-foreground">

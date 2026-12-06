@@ -61,7 +61,6 @@ type Props = {
     costCenters: { id: number; name: string; branchId: number | null }[];
 };
 
-
 const employmentTypes = [
     ['permanent', 'دائم'],
     ['fixed_term', 'مدت‌معین'],
@@ -509,26 +508,41 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                     id="cost_center_id"
                                     value={form.data.cost_center_id}
                                     onChange={(event) =>
-                                        form.setData('cost_center_id', event.target.value)
+                                        form.setData(
+                                            'cost_center_id',
+                                            event.target.value,
+                                        )
                                     }
                                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                 >
-                                    <option value="">استفاده از مرکز هزینه پرسنل</option>
+                                    <option value="">
+                                        استفاده از مرکز هزینه پرسنل
+                                    </option>
                                     {props.costCenters
-                                        .filter((center) =>
-                                            center.branchId === null ||
-                                            center.branchId === selectedContract?.branchId,
+                                        .filter(
+                                            (center) =>
+                                                center.branchId === null ||
+                                                center.branchId ===
+                                                    selectedContract?.branchId,
                                         )
                                         .map((center) => (
-                                            <option key={center.id} value={center.id}>
+                                            <option
+                                                key={center.id}
+                                                value={center.id}
+                                            >
                                                 {center.name}
-                                                {center.branchId === null ? ' · عمومی' : ''}
+                                                {center.branchId === null
+                                                    ? ' · عمومی'
+                                                    : ''}
                                             </option>
                                         ))}
                                 </select>
-                                <InputError message={form.errors.cost_center_id} />
+                                <InputError
+                                    message={form.errors.cost_center_id}
+                                />
                                 <p className="text-xs text-muted-foreground">
-                                    انتخاب مرکز هزینه باید با شعبه قرارداد مبنا سازگار باشد.
+                                    انتخاب مرکز هزینه باید با شعبه قرارداد مبنا
+                                    سازگار باشد.
                                 </p>
                             </div>
                         </div>

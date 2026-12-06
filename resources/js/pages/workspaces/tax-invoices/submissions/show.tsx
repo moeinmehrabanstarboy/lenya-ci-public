@@ -62,7 +62,10 @@ const providerLabels: Record<string, string> = {
     unconfigured: 'پیکربندی نشده',
 };
 
-function formatWorkspaceDateTime(value: string | null, timezone: string): string {
+function formatWorkspaceDateTime(
+    value: string | null,
+    timezone: string,
+): string {
     if (!value) {
         return '—';
     }
@@ -142,14 +145,18 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                             سند مبدأ
                         </p>
                         <p>
-                            {sourceLabels[item.sourceType] ?? item.sourceType} #{item.sourceId}
+                            {sourceLabels[item.sourceType] ?? item.sourceType} #
+                            {item.sourceId}
                         </p>
                     </div>
                     <div>
                         <p className="text-xs text-muted-foreground">
                             Provider
                         </p>
-                        <p>{providerLabels[item.providerKey] ?? item.providerKey}</p>
+                        <p>
+                            {providerLabels[item.providerKey] ??
+                                item.providerKey}
+                        </p>
                     </div>
                     <div>
                         <p className="text-xs text-muted-foreground">
@@ -171,7 +178,10 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                             dateTime={item.createdAt}
                             className="text-sm tabular-nums"
                         >
-                            {formatWorkspaceDateTime(item.createdAt, props.workspace.timezone)}
+                            {formatWorkspaceDateTime(
+                                item.createdAt,
+                                props.workspace.timezone,
+                            )}
                         </time>
                     </div>
                     {item.submittedAt ? (
@@ -179,8 +189,14 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                             <p className="text-xs text-muted-foreground">
                                 زمان ارسال بیرونی
                             </p>
-                            <time dateTime={item.submittedAt} className="text-sm tabular-nums">
-                                {formatWorkspaceDateTime(item.submittedAt, props.workspace.timezone)}
+                            <time
+                                dateTime={item.submittedAt}
+                                className="text-sm tabular-nums"
+                            >
+                                {formatWorkspaceDateTime(
+                                    item.submittedAt,
+                                    props.workspace.timezone,
+                                )}
                             </time>
                         </div>
                     ) : null}
@@ -189,8 +205,14 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                             <p className="text-xs text-muted-foreground">
                                 زمان تأیید Provider
                             </p>
-                            <time dateTime={item.confirmedAt} className="text-sm tabular-nums">
-                                {formatWorkspaceDateTime(item.confirmedAt, props.workspace.timezone)}
+                            <time
+                                dateTime={item.confirmedAt}
+                                className="text-sm tabular-nums"
+                            >
+                                {formatWorkspaceDateTime(
+                                    item.confirmedAt,
+                                    props.workspace.timezone,
+                                )}
                             </time>
                         </div>
                     ) : null}
@@ -229,7 +251,10 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                             </h2>
                             <p className="mt-1 text-xs text-muted-foreground">
                                 زمان لغو:{' '}
-                                {formatWorkspaceDateTime(item.cancelledAt, props.workspace.timezone)}
+                                {formatWorkspaceDateTime(
+                                    item.cancelledAt,
+                                    props.workspace.timezone,
+                                )}
                             </p>
                             {item.cancelledBy ? (
                                 <p className="mt-1 text-xs text-muted-foreground">
@@ -262,17 +287,24 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 >
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <p className="font-semibold">
-                                            {eventLabels[event.eventKey] ?? event.eventKey}
+                                            {eventLabels[event.eventKey] ??
+                                                event.eventKey}
                                         </p>
                                         <time
                                             dateTime={event.occurredAt}
                                             className="text-xs text-muted-foreground tabular-nums"
                                         >
-                                            {formatWorkspaceDateTime(event.occurredAt, props.workspace.timezone)}
+                                            {formatWorkspaceDateTime(
+                                                event.occurredAt,
+                                                props.workspace.timezone,
+                                            )}
                                         </time>
                                     </div>
                                     <p className="mt-2 text-sm">
-                                        {event.fromStatus ? (labels[event.fromStatus] ?? event.fromStatus) : 'شروع'}{' '}
+                                        {event.fromStatus
+                                            ? (labels[event.fromStatus] ??
+                                              event.fromStatus)
+                                            : 'شروع'}{' '}
                                         <span aria-hidden="true">←</span>{' '}
                                         {labels[event.toStatus] ??
                                             event.toStatus}

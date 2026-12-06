@@ -78,7 +78,11 @@ export default function WorkspacePayrollTimeEntriesPage() {
     const form = useForm({
         period_id: props.periods[0] ? String(props.periods[0].id) : '',
         employee_id: '',
-        entry_type: 'attendance' as 'attendance' | 'leave' | 'absence' | 'overtime',
+        entry_type: 'attendance' as
+            | 'attendance'
+            | 'leave'
+            | 'absence'
+            | 'overtime',
         entry_date: today,
         minutes: '480',
         leave_type: 'annual',
@@ -129,9 +133,9 @@ export default function WorkspacePayrollTimeEntriesPage() {
                     </h1>
                     <p className="text-sm text-muted-foreground">
                         ثبت و تأیید ورودی‌های زمانی پرسنل؛ این داده‌ها تا زمان
-                        سیاست نسخه‌دار و تأییدشده محاسبه مرخصی، غیبت و
-                        اضافه‌کاری هنوز فعال نشده است؛ وجود هرکدام از این
-                        ورودی‌های تأییدشده، محاسبه دوره حقوق را متوقف می‌کند.
+                        سیاست نسخه‌دار و تأییدشده محاسبه مرخصی، غیبت و اضافه‌کاری
+                        هنوز فعال نشده است؛ وجود هرکدام از این ورودی‌های
+                        تأییدشده، محاسبه دوره حقوق را متوقف می‌کند.
                     </p>
                 </header>
 
@@ -269,11 +273,15 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                             className="h-10 w-full rounded-md border bg-background px-3"
                                             value={form.data.leave_type}
                                             onChange={(event) => {
-                                                const leaveType = event.target.value;
+                                                const leaveType =
+                                                    event.target.value;
                                                 form.setData((current) => ({
                                                     ...current,
                                                     leave_type: leaveType,
-                                                    is_paid: leaveType === 'unpaid' ? false : current.is_paid,
+                                                    is_paid:
+                                                        leaveType === 'unpaid'
+                                                            ? false
+                                                            : current.is_paid,
                                                 }));
                                             }}
                                         >
@@ -292,8 +300,15 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                     <label className="flex items-center gap-2 self-end pb-2 text-sm">
                                         <input
                                             type="checkbox"
-                                            checked={form.data.is_paid && form.data.leave_type !== 'unpaid'}
-                                            disabled={form.data.leave_type === 'unpaid'}
+                                            checked={
+                                                form.data.is_paid &&
+                                                form.data.leave_type !==
+                                                    'unpaid'
+                                            }
+                                            disabled={
+                                                form.data.leave_type ===
+                                                'unpaid'
+                                            }
                                             onChange={(event) =>
                                                 form.setData(
                                                     'is_paid',

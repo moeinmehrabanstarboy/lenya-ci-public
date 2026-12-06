@@ -546,11 +546,16 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                     'بدون پایان'}
                                             </p>
                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                {contract.departmentName ?? 'بدون واحد سازمانی'}
+                                                {contract.departmentName ??
+                                                    'بدون واحد سازمانی'}
                                                 {' · '}
-                                                {contract.costCenterName ?? 'مرکز هزینه پرسنل'}
-                                                {contract.weeklyWorkingHours !== null
-                                                    ? ' · ' + contract.weeklyWorkingHours + ' ساعت در هفته'
+                                                {contract.costCenterName ??
+                                                    'مرکز هزینه پرسنل'}
+                                                {contract.weeklyWorkingHours !==
+                                                null
+                                                    ? ' · ' +
+                                                      contract.weeklyWorkingHours +
+                                                      ' ساعت در هفته'
                                                     : ''}
                                             </p>
                                             <p className="mt-1 text-sm">
@@ -650,7 +655,9 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             maxLength={64}
                                             autoComplete="off"
                                             dir="ltr"
-                                            value={employeeForm.data.national_id}
+                                            value={
+                                                employeeForm.data.national_id
+                                            }
                                             onChange={(event) =>
                                                 employeeForm.setData(
                                                     'national_id',
@@ -659,7 +666,9 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             }
                                         />
                                         <InputError
-                                            message={employeeForm.errors.national_id}
+                                            message={
+                                                employeeForm.errors.national_id
+                                            }
                                         />
                                     </div>
                                     <div className="space-y-2">
@@ -672,7 +681,9 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             maxLength={64}
                                             autoComplete="tel"
                                             dir="ltr"
-                                            value={employeeForm.data.mobile_phone}
+                                            value={
+                                                employeeForm.data.mobile_phone
+                                            }
                                             onChange={(event) =>
                                                 employeeForm.setData(
                                                     'mobile_phone',
@@ -681,7 +692,9 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             }
                                         />
                                         <InputError
-                                            message={employeeForm.errors.mobile_phone}
+                                            message={
+                                                employeeForm.errors.mobile_phone
+                                            }
                                         />
                                     </div>
                                     <div className="space-y-2">
@@ -703,7 +716,9 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             }
                                         />
                                         <InputError
-                                            message={employeeForm.errors.work_email}
+                                            message={
+                                                employeeForm.errors.work_email
+                                            }
                                         />
                                     </div>
                                     <div className="space-y-2">
@@ -723,7 +738,9 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             }
                                         />
                                         <InputError
-                                            message={employeeForm.errors.birth_date}
+                                            message={
+                                                employeeForm.errors.birth_date
+                                            }
                                         />
                                     </div>
                                     <div className="space-y-2">
@@ -895,7 +912,10 @@ export default function WorkspacePayrollIndex(props: Props) {
                                     <div className="space-y-2">
                                         <Label>دپارتمان</Label>
                                         <Input
-                                            value={contractForm.data.department_name}
+                                            value={
+                                                contractForm.data
+                                                    .department_name
+                                            }
                                             onChange={(event) =>
                                                 contractForm.setData(
                                                     'department_name',
@@ -903,7 +923,12 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                 )
                                             }
                                         />
-                                        <InputError message={contractForm.errors.department_name} />
+                                        <InputError
+                                            message={
+                                                contractForm.errors
+                                                    .department_name
+                                            }
+                                        />
                                     </div>
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="space-y-2">
@@ -943,35 +968,69 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             <Label>مرکز هزینه قرارداد</Label>
                                             <select
                                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                                value={contractForm.data.cost_center_id}
+                                                value={
+                                                    contractForm.data
+                                                        .cost_center_id
+                                                }
                                                 onChange={(event) =>
-                                                    contractForm.setData('cost_center_id', event.target.value)
+                                                    contractForm.setData(
+                                                        'cost_center_id',
+                                                        event.target.value,
+                                                    )
                                                 }
                                             >
-                                                <option value="">استفاده از مرکز هزینه پرسنل</option>
-                                                {props.costCenters.map((item) => (
-                                                    <option key={item.id} value={item.id}>
-                                                        {item.name}
-                                                        {item.branch_id === null ? ' · عمومی' : ''}
-                                                    </option>
-                                                ))}
+                                                <option value="">
+                                                    استفاده از مرکز هزینه پرسنل
+                                                </option>
+                                                {props.costCenters.map(
+                                                    (item) => (
+                                                        <option
+                                                            key={item.id}
+                                                            value={item.id}
+                                                        >
+                                                            {item.name}
+                                                            {item.branch_id ===
+                                                            null
+                                                                ? ' · عمومی'
+                                                                : ''}
+                                                        </option>
+                                                    ),
+                                                )}
                                             </select>
-                                            <InputError message={contractForm.errors.cost_center_id} />
+                                            <InputError
+                                                message={
+                                                    contractForm.errors
+                                                        .cost_center_id
+                                                }
+                                            />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label>ساعات کاری هفتگی (اختیاری)</Label>
+                                            <Label>
+                                                ساعات کاری هفتگی (اختیاری)
+                                            </Label>
                                             <Input
                                                 type="number"
                                                 inputMode="decimal"
                                                 min="0.01"
                                                 max="168"
                                                 step="0.01"
-                                                value={contractForm.data.weekly_working_hours}
+                                                value={
+                                                    contractForm.data
+                                                        .weekly_working_hours
+                                                }
                                                 onChange={(event) =>
-                                                    contractForm.setData('weekly_working_hours', event.target.value)
+                                                    contractForm.setData(
+                                                        'weekly_working_hours',
+                                                        event.target.value,
+                                                    )
                                                 }
                                             />
-                                            <InputError message={contractForm.errors.weekly_working_hours} />
+                                            <InputError
+                                                message={
+                                                    contractForm.errors
+                                                        .weekly_working_hours
+                                                }
+                                            />
                                         </div>
                                     </div>
                                     <div className="space-y-2">
