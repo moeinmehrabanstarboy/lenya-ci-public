@@ -2189,6 +2189,23 @@ class HospitalityService
                 abort(409, 'اقامت تغییر کرده یا قبلاً خروج ثبت شده است.');
             }
 
+            // Keep the reservation -> room -> Folio lock order used by date changes.
+            // This prevents check-out racing a stay extension into a deadlock.
+            $reservation = DB::table('hospitality_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $existingStay->reservation_id)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($reservation, 404);
+            if ($reservation->status !== 'checked_in') {
+                throw ValidationException::withMessages([
+                    'reservation' => 'رزرو اقامت فعال با وضعیت خروج سازگار نیست.',
+                ]);
+            }
+
             $room = DB::table('hospitality_rooms')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2265,15 +2282,6 @@ class HospitalityService
                 throw ValidationException::withMessages(['folio' => 'فاکتور این اقامت قبلاً به دفترکل منتقل شده است.']);
             }
 
-            $reservation = DB::table('hospitality_reservations')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $branch->id)
-                ->where('id', $existingStay->reservation_id)
-                ->lockForUpdate()
-                ->first();
-
-            abort_unless($reservation, 404);
             $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
 
             $depositApplied = Decimal::compare((string) $reservation->deposit_amount, (string) $folio->total_amount) > 0
