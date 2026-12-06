@@ -51,6 +51,17 @@ void test('Store operations use server pagination and guarded live mutations', (
     }
 });
 
+void test('Store variant status transitions submit revision and idempotency contracts', () => {
+    const source = read('resources/js/pages/verticals/store/variants/index.tsx').replace(/\\s+/g, ' ');
+    const start = source.indexOf('function toggleVariant');
+    const end = source.indexOf('async function changeStockReservation', start);
+    const toggle = source.slice(start, end);
+
+    assert.ok(toggle.includes('expected_revision: product.revision'));
+    assert.ok(toggle.includes('idempotency_key: requestKey()'));
+    assert.ok(toggle.includes("base + '/variants/' + product.id + '/status'"));
+});
+
 void test('Store returns support bounded partial quantities and require server-side reasons', () => {
     const page = read(
         'resources/js/components/workspaces/operations/operations-live-page.tsx',

@@ -710,6 +710,7 @@ export default function StoreVariants() {
             {
                 expected_revision: product.revision,
                 status: product.status === 'active' ? 'inactive' : 'active',
+                idempotency_key: requestKey(),
             },
             {
                 preserveScroll: true,

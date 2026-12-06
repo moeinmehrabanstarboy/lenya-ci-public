@@ -278,6 +278,12 @@
 - Confirmation copy distinguishes a stock-only return from an optional permission-authorized financial receipt/refund.
 - Added frontend source-contract assertions; tests/CI remain deferred until Feature Freeze.
 
+## Active catalog checkpoint — Variant status idempotency
+
+- Found and fixed a live Store catalog defect: the variant-status endpoint requires both `expected_revision` and `idempotency_key`, but the active UI sent only the revision and status. Status toggles now include a fresh request key.
+- Added a Frontend contract regression for the route, revision and idempotency payload.
+- No tests/CI were executed.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.
