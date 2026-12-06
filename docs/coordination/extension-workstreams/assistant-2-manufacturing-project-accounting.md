@@ -55,7 +55,21 @@ Percentages are implementation estimates only and are not test-pass claims.
 
 Overall implementation estimate: **approximately 94%**. This is a scope-based engineering estimate, not a test-pass percentage. The policy decision is now documented, but its executable cost-posting workflow, opening valuation and owner-side WAMP/browser smoke test remain.
 
-## 4. Implemented files and architecture
+## 4. Exact-SHA validation evidence
+
+For code head `61734d7a258f64ba55c937fea799b72e1bdd101f` (before the documentation-only policy decision commits):
+
+- GitHub Actions `operations-mysql` completed successfully on MySQL 8.4. The complete Laravel suite reported **551 passed, 1 skipped, 4,225 assertions**.
+- The MySQL suite includes independent-process concurrency coverage for inventory adjustments, manufacturing reservations and operator time-log overlap prevention (`tests/Feature/Operations/OperationsConcurrencyTest.php`).
+- `tests` quality/build workflow, payment-gateway workflow and security audit all completed successfully.
+- The frontend contract checks, TypeScript/static checks and production build completed successfully in the quality workflow.
+- This validates the code at `61734d7`; subsequent commits in this branch are documentation-only. Do not interpret this as evidence that the new costing/WIP engine exists; it is not implemented yet.
+
+## 5. Browser and local WAMP handoff
+
+Static source review confirms the Manufacturing and Project Accounting screens use the existing RTL Inertia pages, branch-scoped projections, responsive grid breakpoints and preserve-scroll form submissions. GitHub CI production build and frontend source-contract checks are green. An actual interactive browser session and the owner's local WAMP/MySQL database are not remotely accessible from this environment; therefore the local smoke test cannot honestly be marked complete here. The owner-side smoke test is required after the costing implementation and migration are added.
+
+## 6. Implemented files and architecture
 
 Costing decision: `docs/product/manufacturing/costing-policy.md` adopts perpetual moving weighted-average cost per Tenant + Workspace + Warehouse + Product, and order-level actual-cost WIP with proportional transfer to finished goods. Legacy inventory without a defensible cost basis must be valued through an audited opening document before posting.
 
