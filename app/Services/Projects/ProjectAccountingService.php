@@ -2303,7 +2303,6 @@ final class ProjectAccountingService
                 : null;
             $periodStart = $this->strictDate($data['period_start'] ?? null, 'period_start');
             $periodEnd = $this->strictDate($data['period_end'] ?? null, 'period_end');
-            $dueOn = $this->strictDate($data['due_on'] ?? null, 'due_on', true);
             if ($periodStart === null || $periodEnd === null || $periodEnd < $periodStart) {
                 throw ValidationException::withMessages(['period_end' => 'بازه گزارش پیشرفت معتبر نیست.']);
             }
@@ -3032,9 +3031,10 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['valuation_type' => 'نوع صورت‌وضعیت باید موقت یا قطعی باشد.']);
             }
 
-            $periodStart = (string) ($data['period_start'] ?? '');
-            $periodEnd = (string) ($data['period_end'] ?? '');
-            if ($periodStart === '' || $periodEnd === '' || $periodEnd < $periodStart) {
+            $periodStart = $this->strictDate($data['period_start'] ?? null, 'period_start');
+            $periodEnd = $this->strictDate($data['period_end'] ?? null, 'period_end');
+            $dueOn = $this->strictDate($data['due_on'] ?? null, 'due_on', true);
+            if ($periodStart === null || $periodEnd === null || $periodEnd < $periodStart) {
                 throw ValidationException::withMessages(['period_end' => 'بازه صورت‌وضعیت معتبر نیست.']);
             }
 
