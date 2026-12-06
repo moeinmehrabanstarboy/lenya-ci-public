@@ -991,7 +991,8 @@ class SharedOperationsServiceTest extends TestCase
 
     public function test_purchase_return_financial_mismatch_rolls_back_stock_and_return_records(): void
     {
-        [$owner, , $workspace] = $this->business();
+        [$owner, $tenant, $workspace] = $this->business();
+        DB::table('organizations')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->update(['currency' => 'USD']);
         $product = $this->product($owner, $workspace);
         $warehouse = $this->warehouse($owner, $workspace);
         $party = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
