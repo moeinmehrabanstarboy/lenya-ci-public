@@ -274,3 +274,49 @@ void test('live operations render readable record cards on mobile and tables on 
         /<dd className="min-w-0 (?:break-words text-sm|text-sm break-words)">/,
     );
 });
+
+void test('workspace dashboard exposes customer and integration modules through permission-aware navigation', () => {
+    const card = read(
+        'resources/js/components/workspaces/core/WorkspaceCard.tsx',
+    );
+    assert.match(card, /\/operations'/);
+    assert.doesNotMatch(card, /\/operations\/parties/);
+
+    const operations = read(
+        'resources/js/pages/workspaces/operations/index.tsx',
+    );
+    for (const path of [
+        '/loyalty',
+        '/sms',
+        '/webhooks',
+        '/data-exchange',
+        '/api-tokens',
+    ]) {
+        assert.ok(operations.includes(path), 'Missing integration shortcut: ' + path);
+    }
+    assert.match(operations, /props\.canManageCustomerModules/);
+    assert.match(operations, /props\.canViewApiTokens/);
+    assert.match(
+        operations,
+        /integrationShortcuts\.filter\(\(item\) => item\.available\)/,
+    );
+
+    const controller = read(
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    );
+    assert.match(controller, /'canManageCustomerModules' => \$canManageCustomerModules/);
+    assert.match(controller, /'canViewApiTokens' => \$canViewApiTokens/);
+    assert.match(controller, /workspaceWideAccess->assert/);
+});
+
+void test('read-only API token access cannot create or revoke credentials from the UI', () => {
+    const controller = read(
+        'app/Http/Controllers/Workspaces/ApiTokenController.php',
+    );
+    assert.match(controller, /'canManage' => .*operations\.manage/s);
+
+    const page = read('resources/js/pages/workspaces/api-tokens/index.tsx');
+    assert.match(page, /canManage \? \(/);
+    assert.match(page, /canManage && !token\.revokedAt/);
+    assert.match(page, /فقط برای مشاهده توکن‌های صادرشده است/);
+});
