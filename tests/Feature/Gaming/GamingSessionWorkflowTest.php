@@ -47,8 +47,10 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
             ->firstOrFail();
+        $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.station.created', $station->id);
 
         $tariffId = $this->createTariff($owner, $tenant, $workspace->getKey(), $branch->id);
+        $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.tariff.created', $tariffId);
 
         $startPayload = [
             'tariff_id' => $tariffId,
@@ -132,6 +134,9 @@ class GamingSessionWorkflowTest extends TestCase
             'event_key' => 'gaming.session.ended',
             'subject_id' => $session->id,
         ]);
+
+        $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.session.started', $session->id);
+        $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.session.ended', $session->id);
     }
 
     public function test_active_station_cannot_start_a_second_session_and_stale_end_is_rejected(): void
@@ -263,6 +268,7 @@ class GamingSessionWorkflowTest extends TestCase
             'event_key' => 'gaming.station.status_changed',
             'subject_id' => $station->id,
         ]);
+        $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.station.status_changed', $station->id);
 
         $this->patch(route('workspaces.gaming.stations.status', [
             $workspace->getKey(),
@@ -557,6 +563,7 @@ class GamingSessionWorkflowTest extends TestCase
         ]);
         $this->assertDatabaseCount('gaming_session_payments', 2);
         $this->assertDatabaseCount('ledger_entries', 2);
+        $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.session.bill_paid', $bill->id);
     }
 
     public function test_station_status_transitions_cannot_bypass_an_active_session_or_start_a_session_while_under_review(): void
@@ -1137,6 +1144,125 @@ class GamingSessionWorkflowTest extends TestCase
                 'previousWinnerName' => 'مینا',
                 'previousLoserName' => 'سارا',
             ]);
+    }
+
+    public function test_reservation_and_waitlist_audit_events_are_bound_to_the_active_branch(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->gamingWorkspace();
+        $session = ['current_tenant_id' => $tenant->getKey()];
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.gaming.stations.store', [$workspace->getKey(), $branch->id]), [
+                'idempotency_key' => 'gaming-audit-station-0001',
+                'code' => 'AUDIT-01',
+                'name' => 'ایستگاه ممیزی',
+                'device_type' => 'pc',
+                'capacity' => 1,
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $station = DB::table('gaming_stations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->firstOrFail();
+
+        $reservationPayload = [
+            'guest_name' => 'مهمان رزرو',
+            'contact' => '09120000000',
+            'device_type' => 'pc',
+            'party_size' => 1,
+            'duration_minutes' => 60,
+            'preferred_station_id' => $station->id,
+            'starts_at' => now()->addHours(2)->toDateTimeString(),
+            'idempotency_key' => 'gaming-audit-reservation-0001',
+        ];
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.gaming.reservations.store', [$workspace->getKey(), $branch->id]), $reservationPayload)
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $reservation = DB::table('gaming_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('idempotency_key', $reservationPayload['idempotency_key'])
+            ->firstOrFail();
+
+        $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.reservation.created', $reservation->id);
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.gaming.reservations.confirm', [
+                $workspace->getKey(), $branch->id, $reservation->id,
+            ]), [
+                'expected_revision' => 1,
+                'station_id' => $station->id,
+                'idempotency_key' => 'gaming-audit-reservation-confirm-001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.reservation.confirmed', $reservation->id);
+
+        $this->actingAs($owner)->withSession($session)
+            ->patch(route('workspaces.gaming.reservations.status', [
+                $workspace->getKey(), $branch->id, $reservation->id,
+            ]), [
+                'expected_revision' => 2,
+                'next_status' => 'cancelled',
+                'reason' => 'درخواست لغو مهمان',
+                'idempotency_key' => 'gaming-audit-reservation-cancel-001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.reservation.status_changed', $reservation->id);
+
+        $waitlistPayload = [
+            'guest_name' => 'مهمان صف',
+            'contact' => '09121111111',
+            'device_type' => 'pc',
+            'party_size' => 2,
+            'idempotency_key' => 'gaming-audit-waitlist-0001',
+        ];
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.gaming.waitlist.store', [$workspace->getKey(), $branch->id]), $waitlistPayload)
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $entry = DB::table('gaming_waitlist_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('idempotency_key', $waitlistPayload['idempotency_key'])
+            ->firstOrFail();
+
+        $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.waitlist.created', $entry->id);
+
+        $this->actingAs($owner)->withSession($session)
+            ->patch(route('workspaces.gaming.waitlist.status', [
+                $workspace->getKey(), $branch->id, $entry->id,
+            ]), [
+                'expected_revision' => 1,
+                'next_status' => 'ready',
+                'idempotency_key' => 'gaming-audit-waitlist-ready-001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertAuditEventBranch($tenant->getKey(), $workspace->getKey(), $branch->id, 'gaming.waitlist.status_changed', $entry->id);
+    }
+
+    private function assertAuditEventBranch(
+        int $tenantId,
+        int $workspaceId,
+        int $branchId,
+        string $eventKey,
+        int $subjectId,
+    ): void {
+        $event = DB::table('audit_events')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('event_key', $eventKey)
+            ->where('subject_id', $subjectId)
+            ->first();
+
+        $this->assertNotNull($event, "Missing Audit event {$eventKey} for subject {$subjectId}.");
+        $metadata = json_decode((string) $event->metadata, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame($branchId, (int) ($metadata['branch_id'] ?? 0));
     }
 
     private function activeSessionFixture(): array

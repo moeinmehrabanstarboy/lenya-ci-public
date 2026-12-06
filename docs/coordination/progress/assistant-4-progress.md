@@ -224,6 +224,12 @@
 - Updated subject resolution to verify the exact branch for branch-owned gaming records, including the bill's payment branch, while retaining the existing branch checks for result corrections, service lines and time packages.
 - This is a source-only checkpoint; tests/CI remain deferred until Feature Freeze.
 
+## Active test-contract checkpoint — Gaming branch Audit coverage
+
+- Extended Gaming Feature tests to assert branch IDs for tariff creation, station creation/status, session start/end and bill settlement Audit events.
+- Added a branch-bound reservation/Waitlist workflow test covering creation, reservation confirmation/cancellation and Waitlist ready transition; each Audit record must carry the active branch ID.
+- Test code is committed but intentionally not executed until Feature Freeze.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.
