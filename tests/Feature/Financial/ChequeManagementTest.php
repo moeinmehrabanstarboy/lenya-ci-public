@@ -18,6 +18,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -550,6 +551,112 @@ class ChequeManagementTest extends TestCase
         $this->assertSame(2, $secondImport['duplicates']);
         $this->assertDatabaseCount('financial_bank_transactions', 1);
         $this->assertDatabaseCount('financial_bank_imports', 2);
+    }
+
+    public function test_cheque_reminder_command_notifies_once_and_keeps_workspace_owner_inbox_private(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-06 09:00:00', 'UTC'));
+
+        try {
+            [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('یادآوری سررسید چک');
+            app(CurrentTenant::class)->set($tenant);
+            DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->update(['currency' => 'USD', 'currency_precision' => 2, 'rounding_mode' => 'half_up']);
+
+            $operations = app(SharedOperationsService::class);
+            $partyId = $operations->storeParty($workspace->getKey(), $owner, [
+                'name' => 'مشتری یادآوری',
+                'type' => 'customer',
+            ]);
+            $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+                'idempotency_key' => 'cheque-reminder-product-001',
+                'sku' => 'CHQ-REMIND-001',
+                'name' => 'خدمت یادآوری',
+                'type' => 'service',
+                'unit' => 'عدد',
+                'track_inventory' => false,
+            ]);
+            $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+                'code' => 'CHQ-REMIND-WH',
+                'name' => 'انبار یادآوری',
+                'branch_id' => $branch->getKey(),
+            ]);
+            $orderId = $operations->createSale($workspace->getKey(), $owner, [
+                'party_id' => $partyId,
+                'warehouse_id' => $warehouseId,
+                'currency' => 'USD',
+                'idempotency_key' => 'cheque-reminder-sale-0001',
+                'items' => [[
+                    'product_id' => $productId,
+                    'quantity' => '1.0000',
+                    'unit_price' => '10.0000',
+                ]],
+            ]);
+            $operations->postSale($workspace->getKey(), $orderId, $owner, []);
+            $receivableId = (int) DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sale_order_id', $orderId)
+                ->value('id');
+
+            $cheques = app(ChequeManagementService::class);
+            $chequeId = $cheques->register($workspace->getKey(), $owner, [
+                'direction' => 'incoming',
+                'financial_account_id' => $account->getKey(),
+                'branch_id' => $branch->getKey(),
+                'cheque_number' => 'IN-REMINDER-0001',
+                'bank_name' => 'بانک آزمایشی',
+                'party_name' => 'مشتری یادآوری',
+                'amount' => '10.0000',
+                'currency' => 'USD',
+                'due_date' => '2026-12-10',
+                'receivable_id' => $receivableId,
+                'idempotency_key' => 'cheque-reminder-incoming-0001',
+            ]);
+
+            $timezone = (string) DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->value('timezone');
+            $remindOn = Carbon::now($timezone)->toDateString();
+            $reminderId = $cheques->createReminder(
+                (int) $workspace->getKey(),
+                $chequeId,
+                $owner,
+                $remindOn,
+                'یادآوری آزمون',
+            );
+
+            $this->assertSame(0, Artisan::call('cheques:deliver-reminders', ['--limit' => 100]));
+            $this->assertSame(0, Artisan::call('cheques:deliver-reminders', ['--limit' => 100]));
+
+            $this->assertDatabaseHas('financial_cheque_reminders', [
+                'id' => $reminderId,
+                'status' => 'pending',
+            ]);
+            $this->assertNotNull(DB::table('financial_cheque_reminders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $reminderId)
+                ->value('notified_at'));
+            $this->assertDatabaseCount('financial_cheque_reminder_inbox', 1);
+            $this->assertDatabaseHas('financial_cheque_reminder_inbox', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'reminder_id' => $reminderId,
+                'recipient_user_id' => $owner->getKey(),
+            ]);
+            $this->assertSame(1, DB::table('financial_cheque_reminder_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('reminder_id', $reminderId)
+                ->where('event_key', 'notified')
+                ->count());
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_cheque_event_history_is_append_only(): void
