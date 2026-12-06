@@ -146,7 +146,7 @@ void test('BOM routing operations are editable, scoped, and finance rates are pe
     assert.match(service, /whereIn\('memberships\.role',\s*\[/);
     assert.match(
         service,
-        /whereNotNull\(\$column\)\.whereIn\(\$column, \$branchIds\)/,
+        /whereNotNull\(\$column\)->whereIn\(\$column,\s*\$branchIds\)/,
     );
     assert.match(service, /whereIn\('organization_id', \$organizationIds\)/);
     assert.match(service, /عملیات نوشتن روی منابع مشترک بدون شعبه/);
