@@ -2927,6 +2927,13 @@ class GamingCenterService
             // Session start acquires a linked reservation before the station.
             // End must use the same reservation -> station lock order.
             $reservation = null;
+            if ($session->reservation_id !== null && $session->waitlist_entry_id !== null) {
+                throw ValidationException::withMessages([
+                    'session' => 'نشست نمی‌تواند هم‌زمان به رزرو و صف انتظار متصل باشد.',
+                ]);
+            }
+
+            $reservation = null;
             if ($session->reservation_id !== null) {
                 $reservation = DB::table('gaming_reservations')
                     ->where('tenant_id', $tenant->getKey())
@@ -2947,6 +2954,28 @@ class GamingCenterService
                 }
             }
 
+            $waitlistEntry = null;
+            if ($session->waitlist_entry_id !== null) {
+                $waitlistEntry = DB::table('gaming_waitlist_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $session->waitlist_entry_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (
+                    ! $waitlistEntry
+                    || $waitlistEntry->status !== 'in_session'
+                    || (int) $waitlistEntry->station_id !== (int) $session->station_id
+                ) {
+                    throw ValidationException::withMessages([
+                        'waitlist_entry_id' => 'نوبت متصل به نشست با وضعیت و ایستگاه فعال سازگار نیست.',
+                    ]);
+                }
+            }
+
+            // Match session start and waitlist assignment lock order: source row -> station.
             $station = DB::table('gaming_stations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -3114,46 +3143,36 @@ class GamingCenterService
                     );
             }
 
-            if ($session->waitlist_entry_id !== null) {
-                $entry = DB::table('gaming_waitlist_entries')
+            if ($waitlistEntry !== null) {
+                DB::table('gaming_waitlist_entries')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('branch_id', $branch->id)
-                    ->where('id', $session->waitlist_entry_id)
-                    ->lockForUpdate()
-                    ->first();
+                    ->where('id', $waitlistEntry->id)
+                    ->update([
+                        'status' => 'completed',
+                        'revision' => DB::raw('revision + 1'),
+                        'updated_at' => $endedAt,
+                    ]);
 
-                if ($entry && $entry->status === 'in_session') {
-                    DB::table('gaming_waitlist_entries')
-                        ->where('tenant_id', $tenant->getKey())
-                        ->where('workspace_id', $workspace->getKey())
-                        ->where('branch_id', $branch->id)
-                        ->where('id', $entry->id)
-                        ->update([
-                            'status' => 'completed',
-                            'revision' => DB::raw('revision + 1'),
-                            'updated_at' => $endedAt,
-                        ]);
-
-                    $waitlistEventKey = hash('sha256', 'gaming.waitlist.session-ended:'.$session->id);
-                    $waitlistHash = hash('sha256', json_encode([
-                        'session_id' => (int) $session->id,
-                        'entry_id' => (int) $entry->id,
-                    ], JSON_THROW_ON_ERROR));
-                    $this->recordWaitlistEvent(
-                        $tenant->getKey(),
-                        $workspace->getKey(),
-                        $branch->id,
-                        (int) $entry->id,
-                        $actor,
-                        'in_session',
-                        'completed',
-                        (int) $session->station_id,
-                        null,
-                        $waitlistEventKey,
-                        $waitlistHash,
-                    );
-                }
+                $waitlistEventKey = hash('sha256', 'gaming.waitlist.session-ended:'.$session->id);
+                $waitlistHash = hash('sha256', json_encode([
+                    'session_id' => (int) $session->id,
+                    'entry_id' => (int) $waitlistEntry->id,
+                ], JSON_THROW_ON_ERROR));
+                $this->recordWaitlistEvent(
+                    $tenant->getKey(),
+                    $workspace->getKey(),
+                    $branch->id,
+                    (int) $waitlistEntry->id,
+                    $actor,
+                    'in_session',
+                    'completed',
+                    (int) $session->station_id,
+                    null,
+                    $waitlistEventKey,
+                    $waitlistHash,
+                );
             }
 
             DB::table('gaming_session_events')->insert([
