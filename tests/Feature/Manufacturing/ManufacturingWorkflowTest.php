@@ -3937,6 +3937,59 @@ class ManufacturingWorkflowTest extends TestCase
             ]);
         }
 
+        try {
+            DB::table('manufacturing_material_issue_reservation_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $allocations->first()->id)
+                ->update(['scrap_quantity' => '0.0000']);
+            $this->fail('Source material issue reservation allocations must be immutable at database level.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('manufacturing_material_issue_reservation_allocations', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'id' => $allocations->first()->id,
+                'scrap_quantity' => '0.1000',
+            ]);
+        }
+
+        $reversalAllocation = DB::table('manufacturing_material_issue_reversal_allocations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('wip_reversal_id', $reversalId)
+            ->firstOrFail();
+
+        try {
+            DB::table('manufacturing_material_issue_reversal_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $reversalAllocation->id)
+                ->delete();
+            $this->fail('Material issue reversal allocation rows must be immutable at database level.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('manufacturing_material_issue_reversal_allocations', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'id' => $reversalAllocation->id,
+            ]);
+        }
+
+        try {
+            DB::table('manufacturing_wip_reversals')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $reversalId)
+                ->update(['reason' => 'changed after posting']);
+            $this->fail('Manufacturing WIP reversal records must be immutable at database level.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('manufacturing_wip_reversals', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'id' => $reversalId,
+                'reason' => 'اصلاح کامل مصرف اشتباه مواد اولیه',
+            ]);
+        }
+
         $this->assertSame('0.0000', (string) DB::table('manufacturing_wip_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
