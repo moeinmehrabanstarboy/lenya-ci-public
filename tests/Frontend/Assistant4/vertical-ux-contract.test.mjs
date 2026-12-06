@@ -1141,3 +1141,34 @@ void test('Gaming omits tariff, package and catalog service prices without finan
     assert.ok(page.includes('financialPriceLabel(\n                                                                    item.package_price'));
     assert.ok(page.includes('financialPriceLabel(\n                                                item.unit_price'));
 });
+
+void test('Restaurant split-bill allocation sums quantities with exact four-decimal arithmetic', () => {
+    const finance = read('resources/js/lib/finance.ts');
+    const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
+
+    assert.ok(finance.includes('export function sumDecimalAmounts(values: string[]): string | null'));
+    assert.ok(finance.includes('totalUnits += units'));
+    assert.ok(finance.includes('const maximumUnits = 9999999999999999n * DECIMAL_SCALE + 9999n'));
+
+    const allocationStart = page.indexOf('function billAllocationComplete(');
+    const createBillsStart = page.indexOf('function createBills(', allocationStart);
+    assert.ok(allocationStart >= 0 && createBillsStart > allocationStart);
+    const allocation = page.slice(allocationStart, createBillsStart);
+
+    assert.ok(allocation.includes('sumDecimalAmounts('));
+    assert.ok(allocation.includes('compareDecimalAmounts(allocated, String(item.quantity)) === 0'));
+    assert.ok(allocation.includes("compareDecimalAmounts(quantity, '0') === 1"));
+    assert.ok(!allocation.includes('Number('));
+    assert.ok(!allocation.includes('Math.abs('));
+
+    const payloadStart = page.indexOf('function createBills(');
+    const payStart = page.indexOf('function payBill(', payloadStart);
+    const createBills = page.slice(payloadStart, payStart);
+    assert.ok(createBills.includes("compareDecimalAmounts(quantity, '0') === 1"));
+    assert.ok(createBills.includes('quantity,'));
+    assert.ok(!createBills.includes('Number(quantity)'));
+
+    assert.ok(page.includes('const excess = allocated === null'));
+    assert.ok(page.includes('اضافه تخصیص '));
+    assert.ok(page.includes('باقی‌مانده '));
+});
