@@ -189,6 +189,14 @@ type KeyForm = { idempotency_key: string };
 const key = (prefix: string) =>
     globalThis.crypto?.randomUUID?.() ??
     prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+const wipSourceLabels: Record<string, string> = {
+    material_issue: 'مصرف مواد اولیه',
+    production_output: 'دریافت محصول نهایی',
+    direct_cost: 'هزینه مستقیم واقعی',
+    wip_variance: 'واریانس تأییدشده WIP',
+    wip_reversal: 'برگشت منبع WIP',
+};
+
 const statusLabels: Record<string, string> = {
     planned: 'برنامه‌ریزی‌شده',
     reserved: 'مواد رزروشده',
@@ -1879,7 +1887,7 @@ export default function ManufacturingOrderPage() {
                                                         : 'بستانکار WIP'}
                                                 </p>
                                                 <p className="text-xs text-muted-foreground">
-                                                    {entry.source_type} ·{' '}
+                                                    {wipSourceLabels[entry.source_type] ?? 'گردش WIP'} ·{' '}
                                                     {entry.created_at}
                                                 </p>
                                             </div>

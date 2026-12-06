@@ -1227,7 +1227,16 @@ export default function ManufacturingIndex() {
                                                             {mapping.mapping_role ===
                                                             'inventory_asset'
                                                                 ? 'موجودی کالا'
-                                                                : 'تولید در جریان ساخت'}
+                                                                : mapping.mapping_role ===
+                                                                    'work_in_progress_asset'
+                                                                  ? 'تولید در جریان ساخت (WIP)'
+                                                                  : mapping.mapping_role ===
+                                                                      'cost_of_goods_sold_expense'
+                                                                    ? 'بهای تمام‌شده کالای فروش‌رفته'
+                                                                    : mapping.mapping_role ===
+                                                                        'opening_balance_equity'
+                                                                      ? 'حساب مقابل افتتاحیه موجودی'
+                                                                      : 'هزینه واریانس تولید (WIP)'}
                                                             {mapping.is_current ===
                                                                 1 && (
                                                                 <Badge className="mr-2">
