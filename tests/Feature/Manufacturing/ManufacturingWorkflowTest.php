@@ -4049,4 +4049,191 @@ class ManufacturingWorkflowTest extends TestCase
     }
 
 
+    public function test_direct_cost_wip_reversal_matches_original_expense_account_snapshot(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('برگشت سرمایه‌گذاری هزینه واقعی تولید', true);
+        $manufacturing = app(ManufacturingService::class);
+        $operations = app(SharedOperationsService::class);
+
+        $finishedProductId = $this->product($owner, $workspace->getKey(), 'COST-REVERSAL-FINISHED');
+        $rawMaterialId = $this->product($owner, $workspace->getKey(), 'COST-REVERSAL-RAW');
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->firstOrFail();
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'COST-REVERSAL-WH',
+            'name' => 'انبار برگشت هزینه واقعی',
+        ]);
+
+        $bomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '1.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'mfg-cost-reversal-bom-01',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $bomId);
+
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'unit_cost' => '2.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'mfg-cost-reversal-stock-01',
+        ]);
+
+        $orderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '1.0000',
+            'idempotency_key' => 'mfg-cost-reversal-order-01',
+        ]);
+        $materialLine = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->firstOrFail();
+
+        $manufacturing->reserveMaterials($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'mfg-cost-reversal-reserve-01',
+        ]);
+        $manufacturing->transitionOrder($workspace->getKey(), $orderId, $owner, 'start', [
+            'idempotency_key' => 'mfg-cost-reversal-start-01',
+        ]);
+        $manufacturing->consumeMaterial(
+            $workspace->getKey(),
+            $orderId,
+            (int) $materialLine->id,
+            $owner,
+            [
+                'quantity' => '1.0000',
+                'scrap_quantity' => '0.0000',
+                'idempotency_key' => 'mfg-cost-reversal-issue-01',
+            ],
+        );
+
+        $financialAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب پرداخت هزینه برگشت تولید',
+            'type' => 'cash',
+            'currency' => $currency,
+        ]);
+        $expenseCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه واقعی برای آزمون برگشت WIP',
+        );
+        $costEntryId = $manufacturing->recordDirectCost($workspace->getKey(), $orderId, $owner, [
+            'cost_type' => 'labor',
+            'amount' => '5.0000',
+            'currency' => $currency,
+            'financial_account_id' => $financialAccount->getKey(),
+            'category_id' => $expenseCategory->getKey(),
+            'occurred_at' => now()->toIso8601String(),
+            'idempotency_key' => 'mfg-cost-reversal-cost-01',
+        ]);
+
+        $costEntry = DB::table('manufacturing_production_cost_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $costEntryId)
+            ->firstOrFail();
+        $originalWip = DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_type', 'direct_cost')
+            ->where('source_id', $costEntryId)
+            ->firstOrFail();
+        $originalLink = DB::table('manufacturing_cost_ledger_links')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('wip_entry_id', $originalWip->id)
+            ->firstOrFail();
+
+        $this->assertNotSame((int) $costEntry->ledger_entry_id, (int) $originalLink->ledger_entry_id);
+        $sourceExpenseLine = DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $costEntry->ledger_entry_id)
+            ->where('chart_account_id', $originalLink->credit_chart_account_id)
+            ->where('side', 'debit')
+            ->firstOrFail();
+        $this->assertSame('5.0000', (string) $sourceExpenseLine->amount);
+
+        $reversalId = $manufacturing->reverseWipEntry(
+            $workspace->getKey(),
+            $orderId,
+            (int) $originalWip->id,
+            $owner,
+            [
+                'amount' => '5.0000',
+                'reason' => 'اصلاح هزینه سرمایه‌ای اشتباه در سفارش',
+                'idempotency_key' => 'mfg-cost-reversal-request-01',
+            ],
+        );
+
+        $reversal = DB::table('manufacturing_wip_reversals')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $reversalId)
+            ->firstOrFail();
+        $reversalLink = DB::table('manufacturing_cost_ledger_links')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('wip_entry_id', $reversal->reversal_wip_entry_id)
+            ->firstOrFail();
+
+        $this->assertSame('direct_cost', $reversal->source_type);
+        $this->assertSame('5.0000', (string) $reversal->amount);
+        $this->assertNull($reversal->reversal_inventory_movement_id);
+        $this->assertSame((int) $originalLink->credit_chart_account_id, (int) $reversalLink->debit_chart_account_id);
+        $this->assertSame((int) $originalLink->debit_chart_account_id, (int) $reversalLink->credit_chart_account_id);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $reversalLink->ledger_entry_id,
+            'chart_account_id' => $sourceExpenseLine->chart_account_id,
+            'side' => 'debit',
+            'amount' => '5.0000',
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $reversalLink->ledger_entry_id,
+            'chart_account_id' => $originalLink->debit_chart_account_id,
+            'side' => 'credit',
+            'amount' => '5.0000',
+        ]);
+        $this->assertDatabaseHas('manufacturing_production_cost_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $costEntryId,
+            'ledger_entry_id' => $costEntry->ledger_entry_id,
+            'amount' => '5.0000',
+        ]);
+        $this->assertSame('2.0000', (string) DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
+            ->value('balance'));
+    }
+
+
 }
