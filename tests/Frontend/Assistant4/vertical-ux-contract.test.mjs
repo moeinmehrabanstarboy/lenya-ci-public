@@ -494,3 +494,15 @@ void test('Customer and supplier directories use server filtering and revision-s
     assert.ok(service.includes('operations_party_events'));
     assert.ok(routes.includes("Route::patch('/parties/{party}'"));
 });
+
+void test('Store catalog validation errors are announced to assistive technology', () => {
+    const page = read('resources/js/pages/verticals/store/variants/index.tsx');
+
+    assert.ok(
+        page.includes('role="alert"'),
+        'Server validation errors must use an alert region.',
+    );
+    assert.ok(page.includes('aria-live="assertive"'));
+    assert.ok(page.includes('aria-atomic="true"'));
+    assert.ok(page.includes('Object.values(props.errors ?? {}).some(Boolean)'));
+});
