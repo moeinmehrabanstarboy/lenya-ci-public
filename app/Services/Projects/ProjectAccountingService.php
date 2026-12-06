@@ -4866,9 +4866,11 @@ final class ProjectAccountingService
                 ->get([
                     'valuations.*',
                     'source_valuations.valuation_number as correction_of_valuation_number',
+                    DB::raw('EXISTS (SELECT 1 FROM project_accounting_valuations as corrections WHERE corrections.tenant_id = valuations.tenant_id AND corrections.workspace_id = valuations.workspace_id AND corrections.correction_of_id = valuations.id) as has_active_correction'),
                 ])
             : collect();
         $valuations = $valuations->map(static function (object $valuation): object {
+            $valuation->has_active_correction = (bool) $valuation->has_active_correction;
             $payableTotal = Decimal::add(
                 (string) $valuation->net_amount,
                 $valuation->retention_released_at !== null
@@ -4876,10 +4878,12 @@ final class ProjectAccountingService
                     : '0.0000',
             );
             $remaining = Decimal::subtract($payableTotal, (string) $valuation->received_amount);
-            $valuation->remaining_payable_amount = Decimal::compare($remaining, '0') > 0
-                ? $remaining
-                : '0.0000';
-            $valuation->can_release_retention = $valuation->retention_released_at === null
+            $valuation->remaining_payable_amount = ! $valuation->has_active_correction
+                && Decimal::compare($remaining, '0') > 0
+                    ? $remaining
+                    : '0.0000';
+            $valuation->can_release_retention = ! $valuation->has_active_correction
+                && $valuation->retention_released_at === null
                 && Decimal::compare((string) $valuation->retention_amount, '0') > 0
                 && Decimal::compare((string) $valuation->received_amount, (string) $valuation->net_amount) >= 0
                 && in_array($valuation->status, ['approved', 'partially_paid'], true);
