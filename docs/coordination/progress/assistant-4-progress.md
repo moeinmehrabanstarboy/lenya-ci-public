@@ -14,8 +14,8 @@
 
 ## Current status
 
-- Mission state: repository audit complete for party flows; first UI integration fix is planned.
-- Actual overall progress: **4%**. This reflects branch/history bootstrap, tree inventory and end-to-end review of the priority party paths; vertical audits and implementation remain.
+- Mission state: party/customer/supplier UI and backend revision-safe edit checkpoint committed; vertical workflow audit continues.
+- Actual overall progress: **10%**. Repository/history audit, customer/supplier end-to-end review and the first revision-safe party UI/backend checkpoint are complete; vertical audit and feature work remain.
 - Completed audit findings:
   - The customer/supplier filter already runs in the server Query Builder before `paginate(20)`; it includes `both` records for either relevant directory.
   - Existing server route `PATCH /workspaces/{workspace}/operations/parties/{party}`, Controller validation and `SharedOperationsService::updateParty()` already exist.
@@ -37,8 +37,9 @@
 
 ## Files changed / unfinished work
 
-- Mission code changes so far: none.
-- Progress file was created in commit `d6d739793595a9dd6dda2b79ae8cde07071772be`.
+- Mission code checkpoint committed in `e83612c23b02b76f88f6b44234c693bbe89d11e0`: Store party UI, Controller/Service update revision+idempotency, append-only party history migration, and Feature/Frontend regression tests.
+- Progress file bootstrapped in `d6d739793595a9dd6dda2b79ae8cde07071772be` and party audit checkpoint updated in `9e3fb7605752123ab5d7cfaaa546df4fe236e5d2`.
+- Current CI lint issue being fixed in this checkpoint: unused `useMemo` import left behind after switching party list to server filtering.
 - Local working-tree contents are not observable through GitHub connector; preserve and inspect them when using a local clone. No local changes have been deleted.
 - Next planned code files:
   - `resources/js/components/workspaces/operations/operations-live-page.tsx`: correct search URL, remove current-page-only filtering, add real edit form using existing PATCH route, pass optimistic revision token.
@@ -53,7 +54,7 @@
 - Store customer/supplier page mapping is `/workspaces/{workspace}/store/customers` and `/suppliers`; controller injects `party_kind` from the fixed page definition, not user input.
 - Existing update endpoint: `PATCH /workspaces/{workspace}/operations/parties/{party}`; request fields: `name`, `code`, `type`, `phone`, `email`.
 - Party unique indexes exist for (Tenant, Workspace, name) and (Tenant, Workspace, code). The DB remains the final concurrency guard.
-- Add an optional optimistic token based on the record's current `updated_at`; do not store contact information in Audit metadata.
+- Party edits use monotonic `revision`, required `expected_revision`, payload-hash Idempotency and append-only `operations_party_events`; Audit metadata contains only changed field names and type/revision transitions, not contact values.
 - Backend contract for the other vertical services has not yet been exhaustively audited. Reuse existing service/controller contracts and record any cross-assistant dependency before modifying shared files.
 
 ## Technical decisions
@@ -63,7 +64,7 @@
 - Do not expose Workspace-wide customer/supplier contact data to branch-only users. Keep the existing fail-closed behavior.
 - Treat success state as successful only after Inertia/server success.
 - For party list, server query controls filtering and pagination; browser must not filter only the current page.
-- Use timestamp optimistic concurrency for party edits; preserve existing unique DB constraints and Audit behavior.
+- Use revision-based optimistic concurrency for party edits; preserve existing unique DB constraints and Audit behavior.
 - No edit to other assistants' ownership areas.
 
 ## Dependencies and environment
@@ -74,16 +75,18 @@
 
 ## Tests and validation
 
-- At bootstrap: no tests run.
+- GitHub Actions for implementation SHA `e83612c23b02b76f88f6b44234c693bbe89d11e0`: SQLite workflow regression tests passed; SQLite migrations rolled back and reapplied; security dependency audit passed; static checks failed solely on an unused `useMemo` import in the party UI. Frontend contracts and production build were skipped because static checks halted the job.
+- MySQL 8.4 migration step passed; full Laravel suite was still running at last observation.
+- No local WAMP/browser test was executed.
 - Existing focused tests found:
   - `tests/Feature/Operations/StoreVerticalRoutesTest.php` includes type filtering, update audit, cross-Workspace denial and branch-scoped denial.
   - `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs` covers vertical page/server workflows but does not yet assert the customer/supplier search URL or edit UI contract.
-- Current change-set tests: pending implementation.
+- New tests were added for customer/supplier filtering before pagination, server search, update replay, stale revision, workspace isolation and branch authorization. The frontend contract was extended for server-side party filters and the revision-safe edit route. CI has not yet executed the frontend contract after the unused-import fix.
 - Full required suite pending feature freeze: Operations, Store, Restaurant, Gaming, Hospitality, isolation, MySQL 8.4, concurrency, frontend contract, TypeScript, lint/format, build, browser/accessibility, security.
 
 ## Exact next step
 
-1. Correct the customer/supplier search URL to preserve the fixed vertical kind and use server pagination only.
-2. Add a visible edit action/form bound to the existing PATCH route with a stale-update token.
-3. Add focused feature and frontend contract regression coverage.
-4. Commit this checkpoint and trigger CI before moving to the next logical subsystem.
+1. Remove the unused React `useMemo` import and confirm the next CI run passes static quality checks.
+2. Inspect complete Hospitality reservation date-change and availability flows; add missing overlap, concurrency, idempotency, stale-revision and Branch-isolation regression tests only where coverage is absent.
+3. Audit Restaurant reservation/Waitlist/KDS flows and fill proven coverage gaps.
+4. Continue Store, Gaming and vertical UX/accessibility review, then run the full suite and prepare the final Draft PR.
