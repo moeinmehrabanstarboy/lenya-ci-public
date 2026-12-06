@@ -163,6 +163,37 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                         </p>
                         <p className="tabular-nums">{item.attempts}</p>
                     </div>
+                    <div>
+                        <p className="text-xs text-muted-foreground">
+                            زمان ثبت Snapshot
+                        </p>
+                        <time
+                            dateTime={item.createdAt}
+                            className="text-sm tabular-nums"
+                        >
+                            {formatWorkspaceDateTime(item.createdAt, props.workspace.timezone)}
+                        </time>
+                    </div>
+                    {item.submittedAt ? (
+                        <div>
+                            <p className="text-xs text-muted-foreground">
+                                زمان ارسال بیرونی
+                            </p>
+                            <time dateTime={item.submittedAt} className="text-sm tabular-nums">
+                                {formatWorkspaceDateTime(item.submittedAt, props.workspace.timezone)}
+                            </time>
+                        </div>
+                    ) : null}
+                    {item.confirmedAt ? (
+                        <div>
+                            <p className="text-xs text-muted-foreground">
+                                زمان تأیید Provider
+                            </p>
+                            <time dateTime={item.confirmedAt} className="text-sm tabular-nums">
+                                {formatWorkspaceDateTime(item.confirmedAt, props.workspace.timezone)}
+                            </time>
+                        </div>
+                    ) : null}
                     <div className="sm:col-span-2">
                         <p className="text-xs text-muted-foreground">
                             هش رمزنگاری‌شده Snapshot
@@ -233,7 +264,10 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         <p className="font-semibold">
                                             {eventLabels[event.eventKey] ?? event.eventKey}
                                         </p>
-                                        <time className="text-xs text-muted-foreground tabular-nums">
+                                        <time
+                                            dateTime={event.occurredAt}
+                                            className="text-xs text-muted-foreground tabular-nums"
+                                        >
                                             {formatWorkspaceDateTime(event.occurredAt, props.workspace.timezone)}
                                         </time>
                                     </div>
