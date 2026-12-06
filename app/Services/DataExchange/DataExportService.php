@@ -537,6 +537,14 @@ final class DataExportService
                     'processing_at' => null,
                     'processing_token' => null,
                     'download_expires_at' => now()->addHours(24),
+                    'branch_scope_snapshot' => $allowedBranchIds === null
+                        ? null
+                        : json_encode(
+                            filled($filters['branch_id'] ?? null)
+                                ? [(int) $filters['branch_id']]
+                                : array_values(array_map('intval', $allowedBranchIds)),
+                            JSON_THROW_ON_ERROR,
+                        ),
                     'error_message' => null,
                     'updated_at' => now(),
                 ]);
@@ -627,6 +635,7 @@ final class DataExportService
             : $this->adapters->get((string) $export->resource_key)->permission();
         [, , $role, $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
         $this->assertResourceScope((string) $export->resource_key, $allowedBranchIds);
+        $this->assertDownloadBranchScope($export, $allowedBranchIds);
         if ($export->resource_key === 'workspace_bundle') {
             $this->assertBundlePermissions($role, $workspaceId);
         }
@@ -647,6 +656,30 @@ final class DataExportService
                     ? url('/api/v1/workspaces/'.$workspaceId.'/exports/'.$exportId.'/download')
                     : null,
         ]];
+    }
+
+    private function assertDownloadBranchScope(object $export, ?array $allowedBranchIds): void
+    {
+        $snapshot = is_string($export->branch_scope_snapshot ?? null)
+            ? json_decode($export->branch_scope_snapshot, true)
+            : null;
+
+        if (! is_array($snapshot)) {
+            if ($allowedBranchIds !== null) {
+                throw new AuthorizationException('این خروجی پیش از ثبت محدوده دسترسی شعب ساخته شده و برای دسترسی محدود قابل دانلود نیست.');
+            }
+
+            return;
+        }
+
+        if ($allowedBranchIds === null) {
+            return;
+        }
+
+        $snapshot = array_values(array_unique(array_map('intval', $snapshot)));
+        if (array_diff($snapshot, $allowedBranchIds) !== []) {
+            throw new AuthorizationException('دسترسی شما به تمام شعب موجود در این فایل خروجی دیگر فعال نیست.');
+        }
     }
 
     public function download(int $workspaceId, int $exportId, User $actor): string
@@ -676,6 +709,7 @@ final class DataExportService
             : $this->adapters->get((string) $export->resource_key)->permission();
         [, , $role, $allowedBranchIds] = $this->context($workspaceId, $actor, $permission);
         $this->assertResourceScope((string) $export->resource_key, $allowedBranchIds);
+        $this->assertDownloadBranchScope($export, $allowedBranchIds);
         if ($export->resource_key === 'workspace_bundle') {
             $this->assertBundlePermissions($role, $workspaceId);
         }

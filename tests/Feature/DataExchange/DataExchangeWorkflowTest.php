@@ -265,4 +265,73 @@ final class DataExchangeWorkflowTest extends TestCase
             'error_message' => 'پردازش قبلی متوقف شد؛ سیستم اجرای مجدد را در صف قرار داد.',
         ]);
     }
+
+    public function test_completed_export_cannot_be_downloaded_after_creator_loses_branch_access(): void
+    {
+        Storage::fake('local');
+
+        [$owner, $tenant, $workspace] = $this->business('Export branch scope retention');
+        $workspaceId = (int) $workspace->getKey();
+        $branchService = app(CreateBranch::class);
+        $firstBranch = $branchService->execute($workspace, $owner, [
+            'name' => 'Branch A',
+            'code' => 'EXPORT-A',
+            'status' => 'active',
+        ]);
+        $secondBranch = $branchService->execute($workspace, $owner, [
+            'name' => 'Branch B',
+            'code' => 'EXPORT-B',
+            'status' => 'active',
+        ]);
+
+        $staff = User::factory()->create();
+        $tenant->users()->attach($staff->getKey(), ['role' => 'member']);
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'role_key' => 'finance_branch_reader',
+            'name' => 'Finance branch reader',
+            'permissions' => json_encode(['finance.view', 'operations.view'], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $workspace->users()->attach($staff->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'finance_branch_reader',
+            'status' => 'active',
+        ]);
+
+        $branchMembers = app(ManageBranchMembers::class);
+        $branchMembers->add($firstBranch, $owner, (int) $staff->getKey(), 'employee');
+        app(CurrentTenant::class)->set($tenant);
+
+        $exports = app(DataExportService::class);
+        $exportId = $exports->create(
+            $workspaceId,
+            $staff,
+            'sales',
+            'csv',
+            ['branch_id' => (int) $firstBranch->getKey()],
+            [],
+            'sales-export-branch-scope-0001',
+        );
+        $exports->build($exportId);
+
+        $export = DB::table('data_exports')->where('id', $exportId)->first();
+        $this->assertSame('completed', $export->status);
+        $this->assertSame(
+            [(int) $firstBranch->getKey()],
+            json_decode((string) $export->branch_scope_snapshot, true),
+        );
+
+        $branchMembers->update($firstBranch, $owner, $staff, 'employee', 'inactive');
+        $branchMembers->add($secondBranch, $owner, (int) $staff->getKey(), 'employee');
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->expectException(AuthorizationException::class);
+        $exports->download($workspaceId, $exportId, $staff);
+    }
+
+
 }
