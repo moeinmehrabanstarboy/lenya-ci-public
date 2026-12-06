@@ -133,6 +133,7 @@ final class ManufacturingService
             ->where('memberships.workspace_id', $workspaceId)
             ->where('memberships.user_id', $actorId)
             ->where('memberships.status', 'active')
+            ->where('branches.status', 'active')
             ->where(function ($query) use ($branchId, $branch, $branchRoles): void {
                 $query->where(function ($direct) use ($branchId, $branchRoles): void {
                     $direct->where('memberships.branch_id', $branchId)
@@ -417,6 +418,7 @@ final class ManufacturingService
                 ->where('memberships.workspace_id', $workspace->getKey())
                 ->where('memberships.user_id', $actor->getKey())
                 ->where('memberships.status', 'active')
+                ->where('assigned_branches.status', 'active')
                 ->whereIn('memberships.role', [
                     'organization_manager',
                     'branch_manager',
