@@ -954,7 +954,7 @@ class RestaurantService
                     (string) $ingredient->quantity_per_serving,
                     (string) $servings,
                 );
-            } catch (\\InvalidArgumentException) {
+            } catch (\InvalidArgumentException) {
                 throw ValidationException::withMessages([
                     'servings' => 'مقدار موردنیاز مواد از محدوده عددی پشتیبانی‌شده بیشتر است.',
                 ]);
