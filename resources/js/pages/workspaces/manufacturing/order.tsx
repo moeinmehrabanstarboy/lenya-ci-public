@@ -137,6 +137,14 @@ type CostRow = {
     ledger_entry_id: number;
     created_at: string;
 };
+type WipEntry = {
+    id: number;
+    entry_type: 'debit' | 'credit';
+    amount: string;
+    currency: string;
+    source_type: string;
+    created_at: string;
+};
 type Props = {
     workspaceId: number;
     canManage: boolean;
@@ -163,6 +171,10 @@ type Props = {
     outputs: OutputRow[];
     issues: IssueRow[];
     costs: CostRow[];
+    wipEntries: WipEntry[];
+    wipDebitTotal: string | null;
+    wipCreditTotal: string | null;
+    wipBalance: string | null;
     flash?: { success?: string };
 };
 type KeyForm = { idempotency_key: string };
@@ -1644,9 +1656,9 @@ export default function ManufacturingOrderPage() {
                                 هزینه‌های ثبت‌شده در دفترکل
                             </CardTitle>
                             <CardDescription>
-                                جمع زیر فقط هزینه‌های مستقیم ثبت‌شده در دفترکل
-                                است؛ مواد، بهای نهایی واحد و WIP تا تصویب روش
-                                ارزش‌گذاری موجودی قطعی یا قابل ثبت نیستند.
+                                مواد مصرف‌شده و هزینه‌های واقعی تأییدشده در دفتر
+                                WIP ثبت می‌شوند؛ خروجی محصول نهایی بهای متناسب را
+                                از WIP به موجودی محصول منتقل می‌کند.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3">
@@ -1662,8 +1674,9 @@ export default function ManufacturingOrderPage() {
                                         برنامه بر پایه زمان استاندارد عملیات و
                                         نرخ دستمزد/سربار BOM است؛ واقعی فقط
                                         هزینه‌های دستمزد، سربار و عملیات ثبت‌شده
-                                        در دفترکل را جمع می‌زند. مواد اولیه و WIP
-                                        در این گزارش نیستند.
+                                        در دفترکل را جمع می‌زند. بهای مواد و
+                                        هزینه‌های تأییدشده در مانده WIP جداگانه
+                                        نمایش داده می‌شوند.
                                     </p>
                                 </div>
                                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -1722,6 +1735,60 @@ export default function ManufacturingOrderPage() {
                                         </p>
                                     </div>
                                 </div>
+                            </section>
+                            <section
+                                className="space-y-3 rounded-lg border p-4"
+                                aria-label="دفتر کالای در جریان ساخت"
+                            >
+                                <div>
+                                    <p className="font-medium">دفتر کالای در جریان ساخت (WIP)</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        بدهکار شامل بهای واقعی مواد و هزینه‌های تبدیل تأییدشده است؛
+                                        بستانکار، بهای محصول نهایی دریافت‌شده را نشان می‌دهد.
+                                    </p>
+                                </div>
+                                <div className="grid gap-3 sm:grid-cols-3">
+                                    <div className="rounded-md bg-muted/40 p-3">
+                                        <p className="text-xs text-muted-foreground">جمع بدهکار WIP</p>
+                                        <p className="mt-1 font-semibold tabular-nums">
+                                            {props.wipDebitTotal ?? '—'} {props.currency}
+                                        </p>
+                                    </div>
+                                    <div className="rounded-md bg-muted/40 p-3">
+                                        <p className="text-xs text-muted-foreground">جمع بستانکار WIP</p>
+                                        <p className="mt-1 font-semibold tabular-nums">
+                                            {props.wipCreditTotal ?? '—'} {props.currency}
+                                        </p>
+                                    </div>
+                                    <div className="rounded-md bg-muted/40 p-3">
+                                        <p className="text-xs text-muted-foreground">مانده WIP</p>
+                                        <p className="mt-1 text-lg font-bold tabular-nums">
+                                            {props.wipBalance ?? '—'} {props.currency}
+                                        </p>
+                                    </div>
+                                </div>
+                                {props.wipEntries.length === 0 ? (
+                                    <Empty>برای این سفارش هنوز گردش WIP ثبت نشده است.</Empty>
+                                ) : (
+                                    props.wipEntries.map((entry) => (
+                                        <div
+                                            key={entry.id}
+                                            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm"
+                                        >
+                                            <div>
+                                                <p className="font-medium">
+                                                    {entry.entry_type === 'debit' ? 'بدهکار WIP' : 'بستانکار WIP'}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {entry.source_type} · {entry.created_at}
+                                                </p>
+                                            </div>
+                                            <p className="font-semibold tabular-nums">
+                                                {entry.amount} {entry.currency}
+                                            </p>
+                                        </div>
+                                    ))
+                                )}
                             </section>
                             <div className="rounded-lg border p-4">
                                 <p className="text-sm text-muted-foreground">
