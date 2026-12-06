@@ -16,6 +16,13 @@ class VandarCheckoutTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['services.vandar.checkout_enabled' => true]);
+    }
+
     public function test_vandar_checkout_is_blocked_until_merchant_tax_policy_is_confirmed(): void
     {
         config([
@@ -244,4 +251,22 @@ class VandarCheckoutTest extends TestCase
 
         return [$user, $tenant, $plan];
     }
+
+    public function test_vandar_checkout_is_disabled_until_the_owner_approves_provider_activation(): void
+    {
+        config([
+            'services.vandar.checkout_enabled' => false,
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+        ]);
+
+        [, $tenant, $plan] = $this->billingContext();
+
+        Http::preventStrayRequests();
+
+        $this->expectException(ValidationException::class);
+        app(VandarCheckoutService::class)->create($tenant, $plan, '09120000000');
+    }
+
+
 }
