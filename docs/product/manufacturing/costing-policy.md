@@ -71,7 +71,7 @@ Implemented on the Assistant 2 feature branch:
 
 Not yet implemented or deliberately blocked:
 - Approved FX conversion for cross-currency receipts/costs (those operations are rejected rather than guessed).
-- Material-issue WIP reversal. The present issue history does not preserve exact reservation-consumption and per-issue scrap allocation, so reversing an issue could corrupt reserved/consumed quantities. No stock or GL reversal is attempted for this source until that allocation history exists.
+- Partial material-issue reversal and automatic reversal for legacy/incomplete issues. Only a full source reversal with complete immutable reservation/scrap allocations is supported; incomplete history remains fail-closed.
 - Automated abnormal-scrap accounting. No abnormal threshold or offset account is inferred; any future policy requires explicit approval.
 - A full exact-SHA MySQL 8.4 concurrency/rollback test run, PHP/TS static analysis, Security Audit and CI validation of the new bridge/reversal paths.
 - Full local WAMP/browser smoke testing remains owner-side verification.
