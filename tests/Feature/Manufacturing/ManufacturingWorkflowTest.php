@@ -1900,6 +1900,37 @@ class ManufacturingWorkflowTest extends TestCase
             ]);
         }
 
+        foreach ([
+            'weekly_calendar' => fn () => $service->updateWorkCenterWeeklyCalendar(
+                $workspace->getKey(),
+                $sharedCenterId,
+                $manager,
+                ['days' => []],
+            ),
+            'date_override' => fn () => $service->setWorkCenterDateOverride(
+                $workspace->getKey(),
+                $sharedCenterId,
+                $manager,
+                [
+                    'calendar_date' => today()->toDateString(),
+                    'is_working_day' => true,
+                    'capacity_minutes' => 480,
+                ],
+            ),
+        ] as $action => $attempt) {
+            try {
+                $attempt();
+                $this->fail('A branch-scoped manager must not change workspace-wide work-center '.$action.'.');
+            } catch (AuthorizationException) {
+                $this->assertDatabaseMissing('manufacturing_work_center_date_overrides', [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'work_center_id' => $sharedCenterId,
+                    'calendar_date' => today()->toDateString(),
+                ]);
+            }
+        }
+
         try {
             $service->storeBom($workspace->getKey(), $manager, [
                 'product_id' => $finishedProductId,
