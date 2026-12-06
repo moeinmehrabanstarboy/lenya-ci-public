@@ -87,6 +87,20 @@ final class WorkspaceTaxInvoiceController extends Controller
             ->map(static function (object $profile) use ($branchScope): array {
                 $isSharedWorkspaceProfile = $profile->branch_id === null;
                 $maskSharedIdentifiers = $branchScope !== null && $isSharedWorkspaceProfile;
+                $decrypt = static function (?string $value): ?string {
+                    if ($value === null || $value === '') {
+                        return $value;
+                    }
+
+                    try {
+                        return Crypt::decryptString($value);
+                    } catch (\Throwable) {
+                        return $value;
+                    }
+                };
+                $taxpayerIdentifier = $decrypt((string) $profile->taxpayer_identifier);
+                $terminalId = $decrypt((string) $profile->terminal_id);
+                $economicCode = $decrypt($profile->economic_code === null ? null : (string) $profile->economic_code);
                 $mask = static fn (?string $value, int $visible = 4): ?string => $value === null || $value === ''
                     ? null
                     : (mb_strlen($value) <= $visible
@@ -99,14 +113,14 @@ final class WorkspaceTaxInvoiceController extends Controller
                     'branchName' => $profile->branch_name,
                     'sellerLegalName' => (string) $profile->seller_legal_name,
                     'taxpayerIdentifier' => $maskSharedIdentifiers
-                        ? $mask((string) $profile->taxpayer_identifier)
-                        : (string) $profile->taxpayer_identifier,
+                        ? $mask($taxpayerIdentifier)
+                        : (string) $taxpayerIdentifier,
                     'terminalId' => $maskSharedIdentifiers
-                        ? $mask((string) $profile->terminal_id, 3)
-                        : (string) $profile->terminal_id,
+                        ? $mask($terminalId, 3)
+                        : (string) $terminalId,
                     'economicCode' => $maskSharedIdentifiers
-                        ? $mask($profile->economic_code === null ? null : (string) $profile->economic_code)
-                        : $profile->economic_code,
+                        ? $mask($economicCode)
+                        : $economicCode,
                     'identifiersMasked' => $maskSharedIdentifiers,
                     'environment' => (string) $profile->environment,
                     'providerKey' => (string) $profile->provider_key,
@@ -545,11 +559,13 @@ final class WorkspaceTaxInvoiceController extends Controller
             $values = [
                 'branch_id' => $branchId,
                 'seller_legal_name' => trim($data['seller_legal_name']),
-                'taxpayer_identifier' => trim($data['taxpayer_identifier']),
-                'terminal_id' => trim($data['terminal_id']),
-                'economic_code' => filled($data['economic_code'] ?? null) ? trim((string) $data['economic_code']) : null,
+                'taxpayer_identifier' => Crypt::encryptString(trim($data['taxpayer_identifier'])),
+                'terminal_id' => Crypt::encryptString(trim($data['terminal_id'])),
+                'economic_code' => filled($data['economic_code'] ?? null)
+                    ? Crypt::encryptString(trim((string) $data['economic_code']))
+                    : null,
                 'credential_reference' => filled($data['credential_reference'] ?? null)
-                    ? trim((string) $data['credential_reference'])
+                    ? Crypt::encryptString(trim((string) $data['credential_reference']))
                     : null,
                 'environment' => 'sandbox',
                 'provider_key' => 'unconfigured',
@@ -901,13 +917,26 @@ final class WorkspaceTaxInvoiceController extends Controller
             'scope_key' => (string) $profile->scope_key,
             'branch_id' => $profile->branch_id === null ? null : (int) $profile->branch_id,
             'seller_legal_name' => (string) $profile->seller_legal_name,
-            'taxpayer_identifier' => (string) $profile->taxpayer_identifier,
-            'terminal_id' => (string) $profile->terminal_id,
-            'economic_code' => $profile->economic_code,
+            'taxpayer_identifier' => (string) $this->decryptProfileValue((string) $profile->taxpayer_identifier),
+            'terminal_id' => (string) $this->decryptProfileValue((string) $profile->terminal_id),
+            'economic_code' => $this->decryptProfileValue($profile->economic_code === null ? null : (string) $profile->economic_code),
             'environment' => (string) $profile->environment,
             'provider_key' => (string) $profile->provider_key,
             'status' => (string) $profile->status,
         ];
+    }
+
+    private function decryptProfileValue(?string $ciphertext): ?string
+    {
+        if ($ciphertext === null || $ciphertext === '') {
+            return $ciphertext;
+        }
+
+        try {
+            return Crypt::decryptString($ciphertext);
+        } catch (\Throwable) {
+            return $ciphertext;
+        }
     }
 
     private function recordProfileEvent(

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Tax;
 
 use App\Models\Plan;
+use App\Models\TaxInvoiceProfile;
 use App\Models\User;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tax\CreateSalesTaxInvoiceSnapshot;
@@ -32,6 +33,65 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
         app(CurrentTenant::class)->set($tenant);
 
         return [$owner, $tenant, $workspace];
+    }
+
+    public function test_tax_profile_identifiers_are_encrypted_at_rest_and_decrypted_for_authorized_owner(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        $response = $this->actingAs($owner)->post(
+            route('workspaces.tax-invoices.profiles.store', $workspace),
+            [
+                'seller_legal_name' => 'شرکت نمونه آزمون',
+                'taxpayer_identifier' => '12345678901234',
+                'terminal_id' => 'TERM-TEST-001',
+                'economic_code' => 'ECONOMIC-TEST-002',
+                'credential_reference' => 'certificate.reference.2026',
+            ],
+        );
+
+        $response->assertRedirect();
+
+        $stored = DB::table('tax_invoice_profiles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('scope_key', 'workspace')
+            ->first([
+                'id',
+                'taxpayer_identifier',
+                'terminal_id',
+                'economic_code',
+                'credential_reference',
+            ]);
+
+        $this->assertNotNull($stored);
+        $this->assertNotSame('12345678901234', $stored->taxpayer_identifier);
+        $this->assertNotSame('TERM-TEST-001', $stored->terminal_id);
+        $this->assertNotSame('ECONOMIC-TEST-002', $stored->economic_code);
+        $this->assertNotSame('certificate.reference.2026', $stored->credential_reference);
+
+        $profile = TaxInvoiceProfile::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey($stored->id)
+            ->firstOrFail();
+
+        $this->assertSame('12345678901234', $profile->taxpayer_identifier);
+        $this->assertSame('TERM-TEST-001', $profile->terminal_id);
+        $this->assertSame('ECONOMIC-TEST-002', $profile->economic_code);
+        $this->assertSame('certificate.reference.2026', $profile->credential_reference);
+        $this->assertArrayNotHasKey('taxpayer_identifier', $profile->toArray());
+
+        $this->actingAs($owner)
+            ->get(route('workspaces.tax-invoices.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('workspaces/tax-invoices/index')
+                ->where('profiles.0.taxpayerIdentifier', '12345678901234')
+                ->where('profiles.0.terminalId', 'TERM-TEST-001')
+                ->where('profiles.0.economicCode', 'ECONOMIC-TEST-002')
+                ->where('profiles.0.identifiersMasked', false)
+            );
     }
 
     public function test_snapshot_rejects_a_sales_order_linked_to_another_sale_ledger_entry(): void
