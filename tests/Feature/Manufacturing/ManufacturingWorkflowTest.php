@@ -3613,4 +3613,215 @@ class ManufacturingWorkflowTest extends TestCase
     }
 
 
+    public function test_material_issue_reversal_restores_exact_reservations_scrap_stock_and_ledger(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('برگشت کامل مصرف مواد با تخصیص رزرو', true);
+        $manufacturing = app(ManufacturingService::class);
+        $operations = app(SharedOperationsService::class);
+
+        $finishedProductId = $this->product($owner, $workspace->getKey(), 'ISSUE-REVERSAL-FINISHED');
+        $rawMaterialId = $this->product($owner, $workspace->getKey(), 'ISSUE-REVERSAL-RAW');
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->firstOrFail();
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'ISSUE-REVERSAL-WH',
+            'name' => 'انبار برگشت مصرف مواد',
+        ]);
+
+        $bomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '10.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '1.0000',
+                'scrap_percent' => '10.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'mfg-issue-reversal-bom-01',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $bomId);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '10.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'IRR',
+            'idempotency_key' => 'mfg-issue-reversal-stock-01',
+        ]);
+
+        $orderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '1.0000',
+            'idempotency_key' => 'mfg-issue-reversal-order-01',
+        ]);
+        $materialLine = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->firstOrFail();
+
+        $this->assertSame('1.1000', (string) $materialLine->required_quantity);
+        $this->assertSame('0.1000', (string) $materialLine->allowed_scrap_quantity);
+
+        $manufacturing->reserveMaterials($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'mfg-issue-reversal-reserve-01',
+        ]);
+        $manufacturing->transitionOrder($workspace->getKey(), $orderId, $owner, 'start', [
+            'idempotency_key' => 'mfg-issue-reversal-start-01',
+        ]);
+
+        $issueId = $manufacturing->consumeMaterial(
+            $workspace->getKey(),
+            $orderId,
+            (int) $materialLine->id,
+            $owner,
+            [
+                'quantity' => '1.0000',
+                'scrap_quantity' => '0.1000',
+                'idempotency_key' => 'mfg-issue-reversal-issue-01',
+            ],
+        );
+
+        $issue = DB::table('manufacturing_material_issues')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $issueId)
+            ->firstOrFail();
+        $this->assertTrue((bool) $issue->allocation_history_complete);
+        $this->assertSame('0.1000', (string) $issue->scrap_quantity);
+
+        $allocations = DB::table('manufacturing_material_issue_reservation_allocations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('material_issue_id', $issueId)
+            ->get();
+        $this->assertNotEmpty($allocations);
+        $this->assertSame('1.0000', (string) $allocations->sum('quantity'));
+        $this->assertSame('0.1000', (string) $allocations->sum('scrap_quantity'));
+
+        $originalWip = DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_type', 'material_issue')
+            ->where('source_id', $issueId)
+            ->firstOrFail();
+        $originalLink = DB::table('manufacturing_cost_ledger_links')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('wip_entry_id', $originalWip->id)
+            ->firstOrFail();
+
+        $reversalPayload = [
+            'quantity' => '1.0000',
+            'reason' => 'اصلاح کامل مصرف اشتباه مواد اولیه',
+            'idempotency_key' => 'mfg-issue-reversal-request-01',
+        ];
+        $reversalId = $manufacturing->reverseWipEntry(
+            $workspace->getKey(),
+            $orderId,
+            (int) $originalWip->id,
+            $owner,
+            $reversalPayload,
+        );
+        $retryReversalId = $manufacturing->reverseWipEntry(
+            $workspace->getKey(),
+            $orderId,
+            (int) $originalWip->id,
+            $owner,
+            $reversalPayload,
+        );
+        $this->assertSame($reversalId, $retryReversalId);
+
+        $reversal = DB::table('manufacturing_wip_reversals')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $reversalId)
+            ->firstOrFail();
+        $this->assertSame('material_issue', $reversal->source_type);
+        $this->assertSame('1.0000', (string) $reversal->quantity);
+        $this->assertSame('0.1000', (string) $reversal->scrap_quantity);
+        $this->assertSame('2.0000', (string) $reversal->amount);
+
+        $reversalLink = DB::table('manufacturing_cost_ledger_links')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('wip_entry_id', $reversal->reversal_wip_entry_id)
+            ->firstOrFail();
+
+        $this->assertNotSame((int) $originalLink->ledger_entry_id, (int) $reversalLink->ledger_entry_id);
+        $this->assertSame((int) $reversal->reversal_inventory_movement_id, (int) $reversalLink->inventory_movement_id);
+        $this->assertSame((int) $originalLink->credit_chart_account_id, (int) $reversalLink->debit_chart_account_id);
+        $this->assertSame((int) $originalLink->debit_chart_account_id, (int) $reversalLink->credit_chart_account_id);
+
+        $this->assertDatabaseHas('operations_inventory_movements', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $reversal->reversal_inventory_movement_id,
+            'type' => 'manufacturing_consumption_reversal',
+            'quantity' => '1.0000',
+            'total_cost' => '2.0000',
+            'valuation_currency' => 'IRR',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $rawMaterialId,
+            'quantity' => '10.0000',
+            'reserved_quantity' => '1.1000',
+            'average_unit_cost' => '2.0000',
+            'valuation_currency' => 'IRR',
+        ]);
+        $this->assertDatabaseHas('manufacturing_production_order_materials', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $materialLine->id,
+            'reserved_quantity' => '1.1000',
+            'consumed_quantity' => '0.0000',
+            'scrap_quantity' => '0.0000',
+        ]);
+
+        foreach ($allocations as $allocation) {
+            $this->assertDatabaseHas('manufacturing_material_reservations', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'id' => $allocation->reservation_id,
+                'consumed_quantity' => '0.0000',
+                'status' => 'reserved',
+            ]);
+            $this->assertDatabaseHas('manufacturing_material_issue_reversal_allocations', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'wip_reversal_id' => $reversalId,
+                'source_allocation_id' => $allocation->id,
+                'reservation_id' => $allocation->reservation_id,
+                'quantity' => $allocation->quantity,
+                'scrap_quantity' => $allocation->scrap_quantity,
+            ]);
+        }
+
+        $this->assertSame('0.0000', (string) DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
+            ->value('balance'));
+        $this->assertSame(1, DB::table('manufacturing_wip_reversals')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('original_wip_entry_id', $originalWip->id)
+            ->count());
+    }
+
+
 }
