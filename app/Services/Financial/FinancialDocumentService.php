@@ -3386,14 +3386,18 @@ class FinancialDocumentService
             ->whereIn('status', ['registered', 'issued'])
             ->whereNotNull('payable_id')
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
-            ->groupBy('payable_id', 'branch_id', 'currency')
-            ->select('payable_id', 'branch_id', 'currency')
-            ->selectRaw('SUM(amount) as covered_amount')
-            ->get();
+            ->orderBy('payable_id')
+            ->orderBy('id')
+            ->cursor();
 
         foreach ($payableCoverage as $row) {
             $key = strtoupper((string) $row->currency).'|'.(int) ($row->branch_id ?? 0);
-            $coverage['payable'][(int) $row->payable_id][$key] = (string) $row->covered_amount;
+            $payableId = (int) $row->payable_id;
+            $existingCoverage = $coverage['payable'][$payableId][$key] ?? '0.0000';
+            $coverage['payable'][$payableId][$key] = Decimal::add(
+                $existingCoverage,
+                (string) $row->amount,
+            );
         }
 
         $receivableCoverage = DB::table('financial_cheques')
@@ -3403,14 +3407,18 @@ class FinancialDocumentService
             ->whereIn('status', ['registered', 'deposited'])
             ->whereNotNull('receivable_id')
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
-            ->groupBy('receivable_id', 'branch_id', 'currency')
-            ->select('receivable_id', 'branch_id', 'currency')
-            ->selectRaw('SUM(amount) as covered_amount')
-            ->get();
+            ->orderBy('receivable_id')
+            ->orderBy('id')
+            ->cursor();
 
         foreach ($receivableCoverage as $row) {
             $key = strtoupper((string) $row->currency).'|'.(int) ($row->branch_id ?? 0);
-            $coverage['receivable'][(int) $row->receivable_id][$key] = (string) $row->covered_amount;
+            $receivableId = (int) $row->receivable_id;
+            $existingCoverage = $coverage['receivable'][$receivableId][$key] ?? '0.0000';
+            $coverage['receivable'][$receivableId][$key] = Decimal::add(
+                $existingCoverage,
+                (string) $row->amount,
+            );
         }
 
         $issues = [];
