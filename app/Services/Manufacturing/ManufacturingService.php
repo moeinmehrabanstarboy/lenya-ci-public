@@ -4542,8 +4542,9 @@ final class ManufacturingService
                 abort(404);
             }
 
-            if (! in_array($original->source_type, ['production_output', 'direct_cost'], true)
+            if (! in_array($original->source_type, ['production_output', 'material_issue', 'direct_cost'], true)
                 || ($original->source_type === 'production_output' && $original->entry_type !== 'credit')
+                || ($original->source_type === 'material_issue' && $original->entry_type !== 'debit')
                 || ($original->source_type === 'direct_cost' && $original->entry_type !== 'debit')) {
                 throw ValidationException::withMessages([
                     'wip' => 'این منبع هنوز برگشت ایمن و کامل ندارد؛ منبع اصلی و دفترکل بدون تغییر باقی ماند.',
@@ -4572,6 +4573,9 @@ final class ManufacturingService
             $sourceId = (int) $original->source_id;
             $originalMovementId = null;
             $reversalMovementId = null;
+            $scrapQuantity = '0.0000';
+            $materialIssue = null;
+            $issueAllocations = collect();
 
             if ($original->source_type === 'production_output') {
                 $output = DB::table('manufacturing_production_outputs')
@@ -4614,6 +4618,80 @@ final class ManufacturingService
 
                 $unitCost = (string) $movement->unit_cost;
                 $reversalAmount = Decimal::multiply($quantity, $unitCost);
+                $originalMovementId = (int) $movement->id;
+            } elseif ($original->source_type === 'material_issue') {
+                $materialIssue = DB::table('manufacturing_material_issues')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $sourceId)
+                    ->where('production_order_id', $orderId)
+                    ->lockForUpdate()
+                    ->first();
+
+                $movement = $materialIssue
+                    ? DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $materialIssue->inventory_movement_id)
+                        ->where('type', 'manufacturing_consumption')
+                        ->where('reference_type', 'manufacturing_order')
+                        ->where('reference_id', $orderId)
+                        ->lockForUpdate()
+                        ->first()
+                    : null;
+
+                if (! $materialIssue || ! $movement
+                    || ! $materialIssue->allocation_history_complete
+                    || (int) $materialIssue->created_by !== (int) $original->created_by
+                    || (int) $movement->created_by !== (int) $original->created_by
+                    || Decimal::compare((string) $materialIssue->quantity, (string) $original->quantity) !== 0
+                    || Decimal::compare((string) $materialIssue->scrap_quantity, '0') < 0
+                    || Decimal::compare((string) $movement->quantity, '-'.(string) $materialIssue->quantity) !== 0
+                    || $movement->unit_cost === null
+                    || $movement->total_cost === null
+                    || $movement->valuation_currency === null
+                    || Decimal::compare((string) $original->unit_cost, (string) $movement->unit_cost) !== 0
+                    || Decimal::compare((string) $original->amount, (string) $movement->total_cost) !== 0
+                    || strtoupper((string) $original->currency) !== strtoupper((string) $movement->valuation_currency)) {
+                    throw ValidationException::withMessages([
+                        'wip' => 'مصرف مواد و تاریخچه تخصیص رزرو برای برگشت کامل قابل تطبیق نیست.',
+                    ]);
+                }
+
+                $issueAllocations = DB::table('manufacturing_material_issue_reservation_allocations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('material_issue_id', $sourceId)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+
+                $allocatedQuantity = '0.0000';
+                $allocatedScrap = '0.0000';
+                foreach ($issueAllocations as $allocation) {
+                    $allocatedQuantity = Decimal::add($allocatedQuantity, (string) $allocation->quantity);
+                    $allocatedScrap = Decimal::add($allocatedScrap, (string) $allocation->scrap_quantity);
+                }
+
+                if ($issueAllocations->isEmpty()
+                    || Decimal::compare($allocatedQuantity, (string) $materialIssue->quantity) !== 0
+                    || Decimal::compare($allocatedScrap, (string) $materialIssue->scrap_quantity) !== 0) {
+                    throw ValidationException::withMessages([
+                        'reservation' => 'جمع تخصیص رزرو و ضایعات با سند مصرف اصلی برابر نیست.',
+                    ]);
+                }
+
+                $quantity = trim((string) ($data['quantity'] ?? ''));
+                if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $quantity)
+                    || Decimal::compare($quantity, (string) $materialIssue->quantity) !== 0) {
+                    throw ValidationException::withMessages([
+                        'quantity' => 'برگشت مصرف مواد فقط به‌صورت کامل و مطابق مقدار سند اصلی مجاز است.',
+                    ]);
+                }
+
+                $scrapQuantity = (string) $materialIssue->scrap_quantity;
+                $unitCost = (string) $movement->unit_cost;
+                $reversalAmount = (string) $movement->total_cost;
                 $originalMovementId = (int) $movement->id;
             } else {
                 $cost = DB::table('manufacturing_production_cost_entries')
@@ -4693,6 +4771,15 @@ final class ManufacturingService
                 ]);
             }
 
+            if ($original->source_type === 'material_issue'
+                && (Decimal::compare($alreadyReversedAmount, '0') !== 0
+                    || Decimal::compare($alreadyReversedQuantity, '0') !== 0
+                    || Decimal::compare($reversalAmount, (string) $original->amount) !== 0)) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'برگشت مصرف مواد فقط یک‌بار و برای کل سند مصرف اصلی انجام می‌شود.',
+                ]);
+            }
+
             if ($original->source_type === 'production_output') {
                 if (Decimal::compare(
                     Decimal::add($alreadyReversedQuantity, $quantity),
@@ -4705,6 +4792,29 @@ final class ManufacturingService
 
                 $reversalMovementKey = 'mfg-out-reversal-'.substr(hash('sha256', $key), 0, 40);
                 $reversalMovementId = $this->operations->reverseManufacturingOutputStock(
+                    $workspaceId,
+                    $actor,
+                    $sourceId,
+                    $quantity,
+                    $reversalMovementKey,
+                    $reason,
+                );
+            } elseif ($original->source_type === 'material_issue') {
+                $wipBalance = (string) (DB::table('manufacturing_wip_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('production_order_id', $orderId)
+                    ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
+                    ->value('balance') ?? '0.0000');
+
+                if (Decimal::compare($reversalAmount, $wipBalance) > 0) {
+                    throw ValidationException::withMessages([
+                        'amount' => 'مانده WIP برای برگشت کامل این مصرف کافی نیست؛ ابتدا خروجی‌های وابسته را منبع‌محور اصلاح کنید.',
+                    ]);
+                }
+
+                $reversalMovementKey = 'mfg-issue-reversal-'.substr(hash('sha256', $key), 0, 40);
+                $reversalMovementId = $this->operations->reverseManufacturingIssueStock(
                     $workspaceId,
                     $actor,
                     $sourceId,
@@ -4734,6 +4844,7 @@ final class ManufacturingService
                 'production_order_id' => $orderId,
                 'entry_type' => $original->source_type === 'production_output' ? 'debit' : 'credit',
                 'quantity' => $quantity,
+                'scrap_quantity' => $scrapQuantity,
                 'unit_cost' => $unitCost,
                 'amount' => $reversalAmount,
                 'currency' => $original->currency,
@@ -4771,6 +4882,94 @@ final class ManufacturingService
             ]);
 
             $this->costingLedger->postWipEntry($workspace, $actor, $reversalWipEntryId);
+
+            if ($original->source_type === 'material_issue') {
+                $materialLine = DB::table('manufacturing_production_order_materials')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('production_order_id', $orderId)
+                    ->where('id', $materialIssue->order_material_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $materialLine
+                    || Decimal::compare((string) $materialLine->consumed_quantity, $quantity) < 0
+                    || Decimal::compare((string) $materialLine->scrap_quantity, $scrapQuantity) < 0) {
+                    throw ValidationException::withMessages([
+                        'reservation' => 'مانده مصرف یا ضایعات ردیف ماده برای برگشت کافی نیست.',
+                    ]);
+                }
+
+                foreach ($issueAllocations as $allocation) {
+                    $reservation = DB::table('manufacturing_material_reservations')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('production_order_id', $orderId)
+                        ->where('order_material_id', $materialIssue->order_material_id)
+                        ->where('id', $allocation->reservation_id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $reservation
+                        || ! $reservation->allocation_history_complete
+                        || Decimal::compare((string) $reservation->consumed_quantity, (string) $allocation->quantity) < 0
+                        || $reservation->status === 'released') {
+                        throw ValidationException::withMessages([
+                            'reservation' => 'وضعیت رزرو اصلی برای برگشت این مصرف دیگر قابل بازیابی نیست.',
+                        ]);
+                    }
+
+                    $nextConsumed = Decimal::subtract(
+                        (string) $reservation->consumed_quantity,
+                        (string) $allocation->quantity,
+                    );
+                    $remainingReservation = Decimal::subtract(
+                        Decimal::subtract((string) $reservation->quantity, $nextConsumed),
+                        (string) $reservation->released_quantity,
+                    );
+
+                    if (Decimal::compare($remainingReservation, '0') < 0) {
+                        throw ValidationException::withMessages([
+                            'reservation' => 'مقدار رزرو پس از برگشت منفی می‌شود.',
+                        ]);
+                    }
+
+                    DB::table('manufacturing_material_issue_reversal_allocations')->insert([
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $workspace->getKey(),
+                        'wip_reversal_id' => $reversalId,
+                        'source_allocation_id' => $allocation->id,
+                        'reservation_id' => $reservation->id,
+                        'quantity' => $allocation->quantity,
+                        'scrap_quantity' => $allocation->scrap_quantity,
+                        'created_by' => $actor->getKey(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                    DB::table('manufacturing_material_reservations')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $reservation->id)
+                        ->update([
+                            'consumed_quantity' => $nextConsumed,
+                            'status' => Decimal::compare($remainingReservation, '0') > 0 ? 'reserved' : 'consumed',
+                            'consumed_at' => Decimal::compare($remainingReservation, '0') > 0 ? null : $reservation->consumed_at,
+                            'updated_at' => now(),
+                        ]);
+                }
+
+                DB::table('manufacturing_production_order_materials')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $materialLine->id)
+                    ->update([
+                        'reserved_quantity' => Decimal::add((string) $materialLine->reserved_quantity, $quantity),
+                        'consumed_quantity' => Decimal::subtract((string) $materialLine->consumed_quantity, $quantity),
+                        'scrap_quantity' => Decimal::subtract((string) $materialLine->scrap_quantity, $scrapQuantity),
+                        'updated_at' => now(),
+                    ]);
+            }
 
             if ($original->source_type === 'production_output') {
                 $nextProduced = Decimal::subtract((string) $order->produced_quantity, $quantity);
