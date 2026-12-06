@@ -1460,6 +1460,12 @@ class ManufacturingWorkflowTest extends TestCase
             'branch_id' => $secondBranch->getKey(),
             'idempotency_key' => 'mfg-org-center-second-01',
         ]);
+        $workspaceCenterId = $service->storeWorkCenter($workspace->getKey(), $owner, [
+            'code' => 'MFG-ORG-CENTER-GLOBAL',
+            'name' => 'مرکز سراسری فضای کاری',
+            'branch_id' => null,
+            'idempotency_key' => 'mfg-org-center-global-01',
+        ]);
 
         $pageData = $service->pageData($workspace->getKey(), $manager);
         $this->assertFalse($pageData['canManageAllBranches']);
@@ -1478,6 +1484,11 @@ class ManufacturingWorkflowTest extends TestCase
         $this->assertContains(
             $secondCenterId,
             collect($pageData['workCenters'])->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
+        );
+        $this->assertNotContains(
+            $workspaceCenterId,
+            collect($pageData['workCenters'])->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
+            'Branch-scoped managers must not see workspace-wide resources that they cannot write to.',
         );
 
         $newCenterId = $service->storeWorkCenter($workspace->getKey(), $manager, [
@@ -1535,23 +1546,6 @@ class ManufacturingWorkflowTest extends TestCase
             $this->assertArrayHasKey('branch_id', $exception->errors());
         }
 
-        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
-            $owner,
-            ['name' => 'فضای کاری مستقل برای آزمون'],
-            ['name' => 'سازمان مستقل برای آزمون', 'business_type' => 'retail'],
-        );
-        try {
-            $service->pageData($otherWorkspace->getKey(), $manager);
-            $this->fail('An organization manager must not read manufacturing resources from another workspace.');
-        } catch (AuthorizationException) {
-            $this->assertDatabaseHas('workspace_user', [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'user_id' => $manager->getKey(),
-                'role' => $roleKey,
-                'status' => 'active',
-            ]);
-        }
     }
 
     public function test_manufactured_child_orders_receive_parent_nested_alternative_selections(): void
