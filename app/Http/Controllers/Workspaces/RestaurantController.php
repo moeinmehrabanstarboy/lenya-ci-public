@@ -296,6 +296,26 @@ class RestaurantController extends Controller
         return back()->with('status', 'restaurant-inventory-warehouse-assigned');
     }
 
+    public function previewMenuItemRecipeAvailability(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $menuItem,
+        RestaurantService $restaurant,
+    ): JsonResponse {
+        $data = $request->validate([
+            'servings' => ['required', 'integer', 'min:1', 'max:10000'],
+        ]);
+
+        return response()->json($restaurant->previewMenuItemRecipeAvailability(
+            $workspace,
+            $branch,
+            $menuItem,
+            (int) $data['servings'],
+            $request->user(),
+        ));
+    }
+
     public function saveMenuItemRecipe(
         Request $request,
         int $workspace,
