@@ -429,3 +429,14 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - The same test now covers unauthorized creation of a branchless work center, workstation creation on a branchless center, shared BOM creation, BOM alternatives, BOM operations and BOM approval.
 - Feature test update: `55fad9dca0d4ad337d0d792ca7ba940a366ee75e`.
 - Authored only; not run. Comprehensive validation remains reserved for final feature freeze.
+
+
+## 26. Shared work-center capacity access boundary — 2026-12-06
+
+- Code review found that branch-limited users could create branch orders from a BOM containing a Workspace-wide work-center operation and could call the schedule endpoint on an already-created branch order to reserve shared-center capacity. The UI intentionally omits Workspace-wide centers from branch-limited resource lists, so this was a server/UI authorization mismatch.
+- Added a shared predicate `canManageWorkspaceWideResources()`, aligned with the existing rule used for editing shared BOMs. Non-workspace-wide roles cannot select a branchless work center on order creation, create an order whose BOM uses a branchless shared center, or plan capacity allocations on a branchless shared center.
+- Existing branch-specific work centers remain usable only for orders in the same branch. Workspace-wide roles continue to access branchless centers and may create or schedule orders using them.
+- Service fix: `33954767b841c8b530a2bfb7c1be0521ad6500fe`.
+- Feature regression extends `test_branch_scoped_organization_manager_cannot_change_workspace_wide_boms`: create a BOM operation on a shared center as the owner; assert the branch manager cannot create a branch order using it; create an owner-authorized order on that same center; then assert the branch manager cannot schedule shared capacity and no schedule revision/allocation is inserted. Feature test commits: `5fc396587cc2c6fe1fe64c0c528f32e234c67ec4` and import correction `3860ca0c35a3570e3a601c3046dce01544f5bc931`.
+- Frontend source-contract regression: `81887e738ed3c9e2772616613f26a6f31ef97e5d`.
+- Tests are authored but not executed; final MySQL 8.4 and SQLite exact-SHA validation must include the new branch-order and shared-capacity denial cases.
