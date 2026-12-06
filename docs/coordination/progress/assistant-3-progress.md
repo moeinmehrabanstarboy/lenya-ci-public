@@ -990,3 +990,15 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 ### Constraints
 - Recovery must not create another import, message, endpoint, or delivery; it only requeues the existing idempotent work.
 - Do not weaken stale worker fencing or manual retry generation protections.
+
+
+## Stuck customer integration recovery variable binding fix checkpoint
+
+- Implementation commit: `01c56e2e0cb15fec02cac53c228e4acf85dc262b`.
+- Fixed `recoverSms`: transaction result is now stored in `$recoveredId` and dispatched as the existing SMS message ID.
+- Fixed `recoverWebhooks`: transaction result is now stored in `$recoveredDelivery` and dispatched with its exact `id` and `generation`.
+- Reviewed the remaining Import and SMS delivery-report recovery branches; their result names and dispatch paths match the returned types.
+- The combined Feature regression `test_stale_sms_webhook_and_import_workers_are_requeued_without_replaying_fresh_workers` already asserts stale SMS dispatch, stale Webhook dispatch including manual retry generation 2, fresh worker non-dispatch, and stale Import requeue.
+- Changed file: `app/Console/Commands/RecoverStuckCustomerIntegrations.php`.
+- Recovery Feature regression has not yet been executed against the corrected SHA.
+- Latest application code SHA: `01c56e2e0cb15fec02cac53c228e4acf85dc262b`.
