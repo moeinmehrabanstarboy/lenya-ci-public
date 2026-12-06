@@ -11,8 +11,8 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -865,7 +865,7 @@ final class WorkspaceTaxInvoiceController extends Controller
         );
     }
 
-    
+
     /**
      * @return array<string, mixed>|null
      */
@@ -1335,6 +1335,4 @@ final class WorkspaceTaxInvoiceController extends Controller
             ],
         );
     }
-
-
 }

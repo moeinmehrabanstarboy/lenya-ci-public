@@ -972,7 +972,7 @@ final class ChequeManagementService
      * Generate an expected maturity schedule from open cheques only. Amounts
      * remain separated by direction and currency; no FX conversion is applied.
      *
-     * @param list<int>|null $branchScope
+     * @param  list<int>|null  $branchScope
      * @param  array{configured:bool,workingDays:list<int>,overrides:list<array{id:int,calendarDate:string,isWorkingDay:bool,label:string}>}  $calendar
      */
     private function adjustedMaturitySchedule(
@@ -2296,7 +2296,7 @@ final class ChequeManagementService
     }
 
     /**
-     * @param Collection<int, object> $allocations
+     * @param  Collection<int, object>  $allocations
      */
     private function reverseAllocatedSettlement(
         Tenant $tenant,

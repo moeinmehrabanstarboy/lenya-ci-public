@@ -2970,7 +2970,7 @@ class FinancialDocumentService
      * Outstanding cheques linked to a payable/receivable are deducted from
      * that document's uncovered balance to prevent double counting.
      *
-     * @param list<int>|null $branchScope
+     * @param  list<int>|null  $branchScope
      * @return array<string, mixed>
      */
     private function cashFlowForecast(
