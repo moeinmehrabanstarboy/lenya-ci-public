@@ -280,7 +280,7 @@ void test('project pages support contracts, weighted WBS, progress, documents an
     assert.match(service, /remaining_payable_amount\s*=\s*\$canBeSettled/);
     assert.match(service, /'cancelled_correction_of_id'\s*=>\s*\$originalCorrectionId/);
     assert.match(service, /'correction_of_id'\s*=>\s*null/);
-    assert.match(featureTests, /$projects->cancelValuationDraft/);
+    assert.match(featureTests, /\$projects->cancelValuationDraft/);
     assert.match(featureTests, /restoredOriginalView->remaining_payable_amount/);
     assert.match(featureTests, /project-milestone-recon-correction-after-cancel/);
     assert.match(page, /ledgerEntries/);
