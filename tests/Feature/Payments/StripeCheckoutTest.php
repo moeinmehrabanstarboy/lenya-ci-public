@@ -15,6 +15,7 @@ use Tests\TestCase;
 class StripeCheckoutTest extends TestCase
 {
     use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -142,6 +143,4 @@ class StripeCheckoutTest extends TestCase
         $this->expectException(ValidationException::class);
         app(StripeCheckoutService::class)->create($tenant, $plan, $user->email);
     }
-
-
 }

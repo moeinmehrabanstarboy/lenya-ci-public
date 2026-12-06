@@ -15,6 +15,7 @@ use Tests\TestCase;
 class VandarCheckoutTest extends TestCase
 {
     use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -266,6 +267,4 @@ class VandarCheckoutTest extends TestCase
         $this->expectException(ValidationException::class);
         app(VandarCheckoutService::class)->create($tenant, $plan, '09120000000');
     }
-
-
 }
