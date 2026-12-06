@@ -476,3 +476,9 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Also aligned Shared Operations' page scope derivation: active membership detection, organization-manager detection, allowed-branch listing and inventory-managed branch listing now join active branch rows, so inactive branch membership rows are not presented as live scopes (`09ea2960fa50b4ed4c1d086e0cfc87e587175fd0`).
 - Extended `test_organization_manager_can_manage_active_branches_in_their_organization_only` to create a branch warehouse and stock balance, deactivate the source branch, then attempt manufacturing stock reservation as the organization manager. The expected behavior is an authorization rejection and a preserved `reserved_quantity=0.0000`; no stock is reserved (`445c85b470cf1b503a8b72ded572a54284ef1a40`).
 - This closes the shared inventory authorization bypass at the service boundary. The Feature regression is authored but not executed; final MySQL 8.4 / SQLite verification remains required.
+
+
+## 31. Inventory service branch-scope contract coverage — 2026-12-06
+
+- Added a source-contract assertion linking the inactive-source regression to the Shared Operations service implementation. The contract now checks that the manufacturing stock bridge exists and that active-branch filtering remains present in its scope authorization query (`7c5665463440883211e3a696fa28710e344bf6f6`).
+- This is a static source contract, not execution evidence. PHPUnit and frontend contract tests remain pending for the feature-freeze validation phase.
