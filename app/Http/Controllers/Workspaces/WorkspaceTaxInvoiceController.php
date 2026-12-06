@@ -865,7 +865,6 @@ final class WorkspaceTaxInvoiceController extends Controller
         );
     }
 
-
     /**
      * @return array<string, mixed>|null
      */
