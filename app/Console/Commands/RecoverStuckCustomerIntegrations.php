@@ -55,7 +55,7 @@ final class RecoverStuckCustomerIntegrations extends Command
         return $providerMessageIds->count();
     }
 
-    private function recoverSms(Carbon $staleBefore, int $limit): int
+    private function recoverSms(\DateTimeInterface $staleBefore, int $limit): int
     {
         $ids = DB::table('sms_messages')
             ->where(function ($query) use ($staleBefore): void {
@@ -119,7 +119,7 @@ final class RecoverStuckCustomerIntegrations extends Command
         return $recovered;
     }
 
-    private function recoverWebhooks(Carbon $staleBefore, int $limit): int
+    private function recoverWebhooks(\DateTimeInterface $staleBefore, int $limit): int
     {
         $ids = DB::table('api_webhook_deliveries')
             ->where(function ($query) use ($staleBefore): void {
