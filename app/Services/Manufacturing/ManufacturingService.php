@@ -3873,7 +3873,10 @@ final class ManufacturingService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('operator_user_id', $operatorId)
                 ->where('started_at', '<', $endedAt->format('Y-m-d H:i:s'))
-                ->where('ended_at', '>', $startedAt->format('Y-m-d H:i:s'))
+                ->where(function ($query) use ($startedAt): void {
+                    $query->whereNull('ended_at')
+                        ->orWhere('ended_at', '>', $startedAt->format('Y-m-d H:i:s'));
+                })
                 ->exists();
 
             if ($hasOverlappingTime) {
