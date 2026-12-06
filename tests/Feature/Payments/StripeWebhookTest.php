@@ -290,4 +290,22 @@ class StripeWebhookTest extends TestCase
         ], $payload)->assertOk();
     }
 
+    public function test_partial_refund_validates_against_captured_total_when_automatic_tax_exceeds_plan_subtotal(): void
+    {
+        $payment = $this->createStripeRefundPayment('pi_taxed');
+        $payment->forceFill(['tax_snapshot' => ['stripe_charge_amount' => 1540]])->save();
+
+        $this->sendStripeRefund('evt_taxed_partial', 'pi_taxed', 1540, 600, 'eur', false);
+
+        $updated = $payment->fresh();
+        $this->assertSame('paid', $updated->status);
+        $this->assertSame(600, $updated->tax_snapshot['stripe_amount_refunded']);
+        $this->assertDatabaseHas('payment_events', [
+            'payment_id' => $payment->getKey(),
+            'provider_event_id' => 'evt_taxed_partial',
+            'event_type' => 'payment.partial_refunded',
+        ]);
+    }
+
+
 }

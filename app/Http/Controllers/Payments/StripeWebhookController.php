@@ -151,7 +151,11 @@ class StripeWebhookController extends Controller
                                     'billing_interval' => $originalPayment->billing_interval,
                                     'invoice_number' => 'LEN-'.now()->format('Ymd').'-'.Str::upper(Str::random(10)),
                                     'paid_at' => now(),
-                                    'tax_snapshot' => ['stripe_invoice_id' => $invoice['id'] ?? null],
+                                    'tax_snapshot' => [
+                                        'stripe_invoice_id' => $invoice['id'] ?? null,
+                                        'stripe_charge_amount' => (int) ($invoice['amount_paid'] ?? 0),
+                                        'stripe_charge_currency' => strtoupper((string) ($invoice['currency'] ?? $originalPayment->currency)),
+                                    ],
                                     ...$invoiceAttributes,
                                 ]);
                             }
@@ -249,6 +253,8 @@ class StripeWebhookController extends Controller
                         if ($payment !== null && $payment->status === 'pending'
                             && ($session['payment_status'] ?? null) === 'paid'
                             && (int) ($session['amount_subtotal'] ?? -1) === (int) $payment->amount
+                            && filter_var($session['amount_total'] ?? null, FILTER_VALIDATE_INT) !== false
+                            && (int) ($session['amount_total'] ?? -1) >= (int) $payment->amount
                             && ($session['id'] ?? null) === $payment->provider_checkout_id
                             && strtolower((string) ($session['currency'] ?? '')) === strtolower($payment->currency)) {
                             $tenantId = (int) ($session['metadata']['tenant_id'] ?? 0);
@@ -304,6 +310,11 @@ class StripeWebhookController extends Controller
                                     'tax_amount' => $this->invoiceTaxAmount($invoiceDetails),
                                     'status' => 'paid',
                                     'paid_at' => now(),
+                                    'tax_snapshot' => [
+                                        ...($payment->tax_snapshot ?? []),
+                                        'stripe_charge_amount' => (int) $session['amount_total'],
+                                        'stripe_charge_currency' => strtoupper((string) $session['currency']),
+                                    ],
                                     'invoice_number' => 'LEN-'.now()->format('Ymd').'-'.Str::upper(Str::random(10)),
                                 ])->save();
                             }
@@ -347,6 +358,17 @@ class StripeWebhookController extends Controller
         }
 
         $snapshot = $payment->tax_snapshot ?? [];
+        $originalChargeAmount = filter_var(
+            $snapshot['stripe_charge_amount'] ?? $payment->amount,
+            FILTER_VALIDATE_INT,
+        );
+
+        if ($originalChargeAmount === false || (int) $originalChargeAmount < 1
+            || (int) $chargeAmount !== (int) $originalChargeAmount) {
+            report(new \\RuntimeException('Stripe refund event amount does not match the recorded captured amount.'));
+            return;
+        }
+
         $previous = filter_var($snapshot['stripe_amount_refunded'] ?? 0, FILTER_VALIDATE_INT);
         $previous = $previous === false ? 0 : (int) $previous;
         if ($amountRefunded === 0 || $amountRefunded <= $previous) return;
@@ -369,8 +391,8 @@ class StripeWebhookController extends Controller
                 'metadata' => [
                     'provider' => 'stripe', 'charge_id' => $chargeId,
                     'amount_refunded' => (int) $amountRefunded, 'previous_amount_refunded' => $previous,
-                    'remaining_amount' => (int) $payment->amount - (int) $amountRefunded,
-                    'original_amount' => (int) $payment->amount, 'currency' => $payment->currency,
+                    'remaining_amount' => (int) $originalChargeAmount - (int) $amountRefunded,
+                    'original_amount' => (int) $originalChargeAmount, 'plan_amount' => (int) $payment->amount, 'currency' => $payment->currency,
                 ],
                 'created_at' => $occurredAt,
             ]);
@@ -392,7 +414,7 @@ class StripeWebhookController extends Controller
             'metadata' => [
                 'provider' => 'stripe', 'charge_id' => $chargeId,
                 'amount_refunded' => (int) $amountRefunded,
-                'original_amount' => (int) $payment->amount, 'currency' => $payment->currency,
+                'original_amount' => (int) $originalChargeAmount, 'plan_amount' => (int) $payment->amount, 'currency' => $payment->currency,
             ],
             'created_at' => $occurredAt,
         ]);
