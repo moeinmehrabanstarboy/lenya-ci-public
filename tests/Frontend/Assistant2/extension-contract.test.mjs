@@ -201,11 +201,17 @@ void test('production orders use shared inventory transitions and expose finance
     assert.match(service, /canManageWorkspaceWideResources/);
     assert.match(service, /whereNull\('centers\.branch_id'\)/);
     assert.match(service, /رزرو ظرفیت مرکز مشترک فضای کاری/);
-    assert.match(featureTests, /test_bom_routing_operations_are_branch_scoped_and_finance_rates_are_hidden/);
+    assert.match(
+        featureTests,
+        /test_bom_routing_operations_are_branch_scoped_and_finance_rates_are_hidden/,
+    );
     assert.match(featureTests, /mfg-branch-global-center-order-denied/);
     assert.match(featureTests, /mfg-branch-global-center-schedule-denied/);
     assert.match(featureTests, /eligibleOperatorIds/);
-    assert.match(concurrencyTests, /test_concurrent_operator_time_logs_across_orders_reject_overlaps/);
+    assert.match(
+        concurrencyTests,
+        /test_concurrent_operator_time_logs_across_orders_reject_overlaps/,
+    );
     assert.match(worker, /manufacturing-time-log/);
 });
 

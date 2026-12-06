@@ -1774,8 +1774,8 @@ export default function ManufacturingOrderPage() {
                                         className="rounded-lg border p-3 text-sm"
                                     >
                                         <p className="font-medium">
-                                            {log.operator_name} ·{' '}
-                                            {log.minutes} دقیقه
+                                            {log.operator_name} · {log.minutes}{' '}
+                                            دقیقه
                                         </p>
                                         <p className="text-xs text-muted-foreground">
                                             {log.started_at} تا {log.ended_at}
