@@ -660,6 +660,9 @@ void test('private project document uploads expose progress and downloads verify
     const service = compact(
         'app/Services/Projects/ProjectAccountingService.php',
     );
+    const controller = compact(
+        'app/Http/Controllers/Projects/ProjectAccountingController.php',
+    );
     const audit = compact('app/Services/Audit/RecordAuditEvent.php');
     const feature = compact(
         'tests/Feature/Projects/ProjectAccountingWorkflowTest.php',
@@ -670,9 +673,14 @@ void test('private project document uploads expose progress and downloads verify
     assert.match(page, /documentForm\.errors\.progress_report_id/);
     assert.match(service, /hash_file\('sha256'/);
     assert.match(service, /readStream/);
-    assert.match(service, /hash_update_stream/);
+    assert.match(service, /hash_update\(/);
     assert.match(service, /hash_equals/);
+    assert.match(service, /sizeMatches/);
+    assert.match(service, /verified_stream/);
     assert.match(service, /projects\.document\.integrity_failed/);
+    assert.match(controller, /documentDownload/);
+    assert.match(controller, /streamDownload/);
+    assert.match(controller, /fpassthru/);
     assert.match(
         audit,
         /'projects\.document\.integrity_failed' => 'project_accounting_document'/,
