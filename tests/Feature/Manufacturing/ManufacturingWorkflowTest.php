@@ -784,6 +784,46 @@ class ManufacturingWorkflowTest extends TestCase
         $this->assertSame($issueId, $retryIssueId);
         $this->assertSame(1, DB::table('manufacturing_material_issues')->where('id', $issueId)->count());
 
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $financialAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب هزینه تولید آزمون',
+            'type' => 'cash',
+            'currency' => $currency,
+        ]);
+        $expenseCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه‌های تبدیل تولید',
+        );
+
+        $service->recordDirectCost($workspace->getKey(), $orderId, $owner, [
+            'cost_type' => 'labor',
+            'amount' => '45.0000',
+            'currency' => $currency,
+            'financial_account_id' => $financialAccount->getKey(),
+            'category_id' => $expenseCategory->getKey(),
+            'idempotency_key' => 'mfg-variance-labor-0001',
+        ]);
+        $service->recordDirectCost($workspace->getKey(), $orderId, $owner, [
+            'cost_type' => 'overhead',
+            'amount' => '20.0000',
+            'currency' => $currency,
+            'financial_account_id' => $financialAccount->getKey(),
+            'category_id' => $expenseCategory->getKey(),
+            'idempotency_key' => 'mfg-variance-overhead-001',
+        ]);
+
+        $costDetails = $service->orderDetails($workspace->getKey(), $orderId, $owner);
+        $this->assertSame('35.0000', $costDetails['plannedLaborCost']);
+        $this->assertSame('17.5000', $costDetails['plannedOverheadCost']);
+        $this->assertSame('52.5000', $costDetails['plannedConversionCost']);
+        $this->assertSame('65.0000', $costDetails['actualConversionCost']);
+        $this->assertSame('12.5000', $costDetails['conversionCostVariance']);
+
         $outputId = $service->recordOutput($workspace->getKey(), $orderId, $owner, [
             'quantity' => '10.0000',
             'scrap_quantity' => '0.0000',
@@ -793,8 +833,8 @@ class ManufacturingWorkflowTest extends TestCase
         $this->assertGreaterThan(0, $movementId);
         $this->assertDatabaseHas('operations_inventory_movements', [
             'id' => $movementId,
-            'unit_cost' => '0.6420',
-            'total_cost' => '6.4200',
+            'unit_cost' => '3.8920',
+            'total_cost' => '38.9200',
             'valuation_currency' => 'EUR',
         ]);
         $this->assertDatabaseHas('manufacturing_wip_entries', [
@@ -810,10 +850,10 @@ class ManufacturingWorkflowTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'production_order_id' => $orderId,
             'entry_type' => 'credit',
-            'amount' => '6.4200',
+            'amount' => '38.9200',
             'currency' => 'EUR',
         ]);
-        $this->assertSame('6.4200', (string) DB::table('manufacturing_wip_entries')
+        $this->assertSame('38.9200', (string) DB::table('manufacturing_wip_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('production_order_id', $orderId)
@@ -884,46 +924,6 @@ class ManufacturingWorkflowTest extends TestCase
             'quantity' => '93.5800',
             'reserved_quantity' => '0.0000',
         ]);
-
-        $currency = strtoupper((string) DB::table('organizations')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->value('currency'));
-        $financialAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
-            'name' => 'حساب هزینه تولید آزمون',
-            'type' => 'cash',
-            'currency' => $currency,
-        ]);
-        $expenseCategory = app(CreateFinancialCategory::class)->execute(
-            $workspace,
-            $owner,
-            'expense',
-            'هزینه‌های تبدیل تولید',
-        );
-
-        $service->recordDirectCost($workspace->getKey(), $orderId, $owner, [
-            'cost_type' => 'labor',
-            'amount' => '45.0000',
-            'currency' => $currency,
-            'financial_account_id' => $financialAccount->getKey(),
-            'category_id' => $expenseCategory->getKey(),
-            'idempotency_key' => 'mfg-variance-labor-0001',
-        ]);
-        $service->recordDirectCost($workspace->getKey(), $orderId, $owner, [
-            'cost_type' => 'overhead',
-            'amount' => '20.0000',
-            'currency' => $currency,
-            'financial_account_id' => $financialAccount->getKey(),
-            'category_id' => $expenseCategory->getKey(),
-            'idempotency_key' => 'mfg-variance-overhead-001',
-        ]);
-
-        $costDetails = $service->orderDetails($workspace->getKey(), $orderId, $owner);
-        $this->assertSame('35.0000', $costDetails['plannedLaborCost']);
-        $this->assertSame('17.5000', $costDetails['plannedOverheadCost']);
-        $this->assertSame('52.5000', $costDetails['plannedConversionCost']);
-        $this->assertSame('65.0000', $costDetails['actualConversionCost']);
-        $this->assertSame('12.5000', $costDetails['conversionCostVariance']);
 
         $member = User::factory()->create();
         $tenant->users()->attach($member->getKey(), ['role' => 'member']);
