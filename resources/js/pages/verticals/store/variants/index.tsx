@@ -1232,7 +1232,10 @@ export default function StoreVariants() {
                                                             </div>
                                                             <span className="font-semibold tabular-nums">
                                                                 {productDetail.canViewFinancials
-                                                                    ? (price.unitPrice ?? '') + ' ' + price.currency
+                                                                    ? (price.unitPrice ??
+                                                                          '') +
+                                                                      ' ' +
+                                                                      price.currency
                                                                     : 'مبلغ قیمت‌نامه نیازمند مجوز مشاهده مالی است.'}
                                                             </span>
                                                         </div>
@@ -2257,8 +2260,11 @@ export default function StoreVariants() {
                                                     item.productId,
                                             )?.name ??
                                                 'کالای #' + item.productId}
-                                            : {props.canViewFinancials
-                                                ? (item.unitPrice ?? '') + ' ' + list.currency
+                                            :{' '}
+                                            {props.canViewFinancials
+                                                ? (item.unitPrice ?? '') +
+                                                  ' ' +
+                                                  list.currency
                                                 : 'مبلغ قیمت‌نامه نیازمند مجوز مشاهده مالی است.'}
                                         </p>
                                     ))}

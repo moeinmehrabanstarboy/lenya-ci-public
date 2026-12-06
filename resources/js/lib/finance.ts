@@ -10,11 +10,16 @@ function parseFixedDecimalUnits(value: string): bigint | null {
         return null;
     }
 
-    return BigInt(match[1]) * DECIMAL_SCALE
-        + BigInt((match[2] ?? '').padEnd(4, '0'));
+    return (
+        BigInt(match[1]) * DECIMAL_SCALE +
+        BigInt((match[2] ?? '').padEnd(4, '0'))
+    );
 }
 
-export function compareDecimalAmounts(left: string, right: string): number | null {
+export function compareDecimalAmounts(
+    left: string,
+    right: string,
+): number | null {
     const leftUnits = parseFixedDecimalUnits(left);
     const rightUnits = parseFixedDecimalUnits(right);
 
@@ -25,7 +30,10 @@ export function compareDecimalAmounts(left: string, right: string): number | nul
     return leftUnits === rightUnits ? 0 : leftUnits < rightUnits ? -1 : 1;
 }
 
-export function remainingDecimalAmount(total: string, consumed: string): string | null {
+export function remainingDecimalAmount(
+    total: string,
+    consumed: string,
+): string | null {
     const totalUnits = parseFixedDecimalUnits(total);
     const consumedUnits = parseFixedDecimalUnits(consumed);
 
@@ -64,7 +72,8 @@ export function decimalUnits(value: string): bigint {
     }
 
     const [, sign, whole, fraction = ''] = match;
-    const absolute = BigInt(whole) * DECIMAL_SCALE + BigInt((fraction + '0000').slice(0, 4));
+    const absolute =
+        BigInt(whole) * DECIMAL_SCALE + BigInt((fraction + '0000').slice(0, 4));
 
     return sign === '-' ? -absolute : absolute;
 }
@@ -73,10 +82,12 @@ export function decimalFromUnits(value: bigint): string {
     const negative = value < 0n;
     const absolute = negative ? -value : value;
 
-    return (negative ? '-' : '')
-        + (absolute / DECIMAL_SCALE).toString()
-        + '.'
-        + (absolute % DECIMAL_SCALE).toString().padStart(4, '0');
+    return (
+        (negative ? '-' : '') +
+        (absolute / DECIMAL_SCALE).toString() +
+        '.' +
+        (absolute % DECIMAL_SCALE).toString().padStart(4, '0')
+    );
 }
 
 export function formatDecimalAmount(value: string): string {
@@ -95,11 +106,16 @@ export function formatDecimalAmount(value: string): string {
         .padStart(4, '0')
         .replace(/0+$/, '');
     const formattedWhole = new Intl.NumberFormat('fa-IR').format(whole);
-    const formattedFraction = fraction.replace(/\d/g, (digit) => DIGIT_MAP[Number(digit)]);
+    const formattedFraction = fraction.replace(
+        /\d/g,
+        (digit) => DIGIT_MAP[Number(digit)],
+    );
 
-    return (negative ? '−' : '')
-        + formattedWhole
-        + (formattedFraction ? '٫' + formattedFraction : '');
+    return (
+        (negative ? '−' : '') +
+        formattedWhole +
+        (formattedFraction ? '٫' + formattedFraction : '')
+    );
 }
 
 export function formatCurrencyAmount(value: string, currency: string): string {

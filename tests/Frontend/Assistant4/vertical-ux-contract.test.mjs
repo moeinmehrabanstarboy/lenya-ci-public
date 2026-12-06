@@ -56,19 +56,45 @@ void test('Finance managers can view operational financial data while settlement
     const gaming = read('app/Services/Gaming/GamingCenterService.php');
     const hospitality = read('app/Services/Hospitality/HospitalityService.php');
 
-    assert.ok(restaurant.includes("|| $this->permissions->allows($workspaceRole, 'finance.manage'"));
-    assert.ok(gaming.includes("|| $this->permissions->allows($workspaceRole, 'finance.manage'"));
-    assert.ok(gaming.includes("|| $this->permissions->allows((string) $workspaceRole, 'finance.manage'"));
+    assert.ok(
+        restaurant.includes(
+            "|| $this->permissions->allows($workspaceRole, 'finance.manage'",
+        ),
+    );
+    assert.ok(
+        gaming.includes(
+            "|| $this->permissions->allows($workspaceRole, 'finance.manage'",
+        ),
+    );
+    assert.ok(
+        gaming.includes(
+            "|| $this->permissions->allows((string) $workspaceRole, 'finance.manage'",
+        ),
+    );
     assert.ok(hospitality.includes("'canViewFinance' => $canViewFinance"));
     assert.ok(hospitality.includes("'canSettle' => $canManageFinance"));
-    assert.ok(read('resources/js/pages/verticals/hospitality/live/index.tsx').includes('canViewFinance: boolean;'));
-    assert.ok(hospitality.includes("$this->permissions->allows($role, 'finance.view'"));
+    assert.ok(
+        read(
+            'resources/js/pages/verticals/hospitality/live/index.tsx',
+        ).includes('canViewFinance: boolean;'),
+    );
+    assert.ok(
+        hospitality.includes(
+            "$this->permissions->allows($role, 'finance.view'",
+        ),
+    );
 });
 
 void test('POS only exposes inputs consumed by the server financial contract', () => {
-    const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
-    const controller = read('app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php');
-    const financial = read('app/Services/Financial/FinancialDocumentService.php');
+    const page = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+    const controller = read(
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    );
+    const financial = read(
+        'app/Services/Financial/FinancialDocumentService.php',
+    );
 
     assert.ok(page.includes('حساب دریافت را انتخاب کنید'));
     assert.ok(!page.includes("val('pos_category')"));
@@ -79,11 +105,19 @@ void test('POS only exposes inputs consumed by the server financial contract', (
 });
 
 void test('Operational reports expose finance totals to finance managers and display date validation errors', () => {
-    const service = read('app/Services/Workspaces/BuildVerticalOperationalReport.php');
-    const page = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
+    const service = read(
+        'app/Services/Workspaces/BuildVerticalOperationalReport.php',
+    );
+    const page = read(
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
+    );
 
-    assert.ok(service.includes("$this->permissions->allows($role, 'finance.view'"));
-    assert.ok(service.includes("$this->permissions->allows($role, 'finance.manage'"));
+    assert.ok(
+        service.includes("$this->permissions->allows($role, 'finance.view'"),
+    );
+    assert.ok(
+        service.includes("$this->permissions->allows($role, 'finance.manage'"),
+    );
     assert.ok(page.includes('errors?: Record<string, string>'));
     assert.ok(page.includes('onError: (errors)'));
     assert.ok(page.includes('props.errors?.from'));
@@ -92,17 +126,29 @@ void test('Operational reports expose finance totals to finance managers and dis
 });
 
 void test('Store catalog audit validates branch references for price lists and stock reservations', () => {
-    const source = read('app/Services/Operations/StoreCatalogExtensionService.php');
+    const source = read(
+        'app/Services/Operations/StoreCatalogExtensionService.php',
+    );
 
     assert.ok(source.includes("array_key_exists('branch_id', $metadata)"));
     assert.ok(source.includes("->where('tenant_id', $tenantId)"));
     assert.ok(source.includes("->where('workspace_id', $workspaceId)"));
-    assert.ok(source.includes("'branch_id' => $list->branch_id === null ? null : (int) $list->branch_id"));
-    assert.ok(source.includes("'branch_id' => $order->branch_id === null ? null : (int) $order->branch_id"));
+    assert.ok(
+        source.includes(
+            "'branch_id' => $list->branch_id === null ? null : (int) $list->branch_id",
+        ),
+    );
+    assert.ok(
+        source.includes(
+            "'branch_id' => $order->branch_id === null ? null : (int) $order->branch_id",
+        ),
+    );
 });
 
 void test('Store variant status transitions submit revision and idempotency contracts', () => {
-    const source = read('resources/js/pages/verticals/store/variants/index.tsx').replace(/\\s+/g, ' ');
+    const source = read(
+        'resources/js/pages/verticals/store/variants/index.tsx',
+    ).replace(/\\s+/g, ' ');
     const start = source.indexOf('function toggleVariant');
     const end = source.indexOf('async function changeStockReservation', start);
     const toggle = source.slice(start, end);
@@ -123,7 +169,9 @@ void test('Store returns support bounded partial quantities and require server-s
     const storeController = read(
         'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
     );
-    const returnsPage = read('resources/js/pages/verticals/store/returns/index.tsx');
+    const returnsPage = read(
+        'resources/js/pages/verticals/store/returns/index.tsx',
+    );
 
     assert.ok(page.includes('purchase_return_quantity_${row.id}_${line.id}'));
     assert.ok(page.includes('sale_return_quantity_${row.id}_${line.id}'));
@@ -132,15 +180,21 @@ void test('Store returns support bounded partial quantities and require server-s
     assert.ok(page.includes('line.quantity > line.available'));
     assert.ok(page.includes('line.quantity.toFixed(4)'));
     assert.ok(
-        controller.includes("'reason' => ['required', 'string', 'min:2', 'max:180']"),
+        controller.includes(
+            "'reason' => ['required', 'string', 'min:2', 'max:180']",
+        ),
     );
     assert.ok(
-        controller.includes("'idempotency_key' => ['required', 'string', 'min:16', 'max:100'"),
+        controller.includes(
+            "'idempotency_key' => ['required', 'string', 'min:16', 'max:100'",
+        ),
     );
     assert.ok(service.includes('private function normalizedReturnRequest'));
     assert.ok(service.includes('mb_strlen($reason) < 2'));
     assert.ok(
-        storeController.includes("'returns' => ['component' => 'verticals/store/live/sales/index', 'section' => 'sales']"),
+        storeController.includes(
+            "'returns' => ['component' => 'verticals/store/live/sales/index', 'section' => 'sales']",
+        ),
     );
     assert.ok(returnsPage.includes("export { default } from '../live/sales'"));
 });
@@ -182,17 +236,35 @@ void test('Store return financial controls are permission-gated and use the matc
     const service = read('app/Services/Operations/SharedOperationsService.php');
 
     assert.ok(page.includes('canManageFinancials?: boolean'));
-    assert.ok(page.includes('const canManageFinancials = props.canManageFinancials === true;'));
+    assert.ok(
+        page.includes(
+            'const canManageFinancials = props.canManageFinancials === true;',
+        ),
+    );
     assert.ok(page.includes('{canManageFinancials ? ('));
     assert.ok(page.includes('incomeCategories.map'));
     assert.ok(page.includes('expenseCategories.map'));
-    assert.ok(page.includes('financial_account_id: Number(financialAccountId)'));
+    assert.ok(
+        page.includes('financial_account_id: Number(financialAccountId)'),
+    );
     assert.ok(page.includes('afterSuccess?: () => void'));
-    assert.ok(page.includes('send(path, data, method, afterSuccess === undefined, afterSuccess)'));
+    assert.ok(
+        page.includes(
+            'send(path, data, method, afterSuccess === undefined, afterSuccess)',
+        ),
+    );
     assert.ok(page.includes("set(`purchase_return_reason_${row.id}`, '')"));
     assert.ok(page.includes("set(`sale_return_reason_${row.id}`, '')"));
-    assert.ok(service.includes("'canManageFinancials' => $isWorkspaceWritable && $canManageFinancials"));
-    assert.ok(service.includes("$this->permissions->allows($workspaceRole, 'finance.manage'"));
+    assert.ok(
+        service.includes(
+            "'canManageFinancials' => $isWorkspaceWritable && $canManageFinancials",
+        ),
+    );
+    assert.ok(
+        service.includes(
+            "$this->permissions->allows($workspaceRole, 'finance.manage'",
+        ),
+    );
     assert.ok(service.includes('|| $canManageFinancials;'));
 });
 
@@ -490,10 +562,26 @@ void test('Customer and supplier directories use server filtering and revision-s
     assert.ok(controller.includes("$filters['party_kind'] = 'customer'"));
     assert.ok(controller.includes("$filters['party_kind'] = 'supplier'"));
     assert.ok(service.includes("->whereIn('type', [$partyKind, 'both'])"));
-    assert.ok(service.includes("from('operations_sales_orders as scoped_sales_orders')"));
-    assert.ok(service.includes("from('operations_purchase_orders as scoped_purchase_orders')"));
-    assert.ok(service.includes("whereIn('scoped_sales_warehouses.branch_id', $allowedBranchIds)"));
-    assert.ok(service.includes("whereIn('scoped_purchase_warehouses.branch_id', $allowedBranchIds)"));
+    assert.ok(
+        service.includes(
+            "from('operations_sales_orders as scoped_sales_orders')",
+        ),
+    );
+    assert.ok(
+        service.includes(
+            "from('operations_purchase_orders as scoped_purchase_orders')",
+        ),
+    );
+    assert.ok(
+        service.includes(
+            "whereIn('scoped_sales_warehouses.branch_id', $allowedBranchIds)",
+        ),
+    );
+    assert.ok(
+        service.includes(
+            "whereIn('scoped_purchase_warehouses.branch_id', $allowedBranchIds)",
+        ),
+    );
     assert.ok(service.includes("if ($partyKind === 'customer')"));
     assert.ok(service.includes("elseif ($partyKind === 'supplier')"));
     assert.ok(!service.includes("$partiesQuery->whereRaw('1 = 0')"));
@@ -515,16 +603,22 @@ void test('Store catalog validation errors are announced to assistive technology
 });
 
 void test('Hospitality Folio payment compares decimal amounts without floating-point rounding', () => {
-    const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+    const page = read(
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    );
     const finance = read('resources/js/lib/finance.ts');
 
-    assert.ok(page.includes("import { compareDecimalAmounts } from '@/lib/finance';"));
+    assert.ok(
+        page.includes("import { compareDecimalAmounts } from '@/lib/finance';"),
+    );
     assert.ok(!page.includes('const compareDecimalAmounts ='));
     assert.ok(finance.includes('export function compareDecimalAmounts('));
     assert.ok(page.includes("compareDecimalAmounts(amount, '0')"));
     assert.ok(page.includes("stay.folio_remaining ?? '0'"));
     assert.ok(finance.includes("padEnd(4, '0')"));
-    assert.ok(!page.includes('Number(amount) > Number(stay.folio_remaining ?? 0)'));
+    assert.ok(
+        !page.includes('Number(amount) > Number(stay.folio_remaining ?? 0)'),
+    );
 });
 
 void test('Restaurant dine-in order locks the arrived reservation before its dining table', () => {
@@ -592,9 +686,7 @@ void test('Gaming session start locks reservation or waitlist entry before the s
     assert.ok(startSessionAt >= 0 && createBillAt > startSessionAt);
 
     const startSession = service.slice(startSessionAt, createBillAt);
-    const stationLock = startSession.indexOf(
-        "DB::table('gaming_stations')",
-    );
+    const stationLock = startSession.indexOf("DB::table('gaming_stations')");
     const reservationLock = startSession.indexOf(
         "DB::table('gaming_reservations')",
     );
@@ -610,8 +702,7 @@ void test('Gaming session start locks reservation or waitlist entry before the s
             stationLock,
     );
     assert.ok(
-        startSession.indexOf('->lockForUpdate()', waitlistLock) <
-            stationLock,
+        startSession.indexOf('->lockForUpdate()', waitlistLock) < stationLock,
     );
     assert.ok(startSession.includes("->where('station_id', $stationId)"));
     assert.ok(startSession.includes("'status' => 'busy'"));
@@ -619,7 +710,9 @@ void test('Gaming session start locks reservation or waitlist entry before the s
 
 void test('Shared operations omit inventory valuation and order prices without finance view permission', () => {
     const service = read('app/Services/Operations/SharedOperationsService.php');
-    const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+    const page = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
 
     assert.ok(!service.includes("'operations_stock_balances.*'"));
     assert.ok(!service.includes("'operations_inventory_movements.*'"));
@@ -633,9 +726,17 @@ void test('Shared operations omit inventory valuation and order prices without f
             "...($canViewFinancials ? ['operations_sales_orders.total_amount'] : [])",
         ),
     );
-    assert.ok(service.includes("...($canViewFinancials ? [$orderItemsTable.'.unit_price'] : [])"));
+    assert.ok(
+        service.includes(
+            "...($canViewFinancials ? [$orderItemsTable.'.unit_price'] : [])",
+        ),
+    );
     assert.ok(service.includes("'canViewFinancials' => $canViewFinancials"));
-    assert.ok(page.includes('const canViewFinancials = props.canViewFinancials === true'));
+    assert.ok(
+        page.includes(
+            'const canViewFinancials = props.canViewFinancials === true',
+        ),
+    );
     assert.ok(
         page.includes(
             "...(canViewFinancials ? [{ key: 'total_amount', label: 'جمع سند' }] : [])",
@@ -644,18 +745,14 @@ void test('Shared operations omit inventory valuation and order prices without f
 });
 
 void test('Store catalog and product detail only select price-list amounts for finance-authorized users', () => {
-    const service = read('app/Services/Operations/StoreCatalogExtensionService.php');
+    const service = read(
+        'app/Services/Operations/StoreCatalogExtensionService.php',
+    );
     const page = read('resources/js/pages/verticals/store/variants/index.tsx');
 
+    assert.ok(service.includes("...($canViewFinance ? ['unit_price'] : [])"));
     assert.ok(
-        service.includes(
-            "...($canViewFinance ? ['unit_price'] : [])",
-        ),
-    );
-    assert.ok(
-        service.includes(
-            "...($canViewFinance ? ['items.unit_price'] : [])",
-        ),
+        service.includes("...($canViewFinance ? ['items.unit_price'] : [])"),
     );
     assert.ok(
         service.includes(
@@ -666,9 +763,7 @@ void test('Store catalog and product detail only select price-list amounts for f
     assert.ok(page.includes('canViewFinancials?: boolean;'));
     assert.ok(page.includes('price.unitPrice ??'));
     assert.ok(page.includes('item.unitPrice ??'));
-    assert.ok(
-        page.includes('مبلغ قیمت‌نامه نیازمند مجوز مشاهده مالی است.'),
-    );
+    assert.ok(page.includes('مبلغ قیمت‌نامه نیازمند مجوز مشاهده مالی است.'));
 });
 
 void test('Store receiving, sale posting, returns and cash shift closure keep Tenant and Workspace scope', () => {
@@ -712,16 +807,24 @@ void test('Store receiving, sale posting, returns and cash shift closure keep Te
 
     assert.ok(receive.includes("->where('status', 'active')"));
     assert.ok(receive.includes("->where('tenant_id', $tenant->getKey())"));
-    assert.ok(receive.includes("->where('workspace_id', $workspace->getKey())"));
+    assert.ok(
+        receive.includes("->where('workspace_id', $workspace->getKey())"),
+    );
     assert.ok(sale.includes("->where('status', 'active')"));
     assert.ok(sale.includes("->where('tenant_id', $tenant->getKey())"));
     assert.ok(sale.includes("->where('workspace_id', $workspace->getKey())"));
-    assert.ok(purchaseReturn.includes("->where('purchase_order_id', $orderId)"));
-    assert.ok(purchaseReturn.includes("->where('tenant_id', $tenant->getKey())"));
+    assert.ok(
+        purchaseReturn.includes("->where('purchase_order_id', $orderId)"),
+    );
+    assert.ok(
+        purchaseReturn.includes("->where('tenant_id', $tenant->getKey())"),
+    );
     assert.ok(saleReturn.includes("->where('sale_order_id', $orderId)"));
     assert.ok(saleReturn.includes("->where('tenant_id', $tenant->getKey())"));
     assert.ok(closeShift.includes("->where('tenant_id', $tenant->getKey())"));
-    assert.ok(closeShift.includes("->where('workspace_id', $workspace->getKey())"));
+    assert.ok(
+        closeShift.includes("->where('workspace_id', $workspace->getKey())"),
+    );
 });
 
 void test('Inventory valuation updates constrain the balance by Tenant, Workspace, Warehouse and Product', () => {
@@ -751,25 +854,33 @@ void test('Inventory valuation updates constrain the balance by Tenant, Workspac
     assert.ok(
         adjust.includes("->where('tenant_id', $tenant->getKey())") &&
             adjust.includes("->where('workspace_id', $workspace->getKey())") &&
-            adjust.includes("->where('warehouse_id', (int) $data['warehouse_id'])") &&
+            adjust.includes(
+                "->where('warehouse_id', (int) $data['warehouse_id'])",
+            ) &&
             adjust.includes("->where('product_id', (int) $data['product_id'])"),
     );
 });
 
 void test('Purchase receipts and returns reject duplicate order-item references at controller and service boundaries', () => {
-    const controller = read('app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    );
     const service = read('app/Services/Operations/SharedOperationsService.php');
 
     assert.ok(
-        (controller.match(/'items\.\*\.order_item_id' => \['required', 'integer', 'min:1', 'distinct'\]/g) ?? []).length >= 2,
+        (
+            controller.match(
+                /'items\.\*\.order_item_id' => \['required', 'integer', 'min:1', 'distinct'\]/g,
+            ) ?? []
+        ).length >= 2,
     );
-    assert.ok(service.includes('private function assertUniqueOrderItemLines(array $items): void'));
+    assert.ok(
+        service.includes(
+            'private function assertUniqueOrderItemLines(array $items): void',
+        ),
+    );
 
-    for (const method of [
-        'receivePurchase',
-        'returnPurchase',
-        'returnSale',
-    ]) {
+    for (const method of ['receivePurchase', 'returnPurchase', 'returnSale']) {
         const start = service.indexOf('public function ' + method + '(');
         const transaction = service.indexOf(
             'DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {',
@@ -777,9 +888,11 @@ void test('Purchase receipts and returns reject duplicate order-item references 
         );
         assert.ok(start >= 0 && transaction > start);
         assert.ok(
-            service.slice(transaction, transaction + 280).includes(
-                "$this->assertUniqueOrderItemLines($data['items'] ?? []);",
-            ),
+            service
+                .slice(transaction, transaction + 280)
+                .includes(
+                    "$this->assertUniqueOrderItemLines($data['items'] ?? []);",
+                ),
             method + ' must validate unique item IDs before mutation.',
         );
     }
@@ -789,39 +902,81 @@ void test('Purchase receipts and returns reject duplicate order-item references 
 
 void test('Restaurant and Gaming payment guards compare exact decimal strings', () => {
     const finance = read('resources/js/lib/finance.ts');
-    const restaurant = read('resources/js/pages/verticals/restaurant/live/index.tsx');
+    const restaurant = read(
+        'resources/js/pages/verticals/restaurant/live/index.tsx',
+    );
     const gaming = read('resources/js/pages/verticals/gaming/live/index.tsx');
 
     assert.ok(finance.includes('export function compareDecimalAmounts('));
     assert.ok(finance.includes('BigInt(match[1]) * DECIMAL_SCALE'));
-    assert.ok(finance.includes('if (leftUnits === null || rightUnits === null)'));
-    assert.ok(finance.includes('return leftUnits === rightUnits ? 0 : leftUnits < rightUnits ? -1 : 1;'));
+    assert.ok(
+        finance.includes('if (leftUnits === null || rightUnits === null)'),
+    );
+    assert.ok(
+        finance.includes(
+            'return leftUnits === rightUnits ? 0 : leftUnits < rightUnits ? -1 : 1;',
+        ),
+    );
 
-    assert.ok(restaurant.includes("import { compareDecimalAmounts } from '@/lib/finance';"));
+    assert.ok(
+        restaurant.includes(
+            "import { compareDecimalAmounts } from '@/lib/finance';",
+        ),
+    );
     assert.ok(restaurant.includes("compareDecimalAmounts(amount, '0')"));
-    assert.ok(restaurant.includes('compareDecimalAmounts(\n            amount,\n            bill.remainingAmount,'));
-    assert.ok(!restaurant.includes('Number(amount) > Number(bill.remainingAmount)'));
+    assert.ok(
+        restaurant.includes(
+            'compareDecimalAmounts(\n            amount,\n            bill.remainingAmount,',
+        ),
+    );
+    assert.ok(
+        !restaurant.includes('Number(amount) > Number(bill.remainingAmount)'),
+    );
 
-    assert.ok(gaming.includes("import { compareDecimalAmounts } from '@/lib/finance';"));
+    assert.ok(
+        gaming.includes(
+            "import { compareDecimalAmounts } from '@/lib/finance';",
+        ),
+    );
     assert.ok(gaming.includes("compareDecimalAmounts(amount, '0')"));
-    assert.ok(gaming.includes('compareDecimalAmounts(amount, bill.remainingAmount)'));
-    assert.ok(!gaming.includes('Number(amount) > Number(bill.remainingAmount)'));
+    assert.ok(
+        gaming.includes('compareDecimalAmounts(amount, bill.remainingAmount)'),
+    );
+    assert.ok(
+        !gaming.includes('Number(amount) > Number(bill.remainingAmount)'),
+    );
 });
 
 void test('Hospitality deposit refunds require finance permission and post immutable, scoped ledger history', () => {
-    const migration = read('database/migrations/2026_12_06_170000_create_hospitality_reservation_deposit_refunds.php');
+    const migration = read(
+        'database/migrations/2026_12_06_170000_create_hospitality_reservation_deposit_refunds.php',
+    );
     const service = read('app/Services/Hospitality/HospitalityService.php');
-    const controller = read('app/Http/Controllers/Workspaces/HospitalityController.php');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/HospitalityController.php',
+    );
     const routes = read('routes/hospitality.php');
-    const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+    const page = read(
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    );
 
-    assert.ok(migration.includes("Schema::create('hospitality_reservation_deposit_refunds'"));
-    assert.ok(migration.includes("->unique(['tenant_id', 'workspace_id', 'branch_id', 'idempotency_key']"));
+    assert.ok(
+        migration.includes(
+            "Schema::create('hospitality_reservation_deposit_refunds'",
+        ),
+    );
+    assert.ok(
+        migration.includes(
+            "->unique(['tenant_id', 'workspace_id', 'branch_id', 'idempotency_key']",
+        ),
+    );
     assert.ok(migration.includes('hosp_deposit_refunds_immutable_update'));
     assert.ok(migration.includes('hosp_deposit_refunds_immutable_delete'));
     assert.ok(migration.includes('export and reconcile it before rollback'));
 
-    const refundStart = service.indexOf('public function refundReservationDeposit(');
+    const refundStart = service.indexOf(
+        'public function refundReservationDeposit(',
+    );
     const refundEnd = service.indexOf('public function checkIn(', refundStart);
     assert.ok(refundStart >= 0 && refundEnd > refundStart);
     const refund = service.slice(refundStart, refundEnd);
@@ -830,11 +985,23 @@ void test('Hospitality deposit refunds require finance permission and post immut
     assert.ok(refund.includes("->where('branch_id', $branch->id)"));
     assert.ok(refund.includes("->where('id', $reservationId)"));
     assert.ok(refund.includes("$reservation->status !== 'cancelled'"));
-    assert.ok(refund.includes('$reservation->deposit_ledger_entry_id === null'));
-    assert.ok(refund.includes('$reservation->deposit_financial_account_id === null'));
+    assert.ok(
+        refund.includes('$reservation->deposit_ledger_entry_id === null'),
+    );
+    assert.ok(
+        refund.includes('$reservation->deposit_financial_account_id === null'),
+    );
     assert.ok(refund.includes('$reservation->deposit_refundable_amount'));
-    assert.ok(refund.includes("['chart_account_id' => $advanceChartId, 'side' => 'debit', 'amount' => $amount]"));
-    assert.ok(refund.includes("['chart_account_id' => $cashChartId, 'side' => 'credit', 'amount' => $amount]"));
+    assert.ok(
+        refund.includes(
+            "['chart_account_id' => $advanceChartId, 'side' => 'debit', 'amount' => $amount]",
+        ),
+    );
+    assert.ok(
+        refund.includes(
+            "['chart_account_id' => $cashChartId, 'side' => 'credit', 'amount' => $amount]",
+        ),
+    );
     assert.ok(refund.includes('hospitality.reservation.deposit.refund:'));
     assert.ok(refund.includes("'hospitality.reservation.deposit_refunded'"));
 
@@ -855,7 +1022,10 @@ void test('Gaming full-session settlement returns the original payment on an exa
     const feature = read('tests/Feature/Gaming/GamingSessionWorkflowTest.php');
 
     const settleStart = service.indexOf('public function settleSession(');
-    const payStart = service.indexOf('public function paySessionBill(', settleStart);
+    const payStart = service.indexOf(
+        'public function paySessionBill(',
+        settleStart,
+    );
     assert.ok(settleStart >= 0 && payStart > settleStart);
     const settle = service.slice(settleStart, payStart);
 
@@ -868,13 +1038,21 @@ void test('Gaming full-session settlement returns the original payment on an exa
     assert.ok(existingLookup >= 0);
     assert.ok(remainingCalculation > existingLookup);
     assert.ok(settle.includes('->lockForUpdate()'));
-    assert.ok(settle.includes('return (int) $existingPayment->ledger_entry_id;'));
+    assert.ok(
+        settle.includes('return (int) $existingPayment->ledger_entry_id;'),
+    );
     assert.ok(settle.includes('gaming.session.settlement:'));
     assert.ok(settle.includes('$this->paySessionBill('));
 
-    assert.ok(feature.includes("route('workspaces.gaming.sessions.settlement'"));
+    assert.ok(
+        feature.includes("route('workspaces.gaming.sessions.settlement'"),
+    );
     assert.ok(feature.includes("'gaming-bill-settle-0001'"));
-    assert.ok(feature.includes('A retry after the bill has reached zero returns the original payment'));
+    assert.ok(
+        feature.includes(
+            'A retry after the bill has reached zero returns the original payment',
+        ),
+    );
 });
 
 void test('Restaurant order cancellation locks a linked seated reservation before its dining table', () => {
@@ -908,17 +1086,25 @@ void test('Restaurant order cancellation locks a linked seated reservation befor
 
 void test('Hospitality omits reservation and Folio financial columns from queries without finance view permission', () => {
     const service = read('app/Services/Hospitality/HospitalityService.php');
-    const feature = read('tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php');
+    const feature = read(
+        'tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php',
+    );
 
     const pageDataStart = service.indexOf('public function pageData(');
-    const availabilityStart = service.indexOf('public function availability(', pageDataStart);
+    const availabilityStart = service.indexOf(
+        'public function availability(',
+        pageDataStart,
+    );
     assert.ok(pageDataStart >= 0 && availabilityStart > pageDataStart);
     const pageData = service.slice(pageDataStart, availabilityStart);
 
     const reservationQueryStart = pageData.indexOf(
         "$reservations = DB::table('hospitality_reservations')",
     );
-    const reservationSelectStart = pageData.indexOf('->get([', reservationQueryStart);
+    const reservationSelectStart = pageData.indexOf(
+        '->get([',
+        reservationQueryStart,
+    );
     const reservationFinanceGuard = pageData.indexOf(
         '...($canViewFinance ? [',
         reservationSelectStart,
@@ -927,12 +1113,21 @@ void test('Hospitality omits reservation and Folio financial columns from querie
         reservationSelectStart,
         reservationFinanceGuard,
     );
-    assert.ok(reservationQueryStart >= 0 && reservationSelectStart > reservationQueryStart);
+    assert.ok(
+        reservationQueryStart >= 0 &&
+            reservationSelectStart > reservationQueryStart,
+    );
     assert.ok(reservationFinanceGuard > reservationSelectStart);
-    assert.ok(!reservationSelect.includes('hospitality_reservations.total_amount'));
-    assert.ok(!reservationSelect.includes('hospitality_reservations.deposit_amount'));
+    assert.ok(
+        !reservationSelect.includes('hospitality_reservations.total_amount'),
+    );
+    assert.ok(
+        !reservationSelect.includes('hospitality_reservations.deposit_amount'),
+    );
 
-    const stayQueryStart = pageData.indexOf("$stays = DB::table('hospitality_stays')");
+    const stayQueryStart = pageData.indexOf(
+        "$stays = DB::table('hospitality_stays')",
+    );
     const staySelectStart = pageData.indexOf('->get([', stayQueryStart);
     const stayFinanceGuard = pageData.indexOf(
         '...($canViewFinance ? [',
@@ -940,8 +1135,12 @@ void test('Hospitality omits reservation and Folio financial columns from querie
     );
     const staySelect = pageData.slice(staySelectStart, stayFinanceGuard);
     assert.ok(stayQueryStart >= 0 && stayFinanceGuard > staySelectStart);
-    assert.ok(!staySelect.includes('hospitality_folios.total_amount as folio_total'));
-    assert.ok(!staySelect.includes('hospitality_folios.paid_amount as folio_paid'));
+    assert.ok(
+        !staySelect.includes('hospitality_folios.total_amount as folio_total'),
+    );
+    assert.ok(
+        !staySelect.includes('hospitality_folios.paid_amount as folio_paid'),
+    );
     assert.ok(
         pageData.includes("'hospitality_folios.total_amount as folio_total'") &&
             pageData.includes("'hospitality_folios.paid_amount as folio_paid'"),
@@ -951,10 +1150,26 @@ void test('Hospitality omits reservation and Folio financial columns from querie
     assert.ok(pageData.includes("'canViewFinance' => $canViewFinance"));
     assert.ok(pageData.includes("'depositRefunds' => $canViewFinance"));
     assert.ok(pageData.includes("'amount' => $formatAmount($refund->amount)"));
-    assert.ok(pageData.includes("'folio_total' => $canViewFinance ? $formatAmount($stay->folio_total) : null"));
-    assert.ok(pageData.includes("'folio_paid' => $canViewFinance ? $formatAmount($stay->folio_paid) : null"));
-    assert.ok(pageData.includes("['quantity', 'unit_amount', 'subtotal_amount', 'tax_rate', 'tax_amount', 'total_amount']"));
-    assert.ok(pageData.includes("$formatted['amount'] = $formatAmount($formatted['amount'])"));
+    assert.ok(
+        pageData.includes(
+            "'folio_total' => $canViewFinance ? $formatAmount($stay->folio_total) : null",
+        ),
+    );
+    assert.ok(
+        pageData.includes(
+            "'folio_paid' => $canViewFinance ? $formatAmount($stay->folio_paid) : null",
+        ),
+    );
+    assert.ok(
+        pageData.includes(
+            "['quantity', 'unit_amount', 'subtotal_amount', 'tax_rate', 'tax_amount', 'total_amount']",
+        ),
+    );
+    assert.ok(
+        pageData.includes(
+            "$formatted['amount'] = $formatAmount($formatted['amount'])",
+        ),
+    );
 
     assert.ok(feature.includes("->where('canViewFinance', false)"));
     assert.ok(feature.includes("->where('reservations.0.total_amount', null)"));
@@ -965,23 +1180,39 @@ void test('Hospitality omits reservation and Folio financial columns from querie
 
 void test('Shared Operations receipt and return quantities use exact four-decimal arithmetic', () => {
     const finance = read('resources/js/lib/finance.ts');
-    const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+    const page = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
 
     assert.ok(finance.includes('export function remainingDecimalAmount('));
     assert.ok(finance.includes('parseFixedDecimalUnits(total)'));
     assert.ok(finance.includes('parseFixedDecimalUnits(consumed)'));
-    assert.ok(finance.includes('totalUnits > consumedUnits ? totalUnits - consumedUnits : 0n'));
-
-    assert.ok(page.includes("import { compareDecimalAmounts, remainingDecimalAmount } from '@/lib/finance';"));
     assert.ok(
-        page.includes('remainingDecimalAmount(\n                                                                    scalarString(line.quantity),') ||
-        page.includes("remainingDecimalAmount(\n                                                                    scalarString(line.quantity ?? '0'),"),
+        finance.includes(
+            'totalUnits > consumedUnits ? totalUnits - consumedUnits : 0n',
+        ),
     );
-    assert.ok(page.includes('scalarString(line.received_quantity ?? \'0\')'));
-    assert.ok(page.includes('scalarString(line.returned_quantity ?? \'0\')'));
-    assert.ok(page.includes('compareDecimalAmounts(line.quantity, line.available)'));
+
+    assert.ok(
+        page.includes(
+            "import { compareDecimalAmounts, remainingDecimalAmount } from '@/lib/finance';",
+        ),
+    );
+    assert.ok(
+        page.includes(
+            'remainingDecimalAmount(\n                                                                    scalarString(line.quantity),',
+        ) ||
+            page.includes(
+                "remainingDecimalAmount(\n                                                                    scalarString(line.quantity ?? '0'),",
+            ),
+    );
+    assert.ok(page.includes("scalarString(line.received_quantity ?? '0')"));
+    assert.ok(page.includes("scalarString(line.returned_quantity ?? '0')"));
+    assert.ok(
+        page.includes('compareDecimalAmounts(line.quantity, line.available)'),
+    );
     assert.ok(page.includes('quantity: line.quantity,'));
-    assert.ok(page.includes('compareDecimalAmounts(refundAmount, \'0\') !== 1'));
+    assert.ok(page.includes("compareDecimalAmounts(refundAmount, '0') !== 1"));
 
     assert.ok(!page.includes('Number(line.quantity ?? 0)'));
     assert.ok(!page.includes('Number(line.received_quantity ?? 0)'));
@@ -995,16 +1226,17 @@ void test('Gaming end-session locks the linked in-session reservation before the
     const service = read('app/Services/Gaming/GamingCenterService.php');
 
     const endStart = service.indexOf('public function endSession(');
-    const settleStart = service.indexOf('public function settleSession(', endStart);
+    const settleStart = service.indexOf(
+        'public function settleSession(',
+        endStart,
+    );
     assert.ok(endStart >= 0 && settleStart > endStart);
 
     const endSession = service.slice(endStart, settleStart);
     const reservationLookup = endSession.indexOf(
         "DB::table('gaming_reservations')",
     );
-    const stationLookup = endSession.indexOf(
-        "DB::table('gaming_stations')",
-    );
+    const stationLookup = endSession.indexOf("DB::table('gaming_stations')");
 
     assert.ok(reservationLookup >= 0 && stationLookup > reservationLookup);
     assert.ok(
@@ -1017,7 +1249,11 @@ void test('Gaming end-session locks the linked in-session reservation before the
             "->where('id', $reservation->id)\n                        ->update(['status' => 'completed'",
         ),
     );
-    assert.ok(!endSession.includes('->where(\'id\', $session->reservation_id)\n                    ->lockForUpdate()'));
+    assert.ok(
+        !endSession.includes(
+            "->where('id', $session->reservation_id)\n                    ->lockForUpdate()",
+        ),
+    );
 });
 
 void test('Restaurant omits menu, order-item and settlement prices from queries without finance view permission', () => {
@@ -1032,7 +1268,9 @@ void test('Restaurant omits menu, order-item and settlement prices from queries 
     assert.ok(pageDataStart >= 0 && calculateStart > pageDataStart);
     const pageData = service.slice(pageDataStart, calculateStart);
 
-    const orderItemSelectStart = pageData.indexOf("$orderItems = DB::table('restaurant_order_items')");
+    const orderItemSelectStart = pageData.indexOf(
+        "$orderItems = DB::table('restaurant_order_items')",
+    );
     const orderItemGet = pageData.indexOf('->get([', orderItemSelectStart);
     const orderItemPriceGuard = pageData.indexOf(
         "...($canViewFinance ? ['unit_price'] : [])",
@@ -1040,26 +1278,48 @@ void test('Restaurant omits menu, order-item and settlement prices from queries 
     );
     assert.ok(orderItemSelectStart >= 0 && orderItemPriceGuard > orderItemGet);
     assert.ok(
-        !pageData.slice(orderItemGet, orderItemPriceGuard).includes("'unit_price'"),
+        !pageData
+            .slice(orderItemGet, orderItemPriceGuard)
+            .includes("'unit_price'"),
     );
 
-    const modifierSelectStart = pageData.indexOf("$orderItemModifiers = DB::table('restaurant_order_item_modifiers')");
+    const modifierSelectStart = pageData.indexOf(
+        "$orderItemModifiers = DB::table('restaurant_order_item_modifiers')",
+    );
     const modifierGet = pageData.indexOf('->get([', modifierSelectStart);
     const modifierPriceGuard = pageData.indexOf(
         "...($canViewFinance ? ['price_delta'] : [])",
         modifierGet,
     );
     assert.ok(modifierSelectStart >= 0 && modifierPriceGuard > modifierGet);
-    assert.ok(!pageData.slice(modifierGet, modifierPriceGuard).includes("'price_delta'"));
+    assert.ok(
+        !pageData
+            .slice(modifierGet, modifierPriceGuard)
+            .includes("'price_delta'"),
+    );
 
     assert.ok(
-        pageData.includes("$settlements = $canViewFinance") &&
+        pageData.includes('$settlements = $canViewFinance') &&
             pageData.includes("->where('branch_id', $branch->id)"),
     );
-    assert.ok(pageData.includes("...($canViewFinance ? ['restaurant_menu_items.price'] : [])"));
-    assert.ok(pageData.includes("...($canViewFinance ? ['restaurant_modifiers.price_delta'] : [])"));
-    assert.ok(pageData.includes("'price' => $canViewFinance && isset($item->price)"));
-    assert.ok(pageData.includes("'price_delta' => $canViewFinance && isset($modifier->price_delta)"));
+    assert.ok(
+        pageData.includes(
+            "...($canViewFinance ? ['restaurant_menu_items.price'] : [])",
+        ),
+    );
+    assert.ok(
+        pageData.includes(
+            "...($canViewFinance ? ['restaurant_modifiers.price_delta'] : [])",
+        ),
+    );
+    assert.ok(
+        pageData.includes("'price' => $canViewFinance && isset($item->price)"),
+    );
+    assert.ok(
+        pageData.includes(
+            "'price_delta' => $canViewFinance && isset($modifier->price_delta)",
+        ),
+    );
 
     assert.ok(page.includes('price: string | number | null'));
     assert.ok(page.includes('price_delta: string | number | null'));
@@ -1093,19 +1353,31 @@ void test('Gaming omits actual session charge and currency snapshot from queries
     const activeQueryStart = pageData.indexOf(
         "$activeSessions = DB::table('gaming_sessions')",
     );
-    assert.ok(recentQueryStart > financeGuard && activeQueryStart > recentQueryStart);
     assert.ok(
-        pageData.slice(recentQueryStart, pageData.indexOf('$sessions =', activeQueryStart))
+        recentQueryStart > financeGuard && activeQueryStart > recentQueryStart,
+    );
+    assert.ok(
+        pageData
+            .slice(
+                recentQueryStart,
+                pageData.indexOf('$sessions =', activeQueryStart),
+            )
             .includes('->get($sessionColumns)'),
     );
     assert.ok(
-        pageData.slice(activeQueryStart, pageData.indexOf('$sessions =', activeQueryStart))
+        pageData
+            .slice(
+                activeQueryStart,
+                pageData.indexOf('$sessions =', activeQueryStart),
+            )
             .includes('->get($sessionColumns)'),
     );
     assert.ok(
-        service.slice(sessionPayloadStart).includes(
-            "'chargeAmount' => ! $canViewFinance || $session->charge_amount === null ? null : (string) $session->charge_amount",
-        ),
+        service
+            .slice(sessionPayloadStart)
+            .includes(
+                "'chargeAmount' => ! $canViewFinance || $session->charge_amount === null ? null : (string) $session->charge_amount",
+            ),
     );
 });
 
@@ -1121,59 +1393,123 @@ void test('Gaming omits tariff, package and catalog service prices without finan
     assert.ok(pageDataStart >= 0 && sessionPayloadStart > pageDataStart);
     const pageData = service.slice(pageDataStart, sessionPayloadStart);
 
-    const tariffStart = pageData.indexOf("$tariffs = DB::table('gaming_tariffs')");
-    const packageStart = pageData.indexOf("$timePackages = DB::table('gaming_time_packages')");
-    const serviceStart = pageData.indexOf("$catalogServices = DB::table('gaming_catalog_services')");
-    assert.ok(tariffStart >= 0 && packageStart > tariffStart && serviceStart > packageStart);
+    const tariffStart = pageData.indexOf(
+        "$tariffs = DB::table('gaming_tariffs')",
+    );
+    const packageStart = pageData.indexOf(
+        "$timePackages = DB::table('gaming_time_packages')",
+    );
+    const serviceStart = pageData.indexOf(
+        "$catalogServices = DB::table('gaming_catalog_services')",
+    );
+    assert.ok(
+        tariffStart >= 0 &&
+            packageStart > tariffStart &&
+            serviceStart > packageStart,
+    );
 
     const tariffQuery = pageData.slice(tariffStart, packageStart);
     const packageQuery = pageData.slice(packageStart, serviceStart);
-    const serviceQuery = pageData.slice(serviceStart, pageData.indexOf('$workspaceRole =', serviceStart));
-    assert.ok(tariffQuery.includes("...($canViewFinance ? ['rate_amount'] : [])"));
-    assert.ok(packageQuery.includes("...($canViewFinance ? ['package_price'] : [])"));
-    assert.ok(serviceQuery.includes("...($canViewFinance ? ['unit_price'] : [])"));
-    assert.ok(tariffQuery.includes("'rate_amount' => $canViewFinance && isset($tariff->rate_amount)"));
-    assert.ok(packageQuery.includes("'package_price' => $canViewFinance && isset($package->package_price)"));
-    assert.ok(serviceQuery.includes("'unit_price' => $canViewFinance && isset($service->unit_price)"));
+    const serviceQuery = pageData.slice(
+        serviceStart,
+        pageData.indexOf('$workspaceRole =', serviceStart),
+    );
+    assert.ok(
+        tariffQuery.includes("...($canViewFinance ? ['rate_amount'] : [])"),
+    );
+    assert.ok(
+        packageQuery.includes("...($canViewFinance ? ['package_price'] : [])"),
+    );
+    assert.ok(
+        serviceQuery.includes("...($canViewFinance ? ['unit_price'] : [])"),
+    );
+    assert.ok(
+        tariffQuery.includes(
+            "'rate_amount' => $canViewFinance && isset($tariff->rate_amount)",
+        ),
+    );
+    assert.ok(
+        packageQuery.includes(
+            "'package_price' => $canViewFinance && isset($package->package_price)",
+        ),
+    );
+    assert.ok(
+        serviceQuery.includes(
+            "'unit_price' => $canViewFinance && isset($service->unit_price)",
+        ),
+    );
 
     const managedStart = pageData.indexOf('$managedTariffs =');
     const paymentStart = pageData.indexOf('$sessionPayments =', managedStart);
     const managedQuery = pageData.slice(managedStart, paymentStart);
-    assert.ok(managedQuery.includes("...($canViewFinance ? ['rate_amount'] : [])"));
+    assert.ok(
+        managedQuery.includes("...($canViewFinance ? ['rate_amount'] : [])"),
+    );
 
     assert.ok(page.includes('rate_amount: string | null'));
     assert.ok(page.includes('package_price: string | null'));
     assert.ok(page.includes('unit_price: string | null'));
     assert.ok(page.includes('const financialPriceLabel ='));
     assert.ok(page.includes('نیازمند مجوز مشاهده مالی'));
-    assert.ok(page.includes('financialPriceLabel(\n                                                                    tariff.rate_amount'));
-    assert.ok(page.includes('financialPriceLabel(\n                                                                    item.package_price'));
-    assert.ok(page.includes('financialPriceLabel(\n                                                item.unit_price'));
+    assert.ok(
+        page.includes(
+            'financialPriceLabel(\n                                                                    tariff.rate_amount',
+        ),
+    );
+    assert.ok(
+        page.includes(
+            'financialPriceLabel(\n                                                                    item.package_price',
+        ),
+    );
+    assert.ok(
+        page.includes(
+            'financialPriceLabel(\n                                                item.unit_price',
+        ),
+    );
 });
 
 void test('Restaurant split-bill allocation sums quantities with exact four-decimal arithmetic', () => {
     const finance = read('resources/js/lib/finance.ts');
     const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
 
-    assert.ok(finance.includes('export function sumDecimalAmounts(values: string[]): string | null'));
+    assert.ok(
+        finance.includes(
+            'export function sumDecimalAmounts(values: string[]): string | null',
+        ),
+    );
     assert.ok(finance.includes('totalUnits += units'));
-    assert.ok(finance.includes('const maximumUnits = 9999999999999999n * DECIMAL_SCALE + 9999n'));
+    assert.ok(
+        finance.includes(
+            'const maximumUnits = 9999999999999999n * DECIMAL_SCALE + 9999n',
+        ),
+    );
 
     const allocationStart = page.indexOf('function billAllocationComplete(');
-    const createBillsStart = page.indexOf('function createBills(', allocationStart);
+    const createBillsStart = page.indexOf(
+        'function createBills(',
+        allocationStart,
+    );
     assert.ok(allocationStart >= 0 && createBillsStart > allocationStart);
     const allocation = page.slice(allocationStart, createBillsStart);
 
     assert.ok(allocation.includes('sumDecimalAmounts('));
-    assert.ok(allocation.includes('compareDecimalAmounts(allocated, String(item.quantity)) === 0'));
-    assert.ok(allocation.includes("compareDecimalAmounts(quantity, '0') === 1"));
+    assert.ok(
+        allocation.includes(
+            'compareDecimalAmounts(allocated, String(item.quantity)) === 0',
+        ),
+    );
+    assert.ok(
+        allocation.includes("compareDecimalAmounts(quantity, '0') === 1"),
+    );
     assert.ok(!allocation.includes('Number('));
     assert.ok(!allocation.includes('Math.abs('));
 
     const payloadStart = page.indexOf('function createBills(');
     const payStart = page.indexOf('function payBill(', payloadStart);
     const createBills = page.slice(payloadStart, payStart);
-    assert.ok(createBills.includes("compareDecimalAmounts(quantity, '0') === 1"));
+    assert.ok(
+        createBills.includes("compareDecimalAmounts(quantity, '0') === 1"),
+    );
     assert.ok(createBills.includes('quantity,'));
     assert.ok(!createBills.includes('Number(quantity)'));
 
@@ -1186,25 +1522,24 @@ void test('Gaming end-session locks a linked in-session waitlist entry before th
     const service = read('app/Services/Gaming/GamingCenterService.php');
 
     const endStart = service.indexOf('public function endSession(');
-    const settleStart = service.indexOf('public function settleSession(', endStart);
+    const settleStart = service.indexOf(
+        'public function settleSession(',
+        endStart,
+    );
     assert.ok(endStart >= 0 && settleStart > endStart);
 
     const endSession = service.slice(endStart, settleStart);
     const entryLock = endSession.indexOf(
         "DB::table('gaming_waitlist_entries')",
     );
-    const stationLock = endSession.indexOf(
-        "DB::table('gaming_stations')",
-    );
+    const stationLock = endSession.indexOf("DB::table('gaming_stations')");
 
     assert.ok(entryLock >= 0 && stationLock > entryLock);
-    assert.ok(
-        endSession.indexOf('->lockForUpdate()', entryLock) < stationLock,
-    );
+    assert.ok(endSession.indexOf('->lockForUpdate()', entryLock) < stationLock);
     assert.ok(endSession.includes("$waitlistEntry->status !== 'in_session'"));
     assert.ok(
         endSession.includes(
-            "(int) $waitlistEntry->station_id !== (int) $session->station_id",
+            '(int) $waitlistEntry->station_id !== (int) $session->station_id',
         ),
     );
     assert.ok(
@@ -1214,80 +1549,160 @@ void test('Gaming end-session locks a linked in-session waitlist entry before th
     );
 });
 
-
 void test('Cash register controls require finance management and cash movement keys are validated', () => {
-    const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
-    const controller = read('app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php');
+    const page = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+    const controller = read(
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    );
     const service = read('app/Services/Operations/SharedOperationsService.php');
 
-    assert.ok(page.includes('برای مشاهده شیفت‌ها و گردش صندوق، مجوز مشاهده امور مالی لازم است.'));
-    assert.ok(page.includes('<Button disabled={!canManageFinancials || processing}>'));
-    assert.ok(controller.includes("'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/']"));
-    assert.ok(service.includes("preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey)"));
+    assert.ok(
+        page.includes(
+            'برای مشاهده شیفت‌ها و گردش صندوق، مجوز مشاهده امور مالی لازم است.',
+        ),
+    );
+    assert.ok(
+        page.includes('<Button disabled={!canManageFinancials || processing}>'),
+    );
+    assert.ok(
+        controller.includes(
+            "'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/']",
+        ),
+    );
+    assert.ok(
+        service.includes(
+            "preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey)",
+        ),
+    );
 });
 
 void test('Hospitality housekeeping inspection result input has an accessible name', () => {
-    const page = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+    const page = read(
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    );
 
     assert.ok(page.includes('aria-label={`نتیجه بازرسی وظیفه ${task.title}`}'));
     assert.ok(page.includes('placeholder="نتیجه بازرسی"'));
     assert.ok(page.includes('maxLength={500}'));
-    assert.ok(page.includes("if (nextStatus === 'completed' && !reason.trim())"));
+    assert.ok(
+        page.includes("if (nextStatus === 'completed' && !reason.trim())"),
+    );
 });
 
 void test('POS finalization requires finance management permission in the client and service', () => {
-    const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
-    const controller = read('app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php');
+    const page = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+    const controller = read(
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    );
     const service = read('app/Services/Operations/SharedOperationsService.php');
 
     assert.ok(page.includes("(section === 'pos' && !canManageFinancials)"));
-    assert.ok(controller.includes("public function postPosSale("));
-    assert.ok(controller.includes("$this->operations->postSale($workspace, $order, $request->user(), $data)"));
+    assert.ok(controller.includes('public function postPosSale('));
+    assert.ok(
+        controller.includes(
+            '$this->operations->postSale($workspace, $order, $request->user(), $data)',
+        ),
+    );
     const postSaleStart = service.indexOf('public function postSale(');
-    const returnRequestStart = service.indexOf('private function normalizedReturnRequest(', postSaleStart);
+    const returnRequestStart = service.indexOf(
+        'private function normalizedReturnRequest(',
+        postSaleStart,
+    );
     const postSale = service.slice(postSaleStart, returnRequestStart);
-    assert.ok(postSale.includes("$this->assertFinanceWritePermission($workspace->getKey(), $actor)"));
+    assert.ok(
+        postSale.includes(
+            '$this->assertFinanceWritePermission($workspace->getKey(), $actor)',
+        ),
+    );
 });
 
 void test('Restaurant linked-order cancellation records a valid seated reservation audit transition', () => {
     const audit = read('app/Services/Audit/RecordAuditEvent.php');
     const service = read('app/Services/Restaurant/RestaurantService.php');
 
-    assert.ok(audit.includes("! in_array($from, ['confirmed', 'arrived', 'seated'], true)"));
+    assert.ok(
+        audit.includes(
+            "! in_array($from, ['confirmed', 'arrived', 'seated'], true)",
+        ),
+    );
     assert.ok(service.includes("'from' => 'seated'"));
     assert.ok(service.includes("'to' => 'cancelled'"));
 });
 
 void test('Restaurant recipes reserve shared branch stock and KDS consumes or releases it safely', () => {
     const service = read('app/Services/Restaurant/RestaurantService.php');
-    const operations = read('app/Services/Operations/SharedOperationsService.php');
-    const controller = read('app/Http/Controllers/Workspaces/RestaurantController.php');
+    const operations = read(
+        'app/Services/Operations/SharedOperationsService.php',
+    );
+    const controller = read(
+        'app/Http/Controllers/Workspaces/RestaurantController.php',
+    );
     const routes = read('routes/restaurant.php');
     const live = read('resources/js/pages/verticals/restaurant/live/index.tsx');
-    const kitchen = read('resources/js/pages/verticals/restaurant/orders/index.tsx');
-    const migration = read('database/migrations/2026_12_06_180000_create_restaurant_inventory_recipe_tables.php');
-    const triggers = read('database/migrations/2026_12_06_181000_enforce_restaurant_inventory_history_immutability.php');
+    const kitchen = read(
+        'resources/js/pages/verticals/restaurant/orders/index.tsx',
+    );
+    const migration = read(
+        'database/migrations/2026_12_06_180000_create_restaurant_inventory_recipe_tables.php',
+    );
+    const triggers = read(
+        'database/migrations/2026_12_06_181000_enforce_restaurant_inventory_history_immutability.php',
+    );
 
-    assert.ok(service.includes("'restaurantInventory' => $this->restaurantInventoryPageData"));
+    assert.ok(
+        service.includes(
+            "'restaurantInventory' => $this->restaurantInventoryPageData",
+        ),
+    );
     assert.ok(service.includes('public function setInventoryWarehouse('));
     assert.ok(service.includes('public function saveMenuItemRecipe('));
     assert.ok(service.includes('reserveRestaurantOrderIngredients('));
-    assert.ok(operations.includes('public function reserveRestaurantOrderIngredients('));
-    assert.ok(operations.includes('public function consumeRestaurantOrderIngredients('));
-    assert.ok(operations.includes('public function releaseRestaurantOrderIngredients('));
+    assert.ok(
+        operations.includes(
+            'public function reserveRestaurantOrderIngredients(',
+        ),
+    );
+    assert.ok(
+        operations.includes(
+            'public function consumeRestaurantOrderIngredients(',
+        ),
+    );
+    assert.ok(
+        operations.includes(
+            'public function releaseRestaurantOrderIngredients(',
+        ),
+    );
     assert.ok(operations.includes("'reserved_quantity' => Decimal::add"));
-    assert.ok(controller.includes("public function saveInventoryWarehouse("));
-    assert.ok(controller.includes("public function saveMenuItemRecipe("));
-    assert.ok(routes.includes("->name('workspaces.restaurant.inventory.warehouse')"));
-    assert.ok(routes.includes("->name('workspaces.restaurant.menu-items.recipe')"));
+    assert.ok(controller.includes('public function saveInventoryWarehouse('));
+    assert.ok(controller.includes('public function saveMenuItemRecipe('));
+    assert.ok(
+        routes.includes("->name('workspaces.restaurant.inventory.warehouse')"),
+    );
+    assert.ok(
+        routes.includes("->name('workspaces.restaurant.menu-items.recipe')"),
+    );
     assert.ok(live.includes('saveInventoryWarehouse'));
     assert.ok(live.includes('saveMenuItemRecipe'));
     assert.ok(live.includes('دستور مواد هر قلم منو'));
     assert.ok(kitchen.includes('inventoryConfigured'));
     assert.ok(kitchen.includes('ingredientStatusLabel'));
     assert.ok(kitchen.includes('مواد اولیه'));
-    assert.ok(migration.includes("Schema::create('restaurant_menu_item_recipes'"));
-    assert.ok(migration.includes("Schema::create('restaurant_order_ingredient_reservations'"));
-    assert.ok(migration.includes("Schema::create('restaurant_order_ingredient_reservation_events'"));
+    assert.ok(
+        migration.includes("Schema::create('restaurant_menu_item_recipes'"),
+    );
+    assert.ok(
+        migration.includes(
+            "Schema::create('restaurant_order_ingredient_reservations'",
+        ),
+    );
+    assert.ok(
+        migration.includes(
+            "Schema::create('restaurant_order_ingredient_reservation_events'",
+        ),
+    );
     assert.ok(triggers.includes('Restaurant inventory history is immutable'));
 });

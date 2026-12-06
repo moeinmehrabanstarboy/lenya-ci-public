@@ -255,10 +255,13 @@ export default function HospitalityLiveOperations() {
     const { workspace, branch } = props;
     const pageMode = props.pageMode ?? 'all';
     const pageTitle =
-        pageMode === 'reservations' ? 'رزروهای اقامتگاه'
-            : pageMode === 'folio' ? 'صورتحساب و پرونده مهمان'
-                : pageMode === 'housekeeping' ? 'خانه‌داری اقامتگاه'
-                    : 'عملیات هتل و اقامتگاه';
+        pageMode === 'reservations'
+            ? 'رزروهای اقامتگاه'
+            : pageMode === 'folio'
+              ? 'صورتحساب و پرونده مهمان'
+              : pageMode === 'housekeeping'
+                ? 'خانه‌داری اقامتگاه'
+                : 'عملیات هتل و اقامتگاه';
     const base =
         '/workspaces/' +
         workspace.id +
@@ -657,7 +660,9 @@ export default function HospitalityLiveOperations() {
             amountComparedToRemaining > 0 ||
             busy
         ) {
-            setNotice('حساب بازپرداخت و مبلغ معتبر تا سقف مانده قابل‌استرداد را انتخاب کنید.');
+            setNotice(
+                'حساب بازپرداخت و مبلغ معتبر تا سقف مانده قابل‌استرداد را انتخاب کنید.',
+            );
             return;
         }
 
@@ -672,7 +677,9 @@ export default function HospitalityLiveOperations() {
             {
                 preserveScroll: true,
                 onSuccess: () => {
-                    setNotice('سند بازپرداخت در دفترکل ثبت شد و مانده قابل‌استرداد به‌روزرسانی شد.');
+                    setNotice(
+                        'سند بازپرداخت در دفترکل ثبت شد و مانده قابل‌استرداد به‌روزرسانی شد.',
+                    );
                     setDepositRefundAmounts((current) => ({
                         ...current,
                         [reservation.id]: '',
@@ -682,7 +689,10 @@ export default function HospitalityLiveOperations() {
                         [reservation.id]: '',
                     }));
                 },
-                onError: () => setNotice('بازپرداخت ثبت نشد؛ مانده، حساب مالی و مجوز را بررسی کنید.'),
+                onError: () =>
+                    setNotice(
+                        'بازپرداخت ثبت نشد؛ مانده، حساب مالی و مجوز را بررسی کنید.',
+                    ),
                 onFinish: () => setBusy(false),
             },
         );
@@ -881,7 +891,9 @@ export default function HospitalityLiveOperations() {
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-bold tracking-tight">{pageTitle}</h1>
+                            <h1 className="text-2xl font-bold tracking-tight">
+                                {pageTitle}
+                            </h1>
                             <Badge variant="outline">متصل به سرور</Badge>
                         </div>
                         <p className="mt-2 text-sm text-muted-foreground">
@@ -891,9 +903,30 @@ export default function HospitalityLiveOperations() {
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <Button size="sm" type="button" variant="outline" asChild><Link href={base + '/reservations'}>رزروها</Link></Button>
-                        <Button size="sm" type="button" variant="outline" asChild><Link href={base + '/folio'}>صورتحساب</Link></Button>
-                        <Button size="sm" type="button" variant="outline" asChild><Link href={base + '/housekeeping'}>خانه‌داری</Link></Button>
+                        <Button
+                            size="sm"
+                            type="button"
+                            variant="outline"
+                            asChild
+                        >
+                            <Link href={base + '/reservations'}>رزروها</Link>
+                        </Button>
+                        <Button
+                            size="sm"
+                            type="button"
+                            variant="outline"
+                            asChild
+                        >
+                            <Link href={base + '/folio'}>صورتحساب</Link>
+                        </Button>
+                        <Button
+                            size="sm"
+                            type="button"
+                            variant="outline"
+                            asChild
+                        >
+                            <Link href={base + '/housekeeping'}>خانه‌داری</Link>
+                        </Button>
                         <Button type="button" variant="outline" asChild>
                             <Link href={base + '/reports'}>گزارش‌های هتل</Link>
                         </Button>
@@ -978,664 +1011,677 @@ export default function HospitalityLiveOperations() {
                     قابل‌استرداد بدون بازپرداخت خودکار نمایش داده خواهد شد.
                 </div>
 
-                {(pageMode === 'all') && (
-<section className="grid gap-4 xl:grid-cols-2">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>
-                                <BedDouble className="ml-2 inline size-5" />
-                                تعریف نوع اتاق
-                            </CardTitle>
-                            <CardDescription>
-                                نوع اتاق در سطح Workspace تعریف و در شعب همان
-                                فضای کاری قابل استفاده است.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <form
-                                onSubmit={createRoomType}
-                                className="grid gap-3 sm:grid-cols-2"
-                            >
-                                <label className="grid gap-1 text-sm">
-                                    کد نوع
-                                    <input
-                                        required
-                                        minLength={2}
-                                        maxLength={40}
-                                        pattern="[A-Za-z0-9._-]+"
-                                        dir="ltr"
-                                        value={typeCode}
-                                        onChange={(event) =>
-                                            setTypeCode(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3 text-left"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    نام نوع اتاق
-                                    <input
-                                        required
-                                        maxLength={120}
-                                        value={typeName}
-                                        onChange={(event) =>
-                                            setTypeName(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    ظرفیت نفر
-                                    <input
-                                        required
-                                        type="number"
-                                        min={1}
-                                        max={300}
-                                        value={typeCapacity}
-                                        onChange={(event) =>
-                                            setTypeCapacity(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    چیدمان تخت
-                                    <input
-                                        maxLength={180}
-                                        value={bedConfiguration}
-                                        onChange={(event) =>
-                                            setBedConfiguration(
-                                                event.target.value,
-                                            )
-                                        }
-                                        placeholder="مثلاً یک تخت دونفره"
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm sm:col-span-2">
-                                    امکانات (با ویرگول جدا کنید)
-                                    <input
-                                        value={typeAmenities}
-                                        onChange={(event) =>
-                                            setTypeAmenities(event.target.value)
-                                        }
-                                        placeholder="پارکینگ، صبحانه، اینترنت"
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm sm:col-span-2">
-                                    توضیحات
-                                    <textarea
-                                        maxLength={1000}
-                                        rows={2}
-                                        value={typeDescription}
-                                        onChange={(event) =>
-                                            setTypeDescription(
-                                                event.target.value,
-                                            )
-                                        }
-                                        className="rounded-md border bg-background px-3 py-2"
-                                    />
-                                </label>
-                                <Button
-                                    type="submit"
-                                    disabled={busy || !props.canManage}
-                                    className="sm:col-span-2"
+                {pageMode === 'all' && (
+                    <section className="grid gap-4 xl:grid-cols-2">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>
+                                    <BedDouble className="ml-2 inline size-5" />
+                                    تعریف نوع اتاق
+                                </CardTitle>
+                                <CardDescription>
+                                    نوع اتاق در سطح Workspace تعریف و در شعب
+                                    همان فضای کاری قابل استفاده است.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <form
+                                    onSubmit={createRoomType}
+                                    className="grid gap-3 sm:grid-cols-2"
                                 >
-                                    <Plus className="size-4" /> ثبت نوع اتاق
-                                </Button>
-                            </form>
-                            <div className="mt-4 flex flex-wrap gap-2">
-                                {props.roomTypes.map((type) => (
-                                    <Badge
-                                        key={type.id}
-                                        variant={
-                                            type.is_active
-                                                ? 'secondary'
-                                                : 'outline'
-                                        }
-                                    >
-                                        {type.name} · ظرفیت {type.capacity}
-                                    </Badge>
-                                ))}
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>ثبت اتاق فیزیکی</CardTitle>
-                            <CardDescription>
-                                شماره اتاق در هر شعبه یکتا است.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <form
-                                onSubmit={createRoom}
-                                className="grid gap-3 sm:grid-cols-2"
-                            >
-                                <label className="grid gap-1 text-sm">
-                                    نوع اتاق
-                                    <select
-                                        required
-                                        value={roomTypeId}
-                                        onChange={(event) =>
-                                            setRoomTypeId(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    >
-                                        <option value="">انتخاب نوع</option>
-                                        {props.roomTypes
-                                            .filter((type) => type.is_active)
-                                            .map((type) => (
-                                                <option
-                                                    key={type.id}
-                                                    value={type.id}
-                                                >
-                                                    {type.name} ·{' '}
-                                                    {type.capacity} نفر
-                                                </option>
-                                            ))}
-                                    </select>
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    شماره اتاق
-                                    <input
-                                        required
-                                        maxLength={40}
-                                        value={roomNumber}
-                                        onChange={(event) =>
-                                            setRoomNumber(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    طبقه / ساختمان
-                                    <input
-                                        maxLength={60}
-                                        value={roomFloor}
-                                        onChange={(event) =>
-                                            setRoomFloor(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    یادداشت داخلی
-                                    <input
-                                        maxLength={2000}
-                                        value={roomNote}
-                                        onChange={(event) =>
-                                            setRoomNote(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <Button
-                                    type="submit"
-                                    disabled={
-                                        busy ||
-                                        !props.canManage ||
-                                        props.roomTypes.length === 0
-                                    }
-                                    className="sm:col-span-2"
-                                >
-                                    <Plus className="size-4" /> ثبت اتاق
-                                </Button>
-                            </form>
-                        </CardContent>
-                    </Card>
-                </section>
-)}
-
-
-                {(pageMode === 'all') && (
-<Card>
-                    <CardHeader>
-                        <CardTitle>اتاق‌های شعبه</CardTitle>
-                        <CardDescription>
-                            وضعیت عملیاتی اتاق از وضعیت رزرو جداست.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {props.rooms.length === 0 ? (
-                            <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-                                برای این شعبه اتاقی ثبت نشده است.
-                            </p>
-                        ) : (
-                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                                {props.rooms.map((room) => (
-                                    <article
-                                        key={room.id}
-                                        className="rounded-xl border p-4"
-                                    >
-                                        <div className="flex items-start justify-between gap-2">
-                                            <div>
-                                                <h3 className="font-semibold">
-                                                    اتاق {room.room_number}
-                                                </h3>
-                                                <p className="text-xs text-muted-foreground">
-                                                    {room.room_type_name} ·{' '}
-                                                    {room.capacity} نفر · طبقه{' '}
-                                                    {room.floor ?? '—'}
-                                                </p>
-                                            </div>
-                                            <Badge variant="outline">
-                                                {roomStatus[
-                                                    room.operational_status
-                                                ] ?? room.operational_status}
-                                            </Badge>
-                                        </div>
-                                        {room.internal_note && (
-                                            <p className="mt-2 text-xs text-muted-foreground">
-                                                {room.internal_note}
-                                            </p>
-                                        )}
-                                        <p className="mt-2 text-xs text-muted-foreground">
-                                            نسخه وضعیت: {room.revision}
-                                        </p>
-                                    </article>
-                                ))}
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
-)}
-
-
-                <section className="grid gap-4 xl:grid-cols-2">
-                    {(pageMode === 'all') && (
-<Card>
-                        <CardHeader>
-                            <CardTitle>تعریف تعرفه اتاق</CardTitle>
-                            <CardDescription>
-                                تعرفه برای نوع اتاق و شعبه مشخص می‌شود؛ مالیات و
-                                تخفیف خارج از محاسبه هستند.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <form
-                                onSubmit={createRate}
-                                className="grid gap-3 sm:grid-cols-2"
-                            >
-                                <label className="grid gap-1 text-sm">
-                                    نوع اتاق
-                                    <select
-                                        required
-                                        value={rateRoomType}
-                                        onChange={(event) =>
-                                            setRateRoomType(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    >
-                                        <option value="">انتخاب نوع</option>
-                                        {props.roomTypes
-                                            .filter((type) => type.is_active)
-                                            .map((type) => (
-                                                <option
-                                                    key={type.id}
-                                                    value={type.id}
-                                                >
-                                                    {type.name}
-                                                </option>
-                                            ))}
-                                    </select>
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    نام تعرفه
-                                    <input
-                                        required
-                                        maxLength={120}
-                                        value={rateName}
-                                        onChange={(event) =>
-                                            setRateName(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    نرخ هر شب ({workspace.currency})
-                                    <input
-                                        required
-                                        type="number"
-                                        min="0.0001"
-                                        step="0.0001"
-                                        value={nightlyRate}
-                                        onChange={(event) =>
-                                            setNightlyRate(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    حداکثر ظرفیت نفر
-                                    <input
-                                        required
-                                        type="number"
-                                        min={1}
-                                        max={300}
-                                        value={maxOccupancy}
-                                        onChange={(event) =>
-                                            setMaxOccupancy(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    شروع اعتبار
-                                    <input
-                                        required
-                                        type="date"
-                                        value={rateValidFrom}
-                                        onChange={(event) =>
-                                            setRateValidFrom(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    پایان اعتبار (اختیاری)
-                                    <input
-                                        type="date"
-                                        min={rateValidFrom}
-                                        value={rateValidUntil}
-                                        onChange={(event) =>
-                                            setRateValidUntil(
-                                                event.target.value,
-                                            )
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    حداقل شب
-                                    <input
-                                        required
-                                        type="number"
-                                        min={1}
-                                        max={365}
-                                        value={minimumNights}
-                                        onChange={(event) =>
-                                            setMinimumNights(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <Button
-                                    type="submit"
-                                    disabled={
-                                        busy ||
-                                        !props.canManage ||
-                                        props.roomTypes.length === 0
-                                    }
-                                    className="self-end"
-                                >
-                                    <Plus className="size-4" /> ثبت تعرفه
-                                </Button>
-                            </form>
-                            <div className="mt-4 space-y-2">
-                                {props.rates.map((rate) => (
-                                    <div
-                                        key={rate.id}
-                                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"
-                                    >
-                                        <div>
-                                            <p className="font-medium">
-                                                {rate.name}
-                                            </p>
-                                            <p className="text-xs text-muted-foreground">
-                                                {props.roomTypes.find(
-                                                    (type) =>
-                                                        type.id ===
-                                                        rate.room_type_id,
-                                                )?.name ?? 'نوع اتاق'}{' '}
-                                                · {rate.valid_from} تا{' '}
-                                                {rate.valid_until ??
-                                                    'بدون تاریخ پایان'}
-                                            </p>
-                                        </div>
-                                        <div className="text-left">
-                                            <p className="font-semibold tabular-nums">
-                                                {rate.nightly_rate}{' '}
-                                                {rate.currency}
-                                            </p>
-                                            <p className="text-xs text-muted-foreground">
-                                                حداقل {rate.minimum_nights} شب ·
-                                                ظرفیت {rate.max_occupancy}
-                                            </p>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </CardContent>
-                    </Card>
-)}
-
-
-                    {(pageMode === 'all' || pageMode === 'reservations') && (
-<Card>
-                        <CardHeader>
-                            <CardTitle>
-                                <CalendarDays className="ml-2 inline size-5" />
-                                ثبت رزرو
-                            </CardTitle>
-                            <CardDescription>
-                                تأیید نهایی و جلوگیری از هم‌پوشانی در تراکنش سمت
-                                سرور انجام می‌شود.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <form
-                                onSubmit={createReservation}
-                                className="grid gap-3 sm:grid-cols-2"
-                            >
-                                <label className="grid gap-1 text-sm">
-                                    تاریخ ورود
-                                    <input
-                                        required
-                                        type="date"
-                                        min={new Date()
-                                            .toISOString()
-                                            .slice(0, 10)}
-                                        value={arrivalDate}
-                                        onChange={(event) => {
-                                            setArrivalDate(event.target.value);
-                                            setAvailabilityRooms(null);
-                                            setReservationRoom('');
-                                            setReservationRate('');
-                                        }}
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    تاریخ خروج
-                                    <input
-                                        required
-                                        type="date"
-                                        min={arrivalDate}
-                                        value={departureDate}
-                                        onChange={(event) => {
-                                            setDepartureDate(
-                                                event.target.value,
-                                            );
-                                            setAvailabilityRooms(null);
-                                            setReservationRoom('');
-                                            setReservationRate('');
-                                        }}
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    تعداد مهمان
-                                    <input
-                                        required
-                                        type="number"
-                                        min={1}
-                                        max={300}
-                                        value={guestCount}
-                                        onChange={(event) => {
-                                            setGuestCount(event.target.value);
-                                            setAvailabilityRooms(null);
-                                            setReservationRoom('');
-                                            setReservationRate('');
-                                        }}
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <div className="flex items-end">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="w-full"
-                                        disabled={
-                                            checkingAvailability ||
-                                            !props.canManage ||
-                                            !departureDate ||
-                                            departureDate <= arrivalDate
-                                        }
-                                        onClick={checkAvailability}
-                                    >
-                                        <RefreshCw
-                                            className={
-                                                'size-4 ' +
-                                                (checkingAvailability
-                                                    ? 'animate-spin'
-                                                    : '')
-                                            }
-                                        />{' '}
-                                        {checkingAvailability
-                                            ? 'در حال بررسی ظرفیت'
-                                            : 'بررسی ظرفیت و تعرفه'}
-                                    </Button>
-                                </div>
-                                {availabilityRooms !== null && (
                                     <label className="grid gap-1 text-sm">
-                                        اتاق آزاد در این بازه
-                                        <select
-                                            required
-                                            value={reservationRoom}
-                                            onChange={(event) => {
-                                                setReservationRoom(
-                                                    event.target.value,
-                                                );
-                                                setReservationRate('');
-                                            }}
-                                            className="h-10 rounded-md border bg-background px-3"
-                                        >
-                                            <option value="">
-                                                انتخاب اتاق
-                                            </option>
-                                            {availableRooms.map((room) => (
-                                                <option
-                                                    key={room.id}
-                                                    value={room.id}
-                                                >
-                                                    اتاق {room.roomNumber} ·{' '}
-                                                    {room.roomTypeName} · ظرفیت{' '}
-                                                    {room.capacity}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                )}
-                                {availabilityRooms !== null && (
-                                    <label className="grid gap-1 text-sm">
-                                        تعرفه معتبر برای تمام شب‌ها
-                                        <select
-                                            required
-                                            value={reservationRate}
-                                            onChange={(event) =>
-                                                setReservationRate(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3"
-                                        >
-                                            <option value="">
-                                                انتخاب تعرفه
-                                            </option>
-                                            {applicableRates.map((rate) => (
-                                                <option
-                                                    key={rate.id}
-                                                    value={rate.id}
-                                                >
-                                                    {rate.name} ·{' '}
-                                                    {rate.nightlyRate}{' '}
-                                                    {rate.currency} / شب
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                )}
-                                <label className="grid gap-1 text-sm">
-                                    نام مهمان
-                                    <input
-                                        required
-                                        maxLength={180}
-                                        value={guestName}
-                                        onChange={(event) =>
-                                            setGuestName(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    ایمیل (اختیاری)
-                                    <input
-                                        type="email"
-                                        maxLength={190}
-                                        value={guestEmail}
-                                        onChange={(event) =>
-                                            setGuestEmail(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    تلفن (اختیاری)
-                                    <input
-                                        maxLength={40}
-                                        value={guestPhone}
-                                        onChange={(event) =>
-                                            setGuestPhone(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                {props.canSettle && (
-                                    <label className="grid gap-1 text-sm">
-                                        مالیات رزرو (%)
+                                        کد نوع
                                         <input
-                                            type="number"
-                                            min="0"
-                                            max="100"
-                                            step="0.0001"
-                                            value={reservationTaxRate}
+                                            required
+                                            minLength={2}
+                                            maxLength={40}
+                                            pattern="[A-Za-z0-9._-]+"
+                                            dir="ltr"
+                                            value={typeCode}
                                             onChange={(event) =>
-                                                setReservationTaxRate(
+                                                setTypeCode(event.target.value)
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3 text-left"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        نام نوع اتاق
+                                        <input
+                                            required
+                                            maxLength={120}
+                                            value={typeName}
+                                            onChange={(event) =>
+                                                setTypeName(event.target.value)
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        ظرفیت نفر
+                                        <input
+                                            required
+                                            type="number"
+                                            min={1}
+                                            max={300}
+                                            value={typeCapacity}
+                                            onChange={(event) =>
+                                                setTypeCapacity(
                                                     event.target.value,
                                                 )
                                             }
                                             className="h-10 rounded-md border bg-background px-3"
                                         />
                                     </label>
-                                )}
-                                <label className="grid gap-1 text-sm">
-                                    پیش‌پرداخت ({workspace.currency})
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        step="0.0001"
-                                        value={reservationDepositAmount}
-                                        onChange={(event) =>
-                                            setReservationDepositAmount(
-                                                event.target.value,
-                                            )
+                                    <label className="grid gap-1 text-sm">
+                                        چیدمان تخت
+                                        <input
+                                            maxLength={180}
+                                            value={bedConfiguration}
+                                            onChange={(event) =>
+                                                setBedConfiguration(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            placeholder="مثلاً یک تخت دونفره"
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm sm:col-span-2">
+                                        امکانات (با ویرگول جدا کنید)
+                                        <input
+                                            value={typeAmenities}
+                                            onChange={(event) =>
+                                                setTypeAmenities(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            placeholder="پارکینگ، صبحانه، اینترنت"
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm sm:col-span-2">
+                                        توضیحات
+                                        <textarea
+                                            maxLength={1000}
+                                            rows={2}
+                                            value={typeDescription}
+                                            onChange={(event) =>
+                                                setTypeDescription(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="rounded-md border bg-background px-3 py-2"
+                                        />
+                                    </label>
+                                    <Button
+                                        type="submit"
+                                        disabled={busy || !props.canManage}
+                                        className="sm:col-span-2"
+                                    >
+                                        <Plus className="size-4" /> ثبت نوع اتاق
+                                    </Button>
+                                </form>
+                                <div className="mt-4 flex flex-wrap gap-2">
+                                    {props.roomTypes.map((type) => (
+                                        <Badge
+                                            key={type.id}
+                                            variant={
+                                                type.is_active
+                                                    ? 'secondary'
+                                                    : 'outline'
+                                            }
+                                        >
+                                            {type.name} · ظرفیت {type.capacity}
+                                        </Badge>
+                                    ))}
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>ثبت اتاق فیزیکی</CardTitle>
+                                <CardDescription>
+                                    شماره اتاق در هر شعبه یکتا است.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <form
+                                    onSubmit={createRoom}
+                                    className="grid gap-3 sm:grid-cols-2"
+                                >
+                                    <label className="grid gap-1 text-sm">
+                                        نوع اتاق
+                                        <select
+                                            required
+                                            value={roomTypeId}
+                                            onChange={(event) =>
+                                                setRoomTypeId(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        >
+                                            <option value="">انتخاب نوع</option>
+                                            {props.roomTypes
+                                                .filter(
+                                                    (type) => type.is_active,
+                                                )
+                                                .map((type) => (
+                                                    <option
+                                                        key={type.id}
+                                                        value={type.id}
+                                                    >
+                                                        {type.name} ·{' '}
+                                                        {type.capacity} نفر
+                                                    </option>
+                                                ))}
+                                        </select>
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        شماره اتاق
+                                        <input
+                                            required
+                                            maxLength={40}
+                                            value={roomNumber}
+                                            onChange={(event) =>
+                                                setRoomNumber(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        طبقه / ساختمان
+                                        <input
+                                            maxLength={60}
+                                            value={roomFloor}
+                                            onChange={(event) =>
+                                                setRoomFloor(event.target.value)
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        یادداشت داخلی
+                                        <input
+                                            maxLength={2000}
+                                            value={roomNote}
+                                            onChange={(event) =>
+                                                setRoomNote(event.target.value)
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <Button
+                                        type="submit"
+                                        disabled={
+                                            busy ||
+                                            !props.canManage ||
+                                            props.roomTypes.length === 0
                                         }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                {props.canSettle && (
+                                        className="sm:col-span-2"
+                                    >
+                                        <Plus className="size-4" /> ثبت اتاق
+                                    </Button>
+                                </form>
+                            </CardContent>
+                        </Card>
+                    </section>
+                )}
+
+                {pageMode === 'all' && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>اتاق‌های شعبه</CardTitle>
+                            <CardDescription>
+                                وضعیت عملیاتی اتاق از وضعیت رزرو جداست.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            {props.rooms.length === 0 ? (
+                                <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+                                    برای این شعبه اتاقی ثبت نشده است.
+                                </p>
+                            ) : (
+                                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                                    {props.rooms.map((room) => (
+                                        <article
+                                            key={room.id}
+                                            className="rounded-xl border p-4"
+                                        >
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div>
+                                                    <h3 className="font-semibold">
+                                                        اتاق {room.room_number}
+                                                    </h3>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {room.room_type_name} ·{' '}
+                                                        {room.capacity} نفر ·
+                                                        طبقه {room.floor ?? '—'}
+                                                    </p>
+                                                </div>
+                                                <Badge variant="outline">
+                                                    {roomStatus[
+                                                        room.operational_status
+                                                    ] ??
+                                                        room.operational_status}
+                                                </Badge>
+                                            </div>
+                                            {room.internal_note && (
+                                                <p className="mt-2 text-xs text-muted-foreground">
+                                                    {room.internal_note}
+                                                </p>
+                                            )}
+                                            <p className="mt-2 text-xs text-muted-foreground">
+                                                نسخه وضعیت: {room.revision}
+                                            </p>
+                                        </article>
+                                    ))}
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
+
+                <section className="grid gap-4 xl:grid-cols-2">
+                    {pageMode === 'all' && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>تعریف تعرفه اتاق</CardTitle>
+                                <CardDescription>
+                                    تعرفه برای نوع اتاق و شعبه مشخص می‌شود؛
+                                    مالیات و تخفیف خارج از محاسبه هستند.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <form
+                                    onSubmit={createRate}
+                                    className="grid gap-3 sm:grid-cols-2"
+                                >
+                                    <label className="grid gap-1 text-sm">
+                                        نوع اتاق
+                                        <select
+                                            required
+                                            value={rateRoomType}
+                                            onChange={(event) =>
+                                                setRateRoomType(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        >
+                                            <option value="">انتخاب نوع</option>
+                                            {props.roomTypes
+                                                .filter(
+                                                    (type) => type.is_active,
+                                                )
+                                                .map((type) => (
+                                                    <option
+                                                        key={type.id}
+                                                        value={type.id}
+                                                    >
+                                                        {type.name}
+                                                    </option>
+                                                ))}
+                                        </select>
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        نام تعرفه
+                                        <input
+                                            required
+                                            maxLength={120}
+                                            value={rateName}
+                                            onChange={(event) =>
+                                                setRateName(event.target.value)
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        نرخ هر شب ({workspace.currency})
+                                        <input
+                                            required
+                                            type="number"
+                                            min="0.0001"
+                                            step="0.0001"
+                                            value={nightlyRate}
+                                            onChange={(event) =>
+                                                setNightlyRate(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        حداکثر ظرفیت نفر
+                                        <input
+                                            required
+                                            type="number"
+                                            min={1}
+                                            max={300}
+                                            value={maxOccupancy}
+                                            onChange={(event) =>
+                                                setMaxOccupancy(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        شروع اعتبار
+                                        <input
+                                            required
+                                            type="date"
+                                            value={rateValidFrom}
+                                            onChange={(event) =>
+                                                setRateValidFrom(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        پایان اعتبار (اختیاری)
+                                        <input
+                                            type="date"
+                                            min={rateValidFrom}
+                                            value={rateValidUntil}
+                                            onChange={(event) =>
+                                                setRateValidUntil(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        حداقل شب
+                                        <input
+                                            required
+                                            type="number"
+                                            min={1}
+                                            max={365}
+                                            value={minimumNights}
+                                            onChange={(event) =>
+                                                setMinimumNights(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <Button
+                                        type="submit"
+                                        disabled={
+                                            busy ||
+                                            !props.canManage ||
+                                            props.roomTypes.length === 0
+                                        }
+                                        className="self-end"
+                                    >
+                                        <Plus className="size-4" /> ثبت تعرفه
+                                    </Button>
+                                </form>
+                                <div className="mt-4 space-y-2">
+                                    {props.rates.map((rate) => (
+                                        <div
+                                            key={rate.id}
+                                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"
+                                        >
+                                            <div>
+                                                <p className="font-medium">
+                                                    {rate.name}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {props.roomTypes.find(
+                                                        (type) =>
+                                                            type.id ===
+                                                            rate.room_type_id,
+                                                    )?.name ?? 'نوع اتاق'}{' '}
+                                                    · {rate.valid_from} تا{' '}
+                                                    {rate.valid_until ??
+                                                        'بدون تاریخ پایان'}
+                                                </p>
+                                            </div>
+                                            <div className="text-left">
+                                                <p className="font-semibold tabular-nums">
+                                                    {rate.nightly_rate}{' '}
+                                                    {rate.currency}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    حداقل {rate.minimum_nights}{' '}
+                                                    شب · ظرفیت{' '}
+                                                    {rate.max_occupancy}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
+
+                    {(pageMode === 'all' || pageMode === 'reservations') && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>
+                                    <CalendarDays className="ml-2 inline size-5" />
+                                    ثبت رزرو
+                                </CardTitle>
+                                <CardDescription>
+                                    تأیید نهایی و جلوگیری از هم‌پوشانی در تراکنش
+                                    سمت سرور انجام می‌شود.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <form
+                                    onSubmit={createReservation}
+                                    className="grid gap-3 sm:grid-cols-2"
+                                >
+                                    <label className="grid gap-1 text-sm">
+                                        تاریخ ورود
+                                        <input
+                                            required
+                                            type="date"
+                                            min={new Date()
+                                                .toISOString()
+                                                .slice(0, 10)}
+                                            value={arrivalDate}
+                                            onChange={(event) => {
+                                                setArrivalDate(
+                                                    event.target.value,
+                                                );
+                                                setAvailabilityRooms(null);
+                                                setReservationRoom('');
+                                                setReservationRate('');
+                                            }}
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        تاریخ خروج
+                                        <input
+                                            required
+                                            type="date"
+                                            min={arrivalDate}
+                                            value={departureDate}
+                                            onChange={(event) => {
+                                                setDepartureDate(
+                                                    event.target.value,
+                                                );
+                                                setAvailabilityRooms(null);
+                                                setReservationRoom('');
+                                                setReservationRate('');
+                                            }}
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        تعداد مهمان
+                                        <input
+                                            required
+                                            type="number"
+                                            min={1}
+                                            max={300}
+                                            value={guestCount}
+                                            onChange={(event) => {
+                                                setGuestCount(
+                                                    event.target.value,
+                                                );
+                                                setAvailabilityRooms(null);
+                                                setReservationRoom('');
+                                                setReservationRate('');
+                                            }}
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <div className="flex items-end">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="w-full"
+                                            disabled={
+                                                checkingAvailability ||
+                                                !props.canManage ||
+                                                !departureDate ||
+                                                departureDate <= arrivalDate
+                                            }
+                                            onClick={checkAvailability}
+                                        >
+                                            <RefreshCw
+                                                className={
+                                                    'size-4 ' +
+                                                    (checkingAvailability
+                                                        ? 'animate-spin'
+                                                        : '')
+                                                }
+                                            />{' '}
+                                            {checkingAvailability
+                                                ? 'در حال بررسی ظرفیت'
+                                                : 'بررسی ظرفیت و تعرفه'}
+                                        </Button>
+                                    </div>
+                                    {availabilityRooms !== null && (
+                                        <label className="grid gap-1 text-sm">
+                                            اتاق آزاد در این بازه
+                                            <select
+                                                required
+                                                value={reservationRoom}
+                                                onChange={(event) => {
+                                                    setReservationRoom(
+                                                        event.target.value,
+                                                    );
+                                                    setReservationRate('');
+                                                }}
+                                                className="h-10 rounded-md border bg-background px-3"
+                                            >
+                                                <option value="">
+                                                    انتخاب اتاق
+                                                </option>
+                                                {availableRooms.map((room) => (
+                                                    <option
+                                                        key={room.id}
+                                                        value={room.id}
+                                                    >
+                                                        اتاق {room.roomNumber} ·{' '}
+                                                        {room.roomTypeName} ·
+                                                        ظرفیت {room.capacity}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </label>
+                                    )}
+                                    {availabilityRooms !== null && (
+                                        <label className="grid gap-1 text-sm">
+                                            تعرفه معتبر برای تمام شب‌ها
+                                            <select
+                                                required
+                                                value={reservationRate}
+                                                onChange={(event) =>
+                                                    setReservationRate(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-10 rounded-md border bg-background px-3"
+                                            >
+                                                <option value="">
+                                                    انتخاب تعرفه
+                                                </option>
+                                                {applicableRates.map((rate) => (
+                                                    <option
+                                                        key={rate.id}
+                                                        value={rate.id}
+                                                    >
+                                                        {rate.name} ·{' '}
+                                                        {rate.nightlyRate}{' '}
+                                                        {rate.currency} / شب
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </label>
+                                    )}
+                                    <label className="grid gap-1 text-sm">
+                                        نام مهمان
+                                        <input
+                                            required
+                                            maxLength={180}
+                                            value={guestName}
+                                            onChange={(event) =>
+                                                setGuestName(event.target.value)
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        ایمیل (اختیاری)
+                                        <input
+                                            type="email"
+                                            maxLength={190}
+                                            value={guestEmail}
+                                            onChange={(event) =>
+                                                setGuestEmail(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        تلفن (اختیاری)
+                                        <input
+                                            maxLength={40}
+                                            value={guestPhone}
+                                            onChange={(event) =>
+                                                setGuestPhone(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    {props.canSettle && (
+                                        <label className="grid gap-1 text-sm">
+                                            مالیات رزرو (%)
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                max="100"
+                                                step="0.0001"
+                                                value={reservationTaxRate}
+                                                onChange={(event) =>
+                                                    setReservationTaxRate(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-10 rounded-md border bg-background px-3"
+                                            />
+                                        </label>
+                                    )}
                                     <label className="grid gap-1 text-sm">
                                         پیش‌پرداخت ({workspace.currency})
                                         <input
@@ -1651,824 +1697,491 @@ export default function HospitalityLiveOperations() {
                                             className="h-10 rounded-md border bg-background px-3"
                                         />
                                     </label>
-                                )}
-                                {props.canSettle &&
-                                    Number(reservationDepositAmount) > 0 && (
+                                    {props.canSettle && (
                                         <label className="grid gap-1 text-sm">
-                                            حساب دریافت پیش‌پرداخت
-                                            <select
-                                                required
-                                                value={
-                                                    reservationDepositAccount
-                                                }
+                                            پیش‌پرداخت ({workspace.currency})
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                step="0.0001"
+                                                value={reservationDepositAmount}
                                                 onChange={(event) =>
-                                                    setReservationDepositAccount(
+                                                    setReservationDepositAmount(
                                                         event.target.value,
                                                     )
                                                 }
                                                 className="h-10 rounded-md border bg-background px-3"
-                                            >
-                                                <option value="">
-                                                    انتخاب حساب مالی
-                                                </option>
-                                                {props.financialAccounts
-                                                    .filter(
-                                                        (account) =>
-                                                            account.currency ===
-                                                                workspace.currency &&
-                                                            (account.branch_id ===
-                                                                null ||
-                                                                account.branch_id ===
-                                                                    branch.id),
-                                                    )
-                                                    .map((account) => (
-                                                        <option
-                                                            key={account.id}
-                                                            value={account.id}
-                                                        >
-                                                            {account.name}
-                                                        </option>
-                                                    ))}
-                                            </select>
+                                            />
                                         </label>
                                     )}
-                                {availabilityRooms !== null &&
-                                    availabilityRooms.length === 0 && (
-                                        <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground sm:col-span-2">
-                                            اتاقی با ظرفیت و تعرفه معتبر در بازه
-                                            انتخابی در دسترس نیست.
+                                    {props.canSettle &&
+                                        Number(reservationDepositAmount) >
+                                            0 && (
+                                            <label className="grid gap-1 text-sm">
+                                                حساب دریافت پیش‌پرداخت
+                                                <select
+                                                    required
+                                                    value={
+                                                        reservationDepositAccount
+                                                    }
+                                                    onChange={(event) =>
+                                                        setReservationDepositAccount(
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    className="h-10 rounded-md border bg-background px-3"
+                                                >
+                                                    <option value="">
+                                                        انتخاب حساب مالی
+                                                    </option>
+                                                    {props.financialAccounts
+                                                        .filter(
+                                                            (account) =>
+                                                                account.currency ===
+                                                                    workspace.currency &&
+                                                                (account.branch_id ===
+                                                                    null ||
+                                                                    account.branch_id ===
+                                                                        branch.id),
+                                                        )
+                                                        .map((account) => (
+                                                            <option
+                                                                key={account.id}
+                                                                value={
+                                                                    account.id
+                                                                }
+                                                            >
+                                                                {account.name}
+                                                            </option>
+                                                        ))}
+                                                </select>
+                                            </label>
+                                        )}
+                                    {availabilityRooms !== null &&
+                                        availabilityRooms.length === 0 && (
+                                            <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground sm:col-span-2">
+                                                اتاقی با ظرفیت و تعرفه معتبر در
+                                                بازه انتخابی در دسترس نیست.
+                                            </p>
+                                        )}
+                                    {selectedRate && departureDate && (
+                                        <p className="text-sm text-muted-foreground sm:col-span-2">
+                                            پیش‌نمایش پایه:{' '}
+                                            {selectedRate.nightlyRate} ×{' '}
+                                            {nightsBetween(
+                                                arrivalDate,
+                                                departureDate,
+                                            )}{' '}
+                                            شب · مالیات {reservationTaxRate}% ·
+                                            پیش‌پرداخت{' '}
+                                            {reservationDepositAmount || '0'}{' '}
+                                            {workspace.currency}. محاسبه قطعی و
+                                            کنترل مبلغ در سرور انجام می‌شود.
                                         </p>
                                     )}
-                                {selectedRate && departureDate && (
-                                    <p className="text-sm text-muted-foreground sm:col-span-2">
-                                        پیش‌نمایش پایه:{' '}
-                                        {selectedRate.nightlyRate} ×{' '}
-                                        {nightsBetween(
-                                            arrivalDate,
-                                            departureDate,
-                                        )}{' '}
-                                        شب · مالیات {reservationTaxRate}% ·
-                                        پیش‌پرداخت{' '}
-                                        {reservationDepositAmount || '0'}{' '}
-                                        {workspace.currency}. محاسبه قطعی و
-                                        کنترل مبلغ در سرور انجام می‌شود.
-                                    </p>
-                                )}
-                                <Button
-                                    type="submit"
-                                    disabled={
-                                        busy ||
-                                        !props.canManage ||
-                                        availabilityRooms === null ||
-                                        !selectedReservationRoom ||
-                                        !selectedRate
-                                    }
-                                    className="sm:col-span-2"
-                                >
-                                    <Plus className="size-4" /> ثبت رزرو
-                                </Button>
-                            </form>
-                        </CardContent>
-                    </Card>
-)}
-
+                                    <Button
+                                        type="submit"
+                                        disabled={
+                                            busy ||
+                                            !props.canManage ||
+                                            availabilityRooms === null ||
+                                            !selectedReservationRoom ||
+                                            !selectedRate
+                                        }
+                                        className="sm:col-span-2"
+                                    >
+                                        <Plus className="size-4" /> ثبت رزرو
+                                    </Button>
+                                </form>
+                            </CardContent>
+                        </Card>
+                    )}
                 </section>
 
                 {(pageMode === 'all' || pageMode === 'reservations') && (
-<Card>
-                    <CardHeader>
-                        <CardTitle>رزروها و پذیرش</CardTitle>
-                        <CardDescription>
-                            تغییر تاریخ، لغو و پذیرش با نسخه مورد انتظار و سابقه
-                            رخداد انجام می‌شود.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                        {props.reservations.length === 0 ? (
-                            <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-                                رزروی برای این شعبه ثبت نشده است.
-                            </p>
-                        ) : (
-                            props.reservations.map((reservation) => {
-                                const draft = dateChanges[reservation.id] ?? {
-                                    arrival: reservation.arrival_date,
-                                    departure: reservation.departure_date,
-                                };
-                                const canEdit = [
-                                    'confirmed',
-                                    'checked_in',
-                                ].includes(reservation.status);
-                                return (
-                                    <article
-                                        key={reservation.id}
-                                        className="space-y-3 rounded-xl border p-4"
-                                    >
-                                        <div className="flex flex-wrap items-start justify-between gap-3">
-                                            <div>
-                                                <h3 className="font-semibold">
-                                                    رزرو #
-                                                    {reservation.id.toLocaleString(
-                                                        'fa-IR',
-                                                    )}{' '}
-                                                    · {reservation.guest_name}
-                                                </h3>
-                                                <p className="mt-1 text-sm text-muted-foreground">
-                                                    اتاق{' '}
-                                                    {reservation.room_number} ·{' '}
-                                                    {reservation.room_type_name}{' '}
-                                                    · {reservation.guest_count}{' '}
-                                                    نفر
-                                                </p>
-                                                <p className="text-xs text-muted-foreground">
-                                                    {reservation.arrival_date}{' '}
-                                                    تا{' '}
-                                                    {reservation.departure_date}{' '}
-                                                    ·{' '}
-                                                    {nightsBetween(
-                                                        reservation.arrival_date,
-                                                        reservation.departure_date,
-                                                    )}{' '}
-                                                    شب
-                                                </p>
-                                            </div>
-                                            <div className="text-left">
-                                                <Badge variant="outline">
-                                                    {reservationStatus[
-                                                        reservation.status
-                                                    ] ?? reservation.status}
-                                                </Badge>
-                                                <p className="mt-2 text-sm font-semibold tabular-nums">
-                                                    {money(
-                                                        reservation.total_amount,
-                                                        reservation.currency,
-                                                    )}
-                                                </p>
-                                                {props.canSettle && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>رزروها و پذیرش</CardTitle>
+                            <CardDescription>
+                                تغییر تاریخ، لغو و پذیرش با نسخه مورد انتظار و
+                                سابقه رخداد انجام می‌شود.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                            {props.reservations.length === 0 ? (
+                                <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+                                    رزروی برای این شعبه ثبت نشده است.
+                                </p>
+                            ) : (
+                                props.reservations.map((reservation) => {
+                                    const draft = dateChanges[
+                                        reservation.id
+                                    ] ?? {
+                                        arrival: reservation.arrival_date,
+                                        departure: reservation.departure_date,
+                                    };
+                                    const canEdit = [
+                                        'confirmed',
+                                        'checked_in',
+                                    ].includes(reservation.status);
+                                    return (
+                                        <article
+                                            key={reservation.id}
+                                            className="space-y-3 rounded-xl border p-4"
+                                        >
+                                            <div className="flex flex-wrap items-start justify-between gap-3">
+                                                <div>
+                                                    <h3 className="font-semibold">
+                                                        رزرو #
+                                                        {reservation.id.toLocaleString(
+                                                            'fa-IR',
+                                                        )}{' '}
+                                                        ·{' '}
+                                                        {reservation.guest_name}
+                                                    </h3>
+                                                    <p className="mt-1 text-sm text-muted-foreground">
+                                                        اتاق{' '}
+                                                        {
+                                                            reservation.room_number
+                                                        }{' '}
+                                                        ·{' '}
+                                                        {
+                                                            reservation.room_type_name
+                                                        }{' '}
+                                                        ·{' '}
+                                                        {
+                                                            reservation.guest_count
+                                                        }{' '}
+                                                        نفر
+                                                    </p>
                                                     <p className="text-xs text-muted-foreground">
-                                                        پیش‌پرداخت:{' '}
-                                                        {money(
-                                                            reservation.deposit_amount,
-                                                            reservation.currency,
+                                                        {
+                                                            reservation.arrival_date
+                                                        }{' '}
+                                                        تا{' '}
+                                                        {
+                                                            reservation.departure_date
+                                                        }{' '}
+                                                        ·{' '}
+                                                        {nightsBetween(
+                                                            reservation.arrival_date,
+                                                            reservation.departure_date,
                                                         )}{' '}
-                                                        · جریمه:{' '}
+                                                        شب
+                                                    </p>
+                                                </div>
+                                                <div className="text-left">
+                                                    <Badge variant="outline">
+                                                        {reservationStatus[
+                                                            reservation.status
+                                                        ] ?? reservation.status}
+                                                    </Badge>
+                                                    <p className="mt-2 text-sm font-semibold tabular-nums">
                                                         {money(
-                                                            reservation.penalty_amount,
-                                                            reservation.currency,
-                                                        )}{' '}
-                                                        · مانده قابل‌استرداد:{' '}
-                                                        {money(
-                                                            reservation.deposit_refundable_amount,
+                                                            reservation.total_amount,
                                                             reservation.currency,
                                                         )}
                                                     </p>
-                                                )}
-                                                <p className="text-xs text-muted-foreground">
-                                                    نسخه {reservation.revision}
-                                                </p>
+                                                    {props.canSettle && (
+                                                        <p className="text-xs text-muted-foreground">
+                                                            پیش‌پرداخت:{' '}
+                                                            {money(
+                                                                reservation.deposit_amount,
+                                                                reservation.currency,
+                                                            )}{' '}
+                                                            · جریمه:{' '}
+                                                            {money(
+                                                                reservation.penalty_amount,
+                                                                reservation.currency,
+                                                            )}{' '}
+                                                            · مانده قابل‌استرداد:{' '}
+                                                            {money(
+                                                                reservation.deposit_refundable_amount,
+                                                                reservation.currency,
+                                                            )}
+                                                        </p>
+                                                    )}
+                                                    <p className="text-xs text-muted-foreground">
+                                                        نسخه{' '}
+                                                        {reservation.revision}
+                                                    </p>
+                                                </div>
                                             </div>
-                                        </div>
-                                        {canEdit && props.canManage && (
-                                            <div className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-[1fr_1fr_auto]">
-                                                <label className="grid gap-1 text-xs">
-                                                    ورود
-                                                    <input
-                                                        type="date"
-                                                        value={draft.arrival}
-                                                        onChange={(event) =>
-                                                            setDateChanges(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [reservation.id]:
-                                                                        {
-                                                                            ...draft,
-                                                                            arrival:
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                        },
-                                                                }),
-                                                            )
-                                                        }
-                                                        className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                    />
-                                                </label>
-                                                <label className="grid gap-1 text-xs">
-                                                    خروج
-                                                    <input
-                                                        type="date"
-                                                        min={draft.arrival}
-                                                        value={draft.departure}
-                                                        onChange={(event) =>
-                                                            setDateChanges(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [reservation.id]:
-                                                                        {
-                                                                            ...draft,
-                                                                            departure:
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                        },
-                                                                }),
-                                                            )
-                                                        }
-                                                        className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                    />
-                                                </label>
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    variant="outline"
-                                                    className="self-end"
-                                                    disabled={
-                                                        busy ||
-                                                        (draft.arrival ===
-                                                            reservation.arrival_date &&
-                                                            draft.departure ===
-                                                                reservation.departure_date)
-                                                    }
-                                                    onClick={() =>
-                                                        updateDates(reservation)
-                                                    }
-                                                >
-                                                    ذخیره بازه
-                                                </Button>
-                                            </div>
-                                        )}
-                                        {reservation.status === 'confirmed' &&
-                                            props.canManage && (
-                                                <div className="flex flex-wrap items-end gap-2">
+                                            {canEdit && props.canManage && (
+                                                <div className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-[1fr_1fr_auto]">
+                                                    <label className="grid gap-1 text-xs">
+                                                        ورود
+                                                        <input
+                                                            type="date"
+                                                            value={
+                                                                draft.arrival
+                                                            }
+                                                            onChange={(event) =>
+                                                                setDateChanges(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [reservation.id]:
+                                                                            {
+                                                                                ...draft,
+                                                                                arrival:
+                                                                                    event
+                                                                                        .target
+                                                                                        .value,
+                                                                            },
+                                                                    }),
+                                                                )
+                                                            }
+                                                            className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                        />
+                                                    </label>
+                                                    <label className="grid gap-1 text-xs">
+                                                        خروج
+                                                        <input
+                                                            type="date"
+                                                            min={draft.arrival}
+                                                            value={
+                                                                draft.departure
+                                                            }
+                                                            onChange={(event) =>
+                                                                setDateChanges(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [reservation.id]:
+                                                                            {
+                                                                                ...draft,
+                                                                                departure:
+                                                                                    event
+                                                                                        .target
+                                                                                        .value,
+                                                                            },
+                                                                    }),
+                                                                )
+                                                            }
+                                                            className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                        />
+                                                    </label>
                                                     <Button
                                                         type="button"
                                                         size="sm"
-                                                        disabled={busy}
+                                                        variant="outline"
+                                                        className="self-end"
+                                                        disabled={
+                                                            busy ||
+                                                            (draft.arrival ===
+                                                                reservation.arrival_date &&
+                                                                draft.departure ===
+                                                                    reservation.departure_date)
+                                                        }
                                                         onClick={() =>
-                                                            checkIn(reservation)
+                                                            updateDates(
+                                                                reservation,
+                                                            )
                                                         }
                                                     >
-                                                        <CheckCircle2 className="size-4" />{' '}
-                                                        پذیرش مهمان
+                                                        ذخیره بازه
                                                     </Button>
-                                                    <div className="grid min-w-[14rem] flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_auto]">
-                                                        <input
-                                                            maxLength={500}
-                                                            aria-label={
-                                                                'دلیل لغو رزرو ' +
-                                                                reservation.id
-                                                            }
-                                                            value={
-                                                                cancelReasons[
-                                                                    reservation
-                                                                        .id
-                                                                ] ?? ''
-                                                            }
-                                                            onChange={(event) =>
-                                                                setCancelReasons(
-                                                                    (
-                                                                        current,
-                                                                    ) => ({
-                                                                        ...current,
-                                                                        [reservation.id]:
-                                                                            event
-                                                                                .target
-                                                                                .value,
-                                                                    }),
-                                                                )
-                                                            }
-                                                            placeholder="دلیل لغو"
-                                                            className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs"
-                                                        />
-                                                        <input
-                                                            aria-label={
-                                                                'جریمه لغو رزرو ' +
-                                                                reservation.id
-                                                            }
-                                                            type="number"
-                                                            min="0"
-                                                            step="0.0001"
-                                                            disabled={
-                                                                !props.canSettle
-                                                            }
-                                                            value={
-                                                                cancelPenalties[
-                                                                    reservation
-                                                                        .id
-                                                                ] ?? '0'
-                                                            }
-                                                            onChange={(event) =>
-                                                                setCancelPenalties(
-                                                                    (
-                                                                        current,
-                                                                    ) => ({
-                                                                        ...current,
-                                                                        [reservation.id]:
-                                                                            event
-                                                                                .target
-                                                                                .value,
-                                                                    }),
-                                                                )
-                                                            }
-                                                            placeholder="جریمه"
-                                                            className="h-9 rounded-md border bg-background px-3 text-xs"
-                                                        />
+                                                </div>
+                                            )}
+                                            {reservation.status ===
+                                                'confirmed' &&
+                                                props.canManage && (
+                                                    <div className="flex flex-wrap items-end gap-2">
                                                         <Button
                                                             type="button"
                                                             size="sm"
-                                                            variant="outline"
-                                                            disabled={
-                                                                busy ||
-                                                                !(
-                                                                    cancelReasons[
-                                                                        reservation
-                                                                            .id
-                                                                    ] ?? ''
-                                                                ).trim()
-                                                            }
+                                                            disabled={busy}
                                                             onClick={() =>
-                                                                cancelReservation(
+                                                                checkIn(
                                                                     reservation,
                                                                 )
                                                             }
                                                         >
-                                                            لغو رزرو
+                                                            <CheckCircle2 className="size-4" />{' '}
+                                                            پذیرش مهمان
                                                         </Button>
+                                                        <div className="grid min-w-[14rem] flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_auto]">
+                                                            <input
+                                                                maxLength={500}
+                                                                aria-label={
+                                                                    'دلیل لغو رزرو ' +
+                                                                    reservation.id
+                                                                }
+                                                                value={
+                                                                    cancelReasons[
+                                                                        reservation
+                                                                            .id
+                                                                    ] ?? ''
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setCancelReasons(
+                                                                        (
+                                                                            current,
+                                                                        ) => ({
+                                                                            ...current,
+                                                                            [reservation.id]:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        }),
+                                                                    )
+                                                                }
+                                                                placeholder="دلیل لغو"
+                                                                className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs"
+                                                            />
+                                                            <input
+                                                                aria-label={
+                                                                    'جریمه لغو رزرو ' +
+                                                                    reservation.id
+                                                                }
+                                                                type="number"
+                                                                min="0"
+                                                                step="0.0001"
+                                                                disabled={
+                                                                    !props.canSettle
+                                                                }
+                                                                value={
+                                                                    cancelPenalties[
+                                                                        reservation
+                                                                            .id
+                                                                    ] ?? '0'
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setCancelPenalties(
+                                                                        (
+                                                                            current,
+                                                                        ) => ({
+                                                                            ...current,
+                                                                            [reservation.id]:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        }),
+                                                                    )
+                                                                }
+                                                                placeholder="جریمه"
+                                                                className="h-9 rounded-md border bg-background px-3 text-xs"
+                                                            />
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                disabled={
+                                                                    busy ||
+                                                                    !(
+                                                                        cancelReasons[
+                                                                            reservation
+                                                                                .id
+                                                                        ] ?? ''
+                                                                    ).trim()
+                                                                }
+                                                                onClick={() =>
+                                                                    cancelReservation(
+                                                                        reservation,
+                                                                    )
+                                                                }
+                                                            >
+                                                                لغو رزرو
+                                                            </Button>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            )}
-                                        {props.canSettle &&
-                                            reservation.status === 'cancelled' &&
-                                            compareDecimalAmounts(
-                                                reservation.deposit_refundable_amount ?? '0',
-                                                '0',
-                                            ) === 1 && (
-                                                <form
-                                                    onSubmit={(event) => {
-                                                        event.preventDefault();
-                                                        refundReservationDeposit(reservation);
-                                                    }}
-                                                    className="grid gap-2 rounded-lg border border-dashed p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
-                                                >
-                                                    <label className="grid gap-1 text-xs">
-                                                        مبلغ بازپرداخت
-                                                        <input
-                                                            type="text"
-                                                            inputMode="decimal"
-                                                            value={depositRefundAmounts[reservation.id] ?? ''}
-                                                            onChange={(event) =>
-                                                                setDepositRefundAmounts((current) => ({
-                                                                    ...current,
-                                                                    [reservation.id]: event.target.value,
-                                                                }))
-                                                            }
-                                                            aria-label={'مبلغ بازپرداخت رزرو ' + reservation.id}
-                                                            placeholder={reservation.deposit_refundable_amount ?? '0'}
-                                                            className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs"
-                                                        />
-                                                    </label>
-                                                    <label className="grid gap-1 text-xs">
-                                                        حساب پرداخت
-                                                        <select
-                                                            value={depositRefundAccounts[reservation.id] ?? ''}
-                                                            onChange={(event) =>
-                                                                setDepositRefundAccounts((current) => ({
-                                                                    ...current,
-                                                                    [reservation.id]: event.target.value,
-                                                                }))
-                                                            }
-                                                            aria-label={'حساب پرداخت بازپرداخت رزرو ' + reservation.id}
-                                                            className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs"
-                                                        >
-                                                            <option value="">انتخاب حساب مالی</option>
-                                                            {props.financialAccounts.map((account) => (
-                                                                <option key={account.id} value={account.id}>
-                                                                    {account.name} · {account.currency}
-                                                                </option>
-                                                            ))}
-                                                        </select>
-                                                    </label>
-                                                    <div className="flex items-end">
-                                                        <Button type="submit" size="sm" disabled={busy || !props.financialAccounts.length}>
-                                                            ثبت بازپرداخت
-                                                        </Button>
-                                                    </div>
-                                                    <p className="text-xs text-muted-foreground sm:col-span-3">
-                                                        مانده قابل‌استرداد: {money(reservation.deposit_refundable_amount ?? '0', reservation.currency)} · پس از پاسخ موفق سرور و ثبت سند دفترکل کاهش می‌یابد.
-                                                    </p>
-                                                </form>
-                                            )}
-                                        {reservation.depositRefunds?.length > 0 && (
-                                            <details className="rounded-lg bg-muted/30 p-3 text-xs">
-                                                <summary className="cursor-pointer font-medium">
-                                                    تاریخچه بازپرداخت‌ها ({reservation.depositRefunds.length})
-                                                </summary>
-                                                <ol className="mt-2 space-y-1 border-r pr-3">
-                                                    {reservation.depositRefunds.map((refund) => (
-                                                        <li key={refund.id}>
-                                                            {money(refund.amount, refund.currency)}
-                                                            {' · '}
-                                                            {refund.financialAccountName ?? 'حساب مالی'}
-                                                            {' · دفترکل #'}
-                                                            {refund.ledgerEntryId.toLocaleString('fa-IR')}
-                                                            {' · '}
-                                                            {new Date(refund.refundedAt).toLocaleString('fa-IR')}
-                                                        </li>
-                                                    ))}
-                                                </ol>
-                                            </details>
-                                        )}
-                                        {reservation.events?.length > 0 && (
-                                            <details className="rounded-lg bg-muted/30 p-3 text-xs">
-                                                <summary className="cursor-pointer font-medium">
-                                                    تاریخچه رزرو (
-                                                    {reservation.events.length})
-                                                </summary>
-                                                <ol className="mt-2 space-y-1 border-r pr-3">
-                                                    {reservation.events.map(
-                                                        (event) => (
-                                                            <li key={event.id}>
-                                                                {reservationStatus[
-                                                                    event
-                                                                        .toStatus
-                                                                ] ??
-                                                                    event.toStatus}{' '}
-                                                                ·{' '}
-                                                                {new Date(
-                                                                    event.occurredAt,
-                                                                ).toLocaleString(
-                                                                    'fa-IR',
-                                                                )}{' '}
-                                                                ·{' '}
-                                                                {event.actorName ??
-                                                                    'کاربر'}
-                                                                {event.reason
-                                                                    ? ' · ' +
-                                                                      event.reason
-                                                                    : ''}
-                                                            </li>
-                                                        ),
-                                                    )}
-                                                </ol>
-                                            </details>
-                                        )}
-                                    </article>
-                                );
-                            })
-                        )}
-                    </CardContent>
-                </Card>
-)}
-
-
-                {(pageMode === 'all' || pageMode === 'folio') && (
-<Card>
-                    <CardHeader>
-                        <CardTitle>اقامت و پرونده مهمان</CardTitle>
-                        <CardDescription>
-                            در خروج، فاکتور، مالیات و پیش‌پرداخت در دفترکل
-                            شناسایی می‌شوند؛ مانده با یک یا چند پرداخت دریافت
-                            می‌شود.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        {props.stays.length === 0 ? (
-                            <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-                                اقامتی در این شعبه ثبت نشده است.
-                            </p>
-                        ) : (
-                            props.stays.map((stay) => (
-                                <article
-                                    key={stay.id}
-                                    className="space-y-3 rounded-xl border p-4"
-                                >
-                                    <div className="flex flex-wrap items-start justify-between gap-2">
-                                        <div>
-                                            <h3 className="font-semibold">
-                                                اقامت #
-                                                {stay.id.toLocaleString(
-                                                    'fa-IR',
-                                                )}{' '}
-                                                · {stay.guest_name}
-                                            </h3>
-                                            <p className="text-sm text-muted-foreground">
-                                                اتاق {stay.room_number} ·{' '}
-                                                {stay.arrival_date} تا{' '}
-                                                {stay.departure_date}
-                                            </p>
-                                            <p className="text-xs text-muted-foreground">
-                                                پذیرش:{' '}
-                                                {new Date(
-                                                    stay.checked_in_at,
-                                                ).toLocaleString('fa-IR')}
-                                                {stay.checked_out_at
-                                                    ? ' · خروج: ' +
-                                                      new Date(
-                                                          stay.checked_out_at,
-                                                      ).toLocaleString('fa-IR')
-                                                    : ''}
-                                            </p>
-                                        </div>
-                                        <div className="text-left">
-                                            <Badge variant="outline">
-                                                {stay.status === 'active'
-                                                    ? 'در حال اقامت'
-                                                    : 'خروج تکمیل‌شده'}
-                                            </Badge>
-                                            {stay.folio_id && (
-                                                <p className="mt-2 text-sm font-semibold tabular-nums">
-                                                    {money(
-                                                        stay.folio_total,
-                                                        stay.folio_currency,
-                                                    )}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </div>
-                                    {stay.folioItems?.length > 0 && (
-                                        <div className="divide-y rounded-lg border">
-                                            {stay.folioItems.map((item) => (
-                                                <div
-                                                    key={item.id}
-                                                    className="flex flex-wrap justify-between gap-2 p-2 text-sm"
-                                                >
-                                                    <span>
-                                                        {item.description} ·{' '}
-                                                        {item.quantity} ×{' '}
-                                                        {item.unit_amount}
-                                                    </span>
-                                                    <span className="font-medium tabular-nums">
-                                                        {money(
-                                                            item.total_amount,
-                                                            item.currency,
-                                                        )}
-                                                    </span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
-                                    {stay.status === 'active' &&
-                                        props.canManage && (
-                                            <div className="space-y-3">
-                                                <form
-                                                    onSubmit={(event) =>
-                                                        addFolioItem(
-                                                            event,
-                                                            stay,
-                                                        )
-                                                    }
-                                                    className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-[2fr_1fr_1fr_8rem_auto]"
-                                                >
-                                                    <input
-                                                        required
-                                                        maxLength={180}
-                                                        value={
-                                                            folioDescriptions[
-                                                                stay.id
-                                                            ] ?? ''
-                                                        }
-                                                        onChange={(event) =>
-                                                            setFolioDescriptions(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [stay.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                }),
-                                                            )
-                                                        }
-                                                        placeholder="شرح خدمت"
-                                                        className="h-9 rounded-md border bg-background px-3 text-sm"
-                                                    />
-                                                    <input
-                                                        required
-                                                        type="number"
-                                                        min="0.0001"
-                                                        step="0.0001"
-                                                        value={
-                                                            folioQuantities[
-                                                                stay.id
-                                                            ] ?? '1'
-                                                        }
-                                                        onChange={(event) =>
-                                                            setFolioQuantities(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [stay.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                }),
-                                                            )
-                                                        }
-                                                        aria-label="تعداد خدمت"
-                                                        placeholder="تعداد"
-                                                        className="h-9 rounded-md border bg-background px-3 text-sm"
-                                                    />
-                                                    <input
-                                                        required
-                                                        type="number"
-                                                        min="0.0001"
-                                                        step="0.0001"
-                                                        value={
-                                                            folioAmounts[
-                                                                stay.id
-                                                            ] ?? ''
-                                                        }
-                                                        onChange={(event) =>
-                                                            setFolioAmounts(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [stay.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                }),
-                                                            )
-                                                        }
-                                                        aria-label="قیمت واحد خدمت"
-                                                        placeholder={
-                                                            'قیمت واحد ' +
-                                                            workspace.currency
-                                                        }
-                                                        className="h-9 rounded-md border bg-background px-3 text-sm"
-                                                    />
-                                                    <input
-                                                        type="number"
-                                                        min="0"
-                                                        max="100"
-                                                        step="0.0001"
-                                                        disabled={
-                                                            !props.canSettle
-                                                        }
-                                                        value={
-                                                            folioTaxRates[
-                                                                stay.id
-                                                            ] ?? '0'
-                                                        }
-                                                        onChange={(event) =>
-                                                            setFolioTaxRates(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [stay.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                }),
-                                                            )
-                                                        }
-                                                        aria-label="درصد مالیات خدمت"
-                                                        placeholder="مالیات %"
-                                                        className="h-9 rounded-md border bg-background px-3 text-sm"
-                                                    />
-                                                    <Button
-                                                        type="submit"
-                                                        size="sm"
-                                                        disabled={
-                                                            busy ||
-                                                            !stay.folio_id
-                                                        }
-                                                    >
-                                                        <Plus className="size-4" />{' '}
-                                                        افزودن خدمت
-                                                    </Button>
-                                                </form>
-                                                {props.canSettle && (
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        disabled={busy}
-                                                        onClick={() =>
-                                                            checkOut(stay)
-                                                        }
-                                                    >
-                                                        ثبت خروج و شناسایی مالی
-                                                        فاکتور
-                                                    </Button>
                                                 )}
-                                            </div>
-                                        )}
-                                    {stay.folio_id && (
-                                        <div className="space-y-2 rounded-lg border p-3">
-                                            <div className="flex flex-wrap justify-between gap-2 text-sm">
-                                                <span>
-                                                    جمع پایه:{' '}
-                                                    {money(
-                                                        stay.folio_subtotal,
-                                                        stay.folio_currency,
-                                                    )}{' '}
-                                                    · مالیات:{' '}
-                                                    {money(
-                                                        stay.folio_tax,
-                                                        stay.folio_currency,
-                                                    )}
-                                                </span>
-                                                <strong className="tabular-nums">
-                                                    کل:{' '}
-                                                    {money(
-                                                        stay.folio_total,
-                                                        stay.folio_currency,
-                                                    )}
-                                                </strong>
-                                            </div>
-                                            <div className="flex flex-wrap justify-between gap-2 text-sm">
-                                                <span>
-                                                    پیش‌پرداخت اعمال‌شده:{' '}
-                                                    {money(
-                                                        stay.folio_deposit_applied,
-                                                        stay.folio_currency,
-                                                    )}
-                                                </span>
-                                                <span>
-                                                    پرداخت‌شده:{' '}
-                                                    {money(
-                                                        stay.folio_paid,
-                                                        stay.folio_currency,
-                                                    )}
-                                                </span>
-                                                <strong>
-                                                    مانده:{' '}
-                                                    {money(
-                                                        stay.folio_remaining,
-                                                        stay.folio_currency,
-                                                    )}
-                                                </strong>
-                                            </div>
-                                            {stay.folioPayments?.length > 0 && (
-                                                <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
-                                                    {stay.folioPayments.map(
-                                                        (payment) => (
-                                                            <p key={payment.id}>
-                                                                {' '}
-                                                                {payment.payment_type ===
-                                                                'deposit_application'
-                                                                    ? 'اعمال پیش‌پرداخت'
-                                                                    : 'دریافت وجه'}
-                                                                :{' '}
-                                                                {money(
-                                                                    payment.amount,
-                                                                    payment.currency,
-                                                                )}{' '}
-                                                                · سند دفترکل #
-                                                                {
-                                                                    payment.ledger_entry_id
-                                                                }{' '}
-                                                                ·{' '}
-                                                                {new Date(
-                                                                    payment.created_at,
-                                                                ).toLocaleString(
-                                                                    'fa-IR',
-                                                                )}
-                                                            </p>
-                                                        ),
-                                                    )}
-                                                </div>
-                                            )}
-                                            {stay.status === 'completed' &&
-                                                ['open', 'partial'].includes(
-                                                    stay.folio_status ?? '',
-                                                ) &&
-                                                props.canSettle && (
-                                                    <div className="grid gap-2 sm:grid-cols-[1fr_9rem_auto]">
-                                                        <select
-                                                            aria-label={
-                                                                'حساب دریافت وجه پرونده ' +
-                                                                stay.folio_id
-                                                            }
-                                                            value={
-                                                                settlementAccounts[
-                                                                    stay.id
-                                                                ] ?? ''
-                                                            }
-                                                            onChange={(event) =>
-                                                                setSettlementAccounts(
-                                                                    (
-                                                                        current,
-                                                                    ) => ({
-                                                                        ...current,
-                                                                        [stay.id]:
-                                                                            event
-                                                                                .target
-                                                                                .value,
-                                                                    }),
-                                                                )
-                                                            }
-                                                            className="h-10 rounded-md border bg-background px-3 text-sm"
-                                                        >
-                                                            <option value="">
-                                                                حساب دریافت وجه
-                                                            </option>
-                                                            {props.financialAccounts
-                                                                .filter(
-                                                                    (account) =>
-                                                                        account.currency ===
-                                                                            stay.folio_currency &&
-                                                                        (account.branch_id ===
-                                                                            null ||
-                                                                            account.branch_id ===
-                                                                                branch.id),
-                                                                )
-                                                                .map(
+                                            {props.canSettle &&
+                                                reservation.status ===
+                                                    'cancelled' &&
+                                                compareDecimalAmounts(
+                                                    reservation.deposit_refundable_amount ??
+                                                        '0',
+                                                    '0',
+                                                ) === 1 && (
+                                                    <form
+                                                        onSubmit={(event) => {
+                                                            event.preventDefault();
+                                                            refundReservationDeposit(
+                                                                reservation,
+                                                            );
+                                                        }}
+                                                        className="grid gap-2 rounded-lg border border-dashed p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+                                                    >
+                                                        <label className="grid gap-1 text-xs">
+                                                            مبلغ بازپرداخت
+                                                            <input
+                                                                type="text"
+                                                                inputMode="decimal"
+                                                                value={
+                                                                    depositRefundAmounts[
+                                                                        reservation
+                                                                            .id
+                                                                    ] ?? ''
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setDepositRefundAmounts(
+                                                                        (
+                                                                            current,
+                                                                        ) => ({
+                                                                            ...current,
+                                                                            [reservation.id]:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        }),
+                                                                    )
+                                                                }
+                                                                aria-label={
+                                                                    'مبلغ بازپرداخت رزرو ' +
+                                                                    reservation.id
+                                                                }
+                                                                placeholder={
+                                                                    reservation.deposit_refundable_amount ??
+                                                                    '0'
+                                                                }
+                                                                className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs"
+                                                            />
+                                                        </label>
+                                                        <label className="grid gap-1 text-xs">
+                                                            حساب پرداخت
+                                                            <select
+                                                                value={
+                                                                    depositRefundAccounts[
+                                                                        reservation
+                                                                            .id
+                                                                    ] ?? ''
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setDepositRefundAccounts(
+                                                                        (
+                                                                            current,
+                                                                        ) => ({
+                                                                            ...current,
+                                                                            [reservation.id]:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        }),
+                                                                    )
+                                                                }
+                                                                aria-label={
+                                                                    'حساب پرداخت بازپرداخت رزرو ' +
+                                                                    reservation.id
+                                                                }
+                                                                className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs"
+                                                            >
+                                                                <option value="">
+                                                                    انتخاب حساب
+                                                                    مالی
+                                                                </option>
+                                                                {props.financialAccounts.map(
                                                                     (
                                                                         account,
                                                                     ) => (
@@ -2482,432 +2195,107 @@ export default function HospitalityLiveOperations() {
                                                                         >
                                                                             {
                                                                                 account.name
-                                                                            }
-                                                                        </option>
-                                                                    ),
-                                                                )}
-                                                        </select>
-                                                        <input
-                                                            aria-label={
-                                                                'مبلغ پرداخت پرونده ' +
-                                                                stay.folio_id
-                                                            }
-                                                            type="number"
-                                                            min="0.0001"
-                                                            max={
-                                                                stay.folio_remaining ??
-                                                                undefined
-                                                            }
-                                                            step="0.0001"
-                                                            value={
-                                                                settlementAmounts[
-                                                                    stay.id
-                                                                ] ??
-                                                                stay.folio_remaining ??
-                                                                ''
-                                                            }
-                                                            onChange={(event) =>
-                                                                setSettlementAmounts(
-                                                                    (
-                                                                        current,
-                                                                    ) => ({
-                                                                        ...current,
-                                                                        [stay.id]:
-                                                                            event
-                                                                                .target
-                                                                                .value,
-                                                                    }),
-                                                                )
-                                                            }
-                                                            className="h-10 rounded-md border bg-background px-3 text-sm"
-                                                        />
-                                                        <Button
-                                                            type="button"
-                                                            disabled={
-                                                                busy ||
-                                                                !settlementAccounts[
-                                                                    stay.id
-                                                                ] ||
-                                                                !(
-                                                                    settlementAmounts[
-                                                                        stay.id
-                                                                    ] ??
-                                                                    stay.folio_remaining
-                                                                )
-                                                            }
-                                                            onClick={() =>
-                                                                settleFolio(
-                                                                    stay,
-                                                                )
-                                                            }
-                                                        >
-                                                            <CreditCard className="size-4" />{' '}
-                                                            ثبت پرداخت
-                                                        </Button>
-                                                    </div>
-                                                )}
-                                            {stay.folio_status ===
-                                                'settled' && (
-                                                <p className="rounded-lg bg-muted/40 p-2 text-sm">
-                                                    <Badge>تسویه‌شده</Badge>{' '}
-                                                    پرونده مالی مهمان بسته شده
-                                                    است.
-                                                </p>
-                                            )}
-                                        </div>
-                                    )}
-                                </article>
-                            ))
-                        )}
-                    </CardContent>
-                </Card>
-)}
-
-
-                {(pageMode === 'all' || pageMode === 'housekeeping') && (
-<section className="grid gap-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>
-                                <ClipboardList className="ml-2 inline size-5" />
-                                ایجاد وظیفه خانه‌داری
-                            </CardTitle>
-                            <CardDescription>
-                                تکمیل نهایی فقط پس از بازرسی ثبت می‌شود.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <form onSubmit={createTask} className="space-y-3">
-                                <label className="grid gap-1 text-sm">
-                                    اتاق
-                                    <select
-                                        required
-                                        value={taskRoom}
-                                        onChange={(event) =>
-                                            setTaskRoom(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    >
-                                        <option value="">
-                                            انتخاب اتاق غیر اشغال
-                                        </option>
-                                        {props.rooms
-                                            .filter(
-                                                (room) =>
-                                                    room.operational_status !==
-                                                    'occupied',
-                                            )
-                                            .map((room) => (
-                                                <option
-                                                    key={room.id}
-                                                    value={room.id}
-                                                >
-                                                    اتاق {room.room_number} ·{' '}
-                                                    {
-                                                        roomStatus[
-                                                            room
-                                                                .operational_status
-                                                        ]
-                                                    }
-                                                </option>
-                                            ))}
-                                    </select>
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    نوع وظیفه
-                                    <select
-                                        value={taskType}
-                                        onChange={(event) =>
-                                            setTaskType(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    >
-                                        <option value="cleaning">نظافت</option>
-                                        <option value="maintenance">
-                                            تعمیرات / نگهداری
-                                        </option>
-                                    </select>
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    عنوان
-                                    <input
-                                        required
-                                        maxLength={160}
-                                        value={taskTitle}
-                                        onChange={(event) =>
-                                            setTaskTitle(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    شرح
-                                    {taskType === 'maintenance'
-                                        ? ' · الزامی'
-                                        : ' · اختیاری'}
-                                    <textarea
-                                        maxLength={4000}
-                                        rows={3}
-                                        required={taskType === 'maintenance'}
-                                        value={taskDescription}
-                                        onChange={(event) =>
-                                            setTaskDescription(
-                                                event.target.value,
-                                            )
-                                        }
-                                        className="rounded-md border bg-background px-3 py-2"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    اولویت
-                                    <select
-                                        value={taskPriority}
-                                        onChange={(event) =>
-                                            setTaskPriority(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    >
-                                        <option value="low">کم</option>
-                                        <option value="normal">عادی</option>
-                                        <option value="high">زیاد</option>
-                                        <option value="urgent">فوری</option>
-                                    </select>
-                                </label>
-                                <Button
-                                    type="submit"
-                                    disabled={
-                                        busy || !props.canManage || !taskRoom
-                                    }
-                                >
-                                    <Plus className="size-4" /> ثبت وظیفه
-                                </Button>
-                            </form>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>
-                                <ShieldCheck className="ml-2 inline size-5" />
-                                صف و تاریخچه وظایف
-                            </CardTitle>
-                            <CardDescription>
-                                اتاق تا پایان بازرسی آماده رزرو نمی‌شود.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-3">
-                            {props.tasks.length === 0 ? (
-                                <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-                                    وظیفه‌ای ثبت نشده است.
-                                </p>
-                            ) : (
-                                props.tasks.map((task) => {
-                                    const next = (
-                                        {
-                                            pending: 'in_progress',
-                                            in_progress: 'inspection',
-                                            inspection: 'completed',
-                                        } as Record<string, string>
-                                    )[task.status];
-                                    return (
-                                        <article
-                                            key={task.id}
-                                            className="space-y-2 rounded-lg border p-3"
-                                        >
-                                            <div className="flex flex-wrap items-start justify-between gap-2">
-                                                <div>
-                                                    <p className="font-medium">
-                                                        {task.title}
-                                                    </p>
-                                                    <p className="text-xs text-muted-foreground">
-                                                        اتاق {task.room_number}{' '}
-                                                        ·{' '}
-                                                        {task.task_type ===
-                                                        'cleaning'
-                                                            ? 'نظافت'
-                                                            : 'تعمیرات'}{' '}
-                                                        · اولویت {task.priority}
-                                                    </p>
-                                                    {task.description && (
-                                                        <p className="mt-1 text-xs text-muted-foreground">
-                                                            {task.description}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                                <Badge variant="outline">
-                                                    {taskStatus[task.status] ??
-                                                        task.status}
-                                                </Badge>
-                                            </div>
-                                            {props.canManage &&
-                                                [
-                                                    'pending',
-                                                    'in_progress',
-                                                    'inspection',
-                                                ].includes(task.status) && (
-                                                    <div className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-[1fr_auto]">
-                                                        <label className="grid gap-1 text-xs">
-                                                            <span>
-                                                                مسئول وظیفه
-                                                            </span>
-                                                            <select
-                                                                value={
-                                                                    taskAssignees[
-                                                                        task.id
-                                                                    ] ??
-                                                                    (task.assignee_user_id ===
-                                                                    null
-                                                                        ? ''
-                                                                        : String(
-                                                                              task.assignee_user_id,
-                                                                          ))
-                                                                }
-                                                                onChange={(
-                                                                    event,
-                                                                ) =>
-                                                                    setTaskAssignees(
-                                                                        (
-                                                                            current,
-                                                                        ) => ({
-                                                                            ...current,
-                                                                            [task.id]:
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                        }),
-                                                                    )
-                                                                }
-                                                                className="h-9 rounded-md border bg-background px-3 text-sm"
-                                                            >
-                                                                <option value="">
-                                                                    بدون مسئول
-                                                                </option>
-                                                                {props.assignees.map(
-                                                                    (
-                                                                        assignee,
-                                                                    ) => (
-                                                                        <option
-                                                                            key={
-                                                                                assignee.id
-                                                                            }
-                                                                            value={
-                                                                                assignee.id
-                                                                            }
-                                                                        >
+                                                                            }{' '}
+                                                                            ·{' '}
                                                                             {
-                                                                                assignee.name
+                                                                                account.currency
                                                                             }
                                                                         </option>
                                                                     ),
                                                                 )}
                                                             </select>
                                                         </label>
-                                                        <Button
-                                                            type="button"
-                                                            size="sm"
-                                                            variant="outline"
-                                                            className="self-end"
-                                                            disabled={
-                                                                busy ||
-                                                                (props.assignees
-                                                                    .length ===
-                                                                    0 &&
-                                                                    !task.assignee_user_id) ||
-                                                                (taskAssignees[
-                                                                    task.id
-                                                                ] ??
-                                                                    (task.assignee_user_id ===
-                                                                    null
-                                                                        ? ''
-                                                                        : String(
-                                                                              task.assignee_user_id,
-                                                                          ))) ===
-                                                                    (task.assignee_user_id ===
-                                                                    null
-                                                                        ? ''
-                                                                        : String(
-                                                                              task.assignee_user_id,
-                                                                          ))
-                                                            }
-                                                            onClick={() =>
-                                                                assignTask(task)
-                                                            }
-                                                        >
-                                                            ثبت مسئول
-                                                        </Button>
-                                                    </div>
+                                                        <div className="flex items-end">
+                                                            <Button
+                                                                type="submit"
+                                                                size="sm"
+                                                                disabled={
+                                                                    busy ||
+                                                                    !props
+                                                                        .financialAccounts
+                                                                        .length
+                                                                }
+                                                            >
+                                                                ثبت بازپرداخت
+                                                            </Button>
+                                                        </div>
+                                                        <p className="text-xs text-muted-foreground sm:col-span-3">
+                                                            مانده قابل‌استرداد:{' '}
+                                                            {money(
+                                                                reservation.deposit_refundable_amount ??
+                                                                    '0',
+                                                                reservation.currency,
+                                                            )}{' '}
+                                                            · پس از پاسخ موفق
+                                                            سرور و ثبت سند
+                                                            دفترکل کاهش می‌یابد.
+                                                        </p>
+                                                    </form>
                                                 )}
-                                            {next && props.canManage && (
-                                                <div className="flex flex-wrap gap-2">
-                                                    {next === 'completed' && (
-                                                        <input
-                                                            maxLength={500}
-                                                            required
-                                                            aria-label={`نتیجه بازرسی وظیفه ${task.title}`}
-                                                            value={
-                                                                taskReasons[
-                                                                    task.id
-                                                                ] ?? ''
-                                                            }
-                                                            onChange={(event) =>
-                                                                setTaskReasons(
-                                                                    (
-                                                                        current,
-                                                                    ) => ({
-                                                                        ...current,
-                                                                        [task.id]:
-                                                                            event
-                                                                                .target
-                                                                                .value,
-                                                                    }),
-                                                                )
-                                                            }
-                                                            placeholder="نتیجه بازرسی"
-                                                            className="h-9 min-w-[12rem] flex-1 rounded-md border bg-background px-3 text-xs"
-                                                        />
-                                                    )}
-                                                    <Button
-                                                        size="sm"
-                                                        disabled={
-                                                            busy ||
-                                                            (next ===
-                                                                'completed' &&
-                                                                !(
-                                                                    taskReasons[
-                                                                        task.id
-                                                                    ] ?? ''
-                                                                ).trim())
+                                            {reservation.depositRefunds
+                                                ?.length > 0 && (
+                                                <details className="rounded-lg bg-muted/30 p-3 text-xs">
+                                                    <summary className="cursor-pointer font-medium">
+                                                        تاریخچه بازپرداخت‌ها (
+                                                        {
+                                                            reservation
+                                                                .depositRefunds
+                                                                .length
                                                         }
-                                                        onClick={() =>
-                                                            transitionTask(
-                                                                task,
-                                                                next,
-                                                            )
-                                                        }
-                                                    >
-                                                        {next === 'in_progress'
-                                                            ? 'شروع کار'
-                                                            : next ===
-                                                                'inspection'
-                                                              ? 'ارجاع برای بازرسی'
-                                                              : 'تأیید بازرسی و آماده‌سازی'}
-                                                    </Button>
-                                                </div>
-                                            )}
-                                            {task.events?.length > 0 && (
-                                                <details className="rounded-md bg-muted/30 p-2 text-xs">
-                                                    <summary className="cursor-pointer">
-                                                        تاریخچه (
-                                                        {task.events.length})
+                                                        )
                                                     </summary>
-                                                    <ol className="mt-2 space-y-1">
-                                                        {task.events.map(
+                                                    <ol className="mt-2 space-y-1 border-r pr-3">
+                                                        {reservation.depositRefunds.map(
+                                                            (refund) => (
+                                                                <li
+                                                                    key={
+                                                                        refund.id
+                                                                    }
+                                                                >
+                                                                    {money(
+                                                                        refund.amount,
+                                                                        refund.currency,
+                                                                    )}
+                                                                    {' · '}
+                                                                    {refund.financialAccountName ??
+                                                                        'حساب مالی'}
+                                                                    {
+                                                                        ' · دفترکل #'
+                                                                    }
+                                                                    {refund.ledgerEntryId.toLocaleString(
+                                                                        'fa-IR',
+                                                                    )}
+                                                                    {' · '}
+                                                                    {new Date(
+                                                                        refund.refundedAt,
+                                                                    ).toLocaleString(
+                                                                        'fa-IR',
+                                                                    )}
+                                                                </li>
+                                                            ),
+                                                        )}
+                                                    </ol>
+                                                </details>
+                                            )}
+                                            {reservation.events?.length > 0 && (
+                                                <details className="rounded-lg bg-muted/30 p-3 text-xs">
+                                                    <summary className="cursor-pointer font-medium">
+                                                        تاریخچه رزرو (
+                                                        {
+                                                            reservation.events
+                                                                .length
+                                                        }
+                                                        )
+                                                    </summary>
+                                                    <ol className="mt-2 space-y-1 border-r pr-3">
+                                                        {reservation.events.map(
                                                             (event) => (
                                                                 <li
                                                                     key={
                                                                         event.id
                                                                     }
                                                                 >
-                                                                    {taskStatus[
+                                                                    {reservationStatus[
                                                                         event
                                                                             .toStatus
                                                                     ] ??
@@ -2937,9 +2325,880 @@ export default function HospitalityLiveOperations() {
                             )}
                         </CardContent>
                     </Card>
-                </section>
-)}
+                )}
 
+                {(pageMode === 'all' || pageMode === 'folio') && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>اقامت و پرونده مهمان</CardTitle>
+                            <CardDescription>
+                                در خروج، فاکتور، مالیات و پیش‌پرداخت در دفترکل
+                                شناسایی می‌شوند؛ مانده با یک یا چند پرداخت دریافت
+                                می‌شود.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            {props.stays.length === 0 ? (
+                                <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+                                    اقامتی در این شعبه ثبت نشده است.
+                                </p>
+                            ) : (
+                                props.stays.map((stay) => (
+                                    <article
+                                        key={stay.id}
+                                        className="space-y-3 rounded-xl border p-4"
+                                    >
+                                        <div className="flex flex-wrap items-start justify-between gap-2">
+                                            <div>
+                                                <h3 className="font-semibold">
+                                                    اقامت #
+                                                    {stay.id.toLocaleString(
+                                                        'fa-IR',
+                                                    )}{' '}
+                                                    · {stay.guest_name}
+                                                </h3>
+                                                <p className="text-sm text-muted-foreground">
+                                                    اتاق {stay.room_number} ·{' '}
+                                                    {stay.arrival_date} تا{' '}
+                                                    {stay.departure_date}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    پذیرش:{' '}
+                                                    {new Date(
+                                                        stay.checked_in_at,
+                                                    ).toLocaleString('fa-IR')}
+                                                    {stay.checked_out_at
+                                                        ? ' · خروج: ' +
+                                                          new Date(
+                                                              stay.checked_out_at,
+                                                          ).toLocaleString(
+                                                              'fa-IR',
+                                                          )
+                                                        : ''}
+                                                </p>
+                                            </div>
+                                            <div className="text-left">
+                                                <Badge variant="outline">
+                                                    {stay.status === 'active'
+                                                        ? 'در حال اقامت'
+                                                        : 'خروج تکمیل‌شده'}
+                                                </Badge>
+                                                {stay.folio_id && (
+                                                    <p className="mt-2 text-sm font-semibold tabular-nums">
+                                                        {money(
+                                                            stay.folio_total,
+                                                            stay.folio_currency,
+                                                        )}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+                                        {stay.folioItems?.length > 0 && (
+                                            <div className="divide-y rounded-lg border">
+                                                {stay.folioItems.map((item) => (
+                                                    <div
+                                                        key={item.id}
+                                                        className="flex flex-wrap justify-between gap-2 p-2 text-sm"
+                                                    >
+                                                        <span>
+                                                            {item.description} ·{' '}
+                                                            {item.quantity} ×{' '}
+                                                            {item.unit_amount}
+                                                        </span>
+                                                        <span className="font-medium tabular-nums">
+                                                            {money(
+                                                                item.total_amount,
+                                                                item.currency,
+                                                            )}
+                                                        </span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                        {stay.status === 'active' &&
+                                            props.canManage && (
+                                                <div className="space-y-3">
+                                                    <form
+                                                        onSubmit={(event) =>
+                                                            addFolioItem(
+                                                                event,
+                                                                stay,
+                                                            )
+                                                        }
+                                                        className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-[2fr_1fr_1fr_8rem_auto]"
+                                                    >
+                                                        <input
+                                                            required
+                                                            maxLength={180}
+                                                            value={
+                                                                folioDescriptions[
+                                                                    stay.id
+                                                                ] ?? ''
+                                                            }
+                                                            onChange={(event) =>
+                                                                setFolioDescriptions(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [stay.id]:
+                                                                            event
+                                                                                .target
+                                                                                .value,
+                                                                    }),
+                                                                )
+                                                            }
+                                                            placeholder="شرح خدمت"
+                                                            className="h-9 rounded-md border bg-background px-3 text-sm"
+                                                        />
+                                                        <input
+                                                            required
+                                                            type="number"
+                                                            min="0.0001"
+                                                            step="0.0001"
+                                                            value={
+                                                                folioQuantities[
+                                                                    stay.id
+                                                                ] ?? '1'
+                                                            }
+                                                            onChange={(event) =>
+                                                                setFolioQuantities(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [stay.id]:
+                                                                            event
+                                                                                .target
+                                                                                .value,
+                                                                    }),
+                                                                )
+                                                            }
+                                                            aria-label="تعداد خدمت"
+                                                            placeholder="تعداد"
+                                                            className="h-9 rounded-md border bg-background px-3 text-sm"
+                                                        />
+                                                        <input
+                                                            required
+                                                            type="number"
+                                                            min="0.0001"
+                                                            step="0.0001"
+                                                            value={
+                                                                folioAmounts[
+                                                                    stay.id
+                                                                ] ?? ''
+                                                            }
+                                                            onChange={(event) =>
+                                                                setFolioAmounts(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [stay.id]:
+                                                                            event
+                                                                                .target
+                                                                                .value,
+                                                                    }),
+                                                                )
+                                                            }
+                                                            aria-label="قیمت واحد خدمت"
+                                                            placeholder={
+                                                                'قیمت واحد ' +
+                                                                workspace.currency
+                                                            }
+                                                            className="h-9 rounded-md border bg-background px-3 text-sm"
+                                                        />
+                                                        <input
+                                                            type="number"
+                                                            min="0"
+                                                            max="100"
+                                                            step="0.0001"
+                                                            disabled={
+                                                                !props.canSettle
+                                                            }
+                                                            value={
+                                                                folioTaxRates[
+                                                                    stay.id
+                                                                ] ?? '0'
+                                                            }
+                                                            onChange={(event) =>
+                                                                setFolioTaxRates(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [stay.id]:
+                                                                            event
+                                                                                .target
+                                                                                .value,
+                                                                    }),
+                                                                )
+                                                            }
+                                                            aria-label="درصد مالیات خدمت"
+                                                            placeholder="مالیات %"
+                                                            className="h-9 rounded-md border bg-background px-3 text-sm"
+                                                        />
+                                                        <Button
+                                                            type="submit"
+                                                            size="sm"
+                                                            disabled={
+                                                                busy ||
+                                                                !stay.folio_id
+                                                            }
+                                                        >
+                                                            <Plus className="size-4" />{' '}
+                                                            افزودن خدمت
+                                                        </Button>
+                                                    </form>
+                                                    {props.canSettle && (
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            disabled={busy}
+                                                            onClick={() =>
+                                                                checkOut(stay)
+                                                            }
+                                                        >
+                                                            ثبت خروج و شناسایی
+                                                            مالی فاکتور
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            )}
+                                        {stay.folio_id && (
+                                            <div className="space-y-2 rounded-lg border p-3">
+                                                <div className="flex flex-wrap justify-between gap-2 text-sm">
+                                                    <span>
+                                                        جمع پایه:{' '}
+                                                        {money(
+                                                            stay.folio_subtotal,
+                                                            stay.folio_currency,
+                                                        )}{' '}
+                                                        · مالیات:{' '}
+                                                        {money(
+                                                            stay.folio_tax,
+                                                            stay.folio_currency,
+                                                        )}
+                                                    </span>
+                                                    <strong className="tabular-nums">
+                                                        کل:{' '}
+                                                        {money(
+                                                            stay.folio_total,
+                                                            stay.folio_currency,
+                                                        )}
+                                                    </strong>
+                                                </div>
+                                                <div className="flex flex-wrap justify-between gap-2 text-sm">
+                                                    <span>
+                                                        پیش‌پرداخت اعمال‌شده:{' '}
+                                                        {money(
+                                                            stay.folio_deposit_applied,
+                                                            stay.folio_currency,
+                                                        )}
+                                                    </span>
+                                                    <span>
+                                                        پرداخت‌شده:{' '}
+                                                        {money(
+                                                            stay.folio_paid,
+                                                            stay.folio_currency,
+                                                        )}
+                                                    </span>
+                                                    <strong>
+                                                        مانده:{' '}
+                                                        {money(
+                                                            stay.folio_remaining,
+                                                            stay.folio_currency,
+                                                        )}
+                                                    </strong>
+                                                </div>
+                                                {stay.folioPayments?.length >
+                                                    0 && (
+                                                    <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
+                                                        {stay.folioPayments.map(
+                                                            (payment) => (
+                                                                <p
+                                                                    key={
+                                                                        payment.id
+                                                                    }
+                                                                >
+                                                                    {' '}
+                                                                    {payment.payment_type ===
+                                                                    'deposit_application'
+                                                                        ? 'اعمال پیش‌پرداخت'
+                                                                        : 'دریافت وجه'}
+                                                                    :{' '}
+                                                                    {money(
+                                                                        payment.amount,
+                                                                        payment.currency,
+                                                                    )}{' '}
+                                                                    · سند دفترکل
+                                                                    #
+                                                                    {
+                                                                        payment.ledger_entry_id
+                                                                    }{' '}
+                                                                    ·{' '}
+                                                                    {new Date(
+                                                                        payment.created_at,
+                                                                    ).toLocaleString(
+                                                                        'fa-IR',
+                                                                    )}
+                                                                </p>
+                                                            ),
+                                                        )}
+                                                    </div>
+                                                )}
+                                                {stay.status === 'completed' &&
+                                                    [
+                                                        'open',
+                                                        'partial',
+                                                    ].includes(
+                                                        stay.folio_status ?? '',
+                                                    ) &&
+                                                    props.canSettle && (
+                                                        <div className="grid gap-2 sm:grid-cols-[1fr_9rem_auto]">
+                                                            <select
+                                                                aria-label={
+                                                                    'حساب دریافت وجه پرونده ' +
+                                                                    stay.folio_id
+                                                                }
+                                                                value={
+                                                                    settlementAccounts[
+                                                                        stay.id
+                                                                    ] ?? ''
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setSettlementAccounts(
+                                                                        (
+                                                                            current,
+                                                                        ) => ({
+                                                                            ...current,
+                                                                            [stay.id]:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        }),
+                                                                    )
+                                                                }
+                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                            >
+                                                                <option value="">
+                                                                    حساب دریافت
+                                                                    وجه
+                                                                </option>
+                                                                {props.financialAccounts
+                                                                    .filter(
+                                                                        (
+                                                                            account,
+                                                                        ) =>
+                                                                            account.currency ===
+                                                                                stay.folio_currency &&
+                                                                            (account.branch_id ===
+                                                                                null ||
+                                                                                account.branch_id ===
+                                                                                    branch.id),
+                                                                    )
+                                                                    .map(
+                                                                        (
+                                                                            account,
+                                                                        ) => (
+                                                                            <option
+                                                                                key={
+                                                                                    account.id
+                                                                                }
+                                                                                value={
+                                                                                    account.id
+                                                                                }
+                                                                            >
+                                                                                {
+                                                                                    account.name
+                                                                                }
+                                                                            </option>
+                                                                        ),
+                                                                    )}
+                                                            </select>
+                                                            <input
+                                                                aria-label={
+                                                                    'مبلغ پرداخت پرونده ' +
+                                                                    stay.folio_id
+                                                                }
+                                                                type="number"
+                                                                min="0.0001"
+                                                                max={
+                                                                    stay.folio_remaining ??
+                                                                    undefined
+                                                                }
+                                                                step="0.0001"
+                                                                value={
+                                                                    settlementAmounts[
+                                                                        stay.id
+                                                                    ] ??
+                                                                    stay.folio_remaining ??
+                                                                    ''
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setSettlementAmounts(
+                                                                        (
+                                                                            current,
+                                                                        ) => ({
+                                                                            ...current,
+                                                                            [stay.id]:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        }),
+                                                                    )
+                                                                }
+                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                            />
+                                                            <Button
+                                                                type="button"
+                                                                disabled={
+                                                                    busy ||
+                                                                    !settlementAccounts[
+                                                                        stay.id
+                                                                    ] ||
+                                                                    !(
+                                                                        settlementAmounts[
+                                                                            stay
+                                                                                .id
+                                                                        ] ??
+                                                                        stay.folio_remaining
+                                                                    )
+                                                                }
+                                                                onClick={() =>
+                                                                    settleFolio(
+                                                                        stay,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <CreditCard className="size-4" />{' '}
+                                                                ثبت پرداخت
+                                                            </Button>
+                                                        </div>
+                                                    )}
+                                                {stay.folio_status ===
+                                                    'settled' && (
+                                                    <p className="rounded-lg bg-muted/40 p-2 text-sm">
+                                                        <Badge>تسویه‌شده</Badge>{' '}
+                                                        پرونده مالی مهمان بسته
+                                                        شده است.
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
+                                    </article>
+                                ))
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
+
+                {(pageMode === 'all' || pageMode === 'housekeeping') && (
+                    <section className="grid gap-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>
+                                    <ClipboardList className="ml-2 inline size-5" />
+                                    ایجاد وظیفه خانه‌داری
+                                </CardTitle>
+                                <CardDescription>
+                                    تکمیل نهایی فقط پس از بازرسی ثبت می‌شود.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <form
+                                    onSubmit={createTask}
+                                    className="space-y-3"
+                                >
+                                    <label className="grid gap-1 text-sm">
+                                        اتاق
+                                        <select
+                                            required
+                                            value={taskRoom}
+                                            onChange={(event) =>
+                                                setTaskRoom(event.target.value)
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        >
+                                            <option value="">
+                                                انتخاب اتاق غیر اشغال
+                                            </option>
+                                            {props.rooms
+                                                .filter(
+                                                    (room) =>
+                                                        room.operational_status !==
+                                                        'occupied',
+                                                )
+                                                .map((room) => (
+                                                    <option
+                                                        key={room.id}
+                                                        value={room.id}
+                                                    >
+                                                        اتاق {room.room_number}{' '}
+                                                        ·{' '}
+                                                        {
+                                                            roomStatus[
+                                                                room
+                                                                    .operational_status
+                                                            ]
+                                                        }
+                                                    </option>
+                                                ))}
+                                        </select>
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        نوع وظیفه
+                                        <select
+                                            value={taskType}
+                                            onChange={(event) =>
+                                                setTaskType(event.target.value)
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        >
+                                            <option value="cleaning">
+                                                نظافت
+                                            </option>
+                                            <option value="maintenance">
+                                                تعمیرات / نگهداری
+                                            </option>
+                                        </select>
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        عنوان
+                                        <input
+                                            required
+                                            maxLength={160}
+                                            value={taskTitle}
+                                            onChange={(event) =>
+                                                setTaskTitle(event.target.value)
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        شرح
+                                        {taskType === 'maintenance'
+                                            ? ' · الزامی'
+                                            : ' · اختیاری'}
+                                        <textarea
+                                            maxLength={4000}
+                                            rows={3}
+                                            required={
+                                                taskType === 'maintenance'
+                                            }
+                                            value={taskDescription}
+                                            onChange={(event) =>
+                                                setTaskDescription(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="rounded-md border bg-background px-3 py-2"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        اولویت
+                                        <select
+                                            value={taskPriority}
+                                            onChange={(event) =>
+                                                setTaskPriority(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className="h-10 rounded-md border bg-background px-3"
+                                        >
+                                            <option value="low">کم</option>
+                                            <option value="normal">عادی</option>
+                                            <option value="high">زیاد</option>
+                                            <option value="urgent">فوری</option>
+                                        </select>
+                                    </label>
+                                    <Button
+                                        type="submit"
+                                        disabled={
+                                            busy ||
+                                            !props.canManage ||
+                                            !taskRoom
+                                        }
+                                    >
+                                        <Plus className="size-4" /> ثبت وظیفه
+                                    </Button>
+                                </form>
+                            </CardContent>
+                        </Card>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>
+                                    <ShieldCheck className="ml-2 inline size-5" />
+                                    صف و تاریخچه وظایف
+                                </CardTitle>
+                                <CardDescription>
+                                    اتاق تا پایان بازرسی آماده رزرو نمی‌شود.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-3">
+                                {props.tasks.length === 0 ? (
+                                    <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+                                        وظیفه‌ای ثبت نشده است.
+                                    </p>
+                                ) : (
+                                    props.tasks.map((task) => {
+                                        const next = (
+                                            {
+                                                pending: 'in_progress',
+                                                in_progress: 'inspection',
+                                                inspection: 'completed',
+                                            } as Record<string, string>
+                                        )[task.status];
+                                        return (
+                                            <article
+                                                key={task.id}
+                                                className="space-y-2 rounded-lg border p-3"
+                                            >
+                                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                                    <div>
+                                                        <p className="font-medium">
+                                                            {task.title}
+                                                        </p>
+                                                        <p className="text-xs text-muted-foreground">
+                                                            اتاق{' '}
+                                                            {task.room_number} ·{' '}
+                                                            {task.task_type ===
+                                                            'cleaning'
+                                                                ? 'نظافت'
+                                                                : 'تعمیرات'}{' '}
+                                                            · اولویت{' '}
+                                                            {task.priority}
+                                                        </p>
+                                                        {task.description && (
+                                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                                {
+                                                                    task.description
+                                                                }
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                    <Badge variant="outline">
+                                                        {taskStatus[
+                                                            task.status
+                                                        ] ?? task.status}
+                                                    </Badge>
+                                                </div>
+                                                {props.canManage &&
+                                                    [
+                                                        'pending',
+                                                        'in_progress',
+                                                        'inspection',
+                                                    ].includes(task.status) && (
+                                                        <div className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-[1fr_auto]">
+                                                            <label className="grid gap-1 text-xs">
+                                                                <span>
+                                                                    مسئول وظیفه
+                                                                </span>
+                                                                <select
+                                                                    value={
+                                                                        taskAssignees[
+                                                                            task
+                                                                                .id
+                                                                        ] ??
+                                                                        (task.assignee_user_id ===
+                                                                        null
+                                                                            ? ''
+                                                                            : String(
+                                                                                  task.assignee_user_id,
+                                                                              ))
+                                                                    }
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) =>
+                                                                        setTaskAssignees(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [task.id]:
+                                                                                    event
+                                                                                        .target
+                                                                                        .value,
+                                                                            }),
+                                                                        )
+                                                                    }
+                                                                    className="h-9 rounded-md border bg-background px-3 text-sm"
+                                                                >
+                                                                    <option value="">
+                                                                        بدون
+                                                                        مسئول
+                                                                    </option>
+                                                                    {props.assignees.map(
+                                                                        (
+                                                                            assignee,
+                                                                        ) => (
+                                                                            <option
+                                                                                key={
+                                                                                    assignee.id
+                                                                                }
+                                                                                value={
+                                                                                    assignee.id
+                                                                                }
+                                                                            >
+                                                                                {
+                                                                                    assignee.name
+                                                                                }
+                                                                            </option>
+                                                                        ),
+                                                                    )}
+                                                                </select>
+                                                            </label>
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                className="self-end"
+                                                                disabled={
+                                                                    busy ||
+                                                                    (props
+                                                                        .assignees
+                                                                        .length ===
+                                                                        0 &&
+                                                                        !task.assignee_user_id) ||
+                                                                    (taskAssignees[
+                                                                        task.id
+                                                                    ] ??
+                                                                        (task.assignee_user_id ===
+                                                                        null
+                                                                            ? ''
+                                                                            : String(
+                                                                                  task.assignee_user_id,
+                                                                              ))) ===
+                                                                        (task.assignee_user_id ===
+                                                                        null
+                                                                            ? ''
+                                                                            : String(
+                                                                                  task.assignee_user_id,
+                                                                              ))
+                                                                }
+                                                                onClick={() =>
+                                                                    assignTask(
+                                                                        task,
+                                                                    )
+                                                                }
+                                                            >
+                                                                ثبت مسئول
+                                                            </Button>
+                                                        </div>
+                                                    )}
+                                                {next && props.canManage && (
+                                                    <div className="flex flex-wrap gap-2">
+                                                        {next ===
+                                                            'completed' && (
+                                                            <input
+                                                                maxLength={500}
+                                                                required
+                                                                aria-label={`نتیجه بازرسی وظیفه ${task.title}`}
+                                                                value={
+                                                                    taskReasons[
+                                                                        task.id
+                                                                    ] ?? ''
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setTaskReasons(
+                                                                        (
+                                                                            current,
+                                                                        ) => ({
+                                                                            ...current,
+                                                                            [task.id]:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        }),
+                                                                    )
+                                                                }
+                                                                placeholder="نتیجه بازرسی"
+                                                                className="h-9 min-w-[12rem] flex-1 rounded-md border bg-background px-3 text-xs"
+                                                            />
+                                                        )}
+                                                        <Button
+                                                            size="sm"
+                                                            disabled={
+                                                                busy ||
+                                                                (next ===
+                                                                    'completed' &&
+                                                                    !(
+                                                                        taskReasons[
+                                                                            task
+                                                                                .id
+                                                                        ] ?? ''
+                                                                    ).trim())
+                                                            }
+                                                            onClick={() =>
+                                                                transitionTask(
+                                                                    task,
+                                                                    next,
+                                                                )
+                                                            }
+                                                        >
+                                                            {next ===
+                                                            'in_progress'
+                                                                ? 'شروع کار'
+                                                                : next ===
+                                                                    'inspection'
+                                                                  ? 'ارجاع برای بازرسی'
+                                                                  : 'تأیید بازرسی و آماده‌سازی'}
+                                                        </Button>
+                                                    </div>
+                                                )}
+                                                {task.events?.length > 0 && (
+                                                    <details className="rounded-md bg-muted/30 p-2 text-xs">
+                                                        <summary className="cursor-pointer">
+                                                            تاریخچه (
+                                                            {task.events.length}
+                                                            )
+                                                        </summary>
+                                                        <ol className="mt-2 space-y-1">
+                                                            {task.events.map(
+                                                                (event) => (
+                                                                    <li
+                                                                        key={
+                                                                            event.id
+                                                                        }
+                                                                    >
+                                                                        {taskStatus[
+                                                                            event
+                                                                                .toStatus
+                                                                        ] ??
+                                                                            event.toStatus}{' '}
+                                                                        ·{' '}
+                                                                        {new Date(
+                                                                            event.occurredAt,
+                                                                        ).toLocaleString(
+                                                                            'fa-IR',
+                                                                        )}{' '}
+                                                                        ·{' '}
+                                                                        {event.actorName ??
+                                                                            'کاربر'}
+                                                                        {event.reason
+                                                                            ? ' · ' +
+                                                                              event.reason
+                                                                            : ''}
+                                                                    </li>
+                                                                ),
+                                                            )}
+                                                        </ol>
+                                                    </details>
+                                                )}
+                                            </article>
+                                        );
+                                    })
+                                )}
+                            </CardContent>
+                        </Card>
+                    </section>
+                )}
 
                 <p className="text-xs leading-5 text-muted-foreground">
                     اتاق‌ها، رزروها، نشست اقامت و وظایف با Tenant، Workspace و

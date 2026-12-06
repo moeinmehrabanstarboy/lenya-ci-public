@@ -481,8 +481,9 @@ void test('gaming reservation and waitlist forms retain guest drafts until the s
             'The submit helper must invoke its reset callback only from onSuccess.',
         );
         assert.ok(
-            normalized.indexOf('onSuccess: () => { setNotice(success); afterSuccess?.(); }') >
-                normalized.indexOf('function ' + helper + '('),
+            normalized.indexOf(
+                'onSuccess: () => { setNotice(success); afterSuccess?.(); }',
+            ) > normalized.indexOf('function ' + helper + '('),
         );
         assert.ok(
             normalized.includes("() => { setGuest(''); setContact(''); }"),
