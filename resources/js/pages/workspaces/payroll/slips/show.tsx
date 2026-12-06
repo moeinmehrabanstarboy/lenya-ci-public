@@ -53,7 +53,7 @@ type CorrectionLine = {
 };
 
 type Props = {
-    workspace: { id: number; name: string };
+    workspace: { id: number; name: string; timezone: string };
     slip: {
         id: number;
         employeeCode: string | null;
@@ -80,6 +80,26 @@ type Props = {
         lines: Line[];
     };
 };
+
+function formatWorkspaceDateTime(
+    value: string | null,
+    timezone: string,
+): string {
+    if (!value) {
+        return '—';
+    }
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return value;
+    }
+
+    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: timezone,
+    }).format(date);
+}
 
 function minutesLabel(minutes: number): string {
     return Math.floor(minutes / 60) + ' ساعت و ' + (minutes % 60) + ' دقیقه';
@@ -155,7 +175,7 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                         <section className="space-y-2 rounded-xl border p-4">
                             <h2 className="font-semibold">ردپای محاسبه و حسابرسی</h2>
                             <p className="text-xs leading-6 text-muted-foreground">
-                                نسخه {slip.calculationSnapshot.version} · ثبت‌شده در {slip.calculationSnapshot.capturedAt}
+                                نسخه {slip.calculationSnapshot.version} · ثبت‌شده در {formatWorkspaceDateTime(slip.calculationSnapshot.capturedAt, workspace.timezone)}
                             </p>
                             <p className="break-all font-mono text-xs text-muted-foreground">
                                 SHA-256: {slip.calculationSnapshot.hash}
@@ -360,11 +380,7 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                                                             )}
                                                         </td>
                                                         <td className="p-2">
-                                                            {new Date(
-                                                                line.postedAt,
-                                                            ).toLocaleDateString(
-                                                                'fa-IR',
-                                                            )}
+                                                            {formatWorkspaceDateTime(line.postedAt, workspace.timezone)}
                                                         </td>
                                                     </tr>
                                                 ),
@@ -465,7 +481,7 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                         </p>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                        تاریخ صدور: {slip.issuedAt ?? 'هنوز صادر نشده'}
+                        تاریخ صدور: {slip.issuedAt ? formatWorkspaceDateTime(slip.issuedAt, workspace.timezone) : 'هنوز صادر نشده'}
                     </p>
                 </article>
             </main>
