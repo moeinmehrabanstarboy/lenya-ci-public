@@ -17,6 +17,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { compareDecimalAmounts, remainingDecimalAmount } from '@/lib/finance';
 
 type Section =
     | 'parties'
@@ -3091,18 +3092,10 @@ export default function OperationsLivePage({
                                                                 row.id,
                                                             ).map((line) => {
                                                                 const remaining =
-                                                                    Math.max(
-                                                                        0,
-                                                                        Number(
-                                                                            line.quantity,
-                                                                        ) -
-                                                                            Number(
-                                                                                line.received_quantity ??
-                                                                                    0,
-                                                                            ),
-                                                                    ).toFixed(
-                                                                        4,
-                                                                    );
+                                                                    remainingDecimalAmount(
+                                                                    scalarString(line.quantity),
+                                                                    scalarString(line.received_quantity ?? '0'),
+                                                                ) ?? '0.0000';
                                                                 const prefix = `receipt_${row.id}_${line.id}`;
                                                                 const productUnit =
                                                                     scalarString(
@@ -3361,18 +3354,10 @@ export default function OperationsLivePage({
                                                                                                 '_method',
                                                                                         );
                                                                                     const remaining =
-                                                                                        Math.max(
-                                                                                            0,
-                                                                                            Number(
-                                                                                                line.quantity,
-                                                                                            ) -
-                                                                                                Number(
-                                                                                                    line.received_quantity ??
-                                                                                                        0,
-                                                                                                ),
-                                                                                        ).toFixed(
-                                                                                            4,
-                                                                                        );
+                                                                                        remainingDecimalAmount(
+                                                                                        scalarString(line.quantity),
+                                                                                        scalarString(line.received_quantity ?? '0'),
+                                                                                    ) ?? '0.0000';
                                                                                     return {
                                                                                         order_item_id:
                                                                                             Number(
@@ -3431,11 +3416,10 @@ export default function OperationsLivePage({
                                                                                 (
                                                                                     line,
                                                                                 ) =>
-                                                                                    Number(
-                                                                                        line.quantity ??
-                                                                                            0,
-                                                                                    ) >
-                                                                                        0 ||
+                                                                                    compareDecimalAmounts(
+                                                                                        scalarString(line.quantity ?? '0'),
+                                                                                        '0',
+                                                                                    ) === 1 ||
                                                                                     Boolean(
                                                                                         line.weight_method,
                                                                                     ),
@@ -3533,11 +3517,10 @@ export default function OperationsLivePage({
                                                     <div className="flex min-w-[15rem] flex-col gap-2">
                                                         <div className="grid gap-2 rounded-md border p-2">
                                                         {orderLines(row.id).map((line) => {
-                                                            const available = Math.max(
-                                                                0,
-                                                                Number(line.received_quantity ?? 0) -
-                                                                    Number(line.returned_quantity ?? 0),
-                                                            );
+                                                            const available = remainingDecimalAmount(
+                                                                scalarString(line.received_quantity ?? '0'),
+                                                                scalarString(line.returned_quantity ?? '0'),
+                                                            ) ?? '0.0000';
                                                             const field = `purchase_return_quantity_${row.id}_${line.id}`;
 
                                                             return (
@@ -3554,8 +3537,8 @@ export default function OperationsLivePage({
                                                                         max={available}
                                                                         step="0.0001"
                                                                         aria-label={`مقدار مرجوعی ${display(line.product_name)}`}
-                                                                        value={val(field, available.toFixed(4))}
-                                                                        disabled={available <= 0}
+                                                                        value={val(field, available)}
+                                                                        disabled={compareDecimalAmounts(available, '0') !== 1}
                                                                         onChange={(event) => set(field, event.target.value)}
                                                                     />
                                                                 </label>
@@ -3646,46 +3629,42 @@ export default function OperationsLivePage({
                                                             }
                                                             onClick={() => {
                                                                 const selections = orderLines(row.id).map((line) => {
-                                                                    const available = Math.max(
-                                                                        0,
-                                                                        Number(line.received_quantity ?? 0) -
-                                                                            Number(line.returned_quantity ?? 0),
-                                                                    );
+                                                                    const available = remainingDecimalAmount(
+                                                                        scalarString(line.received_quantity ?? '0'),
+                                                                        scalarString(line.returned_quantity ?? '0'),
+                                                                    ) ?? '0.0000';
                                                                     return {
                                                                         order_item_id: Number(line.id),
-                                                                        quantity: Number(
-                                                                            val(
-                                                                                `purchase_return_quantity_${row.id}_${line.id}`,
-                                                                                available.toFixed(4),
-                                                                            ),
-                                                                        ),
+                                                                        quantity: val(
+                                                                            `purchase_return_quantity_${row.id}_${line.id}`,
+                                                                            available,
+                                                                        ).trim(),
                                                                         available,
                                                                     };
                                                                 });
                                                                 if (
-                                                                    selections.some(
-                                                                        (line) =>
-                                                                            !Number.isFinite(line.quantity) ||
-                                                                            line.quantity < 0 ||
-                                                                            line.quantity > line.available,
-                                                                    )
+                                                                    selections.some((line) => {
+                                                                        const minimum = compareDecimalAmounts(line.quantity, '0');
+                                                                        const maximum = compareDecimalAmounts(line.quantity, line.available);
+
+                                                                        return minimum === null || minimum < 0 || maximum === null || maximum > 0;
+                                                                    })
                                                                 ) {
                                                                     setFeedbackType('alert');
-                                                                    setFeedback('مقدار مرجوعی باید بین صفر و مقدار قابل برگشت هر قلم باشد.');
+                                                                    setFeedback('مقدار مرجوعی باید عدد معتبر و بین صفر و مقدار قابل برگشت هر قلم باشد.');
                                                                     return;
                                                                 }
                                                                 const lines = selections
-                                                                    .filter((line) => line.quantity > 0)
+                                                                    .filter((line) => compareDecimalAmounts(line.quantity, '0') === 1)
                                                                     .map((line) => ({
                                                                         order_item_id: line.order_item_id,
-                                                                        quantity: line.quantity.toFixed(4),
+                                                                        quantity: line.quantity,
                                                                     }));
                                                                 const refundAmount = val(`purchase_return_refund_amount_${row.id}`).trim();
                                                                 const financialAccountId = val(`purchase_return_account_${row.id}`);
                                                                 const categoryId = val(`purchase_return_category_${row.id}`);
                                                                 if (refundAmount && (
-                                                                    !Number.isFinite(Number(refundAmount)) ||
-                                                                    Number(refundAmount) <= 0 ||
+                                                                    compareDecimalAmounts(refundAmount, '0') !== 1 ||
                                                                     !financialAccountId ||
                                                                     !categoryId
                                                                 )) {
@@ -3761,8 +3740,8 @@ export default function OperationsLivePage({
                                                                         max={available}
                                                                         step="0.0001"
                                                                         aria-label={`مقدار برگشت ${display(line.product_name)}`}
-                                                                        value={val(field, available.toFixed(4))}
-                                                                        disabled={available <= 0}
+                                                                        value={val(field, available)}
+                                                                        disabled={compareDecimalAmounts(available, '0') !== 1}
                                                                         onChange={(event) => set(field, event.target.value)}
                                                                     />
                                                                 </label>
@@ -3853,46 +3832,42 @@ export default function OperationsLivePage({
                                                             }
                                                             onClick={() => {
                                                                 const selections = orderLines(row.id).map((line) => {
-                                                                    const available = Math.max(
-                                                                        0,
-                                                                        Number(line.quantity ?? 0) -
-                                                                            Number(line.returned_quantity ?? 0),
-                                                                    );
+                                                                    const available = remainingDecimalAmount(
+                                                                        scalarString(line.quantity ?? '0'),
+                                                                        scalarString(line.returned_quantity ?? '0'),
+                                                                    ) ?? '0.0000';
                                                                     return {
                                                                         order_item_id: Number(line.id),
-                                                                        quantity: Number(
-                                                                            val(
-                                                                                `sale_return_quantity_${row.id}_${line.id}`,
-                                                                                available.toFixed(4),
-                                                                            ),
-                                                                        ),
+                                                                        quantity: val(
+                                                                            `sale_return_quantity_${row.id}_${line.id}`,
+                                                                            available,
+                                                                        ).trim(),
                                                                         available,
                                                                     };
                                                                 });
                                                                 if (
-                                                                    selections.some(
-                                                                        (line) =>
-                                                                            !Number.isFinite(line.quantity) ||
-                                                                            line.quantity < 0 ||
-                                                                            line.quantity > line.available,
-                                                                    )
+                                                                    selections.some((line) => {
+                                                                        const minimum = compareDecimalAmounts(line.quantity, '0');
+                                                                        const maximum = compareDecimalAmounts(line.quantity, line.available);
+
+                                                                        return minimum === null || minimum < 0 || maximum === null || maximum > 0;
+                                                                    })
                                                                 ) {
                                                                     setFeedbackType('alert');
-                                                                    setFeedback('مقدار برگشت باید بین صفر و مقدار قابل برگشت هر قلم باشد.');
+                                                                    setFeedback('مقدار برگشت باید عدد معتبر و بین صفر و مقدار قابل برگشت هر قلم باشد.');
                                                                     return;
                                                                 }
                                                                 const lines = selections
-                                                                    .filter((line) => line.quantity > 0)
+                                                                    .filter((line) => compareDecimalAmounts(line.quantity, '0') === 1)
                                                                     .map((line) => ({
                                                                         order_item_id: line.order_item_id,
-                                                                        quantity: line.quantity.toFixed(4),
+                                                                        quantity: line.quantity,
                                                                     }));
                                                                 const refundAmount = val(`sale_return_refund_amount_${row.id}`).trim();
                                                                 const financialAccountId = val(`sale_return_account_${row.id}`);
                                                                 const categoryId = val(`sale_return_category_${row.id}`);
                                                                 if (refundAmount && (
-                                                                    !Number.isFinite(Number(refundAmount)) ||
-                                                                    Number(refundAmount) <= 0 ||
+                                                                    compareDecimalAmounts(refundAmount, '0') !== 1 ||
                                                                     !financialAccountId ||
                                                                     !categoryId
                                                                 )) {
