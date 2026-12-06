@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
 use App\Services\Manufacturing\ManufacturingService;
@@ -847,6 +848,52 @@ class ManufacturingWorkflowTest extends TestCase
             ->firstOrFail();
         $this->assertGreaterThan(0, (int) $materialLedgerLink->ledger_entry_id);
         $this->assertGreaterThan(0, (int) $materialLedgerLink->inventory_movement_id);
+
+        $journalCountBeforeInvalidSourcePosting = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        try {
+            app(PostFinancialJournalEntry::class)->executeForManufacturing(
+                $workspace,
+                $owner,
+                [
+                    'currency' => (string) $materialWipEntry->currency,
+                    'idempotency_key' => 'mfg-writer-reject-wrong-lines',
+                    'description' => 'Rejected manufacturing source journal',
+                    'occurred_at' => now()->toIso8601String(),
+                    'source_type' => 'manufacturing_wip_entry',
+                    'source_id' => (int) $materialWipEntry->id,
+                    'branch_id' => null,
+                    'lines' => [
+                        [
+                            'chart_account_id' => (int) $materialLedgerLink->credit_chart_account_id,
+                            'side' => 'debit',
+                            'amount' => (string) $materialWipEntry->amount,
+                        ],
+                        [
+                            'chart_account_id' => (int) $materialLedgerLink->debit_chart_account_id,
+                            'side' => 'credit',
+                            'amount' => (string) $materialWipEntry->amount,
+                        ],
+                    ],
+                ],
+                $orderId,
+            );
+            $this->fail('The shared writer must reject a manufacturing journal with reversed control-account sides.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('lines', $exception->errors());
+        }
+
+        $this->assertSame(
+            $journalCountBeforeInvalidSourcePosting,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+            'A rejected manufacturing source journal must not create a ledger entry.',
+        );
 
         try {
             $service->transitionOrder($workspace->getKey(), $orderId, $owner, 'cancel', [
