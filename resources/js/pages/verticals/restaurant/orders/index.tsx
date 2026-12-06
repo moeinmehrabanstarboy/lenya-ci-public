@@ -26,6 +26,12 @@ type OrderItem = {
     quantity: string;
     notes: string | null;
     modifiers: string[];
+    ingredients: {
+        name: string;
+        quantity: string;
+        unit: string;
+        status: 'reserved' | 'consumed' | 'released';
+    }[];
 };
 type Order = {
     id: number;
@@ -43,6 +49,7 @@ type Props = {
     branch: { id: number; name: string };
     serverTime: string;
     canManage: boolean;
+    inventoryConfigured: boolean;
     orders: Order[];
     errors?: Record<string, string>;
 };
@@ -54,6 +61,11 @@ const statusLabel: Record<string, string> = {
     ready: 'آماده تحویل',
     completed: 'تکمیل‌شده',
     cancelled: 'لغوشده',
+};
+const ingredientStatusLabel: Record<string, string> = {
+    reserved: 'رزرو شده',
+    consumed: 'مصرف شده',
+    released: 'آزاد شده',
 };
 const channelLabel: Record<string, string> = {
     dine_in: 'سالن',
@@ -207,6 +219,15 @@ export default function RestaurantOrders() {
                     </Button>
                 </header>
 
+                {props.inventoryConfigured ? (
+                    <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
+                        مواد اولیه سفارش از انبار مشترک همین شعبه رزرو می‌شود؛ با تکمیل سفارش، مصرف انبار به‌صورت خودکار و ثبت‌شده انجام خواهد شد.
+                    </p>
+                ) : (
+                    <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
+                        هنوز انبار مواد اولیه به این شعبه متصل نشده است؛ گردش KDS بدون رزرو مواد اولیه اجرا می‌شود.
+                    </p>
+                )}
                 {notice && (
                     <p
                         role="status"
@@ -356,6 +377,21 @@ export default function RestaurantOrders() {
                                                                 '، ',
                                                             )}
                                                         </p>
+                                                    )}
+                                                    {item.ingredients.length > 0 && (
+                                                        <div className="rounded-md border border-dashed p-2">
+                                                            <p className="text-xs font-semibold">مواد اولیه</p>
+                                                            <ul className="mt-1 grid gap-1 sm:grid-cols-2">
+                                                                {item.ingredients.map((ingredient, index) => (
+                                                                    <li key={index} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                                                        <span>{ingredient.name} · {ingredient.quantity} {ingredient.unit}</span>
+                                                                        <Badge variant={ingredient.status === 'reserved' ? 'secondary' : 'outline'}>
+                                                                            {ingredientStatusLabel[ingredient.status] ?? ingredient.status}
+                                                                        </Badge>
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        </div>
                                                     )}
                                                     {item.notes && (
                                                         <p className="text-xs text-muted-foreground">
