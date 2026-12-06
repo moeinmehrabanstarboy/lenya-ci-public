@@ -374,7 +374,7 @@ final class ProjectAccountingController extends Controller
     public function uploadDocument(Request $request, int $workspace, int $project): RedirectResponse
     {
         $data = $request->validate([
-            'file' => ['required', 'file', 'max:20480', 'mimes:pdf,jpg,jpeg,png,docx,xlsx'],
+            'file' => ['required', 'file', 'min:1', 'max:20480', 'mimes:pdf,jpg,jpeg,png,docx,xlsx'],
             'progress_report_id' => ['nullable', 'integer', 'min:1'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
         ]);
