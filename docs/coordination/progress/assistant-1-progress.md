@@ -40,6 +40,7 @@
 
 ## In progress
 - Complete end-to-end source audit of payroll correction, contract history, tax profile workflow, cheque and bank UI/controller contracts.
+- Newly identified Frontend gap: employee create API/model/test support encrypted national ID, mobile, work email and birth date, but the payroll employee registration form currently only submits code/name/hired date/branch/cost center. Wire these optional sensitive fields into the existing form; leave data encryption to the existing model casts and do not send sensitive values into audit metadata.
 - Assess safe payroll disbursement and cheque linkage. No payroll payment/disbursement model, migration, service or UI exists. `PostPayrollRunToLedger` posts payroll expense plus net/tax/insurance liabilities only. Without a distinct immutable payment allocation linked to the liability and cheque lifecycle, cash forecasts could count unpaid salary twice or continue counting already paid salary. Do not add a parallel ledger or a simplistic “paid” flag.
 - Verify cash-flow source de-duplication, opening-balance currency boundaries, linked cheque coverage and forecast warnings.
 - Review CSV formula injection, UI access scoping, pagination, route throttles and responsive/RTL states.
@@ -54,7 +55,7 @@
 - Define a shared approved-FX-rate contract with source, effective date, reviewer and audit trail. Current `FinancialDocumentService::fxRate()` accepts a caller-supplied positive rate without an approval registry. This is shared infrastructure used beyond this workstream; do not silently change other modules or continue to present caller rates as approved.
 - Obtain official current tax administration API/technical contract, schemas, signing/certificate requirements and authorized Sandbox. Until then Provider remains `unconfigured`; no real sending/acceptance/status lookup can be claimed.
 - Finish cheque/checkbook and bank reconciliation audit, including CSV imports/exports, weighted maturity, settlement/reversal and reminder calendar.
-- Finish UI/TypeScript contract review and security/privacy review.
+- Finish UI/TypeScript contract review and security/privacy review; add the missing encrypted employee data fields to the registration form.
 - Feature freeze, run complete SQLite and MySQL 8.4 test suites, migrations rollback/reapply, static analysis, TypeScript, production build and dependency security checks. Fix and rerun failures.
 - Create or update a Draft PR to `development`. Do not merge it.
 
@@ -110,7 +111,7 @@
 - Last validation SHA: none.
 - Validation completion: **0%**.
 - Development completion estimate: **51%** (nine concrete implementation/security/reporting gaps addressed; substantial payment, FX, policy, provider and final validation work remains).
-- Current branch head before progress-file commit: `e7574eceb16fc362e7ccfb47d1c8b0feb84b13c8`.
+- Current branch head before this checkpoint: `111a0858f2dc91a6b946ae80c449e8183757019d`.
 
 ## Last successful action
 - Verified the snapshot reader was still selecting encrypted profile fields through Query Builder, which would have copied ciphertext into the invoice payload.
@@ -122,4 +123,4 @@
 - Initial attempt to insert the snapshot helper by matching the closing class brace failed because the source ends with a trailing newline. No repository write occurred from that failed attempt; the insertion was retried using the final class-brace position and committed successfully.
 
 ## Exact next step
-- Audit every remaining reference to the newly encrypted tax profile fields; then continue payroll disbursement/cheque linkage analysis against the shared ledger reversal and financial account permission contracts. Finish the cheque/bank UI and CSV audit before Feature Freeze. Do not execute the comprehensive test suite before Feature Freeze.
+- Add optional national ID, mobile phone, work email and birth date inputs to the payroll employee registration form, keeping values controlled and errors visible. Verify the form sends the same keys already validated and encrypted by `CreatePayrollEmployee`; then checkpoint the form. Do not execute CI tests before feature freeze.
