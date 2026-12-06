@@ -10,7 +10,7 @@ The complete specialist mission was received on 2026-12-04. All requested payrol
 - PR #62: Draft, open and unmerged
 - Latest observed development head: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`
 - Current branch head at this checkpoint: `969bd59b3dd33ebf0532ae27c8bf829e0d02374e`
-- PR #62 is open/draft and unmerged; the branch is 543 commits ahead and 1 behind `development`. The one development-only commit remains intentionally outside this workstream until the coordinator's integration review.
+- PR #62 is open/draft and unmerged; the branch is 574 commits ahead and 1 behind `development`. The one development-only commit remains intentionally outside this workstream until the coordinator's integration review.
 - This branch now includes retroactive payroll correction with maker/checker, reversal/replacement Ledger entries and corrected report/slip projections; working-calendar-aware cheque maturity and multi-currency cash-flow forecasting; configurable cheque print layouts; general bank-statement allocations; and taxpayer-profile review plus versioned encrypted sales snapshots. Live Tax Administration dispatch is deliberately not claimed.
 - The last observed development-only commit was unrelated to this workstream and remains out of this branch. No changes were made to `main`, `development` or another assistant's branch; no branch was deleted or force-pushed.
 - No changes were made to \`main\`, \`development\` or another assistant's branch. No branch was deleted or force-pushed.
@@ -348,3 +348,13 @@ Local PHP/MySQL execution against the user's WAMP installation is not available 
 
 - A migration review found and corrected database-driver-specific trigger definitions in `2026_12_05_302000_enforce_payroll_correction_immutability.php`: removed duplicate SQLite-only trigger DDL from the MySQL path and added the missing line UPDATE/DELETE immutability triggers to SQLite. Commit: `cd7d49cba78e483299bf2ab5ed5e59dcaa6f4bce`.
 - The migration rollback chain was reviewed across migrations 302–304: 303 restores the 302 transition guard on rollback; 304 restores the 303 guard after dropping cancellation fields. Runtime migration validation remains deferred to the final test phase.
+
+
+## Continuation status — 2026-12-06
+
+- Current branch head: `18535c20391caaa5a1b55b2103c855400f7e70cd`.
+- Current observed `development`: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; comparison is 574 commits ahead / 1 behind. The divergent development-only commit remains intentionally excluded.
+- Current observed `main`: `b76c84292493a9a5f5baa17396952be5247ae864`; unchanged by this workstream.
+- PR #62 remains open, Draft, unmerged, and targeted at `development`.
+- Implementation/security commits in this continuation: `549dd9f` (reminder query), `088728c` and `01381f4` (tax branch isolation and identifier masking), `cd7d49c` (MySQL/SQLite correction immutability triggers), plus their documentation commits.
+- Comprehensive test execution remains deferred until the implementation phase is complete, as requested.
