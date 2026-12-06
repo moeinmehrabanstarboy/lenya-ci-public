@@ -902,3 +902,34 @@ void test('Restaurant order cancellation locks a linked seated reservation befor
     assert.ok(transition.includes("->where('status', 'seated')"));
     assert.ok(transition.includes('if ($reservation !== null)'));
 });
+
+void test('Hospitality omits reservation and Folio financial columns from queries without finance view permission', () => {
+    const service = read('app/Services/Hospitality/HospitalityService.php');
+    const feature = read('tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php');
+
+    const pageDataStart = service.indexOf('public function pageData(');
+    const availabilityStart = service.indexOf('public function availability(', pageDataStart);
+    assert.ok(pageDataStart >= 0 && availabilityStart > pageDataStart);
+    const pageData = service.slice(pageDataStart, availabilityStart);
+
+    assert.ok(
+        pageData.includes('...($canViewFinance ? [') &&
+            pageData.includes("'hospitality_reservations.total_amount'") === false &&
+            pageData.includes("'hospitality_reservations.deposit_amount'") === false,
+        'Reservation financial fields must not be unconditional select columns.',
+    );
+    assert.ok(
+        pageData.includes("'hospitality_folios.total_amount as folio_total'") &&
+            pageData.includes("'hospitality_folios.paid_amount as folio_paid'") &&
+            pageData.includes('...($canViewFinance ? ['),
+    );
+    assert.ok(pageData.includes('$folioItems = $canViewFinance'));
+    assert.ok(pageData.includes('$folioPayments = $canViewFinance'));
+    assert.ok(pageData.includes("'canViewFinance' => $canViewFinance"));
+
+    assert.ok(feature.includes("->where('canViewFinance', false)"));
+    assert.ok(feature.includes("->where('reservations.0.total_amount', null)"));
+    assert.ok(feature.includes("->where('stays.0.folio_total', null)"));
+    assert.ok(feature.includes("->where('stays.0.folioItems', [])"));
+    assert.ok(feature.includes("->where('stays.0.folioPayments', [])"));
+});
