@@ -654,7 +654,6 @@ class RestaurantService
         ];
     }
 
-
     /**
      * Return branch-scoped operational stock and the latest immutable recipes.
      * Financial valuation is deliberately omitted from this payload.
