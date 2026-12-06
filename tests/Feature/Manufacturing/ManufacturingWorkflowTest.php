@@ -1177,7 +1177,6 @@ class ManufacturingWorkflowTest extends TestCase
         ]);
     }
 
-
     public function test_finance_manager_without_manufacturing_manage_can_approve_costing_policy(): void
     {
         [, $tenant, $workspace] = $this->business('تصویب سیاست توسط مدیر مالی');

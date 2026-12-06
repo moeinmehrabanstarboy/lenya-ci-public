@@ -379,3 +379,14 @@ Before the next implementation checkpoint:
 - Exact pre-remediation head: `256a266c85220ad047b81f3fc19e9390c8276220`. New implementation validation is pending.
 - No local PHP, MySQL or browser execution is claimed; CI remains the source of validation evidence for these commits.
 - Next: verify formatter and all validation jobs on the exact new SHA; investigate and fix genuine test/runtime failures.
+
+
+## Validation checkpoint — formatting and exact-SHA rerun
+
+- GitHub Actions run `47697852817` checked out `7d164cc8a2a0335040b09f4d1688343ee92c87bd`.
+- Its quality job passed SQLite purchase-receipt checks and SQLite migration rollback/reapply, then Pint reported exactly one class-spacing issue: an extra blank line before the new Finance Manager Feature test. The changed-frontend Oxfmt failure from the previous run was addressed by the formatter workflow.
+- Formatter workflow run `47697852768` completed successfully and created formatting commit `33ec6d311c47ed02a6d116e22401b9f5b77820ce` on this branch only.
+- Removed the one reported extra blank line from `ManufacturingWorkflowTest.php`; this is a formatting-only correction to the same test addition, not a test relaxation.
+- The MySQL run for the earlier pre-audit-fix SHA `368cee5e137b13364d2ffaf9dfbd36aafbfa0268` failed with the reproduced `Unsupported audit event` exception in `RecordAuditEvent::execute`; both Audit allowlist entries have since been added.
+- The current exact-SHA validation must re-run the full quality, MySQL, payment, and security jobs after this formatting correction. No final pass is claimed yet.
+- Current implementation scope in this checkpoint: policy audit whitelist, finance-only approval permission separation, active Organization validation, inconsistent-policy fail-closed guard, and regression tests.
