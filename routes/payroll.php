@@ -124,4 +124,9 @@ Route::middleware($dashboardMiddleware)
         Route::get('/slips/{slip}', [WorkspacePayrollController::class, 'showSlip'])
             ->whereNumber('slip')
             ->name('workspaces.payroll.slips.show');
+
+        Route::get('/slips/{slip}/calculation-snapshot', [WorkspacePayrollController::class, 'downloadCalculationSnapshot'])
+            ->whereNumber('slip')
+            ->middleware('throttle:10,1')
+            ->name('workspaces.payroll.slips.calculation-snapshot');
     });
