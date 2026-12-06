@@ -488,6 +488,26 @@
 - Partial/uncommitted work: no partially written GitHub file is known. Local worktree/dirty status remains unavailable via the GitHub-only environment; no user-local change has been touched or discarded.
 - Tests: no new PHP, TypeScript, Node, browser, MySQL, or concurrency tests were executed in this checkpoint. The static contract count is a source count, not a pass result. No test result is claimed for the new code.
 - Last source-verified SHA before this checkpoint: `07e437eefd4cb0d800188be6a2446ae5805e9afc`. This is a source-inspection checkpoint, not a validated/tested release SHA.
-- Current overall implementation estimate: **40%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
+- Current overall implementation estimate: **42%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
 - Next: audit Store returns, receiving, cash shift, stock valuation visibility and concurrent inventory update paths; then revisit Restaurant billing/KDS and Hospitality/Gaming UI keyboard, mobile, loading, empty and error-state coverage. Continue branch and progress checkpoints. Keep PR #67 Draft and unmerged; defer the full required test matrix until Feature Freeze.
+
+## Recovery checkpoint — Inventory scope, store returns, stocktake and cash operations (2026-12-06)
+
+- Verified branch HEAD `44a0f2702b4a3dc70657b78802935914172ac7db`, current Draft PR #67 head matches it and remains based on `development`. No merge performed.
+- Shared Operations write hardening:
+  - Purchase receiving requires the order's warehouse to remain active and scoped to the current Tenant + Workspace before receipt creation.
+  - Sale posting requires the order's warehouse to remain active and scoped to the current Tenant + Workspace before stock or ledger work.
+  - Purchase-return and sale-return order-item `returned_quantity` updates now constrain Tenant + Workspace + parent order ID + item ID.
+  - Purchase/sale return ledger-link updates now constrain Tenant + Workspace + return ID.
+  - Cash shift close update now constrains Tenant + Workspace + shift ID.
+  - Opening inventory valuation and core `applyStock()` balance updates now constrain Tenant + Workspace + Warehouse + Product + locked balance ID.
+- Stocktake source audit: rows are normalized and product IDs sorted before locking; duplicate products are rejected; product rows are locked in ascending ID order; warehouse is locked and checked active; balance rows are locked per product; difference flows through `applyStock()`, which enforces non-negative stock and prevents consuming reserved quantities; stocktake and stocktake-item history is immutable in MySQL/SQLite triggers.
+- Transfer source audit: transfer keys and payload hash are verified; same-branch transfer path refuses cross-branch movement; source cost/currency snapshot is carried through inventory movements; branch-to-branch transfer uses its dedicated two-phase transit workflow. No transfer or stocktake runtime tests were run in this checkpoint.
+- Cash shift source audit: opening locks financial account before checking open shift; cash movement locks open shift before ledger post and movement insert; closing also locks the shift row and changes status once. The existing per-account lock in `openShift()` serializes concurrent open attempts for that same account. No real concurrent MySQL tests were run.
+- Commit `5d2fad93e145bca6a1365f58cf596cc89bd1f75c` scoped receipt, returns and shift updates; `ef309de400152f049a7b945d822f5c231f3edbb6` added related static contracts; `08a23b94c60852bbcb800cf296945f526bc81ffd` scoped inventory balance valuation updates; `44a0f2702b4a3dc70657b78802935914172ac7db` added balance-scope static regression contract.
+- `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs` now contains 26 static contract tests. They have not been executed. No PHP, TypeScript, Node, browser, MySQL, or concurrent workflow test was run in this checkpoint.
+- Files changed in the most recent checkpoint: `app/Services/Operations/SharedOperationsService.php` and `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`.
+- Last source-verified SHA: `44a0f2702b4a3dc70657b78802935914172ac7db`; branch worktree state on an external local machine is not visible from this GitHub connector, and no local changes were altered.
+- Current overall implementation estimate: **42%**. This is a scope estimate only; not a test or release-readiness score.
+- Next: inspect return validation (duplicate line IDs and strict integer/decimal constraints), reservation/stock concurrency edges, Restaurant bill settlement, Gaming session end and Hospitality room/housekeeping UX. Keep PR #67 Draft and unmerged. Defer full test matrix until Feature Freeze.
 
