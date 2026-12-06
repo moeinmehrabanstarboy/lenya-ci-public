@@ -9,6 +9,8 @@ import {
     Square,
 } from 'lucide-react';
 
+import { compareDecimalAmounts } from '@/lib/finance';
+
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -595,12 +597,19 @@ export default function GamingLiveOperations() {
         const accountId = paymentAccounts[session.id] ?? '';
         const categoryId = paymentCategories[session.id] ?? '';
         const amount = paymentAmounts[session.id] ?? '';
+        const amountComparedToZero = compareDecimalAmounts(amount, '0');
+        const amountComparedToRemaining = bill
+            ? compareDecimalAmounts(amount, bill.remainingAmount)
+            : null;
+
         if (
             !bill ||
             !accountId ||
             !categoryId ||
-            Number(amount) <= 0 ||
-            Number(amount) > Number(bill.remainingAmount) ||
+            amountComparedToZero === null ||
+            amountComparedToZero <= 0 ||
+            amountComparedToRemaining === null ||
+            amountComparedToRemaining > 0 ||
             submitting
         ) {
             setNotice(
