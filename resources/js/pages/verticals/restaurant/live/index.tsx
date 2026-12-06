@@ -10,12 +10,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 type MenuCategory = { id: number; name: string; sort_order: number; status: string; revision: number };
-type MenuItem = { id: number; category_id: number; name: string; description: string | null; price: string | number; currency: string; is_available: boolean; revision: number; category_status: string };
+type MenuItem = { id: number; category_id: number; name: string; description: string | null; price: string | number | null; currency: string; is_available: boolean; revision: number; category_status: string };
 type DiningArea = { id: number; name: string };
 type DiningTable = { id: number; area_id: number; table_number: string; capacity: number; status: string; revision: number };
 type ArrivedReservation = { id: number; guestName: string; tableId: number; tableNumber: string; startsAt: string; endsAt: string; revision: number };
 type OrderLineDraft = { key: string; menuItemId: number; quantity: number; modifierIds: number[] };
-type Modifier = { id: number; group_id: number; name: string; price_delta: string | number; currency: string; is_available: boolean; revision: number; group_status: string };
+type Modifier = { id: number; group_id: number; name: string; price_delta: string | number | null; currency: string; is_available: boolean; revision: number; group_status: string };
 type OrderItem = { id: number; item_name: string; quantity: number; unit_price: string | number | null; currency: string; notes: string | null; modifiers: { id: number; modifier_name: string; price_delta: string | number | null; currency: string }[] };
 type OrderEvent = { id: number; fromStatus: string | null; toStatus: string; reason: string | null; actorName: string | null; occurredAt: string };
 type ConfigurationEvent = { id: number; branchId: number | null; subjectType: string; subjectId: number; fromState: string | null; toState: string; reason: string | null; actorName: string | null; occurredAt: string };
@@ -54,7 +54,7 @@ type PageProps = {
 };
 
 const requestKey = () => globalThis.crypto?.randomUUID?.() ?? ('restaurant-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
-const money = (value: string | number, currency: string) => String(value) + ' ' + currency;
+const money = (value: string | number | null, currency: string) => value === null ? 'نیازمند مجوز مشاهده مالی' : String(value) + ' ' + currency;
 const orderStatus: Record<string, string> = {
     submitted: 'ثبت‌شده',
     confirmed: 'تأییدشده',
