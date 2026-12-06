@@ -488,7 +488,7 @@
 - Partial/uncommitted work: no partially written GitHub file is known. Local worktree/dirty status remains unavailable via the GitHub-only environment; no user-local change has been touched or discarded.
 - Tests: no new PHP, TypeScript, Node, browser, MySQL, or concurrency tests were executed in this checkpoint. The static contract count is a source count, not a pass result. No test result is claimed for the new code.
 - Last source-verified SHA before this checkpoint: `07e437eefd4cb0d800188be6a2446ae5805e9afc`. This is a source-inspection checkpoint, not a validated/tested release SHA.
-- Current overall implementation estimate: **50%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
+- Current overall implementation estimate: **51%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
 - Next: audit Store returns, receiving, cash shift, stock valuation visibility and concurrent inventory update paths; then revisit Restaurant billing/KDS and Hospitality/Gaming UI keyboard, mobile, loading, empty and error-state coverage. Continue branch and progress checkpoints. Keep PR #67 Draft and unmerged; defer the full required test matrix until Feature Freeze.
 
 ## Recovery checkpoint — Inventory scope, store returns, stocktake and cash operations (2026-12-06)
@@ -674,3 +674,24 @@
 - Current overall implementation estimate: **50%**. This is a scope estimate only, not validation or release-readiness.
 - Next: continue cross-vertical operational UX and security review, especially Restaurant split bill and settlement edge cases, Gaming station/waitlist UI and Hospitality housekeeping/room status flows. Keep PR #67 Draft/unmerged and defer full validation until Feature Freeze.
 
+
+## Recovery checkpoint — Restaurant and Gaming financial price-query protection (2026-12-06)
+
+- Verified branch HEAD  fde9e971bfa3971abf3934fd293b18cd35c232d8; PR #67 remains open Draft with matching head and base development. No merge performed.
+- Restaurant financial response hardening:
+  - pageData() now selects order-item unit_price and modifier price_delta only when $canViewFinance is true. Both serializers return null for those values otherwise.
+  - Settlement query only runs for finance-view users and is scoped to the current branch.
+  - Menu item price and menu modifier price_delta are selected only with finance view permission; mapping returns null when hidden.
+  - UI types are nullable and the price display helper shows an explicit permission message instead of a blank or fake amount.
+  - Service commit 72351550a0998b3782de385b269a56d5d9d464a1; UI commit f19bc38fff4efbf2455bb6ce4dfa3edc7f329c48; static contracts 39b60e90b371b7dc2f56b114bb011699cfc49ca4 and aa72eb40ece8af88dd41b3a61cd73376496b4f62 (removal of duplicate contract).
+- Gaming financial response hardening:
+  - Session rows now use explicit operational select columns; charge_amount and currency_snapshot are selected only with finance view permission. Both recent and active session queries use the same guarded column list. Existing bill/payment queries were already guarded.
+  - Active tariffs, time packages and catalog services now select rate_amount, package_price and unit_price only with finance view permission; mappings set hidden amounts to null. The managed-tariff list also gates the rate amount.
+  - UI types are nullable and use financialPriceLabel() to show a permission notice. Tariff, package, service options preserve their IDs/names and remain selectable; no business operation was replaced or disabled.
+  - Service session-charge query gate commit e3c9aa20b63c7ffca0a84990a052da937f53581a; tariff/package/service query gate commit 3aa3acf043ed8dd440d1baa31d640cebf5f895c6; Gaming UI commit 3a40368d97fb818e4a0fbf1ae092165f05f3cfa9; Gaming/static finance-query contract commit 469794a7683af65387f339cf61ee2967c7553431; final adjusted contract commit fde9e971bfa3971abf3934fd293b18cd35c232d8.
+- Static contract file now has 37 test declarations. The tests have not been executed.
+- Source-only verification: PR head matches branch; Restaurant queries have conditional order item/modifier/menu price columns and gated settlement retrieval; Gaming computes finance permission before tariff/session queries, price fields are conditional in active and managed catalog selects, UI financial types are nullable, six price display usages route through the permission label helper, and no direct raw rate_amount / package_price / unit_price display remains.
+- No PHP, Pest/PHPUnit, Node, TypeScript, browser, MySQL or concurrency test was run. No success is claimed for unexecuted tests.
+- Files changed: app/Services/Restaurant/RestaurantService.php, resources/js/pages/verticals/restaurant/live/index.tsx, app/Services/Gaming/GamingCenterService.php, resources/js/pages/verticals/gaming/live/index.tsx, tests/Frontend/Assistant4/vertical-ux-contract.test.mjs, and this Progress file.
+- Current overall implementation estimate: **51%**. This is a scope estimate only, not validation or release-readiness.
+- Next: continue auditing Restaurant bill/split settlement UI, Gaming reservation/waitlist and station operation states, Hospitality housekeeping accessibility, and Store POS/cash/return flows. Keep PR #67 Draft/unmerged. Continue deferring the complete test matrix until Feature Freeze.
