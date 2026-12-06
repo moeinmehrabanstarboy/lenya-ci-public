@@ -548,3 +548,26 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - Verify Stripe invoice-paid amount/price matching and checkout/session metadata. Keep tax-inclusive totals distinct from recurring plan subtotal.
 - Find a provider-confirmed Vandar refund reconciliation path; do not mark a refund complete based solely on a submission-accepted/pending response.
 - Review API rate limits / scopes and webhook SSRF controls, then SMS callback state transitions and system event notification.
+
+
+## Stripe recurring invoice validation — plan before implementation
+
+### Finding
+- The current invoice.paid handler checks the linked subscription and PaymentIntent, but it does not explicitly require Invoice status=paid, paid=true, amount_remaining=0, paid_out_of_band=false, matching currency, or an exact configured recurring Price line.
+- A manually marked-paid invoice (out-of-band) must not activate or extend an automatically collected Stripe subscription in this integration.
+- The handler must compare the exact subscription line Price ID against the immutable Price ID used at Checkout; it must not compare tax-inclusive amount_paid against the pre-tax recurring unit amount.
+- The actual captured amount remains the invoice amount_paid (minor units); invoice subtotal and tax stay separate metadata.
+
+### Planned correction
+1. For invoice.paid, require status=paid, paid=true, paid_out_of_band is not true, amount_remaining=0, positive integer amount_paid, valid invoice id, matching currency, and supported subscription billing_reason (subscription_create/subscription_cycle).
+2. Require a complete invoice line list (lines.has_more is false) and exactly one non-proration subscription line whose legacy/new Price ID matches the Stripe Price ID saved on the original Checkout Payment and whose quantity is one.
+3. Derive period_end from that matching line only; reject missing/invalid/expired period end.
+4. Require the existing PaymentIntent resolution path to return a provider PaymentIntent, and verify any Payment row already using it belongs to the same tenant, subscription, plan, currency and Stripe provider before updating invoice metadata.
+5. On a new renewal Payment, preserve the captured total, invoice subtotal, tax and Price ID as separate snapshot values.
+6. Add tests for a valid recurring invoice, out-of-band invoice, unpaid/incomplete invoice, wrong Price ID, wrong currency, and replay.
+7. Do not activate live Stripe checkout or alter owner-controlled prices.
+
+### Constraints
+- Stripe Price ID is the authoritative external recurring Price, not Lenya's local IRR price.
+- Do not infer tax or perform currency conversion.
+- Provider event timestamp ordering remains enforced by ApplySubscriptionProviderTransition.
