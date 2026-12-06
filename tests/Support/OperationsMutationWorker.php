@@ -86,6 +86,18 @@ try {
                 ['idempotency_key' => $payload['idempotency_key']],
             );
         })(),
+        'manufacturing-time-log' => app(ManufacturingService::class)->recordOperationTime(
+            (int) $workspaceId,
+            (int) $payload['order_id'],
+            (int) $payload['operation_id'],
+            $actor,
+            [
+                'operator_user_id' => (int) $payload['operator_user_id'],
+                'started_at' => (string) $payload['started_at'],
+                'ended_at' => (string) $payload['ended_at'],
+                'idempotency_key' => (string) $payload['idempotency_key'],
+            ],
+        ),
         'wbs-revision' => app(ProjectAccountingService::class)->createWbsRevision(
             (int) $workspaceId,
             (int) $payload['project_id'],
