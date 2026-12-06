@@ -1634,6 +1634,38 @@ class ProjectAccountingWorkflowTest extends TestCase
             $this->assertArrayHasKey('valuation', $exception->errors());
         }
 
+        $projects->cancelValuationDraft($workspace->getKey(), $correctionId, $owner);
+        $dashboardAfterCorrectionCancellation = $projects->dashboard($workspace->getKey(), $projectId, $owner);
+        $restoredOriginalView = collect($dashboardAfterCorrectionCancellation['valuations'])
+            ->firstWhere('id', $originalId);
+        $this->assertNotNull($restoredOriginalView);
+        $this->assertFalse($restoredOriginalView->has_active_correction);
+        $this->assertSame('80.0000', $restoredOriginalView->remaining_payable_amount);
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $correctionId,
+            'status' => 'cancelled',
+            'correction_of_id' => null,
+            'cancelled_correction_of_id' => $originalId,
+        ]);
+
+        $correctionData['idempotency_key'] = 'project-milestone-recon-correction-after-cancel';
+        $correctionId = $projects->createValuation(
+            $workspace->getKey(),
+            $projectId,
+            $contractId,
+            $owner,
+            $correctionData,
+        );
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $correctionId,
+            'correction_of_id' => $originalId,
+            'status' => 'draft',
+        ]);
+
         $correctionEntryId = $projects->approveValuation($workspace->getKey(), $correctionId, $owner);
         $this->assertDatabaseHas('ledger_entries', [
             'tenant_id' => $tenant->getKey(),
