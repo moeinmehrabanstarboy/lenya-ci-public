@@ -508,6 +508,33 @@ class ManufacturingWorkflowTest extends TestCase
             'actual_minutes' => '30.0000',
         ]);
 
+        DB::table('manufacturing_operation_time_logs')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'operation_id' => $overlapOperationId,
+            'operator_user_id' => $owner->getKey(),
+            'started_at' => '2026-06-15 10:30:00',
+            'ended_at' => null,
+            'minutes' => '0.0000',
+            'note' => 'آزمون بازه باز',
+            'idempotency_key' => 'mfg-open-ended-time-log-seed',
+            'payload_hash' => str_repeat('0', 64),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        try {
+            $service->recordOperationTime($workspace->getKey(), $overlapOrderId, $overlapOperationId, $owner, [
+                'operator_user_id' => $owner->getKey(),
+                'started_at' => '2026-06-15 10:15:00',
+                'ended_at' => '2026-06-15 10:45:00',
+                'idempotency_key' => 'mfg-open-ended-time-log-overlap',
+            ]);
+            $this->fail('An open-ended time log must block overlapping operator time entries.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('started_at', $exception->errors());
+        }
+
         $service->updateOperationStatus($workspace->getKey(), $orderId, $orderOperationId, $owner, 'complete', [
             'idempotency_key' => 'mfg-operation-complete-test-0001',
         ]);
