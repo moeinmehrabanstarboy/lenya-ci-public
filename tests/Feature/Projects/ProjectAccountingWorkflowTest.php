@@ -1617,6 +1617,9 @@ class ProjectAccountingWorkflowTest extends TestCase
         $this->assertTrue($originalValuationView->has_active_correction);
         $this->assertSame('0.0000', $originalValuationView->remaining_payable_amount);
         $this->assertFalse($originalValuationView->can_release_retention);
+        $draftCorrectionView = collect($dashboardWithDraftCorrection['valuations'])->firstWhere('id', $correctionId);
+        $this->assertNotNull($draftCorrectionView);
+        $this->assertSame('0.0000', $draftCorrectionView->remaining_payable_amount);
 
         try {
             $projects->recordValuationSettlement($workspace->getKey(), $originalId, $owner, [
