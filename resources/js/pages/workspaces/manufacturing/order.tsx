@@ -7,6 +7,7 @@ import {
     PackageCheck,
     ReceiptText,
 } from 'lucide-react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -263,10 +264,15 @@ function Empty({ children }: { children: string }) {
         </p>
     );
 }
-function sendAction(url: string, prefix: string, message: string) {
+function sendAction(
+    url: string,
+    prefix: string,
+    message: string,
+    extraData: Record<string, string> = {},
+) {
     router.post(
         url,
-        { idempotency_key: key(prefix) },
+        { idempotency_key: key(prefix), ...extraData },
         {
             preserveScroll: true,
             onError: () => window.alert(message),
@@ -277,6 +283,7 @@ function sendAction(url: string, prefix: string, message: string) {
 export default function ManufacturingOrderPage() {
     const props = usePage().props as unknown as Props;
     const { order } = props;
+    const [wipVarianceReason, setWipVarianceReason] = useState('');
     const base = '/workspaces/' + props.workspaceId + '/manufacturing';
     const orderUrl = base + '/orders/' + order.id;
 
@@ -936,6 +943,21 @@ export default function ManufacturingOrderPage() {
                                         >
                                             توقف موقت
                                         </Button>
+                                        {props.canManageFinance &&
+                                            Number(props.wipBalance ?? '0') >
+                                                0 && (
+                                                <div className="w-full max-w-xl">
+                                                    <Field
+                                                        label="دلیل تسویه واریانس WIP"
+                                                        value={wipVarianceReason}
+                                                        onChange={
+                                                            setWipVarianceReason
+                                                        }
+                                                        placeholder="مثلاً مصرف مازاد مواد پس از خروجی نهایی"
+                                                        required
+                                                    />
+                                                </div>
+                                            )}
                                         <Button
                                             variant="outline"
                                             onClick={() =>
@@ -944,6 +966,10 @@ export default function ManufacturingOrderPage() {
                                                         '/status/complete',
                                                     'mfg-complete',
                                                     'تکمیل سفارش انجام نشد.',
+                                                    {
+                                                        wip_variance_reason:
+                                                            wipVarianceReason,
+                                                    },
                                                 )
                                             }
                                         >
