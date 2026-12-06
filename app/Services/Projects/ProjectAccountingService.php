@@ -4004,7 +4004,33 @@ final class ProjectAccountingService
         if ((string) $document->disk !== 'local'
             || $extensionPattern === null
             || ! is_string($document->path)
-            || preg_match($pathPattern, $document->path) !== 1) {
+            || preg_match($pathPattern, $document->path) !== 1
+            || ! is_string($document->sha256)
+            || preg_match('/^[a-f0-9]{64}$/i', $document->sha256) !== 1) {
+            abort(404);
+        }
+
+        $disk = Storage::disk((string) $document->disk);
+        $stream = $disk->readStream((string) $document->path);
+        if (! is_resource($stream)) {
+            $this->audit($tenant, $workspace, $actor, 'projects.document.integrity_failed', $documentId, [
+                'reason' => 'file_missing_or_unreadable',
+            ]);
+            abort(404);
+        }
+
+        $hashContext = hash_init('sha256');
+        try {
+            $bytesRead = hash_update_stream($hashContext, $stream);
+        } finally {
+            fclose($stream);
+        }
+        $actualHash = hash_final($hashContext);
+
+        if ($bytesRead === false || ! hash_equals(strtolower($document->sha256), strtolower($actualHash))) {
+            $this->audit($tenant, $workspace, $actor, 'projects.document.integrity_failed', $documentId, [
+                'reason' => 'sha256_mismatch',
+            ]);
             abort(404);
         }
 
