@@ -1804,7 +1804,10 @@ export default function OperationsLivePage({
                             <SelectField
                                 label="نوع گردش"
                                 value={val('direction', 'in')}
-                                onChange={(v) => set('direction', v)}
+                                onChange={(v) => {
+                                    set('direction', v);
+                                    if (v === 'out') set('opening_valuation', '0');
+                                }}
                                 options={[
                                     { value: 'in', label: 'ورود' },
                                     { value: 'out', label: 'خروج' },
