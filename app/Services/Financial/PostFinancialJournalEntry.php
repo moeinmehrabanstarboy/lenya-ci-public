@@ -342,7 +342,7 @@ class PostFinancialJournalEntry
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $productionOrderId)
             ->lockForUpdate()
-            ->first(['id', 'branch_id']);
+            ->first(['id', 'branch_id', 'warehouse_id', 'product_id']);
 
         $wipEntry = DB::table('manufacturing_wip_entries')
             ->where('tenant_id', $tenant->getKey())
@@ -350,7 +350,16 @@ class PostFinancialJournalEntry
             ->where('id', $data['source_id'])
             ->where('production_order_id', $productionOrderId)
             ->lockForUpdate()
-            ->first(['entry_type', 'source_type', 'created_by']);
+            ->first([
+                'entry_type',
+                'source_type',
+                'source_id',
+                'quantity',
+                'unit_cost',
+                'amount',
+                'currency',
+                'created_by',
+            ]);
 
         if (! $order || ! $wipEntry
             || (int) $wipEntry->created_by !== (int) $actor->getKey()
@@ -359,6 +368,176 @@ class PostFinancialJournalEntry
                 || ($wipEntry->source_type === 'production_output' && $wipEntry->entry_type === 'credit')
             )) {
             throw new AuthorizationException('The WIP source is not a valid material issue or finished output for this order.');
+        }
+
+        if (Decimal::compare((string) $wipEntry->amount, '0') <= 0
+            || Decimal::compare((string) $wipEntry->quantity, '0') <= 0
+            || Decimal::compare((string) $wipEntry->unit_cost, '0') <= 0
+            || strtoupper((string) ($data['currency'] ?? '')) !== strtoupper((string) $wipEntry->currency)) {
+            throw ValidationException::withMessages([
+                'lines' => 'The manufacturing journal amount, quantity, unit cost and currency must match a positive immutable WIP source.',
+            ]);
+        }
+
+        if ($wipEntry->source_type === 'material_issue') {
+            $source = DB::table('manufacturing_material_issues')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $wipEntry->source_id)
+                ->where('production_order_id', $productionOrderId)
+                ->first(['inventory_movement_id', 'product_id', 'warehouse_id', 'quantity', 'created_by']);
+            $expectedMovementType = 'manufacturing_consumption';
+        } else {
+            $source = DB::table('manufacturing_production_outputs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $wipEntry->source_id)
+                ->where('production_order_id', $productionOrderId)
+                ->first(['inventory_movement_id', 'product_id', 'warehouse_id', 'quantity', 'created_by']);
+            $expectedMovementType = 'manufacturing_output';
+        }
+
+        if (! $source
+            || (int) $source->created_by !== (int) $actor->getKey()
+            || (int) $source->product_id !== (int) $order->product_id
+            || (int) $source->warehouse_id !== (int) $order->warehouse_id
+            || Decimal::compare((string) $source->quantity, (string) $wipEntry->quantity) !== 0) {
+            throw AuthorizationException::withMessages([
+                'source' => 'The manufacturing WIP entry does not match an authentic source document for this order.',
+            ]);
+        }
+
+        $movement = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $source->inventory_movement_id)
+            ->where('type', $expectedMovementType)
+            ->where('reference_type', 'manufacturing_order')
+            ->where('reference_id', $productionOrderId)
+            ->lockForUpdate()
+            ->first([
+                'id',
+                'product_id',
+                'warehouse_id',
+                'quantity',
+                'unit_cost',
+                'total_cost',
+                'valuation_currency',
+                'created_by',
+            ]);
+
+        $warehouse = DB::table('operations_warehouses')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $source->warehouse_id)
+            ->where('status', 'active')
+            ->first(['branch_id']);
+
+        $movementQuantityMatches = $movement
+            && ($expectedMovementType === 'manufacturing_consumption'
+                ? Decimal::compare((string) $movement->quantity, '-'.(string) $source->quantity) === 0
+                : Decimal::compare((string) $movement->quantity, (string) $source->quantity) === 0);
+
+        if (! $movement || ! $warehouse
+            || (int) $movement->created_by !== (int) $actor->getKey()
+            || (int) $movement->product_id !== (int) $source->product_id
+            || (int) $movement->warehouse_id !== (int) $source->warehouse_id
+            || ! $movementQuantityMatches
+            || $movement->unit_cost === null
+            || $movement->total_cost === null
+            || $movement->valuation_currency === null
+            || Decimal::compare((string) $movement->unit_cost, '0') <= 0
+            || Decimal::compare((string) $movement->total_cost, '0') <= 0
+            || Decimal::compare((string) $movement->unit_cost, (string) $wipEntry->unit_cost) !== 0
+            || Decimal::compare((string) $movement->total_cost, (string) $wipEntry->amount) !== 0
+            || strtoupper((string) $movement->valuation_currency) !== strtoupper((string) $wipEntry->currency)
+            || (int) ($warehouse->branch_id ?? 0) !== (int) ($order->branch_id ?? 0)) {
+            throw ValidationException::withMessages([
+                'source' => 'The stock movement, WIP snapshot and production-order branch do not reconcile exactly.',
+            ]);
+        }
+
+        $mappings = [];
+        foreach ([
+            'work_in_progress_asset' => ['asset', 'debit'],
+            'inventory_asset' => ['asset', 'debit'],
+        ] as $mappingRole => [$expectedType, $expectedSide]) {
+            $mapping = DB::table('manufacturing_ledger_account_mappings')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('mapping_role', $mappingRole)
+                ->orderByDesc('revision')
+                ->lockForUpdate()
+                ->first(['chart_account_id']);
+
+            if (! $mapping) {
+                throw ValidationException::withMessages([
+                    'lines' => 'Finance must configure both WIP and Inventory control accounts before manufacturing posting.',
+                ]);
+            }
+
+            $account = DB::table('financial_chart_accounts as accounts')
+                ->where('accounts.tenant_id', $tenant->getKey())
+                ->where('accounts.workspace_id', $workspace->getKey())
+                ->where('accounts.id', $mapping->chart_account_id)
+                ->where('accounts.account_type', $expectedType)
+                ->where('accounts.normal_side', $expectedSide)
+                ->where('accounts.is_active', true)
+                ->whereNull('accounts.financial_account_id')
+                ->whereNull('accounts.financial_category_id')
+                ->whereNotExists(function ($children): void {
+                    $children->selectRaw('1')
+                        ->from('financial_chart_accounts as child_accounts')
+                        ->whereColumn('child_accounts.tenant_id', 'accounts.tenant_id')
+                        ->whereColumn('child_accounts.workspace_id', 'accounts.workspace_id')
+                        ->whereColumn('child_accounts.parent_account_id', 'accounts.id');
+                })
+                ->lockForUpdate()
+                ->first(['accounts.id']);
+
+            if (! $account) {
+                throw ValidationException::withMessages([
+                    'lines' => 'A manufacturing control-account mapping is inactive or is no longer a compatible leaf account.',
+                ]);
+            }
+
+            $mappings[$mappingRole] = (int) $account->id;
+        }
+
+        if ($mappings['work_in_progress_asset'] === $mappings['inventory_asset']) {
+            throw ValidationException::withMessages([
+                'lines' => 'WIP and Inventory must use different control accounts.',
+            ]);
+        }
+
+        $expectedLines = $wipEntry->source_type === 'material_issue'
+            ? [
+                ['chart_account_id' => $mappings['work_in_progress_asset'], 'side' => 'debit'],
+                ['chart_account_id' => $mappings['inventory_asset'], 'side' => 'credit'],
+            ]
+            : [
+                ['chart_account_id' => $mappings['inventory_asset'], 'side' => 'debit'],
+                ['chart_account_id' => $mappings['work_in_progress_asset'], 'side' => 'credit'],
+            ];
+
+        $submittedLines = $data['lines'] ?? [];
+        if (! is_array($submittedLines) || count($submittedLines) !== 2) {
+            throw ValidationException::withMessages([
+                'lines' => 'A manufacturing inventory journal must contain exactly two control-account lines.',
+            ]);
+        }
+
+        foreach ($expectedLines as $expectedIndex => $expectedLine) {
+            $submittedLine = $submittedLines[$expectedIndex] ?? null;
+            if (! is_array($submittedLine)
+                || (int) ($submittedLine['chart_account_id'] ?? 0) !== $expectedLine['chart_account_id']
+                || ($submittedLine['side'] ?? null) !== $expectedLine['side']
+                || (! is_string($submittedLine['amount'] ?? null) && ! is_int($submittedLine['amount'] ?? null))
+                || Decimal::compare((string) ($submittedLine['amount'] ?? '0'), (string) $wipEntry->amount) !== 0) {
+                throw ValidationException::withMessages([
+                    'lines' => 'Manufacturing journal lines must match the exact WIP/Inventory accounts, direction and source amount.',
+                ]);
+            }
         }
 
         $branchId = $order->branch_id === null ? null : (int) $order->branch_id;
