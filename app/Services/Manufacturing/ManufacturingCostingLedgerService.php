@@ -9,6 +9,7 @@ use App\Services\Financial\PostFinancialJournalEntry;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -181,7 +182,7 @@ final class ManufacturingCostingLedgerService
                 'currency' => $currency,
                 'idempotency_key' => $idempotencyKey,
                 'description' => 'Manufacturing '.$sourceLabel.' · '.$order->order_number,
-                'occurred_at' => \Carbon\CarbonImmutable::parse((string) $entry->occurred_at, 'UTC')->toIso8601String(),
+                'occurred_at' => CarbonImmutable::parse((string) $entry->occurred_at, 'UTC')->toIso8601String(),
                 'source_type' => $journalSourceType,
                 'source_id' => $journalSourceId,
                 'branch_id' => $order->branch_id === null ? null : (int) $order->branch_id,
@@ -667,13 +668,11 @@ final class ManufacturingCostingLedgerService
             ->where('ledger_entry_id', $originalLink->ledger_entry_id)
             ->get(['chart_account_id', 'side', 'amount']);
 
-        $originalDebit = $originalLines->first(static fn (object $line): bool =>
-            $line->side === 'debit'
+        $originalDebit = $originalLines->first(static fn (object $line): bool => $line->side === 'debit'
             && (int) $line->chart_account_id === (int) $originalLink->debit_chart_account_id
             && Decimal::compare((string) $line->amount, (string) $original->amount) === 0
         );
-        $originalCredit = $originalLines->first(static fn (object $line): bool =>
-            $line->side === 'credit'
+        $originalCredit = $originalLines->first(static fn (object $line): bool => $line->side === 'credit'
             && (int) $line->chart_account_id === (int) $originalLink->credit_chart_account_id
             && Decimal::compare((string) $line->amount, (string) $original->amount) === 0
         );
