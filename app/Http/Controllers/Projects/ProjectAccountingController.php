@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Services\Projects\ProjectAccountingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -393,10 +392,26 @@ final class ProjectAccountingController extends Controller
 
     public function downloadDocument(Request $request, int $workspace, int $document): StreamedResponse
     {
-        $row = $this->projects->document($workspace, $document, $this->actor($request));
-        abort_unless(Storage::disk((string) $row['disk'])->exists((string) $row['path']), 404);
+        $row = $this->projects->documentDownload($workspace, $document, $this->actor($request));
+        $stream = $row['verified_stream'] ?? null;
+        abort_unless(is_resource($stream), 404);
 
-        return Storage::disk((string) $row['disk'])->download((string) $row['path'], (string) $row['original_name']);
+        return response()->streamDownload(
+            static function () use ($stream): void {
+                try {
+                    fpassthru($stream);
+                } finally {
+                    fclose($stream);
+                }
+            },
+            (string) $row['original_name'],
+            [
+                'Content-Type' => (string) $row['mime_type'],
+                'Content-Length' => (string) $row['size_bytes'],
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store',
+            ],
+        );
     }
 
     public function periodReport(Request $request, int $workspace): Response
