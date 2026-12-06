@@ -251,7 +251,7 @@ final class WebhookDeliveryQueueTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $policy = \Mockery::mock(WebhookUrlPolicy::class);
+        $policy = Mockery::mock(WebhookUrlPolicy::class);
         $policy->shouldReceive('resolve')
             ->once()
             ->with('https://trusted.example.test/events')
