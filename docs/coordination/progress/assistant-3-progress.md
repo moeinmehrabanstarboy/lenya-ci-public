@@ -971,3 +971,22 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
   - `tests/Feature/Plans/PlansPageTest.php`
 - The new page regression and TypeScript build have not yet been executed.
 - Latest application code SHA: `b96e8225585f39a76a34a4b3524c460a3ecc619c`.
+
+
+## Stuck integration recovery variable binding audit — plan before implementation
+
+### Finding
+- `recoverSms` stores its transaction result in `$recoveredDelivery` (an integer ID) but checks/dispatches `$recoveredId`, which is undefined. Stale SMS messages are therefore not requeued.
+- `recoverWebhooks` stores its transaction result in `$recoveredId` (an array containing ID + manual retry generation) but checks/dispatches `$recoveredDelivery`, also undefined. Stale Webhooks are therefore not requeued.
+- The combined stale worker Feature test already asserts both SMS and Webhook dispatches, including the manual retry generation 2 case; it will catch the corrections.
+
+### Planned correction
+1. Rename the SMS result to `$recoveredId` to match its integer return type and dispatch.
+2. Rename the Webhook result to `$recoveredDelivery` to match its ID/generation array and dispatch.
+3. Inspect the remaining Import and SMS-report recovery result paths for equivalent mismatches.
+4. Keep row locking, stale cutoff, generation fences and compare-and-swap updates unchanged.
+5. The existing `test_stale_sms_webhook_and_import_workers_are_requeued_without_replaying_fresh_workers` remains the regression.
+
+### Constraints
+- Recovery must not create another import, message, endpoint, or delivery; it only requeues the existing idempotent work.
+- Do not weaken stale worker fencing or manual retry generation protections.
