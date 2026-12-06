@@ -87,6 +87,11 @@ final class WorkspaceTaxInvoiceController extends Controller
             ->map(static function (object $profile) use ($branchScope): array {
                 $isSharedWorkspaceProfile = $profile->branch_id === null;
                 $maskSharedIdentifiers = $branchScope !== null && $isSharedWorkspaceProfile;
+                $mask = static fn (?string $value, int $visible = 4): ?string => $value === null || $value === ''
+                    ? null
+                    : (mb_strlen($value) <= $visible
+                        ? str_repeat('•', mb_strlen($value))
+                        : '••••'.mb_substr($value, -$visible));
 
                 return [
                     'id' => (int) $profile->id,
@@ -94,13 +99,13 @@ final class WorkspaceTaxInvoiceController extends Controller
                     'branchName' => $profile->branch_name,
                     'sellerLegalName' => (string) $profile->seller_legal_name,
                     'taxpayerIdentifier' => $maskSharedIdentifiers
-                        ? '••••'.mb_substr((string) $profile->taxpayer_identifier, -4)
+                        ? $mask((string) $profile->taxpayer_identifier)
                         : (string) $profile->taxpayer_identifier,
                     'terminalId' => $maskSharedIdentifiers
-                        ? '•••'.mb_substr((string) $profile->terminal_id, -3)
+                        ? $mask((string) $profile->terminal_id, 3)
                         : (string) $profile->terminal_id,
-                    'economicCode' => $maskSharedIdentifiers && filled($profile->economic_code)
-                        ? '••••'.mb_substr((string) $profile->economic_code, -4)
+                    'economicCode' => $maskSharedIdentifiers
+                        ? $mask($profile->economic_code === null ? null : (string) $profile->economic_code)
                         : $profile->economic_code,
                     'identifiersMasked' => $maskSharedIdentifiers,
                     'environment' => (string) $profile->environment,
