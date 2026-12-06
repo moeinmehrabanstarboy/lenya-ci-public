@@ -73,12 +73,12 @@ Route::middleware($dashboardMiddleware)
 
         Route::put('/inventory/warehouse', [RestaurantController::class, 'saveInventoryWarehouse'])
             ->middleware('throttle:30,1')
-            ->name('workspaces.restaurant.inventory.warehouse');
+            ->name('inventory.warehouse');
 
         Route::post('/menu/items/{menuItem}/recipe', [RestaurantController::class, 'saveMenuItemRecipe'])
             ->whereNumber('menuItem')
             ->middleware('throttle:30,1')
-            ->name('workspaces.restaurant.menu-items.recipe');
+            ->name('menu.items.recipe');
     Route::post('/menu/items/{menuItem}/modifier-groups', [RestaurantController::class, 'attachModifierGroup'])
             ->middleware('throttle:30,1')
             ->name('workspaces.restaurant.menu-items.modifier-groups.store');
