@@ -548,16 +548,12 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $metadata['branch_id'] ?? 0)
                 ->exists(),
-            'restaurant_menu_entity' => match ($metadata['subject_type'] ?? null) {
-                'menu_category' => DB::table('restaurant_menu_categories'),
-                'menu_item' => DB::table('restaurant_menu_items'),
-                'modifier_group' => DB::table('restaurant_modifier_groups'),
-                'modifier' => DB::table('restaurant_modifiers'),
-                default => null,
-            }?->where('id', $subjectId)
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->exists() ?? false,
+            'restaurant_menu_entity' => $this->restaurantMenuEntityExists(
+                $subjectId,
+                $tenant,
+                $workspace,
+                $metadata,
+            ),
             'restaurant_reservation' => DB::table('restaurant_reservations')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
@@ -2394,6 +2390,36 @@ class RecordAuditEvent
         }
 
         return $normalized;
+    }
+
+    /**
+     * Resolve only allowlisted Restaurant menu entity tables before validating the
+     * audit subject. Keeping table selection separate avoids an unsafe dynamic table
+     * name and ensures unknown subject types fail closed.
+     */
+    private function restaurantMenuEntityExists(
+        int $subjectId,
+        Tenant $tenant,
+        Workspace $workspace,
+        array $metadata,
+    ): bool {
+        $table = match ($metadata['subject_type'] ?? null) {
+            'menu_category' => 'restaurant_menu_categories',
+            'menu_item' => 'restaurant_menu_items',
+            'modifier_group' => 'restaurant_modifier_groups',
+            'modifier' => 'restaurant_modifiers',
+            default => null,
+        };
+
+        if ($table === null) {
+            return false;
+        }
+
+        return DB::table($table)
+            ->where('id', $subjectId)
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->exists();
     }
 
     private function assertBranchMembershipAuditReferences(
