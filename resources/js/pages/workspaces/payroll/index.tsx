@@ -167,12 +167,15 @@ export default function WorkspacePayrollIndex(props: Props) {
         contract_number: '',
         employment_type: 'permanent',
         job_title: '',
+        department_name: '',
         starts_on: today,
         ends_on: '',
         pay_frequency: 'monthly',
         base_salary: '',
+        weekly_working_hours: '',
         currency: workspace.currency ?? 'IRR',
         branch_id: '',
+        cost_center_id: '',
     });
     const periodForm = useForm({
         period_code: '',
@@ -796,7 +799,10 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                     contractForm.reset(
                                                         'contract_number',
                                                         'job_title',
+                                                        'department_name',
                                                         'base_salary',
+                                                        'weekly_working_hours',
+                                                        'cost_center_id',
                                                     ),
                                             },
                                         );
@@ -874,6 +880,19 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             }
                                         />
                                     </div>
+                                    <div className="space-y-2">
+                                        <Label>دپارتمان</Label>
+                                        <Input
+                                            value={contractForm.data.department_name}
+                                            onChange={(event) =>
+                                                contractForm.setData(
+                                                    'department_name',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                        <InputError message={contractForm.errors.department_name} />
+                                    </div>
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="space-y-2">
                                             <Label>شروع</Label>
@@ -905,6 +924,42 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                     )
                                                 }
                                             />
+                                        </div>
+                                    </div>
+                                    <div className="grid gap-3 md:grid-cols-2">
+                                        <div className="space-y-2">
+                                            <Label>مرکز هزینه قرارداد</Label>
+                                            <select
+                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                value={contractForm.data.cost_center_id}
+                                                onChange={(event) =>
+                                                    contractForm.setData('cost_center_id', event.target.value)
+                                                }
+                                            >
+                                                <option value="">استفاده از مرکز هزینه پرسنل</option>
+                                                {props.costCenters.map((item) => (
+                                                    <option key={item.id} value={item.id}>
+                                                        {item.name}
+                                                        {item.branch_id === null ? ' · عمومی' : ''}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <InputError message={contractForm.errors.cost_center_id} />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label>ساعات کاری هفتگی (اختیاری)</Label>
+                                            <Input
+                                                type="number"
+                                                inputMode="decimal"
+                                                min="0.01"
+                                                max="168"
+                                                step="0.01"
+                                                value={contractForm.data.weekly_working_hours}
+                                                onChange={(event) =>
+                                                    contractForm.setData('weekly_working_hours', event.target.value)
+                                                }
+                                            />
+                                            <InputError message={contractForm.errors.weekly_working_hours} />
                                         </div>
                                     </div>
                                     <div className="space-y-2">
