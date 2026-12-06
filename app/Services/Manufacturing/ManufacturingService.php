@@ -2916,6 +2916,29 @@ final class ManufacturingService
                 }
             }
 
+            $hasForeignBranchCenter = DB::table('manufacturing_bom_operations as operations')
+                ->join('manufacturing_work_centers as centers', function ($join): void {
+                    $join->on('centers.id', '=', 'operations.work_center_id')
+                        ->on('centers.tenant_id', '=', 'operations.tenant_id')
+                        ->on('centers.workspace_id', '=', 'operations.workspace_id');
+                })
+                ->where('operations.tenant_id', $tenant->getKey())
+                ->where('operations.workspace_id', $workspace->getKey())
+                ->where('operations.bom_id', $bomId)
+                ->whereNotNull('centers.branch_id')
+                ->when(
+                    $branchId === null,
+                    static fn ($query) => $query->whereNotNull('centers.branch_id'),
+                    static fn ($query) => $query->where('centers.branch_id', '<>', $branchId),
+                )
+                ->exists();
+
+            if ($hasForeignBranchCenter) {
+                throw ValidationException::withMessages([
+                    'bom_id' => 'فرمول انتخاب‌شده شامل مرکز تولید شعبه دیگری است و برای سفارش این شعبه قابل استفاده نیست.',
+                ]);
+            }
+
             if (! $canUseWorkspaceWideCenters && DB::table('manufacturing_bom_operations as operations')
                 ->join('manufacturing_work_centers as centers', function ($join): void {
                     $join->on('centers.id', '=', 'operations.work_center_id')
