@@ -12,6 +12,7 @@ use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -287,7 +288,7 @@ final class WorkspaceTaxInvoiceController extends Controller
                     ? $this->decryptProfileSnapshot($event->after_snapshot_ciphertext)
                     : null,
                 'actorName' => $event->actor_name,
-                'occurredAt' => $event->occurred_at,
+                'occurredAt' => Carbon::parse((string) $event->occurred_at, 'UTC')->toIso8601String(),
             ]);
 
         return Inertia::render('workspaces/tax-invoices/index', [
@@ -435,6 +436,10 @@ final class WorkspaceTaxInvoiceController extends Controller
             'workspace' => [
                 'id' => (int) $lockedWorkspace->getKey(),
                 'name' => (string) $lockedWorkspace->name,
+                'timezone' => (string) (DB::table('organizations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->value('timezone') ?: config('app.timezone', 'UTC')),
             ],
             'submission' => [
                 'id' => (int) $record->id,
@@ -448,10 +453,16 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'providerTrackingId' => $record->provider_tracking_id,
                 'attempts' => (int) $record->attempts,
                 'lastErrorCode' => $record->last_error_code,
-                'createdAt' => $record->created_at,
-                'submittedAt' => $record->submitted_at,
-                'confirmedAt' => $record->confirmed_at,
-                'cancelledAt' => $record->cancelled_at,
+                'createdAt' => Carbon::parse((string) $record->created_at, 'UTC')->toIso8601String(),
+                'submittedAt' => $record->submitted_at === null
+                    ? null
+                    : Carbon::parse((string) $record->submitted_at, 'UTC')->toIso8601String(),
+                'confirmedAt' => $record->confirmed_at === null
+                    ? null
+                    : Carbon::parse((string) $record->confirmed_at, 'UTC')->toIso8601String(),
+                'cancelledAt' => $record->cancelled_at === null
+                    ? null
+                    : Carbon::parse((string) $record->cancelled_at, 'UTC')->toIso8601String(),
                 'cancelledBy' => $record->cancelled_by === null ? null : (int) $record->cancelled_by,
                 'cancelReason' => $record->cancel_reason,
             ],
