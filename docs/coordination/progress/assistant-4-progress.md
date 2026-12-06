@@ -488,7 +488,7 @@
 - Partial/uncommitted work: no partially written GitHub file is known. Local worktree/dirty status remains unavailable via the GitHub-only environment; no user-local change has been touched or discarded.
 - Tests: no new PHP, TypeScript, Node, browser, MySQL, or concurrency tests were executed in this checkpoint. The static contract count is a source count, not a pass result. No test result is claimed for the new code.
 - Last source-verified SHA before this checkpoint: `07e437eefd4cb0d800188be6a2446ae5805e9afc`. This is a source-inspection checkpoint, not a validated/tested release SHA.
-- Current overall implementation estimate: **46%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
+- Current overall implementation estimate: **47%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
 - Next: audit Store returns, receiving, cash shift, stock valuation visibility and concurrent inventory update paths; then revisit Restaurant billing/KDS and Hospitality/Gaming UI keyboard, mobile, loading, empty and error-state coverage. Continue branch and progress checkpoints. Keep PR #67 Draft and unmerged; defer the full required test matrix until Feature Freeze.
 
 ## Recovery checkpoint — Inventory scope, store returns, stocktake and cash operations (2026-12-06)
@@ -592,4 +592,24 @@
 - Last source-verified SHA before this checkpoint: `8c4cb77a41a78fa1297f7e796e3a6f3b80d9b870`. Local worktree dirty state remains unobservable through GitHub-only tooling; no local changes were altered or discarded.
 - Current overall implementation estimate: **46%**. This is a scope estimate, not test coverage or release readiness.
 - Next: inspect and harden remaining Restaurant settlement/order cancellation edges, Gaming reservation/waitlist and UI error states, Store cash/return/receiving UX, and Hospitality housekeeping/room transitions. Keep PR #67 Draft/unmerged. Continue deferring the full test matrix until Feature Freeze.
+
+## Recovery checkpoint — Gaming settlement retry and Restaurant cancellation lock order (2026-12-06)
+
+- Verified branch HEAD `4b505a9552cce455869f3a8e2cd8c07fcd9be80f`. PR #67 remains open Draft, its head SHA matches the branch, and its base remains `development`. No merge performed.
+- Gaming full-session settlement exact retry:
+  - `GamingCenterService::settleSession()` now uses a transaction, checks finance permission and request key, locks the completed session and bill, derives a dedicated settlement idempotency key and checks for an existing payment before recalculating the balance.
+  - Existing retry is accepted only when Tenant/Workspace/Branch/Session/Bill plus account/category/actor match; it returns the original ledger entry. A reused key for another operation fails. New settlement still requires a positive remaining balance and delegates to the existing bill-payment service.
+  - Extended `GamingSessionWorkflowTest::test_time_package_services_and_partial_payments_produce_an_itemized_bill()` to pay partially, settle the remainder through the full-settlement endpoint, and replay the identical settlement request without adding another payment/ledger entry.
+  - Static contract `Gaming full-session settlement returns the original payment on an exact retry` added. Commits: `0f29b5308c280303423054cbc75e52cded84bad6`, `f620b4c71fdac4df04e50237eb70bfe06b822cbe`, `8313b659921666b6ea04583475ec6665633cd71b`.
+- Restaurant reservation/order cancellation lock order:
+  - `RestaurantService::transitionOrder()` now locks a linked seated reservation before its dining table when cancelling an order; it reuses that locked row for the reservation transition/event. This matches the established `createOrder()` and reservation-transition reservation → table order.
+  - Source re-read confirmed reservation lookup at method offset 3438 before table lookup at 4692; braces are balanced. No runtime concurrency test was performed.
+  - Static contract `Restaurant order cancellation locks a linked seated reservation before its dining table` added.
+  - Commits: `e940256309b7a077e17dfae7270e6cc4f5299024` (initial lock reorder), `b3cbbc0ac39ade1c63b27da8fe92d8b5706b2404` (correct block structure), `4b505a9552cce455869f3a8e2cd8c07fcd9be80f` (static contract).
+- Restaurant Recipe/ingredient integration remains a confirmed gap in the current branch: no Recipe/ingredient schema or references from `RestaurantService` to Shared Operations stock/movement services. New contract doc `docs/coordination/contracts/assistant-4-restaurant-inventory-contract.md` defines the required branch warehouse, recipe revision, reservation-on-submit, consume-on-complete, release-on-cancel, idempotency and isolation contract; it is documentation only, not implementation.
+- Assistant-4 static frontend contract file now has 31 test declarations. They have not been executed. Gaming Feature test changes have not been run. No PHP, Node, TypeScript, browser, MySQL or concurrency test was executed.
+- Files changed since prior checkpoint: `app/Services/Gaming/GamingCenterService.php`, `tests/Feature/Gaming/GamingSessionWorkflowTest.php`, `app/Services/Restaurant/RestaurantService.php`, `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`, and this Progress file. The Restaurant inventory contract doc was added in the preceding checkpoint and remains the current documented dependency.
+- Local worktree/dirty state remains unobservable through GitHub-only tooling; no local changes were altered or discarded.
+- Current overall implementation estimate: **47%**. This is a scope estimate only, not test coverage or release readiness.
+- Next: continue auditing Restaurant bill/split settlement and UX failure states, Gaming reservation/waitlist UI and station concurrency, Store cash/return/receiving UX, and Hospitality housekeeping/room state transitions. Keep PR #67 Draft/unmerged. Continue deferring the full validation matrix until Feature Freeze.
 
