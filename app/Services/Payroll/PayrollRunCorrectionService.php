@@ -833,6 +833,62 @@ final class PayrollRunCorrectionService
                 array_merge($priorPostedLines->all(), $correction->lines->all()),
             );
 
+            $payrollPayables = DB::table('financial_payables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereIn('payroll_slip_id', $runSlips->pluck('id')->all())
+                ->orderBy('payroll_slip_id')
+                ->lockForUpdate()
+                ->get([
+                    'id',
+                    'payroll_slip_id',
+                    'branch_id',
+                    'currency',
+                    'total_amount',
+                    'paid_amount',
+                    'status',
+                    'due_date',
+                ]);
+
+            if ($payrollPayables->isNotEmpty()) {
+                if ($payrollPayables->count() !== $runSlips->count()) {
+                    throw ValidationException::withMessages([
+                        'payroll_payables' => 'اتصال پرداختنی به فیش‌های این اجرا کامل نیست؛ اصلاحیه متوقف شد.',
+                    ]);
+                }
+
+                $payableIds = $payrollPayables->pluck('id')->all();
+                $hasUnreversedPayments = DB::table('financial_payable_payments')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->whereIn('payable_id', $payableIds)
+                    ->whereNull('reversed_at')
+                    ->exists();
+
+                if ($hasUnreversedPayments
+                    || $payrollPayables->contains(
+                        static fn (object $payable): bool => Decimal::compare((string) $payable->paid_amount, '0') > 0,
+                    )) {
+                    throw ValidationException::withMessages([
+                        'payroll_payables' => 'برای یکی از فیش‌ها پرداخت ثبت شده است؛ ابتدا پرداخت را از مسیر رسمی برگشت دهید و سپس اصلاحیه حقوق را ثبت کنید.',
+                    ]);
+                }
+
+                $hasOutstandingCheque = DB::table('financial_cheques')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('direction', 'outgoing')
+                    ->whereIn('payable_id', $payableIds)
+                    ->whereIn('status', ['registered', 'issued'])
+                    ->exists();
+
+                if ($hasOutstandingCheque) {
+                    throw ValidationException::withMessages([
+                        'payroll_payables' => 'برای یکی از فیش‌ها چک صادره باز وجود دارد؛ ابتدا چک را با رویداد و برگشت رسمی تعیین تکلیف کنید.',
+                    ]);
+                }
+            }
+
             $replacementEntryId = $this->journal->execute($lockedWorkspace, $actor, [
                 'currency' => (string) $entry->currency,
                 'branch_id' => $entry->branch_id === null ? null : (int) $entry->branch_id,
@@ -854,6 +910,70 @@ final class PayrollRunCorrectionService
                 'effective_slips_after' => $effectiveSlips,
                 'posted_at' => now()->toIso8601String(),
             ];
+
+            if ($payrollPayables->isNotEmpty()) {
+                $effectiveSlipsById = collect($effectiveSlips)->keyBy('slip_id');
+
+                foreach ($payrollPayables as $payable) {
+                    $effectiveSlip = $effectiveSlipsById->get((int) $payable->payroll_slip_id);
+
+                    if (! $effectiveSlip
+                        || strtoupper((string) $effectiveSlip['currency']) !== strtoupper((string) $payable->currency)
+                        || (int) ($effectiveSlip['branch_id'] ?? 0) !== (int) ($payable->branch_id ?? 0)) {
+                        throw ValidationException::withMessages([
+                            'payroll_payables' => 'ارز یا شعبه پرداختنی با فیش اصلاح‌شده مطابقت ندارد؛ همگام‌سازی متوقف شد.',
+                        ]);
+                    }
+
+                    $newAmount = (string) $effectiveSlip['net'];
+                    if (Decimal::compare($newAmount, '0') < 0) {
+                        throw ValidationException::withMessages([
+                            'payroll_payables' => 'خالص اصلاح‌شده فیش نمی‌تواند منفی شود.',
+                        ]);
+                    }
+
+                    $newStatus = Decimal::compare($newAmount, '0') > 0 ? 'open' : 'cancelled';
+                    $newPayloadHash = hash('sha256', json_encode([
+                        'payroll_slip_id' => (int) $payable->payroll_slip_id,
+                        'run_id' => (int) $run->getKey(),
+                        'journal_entry_id' => $replacementEntryId,
+                        'currency' => strtoupper((string) $payable->currency),
+                        'net_amount' => $newAmount,
+                        'due_date' => (string) $payable->due_date,
+                    ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+                    DB::table('financial_payables')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $lockedWorkspace->getKey())
+                        ->where('id', $payable->id)
+                        ->where('payroll_slip_id', $payable->payroll_slip_id)
+                        ->update([
+                            'journal_entry_id' => $replacementEntryId,
+                            'total_amount' => $newAmount,
+                            'base_total' => $newAmount,
+                            'status' => $newStatus,
+                            'payload_hash' => $newPayloadHash,
+                            'updated_at' => now(),
+                        ]);
+
+                    DB::table('payroll_payable_events')->insert([
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $lockedWorkspace->getKey(),
+                        'payable_id' => $payable->id,
+                        'payroll_slip_id' => $payable->payroll_slip_id,
+                        'event_type' => 'correction_adjusted',
+                        'from_amount' => (string) $payable->total_amount,
+                        'to_amount' => $newAmount,
+                        'from_status' => (string) $payable->status,
+                        'to_status' => $newStatus,
+                        'journal_entry_id' => $replacementEntryId,
+                        'actor_user_id' => $actor->getKey(),
+                        'reason' => 'payroll_correction:'.$correction->getKey(),
+                        'occurred_at' => now(),
+                        'created_at' => now(),
+                    ]);
+                }
+            }
 
             $correction->forceFill([
                 'status' => 'posted',
@@ -896,6 +1016,7 @@ final class PayrollRunCorrectionService
                     'replacement_journal_entry_id' => $replacementEntryId,
                     'currency' => (string) $entry->currency,
                     'line_count' => count($replacementLines),
+                    'payroll_payable_adjustment_count' => $payrollPayables->count(),
                 ],
             );
 

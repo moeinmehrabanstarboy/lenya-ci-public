@@ -741,7 +741,9 @@ class FinancialDocumentService
             $entryId = $this->journals->execute($workspace, $actor, [
                 'currency' => $organization->currency,
                 'occurred_at' => $data['paid_at'] ?? now($organization->timezone)->toDateTimeString(),
-                'description' => 'پرداخت بدهی تأمین‌کننده '.$payable->document_number,
+                'description' => $payable->payroll_slip_id !== null
+                    ? 'پرداخت حقوق پرسنل '.$payable->document_number
+                    : 'پرداخت بدهی تأمین‌کننده '.$payable->document_number,
                 'source_type' => 'payable_payment',
                 'source_id' => $payableId,
                 'idempotency_key' => 'financial.payable.payment:'.hash('sha256', $idempotencyKey),
