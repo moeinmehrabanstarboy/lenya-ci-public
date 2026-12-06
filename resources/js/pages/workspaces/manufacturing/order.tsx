@@ -1081,7 +1081,10 @@ export default function ManufacturingOrderPage() {
                                                 </td>
                                                 <td className="px-3 py-3 tabular-nums">
                                                     <div>
-                                                        {material.scrap_quantity} /{' '}
+                                                        {
+                                                            material.scrap_quantity
+                                                        }{' '}
+                                                        /{' '}
                                                         {
                                                             material.allowed_scrap_quantity
                                                         }
