@@ -1548,11 +1548,24 @@ class ManufacturingWorkflowTest extends TestCase
 
         // A valid manager membership in another workspace must not authorize
         // a branch ID from this workspace (even when both workspaces share a tenant).
-        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
-            $owner,
-            ['name' => 'فضای کاری مستقل برای آزمون مرز شعب'],
-            ['name' => 'سازمان مستقل برای آزمون مرز شعب', 'business_type' => 'retail'],
-        );
+        $otherWorkspace = \App\Models\Workspace::create([
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'فضای کاری مستقل برای آزمون مرز شعب',
+            'slug' => 'manufacturing-foreign-branch-scope-test',
+            'personal_tenant_id' => null,
+        ]);
+        \App\Models\Organization::create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $otherWorkspace->getKey(),
+            'name' => 'سازمان مستقل برای آزمون مرز شعب',
+            'business_type' => 'retail',
+        ]);
+        $otherWorkspace->users()->attach($owner->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+        ]);
         $otherBranch = $branchService->execute($otherWorkspace, $owner, [
             'name' => 'شعبه مستقل مدیر',
             'code' => 'MFG-ORG-FOREIGN-WS',
