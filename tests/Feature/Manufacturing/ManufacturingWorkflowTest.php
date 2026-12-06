@@ -455,6 +455,8 @@ class ManufacturingWorkflowTest extends TestCase
             ),
             'Retrying the same operator time log must return the original record.',
         );
+        $timeLogDetails = $service->orderDetails($workspace->getKey(), $orderId, $owner);
+        $this->assertSame($owner->name, $timeLogDetails['timeLogs'][0]->operator_name);
         $this->assertDatabaseHas('manufacturing_production_order_operations', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
