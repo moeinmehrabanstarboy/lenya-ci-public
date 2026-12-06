@@ -571,3 +571,28 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - Stripe Price ID is the authoritative external recurring Price, not Lenya's local IRR price.
 - Do not infer tax or perform currency conversion.
 - Provider event timestamp ordering remains enforced by ApplySubscriptionProviderTransition.
+
+
+## Loyalty campaign earned-points notification — plan before implementation
+
+### Finding
+- `loyalty.points.earned` is already declared by both WebhookService and SmsService and exposed in the endpoint/template catalog.
+- Sale-earned points events are integrated, but `awardCampaign` currently only appends the campaign_bonus ledger row and does not queue the corresponding SMS/Webhook event.
+- Both integration queueEvent methods require a User actor and currently re-check that actor's current tenant/workspace membership even for trusted internal events. A delayed campaign worker must not depend on the creator still being an active member.
+- sms_messages.created_by is nullable, so a system-originated, consented notification can be auditable without impersonating a user.
+
+### Planned correction
+1. Permit nullable User actors only for explicitly `trustedOperation=true` internal queueEvent/queueMessage calls. Non-trusted calls must still require an active actor, tenant membership, workspace membership, role permission and branch-wide access.
+2. Keep the system context restricted to a validated active business Workspace inside CurrentTenant; no user-supplied actor or workspace ID is trusted.
+3. Change appendLedger to return its newly inserted immutable ledger row ID.
+4. After each unique campaign award, enqueue:
+   - Webhook `loyalty.points.earned` with membership, campaign, points delta and resulting balance.
+   - Transactional SMS `loyalty.points.earned` using the active template and latest granted consent.
+5. Use the ledger row ID as source ID for both notifications, making the same campaign/member Retry idempotent.
+6. Add a Feature test with an active SMS consent/template and Webhook endpoint, then suspend the campaign creator's workspace membership before running the worker; verify both notifications are queued with null system actor and only one ledger/notification on replay.
+7. Do not send marketing messages or bypass consent; no live provider call is made by this queueing change.
+
+### Constraints
+- Campaign points remain append-only; notification errors must never rewrite or remove ledger entries.
+- SMS sending remains disabled by default outside an explicitly enabled test/provider environment.
+- User-facing message and endpoint management APIs continue to require a real authorized actor.
