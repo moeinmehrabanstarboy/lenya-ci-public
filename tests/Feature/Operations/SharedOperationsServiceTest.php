@@ -683,7 +683,7 @@ class SharedOperationsServiceTest extends TestCase
 
         try {
             app(SharedOperationsService::class)->returnPurchase($workspace->id, $orderId, $owner, [
-                'idempotency_key' => 'return-too-much', 'items' => [['order_item_id' => $item, 'quantity' => '6.0000']],
+                'idempotency_key' => 'return-too-much-0001', 'reason' => 'مقدار بیش از دریافت', 'items' => [['order_item_id' => $item, 'quantity' => '6.0000']],
             ]);
             $this->fail('Purchase returns must not exceed received quantity.');
         } catch (ValidationException $exception) {
@@ -928,7 +928,7 @@ class SharedOperationsServiceTest extends TestCase
         // Historical returns must remain possible after the catalog item is deactivated.
         app(SharedOperationsService::class)->setProductStatus($workspace->id, $product, $owner, 'inactive');
         app(SharedOperationsService::class)->returnSale($workspace->id, $orderId, $owner, [
-            'idempotency_key' => 'sale-return-1', 'items' => [['order_item_id' => $item, 'quantity' => '1.0000']],
+            'idempotency_key' => 'sale-return-0001', 'reason' => 'مرجوعی کالای معیوب', 'items' => [['order_item_id' => $item, 'quantity' => '1.0000']],
         ]);
         $this->assertDatabaseHas('operations_stock_balances', ['product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '4.0000']);
         $this->assertSame(1, AuditEvent::query()->where('event_key', 'operations.sale.returned')->count());
@@ -1037,11 +1037,11 @@ class SharedOperationsServiceTest extends TestCase
 
         $item = (int) DB::table('operations_sales_order_items')->where('sale_order_id', $order)->value('id');
         app(SharedOperationsService::class)->returnSale($workspace->id, $order, $owner, [
-            'idempotency_key' => 'pos-return', 'refund_amount' => '4.0000',
+            'idempotency_key' => 'pos-return-00000001', 'reason' => 'درخواست بازپرداخت مشتری', 'refund_amount' => '4.0000',
             'financial_account_id' => $account->id, 'category_id' => $expense->id,
             'items' => [['order_item_id' => $item, 'quantity' => '1.0000']],
         ]);
-        $return = DB::table('operations_sales_returns')->where('idempotency_key', 'pos-return')->first();
+        $return = DB::table('operations_sales_returns')->where('idempotency_key', 'pos-return-00000001')->first();
         $this->assertNotNull($return->ledger_entry_id);
         $this->assertDatabaseHas('ledger_entries', ['id' => $return->ledger_entry_id, 'type' => 'expense', 'amount' => '4.0000']);
     }
