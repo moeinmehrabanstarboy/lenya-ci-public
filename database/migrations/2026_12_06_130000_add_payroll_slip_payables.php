@@ -114,7 +114,7 @@ return new class extends Migration
 
         Schema::table('financial_payables', function (Blueprint $table): void {
             if (DB::getDriverName() === 'sqlite') {
-                $table->dropUnique(['tenant_id', 'workspace_id', 'payroll_slip_id']);
+                $table->dropUnique('fin_payables_payroll_slip_unique');
                 $table->dropForeign(['payroll_slip_id']);
                 $table->dropForeign(['supplier_party_id']);
                 $table->dropForeign(['purchase_order_id']);
