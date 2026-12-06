@@ -102,9 +102,9 @@
 
 ## Latest CI checkpoint
 
-- Current branch head before this cleanup checkpoint: `f979955d62bc51ed6a8ab0a841baeef0108dd46e`.
+- Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.
 - Security Audit on this SHA: success.
-- The temporary Oxfmt repair workflow ran successfully and produced formatter commit `f979955d62bc51ed6a8ab0a841baeef0108dd46e`; it was removed from the branch immediately after use. The next normal CI run must confirm `vp fmt --check` passes for both formatted files.
+- The Oxfmt repair workflow produced two formatter-only commits: `f979955d62bc51ed6a8ab0a841baeef0108dd46e` (party UI) and `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956` (gaming pages and Assistant 4 tests). The workflow file was removed in the current cleanup checkpoint; normal CI must validate the formatted files.
 - On SHA `1ef3cfc4b2f0b1f2aae9b890346dcc622e1d067f`, MySQL 8.4 reached migrations but its full test job was cancelled by the subsequent formatter push; it did not validate the new Restaurant tests. The payment-gateway workflow on the previous SHA succeeded.
 - No local WAMP, manual browser, production or mobile test was executed.
 
@@ -123,7 +123,7 @@
 ## Latest validation checkpoint
 
 - Commit SHA when this work began: `b140fe678e10afbbca4a45e6e2635702e5154e89`.
-- Static quality, OpenAPI lint, Oxfmt and SQLite migration checks passed on SHA `a0b7883acbff1cab3f30ee6fcdf7ffea19a4771e`.
+- Static quality and OpenAPI lint passed before the gaming form changes on SHA `a0b7883acbff1cab3f30ee6fcdf7ffea19a4771e`; the subsequent gaming commit passed Pint and JS lint but required Oxfmt on three files. The exact Oxfmt runner succeeded on `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`; normal CI verification is pending after cleanup.
 - Frontend contract failures were test assertions only; functionality was not rolled back.
 - MySQL 8.4 full suite was still running after successful migration when this checkpoint was prepared.
 
@@ -134,12 +134,12 @@
 - CI on SHA `ac2a5ba3344439ea42bc04c9f7a868b8a596f0bc`: PHP Pint, JS lint/no warnings, SQLite workflow regressions and SQLite migration rollback/reapply passed.
 - `format:check:changed` then failed only for three files: gaming reservations, gaming waitlist and Assistant 4 frontend contract test. Consequently OpenAPI, frontend contract execution and production build were skipped on that SHA.
 - Security Audit on this SHA passed. MySQL 8.4 and Payment runs were still in progress at last inspection.
-- Temporary branch-only workflow `.github/workflows/assistant4-oxfmt-repair.yml` is being used to apply the locked Oxfmt version to those three files; remove the workflow immediately after its output commit has been verified.
+- Temporary branch-only Oxfmt workflow completed successfully and formatted all three files. It is removed in this cleanup commit; it will not remain in the final PR.
 - New gaming form behavior moves draft clearing into `onSuccess`; no backend service or route was changed.
 
 ## Exact next step
 
-1. Confirm the temporary formatter run commits the three formatted files and verify their exact output on the branch.
-2. Remove the temporary formatter workflow and update the progress file.
-3. Re-run normal CI to validate the revised party contracts, gaming success-only draft reset, TypeScript, frontend contracts, OpenAPI and production build.
-4. Verify MySQL 8.4 and Payment results; then continue the remaining Store/Restaurant/Gaming/Hospitality UX and security audit.
+1. Confirm normal CI after this cleanup commit passes Oxfmt and executes the party + Gaming frontend contract tests.
+2. Verify MySQL 8.4 for the Restaurant reservation/Waitlist test class and collect the exact test count; re-run any failed tests after fixing real causes.
+3. Continue Store, Restaurant, Gaming and Hospitality UX, keyboard/accessibility, financial permission display and responsive audits.
+4. Run final comprehensive validation after Feature Freeze, update this report with exact Workflow links and test counts, and keep PR #67 Draft/unmerged for review.
