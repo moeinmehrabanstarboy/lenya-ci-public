@@ -205,12 +205,14 @@ type PageProps = {
     canManageLedgerAccountMappings: boolean;
     ledgerAssetAccounts: { id: number; code: string; name: string }[];
     ledgerExpenseAccounts: { id: number; code: string; name: string }[];
+    ledgerEquityAccounts: { id: number; code: string; name: string }[];
     ledgerAccountMappings: {
         id: number;
         mapping_role:
             | 'inventory_asset'
             | 'work_in_progress_asset'
-            | 'cost_of_goods_sold_expense';
+            | 'cost_of_goods_sold_expense'
+            | 'opening_balance_equity';
         revision: number;
         chart_account_id: number;
         reason: string;
@@ -377,6 +379,9 @@ export default function ManufacturingIndex() {
     const isCostOfGoodsSoldMapping =
         ledgerAccountMappingForm.data.mapping_role ===
         'cost_of_goods_sold_expense';
+    const isOpeningBalanceEquityMapping =
+        ledgerAccountMappingForm.data.mapping_role ===
+        'opening_balance_equity';
     const availableLedgerAssetAccounts = props.ledgerAssetAccounts.filter(
         (account) =>
             !props.ledgerAccountMappings.some(
@@ -393,9 +398,19 @@ export default function ManufacturingIndex() {
                     mapping.chart_account_id === account.id,
             ),
     );
+    const availableLedgerEquityAccounts = props.ledgerEquityAccounts.filter(
+        (account) =>
+            !props.ledgerAccountMappings.some(
+                (mapping) =>
+                    mapping.is_current === 1 &&
+                    mapping.chart_account_id === account.id,
+            ),
+    );
     const availableLedgerMappingAccounts = isCostOfGoodsSoldMapping
         ? availableLedgerExpenseAccounts
-        : availableLedgerAssetAccounts;
+        : isOpeningBalanceEquityMapping
+          ? availableLedgerEquityAccounts
+          : availableLedgerAssetAccounts;
 
     function submitLedgerAccountMapping(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -1064,13 +1079,19 @@ export default function ManufacturingIndex() {
                                                 value: 'cost_of_goods_sold_expense',
                                                 label: 'هزینه بهای تمام‌شده کالای فروش‌رفته (COGS)',
                                             },
+                                            {
+                                                value: 'opening_balance_equity',
+                                                label: 'حساب مقابل افتتاحیه موجودی (حقوق مالکانه)',
+                                            },
                                         ]}
                                     />
                                     <SelectField
                                         label={
                                             isCostOfGoodsSoldMapping
                                                 ? 'حساب معین هزینه بهای تمام‌شده'
-                                                : 'حساب معین دارایی'
+                                                : isOpeningBalanceEquityMapping
+                                                  ? 'حساب معین حقوق مالکانه بستانکار'
+                                                  : 'حساب معین دارایی'
                                         }
                                         value={
                                             ledgerAccountMappingForm.data
