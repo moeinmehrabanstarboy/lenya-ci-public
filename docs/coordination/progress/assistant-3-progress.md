@@ -500,3 +500,26 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - Review API rate limits, token scopes, webhook signing and network restrictions against the versioned OpenAPI document.
 - Review SMS callback ordering and provider idempotency, plus campaign/points event dispatch.
 - Finish Data Exchange worker recovery and OpenAPI parity, then Feature Freeze and run the complete test/security/TypeScript/build/MySQL suite.
+
+
+## Stripe subscription webhook event ordering — plan before implementation
+
+### Finding
+- Stripe webhook signature verification enforces the five-minute timestamp window and raw-body HMAC; event IDs are persisted transactionally for idempotent replay.
+- Charge refund handling already compares cumulative refunded totals so an older refund snapshot cannot reduce the recorded refunded amount.
+- Subscription state transitions do not currently track Stripe's event `created` timestamp. An older `invoice.payment_failed` or `customer.subscription.updated/deleted` event arriving after a newer `invoice.paid` or active event could therefore regress the current subscription state.
+- The Stripe invoice-paid handler also reads only the legacy top-level `invoice.subscription` field, while the failure handler already understands newer nested invoice subscription references.
+
+### Planned correction
+1. Add nullable `provider_event_created_at` and `provider_event_id` fields to the subscription, with a reversible migration and Eloquent datetime cast.
+2. Extend `ApplySubscriptionProviderTransition` to persist Stripe's provider event timestamp and refuse an event older than the last accepted timestamp. Equal-second events remain acceptable because Stripe's event timestamp precision is seconds.
+3. Pass the original Stripe `event.created` value to all subscription-changing webhook transitions; preserve current Vandar behavior where no provider event sequence is supplied.
+4. Use the existing subscription row lock so concurrent webhook transitions serialize before comparing timestamps.
+5. Update invoice-paid subscription ID extraction to use the same compatible helper as invoice-payment-failed.
+6. Add a Feature test that sends a newer `customer.subscription.updated` event before an older one and proves the older callback cannot regress status or provider checkpoint.
+7. Do not change actual checkout/provider activation settings.
+
+### Constraints
+- Payment records and PaymentEvent history may still record valid older provider facts; only the current subscription projection must not regress.
+- Do not infer price, tax, invoice status or payment success from a browser redirect.
+- Provider production enablement remains disabled pending owner-approved credentials and policy.
