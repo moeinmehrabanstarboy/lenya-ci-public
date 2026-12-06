@@ -31,13 +31,17 @@ final class ApiTokenController extends Controller
             ->where('status', 'active')
             ->value('role');
 
+        $canManage = $role !== null
+            && $this->permissions->allows((string) $role, 'operations.manage', $workspace);
+
         return Inertia::render('workspaces/api-tokens/index', [
             'workspace' => ['id' => $workspace],
-            'canManage' => $role !== null
-                && $this->permissions->allows((string) $role, 'operations.manage', $workspace),
+            'canManage' => $canManage,
             'tokens' => $this->tokens->index($workspace, $request->user()),
             'availableScopes' => ApiTokenService::SCOPES,
-            'createdToken' => $request->session()->pull('api_token_secret'),
+            'createdToken' => $canManage
+                ? $request->session()->pull('api_token_secret')
+                : null,
         ]);
     }
 
