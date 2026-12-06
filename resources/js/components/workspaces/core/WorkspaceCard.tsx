@@ -208,13 +208,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                 )}
                 {!isPersonal && workspace.canReadOperations && (
                     <Button asChild variant="outline" className="w-full">
-                        <Link
-                            href={
-                                '/workspaces/' +
-                                workspace.id +
-                                '/operations'
-                            }
-                        >
+                        <Link href={'/workspaces/' + workspace.id + '/operations'}>
                             <ClipboardList
                                 aria-hidden="true"
                                 className="ml-2 size-4"
