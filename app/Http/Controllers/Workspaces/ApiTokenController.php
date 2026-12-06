@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
 use App\Services\Integrations\ApiTokenService;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -12,12 +15,26 @@ use Inertia\Response;
 
 final class ApiTokenController extends Controller
 {
-    public function __construct(private readonly ApiTokenService $tokens) {}
+    public function __construct(
+        private readonly ApiTokenService $tokens,
+        private readonly CurrentTenant $currentTenant,
+        private readonly WorkspacePermission $permissions,
+    ) {}
 
     public function index(Request $request, int $workspace): Response
     {
+        $tenant = $this->currentTenant->require();
+        $role = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace)
+            ->where('user_id', $request->user()->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
         return Inertia::render('workspaces/api-tokens/index', [
             'workspace' => ['id' => $workspace],
+            'canManage' => $role !== null
+                && $this->permissions->allows((string) $role, 'operations.manage', $workspace),
             'tokens' => $this->tokens->index($workspace, $request->user()),
             'availableScopes' => ApiTokenService::SCOPES,
             'createdToken' => $request->session()->pull('api_token_secret'),
