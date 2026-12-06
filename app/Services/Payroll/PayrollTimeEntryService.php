@@ -204,6 +204,12 @@ final class PayrollTimeEntryService
                 ]);
             }
 
+            if ($type === 'leave' && $leaveType === 'unpaid' && $isPaid) {
+                throw ValidationException::withMessages([
+                    'is_paid' => 'مرخصی بدون حقوق نمی‌تواند به‌عنوان مرخصی با حقوق ثبت شود.',
+                ]);
+            }
+
             $payload = [
                 'period_id' => (int) $period->getKey(),
                 'employee_id' => (int) $employee->id,
