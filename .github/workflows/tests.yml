@@ -90,7 +90,7 @@ jobs:
             echo "No changed frontend files to format."
             exit 0
           fi
-          vp fmt "${changed_files[@]}"
+          ./node_modules/.bin/vp fmt "${changed_files[@]}"
           if git diff --quiet -- "${changed_files[@]}"; then
             echo "Frontend formatting is already clean."
             exit 0
