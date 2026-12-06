@@ -364,7 +364,7 @@ class StripeWebhookController extends Controller
 
         if ($originalChargeAmount === false || (int) $originalChargeAmount < 1
             || (int) $chargeAmount !== (int) $originalChargeAmount) {
-            report(new \\RuntimeException('Stripe refund event amount does not match the recorded captured amount.'));
+            report(new \RuntimeException('Stripe refund event amount does not match the recorded captured amount.'));
             return;
         }
 
@@ -381,7 +381,7 @@ class StripeWebhookController extends Controller
             'stripe_last_refund_at' => $occurredAt->toIso8601String(),
         ];
 
-        if ((int) $amountRefunded < (int) $payment->amount) {
+        if ((int) $amountRefunded < (int) $originalChargeAmount) {
             $payment->forceFill(['tax_snapshot' => $updatedSnapshot])->save();
             PaymentEvent::query()->create([
                 'tenant_id' => $payment->tenant_id, 'payment_id' => $payment->getKey(),
@@ -403,12 +403,13 @@ class StripeWebhookController extends Controller
             return;
         }
 
+        $previousStatus = $payment->status;
         $payment->forceFill([
             'status' => 'refunded', 'refunded_at' => $occurredAt, 'tax_snapshot' => $updatedSnapshot,
         ])->save();
         PaymentEvent::query()->create([
             'tenant_id' => $payment->tenant_id, 'payment_id' => $payment->getKey(),
-            'event_type' => 'payment.provider_refunded', 'from_status' => 'paid',
+            'event_type' => 'payment.provider_refunded', 'from_status' => $previousStatus,
             'to_status' => 'refunded', 'provider_event_id' => $eventId,
             'metadata' => [
                 'provider' => 'stripe', 'charge_id' => $chargeId,
