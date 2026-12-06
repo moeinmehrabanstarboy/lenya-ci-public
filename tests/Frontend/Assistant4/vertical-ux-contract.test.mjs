@@ -578,3 +578,38 @@ void test('Hospitality check-out locks stay reservation room and Folio in a cons
         'The reservation row must be locked before the room row.',
     );
 });
+
+void test('Gaming session start locks reservation or waitlist entry before the station', () => {
+    const service = read('app/Services/Gaming/GamingCenterService.php');
+    const startSessionAt = service.indexOf('public function startSession(');
+    const createBillAt = service.indexOf(
+        'private function createSessionBill(',
+        startSessionAt,
+    );
+    assert.ok(startSessionAt >= 0 && createBillAt > startSessionAt);
+
+    const startSession = service.slice(startSessionAt, createBillAt);
+    const stationLock = startSession.indexOf(
+        "DB::table('gaming_stations')",
+    );
+    const reservationLock = startSession.indexOf(
+        "DB::table('gaming_reservations')",
+    );
+    const waitlistLock = startSession.indexOf(
+        "DB::table('gaming_waitlist_entries')",
+    );
+
+    assert.ok(stationLock > 0);
+    assert.ok(reservationLock > 0 && reservationLock < stationLock);
+    assert.ok(waitlistLock > 0 && waitlistLock < stationLock);
+    assert.ok(
+        startSession.indexOf('->lockForUpdate()', reservationLock) <
+            stationLock,
+    );
+    assert.ok(
+        startSession.indexOf('->lockForUpdate()', waitlistLock) <
+            stationLock,
+    );
+    assert.ok(startSession.includes("->where('station_id', $stationId)"));
+    assert.ok(startSession.includes("'status' => 'busy'"));
+});
