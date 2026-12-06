@@ -143,7 +143,7 @@ final class PayrollTimeEntryService
                 ->where('id', (int) $data['employee_id'])
                 ->whereIn('employment_status', ['active', 'termination_scheduled', 'terminated'])
                 ->lockForUpdate()
-                ->first(['id', 'branch_id', 'terminated_at']);
+                ->first(['id', 'branch_id', 'hired_at', 'terminated_at']);
 
             if (! $employee) {
                 throw ValidationException::withMessages([
@@ -170,6 +170,12 @@ final class PayrollTimeEntryService
             if ($employee->terminated_at !== null && $entryDate > (string) $employee->terminated_at) {
                 throw ValidationException::withMessages([
                     'entry_date' => 'پس از آخرین روز همکاری، ثبت کارکرد برای این پرسنل مجاز نیست.',
+                ]);
+            }
+
+            if ($entryDate < (string) $employee->hired_at) {
+                throw ValidationException::withMessages([
+                    'entry_date' => 'ثبت کارکرد پیش از تاریخ شروع همکاری پرسنل مجاز نیست.',
                 ]);
             }
 
