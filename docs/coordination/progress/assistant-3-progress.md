@@ -186,3 +186,23 @@ PR #63 reported passing CI at its merge baseline: Tests, Static Quality, OpenAPI
 - `WebhookService::deliver`, success/failure compare-and-set updates, and `markFailed` now reject stale generations. Failure callbacks also check both attempt and generation.
 - Added regression tests proving an old worker generation cannot claim a delivery after manual retry and an old failed callback cannot mark the new generation failed.
 - CI for the latest branch head must be checked before considering this fix validated.
+
+
+## Next security feature plan — export branch-scope snapshot
+
+### Finding
+- Export workers correctly re-resolve the creator's current allowed branch IDs and pass them to export adapters, so a branch-revoked creator cannot cause a new worker run to include that branch.
+- However, a completed export file can outlive the creator's branch membership. The download path rechecks current membership but does not compare it with the branch scope used to create the file. A user who loses branch A but retains access to branch B could potentially download a previously generated export containing branch A data.
+
+### Planned correction
+1. Add nullable `branch_scope_snapshot` JSON column to data_exports.
+2. At successful build completion, persist the exact effective scope used by the worker: selected branch only when filtered; otherwise all branch IDs allowed to the creator at build time; null only for workspace-wide access.
+3. Before any download, compare the snapshot with the current authorization scope. Deny when the file contains any branch outside current access; a workspace-wide current user may download narrower snapshots.
+4. Keep old null-snapshot exports fail-closed for branch-limited users.
+5. Add regression tests for revoked branch membership after export completion, plus existing owner/workspace-wide download behavior.
+6. Re-run Data Exchange, Operations MySQL, Tests and Security Audit workflows.
+
+### Constraints
+- Never broaden export scope during a retry.
+- Keep tenant/workspace filters and private local storage paths.
+- Do not expose the internal snapshot to the frontend.
