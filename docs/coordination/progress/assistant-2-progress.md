@@ -808,3 +808,24 @@ Base HEAD for this implementation: `e26bebc11dd5a2d56a6c97c4ecadb621c5b24ebb`.
 - The validation workflow intentionally supports manual dispatch for this branch at Feature Freeze; the automatic push trigger remains scoped to the prior manufacturing-project branch. Do not trigger the full matrix before feature freeze.
 - No changes were made to `main`, `development`, or another assistant's branch; no branch was deleted, force-pushed, or rewritten.
 - Next: complete static review of source journal/WIP reversal edge cases and project-accounting integration, reconcile the two development-only commits without dropping branch work, update rollout documentation, then freeze and run exact-SHA validation. Create/update a Draft PR targeting `development` only after green validation; do not merge without owner approval.
+
+
+## CI validation checkpoint — exact-branch regression run (2026-12-06)
+
+- Validation PR: #69, Draft, head `assistant-2-manufacturing-costing`, base `development`. It is for validation only and must not be merged as part of this test run.
+- Source fixes discovered by CI:
+  - MySQL 8.4 rejected an automatically generated over-length FK identifier in the issue-allocation migration. Both issue-allocation migrations now use explicit short constraint names: `mfg_issue_alloc_created_by_fk` and `mfg_issue_rev_alloc_created_by_fk`.
+  - Tax and Loyalty test fixtures that created tracked stock without a cost now seed a positive `2.0000 USD` unit cost. Production costing guards remain unchanged; no zero/catalog-price fallback was introduced.
+  - Pint import ordering, same-namespace import, CarbonImmutable and spacing findings were corrected.
+  - TypeScript found the Manufacturing mapping empty state passed multiple JSX children to a component typed to accept a single string. It now concatenates the conditional description and suffix into one string child.
+- Validation evidence before the latest Oxfmt formatting commit:
+  - On commit `2b849d235c8337e19bb3198c73e64d3362f0a44f`, the SQLite receipt integrity tests, SQLite workflow regression tests, and SQLite migration rollback/reapply all passed.
+  - MySQL 8.4 full migrations passed on this commit; the full Laravel suite was still running when the subsequent style workflow updated the branch.
+  - Composer and npm dependency audits passed.
+  - Static PHP Pint check passed for 20 changed PHP files; frontend lint reported no warnings/errors in 197 files.
+  - Static quality then stopped at the changed-file Oxfmt check because the just-fixed React file had not yet been formatted. TypeScript did not complete in that run.
+  - Payment workflow on prior commit `9b4b7d02e81cea784c96eca766f86e0fe3db811d` completed successfully, including Vandar tests and payment formatting; it is not the final exact-HEAD payment result.
+- Oxfmt workflow formatted the manufacturing page and created commit `838d8d1b25332a559c34c99345e0778933ce5aa7`. This is a formatter-only change to `resources/js/pages/workspaces/manufacturing/index.tsx`; the JSX single-string fix is retained.
+- GitHub marked Actions runs triggered by the formatter bot as `action_required`; the next exact-HEAD validation is being triggered by a maintainer-authored PR update. Do not treat those bot-gated runs as passes.
+- No changes were made to `development` or `main`; no assistant branch was deleted, force-pushed, or rewritten. Keep PR #69 Draft and unmerged.
+- Exact final validation still required on the post-format HEAD: full MySQL 8.4 Laravel suite, MySQL rollback/reapply, static PHP/ESLint/TypeScript/Oxfmt, frontend contracts/build, payment tests and security audits. No full-suite pass is claimed yet.
