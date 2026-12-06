@@ -8,9 +8,9 @@ use Illuminate\Console\Command;
 
 class ReconcileVandarWithdrawals extends Command
 {
-    protected $signature = 'payments:vandar-reconcile {--chunk=100 : Number of pending withdrawals to inspect per batch}';
+    protected $signature = 'payments:vandar-reconcile {--chunk=100 : Number of pending Vandar payments to inspect per batch}';
 
-    protected $description = 'Reconcile pending Vandar direct-debit withdrawals with the provider API';
+    protected $description = 'Reconcile pending Vandar direct-debit withdrawals and IPG payments with the provider API';
 
     public function handle(
         VandarSubscriptionBillingService $billing,

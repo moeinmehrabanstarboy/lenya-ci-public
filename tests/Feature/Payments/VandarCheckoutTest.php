@@ -333,6 +333,10 @@ class VandarCheckoutTest extends TestCase
             'created_at' => now()->subMinutes(10),
             'updated_at' => now()->subMinutes(10),
         ]);
+        $payment->forceFill([
+            'created_at' => now()->subMinutes(10),
+            'updated_at' => now()->subMinutes(10),
+        ])->save();
 
         Http::fake([
             'ipg.vandar.io/api/v3/transaction' => Http::response([
@@ -390,6 +394,10 @@ class VandarCheckoutTest extends TestCase
             'created_at' => now()->subMinutes(10),
             'updated_at' => now()->subMinutes(10),
         ]);
+        $payment->forceFill([
+            'created_at' => now()->subMinutes(10),
+            'updated_at' => now()->subMinutes(10),
+        ])->save();
 
         Http::preventStrayRequests();
         Http::fake([
