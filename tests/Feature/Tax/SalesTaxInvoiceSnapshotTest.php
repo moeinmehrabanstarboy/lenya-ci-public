@@ -14,6 +14,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -331,7 +332,7 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
             'tax_profile_id' => $profile->id,
             'source_type' => 'sale_order',
             'source_id' => 999001,
-            'invoice_uid' => (string) \Illuminate\Support\Str::uuid(),
+            'invoice_uid' => (string) Str::uuid(),
             'idempotency_key' => 'test-tax-history-actor-0001',
             'payload_ciphertext' => Crypt::encryptString($payload),
             'payload_hash' => hash('sha256', $payload),
