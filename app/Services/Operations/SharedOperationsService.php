@@ -3525,14 +3525,14 @@ class SharedOperationsService
     public function cashMovement(int $workspaceId, int $shiftId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $shiftId, $actor, $data) {
+            $this->assertFinanceWritePermission($workspaceId, $actor);
+
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
             if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
                 throw ValidationException::withMessages([
                     'idempotency_key' => 'شناسه یکتای گردش صندوق معتبر نیست.',
                 ]);
             }
-
-            $this->assertFinanceWritePermission($workspaceId, $actor);
             $tenantForShift = $this->currentTenant->require();
             $shiftBranchIds = DB::table('operations_cash_shifts')
                 ->where('tenant_id', $tenantForShift->getKey())
