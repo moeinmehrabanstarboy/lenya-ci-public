@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\PaymentEvent;
 use App\Models\PaymentWebhookEvent;
 use App\Models\Subscription;
+use App\Services\Subscriptions\ApplySubscriptionProviderTransition;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -91,15 +92,27 @@ class StripeWebhookController extends Controller
                                 );
                             }
 
-                            DB::table('subscriptions')
+                            $subscription = Subscription::withoutGlobalScopes()
                                 ->where('tenant_id', $payment->tenant_id)
                                 ->where('payment_provider', 'stripe')
                                 ->where('provider_subscription_id', $stripeSubscriptionId)
                                 ->where('status', Subscription::STATUS_ACTIVE)
-                                ->update([
-                                    'status' => Subscription::STATUS_PAST_DUE,
-                                    'updated_at' => now(),
-                                ]);
+                                ->lockForUpdate()
+                                ->first();
+
+                            if ($subscription !== null) {
+                                app(ApplySubscriptionProviderTransition::class)->execute(
+                                    $subscription,
+                                    ['status' => Subscription::STATUS_PAST_DUE],
+                                    'payment_past_due',
+                                    [
+                                        'provider' => 'stripe',
+                                        'provider_event_id' => $event['id'],
+                                        'provider_subscription_id' => $stripeSubscriptionId,
+                                        'invoice_id' => $invoice['id'] ?? null,
+                                    ],
+                                );
+                            }
                         }
                     }
                 }
@@ -161,16 +174,22 @@ class StripeWebhookController extends Controller
                             }
 
                             if ($subscription !== null && is_numeric($periodEnd)) {
-                                DB::table('subscriptions')
-                                    ->where('tenant_id', $originalPayment->tenant_id)
-                                    ->where('payment_provider', 'stripe')
-                                    ->where('id', $subscription->getKey())
-                                    ->update([
+                                app(ApplySubscriptionProviderTransition::class)->execute(
+                                    $subscription,
+                                    [
                                         'status' => Subscription::STATUS_ACTIVE,
                                         'starts_at' => now(),
                                         'ends_at' => now()->setTimestamp((int) $periodEnd),
-                                        'updated_at' => now(),
-                                    ]);
+                                    ],
+                                    'renewed',
+                                    [
+                                        'provider' => 'stripe',
+                                        'provider_event_id' => $event['id'],
+                                        'provider_subscription_id' => $stripeSubscriptionId,
+                                        'invoice_id' => $invoice['id'] ?? null,
+                                        'payment_intent' => $paymentIntent,
+                                    ],
+                                );
                             }
                         }
                     }
@@ -201,18 +220,30 @@ class StripeWebhookController extends Controller
                             };
 
                             if ($mappedStatus !== null) {
-                                DB::table('subscriptions')
+                                $subscription = Subscription::withoutGlobalScopes()
                                     ->where('tenant_id', $payment->tenant_id)
                                     ->where('payment_provider', 'stripe')
                                     ->where('provider_subscription_id', $stripeSubscriptionId)
-                                    ->update([
-                                        'status' => $mappedStatus,
-                                        'cancel_at_period_end' => (bool) ($stripeSubscription['cancel_at_period_end'] ?? false),
-                                        'canceled_at' => $mappedStatus === Subscription::STATUS_CANCELED
-                                            ? now()
-                                            : null,
-                                        'updated_at' => now(),
-                                    ]);
+                                    ->lockForUpdate()
+                                    ->first();
+
+                                if ($subscription !== null) {
+                                    app(ApplySubscriptionProviderTransition::class)->execute(
+                                        $subscription,
+                                        [
+                                            'status' => $mappedStatus,
+                                            'cancel_at_period_end' => (bool) ($stripeSubscription['cancel_at_period_end'] ?? false),
+                                            'canceled_at' => $mappedStatus === Subscription::STATUS_CANCELED ? now() : null,
+                                        ],
+                                        'provider_status_changed',
+                                        [
+                                            'provider' => 'stripe',
+                                            'provider_event_id' => $event['id'],
+                                            'provider_subscription_id' => $stripeSubscriptionId,
+                                            'provider_status' => $providerStatus,
+                                        ],
+                                    );
+                                }
                             }
                         }
                     }
@@ -229,16 +260,29 @@ class StripeWebhookController extends Controller
                             ->first();
 
                         if ($payment) {
-                            DB::table('subscriptions')
+                            $subscription = Subscription::withoutGlobalScopes()
                                 ->where('tenant_id', $payment->tenant_id)
                                 ->where('payment_provider', 'stripe')
                                 ->where('provider_subscription_id', $stripeSubscriptionId)
-                                ->update([
-                                    'status' => Subscription::STATUS_CANCELED,
-                                    'cancel_at_period_end' => false,
-                                    'canceled_at' => now(),
-                                    'updated_at' => now(),
-                                ]);
+                                ->lockForUpdate()
+                                ->first();
+
+                            if ($subscription !== null) {
+                                app(ApplySubscriptionProviderTransition::class)->execute(
+                                    $subscription,
+                                    [
+                                        'status' => Subscription::STATUS_CANCELED,
+                                        'cancel_at_period_end' => false,
+                                        'canceled_at' => now(),
+                                    ],
+                                    'provider_canceled',
+                                    [
+                                        'provider' => 'stripe',
+                                        'provider_event_id' => $event['id'],
+                                        'provider_subscription_id' => $stripeSubscriptionId,
+                                    ],
+                                );
+                            }
                         }
                     }
                 }
@@ -267,18 +311,24 @@ class StripeWebhookController extends Controller
                                     ->first();
 
                                 if ($subscription) {
-                                    DB::table('subscriptions')
-                                        ->where('tenant_id', $payment->tenant_id)
-                                        ->where('id', $subscription->getKey())
-                                        ->update([
+                                    app(ApplySubscriptionProviderTransition::class)->execute(
+                                        $subscription,
+                                        [
                                             'plan_id' => $payment->plan_id,
                                             'status' => Subscription::STATUS_ACTIVE,
                                             'starts_at' => now(),
                                             'ends_at' => now()->add($payment->billing_interval === 'year' ? '1 year' : '1 month'),
                                             'cancel_at_period_end' => false,
                                             'canceled_at' => null,
-                                            'updated_at' => now(),
-                                        ]);
+                                        ],
+                                        'activated',
+                                        [
+                                            'provider' => 'stripe',
+                                            'provider_event_id' => $event['id'],
+                                            'provider_subscription_id' => $session['subscription'] ?? null,
+                                            'checkout_session_id' => $session['id'] ?? null,
+                                        ],
+                                    );
                                 }
 
                                 if ($subscription === null) {

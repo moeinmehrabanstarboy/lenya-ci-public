@@ -7,6 +7,7 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Subscriptions\ApplySubscriptionProviderTransition;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -288,10 +289,9 @@ class VandarSubscriptionBillingService
                     ? $periodStart->copy()->add($lockedPayment->billing_interval === 'year' ? '1 year' : '1 month')
                     : Carbon::parse($snapshot['period_end']);
 
-                DB::table('subscriptions')
-                    ->where('tenant_id', $lockedPayment->tenant_id)
-                    ->where('id', $subscription->getKey())
-                    ->update([
+                app(ApplySubscriptionProviderTransition::class)->execute(
+                    $subscription,
+                    [
                         'plan_id' => $lockedPayment->plan_id,
                         'status' => Subscription::STATUS_ACTIVE,
                         'payment_provider' => 'vandar',
@@ -300,8 +300,15 @@ class VandarSubscriptionBillingService
                         'ends_at' => $periodEnd,
                         'cancel_at_period_end' => $isInitial ? false : $subscription->cancel_at_period_end,
                         'canceled_at' => null,
-                        'updated_at' => now(),
-                    ]);
+                    ],
+                    $isInitial ? 'activated' : 'renewed',
+                    [
+                        'provider' => 'vandar',
+                        'provider_withdrawal_id' => $withdrawal['id'],
+                        'provider_transaction_id' => $gatewayTransactionId,
+                        'track_id' => $snapshot['vandar_track_id'] ?? null,
+                    ],
+                );
 
                 $lockedPayment->forceFill([
                     'subscription_id' => $subscription->getKey(),
@@ -330,11 +337,25 @@ class VandarSubscriptionBillingService
                     ],
                 ])->save();
 
-                Subscription::withoutGlobalScopes()
+                $subscription = Subscription::withoutGlobalScopes()
                     ->where('tenant_id', $lockedPayment->tenant_id)
                     ->where('payment_provider', 'vandar')
                     ->where('status', Subscription::STATUS_ACTIVE)
-                    ->update(['status' => Subscription::STATUS_PAST_DUE]);
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($subscription !== null) {
+                    app(ApplySubscriptionProviderTransition::class)->execute(
+                        $subscription,
+                        ['status' => Subscription::STATUS_PAST_DUE],
+                        'payment_past_due',
+                        [
+                            'provider' => 'vandar',
+                            'provider_withdrawal_id' => $withdrawalId,
+                            'withdrawal_status' => $status,
+                        ],
+                    );
+                }
 
                 return $lockedPayment->fresh();
             }
@@ -345,11 +366,25 @@ class VandarSubscriptionBillingService
                     'refunded_at' => now(),
                 ])->save();
 
-                Subscription::withoutGlobalScopes()
+                $subscription = Subscription::withoutGlobalScopes()
                     ->where('tenant_id', $lockedPayment->tenant_id)
                     ->where('payment_provider', 'vandar')
                     ->where('status', Subscription::STATUS_ACTIVE)
-                    ->update(['status' => Subscription::STATUS_PAST_DUE]);
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($subscription !== null) {
+                    app(ApplySubscriptionProviderTransition::class)->execute(
+                        $subscription,
+                        ['status' => Subscription::STATUS_PAST_DUE],
+                        'payment_refunded',
+                        [
+                            'provider' => 'vandar',
+                            'provider_withdrawal_id' => $withdrawalId,
+                            'withdrawal_status' => $status,
+                        ],
+                    );
+                }
 
                 return $lockedPayment->fresh();
             }

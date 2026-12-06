@@ -113,6 +113,11 @@ class StripeWebhookTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->firstOrFail();
         $this->assertSame($plan->getKey(), $subscription->plan_id);
+        $this->assertDatabaseHas('subscription_events', [
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'event_type' => 'activated',
+        ]);
     }
 
     public function test_expired_webhook_timestamp_is_rejected(): void
@@ -192,6 +197,12 @@ class StripeWebhookTest extends TestCase
         $this->assertSame(1299, $failedPayment->amount);
         $this->assertSame('EUR', $failedPayment->currency);
         $this->assertSame('past_due', $subscription->fresh()->status);
+        $this->assertDatabaseHas('subscription_events', [
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'event_type' => 'payment_past_due',
+            'metadata->provider_event_id' => 'evt_invoice_payment_failed',
+        ]);
 
         $this->call('POST', '/webhooks/stripe', [], [], [], [
             'HTTP_STRIPE_SIGNATURE' => 't='.$timestamp.',v1='.$signature,

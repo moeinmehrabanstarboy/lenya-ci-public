@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Services\Subscriptions;
+
+use App\Models\Subscription;
+
+final class ApplySubscriptionProviderTransition
+{
+    public function execute(
+        Subscription $subscription,
+        array $attributes,
+        string $eventType,
+        array $metadata = [],
+    ): bool {
+        $before = [
+            'status' => $subscription->status,
+            'plan_id' => $subscription->plan_id === null ? null : (int) $subscription->plan_id,
+            'starts_at' => $subscription->starts_at?->toIso8601String(),
+            'ends_at' => $subscription->ends_at?->toIso8601String(),
+            'cancel_at_period_end' => (bool) $subscription->cancel_at_period_end,
+            'canceled_at' => $subscription->canceled_at?->toIso8601String(),
+        ];
+
+        $subscription->forceFill($attributes)->save();
+
+        if (! $subscription->wasChanged(array_keys($attributes))) {
+            return false;
+        }
+
+        $after = [
+            'status' => $subscription->status,
+            'plan_id' => $subscription->plan_id === null ? null : (int) $subscription->plan_id,
+            'starts_at' => $subscription->starts_at?->toIso8601String(),
+            'ends_at' => $subscription->ends_at?->toIso8601String(),
+            'cancel_at_period_end' => (bool) $subscription->cancel_at_period_end,
+            'canceled_at' => $subscription->canceled_at?->toIso8601String(),
+        ];
+
+        $subscription->events()->create([
+            'tenant_id' => $subscription->tenant_id,
+            'event_type' => $eventType,
+            'from_plan_id' => $before['plan_id'],
+            'to_plan_id' => $after['plan_id'],
+            'actor_user_id' => null,
+            'metadata' => [
+                ...$metadata,
+                'from_status' => $before['status'],
+                'to_status' => $after['status'],
+                'before' => $before,
+                'after' => $after,
+            ],
+            'occurred_at' => now(),
+        ]);
+
+        return true;
+    }
+}
