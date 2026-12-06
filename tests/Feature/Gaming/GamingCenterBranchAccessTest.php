@@ -85,6 +85,159 @@ class GamingCenterBranchAccessTest extends TestCase
         );
     }
 
+    public function test_branch_manager_reservations_and_waitlist_are_isolated_to_the_assigned_branch(): void
+    {
+        [$owner, $tenant, $workspace, $branchA, $branchB] = $this->scenario();
+        $manager = $this->addWorkspaceMember($tenant, $workspace);
+
+        app(ManageBranchMembers::class)->add(
+            $branchA,
+            $owner,
+            (int) $manager->getKey(),
+            'branch_manager',
+        );
+
+        $service = app(GamingCenterService::class);
+        $reservationPayload = [
+            'idempotency_key' => 'gaming-reservation-a-0001',
+            'guest_name' => 'مهمان رزرو شعبه الف',
+            'contact' => '09120000000',
+            'device_type' => 'pc',
+            'party_size' => 1,
+            'duration_minutes' => 60,
+            'preferred_station_id' => null,
+            'starts_at' => now()->addHour()->toIso8601String(),
+        ];
+
+        $reservationId = $service->createReservation(
+            (int) $workspace->getKey(),
+            (int) $branchA->getKey(),
+            $manager,
+            $reservationPayload,
+        );
+
+        $this->assertSame($reservationId, $service->createReservation(
+            (int) $workspace->getKey(),
+            (int) $branchA->getKey(),
+            $manager,
+            $reservationPayload,
+        ));
+
+        $reservations = $service->reservationsData(
+            (int) $workspace->getKey(),
+            (int) $branchA->getKey(),
+            $manager,
+        );
+
+        $this->assertCount(1, $reservations['reservations']);
+        $this->assertSame($reservationId, (int) $reservations['reservations'][0]['id']);
+        $this->assertSame('pending', $reservations['reservations'][0]['status']);
+        $this->assertDatabaseHas('gaming_reservation_events', [
+            'reservation_id' => $reservationId,
+            'branch_id' => $branchA->getKey(),
+            'to_status' => 'pending',
+        ]);
+
+        $waitlistPayload = [
+            'idempotency_key' => 'gaming-waitlist-a-000001',
+            'guest_name' => 'مهمان صف شعبه الف',
+            'contact' => '09121111111',
+            'device_type' => 'pc',
+            'party_size' => 1,
+        ];
+
+        $waitlistId = $service->createWaitlistEntry(
+            (int) $workspace->getKey(),
+            (int) $branchA->getKey(),
+            $manager,
+            $waitlistPayload,
+        );
+
+        $this->assertSame($waitlistId, $service->createWaitlistEntry(
+            (int) $workspace->getKey(),
+            (int) $branchA->getKey(),
+            $manager,
+            $waitlistPayload,
+        ));
+
+        $transitionKey = 'gaming-waitlist-ready-0001';
+        $service->transitionWaitlistEntry(
+            (int) $workspace->getKey(),
+            (int) $branchA->getKey(),
+            $waitlistId,
+            $manager,
+            1,
+            'ready',
+            null,
+            null,
+            $transitionKey,
+        );
+        $service->transitionWaitlistEntry(
+            (int) $workspace->getKey(),
+            (int) $branchA->getKey(),
+            $waitlistId,
+            $manager,
+            1,
+            'ready',
+            null,
+            null,
+            $transitionKey,
+        );
+
+        $waitlist = $service->waitlistData(
+            (int) $workspace->getKey(),
+            (int) $branchA->getKey(),
+            $manager,
+        );
+
+        $this->assertCount(1, $waitlist['entries']);
+        $this->assertSame($waitlistId, (int) $waitlist['entries'][0]['id']);
+        $this->assertSame('ready', $waitlist['entries'][0]['status']);
+        $this->assertDatabaseHas('gaming_waitlist_entries', [
+            'id' => $waitlistId,
+            'branch_id' => $branchA->getKey(),
+            'status' => 'ready',
+            'revision' => 2,
+        ]);
+        $this->assertDatabaseCount('gaming_reservation_events', 1);
+        $this->assertDatabaseCount('gaming_waitlist_events', 2);
+
+        $this->assertAuthorizationDenied(
+            fn () => $service->reservationsData(
+                (int) $workspace->getKey(),
+                (int) $branchB->getKey(),
+                $manager,
+            ),
+            'A branch manager must not read reservations from another branch.',
+        );
+        $this->assertAuthorizationDenied(
+            fn () => $service->waitlistData(
+                (int) $workspace->getKey(),
+                (int) $branchB->getKey(),
+                $manager,
+            ),
+            'A branch manager must not read another branch waitlist.',
+        );
+        $this->assertAuthorizationDenied(
+            fn () => $service->createReservation(
+                (int) $workspace->getKey(),
+                (int) $branchB->getKey(),
+                $manager,
+                [...$reservationPayload, 'idempotency_key' => 'gaming-reservation-b-0001'],
+            ),
+            'A branch manager must not create reservations in another branch.',
+        );
+        $this->assertAuthorizationDenied(
+            fn () => $service->createWaitlistEntry(
+                (int) $workspace->getKey(),
+                (int) $branchB->getKey(),
+                $manager,
+                [...$waitlistPayload, 'idempotency_key' => 'gaming-waitlist-b-000001'],
+            ),
+            'A branch manager must not create waitlist entries in another branch.',
+        );
+    }
+
     public function test_workspace_member_with_gaming_view_permission_can_read_without_branch_assignment(): void
     {
         [, $tenant, $workspace, $branchA] = $this->scenario();
@@ -137,6 +290,16 @@ class GamingCenterBranchAccessTest extends TestCase
         ]);
 
         return [$owner, $tenant, $workspace, $branchA, $branchB];
+    }
+
+    private function assertAuthorizationDenied(callable $callback, string $message): void
+    {
+        try {
+            $callback();
+            $this->fail($message);
+        } catch (AuthorizationException) {
+            $this->assertTrue(true);
+        }
     }
 
     private function addWorkspaceMember(
