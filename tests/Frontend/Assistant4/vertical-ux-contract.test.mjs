@@ -1257,3 +1257,37 @@ void test('Restaurant linked-order cancellation records a valid seated reservati
     assert.ok(service.includes("'from' => 'seated'"));
     assert.ok(service.includes("'to' => 'cancelled'"));
 });
+
+void test('Restaurant recipes reserve shared branch stock and KDS consumes or releases it safely', () => {
+    const service = read('app/Services/Restaurant/RestaurantService.php');
+    const operations = read('app/Services/Operations/SharedOperationsService.php');
+    const controller = read('app/Http/Controllers/Workspaces/RestaurantController.php');
+    const routes = read('routes/restaurant.php');
+    const live = read('resources/js/pages/verticals/restaurant/live/index.tsx');
+    const kitchen = read('resources/js/pages/verticals/restaurant/orders/index.tsx');
+    const migration = read('database/migrations/2026_12_06_180000_create_restaurant_inventory_recipe_tables.php');
+    const triggers = read('database/migrations/2026_12_06_181000_enforce_restaurant_inventory_history_immutability.php');
+
+    assert.ok(service.includes("'restaurantInventory' => $this->restaurantInventoryPageData"));
+    assert.ok(service.includes('public function setInventoryWarehouse('));
+    assert.ok(service.includes('public function saveMenuItemRecipe('));
+    assert.ok(service.includes('reserveRestaurantOrderIngredients('));
+    assert.ok(operations.includes('public function reserveRestaurantOrderIngredients('));
+    assert.ok(operations.includes('public function consumeRestaurantOrderIngredients('));
+    assert.ok(operations.includes('public function releaseRestaurantOrderIngredients('));
+    assert.ok(operations.includes("->where('reserved_quantity'"));
+    assert.ok(controller.includes("public function saveInventoryWarehouse("));
+    assert.ok(controller.includes("public function saveMenuItemRecipe("));
+    assert.ok(routes.includes("->name('workspaces.restaurant.inventory.warehouse')"));
+    assert.ok(routes.includes("->name('workspaces.restaurant.menu-items.recipe')"));
+    assert.ok(live.includes('saveInventoryWarehouse'));
+    assert.ok(live.includes('saveMenuItemRecipe'));
+    assert.ok(live.includes('دستور مواد هر قلم منو'));
+    assert.ok(kitchen.includes('inventoryConfigured'));
+    assert.ok(kitchen.includes('ingredientStatusLabel'));
+    assert.ok(kitchen.includes('مواد اولیه'));
+    assert.ok(migration.includes("Schema::create('restaurant_menu_item_recipes'"));
+    assert.ok(migration.includes("Schema::create('restaurant_order_ingredient_reservations'"));
+    assert.ok(migration.includes("Schema::create('restaurant_order_ingredient_reservation_events'"));
+    assert.ok(triggers.includes('Restaurant inventory history is immutable'));
+});
