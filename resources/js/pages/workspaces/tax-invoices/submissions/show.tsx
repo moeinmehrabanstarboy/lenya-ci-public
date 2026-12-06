@@ -7,7 +7,7 @@ type Event = {
     toStatus: string;
     responseCode: string | null;
     responseSummary: string | null;
-    actorUserId: number | null;
+    actorName: string | null;
     occurredAt: string;
 };
 
@@ -32,7 +32,7 @@ type Submission = {
 };
 
 type Props = {
-    workspace: { id: number; name: string };
+    workspace: { id: number; name: string; timezone: string };
     submission: Submission;
     events: Event[];
     canDownloadSnapshot: boolean;
@@ -47,6 +47,37 @@ const labels: Record<string, string> = {
     failed: 'ناموفق',
     cancelled: 'لغوشده پیش از ارسال خارجی',
 };
+
+const eventLabels: Record<string, string> = {
+    snapshot_queued: 'Snapshot داخلی ثبت شد',
+    internal_snapshot_downloaded: 'Snapshot داخلی برای بایگانی دریافت شد',
+    submission_cancelled: 'فرایند پیش از ارسال خارجی لغو شد',
+};
+
+const sourceLabels: Record<string, string> = {
+    sale_order: 'سفارش فروش',
+};
+
+const providerLabels: Record<string, string> = {
+    unconfigured: 'پیکربندی نشده',
+};
+
+function formatWorkspaceDateTime(value: string | null, timezone: string): string {
+    if (!value) {
+        return '—';
+    }
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return value;
+    }
+
+    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: timezone,
+    }).format(date);
+}
 
 export default function TaxInvoiceSubmissionHistoryPage() {
     const props = usePage().props as unknown as Props;
@@ -111,14 +142,14 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                             سند مبدأ
                         </p>
                         <p>
-                            {item.sourceType} #{item.sourceId}
+                            {sourceLabels[item.sourceType] ?? item.sourceType} #{item.sourceId}
                         </p>
                     </div>
                     <div>
                         <p className="text-xs text-muted-foreground">
                             Provider
                         </p>
-                        <p>{item.providerKey}</p>
+                        <p>{providerLabels[item.providerKey] ?? item.providerKey}</p>
                     </div>
                     <div>
                         <p className="text-xs text-muted-foreground">
@@ -166,7 +197,8 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 لغو Snapshot داخلی
                             </h2>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                زمان لغو: {item.cancelledAt}
+                                زمان لغو:{' '}
+                                {formatWorkspaceDateTime(item.cancelledAt, props.workspace.timezone)}
                             </p>
                             {item.cancelledBy ? (
                                 <p className="mt-1 text-xs text-muted-foreground">
@@ -199,14 +231,14 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 >
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <p className="font-semibold">
-                                            {event.eventKey}
+                                            {eventLabels[event.eventKey] ?? event.eventKey}
                                         </p>
                                         <time className="text-xs text-muted-foreground tabular-nums">
-                                            {event.occurredAt}
+                                            {formatWorkspaceDateTime(event.occurredAt, props.workspace.timezone)}
                                         </time>
                                     </div>
                                     <p className="mt-2 text-sm">
-                                        {event.fromStatus ?? 'شروع'}{' '}
+                                        {event.fromStatus ? (labels[event.fromStatus] ?? event.fromStatus) : 'شروع'}{' '}
                                         <span aria-hidden="true">←</span>{' '}
                                         {labels[event.toStatus] ??
                                             event.toStatus}
@@ -221,9 +253,9 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                             {event.responseSummary}
                                         </p>
                                     ) : null}
-                                    {event.actorUserId ? (
+                                    {event.actorName ? (
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            کاربر: #{event.actorUserId}
+                                            ثبت‌کننده: {event.actorName}
                                         </p>
                                     ) : null}
                                 </li>
