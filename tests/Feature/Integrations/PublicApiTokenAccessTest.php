@@ -251,6 +251,70 @@ final class PublicApiTokenAccessTest extends TestCase
         $this->assertSame('Gamma API customer', $response->json('data.0.name'));
     }
 
+    public function test_openapi_documents_rate_limit_responses_for_all_versioned_operations(): void
+    {
+        $spec = file_get_contents(base_path('docs/api/v1/openapi.yaml'));
+        $this->assertIsString($spec);
+
+        $pathsStart = strpos($spec, "paths:\n");
+        $componentsStart = strpos($spec, "\ncomponents:\n", $pathsStart === false ? 0 : $pathsStart);
+        $this->assertNotFalse($pathsStart);
+        $this->assertNotFalse($componentsStart);
+
+        $paths = substr($spec, $pathsStart, $componentsStart - $pathsStart);
+        $lines = preg_split('/\r\n|\r|\n/', $paths);
+        $operations = [];
+        $currentId = null;
+        $currentBlock = [];
+
+        foreach ($lines as $line) {
+            if (preg_match('/^  \//', $line) === 1 && $currentId !== null) {
+                $operations[$currentId] = implode("\n", $currentBlock);
+                $currentId = null;
+                $currentBlock = [];
+            }
+
+            if (preg_match('/^      operationId: ([A-Za-z0-9_]+)$/', $line, $matches) === 1) {
+                if ($currentId !== null) {
+                    $operations[$currentId] = implode("\n", $currentBlock);
+                }
+
+                $currentId = $matches[1];
+                $currentBlock = [$line];
+                continue;
+            }
+
+            if ($currentId !== null) {
+                $currentBlock[] = $line;
+            }
+        }
+
+        if ($currentId !== null) {
+            $operations[$currentId] = implode("\n", $currentBlock);
+        }
+
+        $this->assertCount(28, $operations);
+
+        foreach ($operations as $operationId => $block) {
+            $this->assertStringContainsString(
+                "        '429':",
+                $block,
+                "OpenAPI operation {$operationId} must document HTTP 429.",
+            );
+            $this->assertStringContainsString(
+                "#/components/responses/TooManyRequests",
+                $block,
+                "OpenAPI operation {$operationId} must use the shared TooManyRequests response.",
+            );
+        }
+
+        $this->assertStringContainsString(
+            "        Retry-After:",
+            $spec,
+            'The shared 429 response must document Retry-After.',
+        );
+    }
+
     public function test_products_write_scope_is_mapped_to_workspace_write_permission(): void
     {
         $owner = User::factory()->create();
