@@ -26,10 +26,10 @@ final class ApplySubscriptionProviderTransition
 
         foreach ($attributes as $key => $value) {
             $currentValue = $subscription->getAttribute($key);
-            $normalizedCurrent = $currentValue instanceof \\DateTimeInterface
+            $normalizedCurrent = $currentValue instanceof \DateTimeInterface
                 ? $currentValue->format('Y-m-d H:i:s')
                 : $currentValue;
-            $normalizedNext = $value instanceof \\DateTimeInterface
+            $normalizedNext = $value instanceof \DateTimeInterface
                 ? $value->format('Y-m-d H:i:s')
                 : $value;
 
