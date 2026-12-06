@@ -319,6 +319,4 @@ class VandarSubscriptionBillingTest extends TestCase
             'event_type' => 'provider_mandate_revoked',
         ]);
     }
-
-
 }
