@@ -406,6 +406,14 @@ final class ManufacturingService
                 ->where('memberships.workspace_id', $workspace->getKey())
                 ->where('memberships.user_id', $actor->getKey())
                 ->where('memberships.status', 'active')
+                ->whereIn('memberships.role', [
+                    'organization_manager',
+                    'branch_manager',
+                    'supervisor',
+                    'employee',
+                    'viewer',
+                    'operator',
+                ])
                 ->get([
                     'memberships.branch_id',
                     'memberships.role',
@@ -457,9 +465,9 @@ final class ManufacturingService
 
         $applyBranchScope = static function ($query, string $column = 'branch_id') use ($canViewAllBranches, $branchIds): void {
             if (! $canViewAllBranches) {
-                $query->where(static function ($branchQuery) use ($column, $branchIds): void {
-                    $branchQuery->whereNull($column)->orWhereIn($column, $branchIds);
-                });
+                // Branch-limited users cannot write to workspace-wide resources,
+                // so keep them out of branchless selectors and resource lists.
+                $query->whereNotNull($column)->whereIn($column, $branchIds);
             }
         };
 
