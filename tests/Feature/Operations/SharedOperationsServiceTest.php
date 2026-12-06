@@ -393,6 +393,20 @@ class SharedOperationsServiceTest extends TestCase
     public function test_legacy_stock_can_receive_one_controlled_opening_valuation_without_quantity_change(): void
     {
         [$owner, $tenant, $workspace] = $this->business('ارزش‌گذاری افتتاحیه موجودی');
+        $chartAccounts = collect(app(ChartOfAccounts::class)->ensure($workspace, $owner))->keyBy('code');
+        $mappingService = app(ManufacturingLedgerAccountMappingService::class);
+        $mappingService->createRevision($workspace->getKey(), $owner, [
+            'mapping_role' => 'inventory_asset',
+            'chart_account_id' => (int) $chartAccounts->get('1200')->id,
+            'reason' => 'نگاشت صریح دارایی موجودی برای آزمون افتتاحیه',
+            'idempotency_key' => 'ops-opening-inventory-map-01',
+        ]);
+        $mappingService->createRevision($workspace->getKey(), $owner, [
+            'mapping_role' => 'opening_balance_equity',
+            'chart_account_id' => (int) $chartAccounts->get('3000')->id,
+            'reason' => 'نگاشت صریح حقوق مالکانه افتتاحیه آزمون',
+            'idempotency_key' => 'ops-opening-equity-map-001',
+        ]);
         $product = $this->product($owner, $workspace, 'OPENING-VALUATION-PRODUCT');
         $warehouse = $this->warehouse($owner, $workspace, 'OPENING-VALUATION-WH');
         $operations = app(SharedOperationsService::class);
@@ -460,6 +474,41 @@ class SharedOperationsServiceTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('type', 'opening_valuation')
+            ->count());
+
+        $openingMovement = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'opening_valuation')
+            ->firstOrFail();
+        $openingLink = DB::table('manufacturing_cost_ledger_links')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_type', 'opening_valuation')
+            ->where('source_id', $openingMovement->id)
+            ->firstOrFail();
+        $this->assertSame('12.5000', (string) $openingLink->amount);
+        $this->assertSame('IRR', (string) $openingLink->currency);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $openingLink->ledger_entry_id,
+            'chart_account_id' => $openingLink->debit_chart_account_id,
+            'side' => 'debit',
+            'amount' => '12.5000',
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $openingLink->ledger_entry_id,
+            'chart_account_id' => $openingLink->credit_chart_account_id,
+            'side' => 'credit',
+            'amount' => '12.5000',
+        ]);
+        $this->assertSame(2, DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('ledger_entry_id', $openingLink->ledger_entry_id)
             ->count());
     }
 
