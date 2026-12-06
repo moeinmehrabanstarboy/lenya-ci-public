@@ -458,3 +458,36 @@
 - Current overall implementation estimate: **36%**. This reflects the recent branch-scoped UX/security repair and is not a test/readiness score.
 - Next: finish Gaming session/reservation concurrency review, review Store inventory/return and cash-shift edge cases, and check cross-vertical responsive/keyboard/loading/error states. Keep PR #67 Draft and unmerged; run comprehensive CI at Feature Freeze.
 
+## Recovery checkpoint — Gaming lock order and financial response-field protection (2026-12-06)
+
+- Verified the active branch and current Draft PR before continuing. Branch: `assistant-4-operations-vertical-ux`. PR #67 remains open, Draft, and targets `development`; no merge was performed.
+- Gaming concurrency correction:
+  - `GamingCenterService::startSession()` now locks a selected arrived reservation or assigned waitlist entry before locking the station.
+  - Reservation lookup is constrained by Tenant + Workspace + Branch + reservation ID + requested station ID. Waitlist lookup is constrained by Tenant + Workspace + Branch + entry ID + requested station ID.
+  - The already-locked source row is reused for subsequent state/device/capacity/time validation. A session cannot simultaneously reference a reservation and a waitlist entry.
+  - This matches `confirmReservation()` (reservation → station) and `transitionWaitlistEntry()` (entry → station), removing the identified reverse lock order. Source re-read confirmed both source-row locks precede the station lock in the isolated `startSession()` method.
+  - Added regression contract `Gaming session start locks reservation or waitlist entry before the station`.
+- Shared Operations financial response hardening:
+  - Removed wildcard selects for `operations_stock_balances` and `operations_inventory_movements`, so valuation cost fields are no longer selected by the generic operations page query.
+  - Purchase/sales order `total_amount` and purchase/sales item `unit_price` are now selected only when `finance.view` or `finance.manage` is allowed.
+  - Added explicit `canViewFinancials` response metadata and hid the order total column in the UI for users without it. Financial write/settlement controls continue to use the stronger `canManageFinancials` flag.
+- Store Catalog financial response hardening:
+  - Price-list item `unit_price` is excluded from catalog and product-detail queries unless the active workspace role has `finance.view` or `finance.manage`.
+  - Catalog and product-detail responses declare `canViewFinancials`; the UI does not print omitted values as if the price were absent and instead explains that finance visibility is required.
+  - Existing product/variant, stock, price-list metadata, sales-order references, branch filtering, and mutation routes remain intact.
+- Added regression contracts to `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs` for Gaming lock order, Shared Operations financial fields, and Store price visibility. The file now contains 24 static contract tests. These have **not** been executed.
+- Commits in this checkpoint: `bb7761415b1eb95d206f32d7d8ba26cdd47c627b` (Gaming lock order), `d798152e063fbf6942e47a671754b3cf5bd5610b` (Gaming contract), `71f13538f06c1985c456194bc8e182dc20437a33` (Shared Operations finance-aware selects), `6eb3ff40d49a2bc20d274ebc93bdd0a77d0e7790` (separate finance-view prop), `f1b1f3a8812024321a54a0268c855aca6baa0dc5` (hide totals in UI), `2d75755f6934b4799bb347cfaf6f2e4a5899fcd4` (Store Catalog finance-aware price queries), `59b835c68e0a8e230cfef1af3610f5c90250b3e7` (Store Catalog UI), `07e437eefd4cb0d800188be6a2446ae5805e9afc` (regression contracts), followed by this progress checkpoint.
+- Files changed in this checkpoint:
+  - `app/Services/Gaming/GamingCenterService.php`
+  - `app/Services/Operations/SharedOperationsService.php`
+  - `app/Services/Operations/StoreCatalogExtensionService.php`
+  - `resources/js/components/workspaces/operations/operations-live-page.tsx`
+  - `resources/js/pages/verticals/store/variants/index.tsx`
+  - `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`
+  - this progress file
+- Partial/uncommitted work: no partially written GitHub file is known. Local worktree/dirty status remains unavailable via the GitHub-only environment; no user-local change has been touched or discarded.
+- Tests: no new PHP, TypeScript, Node, browser, MySQL, or concurrency tests were executed in this checkpoint. The static contract count is a source count, not a pass result. No test result is claimed for the new code.
+- Last source-verified SHA before this checkpoint: `07e437eefd4cb0d800188be6a2446ae5805e9afc`. This is a source-inspection checkpoint, not a validated/tested release SHA.
+- Current overall implementation estimate: **40%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
+- Next: audit Store returns, receiving, cash shift, stock valuation visibility and concurrent inventory update paths; then revisit Restaurant billing/KDS and Hospitality/Gaming UI keyboard, mobile, loading, empty and error-state coverage. Continue branch and progress checkpoints. Keep PR #67 Draft and unmerged; defer the full required test matrix until Feature Freeze.
+
