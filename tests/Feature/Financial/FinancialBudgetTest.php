@@ -3,10 +3,11 @@
 namespace Tests\Feature\Financial;
 
 use App\Models\AuditEvent;
+use App\Models\Branch;
 use App\Models\FinancialAccount;
-use App\Models\FinancialBudget;
 use App\Models\FinancialCategory;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
@@ -389,7 +390,7 @@ class FinancialBudgetTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Tenant, 2: Workspace, 3: \App\Models\Branch, 4: FinancialAccount}
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: FinancialAccount}
      */
     private function createFinancialWorkspace(): array
     {
@@ -432,7 +433,7 @@ class FinancialBudgetTest extends TestCase
         return [$owner, $tenant, $workspace, $branch, $account];
     }
 
-    private function budgetData(FinancialCategory $category, \App\Models\Branch $branch): array
+    private function budgetData(FinancialCategory $category, Branch $branch): array
     {
         return [
             'name' => 'بودجه ماهانه',
@@ -449,7 +450,7 @@ class FinancialBudgetTest extends TestCase
         string $type,
         FinancialAccount $account,
         FinancialCategory $category,
-        \App\Models\Branch $branch,
+        Branch $branch,
         string $amount,
     ): array {
         return [
