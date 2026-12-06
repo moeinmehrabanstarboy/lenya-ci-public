@@ -1227,11 +1227,20 @@ final class ProjectAccountingService
 
     public function issueContractGuarantee(int $workspaceId, int $contractId, User $actor, array $data): int
     {
-        // Verify the exact private document snapshot before opening the write
-        // transaction so integrity-failure Audit events are not rolled back with
-        // a rejected guarantee mutation.
+        $key = $this->key($data['idempotency_key'] ?? null);
+        $tenantId = $this->currentTenant->require()->getKey();
+        $existingGuarantee = DB::table('project_accounting_contract_guarantees')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('idempotency_key', $key)
+            ->exists();
+
+        // New guarantee requests verify the exact private document snapshot before
+        // opening the write transaction so integrity-failure Audit events persist.
+        // An existing idempotency key is resolved inside the transaction by payload
+        // hash and returns the original record even if its document later changes.
         $verifiedDocumentProjectId = null;
-        if (isset($data['document_id']) && $data['document_id'] !== '') {
+        if (! $existingGuarantee && isset($data['document_id']) && $data['document_id'] !== '') {
             $verifiedDocument = $this->resolvePrivateDocument(
                 $workspaceId,
                 (int) $data['document_id'],
@@ -1241,7 +1250,7 @@ final class ProjectAccountingService
             $verifiedDocumentProjectId = (int) $verifiedDocument['project_id'];
         }
 
-        return DB::transaction(function () use ($workspaceId, $contractId, $actor, $data, $verifiedDocumentProjectId): int {
+        return DB::transaction(function () use ($workspaceId, $contractId, $actor, $data, $key, $verifiedDocumentProjectId): int {
             [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true, true);
             $contract = DB::table('project_accounting_contracts')
                 ->where('tenant_id', $tenant->getKey())
@@ -1280,7 +1289,6 @@ final class ProjectAccountingService
                 throw ValidationException::withMessages(['contract_revision_id' => 'نسخه مصوب همین قرارداد را انتخاب کنید.']);
             }
 
-            $key = $this->key($data['idempotency_key'] ?? null);
             $guaranteeType = (string) ($data['guarantee_type'] ?? '');
             $instrumentType = (string) ($data['instrument_type'] ?? '');
             if (! in_array($guaranteeType, ['advance', 'performance', 'retention', 'other'], true)) {
