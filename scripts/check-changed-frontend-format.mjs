@@ -93,7 +93,7 @@ if (files.length === 0) {
 }
 
 const command = process.platform === 'win32' ? 'vp.cmd' : 'vp';
-const result = spawnSync(command, ['fmt', '--write', ...files], {
+const result = spawnSync(command, ['fmt', '--check', ...files], {
     cwd: root,
     stdio: 'inherit',
     shell: process.platform === 'win32',
@@ -104,10 +104,4 @@ if (result.error) {
     process.exit(1);
 }
 
-const diff = runGit(['diff', '--', ...files]);
-if (diff !== '') {
-    process.stdout.write(diff + '\\n');
-}
-
-// Temporary diagnostic: keep CI visibly red until the formatter diff is applied.
-process.exit(1);
+process.exit(result.status ?? 1);
