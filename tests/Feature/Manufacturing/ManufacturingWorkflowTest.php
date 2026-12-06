@@ -372,6 +372,13 @@ class ManufacturingWorkflowTest extends TestCase
             'amount' => '0.4000',
             'currency' => 'IRR',
         ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'manufacturing.production_order.wip_variance_closed',
+            'subject_type' => 'manufacturing_production_order',
+            'subject_id' => $orderId,
+        ]);
         $this->assertSame('0.0000', (string) DB::table('manufacturing_wip_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
