@@ -785,7 +785,7 @@ class ManufacturingWorkflowTest extends TestCase
         $this->assertSame(1, DB::table('manufacturing_material_issues')->where('id', $issueId)->count());
 
         $outputId = $service->recordOutput($workspace->getKey(), $orderId, $owner, [
-            'quantity' => '20.0000',
+            'quantity' => '10.0000',
             'scrap_quantity' => '0.0000',
             'idempotency_key' => 'mfg-output-test-000001',
         ]);
@@ -794,7 +794,7 @@ class ManufacturingWorkflowTest extends TestCase
         $this->assertDatabaseHas('operations_inventory_movements', [
             'id' => $movementId,
             'unit_cost' => '0.6420',
-            'total_cost' => '12.8400',
+            'total_cost' => '6.4200',
             'valuation_currency' => 'EUR',
         ]);
         $this->assertDatabaseHas('manufacturing_wip_entries', [
@@ -810,9 +810,22 @@ class ManufacturingWorkflowTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'production_order_id' => $orderId,
             'entry_type' => 'credit',
-            'amount' => '12.8400',
+            'amount' => '6.4200',
             'currency' => 'EUR',
         ]);
+        $this->assertSame('6.4200', (string) DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
+            ->value('balance'));
+
+        $secondOutputId = $service->recordOutput($workspace->getKey(), $orderId, $owner, [
+            'quantity' => '10.0000',
+            'scrap_quantity' => '0.0000',
+            'idempotency_key' => 'mfg-output-test-000002',
+        ]);
+        $this->assertNotSame($outputId, $secondOutputId);
         $this->assertSame('0.0000', (string) DB::table('manufacturing_wip_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -832,7 +845,7 @@ class ManufacturingWorkflowTest extends TestCase
         $this->assertSame(
             $outputId,
             $service->recordOutput($workspace->getKey(), $orderId, $owner, [
-                'quantity' => '20.0000',
+                'quantity' => '10.0000',
                 'scrap_quantity' => '0.0000',
                 'idempotency_key' => 'mfg-output-test-000001',
             ]),
