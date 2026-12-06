@@ -377,6 +377,165 @@ class OperationsConcurrencyTest extends TestCase
         ]);
     }
 
+    public function test_concurrent_operator_time_logs_across_orders_reject_overlaps(): void
+    {
+        [$owner, $tenant, $workspace, $branch, , $warehouseId] = $this->createScenario();
+        app(ManageBranchMembers::class)->add(
+            $branch,
+            $owner,
+            (int) $owner->getKey(),
+            'branch_manager',
+        );
+
+        $operations = app(SharedOperationsService::class);
+        $manufacturing = app(ManufacturingService::class);
+        $finishedProductId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'concurrent-time-finished-0001',
+            'sku' => 'RACE-TIME-FINISHED',
+            'name' => 'Concurrent time-log finished item',
+            'type' => 'product',
+            'unit' => 'piece',
+            'track_inventory' => true,
+        ]);
+        $rawMaterialId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'concurrent-time-raw-0001',
+            'sku' => 'RACE-TIME-RAW',
+            'name' => 'Concurrent time-log raw material',
+            'type' => 'product',
+            'unit' => 'piece',
+            'track_inventory' => true,
+        ]);
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->firstOrFail();
+
+        $centerId = $manufacturing->storeWorkCenter($workspace->getKey(), $owner, [
+            'code' => 'RACE-TIME-CENTER',
+            'name' => 'Concurrent time-log work center',
+            'branch_id' => $branch->getKey(),
+            'idempotency_key' => 'concurrent-time-center-0001',
+        ]);
+        $bomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '1.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'concurrent-time-bom-0001',
+        ]);
+        $manufacturing->addBomOperation($workspace->getKey(), $owner, $bomId, [
+            'work_center_id' => $centerId,
+            'name' => 'Concurrent time-log operation',
+            'standard_minutes' => '30.0000',
+            'labor_rate' => '0.0000',
+            'overhead_rate' => '0.0000',
+            'idempotency_key' => 'concurrent-time-bom-operation',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $bomId);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '10.0000',
+            'idempotency_key' => 'concurrent-time-stock-receipt',
+        ]);
+
+        $operationIds = [];
+        foreach (['A', 'B'] as $suffix) {
+            $orderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+                'product_id' => $finishedProductId,
+                'bom_id' => $bomId,
+                'warehouse_id' => $warehouseId,
+                'work_center_id' => $centerId,
+                'planned_quantity' => '1.0000',
+                'idempotency_key' => 'concurrent-time-order-'.$suffix,
+            ]);
+            $manufacturing->reserveMaterials($workspace->getKey(), $orderId, $owner, [
+                'idempotency_key' => 'concurrent-time-reserve-'.$suffix,
+            ]);
+            $manufacturing->transitionOrder($workspace->getKey(), $orderId, $owner, 'start', [
+                'idempotency_key' => 'concurrent-time-start-'.$suffix,
+            ]);
+            $orderOperation = DB::table('manufacturing_production_order_operations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)
+                ->firstOrFail();
+            $manufacturing->updateOperationStatus(
+                $workspace->getKey(),
+                $orderId,
+                (int) $orderOperation->id,
+                $owner,
+                'start',
+                ['idempotency_key' => 'concurrent-time-operation-start-'.$suffix],
+            );
+            $operationIds[] = [
+                'order_id' => $orderId,
+                'operation_id' => (int) $orderOperation->id,
+            ];
+        }
+
+        $logs = $this->runWorkers(
+            'manufacturing-time-log',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                [
+                    ...$operationIds[0],
+                    'operator_user_id' => $owner->getKey(),
+                    'started_at' => '2026-06-15 11:00:00',
+                    'ended_at' => '2026-06-15 11:30:00',
+                    'idempotency_key' => 'concurrent-time-log-worker-0001',
+                ],
+                [
+                    ...$operationIds[1],
+                    'operator_user_id' => $owner->getKey(),
+                    'started_at' => '2026-06-15 11:00:00',
+                    'ended_at' => '2026-06-15 11:30:00',
+                    'idempotency_key' => 'concurrent-time-log-worker-0002',
+                ],
+            ],
+        );
+
+        $this->assertSame(
+            1,
+            count(array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS'))),
+            'Only one overlapping operator time-log request may succeed: '.implode(' | ', $logs),
+        );
+        $this->assertSame(
+            1,
+            count(array_filter($logs, static fn (string $log): bool => str_contains($log, 'EXPECTED_CONFLICT'))),
+            'The competing time-log request must return a validation conflict: '.implode(' | ', $logs),
+        );
+        $this->assertSame(1, DB::table('manufacturing_operation_time_logs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('operator_user_id', $owner->getKey())
+            ->where('started_at', '2026-06-15 11:00:00')
+            ->where('ended_at', '2026-06-15 11:30:00')
+            ->count());
+
+        $actualMinutes = DB::table('manufacturing_production_order_operations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('id', array_column($operationIds, 'operation_id'))
+            ->pluck('actual_minutes')
+            ->map(static fn ($minutes): string => (string) $minutes)
+            ->all();
+        sort($actualMinutes);
+        $this->assertSame(['0.0000', '30.0000'], $actualMinutes);
+    }
+
     public function test_concurrent_retries_create_only_one_wbs_revision(): void
     {
         [$owner, $tenant, $workspace] = $this->createScenario();
