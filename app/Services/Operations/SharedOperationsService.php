@@ -1721,11 +1721,24 @@ class SharedOperationsService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $order || ! $warehouse
+            $sourceWipEntry = DB::table('manufacturing_wip_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('production_order_id', $output->production_order_id)
+                ->where('source_type', 'production_output')
+                ->where('source_id', $outputId)
+                ->where('entry_type', 'credit')
+                ->first(['created_by', 'quantity', 'unit_cost', 'amount', 'currency']);
+
+            if (! $order || ! $warehouse || ! $sourceWipEntry
                 || (int) ($warehouse->branch_id ?? 0) !== (int) ($order->branch_id ?? 0)
                 || ! $movement
-                || (int) $output->created_by !== (int) $actor->getKey()
-                || (int) $movement->created_by !== (int) $actor->getKey()
+                || (int) $output->created_by !== (int) $sourceWipEntry->created_by
+                || (int) $movement->created_by !== (int) $sourceWipEntry->created_by
+                || Decimal::compare((string) $sourceWipEntry->quantity, (string) $output->quantity) !== 0
+                || Decimal::compare((string) $sourceWipEntry->unit_cost, (string) $movement->unit_cost) !== 0
+                || Decimal::compare((string) $sourceWipEntry->amount, (string) $movement->total_cost) !== 0
+                || strtoupper((string) $sourceWipEntry->currency) !== strtoupper((string) $movement->valuation_currency)
                 || (int) $output->product_id !== (int) $order->product_id
                 || (int) $output->warehouse_id !== (int) $order->warehouse_id
                 || (int) $movement->product_id !== (int) $output->product_id
@@ -1969,6 +1982,15 @@ class SharedOperationsService
                 ->lockForUpdate()
                 ->first();
 
+            $sourceWipEntry = DB::table('manufacturing_wip_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('production_order_id', $issue->production_order_id)
+                ->where('source_type', 'material_issue')
+                ->where('source_id', $issueId)
+                ->where('entry_type', 'debit')
+                ->first(['created_by', 'quantity', 'unit_cost', 'amount', 'currency']);
+
             $warehouse = DB::table('operations_warehouses')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspaceId)
@@ -1976,14 +1998,18 @@ class SharedOperationsService
                 ->where('status', 'active')
                 ->first(['branch_id']);
 
-            if (! $order || ! $orderMaterial || ! $movement || ! $warehouse
+            if (! $order || ! $orderMaterial || ! $movement || ! $warehouse || ! $sourceWipEntry
                 || (int) $warehouse->branch_id !== (int) $order->branch_id
                 || (int) $orderMaterial->product_id !== (int) $issue->product_id
                 || (int) $orderMaterial->warehouse_id !== (int) $issue->warehouse_id
                 || (int) $movement->product_id !== (int) $issue->product_id
                 || (int) $movement->warehouse_id !== (int) $issue->warehouse_id
-                || (int) $issue->created_by !== (int) $actor->getKey()
-                || (int) $movement->created_by !== (int) $actor->getKey()
+                || (int) $issue->created_by !== (int) $sourceWipEntry->created_by
+                || (int) $movement->created_by !== (int) $sourceWipEntry->created_by
+                || Decimal::compare((string) $sourceWipEntry->quantity, (string) $issue->quantity) !== 0
+                || Decimal::compare((string) $sourceWipEntry->unit_cost, (string) $movement->unit_cost) !== 0
+                || Decimal::compare((string) $sourceWipEntry->amount, (string) $movement->total_cost) !== 0
+                || strtoupper((string) $sourceWipEntry->currency) !== strtoupper((string) $movement->valuation_currency)
                 || ! $issue->allocation_history_complete
                 || $movement->unit_cost === null
                 || $movement->total_cost === null
