@@ -511,7 +511,7 @@ class SharedOperationsController extends Controller
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'category_id' => ['required', 'integer'],
             'reason' => ['nullable', 'string', 'max:180'],
-            'idempotency_key' => ['required', 'string', 'max:100'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
         $this->operations->cashMovement($workspace, $shift, $request->user(), $data);
 
