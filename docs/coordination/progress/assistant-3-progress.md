@@ -852,3 +852,23 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 ### External reconciliation limitation
 - The repository does not yet have a Vandar IPG pending-payment reconciliation command equivalent to the direct-debit withdrawal reconciler. The browser callback can safely re-query the same token and the same Payment remains locked against duplicate checkout, but automated periodic reconciliation of an abandoned IPG checkout still requires a provider-supported, confirmed transaction-status query workflow and merchant configuration.
 - Do not mark an IPG Payment failed based on an undocumented Vandar transaction code. Add that provider-specific mapping only after an authoritative response contract is available.
+
+
+## Vandar IPG activation audit-history parity — plan before implementation
+
+### Finding
+- Stripe Checkout and Vandar direct-debit activation/renewal apply Subscription changes through `ApplySubscriptionProviderTransition`, producing append-only before/after SubscriptionEvent rows.
+- Vandar IPG `VandarCheckoutService::complete` currently writes the Subscription model directly after server-side verify and activates the Plan, but does not append the corresponding SubscriptionEvent.
+- The Payment row does create append-only PaymentEvent history through its DB trigger, so the gap is specifically the Subscription lifecycle audit.
+
+### Planned correction
+1. Keep all existing server-side Vandar transaction/verify checks and the row locks.
+2. Replace the direct Subscription forceFill/save with `ApplySubscriptionProviderTransition` using event type `activated`, provider=vandar, payment ID and provider transaction ID metadata.
+3. Keep Payment paid-state update in the same DB transaction.
+4. Add a Feature assertion that a successfully verified Vandar IPG checkout creates exactly one SubscriptionEvent with before/after status and plan IDs, and that replay creates no second event.
+5. Keep redirect status ignored and checkout activation disabled by default.
+
+### Constraints
+- Payment success continues to require provider verification.
+- SubscriptionEvent and PaymentEvent remain append-only.
+- No live Vandar provider is enabled by this change.
