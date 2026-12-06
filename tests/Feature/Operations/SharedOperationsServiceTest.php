@@ -395,6 +395,10 @@ class SharedOperationsServiceTest extends TestCase
     public function test_legacy_stock_can_receive_one_controlled_opening_valuation_without_quantity_change(): void
     {
         [$owner, $tenant, $workspace] = $this->business('ارزش‌گذاری افتتاحیه موجودی');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency_precision' => 4]);
         $chartAccounts = collect(app(ChartOfAccounts::class)->ensure($workspace, $owner))->keyBy('code');
         $mappingService = app(ManufacturingLedgerAccountMappingService::class);
         $mappingService->createRevision($workspace->getKey(), $owner, [
