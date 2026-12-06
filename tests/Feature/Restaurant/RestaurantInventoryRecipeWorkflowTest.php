@@ -19,6 +19,72 @@ class RestaurantInventoryRecipeWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_recipe_preview_reports_requirements_and_shortages_without_reserving_stock(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $menuItemId, $productId, $warehouseId] =
+            $this->configuredRestaurant('3.0000', '1.2500');
+
+        $previewRoute = route('workspaces.restaurant.menu-items.recipe.preview', [
+            $workspace->getKey(),
+            $branch->id,
+            $menuItemId,
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->getJson($previewRoute.'?servings=2')
+            ->assertOk()
+            ->assertJsonPath('menuItemId', $menuItemId)
+            ->assertJsonPath('recipeRevision', 1)
+            ->assertJsonPath('servings', 2)
+            ->assertJsonPath('canProduce', true)
+            ->assertJsonPath('previewOnly', true)
+            ->assertJsonPath('ingredients.0.productId', $productId)
+            ->assertJsonPath('ingredients.0.requiredQuantity', '2.5000')
+            ->assertJsonPath('ingredients.0.availableQuantity', '3.0000')
+            ->assertJsonPath('ingredients.0.shortfallQuantity', '0.0000')
+            ->assertJsonPath('ingredients.0.sufficient', true);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->getJson($previewRoute.'?servings=3')
+            ->assertOk()
+            ->assertJsonPath('servings', 3)
+            ->assertJsonPath('canProduce', false)
+            ->assertJsonPath('previewOnly', true)
+            ->assertJsonPath('ingredients.0.requiredQuantity', '3.7500')
+            ->assertJsonPath('ingredients.0.availableQuantity', '3.0000')
+            ->assertJsonPath('ingredients.0.shortfallQuantity', '0.7500')
+            ->assertJsonPath('ingredients.0.sufficient', false);
+
+        $this->assertSame(0, DB::table('restaurant_order_ingredient_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
+        $this->assertSame(0, DB::table('restaurant_order_ingredient_reservation_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
+        $this->assertSame(0, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $productId)
+            ->where('type', 'restaurant_consumption')
+            ->count());
+
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'quantity' => '3.0000',
+            'reserved_quantity' => '0.0000',
+        ]);
+    }
+
     public function test_recipe_versions_reserve_and_consume_exact_stock_only_once(): void
     {
         [$owner, $tenant, $workspace, $branch, $menuItemId, $productId, $warehouseId, $recipeId] =
