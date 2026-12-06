@@ -1,7 +1,7 @@
 # Assistant 2 — Manufacturing, Factory & Project Accounting
 
 > Last updated: 2026-12-06
-> Status: `IN_PROGRESS` — manufacturing intraday shift scheduling, nested BOM alternative selection (including separately manufactured child BOMs), project document upload progress/error feedback, cumulative contract/advance/retention caps and integrity-verified private document streaming are implemented. Final mixed reconciliation evidence, authorization/storage regression review and exact-SHA validation remain.
+> Status: `IN_PROGRESS` — manufacturing intraday shift scheduling, nested BOM alternative selection (including separately manufactured child BOMs), project document upload progress/error feedback, cumulative contract/advance/retention/guarantee caps, currency-normalized guarantee issuance, integrity-verified private document attachment/streaming and strict ISO date validation across project accounting are implemented. Final mixed reconciliation evidence, authorization/storage regression review and exact-SHA validation remain.
 > Source of truth: live GitHub branch refs, commit history, files and workflow results.
 
 ## 1. Mission and boundaries
@@ -22,8 +22,8 @@ Assigned scope:
 
 ## 2. Branch and recovery state
 
-- Branch code HEAD before this documentation refresh: `4acae8efe29d154ad9eb92185a858f6230d2666d`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`.
-- GitHub compare reports the assistant branch ahead by 704 commits and behind by 0; PR #64 reports 111 changed files. Re-fetch compare and PR metadata again at feature freeze.
+- Latest implementation snapshot before this documentation checkpoint: `ca1485dd492954813a411ac75c7e78a7ee81cb4b`; base `development` SHA: `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`.
+- GitHub compare reports the assistant branch ahead by 799 commits and behind by 0; PR #64 reports 112 changed files. PR #64 remains open, Draft, and mergeable. Re-fetch compare and PR metadata at feature freeze.
 - Manufacturing order writes enforce active branch membership for reservation, status transitions, material issue, output, operation status, time logs and direct costs. Branch-specific BOM operations and time-log operators are constrained to the order's branch.
 - The branch includes the earlier development integration commit `d1a8e46cc738536fe08e6b92f6c6ea3ae70cce72`; no merge has been made into `development`.
 - PR #64: `https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/64`, Draft, target `development`, unmerged.
@@ -262,6 +262,20 @@ Feature scenarios include shared inventory movements, stock reservations/issues/
 - Project document integrity failure now records the allowlisted `projects.document.integrity_failed` Audit event for missing/unreadable content, copy failure, size mismatch or SHA-256 mismatch; content mismatch takes precedence in the reason field when both hash and size differ.
 - Feature regression tests have been authored for child-BOM alternative propagation/reservation, rejection of new valuations on superseded revisions, idempotent historical valuation retries after amendments and modified private-document integrity. They are authored only and have not been executed on the current HEAD.
 
+
+
+## 22. Contract guarantee, currency/date consistency and manufacturing capacity hardening — 2026-12-06
+
+- Contract revision approval now totals active, unexpired guarantees across all earlier approved/superseded revisions and rejects a new guarantee cap lower than those commitments. The sum and revised cap are normalized with the organization's currency precision/rounding policy.
+- New guarantee amounts are normalized to organization currency precision before storage and cap comparison; values that round to zero are rejected. The raw accepted amount remains part of the idempotency hash, so replaying the original request resolves the same record after normalization.
+- Guarantee issuance now verifies attached private project-document integrity using the existing SHA-256/size-verified private stream path before entering the write transaction, so an integrity-failure Audit is not rolled back with a rejected guarantee. The verified document must belong to the contract's project. Existing idempotency retries return the original record without requiring a changed document to pass a new integrity check.
+- Guarantee issuance validates real calendar dates and service-level note bounds; release notes over 500 characters are rejected rather than silently truncated.
+- A shared strict `YYYY-MM-DD` validator now covers project dates, contract revision dates and milestone due dates, WBS stage dates, progress and valuation periods, valuation due dates, daily logs and period reports. A placement error initially put the valuation `due_on` validation in the progress-report method; it was corrected so the valuation method defines and persists its own normalized due date.
+- Work-center creation, weekly-calendar mutation, date overrides, Service validation and UI now consistently limit total daily capacity to 1,440 minutes. Weekly and date-specific shift windows remain limited to four non-overlapping intervals.
+- Regression tests were added/extended for guarantee cap carry-forward, currency rounding/idempotency, invalid guarantee dates, release-note bounds, tampered private guarantee documents, strict project/contract/milestone/WBS/report/daily-log dates and period-report service validation. They are authored but have not been executed.
+- Recent implementation commits include `dc906fd6139f7b0d8977e03e3c4a0bde43a997b1` (guarantee cap), `3147a6359ebd7a50c112e6f316dcfa2716898b57` (currency precision), `37400118e9472e8d6bedbf189176fcd9181623ab` and `a0a29aa3f5304ceb7a8bf64f87dc33ec4223050b` (private-document verification and idempotent retry), `eca82ac5b13c8312945abaa1c71b0565c1ecbf6c` (strict date helper), `c57e1f559ee8639ca223baa4b21db3d57ad5cd10` (WBS/daily-log dates), `4541d7410476a8e8bf1cdd09eb1a5033fae5aef9` (valuation due-date correction), `9ba502750d63795022ee7dfef2652d797ffd39d2` (period-report validation), `b1206fd248a76c753ff8fb8ae5f34706a9f81899` and `dd7d09da894284bfdb30fccc2d9ae17c90fae653` (daily capacity limits), and `23d1dbbf901974dc99e9d5b89c3d76485bde3f2b` / `00b338088daa4090b58623dd84675359f29adc1e` (date regressions and duplicate-test cleanup).
+- The push-triggered `assistant-2-validation` workflow for snapshot `ca1485dd492954813a411ac75c7e78a7ee81cb4b` was observed in progress; this is automatic GitHub Actions activity and is not final validation evidence. No manual test/build run was started. The final matrix remains reserved for feature freeze.
+- PR #64 remains Draft and unmerged. `development` and `main` were not modified. The material valuation/WIP implementation remains blocked on the product owner's explicit inventory valuation policy decision.
 
 ## 10. Remaining work and explicit dependencies
 
