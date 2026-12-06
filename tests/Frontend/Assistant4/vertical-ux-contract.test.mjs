@@ -51,6 +51,19 @@ void test('Store operations use server pagination and guarded live mutations', (
     }
 });
 
+void test('Operational reports expose finance totals to finance managers and display date validation errors', () => {
+    const service = read('app/Services/Workspaces/BuildVerticalOperationalReport.php');
+    const page = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
+
+    assert.ok(service.includes("$this->permissions->allows($role, 'finance.view'"));
+    assert.ok(service.includes("$this->permissions->allows($role, 'finance.manage'"));
+    assert.ok(page.includes('errors?: Record<string, string>'));
+    assert.ok(page.includes('onError: (errors)'));
+    assert.ok(page.includes('props.errors?.from'));
+    assert.ok(page.includes('props.errors?.to'));
+    assert.ok(page.includes('role="alert"'));
+});
+
 void test('Store catalog audit validates branch references for price lists and stock reservations', () => {
     const source = read('app/Services/Operations/StoreCatalogExtensionService.php');
 

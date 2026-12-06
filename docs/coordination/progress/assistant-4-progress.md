@@ -298,6 +298,12 @@
 - Latest commit chain after Shared Operations branch Audit work: `faaecdba` (targeted return draft reset), `5b7d5428` (variant status idempotency), `2a560051` (catalog Audit branch validation).
 - CI remains on hold per owner instruction; all tests added since the last CI run are unexecuted.
 
+## Active UX/security checkpoint — Operational report permissions and errors
+
+- Report financial totals were already omitted for users without finance.view; a custom role with finance.manage but no explicit finance.view was treated inconsistently with the Shared Operations financial controls. Finance managers now implicitly receive report financial visibility.
+- Added visible inline validation errors for report date ranges, aria-invalid/aria-describedby, and success/error announcements for applying or clearing the range.
+- Added a Frontend source-contract regression. No tests/CI were executed.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.

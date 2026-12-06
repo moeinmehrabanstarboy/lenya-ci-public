@@ -33,6 +33,7 @@ export type OperationalReportProps = {
     filters: { from: string; to: string };
     reportUrl: string;
     canViewFinancials: boolean;
+    errors?: Record<string, string>;
     financialNote?: string;
     metrics: ReportMetric[];
     financialTotals: ReportTotal[];
@@ -59,6 +60,10 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                 preserveState: true,
                 replace: true,
                 onSuccess: () => setAnnouncement('بازه گزارش به‌روزرسانی شد.'),
+                onError: (errors) =>
+                    setAnnouncement(
+                        errors.from ?? errors.to ?? 'بارگذاری گزارش با خطا روبه‌رو شد.',
+                    ),
             },
         );
     };
@@ -115,10 +120,18 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                     <Input
                                         type="date"
                                         value={from}
+                                        max={to || undefined}
+                                        aria-invalid={Boolean(props.errors?.from)}
+                                        aria-describedby={props.errors?.from ? 'report-from-error' : undefined}
                                         onChange={(event) =>
                                             setFrom(event.target.value)
                                         }
                                     />
+                                    {props.errors?.from ? (
+                                        <span id="report-from-error" role="alert" className="text-xs text-destructive">
+                                            {props.errors.from}
+                                        </span>
+                                    ) : null}
                                 </label>
                                 <label className="grid gap-1.5 text-sm">
                                     تا تاریخ
@@ -126,10 +139,17 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                         type="date"
                                         value={to}
                                         min={from || undefined}
+                                        aria-invalid={Boolean(props.errors?.to)}
+                                        aria-describedby={props.errors?.to ? 'report-to-error' : undefined}
                                         onChange={(event) =>
                                             setTo(event.target.value)
                                         }
                                     />
+                                    {props.errors?.to ? (
+                                        <span id="report-to-error" role="alert" className="text-xs text-destructive">
+                                            {props.errors.to}
+                                        </span>
+                                    ) : null}
                                 </label>
                                 <Button type="submit">
                                     <Search className="size-4" /> اعمال بازه
@@ -147,6 +167,8 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                                 preserveScroll: true,
                                                 preserveState: false,
                                                 replace: true,
+                                                onSuccess: () => setAnnouncement('فیلتر تاریخ حذف شد.'),
+                                                onError: () => setAnnouncement('حذف فیلتر تاریخ انجام نشد.'),
                                             },
                                         );
                                     }}

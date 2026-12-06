@@ -188,7 +188,8 @@ final class BuildVerticalOperationalReport
             $organization->timezone ?: (string) config('app.timezone', 'UTC'),
             $branchId !== null ? [$branchId] : $allowedBranchIds,
             $canViewWorkspace,
-            $this->permissions->allows($role, 'finance.view', (int) $workspace->getKey()),
+            $this->permissions->allows($role, 'finance.view', (int) $workspace->getKey())
+                || $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey()),
             $branch,
         ];
     }
