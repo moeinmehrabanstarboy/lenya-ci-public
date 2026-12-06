@@ -525,7 +525,19 @@ Base branch HEAD: `fe207422ab5c9977b0589a1c09fa03f748e8e3d6`
 - Added a rate-limited `POST /ledger-account-mappings` controller/route. The response explicitly states that a mapping record does not post a journal entry.
 - Added feature tests for two mapping roles, separate asset accounts, revision replacement/history, audit count, exact retry, finance authorization, invalid expense account, cross-workspace account rejection, and DB update/delete immutability.
 - No new migration in this checkpoint; the previously committed `2026_12_06_110000_create_manufacturing_ledger_account_mappings.php` schema is reused unchanged.
-- UI implementation remains in progress; final page rendering, TypeScript, Oxfmt, Pint, SQLite migration rollback/reapply and MySQL tests are pending.
+- Frontend mapping UI is now implemented in `resources/js/pages/workspaces/manufacturing/index.tsx`: Finance Manage-only versioned mapping form, no-default account selector, current/previous revision history, reasons, timestamps, status badge, and an explicit note that mappings do not post GL. The formatter run `47699942162` succeeded and created style commit `51ff0b800878ba3bf3ca377ea393199e87c36c0d`.
 - No automatic GL posting is enabled; no WIP account code or offset account was invented.
 - Exact implementation parent: `a06525df39f233a3c71324b9f54c8801ebcbd813`.
 - Next: add the reasoned frontend form/history display, then run branch-scoped formatter and the complete validation workflow.
+
+
+## Frontend mapping UI checkpoint
+
+- UI feature commit: `99653aec2daf820c1dfc5a799feaeb5bf4d25b22`.
+- Frontend formatter commit: `51ff0b800878ba3bf3ca377ea393199e87c36c0d` (parent `99653aec2daf820c1dfc5a799feaeb5bf4d25b22`).
+- Formatter workflow `47699942162`: success; Oxfmt applied to the changed manufacturing page and committed only to this assistant branch.
+- UI behavior: Finance Manage-only card; role choice limited to inventory asset/WIP asset; account SelectField has a blank “انتخاب کنید” option; reason mandatory (10–255 chars); idempotency key rotates after successful save; current and historical revisions show account, revision, date, reason, and current badge.
+- The UI states clearly that account mapping does not issue GL journals.
+- Exact validation workflow `47699942142` is running on pre-format SHA `99653aec2daf820c1dfc5a799feaeb5bf4d25b22`. Its Quality job failed solely because that pre-format page was not Oxfmt-clean; formatter commit is later than the run. Security succeeded; MySQL suite and Payment job were still running at this checkpoint.
+- A full exact-SHA validation is required on current formatted code SHA `51ff0b800878ba3bf3ca377ea393199e87c36c0d`; GitHub App formatter pushes do not automatically start a new workflow, so trigger it with the next meaningful code/test checkpoint rather than claiming the stale run validates the formatted SHA.
+- Next: improve the account selector so already-currently-mapped accounts are excluded, then run all validation on the resulting formatted head.
