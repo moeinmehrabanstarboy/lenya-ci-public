@@ -174,3 +174,15 @@ PR #63 reported passing CI at its merge baseline: Tests, Static Quality, OpenAPI
 - Corrected the shared provider transition service in `fd91ae53ec9ed6426f6e5ea9a54f256341a21056`: it now inserts the immutable event through the query builder with explicit tenant/subscription IDs and JSON metadata, within the caller's existing transaction. Database triggers still prevent update/delete. This avoids depending on browser session tenancy in provider callbacks.
 - This is not yet validated by a passing rerun. Check latest Payment Gateway and full Tests workflows on the current branch head before claiming it fixed.
 - The MySQL 8.4 migration path for `enforce_subscription_event_append_only` succeeded in the Payment Gateway workflow before the webhook test failures. Full MySQL Operations workflow remains pending.
+
+
+## Webhook delivery generation fencing checkpoint
+
+- Found an ABA/fencing risk in webhook delivery: manual retry resets `attempts` to zero, so an old worker's attempt number could equal a new worker's attempt number after a manual retry. A late response could then overwrite the new delivery generation.
+- Fixed in commits:
+  - `443f3db44f20ef2acbf5bf98640930202865b579`
+  - `acf2f36bcc4baf3d297ab21eeb874091741fd013`
+- `SendWebhookDeliveryJob` now carries the delivery's manual-retry generation. Initial deliveries use generation 0; each manual retry dispatches the incremented generation.
+- `WebhookService::deliver`, success/failure compare-and-set updates, and `markFailed` now reject stale generations. Failure callbacks also check both attempt and generation.
+- Added regression tests proving an old worker generation cannot claim a delivery after manual retry and an old failed callback cannot mark the new generation failed.
+- CI for the latest branch head must be checked before considering this fix validated.
