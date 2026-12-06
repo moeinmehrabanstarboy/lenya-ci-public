@@ -15,7 +15,6 @@ use Tests\TestCase;
 class StripeCheckoutTest extends TestCase
 {
     use RefreshDatabase;
-
     protected function setUp(): void
     {
         parent::setUp();
