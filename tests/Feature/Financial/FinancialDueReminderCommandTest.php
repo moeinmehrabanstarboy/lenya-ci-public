@@ -11,6 +11,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -118,7 +119,7 @@ final class FinancialDueReminderCommandTest extends TestCase
                 'updated_at' => now(),
             ]);
 
-            DB::table('api_webhook_endpoints')->insert([
+            $endpointId = (int) DB::table('api_webhook_endpoints')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'name' => 'Due reminder endpoint',
@@ -134,6 +135,7 @@ final class FinancialDueReminderCommandTest extends TestCase
             ]);
 
             app(CurrentTenant::class)->set($tenant);
+            Bus::fake();
 
             $this->assertSame(0, Artisan::call('financial:send-due-reminders'));
             $this->assertSame(0, Artisan::call('financial:send-due-reminders'));
@@ -153,7 +155,7 @@ final class FinancialDueReminderCommandTest extends TestCase
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'event_key' => 'financial.receivable.due_reminder',
-                'idempotency_key' => 'webhook:1:financial.receivable.due_reminder:'.$receivableId,
+                'idempotency_key' => 'webhook:'.$endpointId.':financial.receivable.due_reminder:'.$receivableId,
                 'status' => 'queued',
             ]);
         } finally {
