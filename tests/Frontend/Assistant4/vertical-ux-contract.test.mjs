@@ -1275,7 +1275,7 @@ void test('Restaurant recipes reserve shared branch stock and KDS consumes or re
     assert.ok(operations.includes('public function reserveRestaurantOrderIngredients('));
     assert.ok(operations.includes('public function consumeRestaurantOrderIngredients('));
     assert.ok(operations.includes('public function releaseRestaurantOrderIngredients('));
-    assert.ok(operations.includes("->where('reserved_quantity'"));
+    assert.ok(operations.includes("'reserved_quantity' => Decimal::add"));
     assert.ok(controller.includes("public function saveInventoryWarehouse("));
     assert.ok(controller.includes("public function saveMenuItemRecipe("));
     assert.ok(routes.includes("->name('workspaces.restaurant.inventory.warehouse')"));
