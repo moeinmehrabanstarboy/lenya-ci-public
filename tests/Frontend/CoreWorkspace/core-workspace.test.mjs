@@ -359,7 +359,7 @@ await test('ledger category and cost center status changes require confirmation 
     );
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /statusMutationRef\.current/);
-    assert.match(source, /disabled=\{pendingStatusKey !== null\}/);
+    assert.match(source, /disabled=\{\s*pendingStatusKey !== null\s*\}/);
     assert.match(
         source,
         /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/,
