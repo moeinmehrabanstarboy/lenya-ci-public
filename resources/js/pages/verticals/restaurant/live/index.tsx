@@ -574,7 +574,9 @@ export default function RestaurantLiveOperations() {
             servings < 1 ||
             servings > 10000
         ) {
-            setRecipePreviewError('تعداد پرس باید عدد صحیح بین ۱ تا ۱۰۰۰۰ باشد.');
+            setRecipePreviewError(
+                'تعداد پرس باید عدد صحیح بین ۱ تا ۱۰۰۰۰ باشد.',
+            );
             setRecipePreview(null);
             return;
         }
@@ -2232,10 +2234,10 @@ export default function RestaurantLiveOperations() {
                                         </Button>
                                     </div>
                                     <p className="text-xs text-muted-foreground">
-                                        این بررسی فقط‌خواندنی است و هیچ رزروی
-                                        ثبت نمی‌کند؛ نتیجه بر اساس آخرین نسخه
-                                        فعال ذخیره‌شده دستور مواد و موجودی آزاد
-                                        همین شعبه است.
+                                        این بررسی فقط‌خواندنی است و هیچ رزروی ثبت
+                                        نمی‌کند؛ نتیجه بر اساس آخرین نسخه فعال
+                                        ذخیره‌شده دستور مواد و موجودی آزاد همین
+                                        شعبه است.
                                     </p>
                                     {recipePreviewError && (
                                         <p
@@ -2250,15 +2252,21 @@ export default function RestaurantLiveOperations() {
                                             <div className="flex flex-wrap items-center justify-between gap-2">
                                                 <div>
                                                     <p className="font-semibold">
-                                                        {recipePreview.menuItemName}
+                                                        {
+                                                            recipePreview.menuItemName
+                                                        }
                                                     </p>
                                                     <p className="text-xs text-muted-foreground">
                                                         نسخه{' '}
-                                                        {recipePreview.recipeRevision}
+                                                        {
+                                                            recipePreview.recipeRevision
+                                                        }
                                                         {' · '}
                                                         {recipePreview.servings}
                                                         {' پرس · انبار '}
-                                                        {recipePreview.warehouseName}
+                                                        {
+                                                            recipePreview.warehouseName
+                                                        }
                                                     </p>
                                                 </div>
                                                 <Badge
@@ -2277,22 +2285,34 @@ export default function RestaurantLiveOperations() {
                                                 {recipePreview.ingredients.map(
                                                     (ingredient) => (
                                                         <div
-                                                            key={ingredient.productId}
+                                                            key={
+                                                                ingredient.productId
+                                                            }
                                                             className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background p-3 text-sm"
                                                         >
                                                             <div>
                                                                 <p className="font-medium">
-                                                                    {ingredient.productName}
+                                                                    {
+                                                                        ingredient.productName
+                                                                    }
                                                                 </p>
                                                                 <p className="text-xs text-muted-foreground">
                                                                     موردنیاز:{' '}
-                                                                    {ingredient.requiredQuantity}
-                                                                    {' '}
-                                                                    {ingredient.unit}
-                                                                    {' · موجودی آزاد: '}
-                                                                    {ingredient.availableQuantity}
-                                                                    {' '}
-                                                                    {ingredient.unit}
+                                                                    {
+                                                                        ingredient.requiredQuantity
+                                                                    }{' '}
+                                                                    {
+                                                                        ingredient.unit
+                                                                    }
+                                                                    {
+                                                                        ' · موجودی آزاد: '
+                                                                    }
+                                                                    {
+                                                                        ingredient.availableQuantity
+                                                                    }{' '}
+                                                                    {
+                                                                        ingredient.unit
+                                                                    }
                                                                 </p>
                                                             </div>
                                                             <div className="text-left">
