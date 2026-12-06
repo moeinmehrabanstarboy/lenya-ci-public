@@ -4,6 +4,11 @@ namespace App\Http\Controllers\Workspaces\Operations;
 
 use App\Http\Controllers\Controller;
 use App\Services\Operations\SharedOperationsService;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceWideAccess;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -12,7 +17,12 @@ use Inertia\Response;
 
 class SharedOperationsController extends Controller
 {
-    public function __construct(private readonly SharedOperationsService $operations) {}
+    public function __construct(
+        private readonly SharedOperationsService $operations,
+        private readonly CurrentTenant $currentTenant,
+        private readonly WorkspacePermission $permissions,
+        private readonly WorkspaceWideAccess $workspaceWideAccess,
+    ) {}
 
     public function dashboard(Request $request, int $workspace): Response
     {
@@ -23,10 +33,38 @@ class SharedOperationsController extends Controller
         $purchaseOrders = $purchasing['records']['orders'];
         $salesOrders = $inventoryRecords['orders'];
 
+        $tenant = $this->currentTenant->require();
+        $role = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace)
+            ->where('user_id', $request->user()->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        $canViewApiTokens = $role !== null
+            && $this->permissions->allows((string) $role, 'operations.view', $workspace);
+        $canManageCustomerModules = $role !== null
+            && $this->permissions->allows((string) $role, 'operations.manage', $workspace);
+
+        if ($canManageCustomerModules) {
+            try {
+                $this->workspaceWideAccess->assert(
+                    (int) $tenant->getKey(),
+                    $workspace,
+                    (int) $request->user()->getKey(),
+                    (string) $role,
+                );
+            } catch (AuthorizationException) {
+                $canManageCustomerModules = false;
+            }
+        }
+
         return Inertia::render('workspaces/operations/index', [
             'workspace' => $inventory['workspace'],
             'canManage' => $inventory['canManage'],
             'canManageInventory' => $inventory['canManageInventory'],
+            'canManageCustomerModules' => $canManageCustomerModules,
+            'canViewApiTokens' => $canViewApiTokens,
             'metrics' => [
                 'products' => $inventoryRecords['products']->total(),
                 'warehouses' => $inventoryRecords['warehouses']->count(),
