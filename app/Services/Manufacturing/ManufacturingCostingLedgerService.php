@@ -423,6 +423,11 @@ final class ManufacturingCostingLedgerService
                 && $entry->entry_type === 'debit'
                 && $reversal->original_inventory_movement_id !== null
                 && $reversal->reversal_inventory_movement_id !== null,
+            'material_issue' => $original->source_type === 'material_issue'
+                && $original->entry_type === 'debit'
+                && $entry->entry_type === 'credit'
+                && $reversal->original_inventory_movement_id !== null
+                && $reversal->reversal_inventory_movement_id !== null,
             'direct_cost' => $original->source_type === 'direct_cost'
                 && $original->entry_type === 'debit'
                 && $entry->entry_type === 'credit'
@@ -469,6 +474,52 @@ final class ManufacturingCostingLedgerService
                     'wip' => 'حرکت انبار برگشت با سند منبع قابل تطبیق نیست.',
                 ]);
             }
+        } elseif ($reversal->source_type === 'material_issue') {
+            $source = DB::table('manufacturing_material_issues')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $reversal->source_id)
+                ->where('production_order_id', $reversal->production_order_id)
+                ->first(['inventory_movement_id', 'quantity', 'scrap_quantity', 'allocation_history_complete', 'created_by']);
+
+            $sourceMovement = $source
+                ? DB::table('operations_inventory_movements')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->where('id', $source->inventory_movement_id)
+                    ->where('type', 'manufacturing_consumption')
+                    ->where('reference_type', 'manufacturing_order')
+                    ->where('reference_id', $reversal->production_order_id)
+                    ->first()
+                : null;
+
+            $reversalMovement = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $reversal->reversal_inventory_movement_id)
+                ->where('type', 'manufacturing_consumption_reversal')
+                ->where('reference_type', 'manufacturing_material_issue_reversal')
+                ->where('reference_id', $reversal->source_id)
+                ->first();
+
+            if (! $source || ! $sourceMovement || ! $reversalMovement
+                || ! $source->allocation_history_complete
+                || (int) $source->created_by !== (int) $original->created_by
+                || (int) $sourceMovement->id !== (int) $originalLink->inventory_movement_id
+                || Decimal::compare((string) $source->quantity, (string) $reversal->quantity) !== 0
+                || Decimal::compare((string) $source->scrap_quantity, (string) $reversal->scrap_quantity) !== 0
+                || Decimal::compare((string) $sourceMovement->quantity, '-'.(string) $source->quantity) !== 0
+                || Decimal::compare((string) $sourceMovement->unit_cost, (string) $original->unit_cost) !== 0
+                || Decimal::compare((string) $sourceMovement->total_cost, (string) $original->amount) !== 0
+                || (int) $reversalMovement->created_by !== (int) $reversal->created_by
+                || Decimal::compare((string) $reversalMovement->quantity, (string) $reversal->quantity) !== 0
+                || Decimal::compare((string) $reversalMovement->unit_cost, (string) $reversal->unit_cost) !== 0
+                || Decimal::compare((string) $reversalMovement->total_cost, (string) $reversal->amount) !== 0
+                || strtoupper((string) $reversalMovement->valuation_currency) !== strtoupper((string) $reversal->currency)) {
+                throw ValidationException::withMessages([
+                    'wip' => 'برگشت مصرف مواد با تخصیص رزرو و حرکت موجودی اصلی تطبیق ندارد.',
+                ]);
+            }
         }
 
         $originalLines = DB::table('ledger_lines')
@@ -512,7 +563,11 @@ final class ManufacturingCostingLedgerService
             $reversal->reversal_inventory_movement_id === null
                 ? null
                 : (int) $reversal->reversal_inventory_movement_id,
-            $reversal->source_type === 'production_output' ? 'finished output reversal' : 'direct-cost capitalization reversal',
+            match ($reversal->source_type) {
+                'production_output' => 'finished output reversal',
+                'material_issue' => 'material issue reversal',
+                default => 'direct-cost capitalization reversal',
+            },
             (int) $reversal->id,
         ];
     }
