@@ -494,8 +494,13 @@ class FinancialDocumentService
     public function postPayable(int $workspaceId, int $payableId, User $actor, array $data): int
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
 
-        return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data): int {
+        return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data, $branchScope): int {
             $payable = DB::table('financial_payables')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -504,6 +509,10 @@ class FinancialDocumentService
                 ->first();
 
             abort_unless($payable, 404);
+            $this->assertFinancialBranchAccess(
+                $payable->branch_id === null ? null : (int) $payable->branch_id,
+                $branchScope,
+            );
 
             if ($payable->journal_entry_id !== null) {
                 return (int) $payable->journal_entry_id;
@@ -582,8 +591,13 @@ class FinancialDocumentService
     public function payPayable(int $workspaceId, int $payableId, User $actor, array $data): int
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
 
-        return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data): int {
+        return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data, $branchScope): int {
             $payable = DB::table('financial_payables')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -592,6 +606,10 @@ class FinancialDocumentService
                 ->first();
 
             abort_unless($payable, 404);
+            $this->assertFinancialBranchAccess(
+                $payable->branch_id === null ? null : (int) $payable->branch_id,
+                $branchScope,
+            );
 
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $currency = (string) $payable->currency;
@@ -607,6 +625,11 @@ class FinancialDocumentService
             if (! $account) {
                 throw ValidationException::withMessages(['financial_account_id' => 'حساب بانکی یا نقدی معتبر نیست.']);
             }
+
+            $this->assertFinancialBranchAccess(
+                $account->branch_id === null ? null : (int) $account->branch_id,
+                $branchScope,
+            );
 
             if ($account->branch_id !== null && (int) $account->branch_id !== (int) ($payable->branch_id ?? 0)) {
                 throw ValidationException::withMessages(['financial_account_id' => 'حساب انتخاب‌شده به شعبه دیگری تعلق دارد.']);
