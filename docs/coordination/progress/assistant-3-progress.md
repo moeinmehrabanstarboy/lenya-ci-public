@@ -319,3 +319,24 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 3. Add feature coverage for Jan-31 month-end progression, leap-day annual progression, and weekly dates spanning the Europe/Berlin spring DST boundary; also assert automatic posting remains disabled.
 4. Commit service and test changes with a matching progress update.
 5. Keep broad CI as the final phase; use focused Actions/workflow validation only after feature freeze.
+
+
+## Anchored recurring calendar implementation checkpoint
+
+- Implementation commit: `d2cbe1b6b6f50c55d5ef0bf125b38f698ce0e67f`.
+- Updated `PersonalFinanceRecurringService::nextDate` to take the immutable rule `start_date` as its calendar anchor.
+- Monthly cadence now preserves the original day-of-month across short months (Jan 31 → Feb 28 → Mar 31); the day is clamped only in months that cannot contain the anchor day.
+- Yearly cadence preserves the original month/day and clamps invalid dates in shorter years, so a Feb 29 rule returns to Feb 29 in the next leap year.
+- Weekly/biweekly behavior remains calendar-date based using the configured IANA timezone; no time-of-day or automatic payment behavior was introduced.
+- Updated both preview and review-occurrence paths to use the same anchored calculation.
+- Added feature tests for month-end progression, leap-day restoration and the Europe/Berlin spring DST calendar boundary; these tests assert there are no Ledger entries.
+- Changed files:
+  - `app/Services/Financial/PersonalFinanceRecurringService.php`
+  - `tests/Feature/PersonalFinance/PersonalFinanceRecurringWorkflowTest.php`
+- These new tests have not yet been executed against the latest SHA; wait for feature-freeze/final validation before claiming they pass.
+- Latest application code SHA: `d2cbe1b6b6f50c55d5ef0bf125b38f698ce0e67f`.
+- Branch head at this checkpoint: `d2cbe1b6b6f50c55d5ef0bf125b38f698ce0e67f`.
+- Estimated workstream progress: approximately **36%**; remaining audit and implementation across loyalty, SMS, API/Webhooks, Data Exchange, external provider gates and final verification is substantial.
+
+### Next exact action
+- Continue inspecting loyalty/SMS/API/Data Exchange security and coverage. Do not rerun broad CI until the remaining feature audit reaches feature freeze.
