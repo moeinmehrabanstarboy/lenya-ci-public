@@ -3788,29 +3788,39 @@ final class ManufacturingService
             }
 
             $operatorId = isset($data['operator_user_id']) ? (int) $data['operator_user_id'] : (int) $actor->getKey();
-            $operatorAllowed = DB::table('tenant_user')
-                ->join('workspace_user', function ($join): void {
-                    $join->on('workspace_user.tenant_id', '=', 'tenant_user.tenant_id')
-                        ->on('workspace_user.user_id', '=', 'tenant_user.user_id');
+            // Lock the operator's workspace membership so concurrent requests
+            // for different orders cannot record overlapping time for this user.
+            $operatorMembership = DB::table('workspace_user as workspace_members')
+                ->join('tenant_user as tenant_members', function ($join): void {
+                    $join->on('tenant_members.tenant_id', '=', 'workspace_members.tenant_id')
+                        ->on('tenant_members.user_id', '=', 'workspace_members.user_id');
                 })
-                ->where('tenant_user.tenant_id', $tenant->getKey())
-                ->where('tenant_user.user_id', $operatorId)
-                ->where('workspace_user.workspace_id', $workspace->getKey())
-                ->where('workspace_user.status', 'active')
-                ->exists();
+                ->where('workspace_members.tenant_id', $tenant->getKey())
+                ->where('workspace_members.workspace_id', $workspace->getKey())
+                ->where('workspace_members.user_id', $operatorId)
+                ->where('workspace_members.status', 'active')
+                ->lockForUpdate()
+                ->first(['workspace_members.user_id']);
 
-            if (! $operatorAllowed) {
+            if (! $operatorMembership) {
                 throw ValidationException::withMessages(['operator_user_id' => 'اپراتور باید عضو فعال همین فضای کاری باشد.']);
             }
-            if ($order->branch_id !== null && ! DB::table('branch_memberships')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $order->branch_id)
-                ->where('user_id', $operatorId)
-                ->where('status', 'active')
+            if ($order->branch_id !== null && ! DB::table('branch_memberships as memberships')
+                ->join('branches', function ($join): void {
+                    $join->on('branches.id', '=', 'memberships.branch_id')
+                        ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                        ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+                })
+                ->where('memberships.tenant_id', $tenant->getKey())
+                ->where('memberships.workspace_id', $workspace->getKey())
+                ->where('memberships.branch_id', $order->branch_id)
+                ->where('memberships.user_id', $operatorId)
+                ->where('memberships.status', 'active')
+                ->where('branches.status', 'active')
+                ->whereIn('memberships.role', ['branch_manager', 'supervisor', 'employee', 'operator'])
                 ->exists()) {
                 throw ValidationException::withMessages([
-                    'operator_user_id' => 'اپراتور باید عضو فعال همان شعبه سفارش تولید باشد.',
+                    'operator_user_id' => 'اپراتور باید عضو فعال و مجاز همان شعبه سفارش تولید باشد.',
                 ]);
             }
 
@@ -3853,6 +3863,20 @@ final class ManufacturingService
                 }
 
                 return (int) $existing->id;
+            }
+
+            $hasOverlappingTime = DB::table('manufacturing_operation_time_logs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('operator_user_id', $operatorId)
+                ->where('started_at', '<', $endedAt->format('Y-m-d H:i:s'))
+                ->where('ended_at', '>', $startedAt->format('Y-m-d H:i:s'))
+                ->exists();
+
+            if ($hasOverlappingTime) {
+                throw ValidationException::withMessages([
+                    'started_at' => 'بازه زمانی اپراتور با ثبت زمان دیگری هم‌پوشانی دارد.',
+                ]);
             }
 
             $id = (int) DB::table('manufacturing_operation_time_logs')->insertGetId([
