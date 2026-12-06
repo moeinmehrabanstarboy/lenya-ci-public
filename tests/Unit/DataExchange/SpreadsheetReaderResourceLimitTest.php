@@ -2,7 +2,8 @@
 
 namespace Tests\Unit\DataExchange;
 
-use App\Services\DataExchange\SpreadsheetReader;\nuse App\Services\DataExchange\SpreadsheetWriter;
+use App\Services\DataExchange\SpreadsheetReader;
+use App\Services\DataExchange\SpreadsheetWriter;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -60,10 +61,9 @@ final class SpreadsheetReaderResourceLimitTest extends TestCase
         }
     }
 
-
     public function test_xlsx_writer_rejects_more_than_fifty_thousand_rows_per_sheet(): void
     {
-        $rows = static function (): \\Generator {
+        $rows = static function (): \Generator {
             for ($row = 0; $row < 50001; $row++) {
                 yield ['value-'.$row];
             }
