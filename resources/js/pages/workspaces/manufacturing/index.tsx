@@ -1530,7 +1530,17 @@ export default function ManufacturingIndex() {
 
                 {activeTab === 'boms' && (
                     <section className="space-y-5">
-                        {props.canManage && (
+                        {!props.canManageAllBranches && (
+                            <div
+                                role="status"
+                                className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4 text-sm"
+                            >
+                                فرمول‌ها، جایگزین مواد و مراحل استاندارد در سطح کل فضای کاری مشترک‌اند؛
+                                ایجاد یا تصویب آن‌ها فقط برای مدیر فضای کاری مجاز است.
+                                شما می‌توانید نسخه‌های تأییدشده را برای سفارش شعبه خود مشاهده و استفاده کنید.
+                            </div>
+                        )}
+                        {props.canManage && props.canManageAllBranches && (
                             <Card>
                                 <CardHeader>
                                     <CardTitle>
@@ -1908,7 +1918,7 @@ export default function ManufacturingIndex() {
                                                             bom.status
                                                         ] ?? bom.status}
                                                     </Badge>
-                                                    {props.canManage &&
+                                                    {props.canManage && props.canManageAllBranches &&
                                                         bom.status ===
                                                             'draft' && (
                                                             <Button
@@ -2029,7 +2039,7 @@ export default function ManufacturingIndex() {
                                                             )}
                                                     </div>
                                                 )}
-                                                {props.canManage &&
+                                                {props.canManage && props.canManageAllBranches &&
                                                     bom.status === 'draft' && (
                                                         <form
                                                             onSubmit={(event) =>
@@ -2162,7 +2172,7 @@ export default function ManufacturingIndex() {
                                                                     required
                                                                 />
                                                             </label>
-                                                            {props.canManageFinance && (
+                                                            {props.canManage && props.canManageAllBranchesFinance && (
                                                                 <>
                                                                     <p className="text-xs text-muted-foreground sm:col-span-2">
                                                                         نرخ
@@ -2331,7 +2341,7 @@ export default function ManufacturingIndex() {
                                                                             )}
                                                                     </div>
                                                                 </div>
-                                                                {props.canManage &&
+                                                                {props.canManage && props.canManageAllBranches &&
                                                                     bom.status ===
                                                                         'draft' && (
                                                                         <form
