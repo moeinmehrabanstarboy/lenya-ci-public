@@ -952,3 +952,22 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 ### Constraints
 - Server-side price/Provider checks remain authoritative; UI flags are only presentation.
 - No Provider activation settings or prices are changed.
+
+
+## Plans UI provider availability by billing interval checkpoint
+
+- Implementation commit: `b96e8225585f39a76a34a4b3524c460a3ecc619c`.
+- `ShowPlansController` retains `purchasable` as the monthly Vandar flag and adds:
+  - `yearlyPurchasable`, calculated from the actual annual amount (minimum 1,000 IRR), currency and Provider activation gate.
+  - `directDebitPurchasable`, calculated per plan from direct-debit readiness, IRR currency and a valid positive monthly amount.
+  - `vandarCheckoutEnabled`, which distinguishes a Provider-wide owner activation gate from an invalid/missing price on an individual plan.
+- Plans UI now derives Vandar availability from the selected billing interval; annual Vandar Checkout is disabled when the annual price is missing/below the Provider minimum even if monthly is purchasable.
+- Direct Debit controls appear only for a plan that supports that payment method.
+- Status text now distinguishes pending owner Provider approval from a price that has not been configured for the selected period.
+- Added Feature regression `test_vandar_yearly_checkout_availability_uses_the_yearly_amount_not_the_monthly_amount`: monthly plan amount is valid while yearly amount is 999 IRR; monthly remains purchasable and annual is not.
+- Changed files:
+  - `app/Http/Controllers/Plans/ShowPlansController.php`
+  - `resources/js/pages/plans/index.tsx`
+  - `tests/Feature/Plans/PlansPageTest.php`
+- The new page regression and TypeScript build have not yet been executed.
+- Latest application code SHA: `b96e8225585f39a76a34a4b3524c460a3ecc619c`.
