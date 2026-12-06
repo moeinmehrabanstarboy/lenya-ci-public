@@ -461,6 +461,136 @@ class WorkspacePayrollAccessTest extends TestCase
         );
     }
 
+    public function test_locking_period_sums_posted_salary_corrections_with_exact_decimal_arithmetic(): void
+    {
+        $scenario = $this->createPayrollScenario('Payroll exact decimal payable');
+        $owner = $scenario[0];
+        $tenant = $scenario[1];
+        $workspace = $scenario[2];
+        $mainBranch = $scenario[3];
+        $mainSlip = (int) $scenario[5];
+        $periodId = (int) $scenario[9];
+        $mainRunId = (int) $scenario[10];
+        $secondaryRunId = (int) $scenario[11];
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $chart = collect(app(ChartOfAccounts::class)->ensure($workspace, $owner))->keyBy('code');
+        $postingData = [
+            'chart_accounts' => [
+                'payroll_expense' => (int) $chart['6000']->id,
+                'employer_insurance_expense' => (int) $chart['6000']->id,
+                'net_payable' => (int) $chart['2000']->id,
+                'income_tax_payable' => (int) $chart['2300']->id,
+                'employee_insurance_payable' => (int) $chart['2100']->id,
+                'employer_insurance_payable' => (int) $chart['2100']->id,
+                'deduction_accounts' => [],
+            ],
+        ];
+
+        foreach ([$mainRunId, $secondaryRunId] as $runId) {
+            $approved = app(ApprovePayrollRun::class)->execute($workspace, $owner, $runId);
+            $this->assertSame('approved', $approved->status);
+
+            $posted = app(PostPayrollRunToLedger::class)->execute(
+                $workspace,
+                $owner,
+                $runId,
+                $postingData,
+            );
+            $this->assertSame('posted', $posted->status);
+        }
+
+        $checker = $this->addWorkspaceMember(
+            $owner,
+            $tenant,
+            $workspace,
+            'payroll-decimal-correction-checker',
+            ['payroll.manage', 'payroll.compensation.view'],
+            $mainBranch->getKey(),
+        );
+        $corrections = app(PayrollRunCorrectionService::class);
+
+        foreach ([['ONE', '0.10'], ['TWO', '0.20']] as [$suffix, $amount]) {
+            $correction = $corrections->create($workspace, $owner, [
+                'run_id' => $mainRunId,
+                'reason' => 'اصلاح اعشاری حقوق برای آزمون دقت جمع '.$suffix,
+                'lines' => [
+                    [
+                        'original_slip_id' => $mainSlip,
+                        'correction_type' => 'earning',
+                        'component_code' => 'PAYROLL_DECIMAL_'.$suffix,
+                        'description' => 'اصلاح اعشاری مزایا',
+                        'amount_delta' => $amount,
+                        'chart_account_id' => (int) $chart['6000']->id,
+                    ],
+                    [
+                        'original_slip_id' => $mainSlip,
+                        'correction_type' => 'other',
+                        'component_code' => 'NET_PAYABLE',
+                        'description' => 'موازنه پرداخت خالص',
+                        'amount_delta' => $amount,
+                        'chart_account_id' => (int) $chart['2000']->id,
+                    ],
+                ],
+            ]);
+
+            $corrections->submit($workspace, $owner, (int) $correction->getKey());
+            $approved = $corrections->approve($workspace, $checker, (int) $correction->getKey());
+            $this->assertSame('approved', $approved->status);
+
+            $postedCorrection = $corrections->post($workspace, $owner, (int) $correction->getKey());
+            $this->assertSame('posted', $postedCorrection->status);
+        }
+
+        $slipBeforeLock = DB::table('payroll_slips')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $mainSlip)
+            ->first(['net_amount']);
+
+        $locked = app(LockPayrollPeriod::class)->execute($workspace, $owner, $periodId);
+        $this->assertSame('locked', $locked->status);
+
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payroll_slip_id', $mainSlip)
+            ->first();
+
+        $this->assertNotNull($payable);
+        $this->assertSame(
+            Decimal::add((string) $slipBeforeLock->net_amount, '0.3000'),
+            (string) $payable->total_amount,
+        );
+
+        $latestCorrectionJournalId = DB::table('payroll_run_corrections')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('original_run_id', $mainRunId)
+            ->where('status', 'posted')
+            ->orderByDesc('id')
+            ->value('journal_entry_id');
+
+        $this->assertSame((int) $latestCorrectionJournalId, (int) $payable->journal_entry_id);
+        $this->assertDatabaseCount('financial_payables', 2);
+        $this->assertDatabaseHas('payroll_payable_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'payable_id' => $payable->id,
+            'payroll_slip_id' => $mainSlip,
+            'event_type' => 'created',
+            'to_amount' => Decimal::add((string) $slipBeforeLock->net_amount, '0.3000'),
+            'journal_entry_id' => $latestCorrectionJournalId,
+        ]);
+    }
+
     public function test_payroll_manager_without_branch_assignment_cannot_create_employee(): void
     {
         [$owner, $tenant, $workspace, $mainBranch] = $this->createPayrollScenario('Payroll write branch isolation');
