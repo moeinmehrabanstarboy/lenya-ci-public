@@ -196,7 +196,8 @@ class CalculatePayrollRunTest extends TestCase
         $this->assertSame(hash('sha256', $snapshotJson), $snapshotRecord->snapshot_hash);
         $this->assertSame($slipId, $snapshot['scope']['slip_id']);
         $this->assertSame((int) $employee->getKey(), $snapshot['scope']['employee_id']);
-        $this->assertSame((int) $contractId = DB::table('payroll_slips')->where('id', $slipId)->value('contract_id'), $snapshot['scope']['contract_id']);
+        $contractId = (int) DB::table('payroll_slips')->where('id', $slipId)->value('contract_id');
+        $this->assertSame($contractId, $snapshot['scope']['contract_id']);
         $this->assertSame('22000', $snapshot['inputs']['submitted']['taxable_income_ytd']);
         $this->assertSame('1000', $snapshot['inputs']['submitted']['tax_paid_ytd']);
         $this->assertSame('1000', $snapshot['inputs']['resolved']['tax_paid_ytd']);
