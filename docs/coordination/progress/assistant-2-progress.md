@@ -657,3 +657,18 @@ Implement the migration and Finance-approved COGS mapping role; then adapt payab
 - Tests/CI remain deferred until feature freeze as instructed. No local execution is claimed.
 - Exact implementation parent: `96885e611150bb45acbcbb04b746df25880df488`.
 - Next: use current Finance-approved inventory and COGS mappings (with system code fallbacks only when no mapping exists) to post purchase inventory / sale COGS through the existing shared journal writer, and record immutable historical source links for partial return cost reversals.
+
+
+## Planned implementation checkpoint — shared FinancialDocumentService stock-cost journals
+
+Base HEAD for this implementation: `e26bebc11dd5a2d56a6c97c4ecadb621c5b24ebb`.
+
+- Add a small resolver inside `FinancialDocumentService` for current Finance-approved `inventory_asset` and `cost_of_goods_sold_expense` mappings. If no mapping exists, preserve the existing system chart defaults `1200` (inventory) and `5000` (COGS) instead of introducing a new code. If a mapping exists but its chart account is no longer active/valid, fail closed; do not silently fall back.
+- On `postPayable`, debit the resolved inventory control account rather than hard-coding `1200`.
+- On `recordSale`, query every tracked sale line's exact stock movement snapshot (`sale` / `sale_order` / order ID). Require a complete one-to-one set, positive `total_cost`, valuation currency equal to organization base currency, and exact representability at organization currency precision. Post a separate balanced COGS journal (Debit COGS / Credit Inventory) using the existing shared `PostFinancialJournalEntry`; keep the original revenue/AR journal amount and idempotency unchanged.
+- Create one immutable `sale_cogs` source link row for each sale COGS journal, storing the exact inventory and COGS chart-account IDs, amount, currency and official journal ID. This is the historical account snapshot needed for partial sale returns.
+- In `returnSale`, calculate the return cost only from the restored stock movements' original WAC snapshot. If the original sale has a `sale_cogs` link, post a separate partial reversal (Debit Inventory / Credit COGS) against those historic account IDs, bounded by the not-yet-returned original sale cost. If the original sale predates this integration and has no link, do not invent a reversal.
+- Any return requiring COGS correction needs Finance Manage, and the stock restoration + new shared GL journal + immutable link stay in the same outer transaction.
+- If the sale has unpriced legacy stock, its movement cost is missing, or the cost currency cannot be represented in base ledger precision, reject finalization with a validation error; do not post a zero or guessed cost.
+- Planned files: `app/Services/Financial/FinancialDocumentService.php`, `app/Services/Operations/SharedOperationsService.php`, `tests/Feature/Operations/SharedOperationsServiceTest.php`, this Progress file.
+- No CI/PHPUnit/Build/security workflow until feature freeze/final validation, per owner instruction. No development/main/other assistant branch changes.
