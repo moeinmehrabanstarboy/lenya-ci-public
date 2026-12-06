@@ -323,7 +323,7 @@ void test('project pages support contracts, weighted WBS, progress, documents an
         'app/Http/Controllers/Projects/ProjectAccountingController.php',
     );
     const routes = compact('routes/projects.php');
-    const projectFeatureTests = compact(
+    const projectWorkflowFeatureTests = compact(
         'tests/Feature/Projects/ProjectAccountingWorkflowTest.php',
     );
     assert.match(service, /createWbsRevision/);
@@ -359,13 +359,13 @@ void test('project pages support contracts, weighted WBS, progress, documents an
     assert.match(service, /'project_id' => \$projectId/);
     assert.match(service, /'wbs_revision_id' => \$wbsRevision->id/);
     assert.match(
-        projectFeatureTests,
+        projectWorkflowFeatureTests,
         /test_project_contract_and_weighted_progress_workflow_uses_approved_leaf_weights/,
     );
-    assert.match(projectFeatureTests, /project-wbs-revision-test-01/);
-    assert.match(projectFeatureTests, /project-wbs-stage-edit-001/);
-    assert.match(projectFeatureTests, /project-wbs-cross-revision-change/);
-    assert.match(projectFeatureTests, /project-progress-historical-01/);
+    assert.match(projectWorkflowFeatureTests, /project-wbs-revision-test-01/);
+    assert.match(projectWorkflowFeatureTests, /project-wbs-stage-edit-001/);
+    assert.match(projectWorkflowFeatureTests, /project-wbs-cross-revision-change/);
+    assert.match(projectWorkflowFeatureTests, /project-progress-historical-01/);
 });
 
 void test('contract guarantees enforce revision caps and expose issue, expiry and release controls', () => {
