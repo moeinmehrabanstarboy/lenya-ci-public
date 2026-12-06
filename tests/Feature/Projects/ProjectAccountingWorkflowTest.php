@@ -2458,4 +2458,99 @@ class ProjectAccountingWorkflowTest extends TestCase
             ]);
         }
     }
+    public function test_project_contract_and_valuation_dates_reject_impossible_calendar_values(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('اعتبارسنجی تاریخ‌های پروژه');
+        $operations = app(SharedOperationsService::class);
+        $projects = app(ProjectAccountingService::class);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $clientId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'کارفرمای تاریخ',
+            'type' => 'customer',
+        ]);
+
+        try {
+            $projects->createProject($workspace->getKey(), $owner, [
+                'code' => 'DATE-INVALID-PROJECT',
+                'title' => 'پروژه با تاریخ نامعتبر',
+                'client_party_id' => $clientId,
+                'budget_amount' => '100.0000',
+                'currency' => $currency,
+                'starts_on' => '2026-02-30',
+                'ends_on' => '2026-03-01',
+                'idempotency_key' => 'date-invalid-project-0001',
+            ]);
+            $this->fail('Impossible project calendar dates must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('starts_on', $exception->errors());
+        }
+
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'DATE-STRICT-01',
+            'title' => 'پروژه برای آزمون تاریخ',
+            'client_party_id' => $clientId,
+            'budget_amount' => '100.0000',
+            'currency' => $currency,
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-12-31',
+            'idempotency_key' => 'date-valid-project-0001',
+        ]);
+        $contractId = $projects->createContract($workspace->getKey(), $projectId, $owner, [
+            'contract_number' => 'DATE-STRICT-CONTRACT-01',
+            'contract_type' => 'main',
+            'counterparty_party_id' => $clientId,
+            'idempotency_key' => 'date-valid-contract-0001',
+        ]);
+
+        try {
+            $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+                'contract_amount' => '1000.0000',
+                'currency' => $currency,
+                'starts_on' => '2026-02-30',
+                'ends_on' => '2026-12-31',
+                'idempotency_key' => 'date-invalid-revision-0001',
+            ]);
+            $this->fail('Impossible contract revision dates must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('starts_on', $exception->errors());
+        }
+
+        $revisionId = $projects->createContractRevision($workspace->getKey(), $contractId, $owner, [
+            'contract_amount' => '1000.0000',
+            'currency' => $currency,
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-12-31',
+            'idempotency_key' => 'date-valid-revision-0001',
+        ]);
+        $projects->approveContractRevision($workspace->getKey(), $revisionId, $owner);
+
+        try {
+            $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+                'contract_revision_id' => $revisionId,
+                'period_start' => '2026-02-30',
+                'period_end' => '2026-03-31',
+                'idempotency_key' => 'date-invalid-valuation-0001',
+            ]);
+            $this->fail('Impossible valuation period dates must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('period_start', $exception->errors());
+        }
+
+        try {
+            $projects->createValuation($workspace->getKey(), $projectId, $contractId, $owner, [
+                'contract_revision_id' => $revisionId,
+                'period_start' => '2026-02-01',
+                'period_end' => '2026-02-28',
+                'due_on' => '2026-02-30',
+                'idempotency_key' => 'date-invalid-valuation-due-0001',
+            ]);
+            $this->fail('Impossible valuation due dates must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('due_on', $exception->errors());
+        }
+    }
+
 }
