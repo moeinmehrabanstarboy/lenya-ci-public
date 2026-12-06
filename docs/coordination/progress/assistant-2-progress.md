@@ -629,3 +629,18 @@ Align perpetual moving weighted-average stock movements with the existing shared
 
 ### Exact next step
 Implement the migration and Finance-approved COGS mapping role; then adapt payable/sale/partial-return journal flows and add focused Feature coverage. Commit each logical slice and update this file before the next slice.
+
+
+## Migration checkpoint — immutable sales inventory-cost journal links
+
+- Added `database/migrations/2026_12_06_120000_create_operations_inventory_cost_journal_links.php`.
+- The new table is a source-link and historical-account snapshot only; it is **not** a parallel ledger. It references the official shared `ledger_entries` row and both chart-account IDs for the original sale / partial-return cost journal.
+- Explicit Tenant + Workspace composite FKs cover the sale order, optional sale return, official journal entry, inventory chart account and COGS chart account.
+- Unique source and idempotency keys prevent a sale or sale-return source from acquiring duplicate cost journals.
+- MySQL and SQLite triggers reject all UPDATE/DELETE. The rows retain the exact account IDs, amount, currency and journal entry used at posting time so later mapping changes cannot redirect an old return.
+- No account is seeded and no GL entry is written by the migration.
+- No existing schema or journal history is altered.
+- Migration execution is intentionally deferred with all CI/tests until feature freeze, per owner instruction.
+- Files changed: only the new migration and this Progress file.
+- Exact migration parent: `532e4f240010c4a0df584fa33b2be1101451b20c`.
+- Next: add the optional Finance-managed `cost_of_goods_sold_expense` mapping role and its filtered UI/account validation, then wire mapped inventory + COGS accounts into purchase posting, sale COGS and partial sale-return reversal.
