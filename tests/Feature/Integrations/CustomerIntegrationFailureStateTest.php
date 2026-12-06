@@ -2,7 +2,8 @@
 
 namespace Tests\Feature\Integrations;
 
-use App\Jobs\PrepareDataImportJob;\nuse App\Jobs\ProcessDataImportJob;
+use App\Jobs\PrepareDataImportJob;
+use App\Jobs\ProcessDataImportJob;
 use App\Jobs\SendSmsJob;
 use App\Jobs\SendWebhookDeliveryJob;
 use App\Models\Plan;
