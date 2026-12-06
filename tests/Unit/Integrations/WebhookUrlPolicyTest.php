@@ -51,6 +51,15 @@ final class WebhookUrlPolicyTest extends TestCase
         (new WebhookUrlPolicy)->resolve('https://127.0.0.1/events');
     }
 
+    public function test_loopback_resolution_is_rejected_even_when_hostname_is_allowlisted(): void
+    {
+        Config::set('services.api_webhooks.allowed_hosts', ['localhost']);
+
+        $this->expectException(ValidationException::class);
+
+        (new WebhookUrlPolicy)->resolve('https://localhost/events');
+    }
+
     public function test_empty_allowlist_rejects_all_destinations(): void
     {
         Config::set('services.api_webhooks.allowed_hosts', []);
