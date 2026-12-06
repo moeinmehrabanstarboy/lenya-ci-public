@@ -84,23 +84,12 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'profiles.created_at',
                 'profiles.updated_at',
             ])
-            ->map(static function (object $profile) use ($branchScope): array {
+            ->map(function (object $profile) use ($branchScope): array {
                 $isSharedWorkspaceProfile = $profile->branch_id === null;
                 $maskSharedIdentifiers = $branchScope !== null && $isSharedWorkspaceProfile;
-                $decrypt = static function (?string $value): ?string {
-                    if ($value === null || $value === '') {
-                        return $value;
-                    }
-
-                    try {
-                        return Crypt::decryptString($value);
-                    } catch (\Throwable) {
-                        return $value;
-                    }
-                };
-                $taxpayerIdentifier = $decrypt((string) $profile->taxpayer_identifier);
-                $terminalId = $decrypt((string) $profile->terminal_id);
-                $economicCode = $decrypt($profile->economic_code === null ? null : (string) $profile->economic_code);
+                $taxpayerIdentifier = $this->decryptProfileValue((string) $profile->taxpayer_identifier);
+                $terminalId = $this->decryptProfileValue((string) $profile->terminal_id);
+                $economicCode = $this->decryptProfileValue($profile->economic_code === null ? null : (string) $profile->economic_code);
                 $mask = static fn (?string $value, int $visible = 4): ?string => $value === null || $value === ''
                     ? null
                     : (mb_strlen($value) <= $visible
@@ -935,7 +924,9 @@ final class WorkspaceTaxInvoiceController extends Controller
         try {
             return Crypt::decryptString($ciphertext);
         } catch (\Throwable) {
-            return $ciphertext;
+            throw ValidationException::withMessages([
+                'profile' => 'شناسه رمزنگاری‌شده پروفایل قابل رمزگشایی نیست؛ از نمایش یا ویرایش داده ناسالم جلوگیری شد.',
+            ]);
         }
     }
 
