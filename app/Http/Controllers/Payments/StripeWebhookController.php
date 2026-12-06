@@ -407,6 +407,7 @@ class StripeWebhookController extends Controller
             || $amountRefunded < 0 || $amountRefunded > $chargeAmount
             || $currency !== strtoupper((string) $payment->currency)) {
             report(new \RuntimeException('Stripe refund event does not match the original payment amount or currency.'));
+
             return;
         }
 
