@@ -6,7 +6,7 @@
 - Dedicated branch: `assistant-1-compliance-operations`
 - Baseline commit: `fc750dadbe363bed89bd9e4562587d311f4103ad`
 - Baseline parent / development snapshot: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Last completed checkpoint commit: `53975ba9580ab6809889a4474b9e82b1fc934c1b` (future journal exclusion from opening cash balance and recovery checkpoint)
+- Last completed checkpoint commit: `03f689843672742c8220987f19fd88c02aae2694` (tax profile identifier encryption and fail-closed read handling)
 - Status: Recovery completed; cash-flow forecast CSV, payroll absence/fail-closed guards, zero-minute attendance validation, and encrypted employee-name read fixes implemented. Regression tests added but intentionally not executed before feature freeze.
 
 ## Verified repository state at start
@@ -78,7 +78,10 @@
 - `routes/advanced-finance.php` — throttled export route.
 - `resources/js/pages/workspaces/financial-analytics/index.tsx` — forecast CSV download link.
 - `tests/Feature/Financial/FinancialReportTest.php` — CSV response and future-dated opening-balance regressions.
-- Planned tax profile privacy slice: `app/Models/TaxInvoiceProfile.php`, migration `2026_12_06_120000_encrypt_tax_invoice_profile_identifiers.php`, and profile feature regression.
+- `app/Models/TaxInvoiceProfile.php` — encrypted casts and hidden sensitive fields.
+- `app/Http/Controllers/Workspaces/WorkspaceTaxInvoiceController.php` — explicit encryption/decryption and fail-closed behavior around raw queries.
+- `database/migrations/2026_12_06_120000_encrypt_tax_invoice_profile_identifiers.php` — reversible at-rest migration.
+- `tests/Feature/Tax/SalesTaxInvoiceSnapshotTest.php` — ciphertext storage and authorized plaintext display regression.
 - `app/Services/Payroll/PayrollTimeEntryService.php` — explicit absence record.
 - `app/Http/Controllers/Workspaces/WorkspacePayrollTimeEntryController.php` — accepts absence type.
 - `app/Services/Payroll/CalculatePayrollRun.php` — absence summary and common fail-closed guard.
@@ -133,4 +136,4 @@
 - Attempt to fetch this progress path before creation returned HTTP 404, confirming it did not yet exist.
 
 ## Exact next step
-- Encrypt tax profile taxpayer/terminal/economic identifiers at rest with `encrypted` model casts, reversible migration for existing rows and regression assertions proving ciphertext storage / authorized plaintext reads. Then continue the payroll disbursement + cheque-linkage architecture assessment and remaining cashflow/CSV/route audits. Do not execute tests before feature freeze.
+- Inspect current payroll/financial-account permissions and the shared journal reversal contract before deciding the smallest safe payroll settlement integration. In particular, determine how to link payroll liability lines to immutable payment records and open cheques without counting the same obligation twice in the 180-day forecast. Do not invent a payment model that cannot reconcile existing cheque clearing or tax/insurance liabilities. Continue remaining cheque, bank and UI source audits. Do not execute tests before feature freeze.
