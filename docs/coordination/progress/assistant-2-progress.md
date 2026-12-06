@@ -644,3 +644,16 @@ Implement the migration and Finance-approved COGS mapping role; then adapt payab
 - Files changed: only the new migration and this Progress file.
 - Exact migration parent: `532e4f240010c4a0df584fa33b2be1101451b20c`.
 - Next: add the optional Finance-managed `cost_of_goods_sold_expense` mapping role and its filtered UI/account validation, then wire mapped inventory + COGS accounts into purchase posting, sale COGS and partial sale-return reversal.
+
+
+## Implementation checkpoint — Finance-managed COGS chart mapping role
+
+- Extended the append-only Workspace mapping service with an optional `cost_of_goods_sold_expense` role alongside inventory asset and WIP asset.
+- COGS selection is limited server-side and in the Finance-only selector to active, debit-normal, unlinked, uncategorized expense leaf accounts in the exact Tenant + Workspace. Asset/expense account types cannot be interchanged.
+- The UI now selects an expense leaf account for COGS and an asset leaf account for inventory/WIP; it still excludes accounts already used by any current mapping and requires a reason. No automatic account choice is made.
+- The existing account role revision schema and Audit allowlist already support role labels as values, so no additional migration or broad Audit event was needed.
+- Expanded the mapping Feature coverage for the existing system COGS account `5000`, role-specific chart type rejection, Finance page data, and Audit row count.
+- Files changed: `ManufacturingLedgerAccountMappingService.php`, `ManufacturingController.php`, `resources/js/pages/workspaces/manufacturing/index.tsx`, `ManufacturingWorkflowTest.php`, this Progress file.
+- Tests/CI remain deferred until feature freeze as instructed. No local execution is claimed.
+- Exact implementation parent: `96885e611150bb45acbcbb04b746df25880df488`.
+- Next: use current Finance-approved inventory and COGS mappings (with system code fallbacks only when no mapping exists) to post purchase inventory / sale COGS through the existing shared journal writer, and record immutable historical source links for partial return cost reversals.

@@ -1300,6 +1300,16 @@ class ManufacturingWorkflowTest extends TestCase
             'idempotency_key' => 'mfg-ledger-inventory-0002',
         ]);
 
+        $cogsAccount = collect($chartAccounts)->firstWhere('code', '5000');
+        $this->assertNotNull($cogsAccount);
+
+        $cogsMappingId = $service->createRevision($workspace->getKey(), $owner, [
+            'mapping_role' => 'cost_of_goods_sold_expense',
+            'chart_account_id' => (int) $cogsAccount->id,
+            'reason' => 'تصویب حساب هزینه بهای کالای فروش‌رفته',
+            'idempotency_key' => 'mfg-ledger-cogs-000001',
+        ]);
+
         $this->assertDatabaseHas('manufacturing_ledger_account_mappings', [
             'id' => $inventoryMappingId,
             'tenant_id' => $tenant->getKey(),
@@ -1325,17 +1335,29 @@ class ManufacturingWorkflowTest extends TestCase
             'chart_account_id' => $replacementInventoryAccount->id,
         ]);
 
+        $this->assertDatabaseHas('manufacturing_ledger_account_mappings', [
+            'id' => $cogsMappingId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'mapping_role' => 'cost_of_goods_sold_expense',
+            'revision' => 1,
+            'chart_account_id' => $cogsAccount->id,
+        ]);
+
         $pageData = app(ManufacturingLedgerAccountMappingService::class)
             ->dataForPage($workspace, $tenant, $owner);
         $this->assertTrue($pageData['canManageLedgerAccountMappings']);
-        $this->assertCount(3, $pageData['ledgerAccountMappings']);
+        $this->assertCount(4, $pageData['ledgerAccountMappings']);
         $this->assertCount(4, $pageData['ledgerAssetAccounts']);
+        $this->assertTrue(collect($pageData['ledgerExpenseAccounts'])->contains(
+            static fn (object $account): bool => (int) $account->id === (int) $cogsAccount->id,
+        ));
         $this->assertSame(1, (int) collect($pageData['ledgerAccountMappings'])
             ->firstWhere('id', $replacementMappingId)->is_current);
         $this->assertSame(0, (int) collect($pageData['ledgerAccountMappings'])
             ->firstWhere('id', $inventoryMappingId)->is_current);
 
-        $this->assertSame(3, DB::table('audit_events')
+        $this->assertSame(4, DB::table('audit_events')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('event_key', 'manufacturing.ledger_account_mapping.created')
@@ -1405,6 +1427,18 @@ class ManufacturingWorkflowTest extends TestCase
                 'idempotency_key' => 'mfg-ledger-expense-0001',
             ]);
             $this->fail('An expense chart account must not be used as an inventory or WIP asset.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('chart_account_id', $exception->errors());
+        }
+
+        try {
+            $service->createRevision($workspace->getKey(), $owner, [
+                'mapping_role' => 'cost_of_goods_sold_expense',
+                'chart_account_id' => (int) $assetAccount->id,
+                'reason' => 'رد حساب دارایی برای نگاشت هزینه فروش',
+                'idempotency_key' => 'mfg-ledger-cogs-asset-0001',
+            ]);
+            $this->fail('An asset account must not be used as cost of goods sold.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('chart_account_id', $exception->errors());
         }

@@ -204,9 +204,13 @@ type PageProps = {
     costingNotice: string;
     canManageLedgerAccountMappings: boolean;
     ledgerAssetAccounts: { id: number; code: string; name: string }[];
+    ledgerExpenseAccounts: { id: number; code: string; name: string }[];
     ledgerAccountMappings: {
         id: number;
-        mapping_role: 'inventory_asset' | 'work_in_progress_asset';
+        mapping_role:
+            | 'inventory_asset'
+            | 'work_in_progress_asset'
+            | 'cost_of_goods_sold_expense';
         revision: number;
         chart_account_id: number;
         reason: string;
@@ -370,6 +374,9 @@ export default function ManufacturingIndex() {
         reason: '',
         idempotency_key: key('mfg-ledger-mapping'),
     });
+    const isCostOfGoodsSoldMapping =
+        ledgerAccountMappingForm.data.mapping_role ===
+        'cost_of_goods_sold_expense';
     const availableLedgerAssetAccounts = props.ledgerAssetAccounts.filter(
         (account) =>
             !props.ledgerAccountMappings.some(
@@ -378,6 +385,17 @@ export default function ManufacturingIndex() {
                     mapping.chart_account_id === account.id,
             ),
     );
+    const availableLedgerExpenseAccounts = props.ledgerExpenseAccounts.filter(
+        (account) =>
+            !props.ledgerAccountMappings.some(
+                (mapping) =>
+                    mapping.is_current === 1 &&
+                    mapping.chart_account_id === account.id,
+            ),
+    );
+    const availableLedgerMappingAccounts = isCostOfGoodsSoldMapping
+        ? availableLedgerExpenseAccounts
+        : availableLedgerAssetAccounts;
 
     function submitLedgerAccountMapping(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -1001,7 +1019,7 @@ export default function ManufacturingIndex() {
                     <Card>
                         <CardHeader>
                             <CardTitle className="text-base">
-                                نگاشت حساب‌های موجودی و تولید در جریان ساخت
+                                نگاشت حساب موجودی، WIP و بهای تمام‌شده فروش
                             </CardTitle>
                             <CardDescription>
                                 حساب‌ها باید از قبل در سرفصل‌های مالی همین فضای
@@ -1011,7 +1029,7 @@ export default function ManufacturingIndex() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            {availableLedgerAssetAccounts.length > 0 ? (
+                            {availableLedgerMappingAccounts.length > 0 ? (
                                 <form
                                     onSubmit={submitLedgerAccountMapping}
                                     className="grid gap-3 rounded-xl border p-4 lg:grid-cols-2"
@@ -1042,10 +1060,18 @@ export default function ManufacturingIndex() {
                                                 value: 'work_in_progress_asset',
                                                 label: 'دارایی تولید در جریان ساخت (WIP)',
                                             },
+                                            {
+                                                value: 'cost_of_goods_sold_expense',
+                                                label: 'هزینه بهای تمام‌شده کالای فروش‌رفته (COGS)',
+                                            },
                                         ]}
                                     />
                                     <SelectField
-                                        label="حساب معین دارایی"
+                                        label={
+                                            isCostOfGoodsSoldMapping
+                                                ? 'حساب معین هزینه بهای تمام‌شده'
+                                                : 'حساب معین دارایی'
+                                        }
                                         value={
                                             ledgerAccountMappingForm.data
                                                 .chart_account_id
@@ -1057,7 +1083,7 @@ export default function ManufacturingIndex() {
                                             )
                                         }
                                         required
-                                        options={availableLedgerAssetAccounts.map(
+                                        options={availableLedgerMappingAccounts.map(
                                             (account) => ({
                                                 value: String(account.id),
                                                 label:
@@ -1129,11 +1155,10 @@ export default function ManufacturingIndex() {
                                 </form>
                             ) : (
                                 <Empty>
-                                    حساب دارایی فعال و مستقلی برای نگاشت جدید
-                                    وجود ندارد. اگر هر دو نقش قبلاً حساب جاری
-                                    دارند، ابتدا یک سرفصل دارایی مستقل در کدینگ
-                                    مالی همین فضای کاری تعریف کنید؛ هیچ حسابی
-                                    خودکار انتخاب نمی‌شود.
+                                    {isCostOfGoodsSoldMapping
+                                        ? 'حساب معین هزینه فعال و مستقلی برای نگاشت بهای تمام‌شده وجود ندارد. ابتدا یک سرفصل هزینه بدهکار و مستقل در کدینگ مالی همین فضای کاری تعریف کنید.'
+                                        : 'حساب دارایی فعال و مستقلی برای نگاشت جدید وجود ندارد. ابتدا یک سرفصل دارایی مستقل در کدینگ مالی همین فضای کاری تعریف کنید.'}{' '}
+                                    هیچ حسابی خودکار انتخاب نمی‌شود.
                                 </Empty>
                             )}
 

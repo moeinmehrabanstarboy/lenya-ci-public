@@ -17,6 +17,7 @@ final class ManufacturingLedgerAccountMappingService
     private const MAPPING_ROLES = [
         'inventory_asset',
         'work_in_progress_asset',
+        'cost_of_goods_sold_expense',
     ];
 
     public function __construct(
@@ -34,6 +35,7 @@ final class ManufacturingLedgerAccountMappingService
             return [
                 'canManageLedgerAccountMappings' => false,
                 'ledgerAssetAccounts' => collect(),
+                'ledgerExpenseAccounts' => collect(),
                 'ledgerAccountMappings' => collect(),
             ];
         }
@@ -93,9 +95,30 @@ final class ManufacturingLedgerAccountMappingService
                 'accounts.name',
             ]);
 
+        $expenseAccounts = $scope(DB::table('financial_chart_accounts as accounts'))
+            ->where('accounts.account_type', 'expense')
+            ->where('accounts.normal_side', 'debit')
+            ->where('accounts.is_active', true)
+            ->whereNull('accounts.financial_account_id')
+            ->whereNull('accounts.financial_category_id')
+            ->whereNotExists(function ($children): void {
+                $children->selectRaw('1')
+                    ->from('financial_chart_accounts as child_accounts')
+                    ->whereColumn('child_accounts.tenant_id', 'accounts.tenant_id')
+                    ->whereColumn('child_accounts.workspace_id', 'accounts.workspace_id')
+                    ->whereColumn('child_accounts.parent_account_id', 'accounts.id');
+            })
+            ->orderBy('accounts.code')
+            ->get([
+                'accounts.id',
+                'accounts.code',
+                'accounts.name',
+            ]);
+
         return [
             'canManageLedgerAccountMappings' => true,
             'ledgerAssetAccounts' => $assetAccounts,
+            'ledgerExpenseAccounts' => $expenseAccounts,
             'ledgerAccountMappings' => $history,
         ];
     }
@@ -190,11 +213,15 @@ final class ManufacturingLedgerAccountMappingService
                 return (int) $existing->id;
             }
 
+            $expectedAccountType = $mappingRole === 'cost_of_goods_sold_expense'
+                ? 'expense'
+                : 'asset';
+
             $chartAccount = DB::table('financial_chart_accounts as accounts')
                 ->where('accounts.tenant_id', $tenant->getKey())
                 ->where('accounts.workspace_id', $workspace->getKey())
                 ->where('accounts.id', $accountId)
-                ->where('accounts.account_type', 'asset')
+                ->where('accounts.account_type', $expectedAccountType)
                 ->where('accounts.normal_side', 'debit')
                 ->where('accounts.is_active', true)
                 ->whereNull('accounts.financial_account_id')
@@ -211,7 +238,9 @@ final class ManufacturingLedgerAccountMappingService
 
             if ($chartAccount === null) {
                 throw ValidationException::withMessages([
-                    'chart_account_id' => 'حساب انتخاب‌شده باید حساب معین فعال، بدهکار، از نوع دارایی، فاقد اتصال به حساب نقدی یا دسته‌بندی و متعلق به همین فضای کاری باشد.',
+                    'chart_account_id' => $expectedAccountType === 'expense'
+                        ? 'حساب بهای تمام‌شده باید حساب معین فعال، بدهکار، از نوع هزینه، فاقد اتصال به حساب نقدی یا دسته‌بندی و متعلق به همین فضای کاری باشد.'
+                        : 'حساب انتخاب‌شده باید حساب معین فعال، بدهکار، از نوع دارایی، فاقد اتصال به حساب نقدی یا دسته‌بندی و متعلق به همین فضای کاری باشد.',
                 ]);
             }
 
@@ -244,7 +273,7 @@ final class ManufacturingLedgerAccountMappingService
 
                 if ($otherCurrent !== null && (int) $otherCurrent->chart_account_id === $accountId) {
                     throw ValidationException::withMessages([
-                        'chart_account_id' => 'برای تفکیک موجودی کالا و WIP باید دو حساب دارایی مستقل انتخاب شوند.',
+                        'chart_account_id' => 'هر نقش نگاشت باید حساب معین مستقل داشته باشد.',
                     ]);
                 }
             }
