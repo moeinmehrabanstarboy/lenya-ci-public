@@ -8,8 +8,8 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CreateFinancialAccount;
-use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
@@ -3472,6 +3472,7 @@ class ManufacturingWorkflowTest extends TestCase
             ]);
         }
     }
+
     public function test_production_output_reversal_reconciles_stock_wip_and_original_ledger_accounts(): void
     {
         [$owner, $tenant, $workspace] = $this->business('برگشت منبع خروجی تولید', true);
@@ -3675,7 +3676,6 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('reference_id', $outputId)
             ->count());
     }
-
 
     public function test_material_issue_reversal_restores_exact_reservations_scrap_stock_and_ledger(): void
     {
@@ -4003,7 +4003,6 @@ class ManufacturingWorkflowTest extends TestCase
             ->count());
     }
 
-
     public function test_material_issue_reversal_fails_closed_after_later_stock_movement(): void
     {
         [$owner, $tenant, $workspace] = $this->business('جلوگیری از برگشت مصرف پس از گردش بعدی', true);
@@ -4146,7 +4145,6 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->count());
     }
-
 
     public function test_direct_cost_wip_reversal_matches_original_expense_account_snapshot(): void
     {
@@ -4333,7 +4331,6 @@ class ManufacturingWorkflowTest extends TestCase
             ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
             ->value('balance'));
     }
-
 
     public function test_legacy_material_issue_without_complete_allocation_history_is_not_reversible_or_exposed_in_order_projection(): void
     {
