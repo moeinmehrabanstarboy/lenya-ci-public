@@ -457,7 +457,7 @@ void test('contract guarantees enforce revision caps and expose issue, expiry an
     assert.match(service, /document_name/);
     assert.match(
         service,
-        /\$verifiedDocumentProjectId!==null&&\$verifiedDocumentProjectId!==\(int\)\$contract->project_id/,
+        /if\(\$documentId!==null&&\(\$verifiedDocumentProjectId===null\|\|\$verifiedDocumentProjectId!==\(int\)\$contract->project_id\)\)/,
     );
     assert.match(page, /مدرک پشتیبان \(اختیاری\)/);
     assert.match(page, /guarantee\.document_id/);
