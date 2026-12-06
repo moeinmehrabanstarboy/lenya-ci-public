@@ -22,6 +22,8 @@ type Plan = {
     yearlyPriceAmount: number | null;
     priceCurrency: string;
     purchasable: boolean;
+    yearlyPurchasable: boolean;
+    directDebitPurchasable: boolean;
     stripeMonthlyPurchasable: boolean;
     stripeYearlyPurchasable: boolean;
     personalFinanceEnabled: boolean;
@@ -40,6 +42,7 @@ type VandarBank = {
 type Props = {
     plans: Plan[];
     currentPlanCode: string | null;
+    vandarCheckoutEnabled: boolean;
     directDebitEnabled: boolean;
     directDebitBanks: VandarBank[];
 };
@@ -70,6 +73,7 @@ function businessWorkspaceText(plan: Plan): string {
 export default function PlansIndex({
     plans,
     currentPlanCode,
+    vandarCheckoutEnabled,
     directDebitEnabled,
     directDebitBanks,
 }: Props) {
@@ -194,6 +198,19 @@ export default function PlansIndex({
                                     billingInterval === 'year'
                                         ? plan.yearlyPriceAmount
                                         : plan.monthlyPriceAmount;
+                                const vandarPurchasable =
+                                    billingInterval === 'year'
+                                        ? plan.yearlyPurchasable
+                                        : plan.purchasable;
+                                const stripePurchasable =
+                                    billingInterval === 'year'
+                                        ? plan.stripeYearlyPurchasable
+                                        : plan.stripeMonthlyPurchasable;
+                                const directDebitPurchasable =
+                                    directDebitEnabled &&
+                                    plan.directDebitPurchasable &&
+                                    !isCurrent &&
+                                    billingInterval === 'month';
 
                                 return (
                                     <Card
@@ -329,8 +346,9 @@ export default function PlansIndex({
                                                 }
                                                 disabled={
                                                     isCurrent ||
-                                                    !plan.purchasable ||
+                                                    !vandarPurchasable ||
                                                     selectedPrice === null ||
+                                                    selectedPrice < 1000 ||
                                                     checkout.processing
                                                 }
                                                 onClick={() =>
@@ -339,15 +357,15 @@ export default function PlansIndex({
                                             >
                                                 {isCurrent
                                                     ? 'پلن فعال'
-                                                    : !plan.purchasable
+                                                    : !vandarCheckoutEnabled
                                                       ? 'پرداخت پس از تأیید پذیرنده فعال می‌شود'
-                                                      : checkout.processing
+                                                      : !vandarPurchasable
+                                                        ? 'پرداخت این دوره برای پلن تنظیم نشده است'
+                                                        : checkout.processing
                                                         ? 'در حال انتقال...'
                                                         : 'پرداخت آنلاین'}
                                             </Button>
-                                            {(billingInterval === 'year'
-                                                ? plan.stripeYearlyPurchasable
-                                                : plan.stripeMonthlyPurchasable) &&
+                                            {stripePurchasable &&
                                                 !isCurrent && (
                                                     <div className="space-y-2">
                                                         <Button
@@ -376,9 +394,7 @@ export default function PlansIndex({
                                                         </p>
                                                     </div>
                                                 )}
-                                            {directDebitEnabled &&
-                                                !isCurrent &&
-                                                billingInterval === 'month' && (
+                                            {directDebitPurchasable && (
                                                     <div className="space-y-2 rounded-lg border p-3">
                                                         <p className="text-sm font-medium">
                                                             تمدید خودکار از حساب
@@ -516,10 +532,9 @@ export default function PlansIndex({
                                                         </p>
                                                     </div>
                                                 )}
-                                            {!plan.purchasable &&
-                                                !(billingInterval === 'year'
-                                                    ? plan.stripeYearlyPurchasable
-                                                    : plan.stripeMonthlyPurchasable) && (
+                                            {!vandarPurchasable &&
+                                                !stripePurchasable &&
+                                                !directDebitPurchasable && (
                                                     <p className="text-center text-xs leading-5 text-muted-foreground">
                                                         قیمت‌گذاری و پرداخت هنوز
                                                         فعال نشده است.
