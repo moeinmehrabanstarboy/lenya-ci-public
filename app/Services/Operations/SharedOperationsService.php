@@ -524,7 +524,15 @@ class SharedOperationsService
                 ->on('operations_warehouses.tenant_id', '=', 'operations_stock_balances.tenant_id')
                 ->on('operations_warehouses.workspace_id', '=', 'operations_stock_balances.workspace_id');
         })->select(
-            'operations_stock_balances.*',
+            'operations_stock_balances.id',
+            'operations_stock_balances.tenant_id',
+            'operations_stock_balances.workspace_id',
+            'operations_stock_balances.warehouse_id',
+            'operations_stock_balances.product_id',
+            'operations_stock_balances.quantity',
+            'operations_stock_balances.reserved_quantity',
+            'operations_stock_balances.created_at',
+            'operations_stock_balances.updated_at',
             'operations_products.name as product_name',
             'operations_products.sku',
             'operations_products.barcode',
@@ -548,7 +556,23 @@ class SharedOperationsService
                     ->on('operations_warehouses.tenant_id', '=', 'operations_inventory_movements.tenant_id')
                     ->on('operations_warehouses.workspace_id', '=', 'operations_inventory_movements.workspace_id');
             })
-            ->select('operations_inventory_movements.*', 'operations_products.name as product_name', 'operations_warehouses.name as warehouse_name')
+            ->select(
+                'operations_inventory_movements.id',
+                'operations_inventory_movements.tenant_id',
+                'operations_inventory_movements.workspace_id',
+                'operations_inventory_movements.warehouse_id',
+                'operations_inventory_movements.product_id',
+                'operations_inventory_movements.type',
+                'operations_inventory_movements.quantity',
+                'operations_inventory_movements.reference_type',
+                'operations_inventory_movements.reference_id',
+                'operations_inventory_movements.idempotency_key',
+                'operations_inventory_movements.created_by',
+                'operations_inventory_movements.created_at',
+                'operations_inventory_movements.updated_at',
+                'operations_products.name as product_name',
+                'operations_warehouses.name as warehouse_name',
+            )
             ->orderByDesc('operations_inventory_movements.id')
             ->paginate(20)
             ->withQueryString();
@@ -565,7 +589,23 @@ class SharedOperationsService
                     ->on('order_warehouses.tenant_id', '=', 'operations_purchase_orders.tenant_id')
                     ->on('order_warehouses.workspace_id', '=', 'operations_purchase_orders.workspace_id');
             })
-            ->select('operations_purchase_orders.*', 'operations_parties.name as party_name');
+            ->select([
+                'operations_purchase_orders.id',
+                'operations_purchase_orders.tenant_id',
+                'operations_purchase_orders.workspace_id',
+                'operations_purchase_orders.party_id',
+                'operations_purchase_orders.warehouse_id',
+                'operations_purchase_orders.number',
+                'operations_purchase_orders.status',
+                ...($canViewFinancials ? ['operations_purchase_orders.total_amount'] : []),
+                'operations_purchase_orders.currency',
+                'operations_purchase_orders.created_by',
+                'operations_purchase_orders.posted_at',
+                'operations_purchase_orders.created_at',
+                'operations_purchase_orders.updated_at',
+                'operations_purchase_orders.idempotency_key',
+                'operations_parties.name as party_name',
+            ]);
 
         $salesOrdersQuery = DB::table('operations_sales_orders')
             ->where('operations_sales_orders.tenant_id', $tenant->id)
@@ -580,7 +620,23 @@ class SharedOperationsService
                     ->on('order_warehouses.tenant_id', '=', 'operations_sales_orders.tenant_id')
                     ->on('order_warehouses.workspace_id', '=', 'operations_sales_orders.workspace_id');
             })
-            ->select('operations_sales_orders.*', 'operations_parties.name as party_name');
+            ->select([
+                'operations_sales_orders.id',
+                'operations_sales_orders.tenant_id',
+                'operations_sales_orders.workspace_id',
+                'operations_sales_orders.party_id',
+                'operations_sales_orders.warehouse_id',
+                'operations_sales_orders.number',
+                'operations_sales_orders.status',
+                ...($canViewFinancials ? ['operations_sales_orders.total_amount'] : []),
+                'operations_sales_orders.currency',
+                'operations_sales_orders.created_by',
+                'operations_sales_orders.posted_at',
+                'operations_sales_orders.created_at',
+                'operations_sales_orders.updated_at',
+                'operations_sales_orders.idempotency_key',
+                'operations_parties.name as party_name',
+            ]);
 
         if ($allowedBranchIds !== null) {
             $purchaseOrdersQuery->whereIn('order_warehouses.branch_id', $allowedBranchIds);
@@ -597,7 +653,21 @@ class SharedOperationsService
             ->join('operations_products', function ($join) use ($orderItemsTable) {
                 $join->on('operations_products.id', '=', $orderItemsTable.'.product_id')->on('operations_products.tenant_id', '=', $orderItemsTable.'.tenant_id')->on('operations_products.workspace_id', '=', $orderItemsTable.'.workspace_id');
             })
-            ->select($orderItemsTable.'.*', 'operations_products.name as product_name', 'operations_products.sku', 'operations_products.unit as product_unit');
+            ->select([
+                $orderItemsTable.'.id',
+                $orderItemsTable.'.tenant_id',
+                $orderItemsTable.'.workspace_id',
+                $orderItemsTable.'.'.$orderKey,
+                $orderItemsTable.'.product_id',
+                $orderItemsTable.'.quantity',
+                $orderItemsTable.'.returned_quantity',
+                ...($canViewFinancials ? [$orderItemsTable.'.unit_price'] : []),
+                $orderItemsTable.'.created_at',
+                $orderItemsTable.'.updated_at',
+                'operations_products.name as product_name',
+                'operations_products.sku',
+                'operations_products.unit as product_unit',
+            ]);
         if ($section === 'purchasing') {
             $orderItemsQuery->addSelect(['received_quantity' => DB::table('operations_purchase_receipt_items')->selectRaw('COALESCE(SUM(quantity), 0)')->whereColumn('purchase_order_item_id', $orderItemsTable.'.id')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)]);
         }
