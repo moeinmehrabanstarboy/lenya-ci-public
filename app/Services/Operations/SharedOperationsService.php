@@ -2348,6 +2348,16 @@ class SharedOperationsService
                         && Decimal::compare((string) $existingValuation->unit_cost, $unitCost) === 0
                         && strtoupper((string) $existingValuation->valuation_currency) === $currency
                         && (string) $existingValuation->reason === $reason) {
+                        // A prior release may have created the immutable zero-quantity
+                        // valuation movement before the GL bridge was installed. An
+                        // identical finance-authorized retry safely fills the missing
+                        // source-to-journal link without changing physical quantity.
+                        $this->manufacturingCostingLedger->postOpeningValuation(
+                            $workspace,
+                            $actor,
+                            (int) $existingValuation->id,
+                        );
+
                         return;
                     }
 
