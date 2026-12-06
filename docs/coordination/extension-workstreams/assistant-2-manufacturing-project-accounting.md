@@ -450,3 +450,11 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Current test code uses the already-imported `SharedOperationsService` class name (no fully-qualified namespace expression).
 - Service implementation: `33954767b841c8b530a2bfb7c1be0521ad6500fe`; Feature coverage: `5fc396587cc2c6fe1fe64c0c528f32e234c67ec4` and correction `3860ca0c35a3570e3a601c3046dce01544f5bc931`; frontend contract: `81887e738ed3c9e2772616613f26a6f31ef97e5d`.
 - Tests are authored but not executed. Exact-SHA SQLite/MySQL 8.4 and frontend validation remain pending.
+
+
+## 28. Preserve intentional branch-specific BOM routing — 2026-12-06
+
+- Reviewed the existing branch-routing Feature scenario before finalizing shared-center restrictions. A single approved Workspace BOM may intentionally contain separate work-center operations for multiple branches; the production-order snapshot selects only the operation rows whose center belongs to the order's branch (plus a shared branchless center for workspace-wide roles).
+- Preserved that behavior. The final restriction is specifically that branch-limited roles cannot use a branchless Workspace-wide center in a new order or schedule allocation. It does not reject other branches' alternative routing rows in the shared BOM.
+- Restored the original branch-routing filter in service commit `dbd2a6f6ae4e648f753aabb4f5c3cdbefa808935`; final service content is back to the intended branch-specific selection semantics while retaining shared-center authorization checks.
+- The existing Feature regression `test_bom_routing_operations_are_branch_scoped_and_finance_rates_are_hidden` already verifies that orders on a given branch receive the matching branch's operation and not another branch's operation.
