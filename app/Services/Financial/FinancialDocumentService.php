@@ -3504,7 +3504,7 @@ class FinancialDocumentService
                 $negativeBalanceWarnings[$currency] = true;
                 $issues[] = [
                     'type' => 'negative_opening_bank_balance',
-                    'documentNumber' => 'opening_balance',
+                    'documentNumber' => 'مانده آغاز دوره',
                     'message' => 'مانده آغاز دوره حساب‌های نقدی/بانکی منفی است؛ کسری نقدینگی از ابتدای پیش‌بینی وجود دارد.',
                     'currency' => (string) $currency,
                 ];
