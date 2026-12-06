@@ -3825,8 +3825,11 @@ final class ManufacturingService
             }
 
             try {
-                $startedAt = new \DateTimeImmutable((string) $data['started_at']);
-                $endedAt = new \DateTimeImmutable((string) $data['ended_at']);
+                $storageTimezone = new \DateTimeZone((string) config('app.timezone', 'UTC'));
+                $startedAt = (new \DateTimeImmutable((string) $data['started_at'], $storageTimezone))
+                    ->setTimezone($storageTimezone);
+                $endedAt = (new \DateTimeImmutable((string) $data['ended_at'], $storageTimezone))
+                    ->setTimezone($storageTimezone);
             } catch (\Exception) {
                 throw ValidationException::withMessages(['started_at' => 'زمان شروع یا پایان معتبر نیست.']);
             }
