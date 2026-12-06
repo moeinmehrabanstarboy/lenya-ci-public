@@ -141,9 +141,16 @@ type CostRow = {
 type WipEntry = {
     id: number;
     entry_type: 'debit' | 'credit';
+    quantity: string;
+    unit_cost: string;
     amount: string;
     currency: string;
     source_type: string;
+    source_id: number;
+    reversed_quantity: string;
+    reversed_amount: string;
+    remaining_reversible_quantity: string;
+    remaining_reversible_amount: string;
     created_at: string;
 };
 type Props = {
@@ -284,6 +291,7 @@ export default function ManufacturingOrderPage() {
     const props = usePage().props as unknown as Props;
     const { order } = props;
     const [wipVarianceReason, setWipVarianceReason] = useState('');
+    const [selectedWipEntryId, setSelectedWipEntryId] = useState<number | null>(null);
     const base = '/workspaces/' + props.workspaceId + '/manufacturing';
     const orderUrl = base + '/orders/' + order.id;
 
@@ -333,6 +341,12 @@ export default function ManufacturingOrderPage() {
         occurred_at: new Date().toISOString().slice(0, 16),
         currency: props.currency,
         idempotency_key: key('mfg-cost'),
+    });
+    const wipReversalForm = useForm({
+        quantity: '',
+        amount: '',
+        reason: '',
+        idempotency_key: key('mfg-wip-reversal'),
     });
 
     function planSchedule(event: FormEvent<HTMLFormElement>) {
@@ -400,6 +414,46 @@ export default function ManufacturingOrderPage() {
                 outputForm.setData('idempotency_key', key('mfg-output'));
             },
         });
+    }
+    function reverseWipSource(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (selectedWipEntryId === null) return;
+
+        wipReversalForm.post(
+            orderUrl + '/wip-entries/' + selectedWipEntryId + '/reverse',
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    wipReversalForm.reset('quantity', 'amount', 'reason');
+                    wipReversalForm.setData(
+                        'idempotency_key',
+                        key('mfg-wip-reversal'),
+                    );
+                    setSelectedWipEntryId(null);
+                },
+            },
+        );
+    }
+
+    function selectWipReversal(entry: WipEntry) {
+        setSelectedWipEntryId(entry.id);
+        wipReversalForm.setData(
+            'quantity',
+            entry.source_type === 'production_output'
+                ? entry.remaining_reversible_quantity
+                : '',
+        );
+        wipReversalForm.setData(
+            'amount',
+            entry.source_type === 'direct_cost'
+                ? entry.remaining_reversible_amount
+                : '',
+        );
+        wipReversalForm.setData('reason', '');
+        wipReversalForm.setData(
+            'idempotency_key',
+            key('mfg-wip-reversal'),
+        );
     }
     function updateOperation(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -1830,12 +1884,92 @@ export default function ManufacturingOrderPage() {
                                                     {entry.created_at}
                                                 </p>
                                             </div>
-                                            <p className="font-semibold tabular-nums">
-                                                {entry.amount} {entry.currency}
-                                            </p>
+                                            <div className="flex items-center gap-2">
+                                                <p className="font-semibold tabular-nums">
+                                                    {entry.amount} {entry.currency}
+                                                </p>
+                                                {props.canManageFinance &&
+                                                ['production_output', 'direct_cost'].includes(entry.source_type) &&
+                                                Number(entry.remaining_reversible_amount) > 0 &&
+                                                ['in_progress', 'paused'].includes(order.status) ? (
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => selectWipReversal(entry)}
+                                                    >
+                                                        برگشت منبع
+                                                    </Button>
+                                                ) : null}
+                                            </div>
                                         </div>
                                     ))
                                 )}
+                                {selectedWipEntryId !== null ? (
+                                    <form
+                                        onSubmit={reverseWipSource}
+                                        className="mt-4 grid gap-3 rounded-lg border p-4"
+                                    >
+                                        <p className="text-sm font-semibold">
+                                            اصلاح منبع WIP #{selectedWipEntryId}
+                                        </p>
+                                        {(() => {
+                                            const selected = props.wipEntries.find(
+                                                (entry) => entry.id === selectedWipEntryId,
+                                            );
+                                            if (!selected) return null;
+                                            return selected.source_type === 'production_output' ? (
+                                                <Field
+                                                    label="مقدار برگشت محصول"
+                                                    type="number"
+                                                    min="0.0001"
+                                                    step="0.0001"
+                                                    value={wipReversalForm.data.quantity}
+                                                    onChange={(value) => wipReversalForm.setData('quantity', value)}
+                                                    required
+                                                />
+                                            ) : (
+                                                <Field
+                                                    label="مبلغ برگشت هزینه سرمایه‌ای"
+                                                    type="number"
+                                                    min="0.0001"
+                                                    step="0.0001"
+                                                    value={wipReversalForm.data.amount}
+                                                    onChange={(value) => wipReversalForm.setData('amount', value)}
+                                                    required
+                                                />
+                                            );
+                                        })()}
+                                        <Field
+                                            label="دلیل و مستند اصلاح"
+                                            value={wipReversalForm.data.reason}
+                                            onChange={(value) => wipReversalForm.setData('reason', value)}
+                                            required
+                                            placeholder="علت برگشت منبع اصلی را ثبت کنید"
+                                        />
+                                        <InputError message={wipReversalForm.errors.quantity || wipReversalForm.errors.amount || wipReversalForm.errors.reason} />
+                                        <div className="flex flex-wrap gap-2">
+                                            <Button
+                                                type="submit"
+                                                disabled={
+                                                    wipReversalForm.processing ||
+                                                    wipReversalForm.data.reason.trim().length < 10 ||
+                                                    (wipReversalForm.data.quantity === '' && wipReversalForm.data.amount === '')
+                                                }
+                                            >
+                                                {wipReversalForm.processing ? 'در حال ثبت برگشت...' : 'ثبت برگشت اتمیک'}
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                disabled={wipReversalForm.processing}
+                                                onClick={() => setSelectedWipEntryId(null)}
+                                            >
+                                                انصراف
+                                            </Button>
+                                        </div>
+                                    </form>
+                                ) : null}
                             </section>
                             <div className="rounded-lg border p-4">
                                 <p className="text-sm text-muted-foreground">

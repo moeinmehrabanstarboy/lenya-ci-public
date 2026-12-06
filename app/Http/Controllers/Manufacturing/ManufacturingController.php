@@ -286,6 +286,20 @@ final class ManufacturingController extends Controller
         return back()->with('success', 'مصرف مواد در گردش موجودی ثبت شد.');
     }
 
+    public function reverseWipEntry(Request $request, int $workspace, int $order, int $entry): RedirectResponse
+    {
+        $data = $request->validate([
+            'quantity' => ['nullable', 'numeric', 'gt:0'],
+            'amount' => ['nullable', 'numeric', 'gt:0'],
+            'reason' => ['required', 'string', 'min:10', 'max:255'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
+        ]);
+
+        $this->manufacturing->reverseWipEntry($workspace, $order, $entry, $this->actor($request), $data);
+
+        return back()->with('success', 'برگشت منبع WIP، موجودی و سند دفترکل به‌صورت اتمیک ثبت شد.');
+    }
+
     public function recordOutput(Request $request, int $workspace, int $order): RedirectResponse
     {
         $data = $request->validate([

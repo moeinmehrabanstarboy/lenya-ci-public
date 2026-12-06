@@ -4876,12 +4876,51 @@ final class ManufacturingService
         $conversionCostVariance = Decimal::add($actualConversionCost, '-'.$plannedConversionCost);
 
         $wipEntries = $canViewFinance
-            ? DB::table('manufacturing_wip_entries')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('production_order_id', $orderId)
-                ->orderBy('id')
-                ->get(['id', 'entry_type', 'amount', 'currency', 'source_type', 'created_at'])
+            ? DB::table('manufacturing_wip_entries as entries')
+                ->leftJoinSub(
+                    DB::table('manufacturing_wip_reversals')
+                        ->select('original_wip_entry_id')
+                        ->selectRaw('SUM(quantity) AS reversed_quantity')
+                        ->selectRaw('SUM(amount) AS reversed_amount')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->groupBy('original_wip_entry_id'),
+                    'reversals',
+                    static fn ($join) => $join->on('reversals.original_wip_entry_id', '=', 'entries.id'),
+                )
+                ->where('entries.tenant_id', $tenant->getKey())
+                ->where('entries.workspace_id', $workspace->getKey())
+                ->where('entries.production_order_id', $orderId)
+                ->orderBy('entries.id')
+                ->get([
+                    'entries.id',
+                    'entries.entry_type',
+                    'entries.quantity',
+                    'entries.unit_cost',
+                    'entries.amount',
+                    'entries.currency',
+                    'entries.source_type',
+                    'entries.source_id',
+                    'entries.created_at',
+                    DB::raw('COALESCE(reversals.reversed_quantity, 0) as reversed_quantity'),
+                    DB::raw('COALESCE(reversals.reversed_amount, 0) as reversed_amount'),
+                ])
+                ->map(static function (object $entry): object {
+                    $entry->remaining_reversible_quantity = Decimal::compare(
+                        (string) $entry->quantity,
+                        (string) $entry->reversed_quantity,
+                    ) > 0
+                        ? Decimal::subtract((string) $entry->quantity, (string) $entry->reversed_quantity)
+                        : '0.0000';
+                    $entry->remaining_reversible_amount = Decimal::compare(
+                        (string) $entry->amount,
+                        (string) $entry->reversed_amount,
+                    ) > 0
+                        ? Decimal::subtract((string) $entry->amount, (string) $entry->reversed_amount)
+                        : '0.0000';
+
+                    return $entry;
+                })
             : collect();
         $wipDebitTotal = '0.0000';
         $wipCreditTotal = '0.0000';

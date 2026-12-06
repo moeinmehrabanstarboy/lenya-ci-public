@@ -39,6 +39,8 @@ Route::middleware(['auth', 'tenant.current'])
         Route::post('/orders/{order}/materials/{material}/consume', [ManufacturingController::class, 'consumeMaterial'])
             ->whereNumber('order')->whereNumber('material')->name('orders.materials.consume');
         Route::post('/orders/{order}/outputs', [ManufacturingController::class, 'recordOutput'])->whereNumber('order')->name('orders.outputs.store');
+        Route::post('/orders/{order}/wip-entries/{entry}/reverse', [ManufacturingController::class, 'reverseWipEntry'])
+            ->whereNumber('order')->whereNumber('entry')->middleware('throttle:10,1')->name('orders.wip-entries.reverse');
         Route::post('/orders/{order}/operations/{operation}/status/{action}', [ManufacturingController::class, 'updateOperation'])
             ->whereNumber('order')->whereNumber('operation')->whereIn('action', ['start', 'complete'])->name('orders.operations.status');
         Route::post('/orders/{order}/operations/{operation}/time', [ManufacturingController::class, 'recordOperationTime'])
