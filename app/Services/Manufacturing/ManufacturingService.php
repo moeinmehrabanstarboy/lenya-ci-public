@@ -4098,8 +4098,8 @@ final class ManufacturingService
             $organizationCurrency = strtoupper((string) DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->value('currency'));
-            if ($currency !== $organizationCurrency) {
-                throw ValidationException::withMessages(['currency' => 'ارز هزینه واقعی باید با ارز عملیاتی Workspace یکسان باشد؛ تبدیل ارز تأییدشده برای WIP هنوز در دسترس نیست.']);
+            if (in_array($costType, ['labor', 'overhead', 'operation'], true) && $currency !== $organizationCurrency) {
+                throw ValidationException::withMessages(['currency' => 'ارز هزینه سرمایه‌ای WIP باید با ارز عملیاتی Workspace یکسان باشد؛ تبدیل ارز تأییدشده برای WIP هنوز در دسترس نیست.']);
             }
             $entry = $this->financialTransactions->execute($workspace, $actor, [
                 'type' => 'expense',
