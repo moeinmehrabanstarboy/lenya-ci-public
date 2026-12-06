@@ -30,7 +30,7 @@ class ManufacturingWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function business(string $name): array
+    private function business(string $name, bool $configureLedger = false): array
     {
         $owner = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
@@ -42,6 +42,31 @@ class ManufacturingWorkflowTest extends TestCase
             ['name' => $name.' سازمان', 'business_type' => 'retail'],
         );
         app(CurrentTenant::class)->set($tenant);
+
+        if ($configureLedger) {
+            $accounts = collect(app(ChartOfAccounts::class)->ensure($workspace, $owner))
+                ->keyBy('code');
+            $mappings = app(ManufacturingLedgerAccountMappingService::class);
+
+            foreach ([
+                ['inventory_asset', '1200', 'test-manufacturing-inventory-map-0001'],
+                ['work_in_progress_asset', '1300', 'test-manufacturing-wip-map-00001'],
+                ['opening_balance_equity', '3000', 'test-manufacturing-equity-map-0001'],
+                ['wip_variance_expense', '6000', 'test-manufacturing-variance-map-01'],
+            ] as [$role, $code, $key]) {
+                $account = $accounts->get($code);
+                if (! $account) {
+                    throw new \\RuntimeException('Required test chart account '.$code.' is missing.');
+                }
+
+                $mappings->createRevision($workspace->getKey(), $owner, [
+                    'mapping_role' => $role,
+                    'chart_account_id' => (int) $account->id,
+                    'reason' => 'Explicit accounting fixture mapping for manufacturing tests',
+                    'idempotency_key' => $key,
+                ]);
+            }
+        }
 
         return [$owner, $tenant, $workspace];
     }
@@ -233,7 +258,7 @@ class ManufacturingWorkflowTest extends TestCase
 
     public function test_material_issue_ceiling_net_completion_and_unused_scrap_release(): void
     {
-        [$owner, $tenant, $workspace] = $this->business('آزمون نیاز خالص و سقف برداشت');
+        [$owner, $tenant, $workspace] = $this->business('آزمون نیاز خالص و سقف برداشت', true);
         $service = app(ManufacturingService::class);
         $operations = app(SharedOperationsService::class);
 
@@ -467,7 +492,7 @@ class ManufacturingWorkflowTest extends TestCase
 
     public function test_bom_order_reservation_consumption_and_output_use_shared_inventory(): void
     {
-        [$owner, $tenant, $workspace] = $this->business('کارخانه آزمون');
+        [$owner, $tenant, $workspace] = $this->business('کارخانه آزمون', true);
         $service = app(ManufacturingService::class);
         $operations = app(SharedOperationsService::class);
 
@@ -809,6 +834,19 @@ class ManufacturingWorkflowTest extends TestCase
         $retryIssueId = $service->consumeMaterial($workspace->getKey(), $orderId, (int) $material->id, $owner, $issueData);
         $this->assertSame($issueId, $retryIssueId);
         $this->assertSame(1, DB::table('manufacturing_material_issues')->where('id', $issueId)->count());
+        $materialWipEntry = DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_type', 'material_issue')
+            ->where('source_id', $issueId)
+            ->firstOrFail();
+        $materialLedgerLink = DB::table('manufacturing_cost_ledger_links')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('wip_entry_id', $materialWipEntry->id)
+            ->firstOrFail();
+        $this->assertGreaterThan(0, (int) $materialLedgerLink->ledger_entry_id);
+        $this->assertGreaterThan(0, (int) $materialLedgerLink->inventory_movement_id);
 
         try {
             $service->transitionOrder($workspace->getKey(), $orderId, $owner, 'cancel', [
@@ -876,6 +914,19 @@ class ManufacturingWorkflowTest extends TestCase
             'total_cost' => '38.9200',
             'valuation_currency' => 'IRR',
         ]);
+        $outputWipEntry = DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_type', 'production_output')
+            ->where('source_id', $outputId)
+            ->firstOrFail();
+        $outputLedgerLink = DB::table('manufacturing_cost_ledger_links')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('wip_entry_id', $outputWipEntry->id)
+            ->firstOrFail();
+        $this->assertSame($movementId, (int) $outputLedgerLink->inventory_movement_id);
+        $this->assertSame('38.9200', (string) $outputLedgerLink->amount);
         $this->assertDatabaseHas('manufacturing_wip_entries', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -989,7 +1040,7 @@ class ManufacturingWorkflowTest extends TestCase
 
     public function test_partial_output_keeps_wip_and_finished_stock_values_reconciled_at_four_decimal_places(): void
     {
-        [$owner, $tenant, $workspace] = $this->business('تطبیق گردکردن خروجی جزئی WIP');
+        [$owner, $tenant, $workspace] = $this->business('تطبیق گردکردن خروجی جزئی WIP', true);
         $service = app(ManufacturingService::class);
         $operations = app(SharedOperationsService::class);
 
@@ -1623,7 +1674,7 @@ class ManufacturingWorkflowTest extends TestCase
 
     public function test_multilevel_manufacturing_can_produce_semi_finished_stock_before_final_order(): void
     {
-        [$owner, $tenant, $workspace] = $this->business('تولید چندمرحله‌ای');
+        [$owner, $tenant, $workspace] = $this->business('تولید چندمرحله‌ای', true);
         $manufacturing = app(ManufacturingService::class);
         $operations = app(SharedOperationsService::class);
 
@@ -1933,7 +1984,7 @@ class ManufacturingWorkflowTest extends TestCase
 
     public function test_three_level_manufacturing_creates_and_completes_the_full_child_order_tree(): void
     {
-        [$owner, $tenant, $workspace] = $this->business('تولید سه‌سطحی');
+        [$owner, $tenant, $workspace] = $this->business('تولید سه‌سطحی', true);
         $manufacturing = app(ManufacturingService::class);
         $operations = app(SharedOperationsService::class);
 
@@ -2237,7 +2288,7 @@ class ManufacturingWorkflowTest extends TestCase
 
     public function test_bom_routing_operations_are_branch_scoped_and_finance_rates_are_hidden(): void
     {
-        [$owner, $tenant, $workspace] = $this->business('تفکیک مسیر تولید شعب');
+        [$owner, $tenant, $workspace] = $this->business('تفکیک مسیر تولید شعب', true);
 
         $branchService = app(CreateBranch::class);
         $firstBranch = $branchService->execute($workspace, $owner, [
