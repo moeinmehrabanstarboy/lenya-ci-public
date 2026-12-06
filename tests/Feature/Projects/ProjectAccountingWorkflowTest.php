@@ -1611,6 +1611,25 @@ class ProjectAccountingWorkflowTest extends TestCase
             'status' => 'draft',
         ]);
 
+        $dashboardWithDraftCorrection = $projects->dashboard($workspace->getKey(), $projectId, $owner);
+        $originalValuationView = collect($dashboardWithDraftCorrection['valuations'])->firstWhere('id', $originalId);
+        $this->assertNotNull($originalValuationView);
+        $this->assertTrue($originalValuationView->has_active_correction);
+        $this->assertSame('0.0000', $originalValuationView->remaining_payable_amount);
+        $this->assertFalse($originalValuationView->can_release_retention);
+
+        try {
+            $projects->recordValuationSettlement($workspace->getKey(), $originalId, $owner, [
+                'amount' => '1.0000',
+                'financial_account_id' => $account->getKey(),
+                'received_at' => '2026-07-02 09:00:00',
+                'idempotency_key' => 'project-milestone-original-blocked',
+            ]);
+            $this->fail('A valuation with an active correction must not be presented or accepted as payable.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('valuation', $exception->errors());
+        }
+
         $correctionEntryId = $projects->approveValuation($workspace->getKey(), $correctionId, $owner);
         $this->assertDatabaseHas('ledger_entries', [
             'tenant_id' => $tenant->getKey(),
