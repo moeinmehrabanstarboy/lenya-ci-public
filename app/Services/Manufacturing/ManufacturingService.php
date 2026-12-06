@@ -4350,6 +4350,25 @@ final class ManufacturingService
         $plannedConversionCost = Decimal::add($plannedLaborCost, $plannedOverheadCost);
         $conversionCostVariance = Decimal::add($actualConversionCost, '-'.$plannedConversionCost);
 
+        $wipEntries = $canViewFinance
+            ? DB::table('manufacturing_wip_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)
+                ->orderBy('id')
+                ->get(['id', 'entry_type', 'amount', 'currency', 'source_type', 'created_at'])
+            : collect();
+        $wipDebitTotal = '0.0000';
+        $wipCreditTotal = '0.0000';
+        foreach ($wipEntries as $wipEntry) {
+            if ($wipEntry->entry_type === 'debit') {
+                $wipDebitTotal = Decimal::add($wipDebitTotal, (string) $wipEntry->amount);
+            } else {
+                $wipCreditTotal = Decimal::add($wipCreditTotal, (string) $wipEntry->amount);
+            }
+        }
+        $wipBalance = Decimal::add($wipDebitTotal, '-'.$wipCreditTotal);
+
         return [
             'canManage' => $canManage,
             'canViewFinance' => $canViewFinance,
@@ -4500,6 +4519,10 @@ final class ManufacturingService
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('production_order_id', $orderId)->orderBy('created_at')->get(),
             'costs' => $costs,
+            'wipEntries' => $wipEntries,
+            'wipDebitTotal' => $canViewFinance ? $wipDebitTotal : null,
+            'wipCreditTotal' => $canViewFinance ? $wipCreditTotal : null,
+            'wipBalance' => $canViewFinance ? $wipBalance : null,
         ];
     }
 }
