@@ -3510,8 +3510,41 @@ final class ManufacturingService
                     ->where('production_order_id', $orderId)
                     ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
                     ->value('balance') ?? '0.0000');
-                if (Decimal::compare($wipBalance, '0') !== 0) {
-                    throw ValidationException::withMessages(['wip' => 'سفارش تا زمان تسویه کامل مانده حساب کالای در جریان ساخت قابل بستن نیست.']);
+                if (Decimal::compare($wipBalance, '0') < 0) {
+                    throw ValidationException::withMessages(['wip' => 'مانده منفی WIP قابل تسویه خودکار نیست؛ ابتدا مغایرت دفتر را بررسی کنید.']);
+                }
+                if (Decimal::compare($wipBalance, '0') > 0) {
+                    if (! $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey())) {
+                        throw ValidationException::withMessages(['wip' => 'برای بستن مانده WIP به مجوز مالی و ثبت دلیل واریانس نیاز است.']);
+                    }
+                    $varianceReason = trim((string) ($data['wip_variance_reason'] ?? ''));
+                    if ($varianceReason === '' || mb_strlen($varianceReason) < 3 || mb_strlen($varianceReason) > 255) {
+                        throw ValidationException::withMessages(['wip_variance_reason' => 'برای تسویه مانده WIP، دلیل واریانس ۳ تا ۲۵۵ نویسه‌ای ثبت کنید.']);
+                    }
+                    $wipCurrency = DB::table('manufacturing_wip_entries')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('production_order_id', $orderId)
+                        ->orderBy('id')
+                        ->value('currency');
+                    if (! $wipCurrency) {
+                        throw ValidationException::withMessages(['wip' => 'ارز دفتر WIP برای تسویه قابل تشخیص نیست.']);
+                    }
+                    $varianceKey = 'mfg-wip-variance-'.substr(hash('sha256', $key), 0, 40);
+                    $varianceHash = hash('sha256', json_encode([$orderId, $wipBalance, $varianceReason, $wipCurrency], JSON_THROW_ON_ERROR));
+                    DB::table('manufacturing_wip_entries')->insert([
+                        'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                        'production_order_id' => $orderId, 'entry_type' => 'credit',
+                        'quantity' => '0.0000', 'unit_cost' => $wipBalance,
+                        'amount' => $wipBalance, 'currency' => $wipCurrency,
+                        'source_type' => 'wip_variance', 'source_id' => $orderId,
+                        'idempotency_key' => $varianceKey, 'payload_hash' => $varianceHash,
+                        'created_by' => $actor->getKey(), 'occurred_at' => now(),
+                        'created_at' => now(), 'updated_at' => now(),
+                    ]);
+                    $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.wip_variance_closed', $orderId, [
+                        'amount' => $wipBalance, 'currency' => $wipCurrency, 'reason' => $varianceReason,
+                    ]);
                 }
 
                 $unfinishedOperations = DB::table('manufacturing_production_order_operations')
