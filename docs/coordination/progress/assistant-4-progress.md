@@ -488,7 +488,7 @@
 - Partial/uncommitted work: no partially written GitHub file is known. Local worktree/dirty status remains unavailable via the GitHub-only environment; no user-local change has been touched or discarded.
 - Tests: no new PHP, TypeScript, Node, browser, MySQL, or concurrency tests were executed in this checkpoint. The static contract count is a source count, not a pass result. No test result is claimed for the new code.
 - Last source-verified SHA before this checkpoint: `07e437eefd4cb0d800188be6a2446ae5805e9afc`. This is a source-inspection checkpoint, not a validated/tested release SHA.
-- Current overall implementation estimate: **48%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
+- Current overall implementation estimate: **49%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
 - Next: audit Store returns, receiving, cash shift, stock valuation visibility and concurrent inventory update paths; then revisit Restaurant billing/KDS and Hospitality/Gaming UI keyboard, mobile, loading, empty and error-state coverage. Continue branch and progress checkpoints. Keep PR #67 Draft and unmerged; defer the full required test matrix until Feature Freeze.
 
 ## Recovery checkpoint — Inventory scope, store returns, stocktake and cash operations (2026-12-06)
@@ -640,4 +640,23 @@
 - Local worktree/dirty state remains unobservable through GitHub-only tooling; no local changes were altered or discarded.
 - Current overall implementation estimate: **48%**. This is a scope estimate only, not test coverage or release readiness.
 - Next: continue cross-vertical UX review and remaining Store/Restaurant/Gaming workflows; review hospitality housekeeping and accessibility, Restaurant bill/payment retries, Gaming reservation/waitlist UI, and Store POS/cash/return flow. Keep PR #67 Draft/unmerged. Continue deferring the full validation matrix until Feature Freeze.
+
+## Recovery checkpoint — Exact four-decimal quantities in Shared Operations receipt and returns (2026-12-06)
+
+- Verified branch HEAD `d85dc4620b14ffaa2dda5dde97e4fbcb1e6c4329`; PR #67 remains open Draft with matching head SHA and base `development`. No merge performed.
+- Extended `resources/js/lib/finance.ts` with strict four-decimal parser and `remainingDecimalAmount(total, consumed)`, using integer-scaled BigInt arithmetic. Invalid decimal shape returns null; remaining quantity is clamped at zero without JS floating-point conversion.
+- Updated `operations-live-page.tsx`:
+  - Purchase receiving remaining quantities now use exact `ordered - received` helper in both display and request defaults.
+  - Purchase returns use exact `received - returned`; sale returns use exact `sold - returned`.
+  - Return input defaults keep the exact decimal string; positivity and maximum checks use `compareDecimalAmounts`; request quantities are sent unchanged as validated strings (no Number conversion or `toFixed(4)`).
+  - Optional purchase/sales return refund amount guards now use exact decimal comparison instead of Number/Number.isFinite.
+  - Receipt payload positive-quantity filter uses exact decimal comparison.
+- A source rescan after the final sale-return input correction found no remaining `Number(line.quantity/received_quantity/returned_quantity)`, `Math.max` quantity arithmetic, `toFixed(4)` quantity conversion or `Number.isFinite(Number(refundAmount))` in the relevant Operations UI file.
+- Added static regression contract `Shared Operations receipt and return quantities use exact four-decimal arithmetic`.
+- Commits: `d0f02930b16c891ff54e1b92e414e5b54ce65dc2` (shared strict remaining decimal helper), `aeb64297deac11e32dc7c9fdf3b037d333651561` (receipt/return UI conversion), `cc97ec40fce56f3d4948fe332e192708ebf82027` (final sale-return remaining quantity correction), `d85dc4620b14ffaa2dda5dde97e4fbcb1e6c4329` (static contract), followed by this progress checkpoint.
+- Assistant-4 static frontend contract file now has 33 test declarations. They have not been executed. No PHP, Node, TypeScript, browser, MySQL or concurrency test was run.
+- Files changed: `resources/js/lib/finance.ts`, `resources/js/components/workspaces/operations/operations-live-page.tsx`, `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`, and this Progress file.
+- Source-only verification: the exact helpers exist, the Operations UI imports them, all six remaining-quantity helper call sites and 11 exact comparisons exist, and no relevant quantity Float conversions remain. This is not a passing TypeScript or browser test.
+- Current overall implementation estimate: **49%**. This is a scope estimate only, not validation or release readiness.
+- Next: continue reviewing Shared Operations POS quantity validation, remaining purchase/sales financial guards, Restaurant split-bill and KDS errors, Gaming reservation/waitlist UI and Hospitality housekeeping accessibility. Keep PR #67 Draft/unmerged; defer full test matrix until Feature Freeze.
 
