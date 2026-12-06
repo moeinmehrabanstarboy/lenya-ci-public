@@ -4236,4 +4236,147 @@ class ManufacturingWorkflowTest extends TestCase
     }
 
 
+    public function test_legacy_material_issue_without_complete_allocation_history_is_not_reversible_or_exposed_in_order_projection(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('مصرف مواد با تاریخچه قدیمی ناقص', true);
+        $manufacturing = app(ManufacturingService::class);
+        $operations = app(SharedOperationsService::class);
+
+        $finishedProductId = $this->product($owner, $workspace->getKey(), 'LEGACY-ISSUE-FINISHED');
+        $rawMaterialId = $this->product($owner, $workspace->getKey(), 'LEGACY-ISSUE-RAW');
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->firstOrFail();
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'LEGACY-ISSUE-WH',
+            'name' => 'انبار تاریخچه قدیمی مصرف',
+        ]);
+
+        $bomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '1.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'mfg-legacy-issue-bom-01',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $bomId);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '2.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'IRR',
+            'idempotency_key' => 'mfg-legacy-issue-stock-01',
+        ]);
+
+        $orderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '1.0000',
+            'idempotency_key' => 'mfg-legacy-issue-order-01',
+        ]);
+        $materialLine = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->firstOrFail();
+
+        $manufacturing->reserveMaterials($workspace->getKey(), $orderId, $owner, [
+            'idempotency_key' => 'mfg-legacy-issue-reserve-01',
+        ]);
+        $manufacturing->transitionOrder($workspace->getKey(), $orderId, $owner, 'start', [
+            'idempotency_key' => 'mfg-legacy-issue-start-01',
+        ]);
+        $issueId = $manufacturing->consumeMaterial(
+            $workspace->getKey(),
+            $orderId,
+            (int) $materialLine->id,
+            $owner,
+            [
+                'quantity' => '1.0000',
+                'scrap_quantity' => '0.0000',
+                'idempotency_key' => 'mfg-legacy-issue-consume-01',
+            ],
+        );
+
+        $issueWip = DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_type', 'material_issue')
+            ->where('source_id', $issueId)
+            ->firstOrFail();
+
+        // Simulate a historical record: the original immutable allocation
+        // details are absent, so the row cannot be treated as reversible.
+        DB::table('manufacturing_material_issues')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $issueId)
+            ->update(['allocation_history_complete' => false]);
+
+        $details = $manufacturing->orderDetails($workspace->getKey(), $orderId, $owner);
+        $projectedIssue = collect($details['wipEntries'])->firstWhere('id', (int) $issueWip->id);
+        $this->assertNotNull($projectedIssue);
+        $this->assertFalse((bool) $projectedIssue->issue_allocation_history_complete);
+
+        $balanceBefore = DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $rawMaterialId)
+            ->firstOrFail();
+        $ledgerCountBefore = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        try {
+            $manufacturing->reverseWipEntry(
+                $workspace->getKey(),
+                $orderId,
+                (int) $issueWip->id,
+                $owner,
+                [
+                    'quantity' => '1.0000',
+                    'reason' => 'تلاش برای برگشت سند قدیمی ناقص',
+                    'idempotency_key' => 'mfg-legacy-issue-reversal-01',
+                ],
+            );
+            $this->fail('A material issue without complete allocation history must not be reversible.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('wip', $exception->errors());
+        }
+
+        $balanceAfter = DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouseId)
+            ->where('product_id', $rawMaterialId)
+            ->firstOrFail();
+        $this->assertSame((string) $balanceBefore->quantity, (string) $balanceAfter->quantity);
+        $this->assertSame((string) $balanceBefore->reserved_quantity, (string) $balanceAfter->reserved_quantity);
+        $this->assertSame(0, DB::table('manufacturing_wip_reversals')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('original_wip_entry_id', $issueWip->id)
+            ->count());
+        $this->assertSame($ledgerCountBefore, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
+
 }
