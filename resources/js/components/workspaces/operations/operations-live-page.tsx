@@ -3536,8 +3536,38 @@ export default function OperationsLivePage({
                                                 ].includes(
                                                     String(row.status),
                                                 ) ? (
-                                                    <div className="flex min-w-[15rem] flex-col gap-2">
-                                                        <Input
+                                                    <div className="grid gap-2 rounded-md border p-2">
+                                                        {orderLines(row.id).map((line) => {
+                                                            const available = Math.max(
+                                                                0,
+                                                                Number(line.received_quantity ?? 0) -
+                                                                    Number(line.returned_quantity ?? 0),
+                                                            );
+                                                            const field = `purchase_return_quantity_${row.id}_${line.id}`;
+
+                                                            return (
+                                                                <label
+                                                                    key={line.id}
+                                                                    className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-2 text-xs"
+                                                                >
+                                                                    <span>
+                                                                        {display(line.product_name)} · قابل برگشت {display(available)}
+                                                                    </span>
+                                                                    <Input
+                                                                        type="number"
+                                                                        min="0"
+                                                                        max={available}
+                                                                        step="0.0001"
+                                                                        aria-label={`مقدار مرجوعی ${display(line.product_name)}`}
+                                                                        value={val(field, available.toFixed(4))}
+                                                                        disabled={available <= 0}
+                                                                        onChange={(event) => set(field, event.target.value)}
+                                                                    />
+                                                                </label>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                    <Input
                                                             aria-label={`دلیل مرجوعی خرید ${display(row.number)}`}
                                                             value={val(
                                                                 `purchase_return_reason_${row.id}`,
@@ -3569,43 +3599,40 @@ export default function OperationsLivePage({
                                                                 ).trim()
                                                             }
                                                             onClick={() => {
-                                                                const lines =
-                                                                    orderLines(
-                                                                        row.id,
+                                                                const selections = orderLines(row.id).map((line) => {
+                                                                    const available = Math.max(
+                                                                        0,
+                                                                        Number(line.received_quantity ?? 0) -
+                                                                            Number(line.returned_quantity ?? 0),
+                                                                    );
+                                                                    return {
+                                                                        order_item_id: Number(line.id),
+                                                                        quantity: Number(
+                                                                            val(
+                                                                                `purchase_return_quantity_${row.id}_${line.id}`,
+                                                                                available.toFixed(4),
+                                                                            ),
+                                                                        ),
+                                                                        available,
+                                                                    };
+                                                                });
+                                                                if (
+                                                                    selections.some(
+                                                                        (line) =>
+                                                                            !Number.isFinite(line.quantity) ||
+                                                                            line.quantity < 0 ||
+                                                                            line.quantity > line.available,
                                                                     )
-                                                                        .map(
-                                                                            (
-                                                                                line,
-                                                                            ) => ({
-                                                                                order_item_id:
-                                                                                    Number(
-                                                                                        line.id,
-                                                                                    ),
-                                                                                quantity:
-                                                                                    Math.max(
-                                                                                        0,
-                                                                                        Number(
-                                                                                            line.received_quantity ??
-                                                                                                0,
-                                                                                        ) -
-                                                                                            Number(
-                                                                                                line.returned_quantity ??
-                                                                                                    0,
-                                                                                            ),
-                                                                                    ).toFixed(
-                                                                                        4,
-                                                                                    ),
-                                                                            }),
-                                                                        )
-                                                                        .filter(
-                                                                            (
-                                                                                line,
-                                                                            ) =>
-                                                                                Number(
-                                                                                    line.quantity,
-                                                                                ) >
-                                                                                0,
-                                                                        );
+                                                                ) {
+                                                                    setFeedback('مقدار مرجوعی باید بین صفر و مقدار قابل برگشت هر قلم باشد.');
+                                                                    return;
+                                                                }
+                                                                const lines = selections
+                                                                    .filter((line) => line.quantity > 0)
+                                                                    .map((line) => ({
+                                                                        order_item_id: line.order_item_id,
+                                                                        quantity: line.quantity.toFixed(4),
+                                                                    }));
                                                                 if (
                                                                     lines.length
                                                                 )
@@ -3633,8 +3660,38 @@ export default function OperationsLivePage({
                                                 ) : null}
                                                 {!purchase &&
                                                 row.status === 'posted' ? (
-                                                    <div className="flex min-w-[15rem] flex-col gap-2">
-                                                        <Input
+                                                    <div className="grid gap-2 rounded-md border p-2">
+                                                        {orderLines(row.id).map((line) => {
+                                                            const available = Math.max(
+                                                                0,
+                                                                Number(line.quantity ?? 0) -
+                                                                    Number(line.returned_quantity ?? 0),
+                                                            );
+                                                            const field = `sale_return_quantity_${row.id}_${line.id}`;
+
+                                                            return (
+                                                                <label
+                                                                    key={line.id}
+                                                                    className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-2 text-xs"
+                                                                >
+                                                                    <span>
+                                                                        {display(line.product_name)} · قابل برگشت {display(available)}
+                                                                    </span>
+                                                                    <Input
+                                                                        type="number"
+                                                                        min="0"
+                                                                        max={available}
+                                                                        step="0.0001"
+                                                                        aria-label={`مقدار برگشت ${display(line.product_name)}`}
+                                                                        value={val(field, available.toFixed(4))}
+                                                                        disabled={available <= 0}
+                                                                        onChange={(event) => set(field, event.target.value)}
+                                                                    />
+                                                                </label>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                    <Input
                                                             aria-label={`دلیل مرجوعی فروش ${display(row.number)}`}
                                                             value={val(
                                                                 `sale_return_reason_${row.id}`,
@@ -3666,42 +3723,40 @@ export default function OperationsLivePage({
                                                                 ).trim()
                                                             }
                                                             onClick={() => {
-                                                                const lines =
-                                                                    orderLines(
-                                                                        row.id,
+                                                                const selections = orderLines(row.id).map((line) => {
+                                                                    const available = Math.max(
+                                                                        0,
+                                                                        Number(line.quantity ?? 0) -
+                                                                            Number(line.returned_quantity ?? 0),
+                                                                    );
+                                                                    return {
+                                                                        order_item_id: Number(line.id),
+                                                                        quantity: Number(
+                                                                            val(
+                                                                                `sale_return_quantity_${row.id}_${line.id}`,
+                                                                                available.toFixed(4),
+                                                                            ),
+                                                                        ),
+                                                                        available,
+                                                                    };
+                                                                });
+                                                                if (
+                                                                    selections.some(
+                                                                        (line) =>
+                                                                            !Number.isFinite(line.quantity) ||
+                                                                            line.quantity < 0 ||
+                                                                            line.quantity > line.available,
                                                                     )
-                                                                        .map(
-                                                                            (
-                                                                                line,
-                                                                            ) => ({
-                                                                                order_item_id:
-                                                                                    Number(
-                                                                                        line.id,
-                                                                                    ),
-                                                                                quantity:
-                                                                                    Math.max(
-                                                                                        0,
-                                                                                        Number(
-                                                                                            line.quantity,
-                                                                                        ) -
-                                                                                            Number(
-                                                                                                line.returned_quantity ??
-                                                                                                    0,
-                                                                                            ),
-                                                                                    ).toFixed(
-                                                                                        4,
-                                                                                    ),
-                                                                            }),
-                                                                        )
-                                                                        .filter(
-                                                                            (
-                                                                                line,
-                                                                            ) =>
-                                                                                Number(
-                                                                                    line.quantity,
-                                                                                ) >
-                                                                                0,
-                                                                        );
+                                                                ) {
+                                                                    setFeedback('مقدار برگشت باید بین صفر و مقدار قابل برگشت هر قلم باشد.');
+                                                                    return;
+                                                                }
+                                                                const lines = selections
+                                                                    .filter((line) => line.quantity > 0)
+                                                                    .map((line) => ({
+                                                                        order_item_id: line.order_item_id,
+                                                                        quantity: line.quantity.toFixed(4),
+                                                                    }));
                                                                 if (
                                                                     lines.length
                                                                 )

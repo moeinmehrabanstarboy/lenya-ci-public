@@ -170,6 +170,14 @@
 - Duplicate idempotency keys still fail closed before stock/ledger changes; this checkpoint does not yet implement replay of an already-created return.
 - No CI/test run was started; comprehensive validation remains deferred until Feature Freeze.
 
+## Active UX checkpoint — Partial Store returns
+
+- Store return backend already supports item-level quantities and rejects amounts above the received/sold quantity still available for return.
+- The previous live UI silently selected every remaining quantity, preventing operators from submitting a partial return even though the backend supported it.
+- Added per-line quantity inputs to purchase and sale return actions. Defaults preserve the prior full-remaining return behavior, while operators can reduce or set zero per line. Client validation checks finite, non-negative quantities and each line's available ceiling; server validation and row locks remain authoritative.
+- Inputs are tied to the order and item IDs and retain values when server validation fails. No success is shown until the Inertia request succeeds.
+- No CI/test run was started; comprehensive validation remains deferred until Feature Freeze.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.
