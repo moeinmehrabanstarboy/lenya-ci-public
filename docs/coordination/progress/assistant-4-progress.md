@@ -127,9 +127,19 @@
 - Frontend contract failures were test assertions only; functionality was not rolled back.
 - MySQL 8.4 full suite was still running after successful migration when this checkpoint was prepared.
 
+
+
+## Active workstream checkpoint — Oxfmt repair after gaming form update
+
+- CI on SHA `ac2a5ba3344439ea42bc04c9f7a868b8a596f0bc`: PHP Pint, JS lint/no warnings, SQLite workflow regressions and SQLite migration rollback/reapply passed.
+- `format:check:changed` then failed only for three files: gaming reservations, gaming waitlist and Assistant 4 frontend contract test. Consequently OpenAPI, frontend contract execution and production build were skipped on that SHA.
+- Security Audit on this SHA passed. MySQL 8.4 and Payment runs were still in progress at last inspection.
+- Temporary branch-only workflow `.github/workflows/assistant4-oxfmt-repair.yml` is being used to apply the locked Oxfmt version to those three files; remove the workflow immediately after its output commit has been verified.
+- New gaming form behavior moves draft clearing into `onSuccess`; no backend service or route was changed.
+
 ## Exact next step
 
-1. Correct the two outdated Assistant 4 Frontend contract assertions without weakening them.
-2. Keep gaming reservation and Waitlist guest/contact drafts on server validation failure; clear only in `onSuccess`.
-3. Add focused frontend contract tests and rerun formatter, frontend contracts, TypeScript and build.
-4. Verify MySQL 8.4 suite including the new Restaurant tests, then continue remaining vertical UX/security audit.
+1. Confirm the temporary formatter run commits the three formatted files and verify their exact output on the branch.
+2. Remove the temporary formatter workflow and update the progress file.
+3. Re-run normal CI to validate the revised party contracts, gaming success-only draft reset, TypeScript, frontend contracts, OpenAPI and production build.
+4. Verify MySQL 8.4 and Payment results; then continue the remaining Store/Restaurant/Gaming/Hospitality UX and security audit.
