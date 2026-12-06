@@ -265,7 +265,7 @@ class VandarCheckoutTest extends TestCase
 
         $this->assertSame('paid', $payment->fresh()->status);
         $this->assertSame('987654322', $payment->fresh()->provider_payment_id);
-        $this->assertSame($plan->getKey(), $tenant->subscription()->firstOrFail()->fresh()->plan_id);
+        $this->assertSame((int) $plan->getKey(), (int) DB::table('subscriptions')->where('tenant_id', $tenant->getKey())->value('plan_id'));
         Http::assertSentCount(2);
     }
 
@@ -286,6 +286,7 @@ class VandarCheckoutTest extends TestCase
             'amount' => 1200000,
             'currency' => 'IRR',
             'billing_interval' => 'month',
+            'tax_snapshot' => ['vandar_flow' => 'ipg'],
         ]);
 
         Http::preventStrayRequests();
