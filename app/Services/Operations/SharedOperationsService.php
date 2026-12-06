@@ -251,11 +251,17 @@ class SharedOperationsService
             ->where('status', 'active')
             ->value('role');
 
-        $hasAnyBranchMembership = DB::table('branch_memberships')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
+        $hasAnyBranchMembership = DB::table('branch_memberships as membership')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'membership.branch_id')
+                    ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                    ->on('branches.workspace_id', '=', 'membership.workspace_id');
+            })
+            ->where('membership.tenant_id', $tenant->getKey())
+            ->where('membership.workspace_id', $workspace->getKey())
+            ->where('membership.user_id', $actor->getKey())
+            ->where('membership.status', 'active')
+            ->where('branches.status', 'active')
             ->exists();
 
         $businessType = DB::table('organizations')
@@ -283,18 +289,25 @@ class SharedOperationsService
             ->where('membership.user_id', $actor->getKey())
             ->where('membership.role', 'organization_manager')
             ->where('membership.status', 'active')
+            ->where('branches.status', 'active')
             ->where('branches.organization_id', $organization->id)
             ->exists();
 
         if ($canViewAllBranches || $isOrganizationManager) {
             $allowedBranchIds = null;
         } else {
-            $allowedBranchIds = DB::table('branch_memberships')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->pluck('branch_id')
+            $allowedBranchIds = DB::table('branch_memberships as membership')
+                ->join('branches', function ($join): void {
+                    $join->on('branches.id', '=', 'membership.branch_id')
+                        ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                        ->on('branches.workspace_id', '=', 'membership.workspace_id');
+                })
+                ->where('membership.tenant_id', $tenant->getKey())
+                ->where('membership.workspace_id', $workspace->getKey())
+                ->where('membership.user_id', $actor->getKey())
+                ->where('membership.status', 'active')
+                ->where('branches.status', 'active')
+                ->pluck('membership.branch_id')
                 ->map(static fn ($id): int => (int) $id)
                 ->unique()
                 ->values();
@@ -321,13 +334,19 @@ class SharedOperationsService
                 ->where('status', 'active')
                 ->pluck('id');
         } else {
-            $inventoryManageBranchIds = DB::table('branch_memberships')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->whereIn('role', ['branch_manager', 'organization_manager'])
-                ->pluck('branch_id');
+            $inventoryManageBranchIds = DB::table('branch_memberships as membership')
+                ->join('branches', function ($join): void {
+                    $join->on('branches.id', '=', 'membership.branch_id')
+                        ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                        ->on('branches.workspace_id', '=', 'membership.workspace_id');
+                })
+                ->where('membership.tenant_id', $tenant->getKey())
+                ->where('membership.workspace_id', $workspace->getKey())
+                ->where('membership.user_id', $actor->getKey())
+                ->where('membership.status', 'active')
+                ->where('branches.status', 'active')
+                ->whereIn('membership.role', ['branch_manager', 'organization_manager'])
+                ->pluck('membership.branch_id');
         }
 
         $inventoryManageBranchIds = $inventoryManageBranchIds
