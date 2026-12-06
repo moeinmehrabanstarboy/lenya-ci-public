@@ -316,6 +316,11 @@
 - Hospitality now separates canViewFinance from canSettle: read-only finance viewers can see reservation totals, folio totals/items/payments and account/category context, while settlement controls still require finance.manage and writable Workspace entitlement.
 - Added Frontend source-contract assertions. No tests/CI were executed.
 
+## Active Hospitality Frontend contract checkpoint
+
+- Added the new canViewFinance response field to the Hospitality live-page TypeScript contract. The UI continues to gate settlement controls with canSettle; read-only finance viewers receive financial display data only.
+- No tests/CI were executed.
+
 ## Latest CI checkpoint
 
 - Current branch head before this cleanup checkpoint: `c726fe83780f059f6c8a1c2d8f5b2bbb642dd956`.

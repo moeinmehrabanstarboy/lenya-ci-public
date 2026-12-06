@@ -61,6 +61,7 @@ void test('Finance managers can view operational financial data while settlement
     assert.ok(gaming.includes("|| $this->permissions->allows((string) $workspaceRole, 'finance.manage'"));
     assert.ok(hospitality.includes("'canViewFinance' => $canViewFinance"));
     assert.ok(hospitality.includes("'canSettle' => $canManageFinance"));
+    assert.ok(read('resources/js/pages/verticals/hospitality/live/index.tsx').includes('canViewFinance: boolean;'));
     assert.ok(hospitality.includes("$this->permissions->allows($role, 'finance.view'"));
 });
 

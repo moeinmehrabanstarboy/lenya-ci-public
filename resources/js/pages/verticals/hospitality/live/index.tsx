@@ -187,6 +187,7 @@ type Props = {
     branch: { id: number; name: string };
     canManage: boolean;
     canSettle: boolean;
+    canViewFinance: boolean;
     roomTypes: RoomType[];
     rooms: Room[];
     rates: Rate[];
