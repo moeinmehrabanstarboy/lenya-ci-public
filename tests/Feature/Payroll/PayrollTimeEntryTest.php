@@ -191,6 +191,42 @@ class PayrollTimeEntryTest extends TestCase
         $this->assertDatabaseCount('payroll_time_entries', 0);
     }
 
+    public function test_time_entry_before_employee_hire_date_is_rejected(): void
+    {
+        [$owner, $tenant, $workspace, $branch, , $period] = $this->createPayrollContext('Payroll pre-hire time guard');
+        $employee = app(CreatePayrollEmployee::class)->execute($workspace, $owner, [
+            'employee_code' => 'PAY-PRE-HIRE',
+            'full_name' => 'پرسنل تاریخ استخدام',
+            'hired_at' => '2026-01-08',
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        try {
+            app(PayrollTimeEntryService::class)->create($workspace, $owner, [
+                'period_id' => $period->getKey(),
+                'employee_id' => $employee->getKey(),
+                'entry_type' => 'attendance',
+                'entry_date' => '2026-01-07',
+                'minutes' => 480,
+                'idempotency_key' => 'pay-time-before-hire-001',
+            ]);
+
+            $this->fail('Attendance before the employee hire date must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry_date', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_time_entries', 0);
+        $this->assertSame(
+            (int) $employee->getKey(),
+            (int) DB::table('payroll_employees')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('employee_code', 'PAY-PRE-HIRE')
+                ->value('id'),
+        );
+    }
+
     public function test_time_entry_must_belong_to_period_and_branch_access_scope(): void
     {
         [$owner, $tenant, $workspace, $branchA, $employeeA, $period] = $this->createPayrollContext('Payroll time branch scope');
