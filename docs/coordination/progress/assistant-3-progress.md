@@ -165,3 +165,12 @@ PR #63 reported passing CI at its merge baseline: Tests, Static Quality, OpenAPI
 - Latest branch head at this checkpoint: `6001d060bbf39532f93879e4465fd01431e01a84`.
 - CI checks for this SHA were still in progress at last inspection (Tests, Security Audit, Payment Gateway, Operations MySQL); retrieve current results before declaring any fix validated.
 - Remaining concern: Stripe customer.subscription.* events are deduplicated by provider event ID, but provider event ordering has not yet been enforced. Add provider-created timestamp ordering or a durable per-subscription provider event cursor before claiming out-of-order state changes are fully handled.
+
+
+## Provider transition callback correction and CI findings
+
+- Formatting failures were identified from CI on earlier heads and corrected in commit `3afe3452b9889a0749e15fdbde990d2f09c8f82b`; a further regression test now covers a partial refund amount greater than the pre-tax plan subtotal but below the captured gross amount (`7240e2817f7c847c14f8f5c071a4e60af78b7958`).
+- Payment Gateway CI on `c6d1641184f8848a8590413b331d471bd0b271cc` ran 28 tests successfully but failed two existing Stripe checkout/invoice webhook tests with HTTP 403. Root cause: `SubscriptionEvent` inherits `HasTenantScope`, whose saving hook requires a CurrentTenant session; unauthenticated provider callbacks have no active tenant context.
+- Corrected the shared provider transition service in `fd91ae53ec9ed6426f6e5ea9a54f256341a21056`: it now inserts the immutable event through the query builder with explicit tenant/subscription IDs and JSON metadata, within the caller's existing transaction. Database triggers still prevent update/delete. This avoids depending on browser session tenancy in provider callbacks.
+- This is not yet validated by a passing rerun. Check latest Payment Gateway and full Tests workflows on the current branch head before claiming it fixed.
+- The MySQL 8.4 migration path for `enforce_subscription_event_append_only` succeeded in the Payment Gateway workflow before the webhook test failures. Full MySQL Operations workflow remains pending.
