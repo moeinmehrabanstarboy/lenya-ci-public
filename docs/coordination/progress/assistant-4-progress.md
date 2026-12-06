@@ -7,15 +7,15 @@
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Working branch: `assistant-4-operations-vertical-ux`
 - Mission base commit: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Latest checkpoint: `d07c0c5ee5c1ddd49728199bdfe3f71b80b75605` (Hospitality legacy prototype aliases; subsequent Store returns routing checkpoint is being committed now).
+- Latest checkpoint: `4c53b8f46d31f1a679c93b65af8933af04b2e8ce` (Store legacy prototype pages now re-export live workflows; Store returns route now targets persisted sales-return workflow).
 - Scope: shared operations, customers/suppliers, Store, Restaurant, Gaming Center, Hospitality, and UX.
 - Exclusions: payroll/tax/cheques; manufacturing/WIP/project accounting; subscriptions, external payments, loyalty, API, webhooks and import/export except documented consumer contracts.
 - Do not modify `development`, `main`, or any other assistant branch. No branch deletion or force push.
 
 ## Current status
 
-- Mission state: party/customer/supplier UI and backend revision-safe history completed; Hospitality reservation/availability/branch coverage added and passed on MySQL 8.4; Restaurant reservation/Waitlist tests added; Audit event registry gap identified and corrected in code, pending final CI.
-- Actual overall progress: **16%**. Repository/history inventory, customer/supplier defects, revision-safe party edits, Hospitality reservation regression coverage and Restaurant reservation/Waitlist test coverage are complete as code checkpoints; full vertical UX/security audit and comprehensive CI remain.
+- Mission state: party/customer/supplier UI and backend revision-safe history completed; Hospitality reservation/availability/branch coverage added and passed on MySQL 8.4; Restaurant reservation/Waitlist tests added; Restaurant reservation, Waitlist, menu and dining-table Audit events registered with Tenant/Workspace subject checks and allowlisted metadata; stale Store/Hospitality prototype aliases now point to canonical backend pages; Store returns slug routes to persisted sales-return workflow.
+- Actual overall progress: **18%**. Repository/history inventory, customer/supplier defects, revision-safe party edits, Hospitality reservation regression coverage and Restaurant reservation/Waitlist test coverage are complete as code checkpoints; full vertical UX/security audit and comprehensive CI remain.
 - Completed audit findings:
   - The customer/supplier filter already runs in the server Query Builder before `paginate(20)`; it includes `both` records for either relevant directory.
   - Existing server route `PATCH /workspaces/{workspace}/operations/parties/{party}`, Controller validation and `SharedOperationsService::updateParty()` already exist.
@@ -143,6 +143,24 @@
 - The old `/store/returns` page file was a local-only prototype and the Store page controller did not expose a returns slug. Added a `returns` page mapping to the canonical live sales component and changed the stale page file to a compatibility re-export.
 - No fake return request state or simulated financial refund is used by this route; existing backend return and financial-entry rules remain authoritative.
 - CI remains deferred until Feature Freeze.
+
+## Owner-directed CI hold and latest work
+
+- Owner instruction: do not run CI/test workflows during feature development; defer the comprehensive CI suite until Feature Freeze. No new CI or local tests have been started after the current Audit/UX work.
+- The most recent CI history remains the earlier recorded state in the sections below; it does not validate commits after `3f97f6a58f158d83b3f5ebaf11c1d401c8c69431`.
+- Branch commits after that point: `44979f7` (Restaurant reservation/Waitlist Audit registry), `7ea7276` (Restaurant menu/table Audit registry), `973bef6` (align Audit metadata status allowlists), `52fdf74` (Store legacy page aliases), `d07c0c5` (Hospitality legacy page aliases), `4c53b8f` (Store returns route to server-backed sales workflow).
+- Exact current HEAD at this checkpoint: `4c53b8f46d31f1a679c93b65af8933af04b2e8ce`.
+- Pages/routes confirmed: `/store/{overview,products,inventory,purchases,sales,orders,customers,suppliers}` use the live Operations pages; `/store/returns` now maps to the live sales section that contains backend sale-return controls. Purchase returns remain in the purchasing section. Hospitality `/rooms`, `/room-types`, `/rates`, and `/check-in` routes all resolve to `HospitalityController::show()` and the live, branch-scoped Hospitality page.
+- Restaurant Audit service-key scan: all event keys found in `RestaurantService` are now registered in `RecordAuditEvent`; metadata is normalized to safe field names/state/identifiers, not guest contact, descriptions, prices or free-form reasons.
+- Gaming Audit service-key scan: all discovered event keys were already registered. Hospitality and Shared Operations use their own direct AuditEvent writer and are not routed through `RecordAuditEvent`.
+- No WAMP, local browser or manual mobile testing was performed.
+
+## Exact next step
+
+1. Continue auditing Restaurant/Store/Gaming/Hospitality live page actions against their controller/service contracts, including partial returns, financial permission gates, branch scope and form error retention.
+2. Review Store catalog variant/price-list and Operations report routes, then inspect the remaining UX/accessibility gaps.
+3. Complete Feature Freeze, then run the comprehensive CI matrix once and repair all failures without weakening tests.
+4. Update this report with final SHA, exact Workflow URLs/results and Draft PR #67 handoff; do not merge.
 
 ## Latest CI checkpoint
 
