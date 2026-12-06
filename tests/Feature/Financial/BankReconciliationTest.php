@@ -135,11 +135,20 @@ class BankReconciliationTest extends TestCase
             'status' => 'matched',
             'matched_ledger_entry_id' => null,
         ]);
-        $this->assertSame('12.0000', DB::table('financial_bank_transaction_allocations')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('bank_transaction_id', $bankTransactionId)
-            ->sum('amount'));
+        $this->assertDatabaseHas('financial_bank_transaction_allocations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'bank_transaction_id' => $bankTransactionId,
+            'journal_entry_id' => $firstEntry->getKey(),
+            'amount' => '5.0000',
+        ]);
+        $this->assertDatabaseHas('financial_bank_transaction_allocations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'bank_transaction_id' => $bankTransactionId,
+            'journal_entry_id' => $secondEntry->getKey(),
+            'amount' => '7.0000',
+        ]);
 
         try {
             $documents->allocateBankTransaction(
