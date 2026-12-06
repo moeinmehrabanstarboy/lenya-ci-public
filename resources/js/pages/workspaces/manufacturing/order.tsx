@@ -1887,8 +1887,10 @@ export default function ManufacturingOrderPage() {
                                                         : 'بستانکار WIP'}
                                                 </p>
                                                 <p className="text-xs text-muted-foreground">
-                                                    {wipSourceLabels[entry.source_type] ?? 'گردش WIP'} ·{' '}
-                                                    {entry.created_at}
+                                                    {wipSourceLabels[
+                                                        entry.source_type
+                                                    ] ?? 'گردش WIP'}{' '}
+                                                    · {entry.created_at}
                                                 </p>
                                             </div>
                                             <div className="flex items-center gap-2">
