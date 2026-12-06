@@ -384,3 +384,45 @@ Local PHP/MySQL execution against the user's WAMP installation is not available 
 - The reminder worker's candidate lookahead boundary is explicitly UTC (commit `8fe0a036193c9e03ed51bb8fc9c4c16b2fa439ed`), so the broad candidate window is independent of the PHP application's configured timezone; each row is still filtered by the organization's local date.
 
 - Defense-in-depth tax profile authorization commit `482b6b52390a08044962a4d2cdf84f10dfddadc9`: the outbox queue service now permits fallback to a workspace-wide tax profile only for owner/admin roles. Branch-scoped members must have a branch-specific ready-for-sandbox profile even if the service is invoked outside the current sales-snapshot path.
+
+## Current implementation and validation checkpoint — 2026-12-06
+
+- Latest code-validation commit: `54f4344c91bada0effe2cbd4473509d344bb2ca1`. The only later change, if any, must be documented separately; this checkpoint is authoritative for the code tested below.
+- New payroll authorization hardening: `e0ad78f` authorizes `payroll.manage` before looking up caller-supplied period or time-entry IDs in both create and approve flows. Regression coverage confirms a view-only member is rejected before either lookup.
+- New tax snapshot integrity hardening: `7c00965` verifies that the posted sales order, its financial receivable and its Ledger journal entry refer to the same sale, branch, currency and amounts (including base-currency total). A mismatched Ledger link fails closed.
+- Regression test: `c20a548` adds `tests/Feature/Tax/SalesTaxInvoiceSnapshotTest.php`, which proves that a sale cannot build a tax snapshot using another sale's Ledger entry.
+- CI coverage: `54f4344` adds both new security regressions to the SQLite workflow matrix.
+
+### Final CI results for the tested code commit
+
+All four GitHub Actions workflows completed successfully on `54f4344`:
+
+| Workflow | Result |
+|---|---|
+| `tests` | Success |
+| `operations-mysql` | Success |
+| `payment-gateway` | Success |
+| `security-audit` | Success |
+
+- MySQL 8.4: 576 passed, 1 skipped, 4,263 assertions. Migration, full Laravel suite and migration rollback/reapply all succeeded.
+- SQLite: focused purchase-receipt, cheque-timezone, payroll-authorization and tax-snapshot regression tests passed; migration rollback/reapply succeeded.
+- Quality workflow: static checks, frontend contract tests and production frontend build succeeded.
+- Payment gateway: 25 passed, 141 assertions.
+- Dependency audit: successful; npm audit reported zero vulnerabilities.
+- These results are remote CI results, not a local WAMP run.
+
+### Current branch and PR state
+
+- Branch: `assistant-1-payroll-tax-banking`; tested code HEAD: `54f4344c91bada0effe2cbd4473509d344bb2ca1`.
+- PR #62 is open, marked ready for review (not Draft), targets `development`, and GitHub reports it mergeable.
+- Latest comparison: 631 commits ahead, 0 behind; 124 changed files. This is a large accumulated branch delta and requires coordinator review of the complete PR diff before merge.
+- `development` remains `d811ca0c6881a2ab9281a9a030ce6f978f34e58a`; `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`. Neither branch was changed or merged by this workstream.
+
+### Remaining external and owner-only gates
+
+1. Tax Administration: current official API/schema/signature documentation, permitted integration contract, authorized Sandbox credentials and provider access have not been independently established. The provider remains `unconfigured`; live dispatch, acceptance and polling remain disabled rather than simulated.
+2. Statutory payroll: current effective tax/insurance rules and approved leave/overtime/partial-period valuation policy still require authoritative source data and approval. The calculation engine remains versioned and fail-closed; no sample rate is promoted to production.
+3. Local acceptance: final WAMP/MySQL execution and browser walkthrough must be performed on the user's machine. Remote CI cannot validate local environment-specific configuration.
+
+The internal code and automated CI validation are complete for the tested commit. This does not certify external Tax Administration connectivity, statutory calculations or local WAMP acceptance. Integration remains coordinator-owned; this workstream does not merge into `development` or modify `main`.
+
