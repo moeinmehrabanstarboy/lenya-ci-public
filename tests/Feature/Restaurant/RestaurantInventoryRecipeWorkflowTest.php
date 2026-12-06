@@ -346,7 +346,7 @@ class RestaurantInventoryRecipeWorkflowTest extends TestCase
 
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->put(route('inventory.warehouse', [$workspace->getKey(), $branch->id]), [
+            ->put(route('workspaces.restaurant.inventory.warehouse', [$workspace->getKey(), $branch->id]), [
                 'warehouse_id' => $warehouseId,
                 'expected_revision' => 0,
                 'idempotency_key' => 'restaurant-recipe-warehouse-0001',
@@ -380,7 +380,7 @@ class RestaurantInventoryRecipeWorkflowTest extends TestCase
     ): int {
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->post(route('menu.items.recipe', [$workspace->getKey(), $branch->id, $menuItemId]), [
+            ->post(route('workspaces.restaurant.menu-items.recipe', [$workspace->getKey(), $branch->id, $menuItemId]), [
                 'expected_revision' => $expectedRevision,
                 'is_active' => true,
                 'ingredients' => [[
