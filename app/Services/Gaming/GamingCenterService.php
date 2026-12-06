@@ -589,6 +589,21 @@ class GamingCenterService
             ])
             ->values();
 
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey())
+            || $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
+        $canSettle = $isWorkspaceWritable
+            && $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
+
         $stations = DB::table('gaming_stations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -596,19 +611,37 @@ class GamingCenterService
             ->orderBy('code')
             ->get();
 
+        $sessionColumns = [
+            'id',
+            'tenant_id',
+            'workspace_id',
+            'branch_id',
+            'station_id',
+            'reservation_id',
+            'waitlist_entry_id',
+            'status',
+            'revision',
+            'started_at',
+            'ended_at',
+            'duration_seconds',
+            'tariff_id',
+            ...($canViewFinance ? ['charge_amount', 'currency_snapshot'] : []),
+            'created_at',
+            'updated_at',
+        ];
         $recentSessions = DB::table('gaming_sessions')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
             ->orderByDesc('id')
             ->limit(100)
-            ->get();
+            ->get($sessionColumns);
         $activeSessions = DB::table('gaming_sessions')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('branch_id', $branch->id)
             ->where('status', 'active')
-            ->get();
+            ->get($sessionColumns);
         $sessions = $recentSessions->concat($activeSessions)->unique('id')->values();
 
         $sessionResults = Schema::hasTable('gaming_session_results')
@@ -665,21 +698,6 @@ class GamingCenterService
                 'events.occurred_at',
                 'actors.name as actor_name',
             ]);
-
-        $currency = strtoupper((string) DB::table('organizations')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->value('currency'));
-        $workspaceRole = DB::table('workspace_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
-            ->value('role');
-        $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey())
-            || $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
-        $canSettle = $isWorkspaceWritable
-            && $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
 
         $tariffs = DB::table('gaming_tariffs')
             ->where('tenant_id', $tenant->getKey())
