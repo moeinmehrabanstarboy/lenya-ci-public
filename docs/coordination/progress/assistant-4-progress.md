@@ -7,7 +7,7 @@
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Working branch: `assistant-4-operations-vertical-ux`
 - Mission base commit: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Latest checkpoint: `4c53b8f46d31f1a679c93b65af8933af04b2e8ce` (Store legacy prototype pages now re-export live workflows; Store returns route now targets persisted sales-return workflow).
+- Latest checkpoint: `5936e4e8fef237d223a4ad7a3cd8a2b6b84eb7a7` (Store purchase and sale returns now accept partial item quantities in the live UI).
 - Scope: shared operations, customers/suppliers, Store, Restaurant, Gaming Center, Hospitality, and UX.
 - Exclusions: payroll/tax/cheques; manufacturing/WIP/project accounting; subscriptions, external payments, loyalty, API, webhooks and import/export except documented consumer contracts.
 - Do not modify `development`, `main`, or any other assistant branch. No branch deletion or force push.
@@ -15,7 +15,7 @@
 ## Current status
 
 - Mission state: party/customer/supplier UI and backend revision-safe history completed; Hospitality reservation/availability/branch coverage added and passed on MySQL 8.4; Restaurant reservation/Waitlist tests added; Restaurant reservation, Waitlist, menu and dining-table Audit events registered with Tenant/Workspace subject checks and allowlisted metadata; stale Store/Hospitality prototype aliases now point to canonical backend pages; Store returns slug routes to persisted sales-return workflow.
-- Actual overall progress: **18%**. Repository/history inventory, customer/supplier defects, revision-safe party edits, Hospitality reservation regression coverage and Restaurant reservation/Waitlist test coverage are complete as code checkpoints; full vertical UX/security audit and comprehensive CI remain.
+- Actual overall progress: **19%**. Repository/history inventory, customer/supplier defects, revision-safe party edits, Hospitality reservation regression coverage and Restaurant reservation/Waitlist test coverage are complete as code checkpoints; full vertical UX/security audit and comprehensive CI remain.
 - Completed audit findings:
   - The customer/supplier filter already runs in the server Query Builder before `paginate(20)`; it includes `both` records for either relevant directory.
   - Existing server route `PATCH /workspaces/{workspace}/operations/parties/{party}`, Controller validation and `SharedOperationsService::updateParty()` already exist.
@@ -177,6 +177,12 @@
 - Added per-line quantity inputs to purchase and sale return actions. Defaults preserve the prior full-remaining return behavior, while operators can reduce or set zero per line. Client validation checks finite, non-negative quantities and each line's available ceiling; server validation and row locks remain authoritative.
 - Inputs are tied to the order and item IDs and retain values when server validation fails. No success is shown until the Inertia request succeeds.
 - No CI/test run was started; comprehensive validation remains deferred until Feature Freeze.
+
+## Active UX checkpoint — Partial-return contract regression
+
+- Added a frontend source-contract regression covering per-item purchase/sale return quantity inputs, available-quantity ceilings, server-side reason/key validation, and the canonical `/store/returns` page mapping.
+- Test code is committed but intentionally not executed until Feature Freeze, following the owner's CI timing instruction.
+- Current branch head before this checkpoint: `5936e4e8fef237d223a4ad7a3cd8a2b6b84eb7a7`.
 
 ## Latest CI checkpoint
 

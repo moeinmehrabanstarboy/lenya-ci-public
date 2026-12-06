@@ -51,6 +51,38 @@ void test('Store operations use server pagination and guarded live mutations', (
     }
 });
 
+void test('Store returns support bounded partial quantities and require server-side reasons', () => {
+    const page = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+    const controller = read(
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    );
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+    const storeController = read(
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    );
+    const returnsPage = read('resources/js/pages/verticals/store/returns/index.tsx');
+
+    assert.ok(page.includes('purchase_return_quantity_${row.id}_${line.id}'));
+    assert.ok(page.includes('sale_return_quantity_${row.id}_${line.id}'));
+    assert.ok(page.includes('max={available}'));
+    assert.ok(page.includes('line.quantity > line.available'));
+    assert.ok(page.includes('line.quantity.toFixed(4)'));
+    assert.ok(
+        controller.includes("'reason' => ['required', 'string', 'min:2', 'max:180']"),
+    );
+    assert.ok(
+        controller.includes("'idempotency_key' => ['required', 'string', 'min:16', 'max:100'"),
+    );
+    assert.ok(service.includes('private function normalizedReturnRequest'));
+    assert.ok(service.includes('mb_strlen($reason) < 2'));
+    assert.ok(
+        storeController.includes("'returns' => ['component' => 'verticals/store/live/sales/index', 'section' => 'sales']"),
+    );
+    assert.ok(returnsPage.includes("export { default } from '../live/sales'"));
+});
+
 void test('Store party directories preserve server-side kind filters and support revision-safe edits', () => {
     const page = read(
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
