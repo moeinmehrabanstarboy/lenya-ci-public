@@ -6,7 +6,7 @@
 - Dedicated branch: `assistant-1-compliance-operations`
 - Baseline commit: `fc750dadbe363bed89bd9e4562587d311f4103ad`
 - Baseline parent / development snapshot: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Last completed checkpoint commit: `1c9ce365f50c31faa2e553720967170a70a79acc` (cheque audit, FX dependency and forecast audit checkpoint)
+- Last completed checkpoint commit: `cb8828bee43e40a1cd7d0cb90df8613455bb0081` (future journal exclusion from opening cash balance)
 - Status: Recovery completed; cash-flow forecast CSV, payroll absence/fail-closed guards, zero-minute attendance validation, and encrypted employee-name read fixes implemented. Regression tests added but intentionally not executed before feature freeze.
 
 ## Verified repository state at start
@@ -48,7 +48,8 @@
 - Audited e-invoice outbox: encrypted payload, SHA-256 integrity hash, unique invoice UID/idempotency key, append-only events, provider key hard-coded `unconfigured`, and no live dispatch path was found. Existing queue code explicitly says it does not send anything.
 - Cheque/bank source audit confirms workspace+branch scoping is enforced in services for book registration, cheque creation, lifecycle transitions, holder transfers, settlement/reversal, reminders, bank CSV imports and transaction matching/allocations. Cheque issuance uses workspace locking for checkbook numbering and duplicate idempotency keys; settlement allocations enforce same branch/currency and exact cheque-total balance.
 - Shared cross-module dependency identified: `FinancialDocumentService::fxRate()` accepts a caller-supplied positive rate and immediately converts to base currency; no approved FX-rate registry or maker/checker source record exists. Cheque registration stores that caller rate and settlement forwards it. Do not rely on it as approved. This affects shared AP/AR/sales/cheque posting and needs a single shared FX-rate contract before any foreign-currency base-ledger conversion may continue. Current 180-day forecast keeps currencies separated and performs no FX conversion.
-- Forecast defect confirmed: `analytics()` calculates bank balances from all ledger entries without an `occurred_at` cutoff; future-dated journals are included in opening balances even though the forecast is as-of today. Next slice: cap the opening bank balance query at the current instant converted from organization timezone to UTC, and add a test with one past and one future cash entry.
+- Fixed future-dated balance pollution: the shared analytics bank-balance query now filters `entries.occurred_at <= CarbonImmutable::now(organization_timezone)->utc()`, so forecast opening balances only include posted journals as of the current instant.
+- Added `FinancialReportTest::test_cash_flow_opening_bank_balance_excludes_future_dated_ledger_entries`: posts a past and future cash movement and asserts only the past movement appears in the current bank balance/opening forecast. Test added but not executed.
 - Payroll/liquidity dependency confirmed: the tree has no payroll payment/disbursement model, migration, service or UI. `PostPayrollRunToLedger` posts payroll expense and net/tax/insurance liabilities only; no immutable payment allocation is linked to a run. Forecasting all posted payroll net totals would double-count after actual salary payment, so a dedicated idempotent payroll disbursement lifecycle is required before including salary outflows in cash-flow forecast. This is a separate implementation slice after the opening-balance fix.
 - Completed explicit absence support in time-entry service, controller and RTL UI; absence has minutes and optional note, with no paid/unpaid classification or deduction guessed.
 - Added `absence_minutes` to immutable payslip time summaries through an additive migration.
@@ -76,7 +77,7 @@
 - `app/Http/Controllers/Workspaces/AdvancedFinancialController.php` — secure forecast CSV response.
 - `routes/advanced-finance.php` — throttled export route.
 - `resources/js/pages/workspaces/financial-analytics/index.tsx` — forecast CSV download link.
-- `tests/Feature/Financial/FinancialReportTest.php` — CSV response regression test.
+- `tests/Feature/Financial/FinancialReportTest.php` — CSV response and future-dated opening-balance regressions.
 - `app/Services/Payroll/PayrollTimeEntryService.php` — explicit absence record.
 - `app/Http/Controllers/Workspaces/WorkspacePayrollTimeEntryController.php` — accepts absence type.
 - `app/Services/Payroll/CalculatePayrollRun.php` — absence summary and common fail-closed guard.
@@ -112,9 +113,9 @@
 - Historical PR #62 CI evidence: see above; it must not be described as a current-SHA rerun.
 - Last validation SHA: none for this new workstream yet.
 - Validation percentage: 0% (current branch SHA has not been tested or linted).
-- Development completion estimate: 42% (six implementation gaps closed, statutory database safeguards added, and payroll/tax/cheque/banking source audits progressed; payroll disbursement and approved-FX API remain).
+- Development completion estimate: 45% (cash forecast opening-balance defect fixed; payroll disbursement and approved-FX API remain among major gaps).
 - Validation completion remains 0%; no tests have been executed.
-- Current branch head before this progress checkpoint: `1c9ce365f50c31faa2e553720967170a70a79acc`.
+- Current branch head before this progress checkpoint: `cb8828bee43e40a1cd7d0cb90df8613455bb0081`.
 
 ## Last successful action
 - Read repository, branch, baseline commit, development tree and merged PR #62 metadata.
@@ -125,9 +126,10 @@
 - Rejected zero-minute attendance in all input layers and added a no-persistence regression test.
 - Replaced raw encrypted employee-name outputs with Eloquent-decrypted values in time-entry and correction read models; added a regression assertion comparing decoded values to stored ciphertext.
 - Updated payroll currency summary aggregation to include posted correction deltas; added end-to-end correction workflow coverage for grouped-vs-currency-total parity.
+- Added current-instant, organization-timezone-aware ledger date filter to bank balances used by cashflow forecast; added future-dated journal regression.
 
 ## Last unsuccessful action
 - Attempt to fetch this progress path before creation returned HTTP 404, confirming it did not yet exist.
 
 ## Exact next step
-- Add an organization-timezone-aware `occurred_at <= now` filter to the shared analytics bank-balance query, used as the forecast opening balance, and add a regression with a past-dated and a future-dated bank movement. This is within the assigned liquidity work and does not change posting or FX semantics. Then plan the dedicated payroll disbursement lifecycle without introducing a parallel ledger. Do not execute tests before feature freeze.
+- Design the payroll disbursement lifecycle against the existing shared ledger and financial-account model. It must support partial/multiple salary payments, exact currency and branch scoping, idempotency, append-only allocation/payment history, reversal with ledger reversal entries, and a queryable outstanding balance for the forecast. Before coding, inspect payroll period/run/employee authorization and identify existing financial account permission contracts; do not create a second ledger or mark posted slips as paid by mutating historical rows. Continue source audits of the cheque UI/controller and cashflow deduplication. Do not execute tests before feature freeze.
