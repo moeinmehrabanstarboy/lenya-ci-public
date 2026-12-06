@@ -92,7 +92,8 @@
 - Authorization context denies a user with active branch assignments from reading or writing another branch in the same Workspace.
 - Coverage gap: repository tree currently contains only `tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php`; no dedicated test class for availability/date updates/branch-only access was found.
 - Added `tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php` with three focused scenarios: adjacent versus overlapping ranges and revision/idempotency; checked-in stay extension updates the open folio; branch-scoped members cannot read or write another branch.
-- The new test class has not yet been executed by CI at the time of this checkpoint. The latest `tests` run for SHA `587977b6b5a433b3a574beaabd0ecf2a58e6d0d8` passed JS lint but stopped at `vp fmt --check` for the two changed frontend files; formatting corrections are in this checkpoint. No production Hospitality code has been changed.
+- Hospitality Feature tests ran against MySQL 8.4 on SHA `03e38944dfa32b8d2755391464224b754f63c50d`: two of three new scenarios passed (availability/overlap/revision/idempotency and checked-in extension/folio); the branch-access scenario initially failed because the test called `CreateBranch` directly after HTTP requests had cleared `CurrentTenant`. The test now explicitly restores the tenant context before the direct service call.
+- The full suite result on that SHA was 659 passed, 1 failed, 1 skipped (5,079 assertions); the one failure was the setup issue above. Formatter verification for the latest frontend format checkpoint is still pending.
 
 ## Exact next step
 

@@ -4,7 +4,6 @@ namespace Tests\Feature\Hospitality;
 
 use App\Models\Plan;
 use App\Models\User;
-use App\Services\Subscriptions\EntitlementService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -305,6 +304,8 @@ class HospitalityReservationWorkflowTest extends TestCase
         $branch = $fixture['branch'];
         $session = $fixture['session'];
         $base = $fixture['base'];
+
+        app(CurrentTenant::class)->set($tenant);
 
         $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه خارج از دسترس',
