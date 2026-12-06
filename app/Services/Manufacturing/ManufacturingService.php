@@ -1163,7 +1163,7 @@ final class ManufacturingService
                 if ($weekday === false || $weekday < 1 || $weekday > 7 || isset($normalized[$weekday])) {
                     throw ValidationException::withMessages(['days.'.$index.'.weekday' => 'روز هفته تکراری یا نامعتبر است.']);
                 }
-                if ($isWorking === null || $capacity === false || $capacity < 0 || $capacity > 5760
+                if ($isWorking === null || $capacity === false || $capacity < 0 || $capacity > 1440
                     || ($isWorking && $capacity < 1) || (! $isWorking && $capacity !== 0)) {
                     throw ValidationException::withMessages(['days.'.$index.'.capacity_minutes' => 'روز کاری باید ظرفیت مثبت و روز تعطیل باید ظرفیت صفر داشته باشد.']);
                 }
