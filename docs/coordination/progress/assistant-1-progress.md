@@ -38,8 +38,9 @@
 ## In progress
 - Audit of inherited payroll, tax outbox, cheque, working-calendar, bank-allocation and forecast implementation continues; presence of code is not treated as full verification.
 - Payroll privacy defect fixed: employee names now pass through the encrypted Eloquent cast on time-entry and correction review read models; regression assertions added.
-- Additional report discrepancy found: payroll report grouped rows include posted correction deltas, but currency totals aggregate only original payslip amounts. This makes high-level totals disagree with grouped totals once a correction is posted.
-- Next slice: apply the same posted correction impact columns to currency totals and add a focused regression if the current report test fixtures allow it.
+- Additional report discrepancy confirmed: payroll report grouped rows include posted correction deltas, but currency totals aggregate only original payslip amounts. This makes the top-level totals disagree after a posted correction.
+- Preflight: update `WorkspacePayrollReportController::currencyTotals()` to reuse the existing one-row-per-slip `correction_impacts` join and same gross/deduction/tax/insurance/net delta formulas as grouped rows. Add focused regression coverage if a valid posted-correction fixture can be created without bypassing immutable state transitions.
+- Files planned: `app/Http/Controllers/Workspaces/WorkspacePayrollReportController.php`, `tests/Feature/Payroll/WorkspacePayrollAccessTest.php`.
 - Completed explicit absence support in time-entry service, controller and RTL UI; absence has minutes and optional note, with no paid/unpaid classification or deduction guessed.
 - Added `absence_minutes` to immutable payslip time summaries through an additive migration.
 - Added a common calculator guard across monthly/hourly/daily/weekly runs; any approved leave, absence or overtime blocks payroll until a versioned approved valuation policy exists.
@@ -72,6 +73,7 @@
 - `resources/js/pages/workspaces/payroll/time-entries/index.tsx` — absence UI and policy warning.
 - `tests/Feature/Payroll/PayrollTimeEntryTest.php` — absence, zero-minute attendance and encrypted-name regressions.
 - `app/Http/Controllers/Workspaces/WorkspacePayrollCorrectionController.php` — employee names read through encrypted Eloquent casts.
+- Planned report fix: `app/Http/Controllers/Workspaces/WorkspacePayrollReportController.php` and report regression tests.
 - `tests/Feature/Payroll/CalculatePayrollRunTest.php` — monthly leave/absence/overtime fail-closed regression.
 - `database/migrations/2026_12_06_100000_add_absence_minutes_to_payroll_slip_time_summaries.php` — additive summary column.
 
@@ -114,4 +116,4 @@
 - Attempt to fetch this progress path before creation returned HTTP 404, confirming it did not yet exist.
 
 ## Exact next step
-- Fix payroll currency totals to include the same posted correction deltas as grouped rows; inspect existing report tests and add regression coverage. Continue to defer test execution until feature freeze.
+- Make report currency totals apply posted correction deltas identically to grouped rows. Inspect existing fixture lifecycle and add a regression using a legitimately posted correction; do not mutate immutable records or bypass audit/transition rules. Continue to defer execution of tests until feature freeze.
