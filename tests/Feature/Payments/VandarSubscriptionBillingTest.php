@@ -287,4 +287,38 @@ class VandarSubscriptionBillingTest extends TestCase
         $this->assertSame('pending', $renewal->status);
         $this->assertSame('withdrawal-renewal', $renewal->provider_withdrawal_id);
     }
+
+    public function test_expired_vandar_mandate_revocation_records_an_immutable_subscription_event(): void
+    {
+        config([
+            'services.vandar.direct_debit_enabled' => true,
+            'services.vandar.subscription_token' => 'vandar_subscription_test',
+            'services.vandar.business' => 'lenya',
+        ]);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $subscription = $tenant->subscription()->firstOrFail();
+        $subscription->forceFill([
+            'status' => Subscription::STATUS_CANCELED,
+            'payment_provider' => 'vandar',
+            'provider_subscription_id' => 'authorization-revoke-1',
+            'cancel_at_period_end' => false,
+            'canceled_at' => now()->subDay(),
+        ])->save();
+
+        Http::fake(fn () => Http::response([], 200));
+
+        $processed = app(VandarSubscriptionBillingService::class)->revokeExpiredMandates();
+
+        $this->assertSame(1, $processed);
+        $this->assertNull($subscription->fresh()->provider_subscription_id);
+        $this->assertDatabaseHas('subscription_events', [
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'event_type' => 'provider_mandate_revoked',
+        ]);
+    }
+
+
 }
