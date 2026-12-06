@@ -251,6 +251,53 @@ final class PublicApiTokenAccessTest extends TestCase
         $this->assertSame('Gamma API customer', $response->json('data.0.name'));
     }
 
+    public function test_products_write_scope_is_mapped_to_workspace_write_permission(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'API product write scope'],
+            ['name' => 'API product write scope organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $token = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Product writer',
+            ['products:write'],
+            null,
+        );
+
+        $response = $this->postJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/products',
+            [
+                'sku' => 'API-PRODUCT-001',
+                'name' => 'API created product',
+                'type' => 'product',
+                'unit' => 'piece',
+                'track_inventory' => false,
+            ],
+            [
+                'Authorization' => 'Bearer '.$token['token'],
+                'Idempotency-Key' => 'api-product-create-scope-0001',
+            ],
+        )->assertCreated()
+            ->assertJsonPath('data.sku', 'API-PRODUCT-001')
+            ->assertJsonPath('data.name', 'API created product');
+
+        $this->assertDatabaseHas('operations_products', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sku' => 'API-PRODUCT-001',
+            'name' => 'API created product',
+        ]);
+        $this->assertNotEmpty($response->json('data.id'));
+    }
+
     public function test_party_creation_replays_idempotent_responses_and_rejects_payload_conflicts(): void
     {
         $owner = User::factory()->create();
