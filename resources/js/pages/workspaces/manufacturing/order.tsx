@@ -147,6 +147,7 @@ type WipEntry = {
     currency: string;
     source_type: string;
     source_id: number;
+    ledger_entry_id: number | null;
     issue_allocation_history_complete: boolean | number | null;
     reversed_quantity: string;
     reversed_amount: string;
@@ -1893,6 +1894,15 @@ export default function ManufacturingOrderPage() {
                                                     ] ?? 'گردش WIP'}{' '}
                                                     · {entry.created_at}
                                                 </p>
+                                                {entry.ledger_entry_id ? (
+                                                    <p className="mt-1 text-[11px] text-muted-foreground">
+                                                        سند دفترکل #{entry.ledger_entry_id}
+                                                    </p>
+                                                ) : (
+                                                    <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300">
+                                                        نیازمند تطبیق مالی؛ سند دفترکل متصل نیست
+                                                    </p>
+                                                )}
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <p className="font-semibold tabular-nums">

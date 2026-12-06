@@ -5361,6 +5361,12 @@ final class ManufacturingService
                         ->on('issue_sources.id', '=', 'entries.source_id')
                         ->where('entries.source_type', '=', 'material_issue');
                 })
+                ->leftJoin('manufacturing_cost_ledger_links as ledger_links', function ($join): void {
+                    $join->on('ledger_links.tenant_id', '=', 'entries.tenant_id')
+                        ->on('ledger_links.workspace_id', '=', 'entries.workspace_id')
+                        ->on('ledger_links.wip_entry_id', '=', 'entries.id')
+                        ->where('ledger_links.source_type', '=', 'wip_entry');
+                })
                 ->where('entries.tenant_id', $tenant->getKey())
                 ->where('entries.workspace_id', $workspace->getKey())
                 ->where('entries.production_order_id', $orderId)
@@ -5374,6 +5380,7 @@ final class ManufacturingService
                     'entries.currency',
                     'entries.source_type',
                     'entries.source_id',
+                    'ledger_links.ledger_entry_id',
                     'entries.created_at',
                     DB::raw('COALESCE(reversals.reversed_quantity, 0) as reversed_quantity'),
                     DB::raw('COALESCE(reversals.reversed_amount, 0) as reversed_amount'),
