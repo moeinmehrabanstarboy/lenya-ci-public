@@ -6,7 +6,7 @@
 - Dedicated branch: `assistant-1-compliance-operations`
 - Required baseline: `fc750dadbe363bed89bd9e4562587d311f4103ad`
 - Actual branch start: `fc750dadbe363bed89bd9e4562587d311f4103ad`, based on `development@77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Last completed code checkpoint: `e7574eceb16fc362e7ccfb47d1c8b0feb84b13c8`
+- Last completed code checkpoint: `a17422167d3cc754b7daaf813889470e343542a6`
 - Current branch head before this progress update: `e7574eceb16fc362e7ccfb47d1c8b0feb84b13c8`
 - Status: Recovery complete. Source audit and gap remediation in progress. No tests have been executed on this branch; comprehensive tests remain deferred until feature freeze as instructed.
 
@@ -39,7 +39,10 @@
 10. Fixed invoice snapshot integration after identifier encryption: `CreateSalesTaxInvoiceSnapshot` now decrypts required seller identifiers before building the snapshot, rejects corrupt ciphertext, and leaves the provider unconfigured. Outbox stores the resulting payload encrypted with SHA-256 integrity hash. Added regression assertions on decrypted payload content/hash and no external submission claim.
 
 ## In progress
-- Complete end-to-end source audit of payroll correction, contract history, tax profile workflow, cheque and bank UI/controller contracts.
+- Payroll registration UI gap completed: optional national ID, mobile phone, work email and birth date now flow through existing encrypted backend fields with field-level errors.
+- Architecture confirmed: the existing `financial_payables` / `financial_payable_payments` subsystem already posts to shared account 2000, supports partial/multiple payment and connects to outgoing cheque settlement/reversal. The 180-day forecast already includes open/partially-paid payables and subtracts outstanding cheque coverage, so linking each payroll slip to an existing payable avoids a parallel payment ledger and double counting.
+- Planned implementation slice: add nullable payroll-slip source link to shared `financial_payables`, create one payable per locked payslip using the exact current net amount, use the same posted payroll liability journal as provenance (not a second accrual), enforce that payroll net payable maps to shared chart account `2000`, show payroll documents in the existing payable UI, and synchronize unpaid payables after posted corrections. Corrections must stop when the payable has already been paid or has an outstanding issued cheque; a reversal/settlement must happen first.
+- Planned files: additive migration for payroll slip link and append-only payable event history; `app/Services/Payroll/CreatePayrollDisbursements.php`; `app/Services/Payroll/LockPayrollPeriod.php`; `app/Services/Payroll/PostPayrollRunToLedger.php`; `app/Services/Payroll/PayrollRunCorrectionService.php`; `app/Services/Financial/FinancialDocumentService.php`; `resources/js/pages/workspaces/financial-payables/index.tsx`; payroll/financial feature regression files.
 - Completed the payroll employee form gap: optional national ID, mobile phone, work email and birth date are now controlled form fields with HTML validation/autocomplete, RTL labels, and field-level errors. They use the existing `CreatePayrollEmployee` keys and `PayrollEmployee` encrypted casts; no new PII logging or plaintext client-side persistence was added.
 - Assess safe payroll disbursement and cheque linkage. No payroll payment/disbursement model, migration, service or UI exists. `PostPayrollRunToLedger` posts payroll expense plus net/tax/insurance liabilities only. Without a distinct immutable payment allocation linked to the liability and cheque lifecycle, cash forecasts could count unpaid salary twice or continue counting already paid salary. Do not add a parallel ledger or a simplistic “paid” flag.
 - Verify cash-flow source de-duplication, opening-balance currency boundaries, linked cheque coverage and forecast warnings.
@@ -51,7 +54,7 @@
 - Verify monthly, weekly, daily and hourly calculations. Partial-period contracts currently fail closed because only contracts spanning the full period are eligible; no approved proration/day-count policy is available.
 - Obtain owner-approved leave/absence/overtime/proration policies and authoritative dated insurance/tax source documents. Do not activate invented or historical rates.
 - Verify payroll correction/reversal behavior, ledger posting, branch reports and cost-center reports.
-- Design a proper payroll disbursement lifecycle connected to existing bank and cheque records, supporting partial/multiple payment, exact currency/branch, idempotency, append-only allocation history, reversal entries and forecast outstanding balances.
+- Complete payroll disbursement integration with existing payables/cheques/shared ledger: create per-slip obligations on period lock, keep the same payable account/journal linkage, support partial/multiple payments and cheque settlement, and safely update unpaid obligations after corrections with append-only history.
 - Define a shared approved-FX-rate contract with source, effective date, reviewer and audit trail. Current `FinancialDocumentService::fxRate()` accepts a caller-supplied positive rate without an approval registry. This is shared infrastructure used beyond this workstream; do not silently change other modules or continue to present caller rates as approved.
 - Obtain official current tax administration API/technical contract, schemas, signing/certificate requirements and authorized Sandbox. Until then Provider remains `unconfigured`; no real sending/acceptance/status lookup can be claimed.
 - Finish cheque/checkbook and bank reconciliation audit, including CSV imports/exports, weighted maturity, settlement/reversal and reminder calendar.
@@ -109,9 +112,9 @@
 - CI: no current workflow run has yet been confirmed for this branch; inspect after feature freeze/PR creation.
 - Historical PR #62 CI evidence is not current-SHA validation.
 - Last validation SHA: none.
-- Validation completion: **0%**.
-- Development completion estimate: **51%** (nine concrete implementation/security/reporting gaps addressed; substantial payment, FX, policy, provider and final validation work remains).
-- Current branch head before employee form checkpoint: `111a0858f2dc91a6b946ae80c449e8183757019d`.
+- Validation completion: **0%** (tests and CI intentionally held until Feature Freeze).
+- Development completion estimate: **53%** (payroll form gap and previous security, reporting and forecast fixes complete; integrated payroll payment, approved FX, legal/provider gates and final validation remain).
+- Current branch head before this payroll settlement checkpoint: `dcde972f52267a36cac96584f2bea476e6e4db33`.
 
 ## Last successful action
 - Verified the snapshot reader was still selecting encrypted profile fields through Query Builder, which would have copied ciphertext into the invoice payload.
@@ -123,4 +126,4 @@
 - Initial attempt to insert the snapshot helper by matching the closing class brace failed because the source ends with a trailing newline. No repository write occurred from that failed attempt; the insertion was retried using the final class-brace position and committed successfully.
 
 ## Exact next step
-- Complete payroll disbursement architecture using the existing shared ledger and financial payable/cheque workflows. Determine whether financial payables can safely represent each posted employee net liability without duplicating the payroll posting; implement only if exact liability account, branch, currency, cheque and reversal links can be proven. Otherwise record the blocked API contract and continue the other independent audit tasks. CI/test execution stays deferred until feature freeze.
+- Implement the migration for nullable legacy supplier/order/receipt references plus `financial_payables.payroll_slip_id` and append-only payroll payable adjustment events. Then implement the period-lock service that creates/validates one idempotent payable per payslip from corrected net snapshots. Keep current CI/test execution deferred until all development is feature-frozen.
