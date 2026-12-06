@@ -807,13 +807,25 @@ export default function StoreVariants() {
                         {notice}
                     </p>
                 )}
-                {Object.values(props.errors ?? {})
-                    .filter(Boolean)
-                    .map((error, index) => (
-                        <p key={index} className="text-sm text-destructive">
-                            {error}
-                        </p>
-                    ))}
+                {Object.values(props.errors ?? {}).some(Boolean) && (
+                    <div
+                        role="alert"
+                        aria-live="assertive"
+                        aria-atomic="true"
+                        className="space-y-1"
+                    >
+                        {Object.values(props.errors ?? {})
+                            .filter(Boolean)
+                            .map((error, index) => (
+                                <p
+                                    key={index}
+                                    className="text-sm text-destructive"
+                                >
+                                    {error}
+                                </p>
+                            ))}
+                    </div>
+                )}
 
                 <section className="grid gap-3 sm:grid-cols-3">
                     <Card>
