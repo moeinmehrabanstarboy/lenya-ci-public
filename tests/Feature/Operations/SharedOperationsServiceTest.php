@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Operations\StoreCatalogExtensionService;
@@ -975,7 +976,7 @@ class SharedOperationsServiceTest extends TestCase
             'id' => $saleCostLink->ledger_entry_id,
             'type' => 'journal',
             'amount' => '4.0000',
-            'idempotency_key' => 'financial.sale.inventory-cost:'.$orderId,
+            'idempotency_key' => hash('sha256', 'financial.sale.inventory-cost:'.$orderId),
         ]);
         $this->assertDatabaseHas('operations_stock_balances', ['product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => '3.0000']);
 
