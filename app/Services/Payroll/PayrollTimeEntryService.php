@@ -22,6 +22,16 @@ final class PayrollTimeEntryService
     {
         $tenant = $this->currentTenant->require();
         $branchScope = $this->authorization->branchScope($workspace, $actor, 'payroll.view');
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['timezone']);
+        abort_unless($organization, 404);
+
+        $timezone = filled($organization->timezone)
+            ? (string) $organization->timezone
+            : (string) config('app.timezone', 'UTC');
+        $today = now($timezone)->toDateString();
         $canManage = false;
 
         try {
@@ -81,6 +91,7 @@ final class PayrollTimeEntryService
 
         return [
             'workspace' => ['id' => (int) $workspace->getKey(), 'name' => (string) $workspace->name],
+            'today' => $today,
             'canManage' => $canManage,
             'entries' => $entries->map(fn (object $entry): array => [
                 'id' => (int) $entry->id,
