@@ -50,7 +50,7 @@ return new class extends Migration
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('manufacturing_material_issue_reservation_allocations')->restrictOnDelete();
             $table->foreign(['tenant_id', 'workspace_id', 'reservation_id'], 'mfg_issue_rev_alloc_reservation_fk')
                 ->references(['tenant_id', 'workspace_id', 'id'])->on('manufacturing_material_reservations')->restrictOnDelete();
-            $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
+            $table->foreign('created_by', 'mfg_issue_rev_alloc_created_by_fk')->references('id')->on('users')->restrictOnDelete();
 
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'mfg_issue_rev_alloc_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'wip_reversal_id', 'source_allocation_id'], 'mfg_issue_rev_alloc_source_unique');
