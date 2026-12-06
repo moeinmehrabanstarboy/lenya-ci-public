@@ -430,6 +430,84 @@ class ManufacturingWorkflowTest extends TestCase
         $service->updateOperationStatus($workspace->getKey(), $orderId, $orderOperationId, $owner, 'start', [
             'idempotency_key' => 'mfg-operation-start-test-0001',
         ]);
+
+        $firstTimeLogData = [
+            'operator_user_id' => $owner->getKey(),
+            'started_at' => '2026-06-15 09:00:00',
+            'ended_at' => '2026-06-15 09:30:00',
+            'idempotency_key' => 'mfg-operation-time-first-0001',
+        ];
+        $firstTimeLogId = $service->recordOperationTime(
+            $workspace->getKey(),
+            $orderId,
+            $orderOperationId,
+            $owner,
+            $firstTimeLogData,
+        );
+        $this->assertSame(
+            $firstTimeLogId,
+            $service->recordOperationTime(
+                $workspace->getKey(),
+                $orderId,
+                $orderOperationId,
+                $owner,
+                $firstTimeLogData,
+            ),
+            'Retrying the same operator time log must return the original record.',
+        );
+        $this->assertDatabaseHas('manufacturing_production_order_operations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $orderOperationId,
+            'actual_minutes' => '30.0000',
+        ]);
+
+        $overlapOrderId = $service->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $warehouseId,
+            'work_center_id' => $centerId,
+            'planned_quantity' => '1.0000',
+            'idempotency_key' => 'mfg-order-overlap-time-test',
+        ]);
+        $service->reserveMaterials($workspace->getKey(), $overlapOrderId, $owner, [
+            'idempotency_key' => 'mfg-reserve-overlap-time-test',
+        ]);
+        $service->transitionOrder($workspace->getKey(), $overlapOrderId, $owner, 'start', [
+            'idempotency_key' => 'mfg-start-overlap-time-test',
+        ]);
+        $overlapOrderDetails = $service->orderDetails($workspace->getKey(), $overlapOrderId, $owner);
+        $overlapOperationId = (int) $overlapOrderDetails['operations'][0]->id;
+        $service->updateOperationStatus($workspace->getKey(), $overlapOrderId, $overlapOperationId, $owner, 'start', [
+            'idempotency_key' => 'mfg-operation-start-overlap-time-test',
+        ]);
+
+        try {
+            $service->recordOperationTime($workspace->getKey(), $overlapOrderId, $overlapOperationId, $owner, [
+                'operator_user_id' => $owner->getKey(),
+                'started_at' => '2026-06-15 09:15:00',
+                'ended_at' => '2026-06-15 09:45:00',
+                'idempotency_key' => 'mfg-operation-time-overlap-denied',
+            ]);
+            $this->fail('One operator must not have overlapping time logs across separate production orders.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('started_at', $exception->errors());
+        }
+
+        $adjacentTimeLogId = $service->recordOperationTime($workspace->getKey(), $overlapOrderId, $overlapOperationId, $owner, [
+            'operator_user_id' => $owner->getKey(),
+            'started_at' => '2026-06-15 09:30:00',
+            'ended_at' => '2026-06-15 10:00:00',
+            'idempotency_key' => 'mfg-operation-time-adjacent-allowed',
+        ]);
+        $this->assertGreaterThan(0, $adjacentTimeLogId);
+        $this->assertDatabaseHas('manufacturing_production_order_operations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $overlapOperationId,
+            'actual_minutes' => '30.0000',
+        ]);
+
         $service->updateOperationStatus($workspace->getKey(), $orderId, $orderOperationId, $owner, 'complete', [
             'idempotency_key' => 'mfg-operation-complete-test-0001',
         ]);
