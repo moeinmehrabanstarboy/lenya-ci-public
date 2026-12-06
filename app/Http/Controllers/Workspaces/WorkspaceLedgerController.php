@@ -154,6 +154,7 @@ class WorkspaceLedgerController extends Controller
 
         return Inertia::render('workspaces/ledger/index', [
             'canManage' => $authorization->canManage($workspace, $tenant, $request->user()),
+            'canManageWorkspaceWide' => $branchScope === null && $authorization->canManage($workspace, $tenant, $request->user()),
             'canViewReports' => $canViewReports,
             'workspace' => [
                 'id' => $workspace->getKey(),
