@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - assistant-2-manufacturing-project-accounting
+      - assistant-2-manufacturing-costing
   workflow_dispatch:
 
 permissions:
