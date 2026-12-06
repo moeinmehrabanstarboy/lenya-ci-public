@@ -309,11 +309,11 @@ void test('workspace dashboard exposes customer and integration modules through 
     );
     assert.match(
         controller,
-        /'canManageCustomerModules' => \\$canManageCustomerModules/,
+        /'canManageCustomerModules' => [$]canManageCustomerModules/,
     );
     assert.match(
         controller,
-        /'canViewApiTokens' => \\$canViewApiTokens/,
+        /'canViewApiTokens' => [$]canViewApiTokens/,
     );
     assert.match(controller, /workspaceWideAccess->assert/);
 });
