@@ -1227,7 +1227,21 @@ final class ProjectAccountingService
 
     public function issueContractGuarantee(int $workspaceId, int $contractId, User $actor, array $data): int
     {
-        return DB::transaction(function () use ($workspaceId, $contractId, $actor, $data): int {
+        // Verify the exact private document snapshot before opening the write
+        // transaction so integrity-failure Audit events are not rolled back with
+        // a rejected guarantee mutation.
+        $verifiedDocumentProjectId = null;
+        if (isset($data['document_id']) && $data['document_id'] !== '') {
+            $verifiedDocument = $this->resolvePrivateDocument(
+                $workspaceId,
+                (int) $data['document_id'],
+                $actor,
+                false,
+            );
+            $verifiedDocumentProjectId = (int) $verifiedDocument['project_id'];
+        }
+
+        return DB::transaction(function () use ($workspaceId, $contractId, $actor, $data, $verifiedDocumentProjectId): int {
             [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true, true);
             $contract = DB::table('project_accounting_contracts')
                 ->where('tenant_id', $tenant->getKey())
@@ -1236,8 +1250,10 @@ final class ProjectAccountingService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $contract) {
-                abort(404);
+            if (! $contract || $contract->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'contract_id' => 'ضمانت فقط برای قرارداد فعال ثبت می‌شود.',
+                ]);
             }
 
             $this->project(
@@ -1376,19 +1392,12 @@ final class ProjectAccountingService
                 ]);
             }
 
-            if ($documentId !== null) {
-                $document = $this->resolvePrivateDocument(
-                    $workspaceId,
-                    $documentId,
-                    $actor,
-                    false,
-                );
-
-                if ((int) $document['project_id'] !== (int) $contract->project_id) {
-                    throw ValidationException::withMessages([
-                        'document_id' => 'مدرک باید متعلق به همین پروژه قرارداد باشد.',
-                    ]);
-                }
+            if ($documentId !== null
+                && ($verifiedDocumentProjectId === null
+                    || $verifiedDocumentProjectId !== (int) $contract->project_id)) {
+                throw ValidationException::withMessages([
+                    'document_id' => 'مدرک باید متعلق به همین پروژه قرارداد باشد.',
+                ]);
             }
 
             $latestApprovedRevisionId = (int) DB::table('project_accounting_contract_revisions')
