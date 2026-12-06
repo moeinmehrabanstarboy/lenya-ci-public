@@ -593,3 +593,39 @@ Base branch HEAD: `fe207422ab5c9977b0589a1c09fa03f748e8e3d6`
 - New complete validation run `47701175290` is running against exact code SHA `1cb4755c4a04d25bc0e40b043bb538d98f05b92f`; Security has succeeded, while Quality build, MySQL suite and Payment are still running.
 - Current code SHA under validation: `1cb4755c4a04d25bc0e40b043bb538d98f05b92f`.
 - Branch Progress update itself uses only `docs/coordination/progress/**`, which is ignored by the validation workflow; it does not change application code or the tested source tree.
+
+
+## Planned implementation checkpoint — inventory cost journals for sales and partial returns
+
+Current branch HEAD before this plan: `ea677fdfcf6dcf38487abbaf859bb0c0e183d3fc`.
+
+### Goal
+Align perpetual moving weighted-average stock movements with the existing shared general ledger without creating a second ledger or changing historic posted entries.
+
+### Planned behaviour
+- Supplier payable posting uses the latest Finance-approved `inventory_asset` mapping when one exists; the existing system chart inventory account `1200` remains the compatibility path only while the Workspace has not configured a manufacturing inventory mapping.
+- Sale finalization reads the exact `sale` inventory movement cost snapshots created in the same outer transaction. For tracked-stock lines, it posts a balanced COGS debit / Inventory credit using the same weighted-average total and organization base currency. An unpriced or foreign-currency movement must not create a zero or guessed cost entry.
+- Add a Finance-managed optional `cost_of_goods_sold_expense` mapping role to choose the COGS debit account. When not configured, use the existing system COGS chart account `5000`; do not create an arbitrary account.
+- Add an immutable source-to-journal link table for sale cost journals and sale-return cost journals. Each source record snapshots the exact historic inventory and COGS chart-account IDs, journal entry ID, cost amount, currency, actor, and idempotency data. It is not a second ledger: all entries remain in the official `ledger_entries` / `ledger_lines`.
+- Partial sale returns compute cost from the original weighted-average cost snapshot used by the shared inventory restore. If the original sale has a cost-journal link, post a proportional Inventory debit / COGS credit against the exact accounts in that original link. If the sale predates this integration and has no link, do not fabricate a COGS reversal.
+- Any return that requires a financial cost journal requires Finance Manage. Its stock restoration, cost journal and link row stay within the same surrounding transaction; failure rolls back the stock return.
+- Purchase payable and sale cost mapping IDs are resolved under the exact Tenant + Workspace. Revisions for past sales remain discoverable through immutable source links; returns never use the current mapping in place of historical accounts.
+
+### Planned files
+- New migration: `database/migrations/2026_12_06_120000_create_operations_inventory_cost_journal_links.php` (composite Tenant/Workspace FKs, official Ledger FK, chart-account snapshot FKs, unique source and idempotency keys, MySQL/SQLite immutability triggers).
+- `app/Services/Financial/FinancialDocumentService.php` (mapped inventory account, sale COGS journal, partial return COGS reversal, purchase payable mapped account).
+- `app/Services/Operations/SharedOperationsService.php` (pass exact return movement cost snapshot into shared financial reversal).
+- `app/Services/Manufacturing/ManufacturingLedgerAccountMappingService.php`, `app/Http/Controllers/Manufacturing/ManufacturingController.php`, `routes/manufacturing.php`, `resources/js/pages/workspaces/manufacturing/index.tsx` (third optional COGS expense mapping role).
+- `app/Services/Audit/RecordAuditEvent.php` (Audit subject/event allowlists, tenant/workspace subject check).
+- `tests/Feature/Operations/SharedOperationsServiceTest.php`, `tests/Feature/Manufacturing/ManufacturingWorkflowTest.php` (priced stock fixtures, ledger line/account snapshot and partial return assertions).
+- This Progress file.
+
+### Constraints
+- No CI/PHPUnit/Build/security workflow until feature freeze/final validation, per owner instruction.
+- No changes to `development`, `main`, other assistant branches, payroll, subscription, tax or cheques.
+- Never alter existing journal rows; new sale-return journal is a new compensating entry.
+- Decimal only; no Float; no zero-valued cost when valuation is missing.
+- If source cost/currency snapshot or original posting account references are missing, fail closed or leave a clearly legacy/unposted source without inventing a value.
+
+### Exact next step
+Implement the migration and Finance-approved COGS mapping role; then adapt payable/sale/partial-return journal flows and add focused Feature coverage. Commit each logical slice and update this file before the next slice.
