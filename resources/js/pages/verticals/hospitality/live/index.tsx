@@ -209,6 +209,35 @@ const requestKey = () =>
         Math.random().toString(36).slice(2);
 const money = (amount: string | null, currency: string | null) =>
     amount === null ? '—' : amount + ' ' + (currency ?? '');
+
+const compareDecimalAmounts = (left: string, right: string): number | null => {
+    const toScaledInteger = (value: string): string | null => {
+        const match = /^(0|[1-9][0-9]{0,15})(?:\\.([0-9]{1,4}))?$/.exec(
+            value.trim(),
+        );
+
+        if (!match) return null;
+
+        return (match[1] + (match[2] ?? '').padEnd(4, '0')).replace(
+            /^0+(?=\\d)/,
+            '',
+        );
+    };
+
+    const normalizedLeft = toScaledInteger(left);
+    const normalizedRight = toScaledInteger(right);
+
+    if (normalizedLeft === null || normalizedRight === null) return null;
+    if (normalizedLeft.length !== normalizedRight.length) {
+        return normalizedLeft.length < normalizedRight.length ? -1 : 1;
+    }
+
+    return normalizedLeft === normalizedRight
+        ? 0
+        : normalizedLeft < normalizedRight
+          ? -1
+          : 1;
+};
 const nightsBetween = (arrival: string, departure: string) => {
     const start = new Date(arrival + 'T00:00:00');
     const end = new Date(departure + 'T00:00:00');
@@ -691,11 +720,18 @@ export default function HospitalityLiveOperations() {
     function settleFolio(stay: Stay) {
         const accountId = settlementAccounts[stay.id] ?? '';
         const amount = settlementAmounts[stay.id] ?? stay.folio_remaining ?? '';
+        const amountComparedToZero = compareDecimalAmounts(amount, '0');
+        const amountComparedToRemaining = compareDecimalAmounts(
+            amount,
+            stay.folio_remaining ?? '0',
+        );
+
         if (
             !accountId ||
-            !amount ||
-            Number(amount) <= 0 ||
-            Number(amount) > Number(stay.folio_remaining ?? 0)
+            amountComparedToZero === null ||
+            amountComparedToZero <= 0 ||
+            amountComparedToRemaining === null ||
+            amountComparedToRemaining > 0
         ) {
             setNotice(
                 'حساب دریافت وجه و مبلغ معتبر حداکثر تا مانده پرونده را انتخاب کنید.',
