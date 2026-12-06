@@ -14,13 +14,13 @@ class LedgerLine extends Model
     {
         static::updating(function (self $record): void {
             throw new AuthorizationException(
-                'Posted ledger records are immutable.'
+                'Posted ledger records are immutable.',
             );
         });
 
         static::deleting(function (self $record): void {
             throw new AuthorizationException(
-                'Posted ledger records are immutable.'
+                'Posted ledger records are immutable.',
             );
         });
     }
