@@ -1,0 +1,49 @@
+name: Assistant 1 test formatter
+
+on:
+  pull_request:
+    branches:
+      - development
+    types:
+      - synchronize
+      - opened
+      - reopened
+    paths:
+      - '.github/workflows/assistant1-test-format.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.event.pull_request.head.ref == 'assistant-1-compliance-operations' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout assistant branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install exact frontend dependencies
+        run: npm ci
+
+      - name: Format updated contract test with repository Oxfmt
+        run: ./node_modules/.bin/vp fmt --write tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+
+      - name: Commit formatted test to assistant branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+          if git diff --cached --quiet; then
+            echo "Contract test is already formatted."
+          else
+            git commit -m "style(test): apply repository Oxfmt to budget date contract"
+            git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
+          fi
