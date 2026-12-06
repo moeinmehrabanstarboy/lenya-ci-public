@@ -470,4 +470,34 @@ final class WebhookDeliveryQueueTest extends TestCase
     }
 
 
+
+    public function test_stale_failed_callback_cannot_mark_a_new_manual_retry_generation_failed(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Webhook failed callback generation fencing');
+        $endpointId = $this->endpoint($owner, $tenant->getKey(), $workspace->getKey(), ['sale.posted']);
+        $deliveryId = (int) DB::table('api_webhook_deliveries')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'endpoint_id' => $endpointId,
+            'event_key' => 'sale.posted',
+            'idempotency_key' => 'webhook:failed-generation:'.$endpointId.':9011',
+            'payload' => json_encode(['id' => 'generation-failed-event', 'event' => 'sale.posted', 'data' => []], JSON_THROW_ON_ERROR),
+            'status' => 'queued',
+            'attempts' => 6,
+            'manual_retry_count' => 1,
+            'next_attempt_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(WebhookService::class)->markFailed($deliveryId, 0);
+
+        $this->assertDatabaseHas('api_webhook_deliveries', [
+            'id' => $deliveryId,
+            'status' => 'queued',
+            'manual_retry_count' => 1,
+        ]);
+    }
+
+
 }

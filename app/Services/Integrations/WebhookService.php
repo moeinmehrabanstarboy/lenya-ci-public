@@ -602,9 +602,10 @@ final class WebhookService
                 ->where('tenant_id', $delivery->tenant_id)
                 ->where('workspace_id', $delivery->workspace_id)
                 ->where('id', $deliveryId)
-                ->first(['status', 'attempts']);
+                ->first(['status', 'attempts', 'manual_retry_count']);
 
-            if (! $current || (int) $current->attempts !== $attempt) {
+            if (! $current || (int) $current->attempts !== $attempt
+                || (int) $current->manual_retry_count !== $generation) {
                 return;
             }
 
@@ -622,6 +623,7 @@ final class WebhookService
                 $endpoint,
                 $deliveryId,
                 $attempt,
+                $generation,
                 null,
                 $exception instanceof ValidationException ? 'Webhook URL validation failed.' : 'Webhook delivery failed due to a network, TLS, or provider error.',
                 $retryable,
