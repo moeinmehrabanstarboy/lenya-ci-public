@@ -31,6 +31,8 @@ type Props = {
     branches: Option[];
     currencies: string[];
     canManage: boolean;
+    canManageWorkspaceWide: boolean;
+    today: string;
 };
 
 type BudgetForm = {
@@ -43,14 +45,6 @@ type BudgetForm = {
     branch_id: string;
 };
 
-function localDateString(): string {
-    const date = new Date();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-
-    return `${date.getFullYear()}-${month}-${day}`;
-}
-
 export default function WorkspaceBudgets({
     workspace,
     budgets,
@@ -58,8 +52,9 @@ export default function WorkspaceBudgets({
     branches,
     currencies,
     canManage,
+    canManageWorkspaceWide,
+    today,
 }: Props) {
-    const today = localDateString();
     const statusMutationRef = useRef(false);
     const [pendingBudgetId, setPendingBudgetId] = useState<number | null>(null);
     const [statusFeedback, setStatusFeedback] = useState<{
@@ -328,7 +323,9 @@ export default function WorkspaceBudgets({
                                         )
                                     }
                                 >
-                                    <option value="">کل فضای کاری</option>
+                                    {canManageWorkspaceWide && (
+                                        <option value="">کل فضای کاری</option>
+                                    )}
                                     {branches.map((branch) => (
                                         <option
                                             key={branch.id}
