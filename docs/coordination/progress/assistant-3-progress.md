@@ -886,3 +886,24 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
   - `tests/Feature/Payments/VandarCheckoutTest.php`
 - Updated Vandar IPG callback and audit tests have not yet been executed.
 - Latest application code SHA: `5d01fd33714d492f6ac9f4172e90d2aa145bde13`.
+
+
+## Vandar IPG scheduled reconciliation — implementation plan
+
+### Finding
+- Browser callback now ignores the supplied payment_status and uses only Vandar transaction + verify API results.
+- An abandoned IPG checkout with a provider token can be safely re-queried using the same existing `complete(token)` flow, which checks amount, factor number and final transaction ID and activates only after provider verification.
+- The current scheduled `payments:vandar-reconcile` command only reconciles direct-debit withdrawals; pending IPG sessions are retried only when the browser returns.
+
+### Planned correction
+1. Add a bounded `VandarCheckoutService::reconcilePendingPayments` method that scans only old pending Vandar IPG rows with a persisted checkout token.
+2. Claim each reconciliation attempt under a Payment row lock and store a five-minute cooldown checkpoint in `tax_snapshot` so multiple scheduled workers cannot flood the provider.
+3. Reuse the exact `complete(token)` server-side transaction/verify flow; never invent a second lookup endpoint or token and never create another Payment.
+4. Unknown, incomplete, failed-to-verify or timeout responses remain pending and eligible for a later reconciliation; do not mark failed based on undocumented response codes.
+5. Extend `payments:vandar-reconcile` to report direct-debit and IPG reconciliations separately. Keep its existing scheduler cadence.
+6. Add tests for a successful abandoned IPG payment recovered by the command, and an ambiguous provider response that remains pending and is not retried before its cooldown expires.
+
+### Constraints
+- Use only the already implemented transaction and verify endpoints and their validated response schema.
+- The provider checkout activation gate remains false by default; reconciliation only applies to existing payment liabilities.
+- The same Payment row/token/idempotency context must be retained for every retry.
