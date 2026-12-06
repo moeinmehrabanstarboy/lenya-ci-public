@@ -403,7 +403,7 @@
 - Added regression contract `Store catalog validation errors are announced to assistive technology` in `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`.
 - Commits: `a4ae75311b8e6d6a110d3f39e518e519dd99ac32` (accessible server-error summary), `06ccfd7c85f4a19e045c137a809e80466c95ab83` (regression contract), followed by this progress checkpoint.
 - Test execution status: the new regression test and the wider test suite have **not** been run; this is intentional until Feature Freeze. The contract test is added, not reported as passing. Browser/screen-reader, WAMP and mobile testing remain unavailable here.
-- Overall implementation estimate: **33%**. This remains an estimate of mission scope completed, not test coverage or release readiness.
+- Overall implementation estimate: **34%**. This remains an estimate of mission scope completed, not test coverage or release readiness.
 - Next: continue the vertical transaction/concurrency audit (restaurant split-bill settlement/order completion, Gaming station/session release, Hospitality reservation/date/folio transitions), then review common-operation filters, finance visibility and mobile/keyboard flows. Keep PR #67 Draft and do not merge. Run the full CI matrix only after Feature Freeze.
 
 ## Recovery checkpoint — Hospitality exact-amount UX and transaction audit (2026-12-06)
@@ -418,4 +418,15 @@
 - No tests or CI were run after these changes; the new contract has been added but is not reported as passing. Browser-based numeric-entry behavior, WAMP, mobile, and simultaneous reservation/settlement scenarios remain unverified here.
 - Overall implementation estimate: **33%**. This reflects the progress in source review and the specific UX correction only; it is not a readiness or test-coverage score.
 - Next: continue auditing Restaurant split-bill/order settlement and Gaming station/session interactions, then audit shared-operation customer/supplier filters and financial-field visibility. Check the latest CI state only after Feature Freeze; keep PR #67 Draft and unmerged.
+
+## Recovery checkpoint — Restaurant reservation/table lock-order correction (2026-12-06)
+
+- Continued the Restaurant transaction audit after verifying the Hospitality precision changes.
+- Identified a lock-order inversion in `RestaurantService::createOrder()`: dine-in order creation locked the dining table before the associated arrived reservation, while reservation transitions lock the reservation before updating the table. Concurrent order creation and reservation cancellation could therefore deadlock on MySQL/InnoDB.
+- Corrected the order path: validate that a reservation is allowed only for dine-in with a table; lock the matching arrived reservation first using Tenant + Workspace + Branch + reservation ID + table ID + active time-window predicates; then lock the dining table. The already-locked reservation instance is reused for the final status guard and transition to `seated`; the later redundant reservation SELECT/lock was removed. No order, financial, inventory, or route contract was changed.
+- Added regression contract `Restaurant dine-in order locks the arrived reservation before its dining table` to `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`.
+- Commits: `439105d957b2a9b43b6fb8bc23422c57b021a606` (align reservation/table lock order), `53679639349797d62db0a1970e1e8baad0fca239` (lock-order regression contract), followed by this progress checkpoint.
+- Reviewed the existing Restaurant Feature test files: `RestaurantBranchAccessTest.php`, `RestaurantReservationWorkflowTest.php`, and `RestaurantWorkflowTest.php`. No concurrency test was added or executed in this checkpoint; the static regression contract is added but remains unrun until Feature Freeze.
+- Current overall implementation estimate: **34%**. This reflects the code-level lock-order correction plus recent Hospitality precision and Store accessibility work; it does not represent verified concurrency safety or passing CI.
+- Next: inspect the remaining Restaurant reservation/order transition lock paths for inversions, then complete the Gaming session/reservation concurrency audit and common-operation party filter review. Keep PR #67 Draft and unmerged.
 
