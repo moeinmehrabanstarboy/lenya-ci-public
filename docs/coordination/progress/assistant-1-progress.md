@@ -6,8 +6,8 @@
 - Dedicated branch: `assistant-1-compliance-operations`
 - Baseline commit: `fc750dadbe363bed89bd9e4562587d311f4103ad`
 - Baseline parent / development snapshot: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Last completed checkpoint commit: `cf8d5a56ebe0f6c59cbfd7c9a772d4fd61d8adea` (cash-flow CSV implementation checkpoint)
-- Status: Recovery completed; initial cash-flow forecast CSV gap implemented. Source audit continues. No test suite has been run on this branch yet.
+- Last completed checkpoint commit: `fbb86a9cfdcef498a3c86650f70558309b3fac3e` (absence recording and payroll fail-closed regression coverage)
+- Status: Recovery completed; cash-flow forecast CSV and absence/fail-closed payroll slice implemented. Regression tests added but intentionally not executed before feature freeze.
 
 ## Verified repository state at start
 - Dedicated branch exists and pointed to `fc750dadbe363bed89bd9e4562587d311f4103ad`.
@@ -38,11 +38,14 @@
 ## In progress
 - Audit of inherited payroll, tax outbox, cheque, working-calendar, bank-allocation and forecast implementation continues; presence of code is not treated as full verification.
 - Source audit found another gap: no explicit absence entry type exists in the time-entry API/UI/schema enum contract, and monthly payroll silently ignores approved leave/overtime inputs while non-monthly calculations fail closed. No approved legal/contract policy was found in the repository to value these entries.
-- Before implementation: add an explicit absence time entry and immutable time-summary field, and move leave/absence/overtime fail-closed validation to a common guard across all pay frequencies. Keep raw entries recorded for audit, but do not infer deductions, premiums or paid status for absence.
-- Planned files: `app/Services/Payroll/PayrollTimeEntryService.php`, `app/Http/Controllers/Workspaces/WorkspacePayrollTimeEntryController.php`, `app/Services/Payroll/CalculatePayrollRun.php`, `resources/js/pages/workspaces/payroll/time-entries/index.tsx`, `tests/Feature/Payroll/PayrollTimeEntryTest.php`, `database/migrations/2026_12_06_100000_add_absence_minutes_to_payroll_slip_time_summaries.php`.
+- Added `absence` to the time-entry service, controller validation and RTL UI. Absence is recorded with minutes and optional note; no paid/unpaid classification or deduction is guessed.
+- Added `absence_minutes` to immutable payroll slip time summaries through an additive migration.
+- Added a common calculator guard across monthly/hourly/daily/weekly runs; any approved leave, absence or overtime blocks payroll until a versioned approved valuation policy exists.
+- Added regression coverage for absence record/approval and for monthly runs failing closed for each of leave, absence and overtime.
+- No tests executed yet; testing remains deferred to feature freeze as instructed.
 
 ## Remaining
-- Verify all requested payroll features and policy gates, including the absence-recording/fail-closed slice now planned.
+- Verify all requested payroll features and policy gates; absence recording and common fail-closed payroll behavior are implemented but pending test execution.
 - Verify official insurance/tax sources and legally versioned rule-set architecture; do not activate unapproved rates.
 - Verify official electronic tax invoice provider contract and authorized sandbox; leave provider unconfigured without them.
 - Verify complete cheque/checkbook lifecycle, printing, CSV exports and due-date calendar.
@@ -58,10 +61,16 @@
 - `routes/advanced-finance.php` — throttled export route.
 - `resources/js/pages/workspaces/financial-analytics/index.tsx` — forecast CSV download link.
 - `tests/Feature/Financial/FinancialReportTest.php` — CSV response regression test.
-- Payroll/absence files are planned but not yet changed.
+- `app/Services/Payroll/PayrollTimeEntryService.php` — explicit absence record.
+- `app/Http/Controllers/Workspaces/WorkspacePayrollTimeEntryController.php` — accepts absence type.
+- `app/Services/Payroll/CalculatePayrollRun.php` — absence summary and common fail-closed guard.
+- `resources/js/pages/workspaces/payroll/time-entries/index.tsx` — absence UI and policy warning.
+- `tests/Feature/Payroll/PayrollTimeEntryTest.php` — absence record/approval regression.
+- `tests/Feature/Payroll/CalculatePayrollRunTest.php` — monthly leave/absence/overtime fail-closed regression.
+- `database/migrations/2026_12_06_100000_add_absence_minutes_to_payroll_slip_time_summaries.php` — additive summary column.
 
 ## Partially changed files
-- None; forecast CSV slice is implemented, test added but not executed.
+- No partial working-tree files; both feature slices are committed. Regression tests have not been executed.
 
 ## Technical decisions
 - Shared accounting must use the existing shared ledger posting service. Do not create a parallel ledger.
@@ -83,16 +92,18 @@
 - Historical PR #62 CI evidence: see above; it must not be described as a current-SHA rerun.
 - Last validation SHA: none for this new workstream yet.
 - Validation percentage: 0% (current branch SHA has not been tested or linted).
-- Development completion estimate: 15% (recovery plus one discrete export gap completed; the broad mission remains under audit).
+- Development completion estimate: 22% (two discrete gaps closed; inherited modules and legal/policy gates remain under source audit).
+- Current branch head: `fbb86a9cfdcef498a3c86650f70558309b3fac3e`.
 
 ## Last successful action
 - Read repository, branch, baseline commit, development tree and merged PR #62 metadata.
 - Created and updated the recovery file.
 - Implemented and committed the cash-flow CSV endpoint, route, UI link and regression test.
 - Re-fetched the modified PHP and test ranges and confirmed corrected UTF-8/escaping literals in GitHub source.
+- Implemented and committed absence records, UI/controller/service contract, immutable summary column, fail-closed payroll guard and regression tests.
 
 ## Last unsuccessful action
 - Attempt to fetch this progress path before creation returned HTTP 404, confirming it did not yet exist.
 
 ## Exact next step
-- Implement the absence entry type and common fail-closed payroll calculation guard (monthly, hourly, daily and weekly), add the absence summary migration and regression coverage, then checkpoint. Do not execute tests yet.
+- Audit `CalculatePayrollRun` tests and payroll correction/contract snapshots for compatibility with the new guard, then inspect tax profile/outbox maker-checker behavior and provider configuration. Continue to defer test execution until feature freeze.
