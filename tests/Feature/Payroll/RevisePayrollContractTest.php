@@ -44,12 +44,12 @@ class RevisePayrollContractTest extends TestCase
             'مرکز هزینه قبلی',
             (int) $branch->getKey(),
         );
+        // A workspace-wide cost center may be assigned to a branch-scoped contract.
         $replacementCenter = app(CreateCostCenter::class)->execute(
             $workspace,
             $owner,
             'HR-NEW',
-            'مرکز هزینه جدید',
-            (int) $branch->getKey(),
+            'مرکز هزینه عمومی جدید',
         );
 
         $previous = app(CreatePayrollContract::class)->execute($workspace, $owner, [
