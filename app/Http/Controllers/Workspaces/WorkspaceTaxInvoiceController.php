@@ -1201,25 +1201,39 @@ final class WorkspaceTaxInvoiceController extends Controller
                 ->values()
                 ->all();
 
-        $record = DB::table('tax_invoice_outbox')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $lockedWorkspace->getKey())
-            ->where('id', $submission)
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+        $record = DB::table('tax_invoice_outbox as outbox')
+            ->leftJoin('tax_invoice_profiles as profiles', function ($join): void {
+                $join->on('profiles.id', '=', 'outbox.tax_profile_id')
+                    ->on('profiles.tenant_id', '=', 'outbox.tenant_id')
+                    ->on('profiles.workspace_id', '=', 'outbox.workspace_id');
+            })
+            ->where('outbox.tenant_id', $tenant->getKey())
+            ->where('outbox.workspace_id', $lockedWorkspace->getKey())
+            ->where('outbox.id', $submission)
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('outbox.branch_id', $branchScope))
             ->first([
-                'id',
-                'branch_id',
-                'invoice_uid',
-                'payload_ciphertext',
-                'payload_hash',
-                'status',
-                'provider_key',
-                'provider_tracking_id',
-                'submitted_at',
-                'confirmed_at',
+                'outbox.id',
+                'outbox.branch_id',
+                'profiles.branch_id as tax_profile_branch_id',
+                'outbox.invoice_uid',
+                'outbox.payload_ciphertext',
+                'outbox.payload_hash',
+                'outbox.status',
+                'outbox.provider_key',
+                'outbox.provider_tracking_id',
+                'outbox.submitted_at',
+                'outbox.confirmed_at',
             ]);
 
         abort_unless($record, 404);
+
+        if ($branchScope !== null) {
+            abort_unless(
+                $record->tax_profile_branch_id !== null
+                    && (int) $record->tax_profile_branch_id === (int) ($record->branch_id ?? 0),
+                404,
+            );
+        }
 
         try {
             $json = Crypt::decryptString((string) $record->payload_ciphertext);
