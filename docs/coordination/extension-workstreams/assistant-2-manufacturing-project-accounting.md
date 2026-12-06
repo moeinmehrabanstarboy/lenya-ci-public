@@ -334,3 +334,14 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - Feature test update `8c42e14634eedaa2d006e4d969c4a5f62b1275d7` now asserts that both the corrected original and a not-yet-approved draft correction have zero payable balance; the original also rejects attempted settlement.
 - Frontend contract update `6fa4c8f9566584c355e47111f99b71a978890725` requires the eligible-status guard and the linked UI state contract.
 - No tests/build/CI pass is claimed for these latest changes; final exact-SHA validation remains pending.
+
+
+## 17. Operator time-log overlap and concurrency protection — 2026-12-06
+
+- Code review found that the existing operator time-log mutation validated membership and idempotency but did not reject overlapping time entries for the same operator across distinct production orders. This could double-count labor minutes.
+- Service fix `f8a17de8f9acd275446ce23d5f37a79c6aa63584` now locks the operator's active Workspace membership row to serialize concurrent time-log writes for that operator within the Workspace; it validates branch-specific operator roles against an active branch; and rejects any interval intersecting a previously recorded interval for the same operator in that Tenant/Workspace.
+- The idempotency lookup precedes overlap rejection, so replaying the same key and payload returns the original log without adding actual minutes again. Adjacent intervals whose end/start boundaries are equal remain valid.
+- Timestamp parsing is normalized to the application's configured timezone before hashing, comparison and persistence (`6247a04ed15254aeb7171fc846b8e347b8f3e15f`).
+- Feature regression `84dcdb6b1591e11b3c51e1c5e87aa084b1234111` covers same-key retry, the no-double-count assertion, an overlapping attempt on another production order, and a valid back-to-back interval.
+- Frontend source-contract regression `4e182b707ff93acb4aa2673e36af7179278d5df2` requires the overlap guard, membership lock and regression scenario.
+- These scenarios are authored, not executed. Final MySQL 8.4 validation must exercise the row-lock serialization behavior; SQLite and frontend checks remain part of the final matrix.
