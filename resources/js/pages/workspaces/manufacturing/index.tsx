@@ -151,6 +151,7 @@ type ProductionOrder = {
 };
 type PageProps = {
     workspace: { id: number; name: string };
+    asOfDate: string;
     canManage: boolean;
     canViewFinance: boolean;
     canManageFinance: boolean;
@@ -518,8 +519,16 @@ export default function ManufacturingIndex() {
     });
 
     const approvedBoms = useMemo(
-        () => props.boms.filter((bom) => bom.status === 'approved'),
-        [props.boms],
+        () =>
+            props.boms
+                .filter(
+                    (bom) =>
+                        bom.status === 'approved' &&
+                        (!bom.valid_from || bom.valid_from <= props.asOfDate) &&
+                        (!bom.valid_until || bom.valid_until >= props.asOfDate),
+                )
+                .sort((a, b) => b.version - a.version),
+        [props.asOfDate, props.boms],
     );
     const selectableBomItems = useMemo(() => {
         const result: Array<{ item: BomItemOption; depth: number }> = [];
@@ -540,7 +549,7 @@ export default function ManufacturingIndex() {
                     result.push({ item, depth });
                 }
 
-                if (item.supply_mode !== 'explode') continue;
+                if (!['explode', 'manufacture'].includes(item.supply_mode)) continue;
 
                 const selectedProductId = Number(
                     orderForm.data.alternatives[String(item.id)] ??
@@ -751,6 +760,18 @@ export default function ManufacturingIndex() {
 
     function submitOrder(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        const selectableItemIds = new Set(
+            selectableBomItems.map(({ item }) => String(item.id)),
+        );
+        orderForm.transform((data) => ({
+            ...data,
+            alternatives: Object.fromEntries(
+                Object.entries(data.alternatives).filter(
+                    ([itemId, alternativeId]) =>
+                        selectableItemIds.has(itemId) && alternativeId !== '',
+                ),
+            ),
+        }));
         orderForm.post(base + '/orders', {
             preserveScroll: true,
             onSuccess: () => {
@@ -1299,7 +1320,8 @@ export default function ManufacturingIndex() {
                                                 orderForm.errors.warehouse_id ||
                                                 orderForm.errors
                                                     .planned_quantity ||
-                                                orderForm.errors.idempotency_key
+                                                orderForm.errors.idempotency_key ||
+                                                orderForm.errors.alternatives
                                             }
                                         />
                                         <div className="sm:col-span-2 lg:col-span-3">
