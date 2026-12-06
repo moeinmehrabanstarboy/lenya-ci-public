@@ -3126,6 +3126,21 @@ class RestaurantService
                 ]);
             }
 
+            // Keep the reservation -> dining table lock order used by order
+            // creation and reservation transitions. This avoids reversing the
+            // shared table/reservation dependency during cancellation.
+            $reservation = null;
+            if ($normalized['next_status'] === 'cancelled' && $order->reservation_id !== null) {
+                $reservation = DB::table('restaurant_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $order->reservation_id)
+                    ->where('status', 'seated')
+                    ->lockForUpdate()
+                    ->first();
+            }
+
             $nextRevision = (int) $order->revision + 1;
             DB::table('restaurant_orders')
                 ->where('tenant_id', $tenant->getKey())
@@ -3160,17 +3175,7 @@ class RestaurantService
                 }
             }
 
-            if ($normalized['next_status'] === 'cancelled' && $order->reservation_id !== null) {
-                $reservation = DB::table('restaurant_reservations')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('branch_id', $branch->id)
-                    ->where('id', $order->reservation_id)
-                    ->where('status', 'seated')
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($reservation) {
+            if ($reservation !== null) {
                     DB::table('restaurant_reservations')
                         ->where('tenant_id', $tenant->getKey())
                         ->where('workspace_id', $workspace->getKey())
