@@ -715,6 +715,14 @@ final class PayrollRunCorrectionService
 
             $this->authorizeCorrection($lockedWorkspace, $actor, $run->branch_id === null ? null : (int) $run->branch_id);
 
+            $this->authorization->assertBranchAccess(
+                $lockedWorkspace,
+                $actor,
+                'finance.manage',
+                $run->branch_id === null ? null : (int) $run->branch_id,
+                true,
+            );
+
             if ($correction->status === 'posted'
                 && $correction->reversal_journal_entry_id !== null
                 && $correction->journal_entry_id !== null) {
