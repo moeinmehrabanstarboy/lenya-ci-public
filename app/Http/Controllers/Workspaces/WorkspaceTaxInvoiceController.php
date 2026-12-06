@@ -733,7 +733,6 @@ final class WorkspaceTaxInvoiceController extends Controller
         return back()->with('success', 'پروفایل برای بررسی داخلی ارسال شد؛ اتصال و ارسال واقعی همچنان غیرفعال است.');
     }
 
-
     public function approveProfileForSandbox(
         Workspace $workspace,
         int $profile,
@@ -848,7 +847,6 @@ final class WorkspaceTaxInvoiceController extends Controller
         return back()->with('success', 'پروفایل پس از بررسی داخلی برای آزمون Sandbox آماده شد؛ این وضعیت تأیید سازمان امور مالیاتی نیست.');
     }
 
-
     public function createSaleSnapshot(
         Workspace $workspace,
         int $saleOrder,
@@ -947,7 +945,6 @@ final class WorkspaceTaxInvoiceController extends Controller
             'updated_at' => now(),
         ]);
     }
-
 
     public function rejectProfile(
         Workspace $workspace,
@@ -1058,8 +1055,6 @@ final class WorkspaceTaxInvoiceController extends Controller
 
         return back()->with('success', 'پروفایل در بررسی داخلی رد شد؛ دلیل و سابقه آن ثبت شد.');
     }
-
-
 
     public function cancelSubmission(
         Workspace $workspace,
@@ -1173,8 +1168,6 @@ final class WorkspaceTaxInvoiceController extends Controller
 
         return back()->with('success', 'Snapshot داخلی لغو شد؛ امکان تهیه نسخه اصلاح‌شده وجود دارد و هیچ ارسال خارجی انجام نشده است.');
     }
-
-
 
     public function downloadInternalSnapshot(
         Workspace $workspace,

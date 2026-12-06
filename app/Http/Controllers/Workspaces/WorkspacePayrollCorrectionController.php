@@ -10,8 +10,8 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -451,6 +451,7 @@ final class WorkspacePayrollCorrectionController extends Controller
 
         return back()->with('success', 'ثبت قبلی به‌صورت معکوس برگشت و سند جایگزین متوازن در دفترکل ثبت شد.');
     }
+
     /**
      * Decrypt a stored correction snapshot without exposing its ciphertext to
      * Inertia. Invalid legacy snapshots are omitted rather than breaking review.

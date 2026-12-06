@@ -83,130 +83,130 @@ final class DeliverChequeReminders extends Command
                 $currentTenant->set($tenant);
 
                 DB::transaction(function () use (
-                $reminder,
-                $permissions,
-                &$delivered,
-            ): void {
-                $locked = DB::table('financial_cheque_reminders')
-                    ->where('tenant_id', $reminder->tenant_id)
-                    ->where('workspace_id', $reminder->workspace_id)
-                    ->where('id', $reminder->id)
-                    ->lockForUpdate()
-                    ->first(['id', 'status', 'notified_at', 'branch_id']);
+                    $reminder,
+                    $permissions,
+                    &$delivered,
+                ): void {
+                    $locked = DB::table('financial_cheque_reminders')
+                        ->where('tenant_id', $reminder->tenant_id)
+                        ->where('workspace_id', $reminder->workspace_id)
+                        ->where('id', $reminder->id)
+                        ->lockForUpdate()
+                        ->first(['id', 'status', 'notified_at', 'branch_id']);
 
-                if (! $locked || $locked->status !== 'pending' || $locked->notified_at !== null) {
-                    return;
-                }
+                    if (! $locked || $locked->status !== 'pending' || $locked->notified_at !== null) {
+                        return;
+                    }
 
-                $chequeStatus = DB::table('financial_cheques')
-                    ->where('tenant_id', $reminder->tenant_id)
-                    ->where('workspace_id', $reminder->workspace_id)
-                    ->where('id', $reminder->cheque_id)
-                    ->lockForUpdate()
-                    ->value('status');
+                    $chequeStatus = DB::table('financial_cheques')
+                        ->where('tenant_id', $reminder->tenant_id)
+                        ->where('workspace_id', $reminder->workspace_id)
+                        ->where('id', $reminder->cheque_id)
+                        ->lockForUpdate()
+                        ->value('status');
 
-                if (! in_array($chequeStatus, ['registered', 'deposited', 'issued', 'returned'], true)) {
+                    if (! in_array($chequeStatus, ['registered', 'deposited', 'issued', 'returned'], true)) {
+                        DB::table('financial_cheque_reminders')
+                            ->where('tenant_id', $reminder->tenant_id)
+                            ->where('workspace_id', $reminder->workspace_id)
+                            ->where('id', $reminder->id)
+                            ->update(['status' => 'cancelled', 'updated_at' => now()]);
+
+                        DB::table('financial_cheque_reminder_events')->insert([
+                            'tenant_id' => $reminder->tenant_id,
+                            'workspace_id' => $reminder->workspace_id,
+                            'reminder_id' => $reminder->id,
+                            'event_key' => 'cancelled',
+                            'from_status' => 'pending',
+                            'to_status' => 'cancelled',
+                            'summary' => 'cheque_no_longer_open',
+                            'actor_user_id' => null,
+                            'occurred_at' => now(),
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+
+                        return;
+                    }
+
+                    $members = DB::table('workspace_user')
+                        ->join('tenant_user', function ($join) use ($reminder): void {
+                            $join->on('tenant_user.user_id', '=', 'workspace_user.user_id')
+                                ->where('tenant_user.tenant_id', '=', $reminder->tenant_id);
+                        })
+                        ->where('workspace_user.tenant_id', $reminder->tenant_id)
+                        ->where('workspace_user.workspace_id', $reminder->workspace_id)
+                        ->where('workspace_user.status', 'active')
+                        ->get(['workspace_user.user_id', 'workspace_user.role']);
+
+                    $recipientCount = 0;
+
+                    foreach ($members as $member) {
+                        $role = (string) $member->role;
+                        if (! $permissions->allows($role, 'cheques.view', (int) $reminder->workspace_id)) {
+                            continue;
+                        }
+
+                        if ($locked->branch_id === null) {
+                            if (! in_array($role, ['owner', 'admin'], true)) {
+                                continue;
+                            }
+                        } elseif (! in_array($role, ['owner', 'admin'], true)) {
+                            $hasBranchAccess = DB::table('branch_memberships')
+                                ->where('tenant_id', $reminder->tenant_id)
+                                ->where('workspace_id', $reminder->workspace_id)
+                                ->where('branch_id', $locked->branch_id)
+                                ->where('user_id', $member->user_id)
+                                ->where('status', 'active')
+                                ->exists();
+
+                            if (! $hasBranchAccess) {
+                                continue;
+                            }
+                        }
+
+                        $title = 'یادآوری سررسید چک';
+                        $direction = $reminder->direction === 'incoming' ? 'دریافتی' : 'صادره';
+                        $body = 'چک '.$reminder->cheque_number.' ('.$direction.') به مبلغ '
+                            .$reminder->amount.' '.$reminder->currency
+                            .'؛ سررسید '.$reminder->due_date;
+
+                        $inserted = DB::table('financial_cheque_reminder_inbox')->insertOrIgnore([
+                            'tenant_id' => $reminder->tenant_id,
+                            'workspace_id' => $reminder->workspace_id,
+                            'reminder_id' => $reminder->id,
+                            'recipient_user_id' => $member->user_id,
+                            'title' => $title,
+                            'body' => $body,
+                            'read_at' => null,
+                            'created_at' => now(),
+                        ]);
+
+                        $recipientCount += $inserted > 0 ? 1 : 0;
+                    }
+
                     DB::table('financial_cheque_reminders')
                         ->where('tenant_id', $reminder->tenant_id)
                         ->where('workspace_id', $reminder->workspace_id)
                         ->where('id', $reminder->id)
-                        ->update(['status' => 'cancelled', 'updated_at' => now()]);
+                        ->update([
+                            'notified_at' => now(),
+                            'updated_at' => now(),
+                        ]);
 
                     DB::table('financial_cheque_reminder_events')->insert([
                         'tenant_id' => $reminder->tenant_id,
                         'workspace_id' => $reminder->workspace_id,
                         'reminder_id' => $reminder->id,
-                        'event_key' => 'cancelled',
+                        'event_key' => 'notified',
                         'from_status' => 'pending',
-                        'to_status' => 'cancelled',
-                        'summary' => 'cheque_no_longer_open',
+                        'to_status' => 'pending',
+                        'summary' => 'inbox_recipients:'.$recipientCount,
                         'actor_user_id' => null,
                         'occurred_at' => now(),
                         'created_at' => now(),
                         'updated_at' => now(),
                     ]);
-
-                    return;
-                }
-
-                $members = DB::table('workspace_user')
-                    ->join('tenant_user', function ($join) use ($reminder): void {
-                        $join->on('tenant_user.user_id', '=', 'workspace_user.user_id')
-                            ->where('tenant_user.tenant_id', '=', $reminder->tenant_id);
-                    })
-                    ->where('workspace_user.tenant_id', $reminder->tenant_id)
-                    ->where('workspace_user.workspace_id', $reminder->workspace_id)
-                    ->where('workspace_user.status', 'active')
-                    ->get(['workspace_user.user_id', 'workspace_user.role']);
-
-                $recipientCount = 0;
-
-                foreach ($members as $member) {
-                    $role = (string) $member->role;
-                    if (! $permissions->allows($role, 'cheques.view', (int) $reminder->workspace_id)) {
-                        continue;
-                    }
-
-                    if ($locked->branch_id === null) {
-                        if (! in_array($role, ['owner', 'admin'], true)) {
-                            continue;
-                        }
-                    } elseif (! in_array($role, ['owner', 'admin'], true)) {
-                        $hasBranchAccess = DB::table('branch_memberships')
-                            ->where('tenant_id', $reminder->tenant_id)
-                            ->where('workspace_id', $reminder->workspace_id)
-                            ->where('branch_id', $locked->branch_id)
-                            ->where('user_id', $member->user_id)
-                            ->where('status', 'active')
-                            ->exists();
-
-                        if (! $hasBranchAccess) {
-                            continue;
-                        }
-                    }
-
-                    $title = 'یادآوری سررسید چک';
-                    $direction = $reminder->direction === 'incoming' ? 'دریافتی' : 'صادره';
-                    $body = 'چک '.$reminder->cheque_number.' ('.$direction.') به مبلغ '
-                        .$reminder->amount.' '.$reminder->currency
-                        .'؛ سررسید '.$reminder->due_date;
-
-                    $inserted = DB::table('financial_cheque_reminder_inbox')->insertOrIgnore([
-                        'tenant_id' => $reminder->tenant_id,
-                        'workspace_id' => $reminder->workspace_id,
-                        'reminder_id' => $reminder->id,
-                        'recipient_user_id' => $member->user_id,
-                        'title' => $title,
-                        'body' => $body,
-                        'read_at' => null,
-                        'created_at' => now(),
-                    ]);
-
-                    $recipientCount += $inserted > 0 ? 1 : 0;
-                }
-
-                DB::table('financial_cheque_reminders')
-                    ->where('tenant_id', $reminder->tenant_id)
-                    ->where('workspace_id', $reminder->workspace_id)
-                    ->where('id', $reminder->id)
-                    ->update([
-                        'notified_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-
-                DB::table('financial_cheque_reminder_events')->insert([
-                    'tenant_id' => $reminder->tenant_id,
-                    'workspace_id' => $reminder->workspace_id,
-                    'reminder_id' => $reminder->id,
-                    'event_key' => 'notified',
-                    'from_status' => 'pending',
-                    'to_status' => 'pending',
-                    'summary' => 'inbox_recipients:'.$recipientCount,
-                    'actor_user_id' => null,
-                    'occurred_at' => now(),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
 
                     $delivered++;
                 });

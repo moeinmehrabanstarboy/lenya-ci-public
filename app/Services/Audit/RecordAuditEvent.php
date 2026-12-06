@@ -178,7 +178,7 @@ class RecordAuditEvent
         'tax_invoice.profile.saved' => ['branch_id', 'environment'],
         'tax_invoice.profile.review_requested' => ['branch_id', 'environment'],
         'tax_invoice.profile.reviewed' => ['branch_id', 'environment'],
-        'tax_invoice.profile.rejected' => ['branch_id', 'environment'], 
+        'tax_invoice.profile.rejected' => ['branch_id', 'environment'],
         'tax_invoice.profile.submitted' => ['branch_id', 'environment'],
         'tax_invoice.profile.approved_for_sandbox' => ['branch_id', 'environment'],
         'payroll.period.created' => ['period_code', 'starts_on', 'ends_on', 'has_payable_date'],
