@@ -1083,6 +1083,7 @@ class ChequeManagementTest extends TestCase
                 ->assertOk()
                 ->assertInertia(fn (Assert $page) => $page
                     ->where('asOf', '2026-01-02')
+                    ->where('workspace.timezone', 'Pacific/Kiritimati')
                     ->has('weightedMaturities', 1)
                     ->where('weightedMaturities.0.weightedDayOffset', 1)
                     ->where('weightedMaturities.0.weightedDate', '2026-01-03')
