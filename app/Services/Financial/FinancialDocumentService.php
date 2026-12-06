@@ -2252,8 +2252,6 @@ class FinancialDocumentService
                 ->where('cheque_number', trim((string) $bank->external_reference))
                 ->where('direction', $expectedDirection)
                 ->where('financial_account_id', $bank->financial_account_id)
-                ->where('currency', $bank->currency)
-                ->where('amount', $absoluteBankAmount)
                 ->where('status', 'cleared')
                 ->when($account->branch_id !== null, fn ($query) => $query->where('branch_id', $account->branch_id))
                 ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
@@ -2279,9 +2277,9 @@ class FinancialDocumentService
             $directionMatches = ($cheque->direction === 'incoming' && $bankIsCredit)
                 || ($cheque->direction === 'outgoing' && ! $bankIsCredit);
 
-            if (! $directionMatches || Decimal::compare($absoluteBankAmount, (string) $cheque->amount) !== 0) {
+            if (! $directionMatches) {
                 throw ValidationException::withMessages([
-                    'cheque' => 'جهت و مبلغ چک باید دقیقاً با تراکنش بانکی مطابقت داشته باشد.',
+                    'cheque' => 'جهت چک باید با علامت مبلغ تراکنش بانکی مطابقت داشته باشد.',
                 ]);
             }
 
@@ -2339,6 +2337,8 @@ class FinancialDocumentService
                 }
 
                 $allocationTotal = '0.0000';
+                $bankAllocationTotal = '0.0000';
+                $bankAmountsByAllocation = [];
                 $journalIds = [];
                 foreach ($allocations as $allocation) {
                     if (strtoupper((string) $allocation->currency) !== strtoupper((string) $cheque->currency)
@@ -2360,17 +2360,45 @@ class FinancialDocumentService
                         ->where('workspace_id', $workspace->getKey())
                         ->where('id', $allocation->payment_id)
                         ->where('financial_account_id', $bank->financial_account_id)
-                        ->first(['journal_entry_id', 'amount', 'currency', 'reversed_at']);
+                        ->first([
+                            'journal_entry_id',
+                            'amount',
+                            'currency',
+                            'base_amount',
+                            'account_currency',
+                            'reversed_at',
+                        ]);
 
                     if (! $payment
                         || $payment->reversed_at !== null
                         || (int) $payment->journal_entry_id !== (int) $allocation->journal_entry_id
-                        || strtoupper((string) $payment->currency) !== strtoupper((string) $cheque->currency)
+                        || strtoupper((string) $payment->currency) !== strtoupper((string) $allocation->currency)
                         || Decimal::compare((string) $payment->amount, (string) $allocation->amount) !== 0) {
                         throw ValidationException::withMessages([
                             'cheque' => 'پرداخت یکی از تخصیص‌های چک معتبر یا فعال نیست.',
                         ]);
                     }
+
+                    $paymentCurrency = strtoupper((string) $payment->currency);
+                    $accountCurrency = strtoupper((string) ($payment->account_currency ?? $paymentCurrency));
+                    if ($accountCurrency !== strtoupper((string) $bank->currency)) {
+                        throw ValidationException::withMessages([
+                            'cheque' => 'ارز حساب بانکی با ارز حساب دریافت/پرداخت ثبت‌شده برای یکی از تخصیص‌ها سازگار نیست.',
+                        ]);
+                    }
+
+                    $bankAccountAmount = $paymentCurrency === $accountCurrency
+                        ? (string) $payment->amount
+                        : (string) $payment->base_amount;
+
+                    if (Decimal::compare($bankAccountAmount, '0') <= 0) {
+                        throw ValidationException::withMessages([
+                            'cheque' => 'مبلغ معادل یکی از تخصیص‌ها در ارز حساب بانکی معتبر نیست.',
+                        ]);
+                    }
+
+                    $bankAllocationTotal = Decimal::add($bankAllocationTotal, $bankAccountAmount);
+                    $bankAmountsByAllocation[(int) $allocation->id] = $bankAccountAmount;
 
                     $entry = DB::table('ledger_entries')
                         ->where('tenant_id', $tenant->getKey())
@@ -2388,7 +2416,13 @@ class FinancialDocumentService
 
                 if (Decimal::compare($allocationTotal, (string) $cheque->amount) !== 0) {
                     throw ValidationException::withMessages([
-                        'cheque' => 'جمع تخصیص‌های ثبت‌شده با مبلغ ابزار بانکی برابر نیست.',
+                        'cheque' => 'جمع تخصیص‌های ثبت‌شده با مبلغ چک برابر نیست.',
+                    ]);
+                }
+
+                if (Decimal::compare($bankAllocationTotal, $absoluteBankAmount) !== 0) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'جمع مبالغ تخصیص‌ها در ارز حساب بانکی با ردیف صورت‌حساب بانکی برابر نیست.',
                     ]);
                 }
 
@@ -2425,8 +2459,8 @@ class FinancialDocumentService
                     'settlement_sequence' => max(1, (int) ($cheque->settlement_revision ?? 0)),
                     'direction' => (string) $cheque->direction,
                     'allocation_count' => $allocations->count(),
-                    'amount' => (string) $cheque->amount,
-                    'currency' => (string) $cheque->currency,
+                    'amount' => $absoluteBankAmount,
+                    'currency' => (string) $bank->currency,
                     'created_by' => $actor->getKey(),
                     'matched_at' => now(),
                     'created_at' => now(),
@@ -2440,7 +2474,7 @@ class FinancialDocumentService
                         'reconciliation_id' => $reconciliationId,
                         'allocation_id' => $allocation->id,
                         'journal_entry_id' => $allocation->journal_entry_id,
-                        'amount' => $allocation->amount,
+                        'amount' => $bankAmountsByAllocation[(int) $allocation->id],
                         'created_at' => now(),
                         'updated_at' => now(),
                     ]);
@@ -2470,8 +2504,8 @@ class FinancialDocumentService
                         'settlement_sequence' => max(1, (int) ($cheque->settlement_revision ?? 0)),
                         'allocation_count' => $allocations->count(),
                         'journal_entry_ids' => $journalIds,
-                        'amount' => (string) $cheque->amount,
-                        'currency' => (string) $cheque->currency,
+                        'amount' => $absoluteBankAmount,
+                        'currency' => (string) $bank->currency,
                     ],
                 );
 
