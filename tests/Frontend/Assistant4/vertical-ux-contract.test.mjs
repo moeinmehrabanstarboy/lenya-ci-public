@@ -516,3 +516,31 @@ void test('Hospitality Folio payment compares decimal amounts without floating-p
     assert.ok(page.includes("padEnd(4, '0')"));
     assert.ok(!page.includes('Number(amount) > Number(stay.folio_remaining ?? 0)'));
 });
+
+void test('Restaurant dine-in order locks the arrived reservation before its dining table', () => {
+    const service = read('app/Services/Restaurant/RestaurantService.php');
+    const createOrderStart = service.indexOf('public function createOrder(');
+    const transitionOrderStart = service.indexOf(
+        'public function transitionOrder(',
+        createOrderStart,
+    );
+    assert.ok(createOrderStart >= 0 && transitionOrderStart > createOrderStart);
+
+    const createOrder = service.slice(createOrderStart, transitionOrderStart);
+    const reservationLookup = createOrder.indexOf(
+        "DB::table('restaurant_reservations')",
+    );
+    const tableLookup = createOrder.indexOf(
+        "DB::table('restaurant_dining_tables')",
+    );
+
+    assert.ok(reservationLookup >= 0);
+    assert.ok(tableLookup > reservationLookup);
+    assert.ok(
+        createOrder.indexOf('->lockForUpdate()', reservationLookup) <
+            tableLookup,
+        'The reservation row must be locked before the dining table row.',
+    );
+    assert.ok(createOrder.includes("'status', 'arrived'"));
+    assert.ok(createOrder.includes("'status' => 'seated'"));
+});
