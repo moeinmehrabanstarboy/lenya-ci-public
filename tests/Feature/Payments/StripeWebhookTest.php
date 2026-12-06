@@ -272,6 +272,7 @@ class StripeWebhookTest extends TestCase
         $user = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($user);
         $plan = Plan::query()->where('code', 'business')->firstOrFail();
+
         return Payment::query()->create([
             'tenant_id' => $tenant->getKey(), 'plan_id' => $plan->getKey(),
             'provider' => 'stripe', 'provider_payment_id' => $paymentIntent,
@@ -317,6 +318,4 @@ class StripeWebhookTest extends TestCase
             'event_type' => 'payment.partial_refunded',
         ]);
     }
-
-
 }

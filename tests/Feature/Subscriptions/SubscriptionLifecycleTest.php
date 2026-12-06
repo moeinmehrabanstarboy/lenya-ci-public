@@ -242,5 +242,4 @@ class SubscriptionLifecycleTest extends TestCase
             $this->assertDatabaseHas('subscription_events', ['id' => $event->getKey()]);
         }
     }
-
 }

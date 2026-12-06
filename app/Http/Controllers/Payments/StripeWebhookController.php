@@ -390,11 +390,15 @@ class StripeWebhookController extends Controller
     {
         $paymentIntent = $charge['payment_intent'] ?? null;
         $paymentIntent = is_array($paymentIntent) ? ($paymentIntent['id'] ?? null) : $paymentIntent;
-        if (! is_string($paymentIntent) || $paymentIntent === '') return;
+        if (! is_string($paymentIntent) || $paymentIntent === '') {
+            return;
+        }
 
         $payment = Payment::query()->where('provider', 'stripe')
             ->where('provider_payment_id', $paymentIntent)->lockForUpdate()->first();
-        if ($payment === null || ! in_array($payment->status, ['paid', 'refund_pending'], true)) return;
+        if ($payment === null || ! in_array($payment->status, ['paid', 'refund_pending'], true)) {
+            return;
+        }
 
         $chargeAmount = filter_var($charge['amount'] ?? null, FILTER_VALIDATE_INT);
         $amountRefunded = filter_var($charge['amount_refunded'] ?? null, FILTER_VALIDATE_INT);
@@ -420,7 +424,9 @@ class StripeWebhookController extends Controller
 
         $previous = filter_var($snapshot['stripe_amount_refunded'] ?? 0, FILTER_VALIDATE_INT);
         $previous = $previous === false ? 0 : (int) $previous;
-        if ($amountRefunded === 0 || $amountRefunded <= $previous) return;
+        if ($amountRefunded === 0 || $amountRefunded <= $previous) {
+            return;
+        }
 
         $occurredAt = now();
         $chargeId = is_string($charge['id'] ?? null) ? $charge['id'] : null;
@@ -445,6 +451,7 @@ class StripeWebhookController extends Controller
                 ],
                 'created_at' => $occurredAt,
             ]);
+
             return;
         }
 
