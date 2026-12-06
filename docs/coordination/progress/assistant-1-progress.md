@@ -6,7 +6,7 @@
 - Dedicated branch: `assistant-1-compliance-operations`
 - Baseline commit: `fc750dadbe363bed89bd9e4562587d311f4103ad`
 - Baseline parent / development snapshot: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Last completed checkpoint commit: `e7f663b011fc97428e55baf347fef64db66a71b2` (employee-name decryption fix and regression coverage)
+- Last completed checkpoint commit: `f2cafbdd30dbc7f335656df7ef2af3b1566bd794` (posted correction impact in payroll currency totals and integration regression)
 - Status: Recovery completed; cash-flow forecast CSV, payroll absence/fail-closed guards, zero-minute attendance validation, and encrypted employee-name read fixes implemented. Regression tests added but intentionally not executed before feature freeze.
 
 ## Verified repository state at start
@@ -38,9 +38,9 @@
 ## In progress
 - Audit of inherited payroll, tax outbox, cheque, working-calendar, bank-allocation and forecast implementation continues; presence of code is not treated as full verification.
 - Payroll privacy defect fixed: employee names now pass through the encrypted Eloquent cast on time-entry and correction review read models; regression assertions added.
-- Additional report discrepancy confirmed: payroll report grouped rows include posted correction deltas, but currency totals aggregate only original payslip amounts. This makes the top-level totals disagree after a posted correction.
-- Preflight: update `WorkspacePayrollReportController::currencyTotals()` to reuse the existing one-row-per-slip `correction_impacts` join and same gross/deduction/tax/insurance/net delta formulas as grouped rows. Add focused regression coverage if a valid posted-correction fixture can be created without bypassing immutable state transitions.
-- Files planned: `app/Http/Controllers/Workspaces/WorkspacePayrollReportController.php`, `tests/Feature/Payroll/WorkspacePayrollAccessTest.php`.
+- Fixed payroll report currency totals to add the same posted correction impact deltas (gross, deduction, tax, employee/employer insurance and net) already used by grouped rows; the existing one-row-per-slip join is reused.
+- Extended the branch-scoped finalized payroll report test to create, submit, independently approve and post a valid correction through `PayrollRunCorrectionService`, using the shared ledger. It asserts grouped and currency totals both include the same correction deltas.
+- Test added but not executed, per the feature-before-testing sequence.
 - Completed explicit absence support in time-entry service, controller and RTL UI; absence has minutes and optional note, with no paid/unpaid classification or deduction guessed.
 - Added `absence_minutes` to immutable payslip time summaries through an additive migration.
 - Added a common calculator guard across monthly/hourly/daily/weekly runs; any approved leave, absence or overtime blocks payroll until a versioned approved valuation policy exists.
@@ -73,7 +73,8 @@
 - `resources/js/pages/workspaces/payroll/time-entries/index.tsx` — absence UI and policy warning.
 - `tests/Feature/Payroll/PayrollTimeEntryTest.php` — absence, zero-minute attendance and encrypted-name regressions.
 - `app/Http/Controllers/Workspaces/WorkspacePayrollCorrectionController.php` — employee names read through encrypted Eloquent casts.
-- Planned report fix: `app/Http/Controllers/Workspaces/WorkspacePayrollReportController.php` and report regression tests.
+- `app/Http/Controllers/Workspaces/WorkspacePayrollReportController.php` — currency totals include posted correction deltas.
+- `tests/Feature/Payroll/WorkspacePayrollAccessTest.php` — realistic maker/checker correction integration in report totals regression.
 - `tests/Feature/Payroll/CalculatePayrollRunTest.php` — monthly leave/absence/overtime fail-closed regression.
 - `database/migrations/2026_12_06_100000_add_absence_minutes_to_payroll_slip_time_summaries.php` — additive summary column.
 
@@ -100,8 +101,8 @@
 - Historical PR #62 CI evidence: see above; it must not be described as a current-SHA rerun.
 - Last validation SHA: none for this new workstream yet.
 - Validation percentage: 0% (current branch SHA has not been tested or linted).
-- Development completion estimate: 30% (four proven implementation/security gaps closed; broader module, legal and provider gates remain).
-- Current branch head: `e7f663b011fc97428e55baf347fef64db66a71b2`.
+- Development completion estimate: 33% (five proven implementation/security/reporting gaps closed; broader module, legal and provider gates remain).
+- Current branch head: `f2cafbdd30dbc7f335656df7ef2af3b1566bd794`.
 
 ## Last successful action
 - Read repository, branch, baseline commit, development tree and merged PR #62 metadata.
@@ -111,9 +112,10 @@
 - Implemented and committed absence records, UI/controller/service contract, immutable summary column, fail-closed payroll guard and regression tests.
 - Rejected zero-minute attendance in all input layers and added a no-persistence regression test.
 - Replaced raw encrypted employee-name outputs with Eloquent-decrypted values in time-entry and correction read models; added a regression assertion comparing decoded values to stored ciphertext.
+- Updated payroll currency summary aggregation to include posted correction deltas; added end-to-end correction workflow coverage for grouped-vs-currency-total parity.
 
 ## Last unsuccessful action
 - Attempt to fetch this progress path before creation returned HTTP 404, confirming it did not yet exist.
 
 ## Exact next step
-- Make report currency totals apply posted correction deltas identically to grouped rows. Inspect existing fixture lifecycle and add a regression using a legitimately posted correction; do not mutate immutable records or bypass audit/transition rules. Continue to defer execution of tests until feature freeze.
+- Continue the legal/tax and e-invoicing audit: inspect rule-set metadata, overlapping effective date validation, provider-key configuration and outbox idempotency/event history. Confirm provider stays `unconfigured` without formal contract/sandbox. Then proceed to cheque lifecycle and cash-flow source de-duplication. Continue to defer test execution until feature freeze.
