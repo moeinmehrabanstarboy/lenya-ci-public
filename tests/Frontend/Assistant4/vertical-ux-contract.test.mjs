@@ -1172,3 +1172,35 @@ void test('Restaurant split-bill allocation sums quantities with exact four-deci
     assert.ok(page.includes('اضافه تخصیص '));
     assert.ok(page.includes('باقی‌مانده '));
 });
+
+void test('Gaming end-session locks a linked in-session waitlist entry before the station', () => {
+    const service = read('app/Services/Gaming/GamingCenterService.php');
+
+    const endStart = service.indexOf('public function endSession(');
+    const settleStart = service.indexOf('public function settleSession(', endStart);
+    assert.ok(endStart >= 0 && settleStart > endStart);
+
+    const endSession = service.slice(endStart, settleStart);
+    const entryLock = endSession.indexOf(
+        "DB::table('gaming_waitlist_entries')",
+    );
+    const stationLock = endSession.indexOf(
+        "DB::table('gaming_stations')",
+    );
+
+    assert.ok(entryLock >= 0 && stationLock > entryLock);
+    assert.ok(
+        endSession.indexOf('->lockForUpdate()', entryLock) < stationLock,
+    );
+    assert.ok(endSession.includes("$waitlistEntry->status !== 'in_session'"));
+    assert.ok(
+        endSession.includes(
+            "(int) $waitlistEntry->station_id !== (int) $session->station_id",
+        ),
+    );
+    assert.ok(
+        endSession.includes(
+            "->where('id', $waitlistEntry->id)\n                    ->update([\n                        'status' => 'completed'",
+        ),
+    );
+});
