@@ -6,7 +6,7 @@
 - Dedicated branch: `assistant-1-compliance-operations`
 - Baseline commit: `fc750dadbe363bed89bd9e4562587d311f4103ad`
 - Baseline parent / development snapshot: `77be2108a658aa12c58c828d0fa9e76277bc105c`
-- Last completed checkpoint commit: `fbad36a0c6f788f9ab4ea5d1c81dd5150f9a6173` (database-level statutory rule lifecycle hardening)
+- Last completed checkpoint commit: `42b57f1be6ca1084bcbfebb1fb75736d679d3a56` (statutory rule and tax outbox audit checkpoint)
 - Status: Recovery completed; cash-flow forecast CSV, payroll absence/fail-closed guards, zero-minute attendance validation, and encrypted employee-name read fixes implemented. Regression tests added but intentionally not executed before feature freeze.
 
 ## Verified repository state at start
@@ -46,6 +46,8 @@
 - Added `PayrollRuleSetLifecycleTest` regressions for raw-query direct activation without evidence, direct active inserts, and raw updates/deletes of active rows. They are committed but not executed pending feature freeze.
 - Audited tax profile internal review: submission writes an append-only event; only owner/admin can approve; approval requires the latest submitter to be a different user; rejection has the same independence check and records reason/events. Approval is explicitly only `ready_for_sandbox`, not official tax approval.
 - Audited e-invoice outbox: encrypted payload, SHA-256 integrity hash, unique invoice UID/idempotency key, append-only events, provider key hard-coded `unconfigured`, and no live dispatch path was found. Existing queue code explicitly says it does not send anything.
+- Cheque/bank source audit confirms workspace+branch scoping is enforced in services for book registration, cheque creation, lifecycle transitions, holder transfers, settlement/reversal, reminders, bank CSV imports and transaction matching/allocations. Cheque issuance uses workspace locking for checkbook numbering and duplicate idempotency keys; settlement allocations enforce same branch/currency and exact cheque-total balance.
+- Shared cross-module dependency identified: `FinancialDocumentService::fxRate()` accepts a caller-supplied positive rate and immediately converts to base currency; no approved FX-rate registry or maker/checker source record exists. Cheque registration stores that caller rate and settlement forwards it. Do not rely on it as approved. This affects shared AP/AR/sales/cheque posting and needs a single shared FX-rate contract before any foreign-currency base-ledger conversion may continue. Current 180-day forecast keeps currencies separated and performs no FX conversion.
 - Completed explicit absence support in time-entry service, controller and RTL UI; absence has minutes and optional note, with no paid/unpaid classification or deduction guessed.
 - Added `absence_minutes` to immutable payslip time summaries through an additive migration.
 - Added a common calculator guard across monthly/hourly/daily/weekly runs; any approved leave, absence or overtime blocks payroll until a versioned approved valuation policy exists.
@@ -59,8 +61,8 @@
 - Verify all requested payroll features and policy gates; absence recording and common fail-closed payroll behavior are implemented but pending test execution.
 - Verify official insurance/tax sources and legally versioned rule-set architecture; do not activate unapproved rates.
 - Verify official electronic tax invoice provider contract and authorized sandbox; leave provider unconfigured without them.
-- Verify complete cheque/checkbook lifecycle, printing, CSV exports and due-date calendar.
-- Verify 180-day liquidity forecast, opening bank balances, currencies and no double counting.
+- Verify complete cheque/checkbook lifecycle, printing, CSV exports and due-date calendar; initial source audit is in progress.
+- Verify 180-day liquidity forecast, opening bank balances, currencies and no double counting; confirm no cross-currency conversion occurs.
 - Review security/privacy, tenant/workspace/branch authorization, audit and data retention; encrypted employee-name reads were corrected and need test execution.
 - Complete UI accessibility/RTL/responsive review and wiring.
 - Feature freeze, run comprehensive SQLite and MySQL 8.4 test suites, migration rollback/reapply, static/frontend/security/build checks; fix and rerun failures.
@@ -94,7 +96,7 @@
 - Preserve historical payroll, invoice and cheque events; corrections use reversal/replacement records, never overwrite posted history.
 - Currency forecasts remain separated by currency unless an explicitly approved conversion rate is available.
 - Provider submissions must be idempotent and recoverable; no live-delivery claim until contract, credentials/certificate and authorized sandbox are verified.
-- No changes to `main`, `development`, other workstream branches, or unrelated shared files. The forecast CSV will extend only the existing financial analytics controller/route/UI contracts.
+- No changes to `main`, `development`, other workstream branches, or unrelated shared files. Shared financial service changes require a single approved FX-rate contract and explicit workstream coordination.
 
 ## External dependencies / blockers
 - Owner approval and official current-source references for statutory rules and policies.
@@ -107,7 +109,8 @@
 - Historical PR #62 CI evidence: see above; it must not be described as a current-SHA rerun.
 - Last validation SHA: none for this new workstream yet.
 - Validation percentage: 0% (current branch SHA has not been tested or linted).
-- Development completion estimate: 38% (six proven implementation/security/reporting gaps closed; cheque/banking, cash-flow audit, legal evidence and provider configuration remain).
+- Development completion estimate: 40% (six code gaps closed, statutory database safeguards added, and payroll/tax/cheque source audits progressed; FX approval contract and cash-flow audit remain).
+- Validation completion remains 0%; no tests have been executed.
 - Current branch head before this progress checkpoint: `fbad36a0c6f788f9ab4ea5d1c81dd5150f9a6173`.
 
 ## Last successful action
@@ -124,4 +127,4 @@
 - Attempt to fetch this progress path before creation returned HTTP 404, confirming it did not yet exist.
 
 ## Exact next step
-- Audit cheque/checkbook lifecycle and bank reconciliation end-to-end: inspect authorization at service/controller boundaries, transfer and holder history, settlement/reversal semantics, allocations, bank statement matching, reminders, CSV exports and duplicate prevention. Then audit 180-day cash-flow forecast source de-duplication and currency separation. Do not execute tests before feature freeze.
+- Audit the cash-flow forecast's source selection and opening bank balance logic for double counting, branch filtering, per-currency integrity and missing/unconfigured sources. Then finish cheque/bank route and UI review. Keep the unapproved FX-rate issue recorded as a shared API dependency; do not edit `FinancialDocumentService` until ownership/contract coordination is resolved. Do not execute tests before feature freeze.
