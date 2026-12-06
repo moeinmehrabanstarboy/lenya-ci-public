@@ -215,7 +215,7 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
                 ->where('profiles.0.identifiersMasked', false)
                 ->where('profiles.0.taxpayerIdentifier', '11122233344455')
                 ->where('profiles.1.identifiersMasked', true)
-                ->where('profiles.1.taxpayerIdentifier', '••••3333')
+                ->where('profiles.1.taxpayerIdentifier', '••••6655')
                 ->where('profiles.1.terminalId', '••••001')
             );
     }
