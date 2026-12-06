@@ -907,3 +907,29 @@ For PR #68 at head `26590bf4238c9d882ad25d245dafc205304093a7`:
 - Use only the already implemented transaction and verify endpoints and their validated response schema.
 - The provider checkout activation gate remains false by default; reconciliation only applies to existing payment liabilities.
 - The same Payment row/token/idempotency context must be retained for every retry.
+
+
+## Scheduled Vandar IPG reconciliation checkpoint
+
+- Implementation commits:
+  - `f56a85af30d7e2ba126b055a7635663aed0e32f6` — scheduled IPG reconciliation through existing server-side verification.
+  - `36d61623743206da86ab16a9f48c2edd5213172a` — explicitly aged reconciliation test fixtures.
+  - `b65aa9d2b8731a274f3ba697a01e89cdaddc5bb7` — correct PHP fully-qualified namespace references.
+  - `0933d03a9fb400a4dbf45f83eebd0e6ca1845e2c` — append-only PaymentEvent reconciliation attempt audit.
+- Added `VandarCheckoutService::reconcilePendingPayments`:
+  - Scans bounded batches of old pending Vandar payments with a stored checkout token.
+  - Filters only `tax_snapshot.vandar_flow=ipg`; direct-debit rows continue through their existing reconciler.
+  - Claims each attempt under a Payment row lock and stores a five-minute cooldown checkpoint to prevent simultaneous schedulers from flooding Vandar.
+  - Uses the exact existing `complete(token)` flow, including provider transaction lookup, amount/factor verification and final Verify. No undocumented endpoint or new token is introduced.
+  - Any ambiguous/not-final provider response is reported and left pending; no browser field or guessed status code can mark it failed.
+  - Each claimed attempt appends `payment.reconciliation_started` to immutable PaymentEvent history with source `payments:vandar-reconcile`.
+- Extended the existing `payments:vandar-reconcile` command to process both direct-debit withdrawals and IPG payments, reporting checked vs paid IPG counts. Existing every-five-minute schedule remains unchanged.
+- Added Feature regressions:
+  - `test_scheduled_reconciliation_verifies_and_activates_an_abandoned_ipg_payment` — a persisted old IPG token is verified and activates exactly through the existing provider path.
+  - `test_ambiguous_ipg_reconciliation_keeps_payment_pending_and_respects_cooldown` — an unclear transaction status leaves Payment pending, writes one immutable attempt event and suppresses a second call within five minutes.
+- Changed files:
+  - `app/Services/Payments/VandarCheckoutService.php`
+  - `app/Console/Commands/ReconcileVandarWithdrawals.php`
+  - `tests/Feature/Payments/VandarCheckoutTest.php`
+- The new reconciliation tests and command have not yet been executed.
+- Latest application code SHA: `0933d03a9fb400a4dbf45f83eebd0e6ca1845e2c`.
