@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Integrations;
 
+use App\Jobs\ProcessDataImportJob;
+use App\Jobs\SendSmsJob;
+use App\Jobs\SendWebhookDeliveryJob;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\DataExchange\DataImportService;
@@ -11,6 +14,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -157,4 +161,76 @@ final class CustomerIntegrationFailureStateTest extends TestCase
             DB::table('data_imports')->where('id', $processingId)->value('status'),
         );
     }
+
+    public function test_stale_sms_webhook_and_import_workers_are_requeued_without_replaying_fresh_workers(): void
+    {
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Stuck integration recovery');
+        $workspaceId = (int) $workspace->getKey();
+        $tenantId = (int) $tenant->getKey();
+
+        $staleSmsId = $this->smsMessage($tenantId, $workspaceId, 'sending');
+        $freshSmsId = $this->smsMessage($tenantId, $workspaceId, 'sending');
+        DB::table('sms_messages')->whereIn('id', [$staleSmsId, $freshSmsId])->update([
+            'sending_at' => now()->subMinutes(20),
+            'updated_at' => now()->subMinutes(20),
+        ]);
+        DB::table('sms_messages')->where('id', $freshSmsId)->update([
+            'sending_at' => now()->subMinutes(5),
+            'updated_at' => now()->subMinutes(5),
+        ]);
+
+        $staleWebhookId = $this->webhookDelivery($owner, $tenantId, $workspaceId, 'sending');
+        $freshWebhookId = $this->webhookDelivery($owner, $tenantId, $workspaceId, 'sending');
+        DB::table('api_webhook_deliveries')->whereIn('id', [$staleWebhookId, $freshWebhookId])->update([
+            'sending_at' => now()->subMinutes(20),
+            'updated_at' => now()->subMinutes(20),
+        ]);
+        DB::table('api_webhook_deliveries')->where('id', $freshWebhookId)->update([
+            'sending_at' => now()->subMinutes(5),
+            'updated_at' => now()->subMinutes(5),
+        ]);
+
+        $staleImportId = $this->importRecord($owner, $tenantId, $workspaceId, 'processing');
+        $freshImportId = $this->importRecord($owner, $tenantId, $workspaceId, 'processing');
+        DB::table('data_imports')->whereIn('id', [$staleImportId, $freshImportId])->update([
+            'processing_at' => now()->subHours(2),
+            'processing_token' => 'stale-worker-token',
+            'updated_at' => now()->subHours(2),
+        ]);
+        DB::table('data_imports')->where('id', $freshImportId)->update([
+            'processing_at' => now()->subMinutes(10),
+            'processing_token' => 'fresh-worker-token',
+            'updated_at' => now()->subMinutes(10),
+        ]);
+
+        $this->artisan('integrations:recover-stuck-deliveries')
+            ->assertExitCode(0);
+
+        Bus::assertDispatched(SendSmsJob::class, fn (SendSmsJob $job): bool => $job->messageId === $staleSmsId);
+        Bus::assertNotDispatched(SendSmsJob::class, fn (SendSmsJob $job): bool => $job->messageId === $freshSmsId);
+        Bus::assertDispatched(SendWebhookDeliveryJob::class, fn (SendWebhookDeliveryJob $job): bool => $job->deliveryId === $staleWebhookId);
+        Bus::assertNotDispatched(SendWebhookDeliveryJob::class, fn (SendWebhookDeliveryJob $job): bool => $job->deliveryId === $freshWebhookId);
+        Bus::assertDispatched(ProcessDataImportJob::class, fn (ProcessDataImportJob $job): bool => $job->importId === $staleImportId);
+        Bus::assertNotDispatched(ProcessDataImportJob::class, fn (ProcessDataImportJob $job): bool => $job->importId === $freshImportId);
+
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $staleSmsId,
+            'status' => 'retrying',
+            'sending_at' => null,
+        ]);
+        $this->assertDatabaseHas('api_webhook_deliveries', [
+            'id' => $staleWebhookId,
+            'status' => 'retrying',
+            'sending_at' => null,
+        ]);
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $staleImportId,
+            'status' => 'processing',
+            'processing_at' => null,
+            'processing_token' => null,
+        ]);
+    }
+
 }
