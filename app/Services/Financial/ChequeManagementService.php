@@ -705,9 +705,19 @@ final class ChequeManagementService
     {
         [$tenant, $workspace, $branchScope, $canManage] = $this->scope($workspaceId, $actor);
         $workingCalendar = $this->workingCalendarPayload($tenant, $workspace, $branchScope, $canManage);
-        $today = now()->toDateString();
-        $sevenDays = now()->addDays(7)->toDateString();
-        $thirtyDays = now()->addDays(30)->toDateString();
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['timezone']);
+        abort_unless($organization, 404);
+
+        $timezone = filled($organization->timezone)
+            ? (string) $organization->timezone
+            : (string) config('app.timezone', 'UTC');
+        $asOf = Carbon::now($timezone)->startOfDay();
+        $today = $asOf->toDateString();
+        $sevenDays = $asOf->copy()->addDays(7)->toDateString();
+        $thirtyDays = $asOf->copy()->addDays(30)->toDateString();
 
         $buckets = DB::table('financial_cheques')
             ->where('tenant_id', $tenant->getKey())
@@ -776,7 +786,7 @@ final class ChequeManagementService
                     'count' => (int) $row->cheque_count,
                     'amount' => (string) $row->total_amount,
                     'weightedDayOffset' => $roundedOffset,
-                    'weightedDate' => now()->parse($today)->startOfDay()->addDays($roundedOffset)->toDateString(),
+                    'weightedDate' => Carbon::parse($today, $timezone)->startOfDay()->addDays($roundedOffset)->toDateString(),
                 ];
             })
             ->all();
