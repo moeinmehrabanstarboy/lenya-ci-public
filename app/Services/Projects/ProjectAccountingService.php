@@ -232,6 +232,34 @@ final class ProjectAccountingService
         return trim($value);
     }
 
+    private function strictDate(mixed $value, string $field, bool $nullable = false): ?string
+    {
+        if ($value === null || $value === '') {
+            if ($nullable) {
+                return null;
+            }
+
+            throw ValidationException::withMessages([$field => 'تاریخ الزامی است.']);
+        }
+
+        if (! is_string($value)) {
+            throw ValidationException::withMessages([$field => 'تاریخ باید به قالب سال-ماه-روز ارسال شود.']);
+        }
+
+        $dateValue = trim($value);
+        try {
+            $date = Carbon::createFromFormat('!Y-m-d', $dateValue);
+        } catch (\\Throwable) {
+            $date = false;
+        }
+
+        if (! $date || $date->format('Y-m-d') !== $dateValue) {
+            throw ValidationException::withMessages([$field => 'تاریخ تقویمی معتبر نیست؛ قالب YYYY-MM-DD را وارد کنید.']);
+        }
+
+        return $dateValue;
+    }
+
     private function decimal(mixed $value, string $field, bool $allowZero = true): string
     {
         if (! is_string($value) && ! is_int($value)) {
@@ -619,9 +647,9 @@ final class ProjectAccountingService
                     throw ValidationException::withMessages(['cost_center_id' => 'مرکز هزینه باید با شعبه پروژه یکسان باشد.']);
                 }
             }
-            $startsOn = $data['starts_on'] ?? null;
-            $endsOn = $data['ends_on'] ?? null;
-            if ($startsOn && $endsOn && $endsOn < $startsOn) {
+            $startsOn = $this->strictDate($data['starts_on'] ?? null, 'starts_on', true);
+            $endsOn = $this->strictDate($data['ends_on'] ?? null, 'ends_on', true);
+            if ($startsOn !== null && $endsOn !== null && $endsOn < $startsOn) {
                 throw ValidationException::withMessages(['ends_on' => 'تاریخ پایان پروژه قبل از شروع است.']);
             }
             $currency = strtoupper(trim((string) ($data['currency'] ?? '')));
@@ -790,9 +818,9 @@ final class ProjectAccountingService
                 ]);
             }
             $guarantee = $this->decimal($data['guarantee_amount'] ?? '0', 'guarantee_amount');
-            $startsOn = $data['starts_on'] ?? null;
-            $endsOn = $data['ends_on'] ?? null;
-            if ($startsOn && $endsOn && $endsOn < $startsOn) {
+            $startsOn = $this->strictDate($data['starts_on'] ?? null, 'starts_on', true);
+            $endsOn = $this->strictDate($data['ends_on'] ?? null, 'ends_on', true);
+            if ($startsOn !== null && $endsOn !== null && $endsOn < $startsOn) {
                 throw ValidationException::withMessages(['ends_on' => 'تاریخ پایان قرارداد قبل از شروع است.']);
             }
 
@@ -814,7 +842,7 @@ final class ProjectAccountingService
                     'sequence' => $index + 1,
                     'title' => $title,
                     'amount' => $milestoneAmount,
-                    'planned_on' => $milestone['planned_on'] ?? null,
+                    'planned_on' => $this->strictDate($milestone['planned_on'] ?? null, 'milestones.'.$index.'.planned_on', true),
                 ];
             }
 
@@ -2273,9 +2301,10 @@ final class ProjectAccountingService
             $correctionOfId = isset($data['correction_of_id']) && $data['correction_of_id'] !== ''
                 ? (int) $data['correction_of_id']
                 : null;
-            $periodStart = (string) ($data['period_start'] ?? '');
-            $periodEnd = (string) ($data['period_end'] ?? '');
-            if ($periodStart === '' || $periodEnd === '' || $periodEnd < $periodStart) {
+            $periodStart = $this->strictDate($data['period_start'] ?? null, 'period_start');
+            $periodEnd = $this->strictDate($data['period_end'] ?? null, 'period_end');
+            $dueOn = $this->strictDate($data['due_on'] ?? null, 'due_on', true);
+            if ($periodStart === null || $periodEnd === null || $periodEnd < $periodStart) {
                 throw ValidationException::withMessages(['period_end' => 'بازه گزارش پیشرفت معتبر نیست.']);
             }
 
@@ -3180,7 +3209,7 @@ final class ProjectAccountingService
                     && (string) $existingRetry->valuation_type === $type
                     && (string) $existingRetry->period_start === $periodStart
                     && (string) $existingRetry->period_end === $periodEnd
-                    && (string) ($existingRetry->due_on ?? '') === (string) ($data['due_on'] ?? '')
+                    && (string) ($existingRetry->due_on ?? '') === (string) ($dueOn ?? '')
                     && strtoupper((string) $existingRetry->currency) === strtoupper((string) ($retryRevision?->currency ?? ''))
                     && ($existingRetry->correction_of_id === null
                         ? null
@@ -3539,7 +3568,7 @@ final class ProjectAccountingService
                 'deductions_amount' => $deductions,
                 'net_amount' => $net,
                 'received_amount' => '0.0000',
-                'due_on' => $data['due_on'] ?? null,
+                'due_on' => $dueOn,
                 'journal_entry_id' => null,
                 'status' => 'draft',
                 'idempotency_key' => $key,
