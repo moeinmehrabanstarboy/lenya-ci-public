@@ -3351,7 +3351,11 @@ final class ManufacturingService
                     'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
                     'production_order_id' => $orderId, 'order_material_id' => $material->id,
                     'product_id' => $material->product_id, 'warehouse_id' => $material->warehouse_id,
-                    'quantity' => $toReserve, 'status' => 'reserved',
+                    'quantity' => $toReserve,
+                    'consumed_quantity' => '0.0000',
+                    'released_quantity' => '0.0000',
+                    'allocation_history_complete' => true,
+                    'status' => 'reserved',
                     'idempotency_key' => $reservationKey, 'payload_hash' => $hash,
                     'created_by' => $actor->getKey(), 'created_at' => now(), 'updated_at' => now(),
                 ]);
@@ -3796,6 +3800,95 @@ final class ManufacturingService
                 throw ValidationException::withMessages(['quantity' => 'مصرف نمی‌تواند از مقدار رزروشده باقی‌مانده بیشتر باشد.']);
             }
 
+            $reservationRows = DB::table('manufacturing_material_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)
+                ->where('order_material_id', $materialId)
+                ->where('status', 'reserved')
+                ->orderBy('created_at')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get([
+                    'id',
+                    'quantity',
+                    'consumed_quantity',
+                    'released_quantity',
+                    'allocation_history_complete',
+                ]);
+
+            $allocationHistoryComplete = $reservationRows->isNotEmpty();
+            $trackedReservationAvailable = '0.0000';
+            foreach ($reservationRows as $reservationRow) {
+                if (! $reservationRow->allocation_history_complete) {
+                    $allocationHistoryComplete = false;
+                    break;
+                }
+
+                $reservationAvailable = Decimal::subtract(
+                    Decimal::subtract((string) $reservationRow->quantity, (string) $reservationRow->consumed_quantity),
+                    (string) $reservationRow->released_quantity,
+                );
+                if (Decimal::compare($reservationAvailable, '0') > 0) {
+                    $trackedReservationAvailable = Decimal::add($trackedReservationAvailable, $reservationAvailable);
+                }
+            }
+
+            if (Decimal::compare($trackedReservationAvailable, $remainingReserved) !== 0) {
+                $allocationHistoryComplete = false;
+            }
+
+            $allocationPlan = [];
+            if ($allocationHistoryComplete) {
+                $remainingToAllocate = $quantity;
+                $remainingScrapToAllocate = $scrap;
+
+                foreach ($reservationRows as $reservationRow) {
+                    if (Decimal::compare($remainingToAllocate, '0') <= 0) {
+                        break;
+                    }
+
+                    $reservationAvailable = Decimal::subtract(
+                        Decimal::subtract((string) $reservationRow->quantity, (string) $reservationRow->consumed_quantity),
+                        (string) $reservationRow->released_quantity,
+                    );
+                    if (Decimal::compare($reservationAvailable, '0') <= 0) {
+                        continue;
+                    }
+
+                    $allocatedQuantity = Decimal::compare($reservationAvailable, $remainingToAllocate) < 0
+                        ? $reservationAvailable
+                        : $remainingToAllocate;
+                    $allocatedScrap = Decimal::compare($allocatedQuantity, $remainingToAllocate) === 0
+                        ? $remainingScrapToAllocate
+                        : Decimal::divide(Decimal::multiply($scrap, $allocatedQuantity), $quantity);
+
+                    if (Decimal::compare($allocatedScrap, $remainingScrapToAllocate) > 0) {
+                        $allocatedScrap = $remainingScrapToAllocate;
+                    }
+                    if (Decimal::compare($allocatedScrap, $allocatedQuantity) > 0) {
+                        throw ValidationException::withMessages([
+                            'scrap_quantity' => 'تخصیص ضایعات بین رزروها قابل تطبیق نیست.',
+                        ]);
+                    }
+
+                    $allocationPlan[] = [
+                        'reservation_id' => (int) $reservationRow->id,
+                        'quantity' => $allocatedQuantity,
+                        'scrap_quantity' => $allocatedScrap,
+                    ];
+                    $remainingToAllocate = Decimal::subtract($remainingToAllocate, $allocatedQuantity);
+                    $remainingScrapToAllocate = Decimal::subtract($remainingScrapToAllocate, $allocatedScrap);
+                }
+
+                if (Decimal::compare($remainingToAllocate, '0') !== 0
+                    || Decimal::compare($remainingScrapToAllocate, '0') !== 0) {
+                    throw ValidationException::withMessages([
+                        'quantity' => 'تخصیص دقیق مصرف به رزروهای قفل‌شده کامل نشد؛ عملیات تولید متوقف شد.',
+                    ]);
+                }
+            }
+
             $balance = DB::table('operations_stock_balances')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('warehouse_id', $material->warehouse_id)->where('product_id', $material->product_id)
@@ -3829,10 +3922,67 @@ final class ManufacturingService
                 'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
                 'production_order_id' => $orderId, 'order_material_id' => $materialId,
                 'product_id' => $material->product_id, 'warehouse_id' => $material->warehouse_id,
-                'quantity' => $quantity, 'inventory_movement_id' => $movementId,
+                'quantity' => $quantity,
+                'scrap_quantity' => $scrap,
+                'allocation_history_complete' => $allocationHistoryComplete,
+                'inventory_movement_id' => $movementId,
                 'idempotency_key' => $key, 'payload_hash' => $payloadHash,
                 'created_by' => $actor->getKey(), 'created_at' => now(), 'updated_at' => now(),
             ]);
+
+            if ($allocationHistoryComplete) {
+                foreach ($allocationPlan as $allocation) {
+                    $reservationRow = $reservationRows->firstWhere('id', $allocation['reservation_id']);
+                    if (! $reservationRow) {
+                        throw ValidationException::withMessages([
+                            'reservation' => 'ردیف رزرو برای ثبت تاریخچه مصرف پیدا نشد.',
+                        ]);
+                    }
+
+                    $nextConsumedQuantity = Decimal::add(
+                        (string) $reservationRow->consumed_quantity,
+                        (string) $allocation['quantity'],
+                    );
+                    $remainingReservation = Decimal::subtract(
+                        Decimal::subtract((string) $reservationRow->quantity, $nextConsumedQuantity),
+                        (string) $reservationRow->released_quantity,
+                    );
+
+                    DB::table('manufacturing_material_issue_reservation_allocations')->insert([
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $workspace->getKey(),
+                        'material_issue_id' => $issueId,
+                        'reservation_id' => $reservationRow->id,
+                        'quantity' => $allocation['quantity'],
+                        'scrap_quantity' => $allocation['scrap_quantity'],
+                        'created_by' => $actor->getKey(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                    DB::table('manufacturing_material_reservations')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $reservationRow->id)
+                        ->update([
+                            'consumed_quantity' => $nextConsumedQuantity,
+                            'status' => Decimal::compare($remainingReservation, '0') === 0 ? 'consumed' : 'reserved',
+                            'consumed_at' => Decimal::compare($remainingReservation, '0') === 0 ? now() : null,
+                            'updated_at' => now(),
+                        ]);
+                }
+            } else {
+                // Older reservation rows predate per-issue allocation history.
+                // Keep aggregate consumption working, but permanently disqualify
+                // those rows from claiming source-level reversal support.
+                DB::table('manufacturing_material_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('production_order_id', $orderId)
+                    ->where('order_material_id', $materialId)
+                    ->where('status', 'reserved')
+                    ->update(['allocation_history_complete' => false, 'updated_at' => now()]);
+            }
 
             $wipKey = 'mfg-wip-issue-'.substr(hash('sha256', $key), 0, 40);
             $wipPayloadHash = hash('sha256', json_encode([$orderId, $issueId, $quantity, $movement->total_cost, $movement->valuation_currency], JSON_THROW_ON_ERROR));
@@ -3857,7 +4007,8 @@ final class ManufacturingService
                     'updated_at' => now(),
                 ]);
 
-            if (Decimal::compare(Decimal::subtract($remainingReserved, $quantity), '0') === 0) {
+            if (! $allocationHistoryComplete
+                && Decimal::compare(Decimal::subtract($remainingReserved, $quantity), '0') === 0) {
                 DB::table('manufacturing_material_reservations')
                     ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                     ->where('production_order_id', $orderId)->where('order_material_id', $materialId)
