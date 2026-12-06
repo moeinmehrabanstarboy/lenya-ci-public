@@ -90,6 +90,47 @@ final class PublicApiTokenAccessTest extends TestCase
         ]);
     }
 
+    public function test_read_only_member_cannot_receive_a_stale_one_time_token_secret(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'API token visibility workspace'],
+            ['name' => 'API token visibility organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $url = route('workspaces.api-tokens.index', ['workspace' => $workspace->getKey()]);
+
+        $this->actingAs($owner)
+            ->withSession(['api_token_secret' => 'owner-only-one-time-secret'])
+            ->get($url)
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('workspaces/api-tokens/index')
+                ->where('canManage', true)
+                ->where('createdToken', 'owner-only-one-time-secret'));
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => 'member']);
+
+        $this->withSession(['api_token_secret' => 'stale-secret-after-permission-change'])
+            ->get($url)
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('workspaces/api-tokens/index')
+                ->where('canManage', false)
+                ->where('createdToken', null));
+
+        $this->assertFalse(session()->has('api_token_secret'));
+    }
+
     public function test_invalid_scope_cannot_be_used_to_mint_a_token(): void
     {
         $owner = User::factory()->create();
