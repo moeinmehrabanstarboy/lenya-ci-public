@@ -310,6 +310,17 @@ final class WorkspacePayrollController extends Controller
         $actor = $request->user();
         $branchScope = $authorization->branchScope($workspace, $actor, 'payroll.manage');
         $authorization->branchScope($workspace, $actor, 'payroll.compensation.view');
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['currency', 'timezone']);
+        abort_unless($organization, 404);
+
+        $timezone = filled($organization->timezone)
+            ? (string) $organization->timezone
+            : (string) config('app.timezone', 'UTC');
+        $today = now($timezone)->toDateString();
+        $tomorrow = now($timezone)->addDay()->toDateString();
 
         $contracts = PayrollContract::query()
             ->where('tenant_id', $tenant->getKey())
@@ -318,7 +329,7 @@ final class WorkspacePayrollController extends Controller
             ->whereDoesntHave('terminations')
             ->where(function ($query): void {
                 $query->whereNull('ends_on')
-                    ->orWhereDate('ends_on', '>=', now()->toDateString());
+                    ->orWhereDate('ends_on', '>=', $today);
             })
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
             ->with('employee:id,employee_code,full_name')
@@ -416,8 +427,10 @@ final class WorkspacePayrollController extends Controller
             'workspace' => [
                 'id' => (int) $workspace->getKey(),
                 'name' => $workspace->name,
-                'currency' => $workspace->organization?->currency,
+                'currency' => $organization->currency,
             ],
+            'today' => $today,
+            'tomorrow' => $tomorrow,
             'contracts' => $contracts,
             'costCenters' => CostCenter::query()
                 ->where('tenant_id', $tenant->getKey())
