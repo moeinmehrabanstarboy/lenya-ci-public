@@ -110,91 +110,94 @@ export default function ApiTokensIndex({
                 {canManage ? (
                     <section className="rounded-xl border p-5">
                         <h2 className="font-semibold">ایجاد توکن</h2>
-                    <form onSubmit={submit} className="mt-4 space-y-4">
-                        <div>
-                            <Label htmlFor="token-name">نام اتصال</Label>
-                            <Input
-                                id="token-name"
-                                value={form.data.name}
-                                onChange={(e) =>
-                                    form.setData('name', e.target.value)
-                                }
-                                required
-                                maxLength={100}
-                            />
-                            {form.errors.name ? (
-                                <p className="mt-1 text-sm text-destructive">
-                                    {form.errors.name}
+                        <form onSubmit={submit} className="mt-4 space-y-4">
+                            <div>
+                                <Label htmlFor="token-name">نام اتصال</Label>
+                                <Input
+                                    id="token-name"
+                                    value={form.data.name}
+                                    onChange={(e) =>
+                                        form.setData('name', e.target.value)
+                                    }
+                                    required
+                                    maxLength={100}
+                                />
+                                {form.errors.name ? (
+                                    <p className="mt-1 text-sm text-destructive">
+                                        {form.errors.name}
+                                    </p>
+                                ) : null}
+                            </div>
+                            <div>
+                                <Label htmlFor="token-expiry">
+                                    انقضا (اختیاری)
+                                </Label>
+                                <Input
+                                    id="token-expiry"
+                                    type="datetime-local"
+                                    value={form.data.expires_at}
+                                    onChange={(e) =>
+                                        form.setData('expires_at', e.target.value)
+                                    }
+                                />
+                                {form.errors.expires_at ? (
+                                    <p className="mt-1 text-sm text-destructive">
+                                        {form.errors.expires_at}
+                                    </p>
+                                ) : null}
+                            </div>
+                            <fieldset className="grid gap-3 sm:grid-cols-2">
+                                <legend className="mb-2 text-sm font-medium">
+                                    مجوزهای توکن
+                                </legend>
+                                {availableScopes.map((scope) => (
+                                    <label
+                                        key={scope}
+                                        className="flex items-center gap-2 rounded-lg border p-3 text-sm"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={form.data.scopes.includes(
+                                                scope,
+                                            )}
+                                            onChange={(e) =>
+                                                form.setData(
+                                                    'scopes',
+                                                    e.target.checked
+                                                        ? [
+                                                              ...form.data.scopes,
+                                                              scope,
+                                                          ]
+                                                        : form.data.scopes.filter(
+                                                              (v) => v !== scope,
+                                                          ),
+                                                )
+                                            }
+                                        />
+                                        <span>{scopeLabels[scope] ?? scope}</span>
+                                    </label>
+                                ))}
+                            </fieldset>
+                            {form.errors.scopes ? (
+                                <p className="text-sm text-destructive">
+                                    {form.errors.scopes}
                                 </p>
                             ) : null}
-                        </div>
-                        <div>
-                            <Label htmlFor="token-expiry">
-                                انقضا (اختیاری)
-                            </Label>
-                            <Input
-                                id="token-expiry"
-                                type="datetime-local"
-                                value={form.data.expires_at}
-                                onChange={(e) =>
-                                    form.setData('expires_at', e.target.value)
+                            <Button
+                                type="submit"
+                                disabled={
+                                    form.processing || form.data.scopes.length === 0
                                 }
-                            />
-                            {form.errors.expires_at ? (
-                                <p className="mt-1 text-sm text-destructive">
-                                    {form.errors.expires_at}
-                                </p>
-                            ) : null}
-                        </div>
-                        <fieldset className="grid gap-3 sm:grid-cols-2">
-                            <legend className="mb-2 text-sm font-medium">
-                                مجوزهای توکن
-                            </legend>
-                            {availableScopes.map((scope) => (
-                                <label
-                                    key={scope}
-                                    className="flex items-center gap-2 rounded-lg border p-3 text-sm"
-                                >
-                                    <input
-                                        type="checkbox"
-                                        checked={form.data.scopes.includes(
-                                            scope,
-                                        )}
-                                        onChange={(e) =>
-                                            form.setData(
-                                                'scopes',
-                                                e.target.checked
-                                                    ? [
-                                                          ...form.data.scopes,
-                                                          scope,
-                                                      ]
-                                                    : form.data.scopes.filter(
-                                                          (v) => v !== scope,
-                                                      ),
-                                            )
-                                        }
-                                    />
-                                    <span>{scopeLabels[scope] ?? scope}</span>
-                                </label>
-                            ))}
-                        </fieldset>
-                        {form.errors.scopes ? (
-                            <p className="text-sm text-destructive">
-                                {form.errors.scopes}
-                            </p>
-                        ) : null}
-                        <Button
-                            type="submit"
-                            disabled={
-                                form.processing || form.data.scopes.length === 0
-                            }
-                        >
-                            ایجاد توکن
-                        </Button>
-                    </form>
+                            >
+                                ایجاد توکن
+                            </Button>
+                        </form>
                     </section>
                 ) : (
-                    <p role="status" className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+                    <p
+                        role="status"
+                        className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground"
+                    >
                         دسترسی شما به این بخش فقط برای مشاهده توکن‌های صادرشده است.
                     </p>
                 )}
