@@ -192,6 +192,9 @@ void test('production orders use shared inventory transitions and expose finance
     assert.match(service, /'costs'\s*=>\s*\$costs/);
     assert.match(page, /operators:\s*OperatorOption\[\]/);
     assert.match(page, /props\.operators\.map/);
+    assert.match(page, /operator_name: string/);
+    assert.match(page, /log\.operator_name/);
+    assert.match(service, /operators\.name as operator_name/);
     assert.match(service, /eligibleOperatorsQuery/);
     assert.match(service, /branch_members\.role/);
     assert.match(featureTests, /test_bom_routing_operations_are_branch_scoped_and_finance_rates_are_hidden/);
