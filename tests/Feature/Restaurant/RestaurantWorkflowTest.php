@@ -838,7 +838,7 @@ class RestaurantWorkflowTest extends TestCase
                 'starts_at' => now()->subMinutes(15),
                 'ends_at' => now()->addHour(),
                 'status' => 'arrived',
-                'revision' => 2,
+                'revision' => 1,
                 'source' => 'walk_in',
                 'idempotency_key' => 'restaurant-fixture-arrived-reservation-0001',
                 'payload_hash' => hash('sha256', 'restaurant-fixture-arrived-reservation'),
