@@ -734,7 +734,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                 />
                                                 <InputError
                                                     message={
-                                                        form.errors[
+                                                        formErrors[
                                                             'lines.' +
                                                                 index +
                                                                 '.amount_delta'
