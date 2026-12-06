@@ -1830,9 +1830,20 @@ class SharedOperationsService
                 ]);
             }
 
-            $laterMovementsExist = DB::table('operations_inventory_movements')
+            // Lock the stock balance before checking later movements. All stock
+            // writers serialize on this row; the subsequent locking read sees the
+            // latest committed movements even after waiting under REPEATABLE READ.
+            $balance = DB::table('operations_stock_balances')
                 ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('warehouse_id', $output->warehouse_id)
+                ->where('product_id', $output->product_id)
+                ->lockForUpdate()
+                ->first();
+
+            $laterMovementQuery = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
                 ->where('warehouse_id', $output->warehouse_id)
                 ->where('product_id', $output->product_id)
                 ->where('id', '>', $movement->id)
@@ -1841,22 +1852,18 @@ class SharedOperationsService
                     $query->where('type', '<>', 'manufacturing_output_reversal')
                         ->orWhere('reference_type', '<>', 'manufacturing_output_reversal')
                         ->orWhere('reference_id', '<>', $outputId);
-                })
-                ->exists();
+                });
 
-            if ($laterMovementsExist) {
+            $laterMovement = $laterMovementQuery
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->first(['id']);
+
+            if ($laterMovement) {
                 throw ValidationException::withMessages([
                     'quantity' => 'پس از این رسید، گردش دیگری روی کالای انبار ثبت شده است؛ برگشت خودکار برای حفظ میانگین موزون مجاز نیست.',
                 ]);
             }
-
-            $balance = DB::table('operations_stock_balances')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('warehouse_id', $output->warehouse_id)
-                ->where('product_id', $output->product_id)
-                ->lockForUpdate()
-                ->first();
 
             if (! $balance
                 || $balance->average_unit_cost === null
@@ -2121,28 +2128,35 @@ class SharedOperationsService
                 ]);
             }
 
-            $laterMovementsExist = DB::table('operations_inventory_movements')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('warehouse_id', $issue->warehouse_id)
-                ->where('product_id', $issue->product_id)
-                ->where('id', '>', $movement->id)
-                ->where('quantity', '<>', '0.0000')
-                ->exists();
-
-            if ($laterMovementsExist) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'پس از مصرف اصلی، گردش دیگری روی کالای انبار ثبت شده است؛ برگشت خودکار برای حفظ میانگین موزون مجاز نیست.',
-                ]);
-            }
-
+            // Lock the stock balance before checking later movements. All stock
+            // writers serialize on this row; the subsequent locking read sees the
+            // latest committed movements even after waiting under REPEATABLE READ.
             $balance = DB::table('operations_stock_balances')
                 ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
+                ->where('workspace_id', $workspaceId)
                 ->where('warehouse_id', $issue->warehouse_id)
                 ->where('product_id', $issue->product_id)
                 ->lockForUpdate()
                 ->first();
+
+            $laterMovementQuery = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('warehouse_id', $issue->warehouse_id)
+                ->where('product_id', $issue->product_id)
+                ->where('id', '>', $movement->id)
+                ->where('quantity', '<>', '0.0000');
+
+            $laterMovement = $laterMovementQuery
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->first(['id']);
+
+            if ($laterMovement) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'پس از مصرف اصلی، گردش دیگری روی کالای انبار ثبت شده است؛ برگشت خودکار برای حفظ میانگین موزون مجاز نیست.',
+                ]);
+            }
 
             if (! $balance
                 || Decimal::compare((string) $balance->reserved_quantity, '0') < 0
