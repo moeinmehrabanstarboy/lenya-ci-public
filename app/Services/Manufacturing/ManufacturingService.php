@@ -4128,18 +4128,20 @@ final class ManufacturingService
                 'idempotency_key' => $key, 'created_by' => $actor->getKey(),
                 'created_at' => now(), 'updated_at' => now(),
             ]);
-            $wipKey = 'mfg-wip-cost-'.substr(hash('sha256', $key), 0, 40);
-            $wipHash = hash('sha256', json_encode([$orderId, $id, $costType, (string) $entry->amount, $currency], JSON_THROW_ON_ERROR));
-            DB::table('manufacturing_wip_entries')->insert([
-                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
-                'production_order_id' => $orderId, 'entry_type' => 'debit',
-                'quantity' => '1.0000', 'unit_cost' => $entry->amount,
-                'amount' => $entry->amount, 'currency' => $currency,
-                'source_type' => 'direct_cost', 'source_id' => $id,
-                'idempotency_key' => $wipKey, 'payload_hash' => $wipHash,
-                'created_by' => $actor->getKey(), 'occurred_at' => now(),
-                'created_at' => now(), 'updated_at' => now(),
-            ]);
+            if (in_array($costType, ['labor', 'overhead', 'operation'], true)) {
+                $wipKey = 'mfg-wip-cost-'.substr(hash('sha256', $key), 0, 40);
+                $wipHash = hash('sha256', json_encode([$orderId, $id, $costType, (string) $entry->amount, $currency], JSON_THROW_ON_ERROR));
+                DB::table('manufacturing_wip_entries')->insert([
+                    'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                    'production_order_id' => $orderId, 'entry_type' => 'debit',
+                    'quantity' => '1.0000', 'unit_cost' => $entry->amount,
+                    'amount' => $entry->amount, 'currency' => $currency,
+                    'source_type' => 'direct_cost', 'source_id' => $id,
+                    'idempotency_key' => $wipKey, 'payload_hash' => $wipHash,
+                    'created_by' => $actor->getKey(), 'occurred_at' => now(),
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
             $this->audit($tenant, $workspace, $actor, 'manufacturing.production_order.cost_recorded', $orderId, ['cost_type' => $costType]);
 
             return $id;
