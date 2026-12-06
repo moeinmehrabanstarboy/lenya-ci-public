@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 final class DeliverChequeReminders extends Command
@@ -27,12 +28,19 @@ final class DeliverChequeReminders extends Command
                 $join->on('workspaces.id', '=', 'reminders.workspace_id')
                     ->on('workspaces.tenant_id', '=', 'reminders.tenant_id');
             })
+            ->join('organizations', function ($join): void {
+                $join->on('organizations.tenant_id', '=', 'reminders.tenant_id')
+                    ->on('organizations.workspace_id', '=', 'reminders.workspace_id');
+            })
             ->where('reminders.status', 'pending')
             ->whereNull('reminders.notified_at')
-            ->whereDate('reminders.remind_on', '<=', now()->toDateString())
+            // A workspace in UTC+14 can already be on the next local date.
+            // Fetch that one-day UTC candidate window, then apply each
+            // organization's exact local date below before processing.
+            ->whereDate('reminders.remind_on', '<=', now()->addDay()->toDateString())
             ->whereNull('workspaces.archived_at')
+            ->orderBy('reminders.remind_on')
             ->orderBy('reminders.id')
-            ->limit($limit)
             ->get([
                 'reminders.id',
                 'reminders.cheque_id',
@@ -40,6 +48,7 @@ final class DeliverChequeReminders extends Command
                 'reminders.workspace_id',
                 'reminders.branch_id',
                 'reminders.remind_on',
+                'organizations.timezone as organization_timezone',
                 'cheques.cheque_number',
                 'cheques.direction',
                 'cheques.amount',
@@ -49,8 +58,21 @@ final class DeliverChequeReminders extends Command
             ]);
 
         $delivered = 0;
+        $processed = 0;
 
         foreach ($reminders as $reminder) {
+            $timezone = filled($reminder->organization_timezone)
+                ? (string) $reminder->organization_timezone
+                : (string) config('app.timezone', 'UTC');
+            if ((string) $reminder->remind_on > Carbon::now($timezone)->toDateString()) {
+                continue;
+            }
+
+            if ($processed >= $limit) {
+                break;
+            }
+            $processed++;
+
             $tenant = Tenant::query()->find((int) $reminder->tenant_id);
             if (! $tenant) {
                 continue;
