@@ -132,3 +132,23 @@ PR #63 reported passing CI at its merge baseline: Tests, Static Quality, OpenAPI
 5. Proceed in order: recurring, loyalty, SMS/Webhooks, API, Data Exchange, UI/docs.
 6. Feature freeze, run full Tests, Static Quality, OpenAPI, frontend contracts/build, MySQL 8.4, Payment Gateway, Vandar and Security Audit.
 7. Update this log and draft PR #68 for owner review. Never merge it directly.
+
+
+## Next feature plan — provider-driven subscription transition history
+
+### Reason
+- Audit found direct query-builder updates to subscriptions in Stripe and Vandar callbacks. These bypass Eloquent model events and do not consistently append SubscriptionEvent records.
+- The SubscriptionEvent model is immutable and the latest database migration now protects it from raw update/delete, but provider-driven state changes must also be recorded consistently.
+
+### Planned implementation
+1. Add one shared internal service that atomically applies a provider-originated subscription state change and appends an immutable SubscriptionEvent containing old/new status, plan and period values plus provider evidence.
+2. Replace direct subscription updates in Stripe checkout, invoice paid/failed, subscription updated/deleted handlers with that service.
+3. Replace direct subscription updates in Vandar successful renewal, failed withdrawal and refund handling with that service.
+4. Keep existing cancellation/plan-change/expiration event behavior intact and avoid duplicate events for no-op state changes.
+5. Add regression assertions for checkout activation, renewal, past-due and provider cancellation transitions.
+6. Re-run latest-head MySQL 8.4, Payment Gateway, Tests and Security Audit workflows; fix every real failure.
+
+### Constraints
+- Keep the service internal to provider callback processing; do not bypass owner approval or enable production providers.
+- Preserve event deduplication and transaction boundaries.
+- No changes to main, development or other assistant branches.
