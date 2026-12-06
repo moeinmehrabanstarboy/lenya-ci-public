@@ -4686,7 +4686,7 @@ final class ManufacturingService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('production_order_id', $orderId)
                     ->where('source_type', 'production_output')
-                    ->where('id', '>', $original->getKey())
+                    ->where('id', '>', $original->id)
                     ->exists();
 
                 if ($outputAlreadyCapitalizedThisIssue) {
@@ -4730,7 +4730,7 @@ final class ManufacturingService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('production_order_id', $orderId)
                     ->where('source_type', 'production_output')
-                    ->where('id', '>', $original->getKey())
+                    ->where('id', '>', $original->id)
                     ->exists();
 
                 if ($outputAlreadyCapitalizedCost) {
@@ -4872,7 +4872,6 @@ final class ManufacturingService
                 'production_order_id' => $orderId,
                 'entry_type' => $original->source_type === 'production_output' ? 'debit' : 'credit',
                 'quantity' => $quantity,
-                'scrap_quantity' => $scrapQuantity,
                 'unit_cost' => $unitCost,
                 'amount' => $reversalAmount,
                 'currency' => $original->currency,
@@ -4897,6 +4896,7 @@ final class ManufacturingService
                 'original_inventory_movement_id' => $originalMovementId,
                 'reversal_inventory_movement_id' => $reversalMovementId,
                 'quantity' => $quantity,
+                'scrap_quantity' => $scrapQuantity,
                 'unit_cost' => $unitCost,
                 'amount' => $reversalAmount,
                 'currency' => $original->currency,
