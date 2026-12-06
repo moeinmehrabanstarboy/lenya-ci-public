@@ -4,6 +4,7 @@ namespace Tests\Feature\Restaurant;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Support\Operations\Decimal;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -37,7 +38,7 @@ class RestaurantInventoryRecipeWorkflowTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame((int) $recipeId, (int) $reservation->recipe_id);
-        $this->assertSame('2.5000', $reservation->required_quantity);
+        $this->assertSame('2.5000', Decimal::add((string) $reservation->required_quantity, '0'));
         $this->assertSame('reserved', $reservation->status);
         $this->assertDatabaseHas('operations_stock_balances', [
             'tenant_id' => $tenant->getKey(),
@@ -186,7 +187,7 @@ class RestaurantInventoryRecipeWorkflowTest extends TestCase
             ->where('order_id', $order->id)
             ->firstOrFail();
 
-        $this->assertSame('1.0000', $reservation->required_quantity);
+        $this->assertSame('1.0000', Decimal::add((string) $reservation->required_quantity, '0'));
         $this->assertDatabaseHas('operations_stock_balances', [
             'warehouse_id' => $warehouseId,
             'product_id' => $productId,
