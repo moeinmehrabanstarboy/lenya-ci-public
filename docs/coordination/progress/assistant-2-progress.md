@@ -205,3 +205,18 @@ Before changing the validation workflow:
 - No job commands, services, permissions, secrets, or validation expectations will be weakened or removed.
 - Expected evidence: a new push-triggered workflow run attached to the resulting exact branch HEAD.
 - Files planned: workflow file and this Progress file only.
+
+
+## CI branch trigger checkpoint — completed
+
+- Added `assistant-2-manufacturing-costing` to the push branch filters in `.github/workflows/assistant2-validation.yml`.
+- Preserved the previous `assistant-2-manufacturing-project-accounting` trigger.
+- No job, test command, PHP/Node version, MySQL version, permission, or security audit was removed or weakened.
+- Workflow file changed: `.github/workflows/assistant2-validation.yml`.
+- Workflow commit: `25df5255e230a273d1e00d7ede9e6c25a3120fea`.
+- Branch HEAD verified at the same SHA immediately after the workflow commit.
+- GitHub Actions run created for this exact push: `47696120774`, workflow `assistant-2-validation`, currently `queued` at the time of this checkpoint.
+- No test result is claimed while the run is queued.
+- Latest validated SHA remains none; latest source/workflow SHA is `25df5255e230a273d1e00d7ede9e6c25a3120fea`.
+- Capability estimate remains 40% preliminary static estimate; exact-HEAD validation remains 0%.
+- Next step: inspect exact DB chart-account schema and financial authorization, then checkpoint and implement explicit finance-managed manufacturing account mappings with no guessed defaults.
