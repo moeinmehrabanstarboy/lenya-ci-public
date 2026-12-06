@@ -2458,6 +2458,7 @@ class ProjectAccountingWorkflowTest extends TestCase
             ]);
         }
     }
+
     public function test_project_contract_and_valuation_dates_reject_impossible_calendar_values(): void
     {
         [$owner, $tenant, $workspace] = $this->business('اعتبارسنجی تاریخ‌های پروژه');
@@ -2552,5 +2553,4 @@ class ProjectAccountingWorkflowTest extends TestCase
             $this->assertArrayHasKey('due_on', $exception->errors());
         }
     }
-
 }
