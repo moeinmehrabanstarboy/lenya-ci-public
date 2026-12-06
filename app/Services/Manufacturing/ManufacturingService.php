@@ -3495,6 +3495,16 @@ final class ManufacturingService
                     throw ValidationException::withMessages(['materials' => 'برای تکمیل سفارش، مصرف تمام مواد موردنیاز باید ثبت شده باشد.']);
                 }
 
+                $wipBalance = (string) (DB::table('manufacturing_wip_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('production_order_id', $orderId)
+                    ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
+                    ->value('balance') ?? '0.0000');
+                if (Decimal::compare($wipBalance, '0') !== 0) {
+                    throw ValidationException::withMessages(['wip' => 'سفارش تا زمان تسویه کامل مانده حساب کالای در جریان ساخت قابل بستن نیست.']);
+                }
+
                 $unfinishedOperations = DB::table('manufacturing_production_order_operations')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
