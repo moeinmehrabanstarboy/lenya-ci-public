@@ -10,6 +10,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -481,4 +482,70 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
             'balance_after' => 0,
         ]);
     }
+
+    public function test_points_ledger_rejects_raw_updates_and_deletes_at_the_database_layer(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Loyalty append-only history');
+        $workspaceId = (int) $workspace->getKey();
+        $partyId = $this->customer($owner, $workspaceId);
+        $loyalty = app(LoyaltyService::class);
+        $this->configureProgram($workspaceId, $owner);
+
+        $membershipId = $loyalty->enroll($workspaceId, $partyId, $owner);
+        $saleId = $this->postedSale($owner, $workspaceId, $partyId, 'loyalty-append-only');
+        $loyalty->awardForPostedSale($workspaceId, $saleId, $owner);
+
+        $entry = DB::table('loyalty_points_ledger')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('membership_id', $membershipId)
+            ->where('idempotency_key', 'sale:'.$saleId)
+            ->first();
+
+        $this->assertNotNull($entry);
+        $this->assertSame(60, (int) $entry->points_delta);
+        $this->assertSame(60, (int) $entry->balance_after);
+
+        $updateRejected = false;
+        try {
+            DB::table('loyalty_points_ledger')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $entry->id)
+                ->update(['points_delta' => 0, 'balance_after' => 0]);
+        } catch (QueryException $exception) {
+            $updateRejected = true;
+            $this->assertStringContainsString('append-only', strtolower($exception->getMessage()));
+        }
+
+        $this->assertTrue($updateRejected, 'The database must reject updates to historical loyalty points entries.');
+
+        $deleteRejected = false;
+        try {
+            DB::table('loyalty_points_ledger')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $entry->id)
+                ->delete();
+        } catch (QueryException $exception) {
+            $deleteRejected = true;
+            $this->assertStringContainsString('append-only', strtolower($exception->getMessage()));
+        }
+
+        $this->assertTrue($deleteRejected, 'The database must reject deletes from the loyalty points ledger.');
+        $this->assertDatabaseHas('loyalty_points_ledger', [
+            'id' => $entry->id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'membership_id' => $membershipId,
+            'points_delta' => 60,
+            'balance_after' => 60,
+        ]);
+        $this->assertDatabaseHas('loyalty_memberships', [
+            'id' => $membershipId,
+            'points_balance' => 60,
+        ]);
+    }
+
+
 }
