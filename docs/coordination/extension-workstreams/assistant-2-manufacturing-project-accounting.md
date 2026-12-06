@@ -1,7 +1,7 @@
 # Assistant 2 — Manufacturing, Factory & Project Accounting
 
 > Last updated: 2026-12-06
- > Status: `IN_PROGRESS` — manufacturing intraday shift scheduling, nested BOM alternative selection (including separately manufactured child BOMs), project document upload progress/error feedback, cumulative contract/advance/retention caps and integrity-verified private document streaming are implemented. Final mixed reconciliation evidence, authorization/storage regression review and exact-SHA validation remain.
+> Status: `IN_PROGRESS` — manufacturing intraday shift scheduling, nested BOM alternative selection (including separately manufactured child BOMs), project document upload progress/error feedback, cumulative contract/advance/retention caps and integrity-verified private document streaming are implemented. Final mixed reconciliation evidence, authorization/storage regression review and exact-SHA validation remain.
 > Source of truth: live GitHub branch refs, commit history, files and workflow results.
 
 ## 1. Mission and boundaries
