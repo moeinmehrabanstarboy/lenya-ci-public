@@ -3,6 +3,8 @@ import type { FormDataConvertible } from '@inertiajs/core';
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, Coffee, Plus, RefreshCw, Utensils } from 'lucide-react';
 
+import { compareDecimalAmounts } from '@/lib/finance';
+
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -417,8 +419,19 @@ export default function RestaurantLiveOperations() {
             setNotice('مبلغ پرداخت، حساب دریافت وجه و دسته درآمد را مشخص کنید.');
             return;
         }
-        if (Number(amount) <= 0 || Number(amount) > Number(bill.remainingAmount)) {
-            setNotice('مبلغ پرداخت باید بیشتر از صفر و حداکثر برابر با مانده فاکتور باشد.');
+        const amountComparedToZero = compareDecimalAmounts(amount, '0');
+        const amountComparedToRemaining = compareDecimalAmounts(
+            amount,
+            bill.remainingAmount,
+        );
+
+        if (
+            amountComparedToZero === null ||
+            amountComparedToZero <= 0 ||
+            amountComparedToRemaining === null ||
+            amountComparedToRemaining > 0
+        ) {
+            setNotice('مبلغ پرداخت باید معتبر، بیشتر از صفر و حداکثر برابر با مانده فاکتور باشد.');
             return;
         }
 
