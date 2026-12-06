@@ -324,7 +324,7 @@ class StoreVerticalRoutesTest extends TestCase
         ] as [$role, $code, $idempotencyKey]) {
             $account = $chartAccounts->get($code);
             if (! $account) {
-                throw new \\RuntimeException('Required POS chart account '.$code.' is missing.');
+                throw new \RuntimeException('Required POS chart account '.$code.' is missing.');
             }
 
             $mappingService->createRevision($workspace->getKey(), $owner, [
