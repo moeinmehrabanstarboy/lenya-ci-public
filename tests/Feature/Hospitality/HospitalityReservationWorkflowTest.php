@@ -356,10 +356,59 @@ class HospitalityReservationWorkflowTest extends TestCase
             'branch_manager',
         );
 
+        $room = $fixture['rooms']->get('101');
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->post(route('workspaces.hospitality.reservations.store', $base), [
+                'arrival_date' => '2026-12-03',
+                'departure_date' => '2026-12-04',
+                'guest_count' => 2,
+                'room_id' => $room->id,
+                'rate_id' => $fixture['rateId'],
+                'guest_name' => 'مهمان آزمون محرمانگی مالی',
+                'tax_rate' => '10.0000',
+                'deposit_amount' => '0.0000',
+                'idempotency_key' => 'hospitality-finance-visibility-reservation-01',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $reservation = DB::table('hospitality_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('guest_name', 'مهمان آزمون محرمانگی مالی')
+            ->firstOrFail();
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->post(route('workspaces.hospitality.reservations.check-in', [
+                ...$base,
+                $reservation->id,
+            ]), [
+                'expected_revision' => (int) $reservation->revision,
+                'idempotency_key' => 'hospitality-finance-visibility-checkin-01',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
         $this->actingAs($branchMember)
             ->withSession($session)
             ->get(route('workspaces.hospitality.show', $base))
-            ->assertOk();
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('canViewFinance', false)
+                ->has('reservations', 1)
+                ->where('reservations.0.total_amount', null)
+                ->where('reservations.0.deposit_amount', null)
+                ->where('reservations.0.deposit_refundable_amount', null)
+                ->has('stays', 1)
+                ->where('stays.0.status', 'active')
+                ->where('stays.0.folio_total', null)
+                ->where('stays.0.folio_paid', null)
+                ->where('stays.0.folio_remaining', null)
+                ->where('stays.0.folioItems', [])
+                ->where('stays.0.folioPayments', []));
 
         $this->actingAs($branchMember)
             ->withSession($session)
