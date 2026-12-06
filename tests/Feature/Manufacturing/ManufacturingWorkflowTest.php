@@ -56,7 +56,7 @@ class ManufacturingWorkflowTest extends TestCase
             ] as [$role, $code, $key]) {
                 $account = $accounts->get($code);
                 if (! $account) {
-                    throw new \\RuntimeException('Required test chart account '.$code.' is missing.');
+                    throw new \RuntimeException('Required test chart account '.$code.' is missing.');
                 }
 
                 $mappings->createRevision($workspace->getKey(), $owner, [
@@ -3504,7 +3504,7 @@ class ManufacturingWorkflowTest extends TestCase
 
         $this->assertSame('production_output', $reversal->source_type);
         $this->assertSame((int) $originalWip->id, (int) $reversal->original_wip_entry_id);
-        $this->assertSame((int) $originalLink->ledger_entry_id, (int) $originalLink->ledger_entry_id);
+        $this->assertNotSame((int) $originalLink->ledger_entry_id, (int) $reversalLink->ledger_entry_id);
         $this->assertSame('2.0000', (string) $reversal->amount);
         $this->assertSame('2.0000', (string) $reversalLink->amount);
         $this->assertSame((int) $reversal->reversal_inventory_movement_id, (int) $reversalLink->inventory_movement_id);

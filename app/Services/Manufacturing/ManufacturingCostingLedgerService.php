@@ -90,12 +90,17 @@ final class ManufacturingCostingLedgerService
             }
             $this->assertExactLedgerAmount((string) $entry->amount, $organization);
 
+            $journalSourceType = 'manufacturing_wip_entry';
+            $journalSourceId = $wipEntryId;
+
             if ($entry->source_type === 'wip_reversal') {
-                [$debitAccountId, $creditAccountId, $inventoryMovementId, $sourceLabel] = $this->resolveWipReversalAccounts(
+                [$debitAccountId, $creditAccountId, $inventoryMovementId, $sourceLabel, $reversalRecordId] = $this->resolveWipReversalAccounts(
                     (int) $tenant->getKey(),
                     (int) $lockedWorkspace->getKey(),
                     $entry,
                 );
+                $journalSourceType = 'manufacturing_wip_reversal';
+                $journalSourceId = $reversalRecordId;
             } else {
                 $wipAccountId = $this->mappedAccount(
                     $tenant,
@@ -177,8 +182,8 @@ final class ManufacturingCostingLedgerService
                 'idempotency_key' => $idempotencyKey,
                 'description' => 'Manufacturing '.$sourceLabel.' · '.$order->order_number,
                 'occurred_at' => \Carbon\CarbonImmutable::parse((string) $entry->occurred_at, 'UTC')->toIso8601String(),
-                'source_type' => $entry->source_type === 'wip_reversal' ? 'manufacturing_wip_reversal' : 'manufacturing_wip_entry',
-                'source_id' => $entry->source_type === 'wip_reversal' ? (int) $entry->source_id : $wipEntryId,
+                'source_type' => $journalSourceType,
+                'source_id' => $journalSourceId,
                 'branch_id' => $order->branch_id === null ? null : (int) $order->branch_id,
                 'lines' => [
                     ['chart_account_id' => $debitAccountId, 'side' => 'debit', 'amount' => (string) $entry->amount],
@@ -363,7 +368,7 @@ final class ManufacturingCostingLedgerService
      * original journal link. Current mapping revisions must never redirect a
      * correction to different accounts.
      *
-     * @return array{0:int,1:int,2:?int,3:string}
+     * @return array{0:int,1:int,2:?int,3:string,4:int}
      */
     private function resolveWipReversalAccounts(int $tenantId, int $workspaceId, object $entry): array
     {
@@ -376,6 +381,7 @@ final class ManufacturingCostingLedgerService
 
         if (! $reversal
             || (int) $reversal->original_wip_entry_id !== (int) $entry->source_id
+            || (int) $reversal->created_by !== (int) $entry->created_by
             || Decimal::compare((string) $reversal->amount, (string) $entry->amount) !== 0
             || strtoupper((string) $reversal->currency) !== strtoupper((string) $entry->currency)) {
             throw ValidationException::withMessages([
@@ -466,6 +472,7 @@ final class ManufacturingCostingLedgerService
                 ? null
                 : (int) $reversal->reversal_inventory_movement_id,
             $reversal->source_type === 'production_output' ? 'finished output reversal' : 'direct-cost capitalization reversal',
+            (int) $reversal->id,
         ];
     }
 
