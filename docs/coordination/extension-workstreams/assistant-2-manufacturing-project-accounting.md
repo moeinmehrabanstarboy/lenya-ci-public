@@ -543,3 +543,18 @@ Keep PR #64 Draft and unmerged until feature completion and the final validation
 - The branch-scoping source contract now matches Laravel's actual fluent query chain (`whereNotNull(...)->whereIn(...)`) rather than a stale dot separator; the authorization behavior itself was already implemented and unchanged.
 - The branch-required-field contract now allows the normalized whitespace emitted by the existing `compact()` helper while still asserting that branch-scoped managers must choose a branch.
 - Prevented a second active correction from reaching the database unique constraint: duplicate correction attempts now fail with a field-level validation error, while retries of the same idempotency-key correction remain valid. Added a regression assertion to the milestone correction workflow.
+
+
+## 18. Inventory valuation and manufacturing WIP implementation — 2026-12-06
+
+- Adopted perpetual moving weighted-average cost per Tenant/Workspace/Warehouse/Product and documented the calculation and functional-currency boundary in `docs/product/manufacturing/costing-policy.md`.
+- Added nullable average unit cost and valuation currency to stock balances, immutable unit/total cost snapshots to inventory movements, and an append-only, idempotent order-level WIP ledger with MySQL/SQLite immutability triggers.
+- Purchase receipts update moving average from immutable purchase-line cost snapshots. Cross-currency receipts are rejected until an approved FX conversion workflow exists; no implicit currency mixing is allowed.
+- Finance-authorized inbound adjustments can carry an explicit cost. Legacy unvalued stock has a separate opening-valuation mode: it records a zero-quantity valuation movement with the approved cost, functional currency, actor and reason without changing physical quantity.
+- Manufacturing material issues now require valued stock and post a WIP debit from the actual inventory issue cost. Posted labor, overhead and operation expenses are also debited to WIP; planned rates and time logs alone do not create cost.
+- Partial finished-good outputs allocate the current WIP balance across the remaining planned good quantity, credit WIP and receive finished goods at the calculated cost. Completion is rejected while WIP is non-zero.
+- Direct warehouse and branch-transit transfers carry the source average cost; sales returns restore the original sale issue cost.
+- Added regression coverage for weighted-average purchase receipts, opening valuation, transfer cost carry, material WIP debits, direct-cost capitalization and proportional WIP settlement across partial outputs.
+- Initial CI exposed a migration namespace escaping error, which was corrected. A later test run exposed purchase fixtures whose currency differed from the Workspace functional currency; fixtures were corrected to model the intended currency policy. The newest exact-SHA validation is pending; no pass claim is made until all jobs complete.
+- Not yet implemented: approved FX conversion, WIP reversal/variance workflow, automated abnormal-scrap accounting, and local WAMP/browser smoke testing.
+- PR #64 remains Draft and unmerged. `development`, `main`, and other assistant branches remain untouched; no branches were deleted.
