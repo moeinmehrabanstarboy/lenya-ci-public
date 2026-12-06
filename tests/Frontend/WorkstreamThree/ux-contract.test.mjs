@@ -320,3 +320,79 @@ void test('read-only API token access cannot create or revoke credentials from t
     assert.match(page, /canManage && !token\.revokedAt/);
     assert.match(page, /فقط برای مشاهده توکن‌های صادرشده است/);
 });
+
+void test('public API routes stay aligned with OpenAPI operations and required scopes', () => {
+    const routes = readFileSync(resolve(root, 'routes/api.php'), 'utf8');
+    const spec = readFileSync(
+        resolve(root, 'docs/api/v1/openapi.yaml'),
+        'utf8',
+    );
+    const routeBlocks = [
+        ...routes.matchAll(
+            /Route::(get|post|patch|put|delete)\('([^']+)'([\s\S]*?);/g,
+        ),
+    ];
+    const operations = new Map();
+    let currentPath = null;
+    let currentMethod = null;
+    let currentLines = [];
+
+    const saveOperation = () => {
+        if (currentPath && currentMethod) {
+            operations.set(
+                currentMethod + ' ' + currentPath,
+                currentLines.join('\n'),
+            );
+        }
+    };
+
+    for (const line of spec.split(/\r?\n/)) {
+        const pathMatch = line.match(/^  (\/[^:]+):\s*$/);
+        if (pathMatch) {
+            saveOperation();
+            currentPath = pathMatch[1];
+            currentMethod = null;
+            currentLines = [];
+            continue;
+        }
+
+        const methodMatch = line.match(
+            /^    (get|post|put|patch|delete|options|head):\s*$/,
+        );
+        if (methodMatch) {
+            saveOperation();
+            currentMethod = methodMatch[1].toUpperCase();
+            currentLines = [line];
+            continue;
+        }
+
+        if (currentMethod) currentLines.push(line);
+    }
+    saveOperation();
+
+    assert.equal(routeBlocks.length, 28);
+    assert.equal(operations.size, 28);
+
+    for (const route of routeBlocks) {
+        const method = route[1].toUpperCase();
+        const path = route[2].replace(/^\/v1/, '');
+        const key = method + ' ' + path;
+        const operation = operations.get(key);
+        assert.ok(operation, 'Missing OpenAPI operation: ' + key);
+        assert.match(operation, /^\s*operationId:/m, key);
+        assert.match(operation, /^\s*summary:/m, key);
+        assert.match(operation, /^\s*responses:/m, key);
+
+        const scope = route[3].match(/api\.scope:([a-z]+:[a-z]+)/)?.[1];
+        if (scope) {
+            assert.ok(
+                operation.includes(scope),
+                'OpenAPI must state required scope ' + scope + ' for ' + key,
+            );
+        }
+    }
+
+    const callback = operations.get('POST /sms/delivery-report') ?? '';
+    assert.match(callback, /^\s*security:\s*\[\s*\]/m);
+    assert.match(callback, /HMAC-SHA256/);
+});
