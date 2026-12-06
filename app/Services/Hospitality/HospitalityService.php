@@ -669,14 +669,16 @@ class HospitalityService
                 'hospitality_reservations.departure_date',
                 'hospitality_reservations.status',
                 'hospitality_reservations.revision',
-                'hospitality_reservations.nightly_rate_snapshot',
-                'hospitality_reservations.subtotal_amount',
-                'hospitality_reservations.tax_rate',
-                'hospitality_reservations.tax_amount',
-                'hospitality_reservations.total_amount',
-                'hospitality_reservations.deposit_amount',
-                'hospitality_reservations.penalty_amount',
-                'hospitality_reservations.deposit_refundable_amount',
+                ...($canViewFinance ? [
+                    'hospitality_reservations.nightly_rate_snapshot',
+                    'hospitality_reservations.subtotal_amount',
+                    'hospitality_reservations.tax_rate',
+                    'hospitality_reservations.tax_amount',
+                    'hospitality_reservations.total_amount',
+                    'hospitality_reservations.deposit_amount',
+                    'hospitality_reservations.penalty_amount',
+                    'hospitality_reservations.deposit_refundable_amount',
+                ] : []),
                 'hospitality_reservations.currency',
                 'hospitality_reservations.created_at',
                 'hospitality_rooms.room_number',
@@ -764,29 +766,35 @@ class HospitalityService
                 'hospitality_folios.id as folio_id',
                 'hospitality_folios.status as folio_status',
                 'hospitality_folios.currency as folio_currency',
-                'hospitality_folios.total_amount as folio_total',
-                'hospitality_folios.subtotal_amount as folio_subtotal',
-                'hospitality_folios.tax_amount as folio_tax',
-                'hospitality_folios.paid_amount as folio_paid',
-                'hospitality_folios.deposit_applied as folio_deposit_applied',
-                'hospitality_folios.recognized_at as folio_recognized_at',
+                ...($canViewFinance ? [
+                    'hospitality_folios.total_amount as folio_total',
+                    'hospitality_folios.subtotal_amount as folio_subtotal',
+                    'hospitality_folios.tax_amount as folio_tax',
+                    'hospitality_folios.paid_amount as folio_paid',
+                    'hospitality_folios.deposit_applied as folio_deposit_applied',
+                    'hospitality_folios.recognized_at as folio_recognized_at',
+                ] : []),
                 'hospitality_folios.revision as folio_revision',
             ]);
 
         $folioIds = $stays->pluck('folio_id')->filter();
-        $folioItems = $scope(DB::table('hospitality_folio_items'))
-            ->where('branch_id', $branch->id)
-            ->whereIn('folio_id', $folioIds)
-            ->orderBy('id')
-            ->get()
-            ->groupBy('folio_id');
+        $folioItems = $canViewFinance
+            ? $scope(DB::table('hospitality_folio_items'))
+                ->where('branch_id', $branch->id)
+                ->whereIn('folio_id', $folioIds)
+                ->orderBy('id')
+                ->get()
+                ->groupBy('folio_id')
+            : collect();
 
-        $folioPayments = $scope(DB::table('hospitality_folio_payments'))
-            ->where('branch_id', $branch->id)
-            ->whereIn('folio_id', $folioIds)
-            ->orderBy('id')
-            ->get()
-            ->groupBy('folio_id');
+        $folioPayments = $canViewFinance
+            ? $scope(DB::table('hospitality_folio_payments'))
+                ->where('branch_id', $branch->id)
+                ->whereIn('folio_id', $folioIds)
+                ->orderBy('id')
+                ->get()
+                ->groupBy('folio_id')
+            : collect();
 
         $tasks = DB::table('hospitality_housekeeping_tasks')
             ->where('hospitality_housekeeping_tasks.tenant_id', $tenant->getKey())
