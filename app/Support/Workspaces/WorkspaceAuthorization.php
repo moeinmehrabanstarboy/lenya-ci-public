@@ -74,7 +74,11 @@ class WorkspaceAuthorization
         abort_unless(! $workspace->isArchived(), 404);
 
         if ($forWrite) {
-            $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
+            $this->entitlements->assertCanWriteBusinessWorkspace(
+                $tenant,
+                $workspace,
+                DB::transactionLevel() > 0,
+            );
         }
     }
 }

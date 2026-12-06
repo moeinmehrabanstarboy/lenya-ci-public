@@ -18,6 +18,7 @@ use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Restaurant\RestaurantService;
+use App\Services\Integrations\ApiTokenService;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\BranchOperationTransferService;
@@ -29,6 +30,7 @@ use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Services\Workspaces\RespondToWorkspaceOwnershipTransfer;
 use App\Services\Workspaces\TransferWorkspaceOwnership;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -1145,6 +1147,64 @@ class EntitlementTest extends TestCase
     {
         $tenant->subscription()->firstOrFail()->update([
             'plan_id' => $plan->getKey(),
+        ]);
+    }
+
+    public function test_downgraded_business_workspaces_are_read_only_through_the_shared_permission_gate(): void
+    {
+        [$user, $tenant] = $this->provisionTenantWithPlan('growth');
+
+        $writableWorkspace = $this->createBusinessWorkspace($user, 'فضای مجاز پس از کاهش پلن');
+        $readOnlyWorkspace = $this->createBusinessWorkspace($user, 'فضای فقط‌خواندنی پس از کاهش پلن');
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+
+        app(ChangeSubscriptionPlan::class)->execute(
+            $tenant,
+            $businessPlan->getKey(),
+            $user,
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $permissions = app(WorkspacePermission::class);
+        $permissions->assert('owner', 'operations.view', (int) $readOnlyWorkspace->getKey());
+        $permissions->assert('owner', 'subscription.manage', (int) $readOnlyWorkspace->getKey());
+        $permissions->assert('owner', 'operations.manage', (int) $writableWorkspace->getKey());
+        $permissions->assert('owner', 'workspace.manage', (int) $tenant->personalWorkspace()->firstOrFail()->getKey());
+
+        $apiTokens = app(ApiTokenService::class);
+        $this->assertSame([], $apiTokens->index((int) $readOnlyWorkspace->getKey(), $user));
+
+        try {
+            $apiTokens->create(
+                (int) $readOnlyWorkspace->getKey(),
+                $user,
+                'Blocked after downgrade',
+                ['parties:read'],
+                now()->addDay()->toDateTimeString(),
+            );
+            $this->fail('API token creation must be blocked for an over-quota read-only Workspace.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('api_tokens', 0);
+        }
+
+        $created = $apiTokens->create(
+            (int) $writableWorkspace->getKey(),
+            $user,
+            'Writable after downgrade',
+            ['parties:read'],
+            now()->addDay()->toDateTimeString(),
+        );
+
+        $this->assertNotEmpty($created['token']);
+        $this->assertDatabaseHas('api_tokens', [
+            'id' => $created['record_id'],
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $writableWorkspace->getKey(),
+        ]);
+        $this->assertDatabaseMissing('api_tokens', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $readOnlyWorkspace->getKey(),
         ]);
     }
 
