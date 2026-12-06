@@ -88,6 +88,47 @@ final class SpreadsheetReaderResourceLimitTest extends TestCase
         }
     }
 
+
+    public function test_xlsx_reader_rejects_more_than_fifty_megabytes_of_expanded_entries(): void
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            $this->markTestSkipped('ZipArchive is required to build the XLSX fixture.');
+        }
+
+        $archivePath = tempnam(sys_get_temp_dir(), 'lenya-xlsx-expanded-');
+        $expandedPath = tempnam(sys_get_temp_dir(), 'lenya-xlsx-payload-');
+
+        if (! is_string($archivePath) || ! is_string($expandedPath)) {
+            self::fail('Unable to create the XLSX resource fixtures.');
+        }
+
+        try {
+            $payload = fopen($expandedPath, 'wb');
+            if (! is_resource($payload)) {
+                self::fail('Unable to create the expanded XLSX entry.');
+            }
+
+            $chunk = str_repeat('A', 1024 * 1024);
+            for ($index = 0; $index < 52; $index++) {
+                fwrite($payload, $chunk);
+            }
+            fclose($payload);
+
+            $zip = new \ZipArchive;
+            self::assertSame(true, $zip->open($archivePath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE));
+            self::assertTrue($zip->addFile($expandedPath, 'xl/sharedStrings.xml'));
+            self::assertTrue($zip->close());
+
+            $this->expectException(ValidationException::class);
+
+            iterator_to_array(app(SpreadsheetReader::class)->rows($archivePath, 'xlsx'));
+        } finally {
+            @unlink($archivePath);
+            @unlink($expandedPath);
+        }
+    }
+
+
     private function temporaryCsv(): string
     {
         $path = tempnam(sys_get_temp_dir(), 'lenya-csv-limit-');
