@@ -624,7 +624,9 @@ function WeightEditCard({
     const [expanded, setExpanded] = useState(false);
     const form = useForm({
         weight_method:
-            item.weight_method === 'net' ? ('net' as const) : ('gross_tare' as const),
+            item.weight_method === 'net'
+                ? ('net' as const)
+                : ('gross_tare' as const),
         weight_unit: scalarString(item.weight_unit, productUnit),
         gross_weight: scalarString(item.gross_weight),
         tare_weight: scalarString(item.tare_weight),
@@ -665,11 +667,14 @@ function WeightEditCard({
             }
         >
             <summary className="cursor-pointer text-sm font-medium">
-                اصلاح وزن {scalarString(item.product_name, 'قلم سند')} ·
-                مقدار فعلی: {scalarString(item.quantity)}
+                اصلاح وزن {scalarString(item.product_name, 'قلم سند')} · مقدار
+                فعلی: {scalarString(item.quantity)}
             </summary>
             {expanded ? (
-                <form onSubmit={submit} className="mt-3 grid gap-3 sm:grid-cols-2">
+                <form
+                    onSubmit={submit}
+                    className="mt-3 grid gap-3 sm:grid-cols-2"
+                >
                     <SelectField
                         label="روش ثبت وزن"
                         value={form.data.weight_method}
@@ -731,12 +736,19 @@ function WeightEditCard({
                         />
                     )}
                     {Object.values(form.errors).length ? (
-                        <p className="text-sm text-destructive sm:col-span-2" role="alert">
+                        <p
+                            className="text-sm text-destructive sm:col-span-2"
+                            role="alert"
+                        >
                             {Object.values(form.errors).join(' · ')}
                         </p>
                     ) : null}
-                    <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
-                        <Button type="submit" size="sm" disabled={form.processing}>
+                    <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+                        <Button
+                            type="submit"
+                            size="sm"
+                            disabled={form.processing}
+                        >
                             ذخیره وزن و محاسبه مجدد سند
                         </Button>
                         <span className="text-xs text-muted-foreground">
@@ -2762,31 +2774,59 @@ export default function OperationsLivePage({
                                         render: (row) => (
                                             <div className="flex flex-wrap gap-2">
                                                 {(purchase
-                                                    ? ['draft', 'ordered'].includes(String(row.status))
-                                                    : String(row.status) === 'draft') &&
-                                                orderLines(row.id).some((line) =>
-                                                    ['g', 'kg'].includes(
-                                                        scalarString(line.product_unit).toLowerCase(),
-                                                    ),
+                                                    ? [
+                                                          'draft',
+                                                          'ordered',
+                                                      ].includes(
+                                                          String(row.status),
+                                                      )
+                                                    : String(row.status) ===
+                                                      'draft') &&
+                                                orderLines(row.id).some(
+                                                    (line) =>
+                                                        ['g', 'kg'].includes(
+                                                            scalarString(
+                                                                line.product_unit,
+                                                            ).toLowerCase(),
+                                                        ),
                                                 ) ? (
                                                     <details className="min-w-[18rem] rounded-lg border p-3">
                                                         <summary className="cursor-pointer text-sm font-medium">
-                                                            اصلاح وزن اقلام پیش‌نویس
+                                                            اصلاح وزن اقلام
+                                                            پیش‌نویس
                                                         </summary>
                                                         <div className="mt-3 space-y-2">
                                                             {orderLines(row.id)
-                                                                .filter((line) =>
-                                                                    ['g', 'kg'].includes(
-                                                                        scalarString(line.product_unit).toLowerCase(),
-                                                                    ),
+                                                                .filter(
+                                                                    (line) =>
+                                                                        [
+                                                                            'g',
+                                                                            'kg',
+                                                                        ].includes(
+                                                                            scalarString(
+                                                                                line.product_unit,
+                                                                            ).toLowerCase(),
+                                                                        ),
                                                                 )
                                                                 .map((line) => (
                                                                     <WeightEditCard
-                                                                        key={line.id}
-                                                                        workspaceId={workspaceId}
-                                                                        orderId={Number(row.id)}
-                                                                        item={line}
-                                                                        kind={purchase ? 'purchase' : 'sale'}
+                                                                        key={
+                                                                            line.id
+                                                                        }
+                                                                        workspaceId={
+                                                                            workspaceId
+                                                                        }
+                                                                        orderId={Number(
+                                                                            row.id,
+                                                                        )}
+                                                                        item={
+                                                                            line
+                                                                        }
+                                                                        kind={
+                                                                            purchase
+                                                                                ? 'purchase'
+                                                                                : 'sale'
+                                                                        }
                                                                     />
                                                                 ))}
                                                         </div>
