@@ -425,6 +425,16 @@ class SharedOperationsServiceTest extends TestCase
             'reason' => 'ارزش‌گذاری افتتاحیه با تأیید مالی',
             'idempotency_key' => 'opening-stock-valuation-0001',
         ]);
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $warehouse,
+            'direction' => 'in',
+            'opening_valuation' => true,
+            'unit_cost' => '2.5000',
+            'currency' => 'EUR',
+            'reason' => 'ارزش‌گذاری افتتاحیه با تأیید مالی',
+            'idempotency_key' => 'opening-stock-valuation-0001',
+        ]);
 
         $this->assertDatabaseHas('operations_stock_balances', [
             'tenant_id' => $tenant->getKey(),
@@ -446,6 +456,11 @@ class SharedOperationsServiceTest extends TestCase
             'total_cost' => '12.5000',
             'valuation_currency' => 'EUR',
         ]);
+        $this->assertSame(1, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'opening_valuation')
+            ->count());
     }
 
     public function test_purchase_receipts_update_perpetual_moving_weighted_average_cost(): void
