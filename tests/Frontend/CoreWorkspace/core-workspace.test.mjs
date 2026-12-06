@@ -292,7 +292,7 @@ await test('plans page distinguishes enabled entitlements and handles an empty p
     assert.match(source, /CircleX/);
     assert.match(source, /plans\.length > 0/);
     assert.match(source, /فعلاً پلنی برای نمایش در دسترس نیست/);
-    assert.match(source, /تغییر پلن به‌زودی/);
+    assert.match(source, /پرداخت پس از تأیید پذیرنده فعال می‌شود/);
     assert.match(source, /disabled/);
     assert.match(source, /قیمت‌گذاری و پرداخت هنوز فعال نشده است/);
     assert.match(
