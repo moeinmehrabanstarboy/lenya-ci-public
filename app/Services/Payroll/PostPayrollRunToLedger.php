@@ -173,6 +173,20 @@ final class PostPayrollRunToLedger
                 ]);
             }
 
+            $payableControlAccountId = (int) DB::table('financial_chart_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('code', '2000')
+                ->where('is_active', true)
+                ->value('id');
+
+            if ($payableControlAccountId < 1
+                || (int) $mapping['net_payable'] !== $payableControlAccountId) {
+                throw ValidationException::withMessages([
+                    'chart_accounts.net_payable' => 'بدهی خالص فیش باید به حساب کنترل پرداختنی مشترک ۲۰۰۰ متصل باشد تا پرداخت بانکی و چک همان بدهی را تسویه کنند.',
+                ]);
+            }
+
             foreach (['payroll_expense', 'employer_insurance_expense'] as $key) {
                 $account = $chartAccounts[(int) $mapping[$key]];
                 if ($account->account_type !== 'expense' || $account->normal_side !== 'debit') {

@@ -7,6 +7,7 @@ use App\Models\PayrollRun;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\Payroll\CreatePayrollDisbursements;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,7 @@ final class LockPayrollPeriod
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly PayrollAuthorization $authorization,
+        private readonly CreatePayrollDisbursements $disbursements,
         private readonly RecordAuditEvent $audit,
     ) {}
 
@@ -76,6 +78,7 @@ final class LockPayrollPeriod
             }
 
             $employeeCount = (int) $runs->sum('employee_count');
+            $createdPayables = $this->disbursements->execute($lockedWorkspace, $actor, $period, $runs);
             $lockedAt = now();
 
             foreach ($runs as $run) {
@@ -110,6 +113,7 @@ final class LockPayrollPeriod
                     'period_code' => (string) $period->period_code,
                     'run_count' => $runs->count(),
                     'employee_count' => $employeeCount,
+                    'payable_count' => $createdPayables,
                 ],
             );
 
