@@ -488,7 +488,7 @@
 - Partial/uncommitted work: no partially written GitHub file is known. Local worktree/dirty status remains unavailable via the GitHub-only environment; no user-local change has been touched or discarded.
 - Tests: no new PHP, TypeScript, Node, browser, MySQL, or concurrency tests were executed in this checkpoint. The static contract count is a source count, not a pass result. No test result is claimed for the new code.
 - Last source-verified SHA before this checkpoint: `07e437eefd4cb0d800188be6a2446ae5805e9afc`. This is a source-inspection checkpoint, not a validated/tested release SHA.
-- Current overall implementation estimate: **47%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
+- Current overall implementation estimate: **48%**. The increase reflects Gaming lock-order alignment and financial response-field hardening in Shared Operations and Store; it is not test coverage or release readiness.
 - Next: audit Store returns, receiving, cash shift, stock valuation visibility and concurrent inventory update paths; then revisit Restaurant billing/KDS and Hospitality/Gaming UI keyboard, mobile, loading, empty and error-state coverage. Continue branch and progress checkpoints. Keep PR #67 Draft and unmerged; defer the full required test matrix until Feature Freeze.
 
 ## Recovery checkpoint — Inventory scope, store returns, stocktake and cash operations (2026-12-06)
@@ -612,4 +612,32 @@
 - Local worktree/dirty state remains unobservable through GitHub-only tooling; no local changes were altered or discarded.
 - Current overall implementation estimate: **47%**. This is a scope estimate only, not test coverage or release readiness.
 - Next: continue auditing Restaurant bill/split settlement and UX failure states, Gaming reservation/waitlist UI and station concurrency, Store cash/return/receiving UX, and Hospitality housekeeping/room state transitions. Keep PR #67 Draft/unmerged. Continue deferring the full validation matrix until Feature Freeze.
+
+## Recovery checkpoint — Hospitality finance-query protection and Restaurant linked-order cancellation Feature coverage (2026-12-06)
+
+- Verified branch HEAD before checkpoint: `9dffc6c154da2420efdf6cb06710c74c52f7ae7f`. PR #67 remains open Draft, its head matches the branch, base remains `development`; no merge performed.
+- Hospitality sensitive financial data was previously selected into pageData queries and then set to null during serialization for users without `finance.view`. Updated the queries so:
+  - Reservation price/tax/total/deposit/penalty/refundable amount columns are included only in the SELECT branch guarded by `$canViewFinance`.
+  - Folio total/subtotal/tax/paid/deposit-applied/recognized-time fields are selected only when finance view permission is present.
+  - Folio-item and Folio-payment queries are not executed at all without finance view permission; response continues to return empty arrays/null financial values, while operational stay/room information remains available.
+  - Existing refund history query remains gated by finance view; `finance.manage` includes view through the existing context permission rule.
+- Added Feature assertions to `HospitalityReservationWorkflowTest::test_branch_scoped_member_cannot_read_or_write_another_hospitality_branch()`: owner creates a zero-deposit reservation and checks the guest in; branch manager without workspace finance permission still sees active stay operational data but gets `canViewFinance=false`, null reservation totals/deposits, null Folio totals/paid/remaining and empty Folio items/payments.
+- Added and refined static contract `Hospitality omits reservation and Folio financial columns from queries without finance view permission`, checking that financial columns are absent before the conditional SELECT blocks and that detail queries are gated.
+- Restaurant order-cancellation Feature coverage:
+  - Extended `RestaurantWorkflowTest::createOrderFixture()` with an optional arrived-reservation mode; when enabled it reserves the table, inserts an arrived reservation with current time window, creates a linked dine-in order and lets the real Restaurant Service move reservation to `seated`.
+  - New Feature test `test_cancelling_a_reservation_linked_order_releases_the_table_and_cancels_the_seated_reservation()` cancels the submitted order through the real Route and asserts cancelled order/reservation, revision increments, available table, reservation/order events and Audit events.
+  - The fixture starts reservation Revision at 1; createOrder increments it to 2; cancellation increments it to 3. This was source-checked, not executed.
+- Commits since the prior checkpoint:
+  - `2a4345ac54575bf880924c8adb6d911a30c24256` — add Restaurant linked-order cancellation Feature test
+  - `e07b3ae0bba18996b9a89a8be203d0fbab4dfa0f` — align the fixture reservation revision baseline
+  - `b82d41ff79f63547e7a743d01f506b0c459cb4df` — gate Hospitality reservation/stay financial SELECT columns and Folio detail queries
+  - `d851bb74083ce93bee36472b7241cd1aca1dd046` — Feature test for Hospitality branch role finance visibility
+  - `5bfdcec10596f531247eef08cbb445aa04a467b3` — initial Hospitality query-level static contract
+  - `9dffc6c154da2420efdf6cb06710c74c52f7ae7f` — refine the static contract to test pre-guard SELECT fragments.
+- Last source verification: all four Hospitality query guards were found; Restaurant reservation lock order remained intact and braces balanced; branch head and PR #67 matched. Static Assistant-4 contract file now has 32 test declarations.
+- Tests: no PHP/Pest/PHPUnit/Node/TypeScript/browser/MySQL/concurrency tests were run. The two updated Feature test files and 32 static contracts are not reported as passing.
+- Files changed: `app/Services/Hospitality/HospitalityService.php`, `tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php`, `tests/Feature/Restaurant/RestaurantWorkflowTest.php`, `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`, and this Progress file.
+- Local worktree/dirty state remains unobservable through GitHub-only tooling; no local changes were altered or discarded.
+- Current overall implementation estimate: **48%**. This is a scope estimate only, not test coverage or release readiness.
+- Next: continue cross-vertical UX review and remaining Store/Restaurant/Gaming workflows; review hospitality housekeeping and accessibility, Restaurant bill/payment retries, Gaming reservation/waitlist UI, and Store POS/cash/return flow. Keep PR #67 Draft/unmerged. Continue deferring the full validation matrix until Feature Freeze.
 
