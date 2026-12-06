@@ -74,6 +74,11 @@ class FinancialDocumentService
         int $workspaceId,
         User $actor,
     ): ?array {
+        $tenantMembershipExists = DB::table('tenant_user')
+            ->where('tenant_id', $tenantId)
+            ->where('user_id', $actor->getKey())
+            ->exists();
+
         $membership = DB::table('workspace_user')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
@@ -81,7 +86,7 @@ class FinancialDocumentService
             ->where('status', 'active')
             ->first(['role']);
 
-        if (! $membership) {
+        if (! $tenantMembershipExists || ! $membership) {
             return [];
         }
 
