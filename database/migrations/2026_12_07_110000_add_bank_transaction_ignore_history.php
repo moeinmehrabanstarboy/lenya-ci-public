@@ -21,6 +21,21 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (DB::getDriverName() === 'sqlite') {
+            Schema::table('financial_bank_transactions', function (Blueprint $table): void {
+                // SQLite drops foreign keys by their constrained columns during
+                // the table-rebuild operation, not by a named constraint.
+                $table->dropForeign(['last_ignored_by']);
+                $table->dropColumn([
+                    'last_ignored_by',
+                    'last_ignored_at',
+                    'last_ignore_reason',
+                ]);
+            });
+
+            return;
+        }
+
         Schema::table('financial_bank_transactions', function (Blueprint $table): void {
             $table->dropForeign('fin_bank_tx_last_ignored_by_fk');
             $table->dropColumn([
