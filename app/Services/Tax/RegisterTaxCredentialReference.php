@@ -120,6 +120,7 @@ final class RegisterTaxCredentialReference
             return $credential;
         });
     }
+
     private function parseOptionalDate(mixed $value, string $field): ?CarbonImmutable
     {
         if (! filled($value)) {
