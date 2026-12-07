@@ -406,11 +406,30 @@ class TaxFiscalMemoryTest extends TestCase
             'tax_credential_id' => $firstCredential->getKey(),
         ]);
 
+        $invalidSubmissionId = (int) DB::table('tax_invoice_outbox')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => null,
+            'tax_profile_id' => $profileId,
+            'source_type' => 'sale_order',
+            'source_id' => 124,
+            'invoice_uid' => 'a2222222-2222-4222-8222-222222222222',
+            'idempotency_key' => 'assignment-test-key-0002',
+            'payload_ciphertext' => 'encrypted-test-snapshot-2',
+            'payload_hash' => hash('sha256', 'test-snapshot-2'),
+            'status' => 'awaiting_provider',
+            'provider_key' => 'unconfigured',
+            'attempts' => 0,
+            'created_by' => $owner->getKey(),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
         try {
             DB::table('tax_invoice_outbox_fiscal_assignments')->insert([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
-                'submission_id' => $submissionId,
+                'submission_id' => $invalidSubmissionId,
                 'tax_profile_id' => $profileId,
                 'tax_fiscal_memory_id' => $firstMemoryId,
                 'tax_credential_id' => $secondCredential->getKey(),
