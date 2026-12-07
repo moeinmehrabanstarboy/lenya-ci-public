@@ -7,6 +7,7 @@ use App\Jobs\PrepareDataImportJob;
 use App\Jobs\ProcessDataImportJob;
 use App\Jobs\SendSmsJob;
 use App\Jobs\SendWebhookDeliveryJob;
+use App\Services\DataExchange\DataImportService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
@@ -246,6 +247,7 @@ final class RecoverStuckCustomerIntegrations extends Command
                     ->update([
                         'processing_at' => null,
                         'processing_token' => null,
+                        'error_message' => DataImportService::RECOVERY_ERROR,
                         'updated_at' => now(),
                     ]);
 
