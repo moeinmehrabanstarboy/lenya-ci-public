@@ -623,4 +623,9 @@ Continue non-Moadian implementation review of payroll reports/disbursements, ban
 - d652b80 / 011caf4 / f2ce9e8: the three validation workflows are gated off mission-branch pushes and skip Draft PR validation until the final PR is ready for review.
 - Test, migration, formatting, static-analysis, build and CI execution remain intentionally deferred until implementation freeze. No current-HEAD validation result is claimed.
 - Branch boundaries are unchanged: no merge/rebase to development, no change to main, no branch deletion or rewriting; PR #70 remains coordinator-owned.
+## Payroll ledger exact aggregation — 2026-12-07 UTC
 
+- 28080c4: `PostPayrollRunToLedger` now totals deduction components with Decimal over a cursor rather than SQL SUM, so chart-account mapping requirements do not rely on SQLite floating-point aggregation.
+- The remaining financial cash movement subqueries aggregate payment rows grouped by journal entry/account; each payment is individually journaled. Displayed cash balances are summed separately with Decimal in PHP.
+- Cheque weighted-day offsets remain SQL date/weighted-average expressions; exact monetary totals are accumulated with Decimal. Final SQLite/MySQL comparison is still pending by request.
+- No tests, static checks or CI validation have been run in this implementation phase.
