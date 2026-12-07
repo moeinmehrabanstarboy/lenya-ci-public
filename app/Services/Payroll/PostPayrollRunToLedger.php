@@ -123,23 +123,29 @@ final class PostPayrollRunToLedger
                 ]);
             }
 
+            $deductionTotals = [];
             $deductionLines = DB::table('payroll_slip_lines')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->whereIn('slip_id', $run->slips()->select('id'))
                 ->where('line_type', 'deduction')
                 ->whereNotIn('component_code', ['TAX_WITHHELD', 'EMPLOYEE_INSURANCE'])
-                ->select('component_code')
-                ->selectRaw('SUM(amount) as total_amount')
-                ->groupBy('component_code')
                 ->orderBy('component_code')
-                ->get();
+                ->orderBy('id')
+                ->cursor();
 
-            $requiredDeductionCodes = $deductionLines
-                ->filter(static fn ($line): bool => Decimal::compare((string) $line->total_amount, '0') > 0)
-                ->pluck('component_code')
-                ->map(static fn ($code): string => strtoupper((string) $code))
-                ->all();
+            foreach ($deductionLines as $line) {
+                $code = strtoupper((string) $line->component_code);
+                $deductionTotals[$code] = Decimal::add(
+                    $deductionTotals[$code] ?? '0.0000',
+                    (string) $line->amount,
+                );
+            }
+
+            $requiredDeductionCodes = array_keys(array_filter(
+                $deductionTotals,
+                static fn (string $total): bool => Decimal::compare($total, '0') > 0,
+            ));
 
             $missingMappings = array_values(array_diff($requiredDeductionCodes, array_keys($deductionAccounts)));
             $extraMappings = array_values(array_diff(array_keys($deductionAccounts), $requiredDeductionCodes));
