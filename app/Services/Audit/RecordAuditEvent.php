@@ -1065,17 +1065,28 @@ class RecordAuditEvent
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->first(['fiscal_memory_id', 'secret_provider', 'public_certificate_fingerprint', 'status']);
+                ->first(['fiscal_memory_id', 'secret_provider', 'public_certificate_fingerprint', 'status', 'activated_at', 'activated_by']);
 
-            $memoryMatchesWorkspace = DB::table('tax_fiscal_memories')
+            $memory = DB::table('tax_fiscal_memories')
                 ->where('id', $fiscalMemoryId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->first(['taxpayer_profile_id']);
+
+            $taxpayerIsActive = $memory !== null && DB::table('taxpayer_profiles')
+                ->where('id', $memory->taxpayer_profile_id)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
                 ->exists();
 
             if (! $credential
                 || (int) $credential->fiscal_memory_id !== $fiscalMemoryId
                 || $credential->status !== 'active'
+                || $credential->activated_at === null
+                || $credential->activated_by === null
+                || ! $taxpayerIsActive
                 || ! is_string($secretProvider)
                 || ! hash_equals((string) $credential->secret_provider, $secretProvider)
                 || ! $memoryMatchesWorkspace
