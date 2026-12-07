@@ -49,6 +49,10 @@ Route::middleware($dashboardMiddleware)
         Route::get('/tax-invoices/submissions/{submission}', [WorkspaceTaxInvoiceController::class, 'showSubmission'])
             ->whereNumber('submission')
             ->name('workspaces.tax-invoices.submissions.show');
+        Route::post('/tax-invoices/submissions/{submission}/fiscal-assignment', [WorkspaceTaxInvoiceController::class, 'assignFiscalMemory'])
+            ->whereNumber('submission')
+            ->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.submissions.fiscal-assignment');
         Route::get('/tax-invoices/submissions/{submission}/internal-snapshot', [WorkspaceTaxInvoiceController::class, 'downloadInternalSnapshot'])
             ->whereNumber('submission')
             ->middleware('throttle:10,1')
