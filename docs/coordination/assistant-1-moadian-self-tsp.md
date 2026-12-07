@@ -345,3 +345,21 @@ Implement branch-authorized taxpayer, fiscal-memory and credential-metadata mana
 3. Obtain the current issuing-authority PDF (actual contents and publication date), invoice schema and approved Sandbox access before implementing the Self-TSP protocol, official invoice mapping, signing/encryption or transport.
 4. After the protocol and all independent features are complete, run the full final test, migration, security, dependency, static-analysis, frontend-build and GitHub Actions plan on the mission branch. Until then, new tests remain authored/unexecuted and no CI-green claim is made.
 
+## Submission access-control review and regression tests — 2026-12-07 UTC
+
+- Reviewed WorkspaceTaxInvoiceController submission detail and internal snapshot export. Both scope the outbox row by the active Tenant and Workspace, apply the user's branch membership list, and for branch users additionally verify that the outbox branch matches its linked legacy tax profile or internal fiscal memory before returning data. No additional code change was required in these two controller paths.
+- Migration review confirmed composite Tenant/Workspace foreign keys for taxpayer, fiscal memory, credential, immutable document and Outbox relationships. MySQL and SQLite variants both define the document immutability and scope/linkage triggers. The migration and rollback paths have been statically inspected only; neither database migration run nor rollback has been executed in this checkpoint.
+- Added regression test: a manager with membership in only one of two branches can view and download an internal snapshot for the assigned branch, but must receive 404 for the other branch. Test fixture source IDs are deterministic.
+  - 379e74ea09e9b4f1d9017e39d8291cb8b37d1724 — branch-scoped submission detail/export test.
+  - 3a6a7eb60f60db0873862a74f2c08d3a39edf930 — deterministic test fixture.
+- Combined with the preceding taxpayer registry fix, branch users' management permission no longer grants cross-branch taxpayer visibility, and submission detail/export remain branch constrained.
+- Progress estimate: 28% by scope. Tests authored in this phase are not executed. No PHP lint, migration, PHPUnit/Pest, frontend build or CI result is claimed for current HEAD.
+
+### CURRENT NEXT ACTION
+
+1. Review the remaining WorkspaceTaxInvoiceController mutations (profile save/submit/approve/reject/cancel and snapshot creation) for consistent Tenant/Workspace/Branch authorization and owner/admin separation of duties. Add regression tests only for concrete gaps.
+2. Review migration order, FK/index names, trigger rollback, SQLite/MySQL differences and legacy profile compatibility against all existing consumers; do not rewrite migrations unnecessarily.
+3. Continue the official Self-TSP documentation investigation. The 1.6 / Shahrivar 1404 and version-2 information currently comes from a secondary article only; retrieve the authoritative issuing-authority PDF before implementing protocol behavior.
+4. Keep external sending, official invoice mapping and import parsing blocked where the official schemas/credentials are absent. Continue independently verifiable implementation work without fabricating a schema.
+5. Freeze implementation before the comprehensive final test and CI run. Current branch push filters exclude this mission branch, and no workflow run is evidence for the latest commits yet.
+
