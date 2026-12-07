@@ -1,3 +1,4 @@
+# MySQL 8.4 retry 8 after final credential audit allow-list fix.
 name: operations-mysql
 # Validate MySQL 8.4 on every development push.
 # Revalidate MySQL 8.4 after IRR payment expectation correction.
