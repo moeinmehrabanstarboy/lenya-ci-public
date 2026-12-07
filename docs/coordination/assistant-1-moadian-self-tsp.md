@@ -265,3 +265,46 @@ Implement branch-authorized taxpayer, fiscal-memory and credential-metadata mana
 1. Obtain the current issuing-authority Self-TSP technical contract and invoice schema, plus authorized Sandbox access, before writing protocol-specific code.
 2. Arrange an approved CI validation path for this protected mission branch without changing `main`, `development`, PR #70's Draft state or the branch-governance boundaries.
 3. After protocol verification, implement authentication and credential-provider integration, official invoice mapping, signing/encryption adapter, direct transport, durable retry/inquiry lifecycle, official amendments/voids/returns, import staging and operational reporting.
+
+## Credential-provider hardening, certificate checks and key-use audit — 2026-12-07 UTC
+
+- Owner assignment remains active on assistant-1-compliance-operations; no merge, rebase, force push, branch deletion, main write, development write or PR #70 state change was performed.
+- Code commits in this increment:
+  - 9af2e17e3524d04fe48678101c46944ad21fdb8f — add X.509 certificate identity/validity validator.
+  - a91edf99e9b29129d1f61e1055f70f87aaf67be3 — reload persisted credentials before provider access and validate the provider certificate before signing.
+  - 9b19a19e244ba7b50c410416acff9eca70a26351 — add persisted-state and certificate-validation tests.
+  - 718d232b68ffda730306ee7232f522ef76dd7ec1 — add a redacted audit event for successful credential use.
+  - 6f0953a5b90f862083a55780f464f2526f92ab90 — record successful signing without storing message, signature or secret reference.
+  - 32673a7fa2a0fac6d90d167b6bcafa533f9726e8 — verify redacted signing audit metadata.
+  - 3492eabda5258e7fb595f52031bb897ad7f29597 — block signing when taxpayer or fiscal memory is not active.
+  - 1ab4cb8eb2dfff8eb8d7278b619fddfd4163bc23 — cover inactive taxpayer/memory rejection.
+  - daa861ce11947b6e3a57d3577c6ab23c36900c1e — latest focused security test addition before this checkpoint.
+- TaxCredentialSigningService now reloads the credential by ID within the active Tenant instead of trusting mutable caller-supplied model fields. It verifies active credential, active taxpayer and active fiscal memory, checks workspace/tenant ownership and owner/admin authorization, obtains the certificate from the configured provider, validates its SHA-256 fingerprint and actual X.509 validity window, and only then delegates signing.
+- Provider errors are replaced with generic application errors so secret-manager or key-provider details are not propagated. Input and output sizes are bounded.
+- Successful key use emits tax.credential.signed with only fiscal-memory ID, provider ID, public-certificate fingerprint, message byte length and signature byte length. It does not record message content, signature bytes, secret reference or private-key material.
+- Important limitation: this certificate validator checks certificate parsing, fingerprint equality and date bounds only. It does not establish CA trust, chain validity, certificate revocation, key-usage policy, identity binding or any Self-TSP-specific certificate requirement. Those must be implemented only from the current authoritative protocol.
+- tests/Feature/Tax/TaxCredentialSigningServiceTest.php now contains focused cases for missing provider, inactive/expired credential, inactive taxpayer/fiscal memory, mutable model tampering, certificate fingerprint mismatch, and valid-certificate delegation with redacted audit metadata. These tests are authored but not executed. The self-signed certificate is test-only and is not evidence of a trusted certificate or government connectivity.
+- No HSM/KMS/Secret Manager adapter is installed. tax.credential_providers remains empty by default; live signing and external dispatch remain disabled.
+
+### Official-source research revalidation
+
+- The third-party BaseMax PHP example links to an Intamedia-hosted second-edition technical PDF and labels its reference date 2025-05-25; the issuing-authority PDF URL in that README remains inaccessible from this environment. This is a lead, not proof that version 2 is current on 2026-12-07.
+- A secondary copy of the invoice schema identifies RC_IITP.IS_V7.5 and date Shahrivar 1404. A separate secondary result mentions V7.9 / Tir 1405, but no authoritative publication or official-hosted source was verified. Neither has been used as a code contract.
+- A third-party tax-provider FAQ says the current connection instruction is the source for encryption changes and that public server-key metadata is obtained through GetServerInformation; this corroborates the need for the current technical instruction but does not establish exact current request/response fields or cryptographic parameters.
+- The available RC_TICS.IS_V01 copy is dated Khordad 1401 and remains obsolete for selecting current endpoints, authentication, signature or encryption contracts.
+- No current official endpoint list, Self-TSP authentication contract, request canonicalization, certificate trust rules, invoice schema mapping, response/status catalogue, retry/inquiry contract, or statutory deadline has been verified. No official Sandbox credentials or authorized test tenant are available.
+
+### CI and progress
+
+- Current branch checkpoint before this status update: daa861ce11947b6e3a57d3577c6ab23c36900c1e.
+- The tests, operations-mysql and security-audit workflows do not include this mission branch in their direct push branch filters. The latest observed successful tests and security-audit runs are on older SHA 3d9eaa9eaf3e2a3981d1eda80e5f67c3f0af1381; operations-mysql failed on that same older SHA. None validates this increment.
+- PR #70 remains Draft/open/unmerged with base development. No merge or retargeting was performed.
+- Self-TSP completion estimate: 26%. This is a scope-based estimate only, not a test pass rate, Sandbox acceptance, production readiness or end-to-end completion.
+
+### CURRENT NEXT ACTION
+
+1. Review the existing taxpayer/fiscal-memory registration, HMAC blind-index rotation and tenant-isolation paths for security gaps; add only protocol-independent hardening and focused tests.
+2. Continue obtaining and validating the current issuing-authority Self-TSP technical instruction and invoice schema, including publication date/version and the actual official PDF bytes. Do not infer the contract from third-party copies.
+3. Obtain an authorized Sandbox tenant and a deployable credential-provider integration before enabling protocol-specific signing or transport.
+4. After the protocol and independent components are complete, add this mission branch to the final validation workflow path, execute the full test/security/build suite, resolve failures and re-run it. Do not claim CI success from older commits.
+
