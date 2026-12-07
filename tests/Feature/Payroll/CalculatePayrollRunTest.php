@@ -12,6 +12,8 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\ChartOfAccounts;
+use App\Services\Financial\ChequeManagementService;
+use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Payroll\ActivatePayrollContract;
 use App\Services\Payroll\ActivatePayrollRuleSet;
 use App\Services\Payroll\ApprovePayrollRun;
@@ -23,11 +25,16 @@ use App\Services\Payroll\CreatePayrollRuleSet;
 use App\Services\Payroll\CreatePayrollRun as CreateRun;
 use App\Services\Payroll\LockPayrollPeriod;
 use App\Services\Payroll\PostPayrollRunToLedger;
+use App\Services\Payroll\PayrollRunCorrectionService;
+use App\Services\Payroll\PayrollTimeEntryService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Operations\Decimal;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -35,6 +42,8 @@ use Tests\TestCase;
 class CalculatePayrollRunTest extends TestCase
 {
     use RefreshDatabase;
+
+    private ?User $ruleReviewer = null;
 
     public function test_workspace_and_branch_scoped_runs_cannot_overlap_for_same_period_and_currency(): void
     {
@@ -102,7 +111,7 @@ class CalculatePayrollRunTest extends TestCase
         $employee = $this->createActiveEmployee($workspace, $owner, $branch->getKey(), 'PAY-001');
         $this->createPayrollComponent($workspace, $owner, 'ALLOWANCE', 'مزایای ماهانه', 'earning', true, false);
         $this->createPayrollComponent($workspace, $owner, 'ADVANCE', 'مساعده', 'deduction', false, false);
-        [$taxRules, $insuranceRules] = $this->createActiveRules($workspace, $owner);
+        [$taxRules, $insuranceRules] = $this->createActiveRules($workspace, $owner, '2026-03-21', null, 'year_to_date');
 
         $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
             'period_code' => 'PAY-2026-03',
@@ -139,6 +148,8 @@ class CalculatePayrollRunTest extends TestCase
                             'is_insurable' => false,
                         ],
                     ],
+                    'taxable_income_ytd' => '22000',
+                    'tax_paid_ytd' => '1000',
                 ],
             ],
         ];
@@ -169,6 +180,65 @@ class CalculatePayrollRunTest extends TestCase
             'net_amount' => '11000.0000',
             'status' => 'draft',
         ]);
+        $slipId = (int) DB::table('payroll_slips')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('run_id', $run->getKey())
+            ->value('id');
+        $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 1);
+
+        $snapshotRecord = DB::table('payroll_slip_calculation_snapshots')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('slip_id', $slipId)
+            ->first(['snapshot_version', 'snapshot_ciphertext', 'snapshot_hash']);
+
+        $this->assertNotNull($snapshotRecord);
+        $this->assertSame('lenya.payroll.calculation.v1', $snapshotRecord->snapshot_version);
+        $this->assertStringNotContainsString('22000', $snapshotRecord->snapshot_ciphertext);
+
+        $snapshotJson = Crypt::decryptString((string) $snapshotRecord->snapshot_ciphertext);
+        $snapshot = json_decode($snapshotJson, true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame(hash('sha256', $snapshotJson), $snapshotRecord->snapshot_hash);
+        $this->assertSame($slipId, $snapshot['scope']['slip_id']);
+        $this->assertSame((int) $employee->getKey(), $snapshot['scope']['employee_id']);
+        $contractId = (int) DB::table('payroll_slips')->where('id', $slipId)->value('contract_id');
+        $this->assertSame($contractId, $snapshot['scope']['contract_id']);
+        $this->assertSame('22000', $snapshot['inputs']['submitted']['taxable_income_ytd']);
+        $this->assertSame('1000', $snapshot['inputs']['submitted']['tax_paid_ytd']);
+        $this->assertSame('1000', $snapshot['inputs']['resolved']['tax_paid_ytd']);
+        $this->assertSame('year_to_date', $snapshot['rules']['income_tax']['rules']['basis']);
+        $this->assertSame('tax-run-v1', $snapshot['rules']['income_tax']['version']);
+        $this->assertSame('10000.0000', $snapshot['contract']['base_salary']);
+        $this->assertSame('12000.0000', $snapshot['result']['gross_total']);
+        $this->assertSame('11000.0000', $snapshot['result']['net_total']);
+
+        try {
+            DB::table('payroll_slip_calculation_snapshots')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('slip_id', $slipId)
+                ->update(['snapshot_hash' => str_repeat('0', 64)]);
+            $this->fail('Payroll calculation snapshots must reject updates at database level.');
+        } catch (QueryException) {
+            $this->assertSame(
+                $snapshotRecord->snapshot_hash,
+                DB::table('payroll_slip_calculation_snapshots')->where('slip_id', $slipId)->value('snapshot_hash'),
+            );
+        }
+
+        try {
+            DB::table('payroll_slip_calculation_snapshots')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('slip_id', $slipId)
+                ->delete();
+            $this->fail('Payroll calculation snapshots must reject deletes at database level.');
+        } catch (QueryException) {
+            $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 1);
+        }
+
         $this->assertDatabaseCount('payroll_slip_lines', 3);
         $this->assertDatabaseHas('payroll_slip_lines', [
             'slip_id' => DB::table('payroll_slips')->where('run_id', $run->getKey())->value('id'),
@@ -185,6 +255,367 @@ class CalculatePayrollRunTest extends TestCase
         $this->assertSame('payroll_run', $event->subject_type);
         $this->assertSame(1, $event->metadata['employee_count']);
         $this->assertSame('tax-run-v1', $event->metadata['tax_rule_version']);
+    }
+
+    public function test_payroll_run_fails_closed_when_contract_starts_inside_the_period(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll mid-period contract start');
+        app(CurrentTenant::class)->set($tenant);
+
+        $employee = $this->createActiveEmployee(
+            $workspace,
+            $owner,
+            (int) $branch->getKey(),
+            'PAY-MID-START',
+        );
+        $this->createActiveRules($workspace, $owner);
+
+        $contractId = (int) DB::table('payroll_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('employee_id', $employee->getKey())
+            ->where('status', 'active')
+            ->value('id');
+
+        DB::table('payroll_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $contractId)
+            ->update(['starts_on' => '2026-03-22']);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-MID-START',
+            'title' => 'Payroll mid-period contract start',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-mid-period-start',
+        ]);
+
+        try {
+            app(CalculatePayrollRun::class)->execute(
+                $workspace,
+                $owner,
+                (int) $run->getKey(),
+                [],
+            );
+
+            $this->fail('A contract that starts inside the payroll period must not be prorated without an approved policy.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('employee_inputs', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_slips', 0);
+        $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 0);
+        $this->assertDatabaseHas('payroll_runs', [
+            'id' => $run->getKey(),
+            'status' => 'draft',
+        ]);
+    }
+
+    public function test_payroll_run_fails_closed_when_contract_ends_inside_the_period(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll mid-period contract end');
+        app(CurrentTenant::class)->set($tenant);
+
+        $employee = $this->createActiveEmployee(
+            $workspace,
+            $owner,
+            (int) $branch->getKey(),
+            'PAY-MID-END',
+        );
+        $this->createActiveRules($workspace, $owner);
+
+        $contractId = (int) DB::table('payroll_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('employee_id', $employee->getKey())
+            ->where('status', 'active')
+            ->value('id');
+
+        DB::table('payroll_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $contractId)
+            ->update(['ends_on' => '2026-04-19']);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-MID-END',
+            'title' => 'Payroll mid-period contract end',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-mid-period-end',
+        ]);
+
+        try {
+            app(CalculatePayrollRun::class)->execute(
+                $workspace,
+                $owner,
+                (int) $run->getKey(),
+                [],
+            );
+
+            $this->fail('A contract that ends inside the payroll period must not be prorated without an approved policy.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('employee_inputs', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_slips', 0);
+        $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 0);
+        $this->assertDatabaseHas('payroll_runs', [
+            'id' => $run->getKey(),
+            'status' => 'draft',
+        ]);
+    }
+
+    public function test_daily_run_fails_closed_until_a_reviewed_workday_duration_policy_exists(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll daily duration policy gate');
+        app(CurrentTenant::class)->set($tenant);
+
+        $employee = $this->createActiveEmployee(
+            $workspace,
+            $owner,
+            (int) $branch->getKey(),
+            'PAY-DAILY-POLICY-GATE',
+        );
+        // Keep the employee's hire date strictly before the first attendance
+        // day; the work-time policy guard is not a same-day hire test.
+        DB::table('payroll_employees')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $employee->getKey())
+            ->update(['hired_at' => '2026-03-20']);
+        $this->createActiveRules($workspace, $owner);
+
+        DB::table('payroll_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('employee_id', $employee->getKey())
+            ->where('status', 'active')
+            ->update(['pay_frequency' => 'daily']);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-DAILY-POLICY-GATE',
+            'title' => 'Payroll daily policy gate',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-03-21',
+            'pay_frequency' => 'daily',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-daily-policy-gate',
+        ]);
+
+        $timeEntries = app(PayrollTimeEntryService::class);
+        $entryId = $timeEntries->create($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'employee_id' => $employee->getKey(),
+            'entry_type' => 'attendance',
+            'entry_date' => '2026-03-21',
+            'minutes' => 1,
+            'idempotency_key' => 'payroll-daily-one-minute-attendance',
+        ]);
+        $timeEntries->approve($workspace, $owner, $entryId);
+
+        try {
+            app(CalculatePayrollRun::class)->execute($workspace, $owner, (int) $run->getKey(), []);
+            $this->fail('A daily salary must not treat one minute of attendance as a full payable day without an approved work-time policy.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('pay_frequency', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_slips', 0);
+        $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 0);
+        $this->assertDatabaseHas('payroll_runs', [
+            'id' => $run->getKey(),
+            'status' => 'draft',
+        ]);
+    }
+
+    public function test_monthly_run_fails_closed_when_employee_is_hired_mid_period_without_proration_policy(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll mid-period monthly hire');
+        app(CurrentTenant::class)->set($tenant);
+
+        $employee = $this->createActiveEmployee(
+            $workspace,
+            $owner,
+            (int) $branch->getKey(),
+            'PAY-MONTHLY-MID-HIRE',
+        );
+        $this->createActiveRules($workspace, $owner);
+
+        DB::table('payroll_employees')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $employee->getKey())
+            ->update(['hired_at' => '2026-03-25']);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-MONTHLY-MID-HIRE',
+            'title' => 'Payroll monthly mid-period hire',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+            'pay_frequency' => 'monthly',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-monthly-mid-hire',
+        ]);
+
+        try {
+            app(CalculatePayrollRun::class)->execute($workspace, $owner, (int) $run->getKey(), []);
+            $this->fail('A mid-period monthly hire must not receive a full monthly salary before an approved proration policy exists.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('hired_at', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_slips', 0);
+        $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 0);
+        $this->assertDatabaseHas('payroll_runs', ['id' => $run->getKey(), 'status' => 'draft']);
+    }
+
+    public function test_weekly_run_fails_closed_when_employee_is_hired_mid_week_without_proration_policy(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll mid-week hire');
+        app(CurrentTenant::class)->set($tenant);
+
+        $employee = $this->createActiveEmployee(
+            $workspace,
+            $owner,
+            (int) $branch->getKey(),
+            'PAY-WEEKLY-MID-HIRE',
+        );
+        $this->createActiveRules($workspace, $owner);
+
+        DB::table('payroll_employees')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $employee->getKey())
+            ->update(['hired_at' => '2026-03-24']);
+        DB::table('payroll_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('employee_id', $employee->getKey())
+            ->where('status', 'active')
+            ->update(['pay_frequency' => 'weekly']);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-WEEKLY-MID-HIRE',
+            'title' => 'Payroll weekly mid-week hire',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-03-27',
+            'pay_frequency' => 'weekly',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-weekly-mid-hire',
+        ]);
+
+        try {
+            app(CalculatePayrollRun::class)->execute($workspace, $owner, (int) $run->getKey(), []);
+            $this->fail('A mid-week hire must not receive a full weekly salary before an approved proration policy exists.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('hired_at', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_slips', 0);
+        $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 0);
+        $this->assertDatabaseHas('payroll_runs', ['id' => $run->getKey(), 'status' => 'draft']);
+    }
+
+    public function test_monthly_run_fails_closed_for_approved_leave_absence_and_overtime_entries(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll time policy fail closed');
+        app(CurrentTenant::class)->set($tenant);
+
+        $employee = $this->createActiveEmployee(
+            $workspace,
+            $owner,
+            (int) $branch->getKey(),
+            'PAY-TIME-GUARD',
+        );
+        $this->createActiveRules($workspace, $owner);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-TIME-POLICY-GUARD',
+            'title' => 'Payroll time policy guard',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-time-policy-guard',
+        ]);
+
+        foreach ([
+            ['type' => 'leave', 'date' => '2026-03-22', 'leave_type' => 'annual', 'is_paid' => true],
+            ['type' => 'absence', 'date' => '2026-03-23', 'leave_type' => null, 'is_paid' => null],
+            ['type' => 'overtime', 'date' => '2026-03-24', 'leave_type' => null, 'is_paid' => null],
+        ] as $entry) {
+            $idempotencyKey = 'pay-time-policy-'.$entry['type'];
+
+            DB::table('payroll_time_entries')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'period_id' => $period->getKey(),
+                'employee_id' => $employee->getKey(),
+                'branch_id' => $branch->getKey(),
+                'entry_type' => $entry['type'],
+                'entry_date' => $entry['date'],
+                'minutes' => 60,
+                'leave_type' => $entry['leave_type'],
+                'is_paid' => $entry['is_paid'],
+                'status' => 'approved',
+                'source' => 'manual',
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => hash('sha256', $idempotencyKey),
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            try {
+                app(CalculatePayrollRun::class)->execute(
+                    $workspace,
+                    $owner,
+                    (int) $run->getKey(),
+                );
+                $this->fail('Monthly payroll must fail closed for '.$entry['type'].' until an approved policy exists.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('time_entries', $exception->errors());
+            }
+
+            $this->assertDatabaseCount('payroll_slips', 0);
+            $this->assertDatabaseHas('payroll_runs', [
+                'id' => $run->getKey(),
+                'status' => 'draft',
+            ]);
+
+            DB::table('payroll_time_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->delete();
+        }
     }
 
     public function test_run_rejects_unregistered_variable_pay_components_without_persisting_slips(): void
@@ -232,6 +663,52 @@ class CalculatePayrollRunTest extends TestCase
         ]);
     }
 
+    public function test_variable_pay_amounts_require_explicit_decimal_strings_or_integers(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll strict decimal input');
+        app(CurrentTenant::class)->set($tenant);
+
+        $employee = $this->createActiveEmployee($workspace, $owner, $branch->getKey(), 'PAY-STRICT-DECIMAL');
+        $this->createPayrollComponent($workspace, $owner, 'ALLOWANCE', 'مزایای ماهانه', 'earning', true, false);
+        $this->createActiveRules($workspace, $owner);
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-STRICT-DECIMAL',
+            'title' => 'Payroll strict decimal input',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-strict-decimal',
+        ]);
+
+        foreach ([
+            ['code' => 'ALLOWANCE', 'amount' => 0.1],
+            ['code' => 'ALLOWANCE'],
+        ] as $invalidLine) {
+            try {
+                app(CalculatePayrollRun::class)->execute($workspace, $owner, (int) $run->getKey(), [
+                    'employee_inputs' => [[
+                        'employee_id' => $employee->getKey(),
+                        'earnings' => [$invalidLine],
+                        'deductions' => [],
+                    ]],
+                ]);
+                $this->fail('Variable pay amounts must be explicit decimal strings or integers.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('employee_inputs', $exception->errors());
+            }
+
+            $this->assertDatabaseCount('payroll_slips', 0);
+            $this->assertDatabaseHas('payroll_runs', [
+                'id' => $run->getKey(),
+                'status' => 'draft',
+            ]);
+        }
+    }
+
     public function test_replaying_the_same_calculation_is_idempotent_and_different_inputs_are_rejected(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll calculation idempotency');
@@ -264,6 +741,7 @@ class CalculatePayrollRunTest extends TestCase
 
         $this->assertSame($first->getKey(), $replay->getKey());
         $this->assertDatabaseCount('payroll_slips', 1);
+        $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 1);
 
         try {
             $service->execute($workspace, $owner, (int) $run->getKey(), [
@@ -288,6 +766,7 @@ class CalculatePayrollRunTest extends TestCase
         }
 
         $this->assertDatabaseCount('payroll_slips', 1);
+        $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 1);
     }
 
     public function test_calculation_fails_when_statutory_rules_change_inside_the_period(): void
@@ -477,6 +956,40 @@ class CalculatePayrollRunTest extends TestCase
             'status' => 'issued',
         ]);
 
+        $lockedSlip = DB::table('payroll_slips')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('run_id', $run->getKey())
+            ->where('employee_id', $employee->getKey())
+            ->first(['id', 'net_amount', 'branch_id']);
+
+        $this->assertNotNull($lockedSlip);
+        $this->assertGreaterThan('0', (string) $lockedSlip->net_amount);
+
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payroll_slip_id', $lockedSlip->id)
+            ->first();
+
+        $this->assertNotNull($payable);
+        $this->assertSame((string) $lockedSlip->net_amount, (string) $payable->total_amount);
+        $this->assertSame((int) $posted->journal_entry_id, (int) $payable->journal_entry_id);
+        $this->assertSame((int) $branch->getKey(), (int) $payable->branch_id);
+        $this->assertSame('open', $payable->status);
+        $this->assertDatabaseCount('financial_payables', 1);
+        $this->assertDatabaseCount('ledger_entries', 1);
+
+        $this->assertDatabaseHas('payroll_payable_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'payable_id' => $payable->id,
+            'payroll_slip_id' => $lockedSlip->id,
+            'event_type' => 'created',
+            'journal_entry_id' => $posted->journal_entry_id,
+            'actor_user_id' => $owner->getKey(),
+        ]);
+
         $this->assertDatabaseHas('audit_events', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -495,6 +1008,404 @@ class CalculatePayrollRunTest extends TestCase
             'event_key' => 'payroll.period.locked',
             'subject_id' => $period->getKey(),
         ]);
+    }
+
+
+    public function test_payroll_correction_rejects_float_and_unbalanced_accounting_deltas(): void
+    {
+        [$owner, , , $workspace, , $run, , $slip, , $chart] =
+            $this->createPostedLockedPayrollRunForCorrection('validation');
+
+        $service = app(PayrollRunCorrectionService::class);
+        $base = [
+            'run_id' => (int) $run->getKey(),
+            'reason' => 'اصلاح مزایای ثبت‌شده',
+        ];
+        $earning = [
+            'original_slip_id' => (int) $slip->id,
+            'correction_type' => 'earning',
+            'component_code' => 'BONUS_ADJUSTMENT',
+            'description' => 'اصلاح مزایا',
+            'amount_delta' => '500',
+            'chart_account_id' => (int) $chart['6000']->id,
+        ];
+        $netPayable = [
+            'original_slip_id' => (int) $slip->id,
+            'correction_type' => 'other',
+            'component_code' => 'NET_PAYABLE',
+            'description' => 'افزایش خالص پرداختنی',
+            'amount_delta' => '500',
+            'chart_account_id' => (int) $chart['2000']->id,
+        ];
+
+        try {
+            $service->create($workspace, $owner, [
+                ...$base,
+                'lines' => [
+                    [...$earning, 'amount_delta' => 500.0],
+                    $netPayable,
+                ],
+            ]);
+            $this->fail('Payroll correction amounts must be exact integer or decimal strings, never floats.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('lines.0.amount_delta', $exception->errors());
+        }
+
+        try {
+            $service->create($workspace, $owner, [
+                ...$base,
+                'lines' => [$earning],
+            ]);
+            $this->fail('A payroll correction must balance its debit and credit deltas.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('lines', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_run_corrections', 0);
+        $this->assertDatabaseCount('payroll_run_correction_lines', 0);
+    }
+
+    public function test_payroll_correction_requires_an_independent_reviewer_and_posts_one_balanced_replacement(): void
+    {
+        [$owner, $reviewer, $tenant, $workspace, $branch, $run, $employee, $slip, $originalEntry, $chart] =
+            $this->createPostedLockedPayrollRunForCorrection('maker-checker');
+
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(PayrollRunCorrectionService::class);
+        $correction = $service->create($workspace, $owner, [
+            'run_id' => (int) $run->getKey(),
+            'reason' => 'اصلاح مزایای ثبت‌شده',
+            'lines' => [
+                [
+                    'original_slip_id' => (int) $slip->id,
+                    'correction_type' => 'earning',
+                    'component_code' => 'BONUS_ADJUSTMENT',
+                    'description' => 'اصلاح مزایا',
+                    'amount_delta' => '500',
+                    'chart_account_id' => (int) $chart['6000']->id,
+                ],
+                [
+                    'original_slip_id' => (int) $slip->id,
+                    'correction_type' => 'other',
+                    'component_code' => 'NET_PAYABLE',
+                    'description' => 'افزایش خالص پرداختنی',
+                    'amount_delta' => '500',
+                    'chart_account_id' => (int) $chart['2000']->id,
+                ],
+            ],
+        ]);
+
+        $originalGross = (string) $slip->gross_amount;
+        $originalNet = (string) $slip->net_amount;
+        $service->submit($workspace, $owner, (int) $correction->getKey());
+
+        try {
+            $service->approve($workspace, $owner, (int) $correction->getKey());
+            $this->fail('The correction creator must not approve their own submission.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('correction', $exception->errors());
+        }
+
+        $approved = $service->approve($workspace, $reviewer, (int) $correction->getKey());
+        $this->assertSame('approved', $approved->status);
+        $this->assertSame((int) $reviewer->getKey(), (int) $approved->reviewed_by);
+
+        $posted = $service->post($workspace, $owner, (int) $correction->getKey());
+        $this->assertSame('posted', $posted->status);
+        $this->assertNotNull($posted->reversal_journal_entry_id);
+        $this->assertNotNull($posted->journal_entry_id);
+        $this->assertNotSame((int) $originalEntry->id, (int) $posted->journal_entry_id);
+
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $posted->reversal_journal_entry_id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $originalEntry->id,
+        ]);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $posted->journal_entry_id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'type' => 'journal',
+        ]);
+
+        $this->assertDatabaseHas('payroll_slips', [
+            'id' => $slip->id,
+            'gross_amount' => $originalGross,
+            'net_amount' => $originalNet,
+        ]);
+        $this->assertSame(
+            (int) $originalEntry->id,
+            (int) DB::table('payroll_runs')->where('id', $run->getKey())->value('journal_entry_id'),
+        );
+
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payroll_slip_id', $slip->id)
+            ->first();
+        $this->assertNotNull($payable);
+        $this->assertSame(0, Decimal::compare('11500.0000', (string) $payable->total_amount));
+        $this->assertSame((int) $posted->journal_entry_id, (int) $payable->journal_entry_id);
+        $this->assertDatabaseHas('payroll_payable_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'payable_id' => $payable->id,
+            'payroll_slip_id' => $slip->id,
+            'event_type' => 'correction_adjusted',
+            'to_amount' => '11500.0000',
+        ]);
+
+        $this->assertDatabaseHas('payroll_run_correction_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'correction_id' => $correction->getKey(),
+            'event_key' => 'posted',
+            'actor_user_id' => $owner->getKey(),
+        ]);
+
+        $replay = $service->post($workspace, $owner, (int) $correction->getKey());
+        $this->assertSame($posted->reversal_journal_entry_id, $replay->reversal_journal_entry_id);
+        $this->assertSame($posted->journal_entry_id, $replay->journal_entry_id);
+        $this->assertSame(3, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertSame(1, DB::table('payroll_payable_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payable_id', $payable->id)
+            ->where('event_type', 'correction_adjusted')
+            ->count());
+    }
+
+
+    public function test_payroll_correction_is_blocked_while_a_returned_salary_cheque_can_be_reissued(): void
+    {
+        [$owner, $reviewer, $tenant, $workspace, $branch, $run, , $slip, $originalEntry, $chart] =
+            $this->createPostedLockedPayrollRunForCorrection('returned-cheque');
+
+        app(CurrentTenant::class)->set($tenant);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب بانکی چک حقوق',
+            'type' => 'bank',
+            'currency' => 'IRR',
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $cheques = app(ChequeManagementService::class);
+        $bookId = $cheques->createBook((int) $workspace->getKey(), $owner, [
+            'financial_account_id' => $account->getKey(),
+            'branch_id' => $branch->getKey(),
+            'bank_name' => 'بانک آزمایشی',
+            'account_reference' => 'PAYROLL-CHEQUE-SEC',
+            'series' => 'PAY',
+            'first_number' => 700,
+            'last_number' => 710,
+        ]);
+
+        $payableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payroll_slip_id', $slip->id)
+            ->value('id');
+        $this->assertGreaterThan(0, $payableId);
+
+        $chequeId = $cheques->register((int) $workspace->getKey(), $owner, [
+            'direction' => 'outgoing',
+            'cheque_book_id' => $bookId,
+            'financial_account_id' => $account->getKey(),
+            'cheque_number' => '700',
+            'bank_name' => 'بانک آزمایشی',
+            'party_name' => 'پرسنل آزمایشی',
+            'amount' => '500',
+            'currency' => 'IRR',
+            'exchange_rate' => '1.0000',
+            'issue_date' => '2026-03-21',
+            'due_date' => '2026-04-20',
+            'payable_id' => $payableId,
+            'idempotency_key' => 'payroll-returned-cheque-0001',
+        ]);
+        $cheques->transition((int) $workspace->getKey(), $chequeId, $owner, 'issued');
+        $cheques->transition((int) $workspace->getKey(), $chequeId, $owner, 'returned');
+
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'payable_id' => $payableId,
+            'direction' => 'outgoing',
+            'status' => 'returned',
+        ]);
+
+        $service = app(PayrollRunCorrectionService::class);
+        $correction = $service->create($workspace, $owner, [
+            'run_id' => (int) $run->getKey(),
+            'reason' => 'اصلاح مزایای دارای چک برگشتی',
+            'lines' => [
+                [
+                    'original_slip_id' => (int) $slip->id,
+                    'correction_type' => 'earning',
+                    'component_code' => 'BONUS_ADJUSTMENT',
+                    'description' => 'اصلاح مزایا',
+                    'amount_delta' => '500',
+                    'chart_account_id' => (int) $chart['6000']->id,
+                ],
+                [
+                    'original_slip_id' => (int) $slip->id,
+                    'correction_type' => 'other',
+                    'component_code' => 'NET_PAYABLE',
+                    'description' => 'افزایش خالص پرداختنی',
+                    'amount_delta' => '500',
+                    'chart_account_id' => (int) $chart['2000']->id,
+                ],
+            ],
+        ]);
+        $service->submit($workspace, $owner, (int) $correction->getKey());
+        $approved = $service->approve($workspace, $reviewer, (int) $correction->getKey());
+        $this->assertSame('approved', $approved->status);
+
+        try {
+            $service->post($workspace, $owner, (int) $correction->getKey());
+            $this->fail('A returned outgoing cheque remains re-issuable and must block payroll payable adjustment.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('payroll_payables', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('payroll_run_corrections', [
+            'id' => $correction->getKey(),
+            'status' => 'approved',
+            'reversal_journal_entry_id' => null,
+            'journal_entry_id' => null,
+        ]);
+        $this->assertSame(1, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertDatabaseMissing('payroll_run_correction_events', [
+            'correction_id' => $correction->getKey(),
+            'event_key' => 'posted',
+        ]);
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'status' => 'returned',
+        ]);
+        $this->assertSame((int) $originalEntry->id, (int) DB::table('payroll_runs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $run->getKey())
+            ->value('journal_entry_id'));
+    }
+
+    /**
+     * @return array{0:User,1:User,2:Tenant,3:Workspace,4:Branch,5:PayrollRun,6:PayrollEmployee,7:object,8:object,9:Collection}
+     */
+    private function createPostedLockedPayrollRunForCorrection(string $suffix): array
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll correction '.$suffix);
+        $reviewer = $this->ruleReviewer;
+        $this->assertNotNull($reviewer);
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'IRR',
+                'currency_precision' => 0,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $employee = $this->createActiveEmployee(
+            $workspace,
+            $owner,
+            (int) $branch->getKey(),
+            'PAY-CORR-'.$suffix,
+        );
+        $this->createPayrollComponent($workspace, $owner, 'ALLOWANCE', 'مزایای ماهانه', 'earning', false, false);
+        $this->createPayrollComponent($workspace, $owner, 'ADVANCE', 'مساعده', 'deduction', false, false);
+        $this->createActiveRules($workspace, $owner);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-CORR-'.$suffix,
+            'title' => 'دوره حقوق اصلاحیه '.$suffix,
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-correction-'.$suffix,
+        ]);
+        $calculated = app(CalculatePayrollRun::class)->execute($workspace, $owner, (int) $run->getKey(), [
+            'employee_inputs' => [[
+                'employee_id' => $employee->getKey(),
+                'earnings' => [[
+                    'code' => 'ALLOWANCE',
+                    'description' => 'مزایای ماهانه',
+                    'amount' => '2000',
+                    'is_taxable' => false,
+                    'is_insurable' => false,
+                ]],
+                'deductions' => [[
+                    'code' => 'ADVANCE',
+                    'description' => 'مساعده',
+                    'amount' => '1000',
+                    'is_taxable' => false,
+                    'is_insurable' => false,
+                ]],
+            ]],
+        ]);
+        $this->assertSame('calculated', $calculated->status);
+
+        $approved = app(ApprovePayrollRun::class)->execute($workspace, $owner, (int) $run->getKey());
+        $chart = collect(app(ChartOfAccounts::class)->ensure($workspace, $owner))->keyBy('code');
+        $posted = app(PostPayrollRunToLedger::class)->execute($workspace, $owner, (int) $run->getKey(), [
+            'chart_accounts' => [
+                'payroll_expense' => (int) $chart['6000']->id,
+                'employer_insurance_expense' => (int) $chart['6000']->id,
+                'net_payable' => (int) $chart['2000']->id,
+                'income_tax_payable' => (int) $chart['2300']->id,
+                'employee_insurance_payable' => (int) $chart['2100']->id,
+                'employer_insurance_payable' => (int) $chart['2100']->id,
+                'deduction_accounts' => ['ADVANCE' => (int) $chart['1100']->id],
+            ],
+        ]);
+        $lockedPeriod = app(LockPayrollPeriod::class)->execute(
+            $workspace,
+            $owner,
+            (int) $period->getKey(),
+        );
+        $this->assertSame('locked', $lockedPeriod->status);
+
+        $originalEntry = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $posted->journal_entry_id)
+            ->first();
+        $this->assertNotNull($originalEntry);
+
+        $slip = DB::table('payroll_slips')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('run_id', $run->getKey())
+            ->first();
+        $this->assertNotNull($slip);
+
+        return [
+            $owner,
+            $reviewer,
+            $tenant,
+            $workspace,
+            $branch,
+            $run->refresh(),
+            $employee,
+            $slip,
+            $originalEntry,
+            $chart,
+        ];
     }
 
     private function createPayrollComponent(
@@ -555,14 +1466,15 @@ class CalculatePayrollRunTest extends TestCase
         User $owner,
         string $startsOn = '2026-03-21',
         ?string $endsOn = null,
+        string $taxBasis = 'period',
     ): array {
         return [
-            $this->createTaxRule($workspace, $owner, 'tax-run-v1', $startsOn, $endsOn),
+            $this->createTaxRule($workspace, $owner, 'tax-run-v1', $startsOn, $endsOn, $taxBasis),
             $this->createInsuranceRule($workspace, $owner, 'insurance-run-v1', $startsOn, $endsOn),
         ];
     }
 
-    private function createTaxRule(Workspace $workspace, User $owner, string $version, string $startsOn, ?string $endsOn): PayrollRuleSet
+    private function createTaxRule(Workspace $workspace, User $owner, string $version, string $startsOn, ?string $endsOn, string $basis = 'period'): PayrollRuleSet
     {
         $rule = app(CreatePayrollRuleSet::class)->execute($workspace, $owner, [
             'rule_type' => 'income_tax',
@@ -575,7 +1487,7 @@ class CalculatePayrollRunTest extends TestCase
             'source_document_date' => $startsOn,
             'source_url' => 'https://tax.gov.ir/payroll-rule',
             'rules' => [
-                'basis' => 'period',
+                'basis' => $basis,
                 'exemption' => '0',
                 'base_salary_taxable' => false,
                 'brackets' => [
@@ -584,7 +1496,12 @@ class CalculatePayrollRunTest extends TestCase
             ],
         ]);
 
-        return app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $rule->getKey());
+        // Statutory rule activation is owner-only and must be performed by
+        // a second active Workspace owner, not the rule creator.
+        $reviewer = $this->ruleReviewer;
+        $this->assertNotNull($reviewer);
+
+        return app(ActivatePayrollRuleSet::class)->execute($workspace, $reviewer, (int) $rule->getKey());
     }
 
     private function createInsuranceRule(Workspace $workspace, User $owner, string $version, string $startsOn, ?string $endsOn): PayrollRuleSet
@@ -606,7 +1523,12 @@ class CalculatePayrollRunTest extends TestCase
             ],
         ]);
 
-        return app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $rule->getKey());
+        // Statutory rule activation is owner-only and must be performed by
+        // a second active Workspace owner, not the rule creator.
+        $reviewer = $this->ruleReviewer;
+        $this->assertNotNull($reviewer);
+
+        return app(ActivatePayrollRuleSet::class)->execute($workspace, $reviewer, (int) $rule->getKey());
     }
 
     /**
@@ -630,6 +1552,15 @@ class CalculatePayrollRunTest extends TestCase
                 'business_type' => 'retail',
             ],
         );
+
+        $reviewer = User::factory()->create();
+        $tenant->users()->attach($reviewer->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($reviewer->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+        ]);
+        $this->ruleReviewer = $reviewer;
 
         $branch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'Main branch',
