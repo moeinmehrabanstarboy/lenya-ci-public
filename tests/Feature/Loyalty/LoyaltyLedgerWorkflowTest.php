@@ -140,6 +140,7 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
         $operations = app(SharedOperationsService::class);
         $operations->returnSale($workspaceId, $saleId, $owner, [
             'idempotency_key' => 'loyalty-return-part-1',
+            'reason' => 'Partial customer return for loyalty integration test',
             'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
         ]);
 
@@ -163,6 +164,7 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
 
         $operations->returnSale($workspaceId, $saleId, $owner, [
             'idempotency_key' => 'loyalty-return-part-2',
+            'reason' => 'Partial customer return for loyalty integration test',
             'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
         ]);
 
@@ -301,6 +303,7 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
 
         $operations->returnSale($workspaceId, $saleId, $owner, [
             'idempotency_key' => 'loyalty-redemption-return-1',
+            'reason' => 'Partial customer return for loyalty integration test',
             'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
         ]);
 
@@ -322,6 +325,7 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
 
         $operations->returnSale($workspaceId, $saleId, $owner, [
             'idempotency_key' => 'loyalty-redemption-return-2',
+            'reason' => 'Partial customer return for loyalty integration test',
             'items' => [['order_item_id' => $itemId, 'quantity' => '1.0000']],
         ]);
 
@@ -425,6 +429,7 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
 
         $operations->returnSale($workspaceId, $sourceSaleId, $owner, [
             'idempotency_key' => 'loyalty-debt-source-return-0001',
+            'reason' => 'Partial customer return for loyalty integration test',
             'items' => [[
                 'order_item_id' => $sourceItem->id,
                 'quantity' => '2.0000',
