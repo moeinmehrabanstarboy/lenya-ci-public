@@ -248,13 +248,12 @@ final class PostPayrollRunToLedger
                 (string) $run->employer_insurance_total,
             );
 
-            foreach ($deductionLines as $deductionLine) {
-                $code = strtoupper((string) $deductionLine->component_code);
+            foreach ($deductionTotals as $code => $totalAmount) {
                 $this->appendLine(
                     $lines,
                     $deductionAccounts[$code],
                     'credit',
-                    (string) $deductionLine->amount,
+                    $totalAmount,
                 );
             }
 
