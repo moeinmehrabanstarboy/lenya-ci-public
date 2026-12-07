@@ -86,7 +86,21 @@ final class ChequeManagementService
                 ->values()
                 ->all();
 
-        return [$tenant, $workspace, $branchScope, $this->permissions->allows((string) $membership->role, 'finance.manage', (int) $workspace->getKey()) && $this->permissions->allows((string) $membership->role, 'cheques.manage', (int) $workspace->getKey())];
+        $payrollBranchScope = $this->payrollCompensationBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+            (string) $membership->role,
+        );
+
+        return [
+            $tenant,
+            $workspace,
+            $branchScope,
+            $this->permissions->allows((string) $membership->role, 'finance.manage', (int) $workspace->getKey())
+                && $this->permissions->allows((string) $membership->role, 'cheques.manage', (int) $workspace->getKey()),
+            $payrollBranchScope,
+        ];
     }
 
     /** @param  list<int>|null  $branchScope */
@@ -94,6 +108,63 @@ final class ChequeManagementService
     {
         if ($branchScope !== null && ($branchId === null || ! in_array($branchId, $branchScope, true))) {
             throw new AuthorizationException('دسترسی به چک‌های این شعبه برای شما مجاز نیست.');
+        }
+    }
+
+    /**
+     * Salary payables are sensitive compensation records. Cheque operators
+     * only receive them when they independently have payroll compensation
+     * visibility in the same Branch scope.
+     *
+     * @return list<int>|null Null is workspace-wide authorized payroll access;
+     *                        [] means no payroll compensation access.
+     */
+    private function payrollCompensationBranchScope(
+        int $tenantId,
+        int $workspaceId,
+        User $actor,
+        string $role,
+    ): ?array {
+        if (! $this->permissions->allows($role, 'payroll.view', $workspaceId)
+            || ! $this->permissions->allows($role, 'payroll.compensation.view', $workspaceId)) {
+            return [];
+        }
+
+        if (in_array($role, ['owner', 'admin'], true)) {
+            return null;
+        }
+
+        return DB::table('branch_memberships')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->orderBy('branch_id')
+            ->pluck('branch_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Apply payroll privacy separately from cheque/finance visibility.
+     *
+     * @param  list<int>|null  $payrollBranchScope
+     */
+    private function assertPayrollPayableAccess(object $payable, ?array $payrollBranchScope): void
+    {
+        if (($payable->payroll_slip_id ?? null) === null) {
+            return;
+        }
+
+        $branchId = $payable->branch_id === null ? null : (int) $payable->branch_id;
+        if ($payrollBranchScope === []
+            || ($payrollBranchScope !== null
+                && ($branchId === null || ! in_array($branchId, $payrollBranchScope, true)))) {
+            throw new AuthorizationException(
+                'برای اتصال چک به پرداختنی حقوق، مجوز مشاهده جبران خدمات در شعبه مربوط لازم است.'
+            );
         }
     }
 
@@ -156,7 +227,7 @@ final class ChequeManagementService
 
     public function pageData(int $workspaceId, User $actor, array $filters = []): array
     {
-        [$tenant, $workspace, $branchScope, $canManage] = $this->scope($workspaceId, $actor);
+        [$tenant, $workspace, $branchScope, $canManage, $payrollBranchScope] = $this->scope($workspaceId, $actor);
         $query = DB::table('financial_cheques')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -276,6 +347,18 @@ final class ChequeManagementService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->whereIn('status', ['open', 'partially_paid'])
+                ->where(function ($query) use ($payrollBranchScope): void {
+                    $query->whereNull('payroll_slip_id');
+
+                    if ($payrollBranchScope === null) {
+                        $query->orWhereNotNull('payroll_slip_id');
+                    } elseif ($payrollBranchScope !== []) {
+                        $query->orWhere(function ($payrollQuery) use ($payrollBranchScope): void {
+                            $payrollQuery->whereNotNull('payroll_slip_id')
+                                ->whereIn('branch_id', $payrollBranchScope);
+                        });
+                    }
+                })
                 ->when($branchScope !== null, fn ($q) => $q->whereIn('branch_id', $branchScope))
                 ->orderByDesc('due_date')
                 ->limit(200)
@@ -1192,9 +1275,9 @@ final class ChequeManagementService
 
     public function createBook(int $workspaceId, User $actor, array $data): int
     {
-        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
+        [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor, true);
 
-        return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $branchScope): int {
+        return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $branchScope, $payrollBranchScope): int {
             // Serialize range-overlap checks across concurrent cheque-book creations.
             // Locking the shared workspace row prevents two transactions from both
             // observing an empty/available number range and inserting overlapping books.
@@ -1502,10 +1585,12 @@ final class ChequeManagementService
                     ->where('id', $payableId)
                     ->where('currency', $currency)
                     ->lockForUpdate()
-                    ->first(['branch_id', 'total_amount', 'paid_amount', 'status']);
+                    ->first(['branch_id', 'total_amount', 'paid_amount', 'status', 'payroll_slip_id']);
                 if (! $payable || (int) ($payable->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
                     throw ValidationException::withMessages(['payable_id' => 'سند پرداختنی باید متعلق به همین شعبه و ارز چک باشد.']);
                 }
+                $this->assertPayrollPayableAccess($payable, $payrollBranchScope);
+
                 if (! in_array((string) $payable->status, ['open', 'partially_paid'], true)) {
                     throw ValidationException::withMessages(['payable_id' => 'فقط بدهی باز یا دارای پرداخت جزئی قابل صدور چک است.']);
                 }
