@@ -24,6 +24,8 @@ use Throwable;
 
 final class DataImportService
 {
+    public const RECOVERY_ERROR = 'پردازش قبلی متوقف شد؛ سیستم اجرای مجدد آن را در صف قرار داد.';
+
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
@@ -761,6 +763,7 @@ final class DataImportService
                 ->update([
                     'processing_at' => now(),
                     'processing_token' => $processingToken,
+                    'error_message' => null,
                     'updated_at' => now(),
                 ]);
 
@@ -849,18 +852,19 @@ final class DataImportService
 
     public function prepare(int $importId): void
     {
-        $snapshot = DB::table('data_imports')->where('id', $importId)->first();
-        if (! $snapshot || $snapshot->status !== 'validating') {
-            return;
-        }
-
-        [$tenant, $workspace, $actor] = $this->jobContext($snapshot);
         $import = $this->claimImport($importId, 'validating');
         if (! $import || ! is_string($import->processing_token) || $import->processing_token === '') {
             return;
         }
 
         $processingToken = $import->processing_token;
+        try {
+            [$tenant, $workspace, $actor] = $this->jobContext($import);
+        } catch (Throwable $exception) {
+            $this->markFailed($importId, $processingToken);
+            throw $exception;
+        }
+
         $this->currentTenant->set($tenant);
 
         try {
@@ -1055,12 +1059,6 @@ final class DataImportService
 
     public function process(int $importId): void
     {
-        $snapshot = DB::table('data_imports')->where('id', $importId)->first();
-        if (! $snapshot || $snapshot->status !== 'processing') {
-            return;
-        }
-
-        [$tenant, $workspace, $actor] = $this->jobContext($snapshot);
         $import = $this->claimImport($importId, 'processing');
         if (! $import || ! is_string($import->processing_token) || $import->processing_token === '') {
             return;
@@ -1068,6 +1066,13 @@ final class DataImportService
 
         $processingToken = $import->processing_token;
         $leaseLost = false;
+        try {
+            [$tenant, $workspace, $actor] = $this->jobContext($import);
+        } catch (Throwable $exception) {
+            $this->markFailed($importId, $processingToken);
+            throw $exception;
+        }
+
         $this->currentTenant->set($tenant);
 
         try {
@@ -1355,26 +1360,38 @@ final class DataImportService
         }
     }
 
-    public function markFailed(int $importId): void
+    public function markFailed(int $importId, ?string $processingToken = null): void
     {
-        DB::transaction(function () use ($importId): void {
-            $import = DB::table('data_imports')
+        DB::transaction(function () use ($importId, $processingToken): void {
+            $query = DB::table('data_imports')
                 ->where('id', $importId)
-                ->whereNull('processing_token')
-                ->lockForUpdate()
-                ->first();
+                ->whereIn('status', ['validating', 'processing']);
 
-            if (! $import || ! in_array($import->status, ['validating', 'processing'], true)) {
+            if ($processingToken !== null) {
+                $query->where('processing_token', $processingToken);
+            } else {
+                $query->whereNull('processing_token');
+            }
+
+            $import = $query->lockForUpdate()->first();
+
+            if (! $import || ($processingToken === null && (string) $import->error_message === self::RECOVERY_ERROR)) {
                 return;
             }
 
-            $changed = DB::table('data_imports')
+            $update = DB::table('data_imports')
                 ->where('tenant_id', $import->tenant_id)
                 ->where('workspace_id', $import->workspace_id)
                 ->where('id', $importId)
-                ->whereIn('status', ['validating', 'processing'])
-                ->whereNull('processing_token')
-                ->update([
+                ->whereIn('status', ['validating', 'processing']);
+
+            if ($processingToken !== null) {
+                $update->where('processing_token', $processingToken);
+            } else {
+                $update->whereNull('processing_token');
+            }
+
+            $changed = $update->update([
                     'status' => 'failed',
                     'processing_at' => null,
                     'processing_token' => null,
