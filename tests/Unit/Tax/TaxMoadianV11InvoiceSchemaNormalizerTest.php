@@ -32,6 +32,8 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
             'payments' => [['iinn' => 125036, 'pdt' => '1665490061447']],
         ]);
 
+        $this->assertNull($invoice['header']['taxid']);
+        $this->assertNull($invoice['header']['inty']);
         $this->assertSame(7, count($invoice['payments'][0]));
         $this->assertSame(125036, $invoice['payments'][0]['iinn']);
         $this->assertNull($invoice['payments'][0]['acn']);
