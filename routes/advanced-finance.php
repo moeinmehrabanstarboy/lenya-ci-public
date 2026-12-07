@@ -3,6 +3,7 @@
 use App\Http\Controllers\Workspaces\AdvancedFinancialController;
 use App\Http\Controllers\Workspaces\WorkspaceChequeController;
 use App\Http\Controllers\Workspaces\WorkspaceTaxInvoiceController;
+use App\Http\Controllers\Workspaces\WorkspaceTaxRegistrationController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware($dashboardMiddleware)
@@ -48,6 +49,18 @@ Route::middleware($dashboardMiddleware)
             ->whereNumber('profile')
             ->middleware('throttle:5,1')
             ->name('workspaces.tax-invoices.profiles.reject');
+        Route::get('/tax-invoices/registry', [WorkspaceTaxRegistrationController::class, 'index'])
+            ->name('workspaces.tax-invoices.registry');
+        Route::post('/tax-invoices/registry/taxpayers', [WorkspaceTaxRegistrationController::class, 'storeTaxpayer'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.registry.taxpayers.store');
+        Route::post('/tax-invoices/registry/fiscal-memories', [WorkspaceTaxRegistrationController::class, 'storeFiscalMemory'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.registry.memories.store');
+        Route::post('/tax-invoices/registry/fiscal-memories/{memory}/credentials', [WorkspaceTaxRegistrationController::class, 'storeCredentialReference'])
+            ->whereNumber('memory')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.registry.credentials.store');
         Route::get('/cheques/aging', [WorkspaceChequeController::class, 'aging'])
             ->name('workspaces.cheques.aging');
         Route::post('/cheques/working-calendar', [WorkspaceChequeController::class, 'saveWorkingCalendar'])
