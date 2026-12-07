@@ -5,6 +5,7 @@ namespace App\Services\Tax;
 use App\Contracts\Tax\TaxCredentialProvider;
 use App\Models\TaxCredential;
 use App\Models\TaxFiscalMemory;
+use App\Models\TaxpayerProfile;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -43,8 +44,8 @@ final class TaxCredentialSigningService
             throw new RuntimeException('A verified tax protocol signing algorithm is required.');
         }
 
-        if ($message === '') {
-            throw new RuntimeException('A non-empty message is required for credential signing.');
+        if ($message === '' || strlen($message) > 1_000_000) {
+            throw new RuntimeException('The credential signing message is empty or exceeds the supported safety limit.');
         }
 
         [$persistedCredential, $provider, $tenant, $workspace, $memory] = $this->resolveProvider(
@@ -65,8 +66,8 @@ final class TaxCredentialSigningService
             throw new RuntimeException('The tax credential provider could not complete the signing operation.');
         }
 
-        if ($signature === '') {
-            throw new RuntimeException('The tax credential provider returned an empty signature.');
+        if ($signature === '' || strlen($signature) > 65_536) {
+            throw new RuntimeException('The tax credential provider returned an invalid signature size.');
         }
 
         // Record only metadata needed to audit key use. Never persist the input,
@@ -141,9 +142,18 @@ final class TaxCredentialSigningService
             ->whereKey($credential->fiscal_memory_id)
             ->first();
 
-        if (! $memory
-            || in_array((string) $memory->status, ['expired', 'revoked', 'inactive'], true)) {
-            throw new AuthorizationException('Tax credential fiscal-memory scope is invalid.');
+        if (! $memory || $memory->status !== 'active') {
+            throw new AuthorizationException('Tax credential fiscal-memory scope is not verified and active.');
+        }
+
+        $taxpayer = TaxpayerProfile::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $credential->workspace_id)
+            ->whereKey($memory->taxpayer_profile_id)
+            ->first();
+
+        if (! $taxpayer || $taxpayer->status !== 'active') {
+            throw new AuthorizationException('Taxpayer profile is not verified and active.');
         }
 
         $workspace = Workspace::query()
