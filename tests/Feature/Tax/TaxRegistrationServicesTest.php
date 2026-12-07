@@ -165,6 +165,36 @@ class TaxRegistrationServicesTest extends TestCase
         }
     }
 
+    public function test_registration_fails_closed_when_existing_records_lack_the_current_index_key_version(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        $taxpayer = app(RegisterTaxpayerProfile::class)->execute(
+            $workspace,
+            $owner,
+            'مؤدی بدون ایندکس نسخه جدید',
+            'TAXPAYER-MISSING-CURRENT-KEY-001',
+        );
+
+        DB::table('tax_identifier_blind_indexes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('subject_type', 'taxpayer')
+            ->where('subject_id', $taxpayer->getKey())
+            ->where('key_version', 'test-v2')
+            ->delete();
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Tax identifier indexes are missing the current key version; complete the index rebuild before registering more identifiers.');
+
+        app(RegisterTaxpayerProfile::class)->execute(
+            $workspace,
+            $owner,
+            'مؤدی جدید',
+            'TAXPAYER-NEW-WHILE-REINDEX-INCOMPLETE',
+        );
+    }
+
     public function test_identifier_registration_fails_closed_without_a_current_blind_index_key(): void
     {
         [$owner, , $workspace] = $this->business();
