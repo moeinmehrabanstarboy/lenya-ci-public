@@ -7,6 +7,10 @@ on:
     paths:
       - 'tests/Frontend/Assistant4/vertical-ux-contract.test.mjs'
       - 'resources/js/pages/verticals/gaming/live/index.tsx'
+      - 'resources/js/pages/verticals/gaming/reservations/index.tsx'
+      - 'resources/js/pages/verticals/gaming/waitlist/index.tsx'
+      - 'resources/js/pages/verticals/restaurant/reservations/index.tsx'
+      - 'resources/js/pages/verticals/restaurant/orders/index.tsx'
       - 'tests/Frontend/BusinessVerticals/vertical-contract.test.mjs'
       - 'tests/Frontend/WorkstreamThree/ux-contract.test.mjs'
       - '.github/workflows/assistant-4-format-validation.yml'
@@ -76,7 +80,7 @@ jobs:
         run: php artisan wayfinder:generate --with-form
 
       - name: Format Assistant 4 validation files
-        run: ./node_modules/.bin/vp fmt tests/Frontend/Assistant4/vertical-ux-contract.test.mjs tests/Frontend/BusinessVerticals/vertical-contract.test.mjs tests/Frontend/WorkstreamThree/ux-contract.test.mjs resources/js/pages/verticals/gaming/live/index.tsx
+        run: ./node_modules/.bin/vp fmt tests/Frontend/Assistant4/vertical-ux-contract.test.mjs tests/Frontend/BusinessVerticals/vertical-contract.test.mjs tests/Frontend/WorkstreamThree/ux-contract.test.mjs resources/js/pages/verticals/gaming/live/index.tsx resources/js/pages/verticals/gaming/reservations/index.tsx resources/js/pages/verticals/gaming/waitlist/index.tsx resources/js/pages/verticals/restaurant/reservations/index.tsx resources/js/pages/verticals/restaurant/orders/index.tsx
 
       - name: Run Assistant 4 and vertical frontend contracts
         run: node --test tests/Frontend/Assistant4/vertical-ux-contract.test.mjs tests/Frontend/BusinessVerticals/vertical-contract.test.mjs tests/Frontend/WorkstreamThree/ux-contract.test.mjs
@@ -89,10 +93,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REF" = "refs/heads/verify/assistant-4-20261206"
-          if ! git diff --quiet -- tests/Frontend/Assistant4/vertical-ux-contract.test.mjs tests/Frontend/BusinessVerticals/vertical-contract.test.mjs tests/Frontend/WorkstreamThree/ux-contract.test.mjs resources/js/pages/verticals/gaming/live/index.tsx; then
+          if ! git diff --quiet -- tests/Frontend/Assistant4/vertical-ux-contract.test.mjs tests/Frontend/BusinessVerticals/vertical-contract.test.mjs tests/Frontend/WorkstreamThree/ux-contract.test.mjs resources/js/pages/verticals/gaming/live/index.tsx resources/js/pages/verticals/gaming/reservations/index.tsx resources/js/pages/verticals/gaming/waitlist/index.tsx resources/js/pages/verticals/restaurant/reservations/index.tsx resources/js/pages/verticals/restaurant/orders/index.tsx; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add tests/Frontend/Assistant4/vertical-ux-contract.test.mjs tests/Frontend/BusinessVerticals/vertical-contract.test.mjs tests/Frontend/WorkstreamThree/ux-contract.test.mjs resources/js/pages/verticals/gaming/live/index.tsx
+            git add tests/Frontend/Assistant4/vertical-ux-contract.test.mjs tests/Frontend/BusinessVerticals/vertical-contract.test.mjs tests/Frontend/WorkstreamThree/ux-contract.test.mjs resources/js/pages/verticals/gaming/live/index.tsx resources/js/pages/verticals/gaming/reservations/index.tsx resources/js/pages/verticals/gaming/waitlist/index.tsx resources/js/pages/verticals/restaurant/reservations/index.tsx resources/js/pages/verticals/restaurant/orders/index.tsx
             git commit -m "style(assistant4): apply repository formatter in validation ref"
             git push origin HEAD:verify/assistant-4-20261206
           fi
