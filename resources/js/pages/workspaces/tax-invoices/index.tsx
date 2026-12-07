@@ -149,7 +149,9 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
             terminal_id: profile.terminalId,
             economic_code: profile.economicCode ?? '',
         });
-        setNotice('پروفایل انتخاب شد. اعتبارنامه در فرم عمومی پروفایل نگهداری نمی‌شود.');
+        setNotice(
+            'پروفایل انتخاب شد. اعتبارنامه در فرم عمومی پروفایل نگهداری نمی‌شود.',
+        );
     }
 
     function resetProfile() {
@@ -199,7 +201,11 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                     </p>
                     <div>
                         <Link
-                            href={'/workspaces/' + props.workspace.id + '/tax-invoices/fiscal-memories'}
+                            href={
+                                '/workspaces/' +
+                                props.workspace.id +
+                                '/tax-invoices/fiscal-memories'
+                            }
                             className="text-sm font-medium text-primary hover:underline"
                         >
                             مدیریت حافظه‌های مالیاتی و اعتبارنامه‌ها
@@ -683,8 +689,9 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                             </div>
                             <p className="text-xs leading-6 text-muted-foreground">
                                 مرجع کلید و گواهی در فرم پروفایل نگهداری نمی‌شود.
-                                اعتبارنامه‌ها فقط از مسیر مجزا و با ارائه‌دهنده امن کلید مدیریت می‌شوند.
-                                تا زمان پیکربندی و آزمون این زیرساخت، امضای صورتحساب فعال نیست.
+                                اعتبارنامه‌ها فقط از مسیر مجزا و با ارائه‌دهنده
+                                امن کلید مدیریت می‌شوند. تا زمان پیکربندی و آزمون
+                                این زیرساخت، امضای صورتحساب فعال نیست.
                             </p>
                             <div className="flex flex-wrap gap-2">
                                 <Button
