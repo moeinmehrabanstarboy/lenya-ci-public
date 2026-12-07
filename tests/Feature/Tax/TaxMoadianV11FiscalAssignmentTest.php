@@ -273,8 +273,15 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
 
         app()->instance(TaxCredentialKeyProvider::class, new class implements TaxCredentialKeyProvider
         {
-            public function driverName(): string { return 'test-hsm'; }
-            public function isAvailable(): bool { return false; }
+            public function driverName(): string
+            {
+                return 'test-hsm';
+            }
+
+            public function isAvailable(): bool
+            {
+                return false;
+            }
             public function assertKeyMatchesCertificate(string $keyReference, string $certificatePem): void {}
             public function sign(string $keyReference, string $algorithm, string $message): string
             {
@@ -555,7 +562,6 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         );
     }
 
-
     public function test_worker_sends_only_an_approved_provider_snapshot_and_persists_receipt_to_its_attempt(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
@@ -701,11 +707,10 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         $this->assertNotNull($attempt->request_trace_id);
         $this->assertNotNull($attempt->dispatched_at);
 
-        Http::assertSent(fn ($request): bool =>
-            $request->url() === 'https://tp.tax.gov.ir/req/api/self-tsp/async/normal-enqueue'
-                && $request->header('requestTraceId')[0] === $attempt->request_trace_id
-                && $request['packets'][0]['uid'] === $invoiceUid
-                && $request['packets'][0]['retry'] === false
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://tp.tax.gov.ir/req/api/self-tsp/async/normal-enqueue'
+            && $request->header('requestTraceId')[0] === $attempt->request_trace_id
+            && $request['packets'][0]['uid'] === $invoiceUid
+            && $request['packets'][0]['retry'] === false
         );
     }
 
