@@ -465,7 +465,7 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
                 'branch_id' => $profile->branch_id,
                 'tax_profile_id' => $profile->getKey(),
                 'source_type' => 'sale_order',
-                'source_id' => random_int(10_000, 99_999),
+                'source_id' => 900_000 + (int) $profile->getKey(),
                 'invoice_uid' => (string) Str::uuid(),
                 'idempotency_key' => $key,
                 'payload_ciphertext' => Crypt::encryptString($payload),
