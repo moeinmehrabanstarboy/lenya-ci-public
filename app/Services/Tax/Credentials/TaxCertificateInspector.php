@@ -32,7 +32,7 @@ final class TaxCertificateInspector
             $parsed = openssl_x509_parse($certificate, false);
             $fingerprint = openssl_x509_fingerprint($certificate, 'sha256');
             $publicKey = openssl_pkey_get_public($certificate);
-            $publicKeyDetails = $publicKey instanceof \\OpenSSLAsymmetricKey
+            $publicKeyDetails = $publicKey instanceof \OpenSSLAsymmetricKey
                 ? openssl_pkey_get_details($publicKey)
                 : false;
 
