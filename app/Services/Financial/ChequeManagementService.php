@@ -1089,6 +1089,13 @@ final class ChequeManagementService
             $weightedTotals,
             static fn (array $row): bool => isset($row['weightedDayOffset'], $row['weightedDate']),
         ));
+        usort($weightedMaturities, static fn (array $left, array $right): int => [
+            $left['direction'],
+            $left['currency'],
+        ] <=> [
+            $right['direction'],
+            $right['currency'],
+        ]);
 
         return [
             'workspace' => [
