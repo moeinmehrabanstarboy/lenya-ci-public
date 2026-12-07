@@ -251,7 +251,7 @@ final class WorkspaceTaxRegistrationController extends Controller
         $data = $request->validate([
             'secret_provider' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z][A-Za-z0-9._-]{1,39}$/'],
             'secret_reference' => ['required', 'string', 'max:1024', 'regex:/^[A-Za-z][A-Za-z0-9+.-]{1,39}:[^\s]+$/'],
-            'public_certificate_fingerprint' => ['nullable', 'string', 'regex:/^[A-Fa-f0-9]{64}$/'],
+            'public_certificate_fingerprint' => ['required', 'string', 'regex:/^[A-Fa-f0-9]{64}$/'],
             'certificate_serial' => ['nullable', 'string', 'max:128'],
             'valid_from' => ['nullable', 'date'],
             'valid_until' => ['nullable', 'date'],
