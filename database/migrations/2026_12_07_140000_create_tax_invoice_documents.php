@@ -252,7 +252,11 @@ return new class extends Migration
 
         Schema::table('tax_invoice_outbox', function (Blueprint $table): void {
             if (DB::getDriverName() === 'sqlite') {
-                $table->dropForeign(['tax_invoice_document_id']);
+                $table->dropForeign([
+                    'tenant_id',
+                    'workspace_id',
+                    'tax_invoice_document_id',
+                ]);
             } else {
                 $table->dropForeign('tax_outbox_document_fk');
             }
