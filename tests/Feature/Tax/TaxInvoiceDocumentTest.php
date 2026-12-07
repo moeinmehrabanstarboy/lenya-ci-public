@@ -482,8 +482,8 @@ class TaxInvoiceDocumentTest extends TestCase
 
     private function createMemory(
         User $owner,
-        \App\Models\Tenant $tenant,
-        \App\Models\Workspace $workspace,
+        Tenant $tenant,
+        Workspace $workspace,
         TaxpayerProfile $taxpayer,
         ?int $branchId,
         string $identifier,
