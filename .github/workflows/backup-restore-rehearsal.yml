@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 'verify/**'
+      - assistant-1-compliance-operations
     paths:
       - 'scripts/ci/mysql-backup-restore-smoke.sh'
       - '.github/workflows/backup-restore-rehearsal.yml'

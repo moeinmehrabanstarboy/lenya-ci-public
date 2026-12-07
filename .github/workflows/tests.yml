@@ -14,6 +14,7 @@ on:
       - assistant-3-customer-data-integrations
       - assistant-1-compliance-operations
       - 'verify/**'
+      - assistant-1-compliance-operations
     paths:
       - 'app/**'
       - 'bootstrap/**'
