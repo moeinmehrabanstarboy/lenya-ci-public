@@ -69,6 +69,18 @@ Some commands interpret dates in each Workspace's configured timezone; do not re
 
 The `withoutOverlapping` locks depend on a shared cache store. For multiple application nodes, all scheduler nodes must share the same cache backend and prefix. Avoid independently running separate schedulers with isolated cache stores.
 
+## Unique delivery jobs and shared cache locks
+
+The outbound SMS, webhook delivery and SMS delivery-report jobs implement Laravel's unique-job contract. Their uniqueness keys are scoped to the persisted message, delivery or provider-message record, so repeated recovery dispatches do not create concurrent active jobs for the same record. Current lock lifetimes are 3600 seconds for SMS and delivery reports, and 7200 seconds for webhooks.
+
+This is an additional queue-level guard, not a replacement for the services' database row locks, delivery-state checks, persisted attempts or provider idempotency. Keep those protections in place when changing retry or recovery behavior.
+
+Unique-job locks and scheduler `withoutOverlapping` locks use the configured cache store. Every dispatcher, scheduler and worker participating in the same environment must share a cache backend and prefix that supports atomic locks. A local `array` cache is suitable only for single-process tests, not for multiple production nodes. Do not run multi-node workers with isolated per-node cache stores.
+
+### Durable failover warning
+
+The current `failover` queue connection lists `database` followed by Laravel's `deferred` driver. Deferred execution is not a durable secondary queue: it does not persist work as a separately recoverable queue record. Keep the application default on the persistent `database` queue for financially consequential workflows. Do not switch payroll, payable, reconciliation or integration delivery to the `failover` connection under the assumption that its deferred fallback provides durable failover. A different persistent fallback must be configured and rehearsed before use.
+
 ## Operations and failure recovery
 
 Useful inspection commands:
