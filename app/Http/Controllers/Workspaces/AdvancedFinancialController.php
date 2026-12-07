@@ -157,6 +157,41 @@ class AdvancedFinancialController extends Controller
         return back()->with('success', 'تراکنش بانکی با تسویه چک مرتبط تطبیق داده شد.');
     }
 
+    public function ignoreBankTransaction(
+        Workspace $workspace,
+        int $transaction,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        $documents->ignoreBankTransaction(
+            (int) $workspace->getKey(),
+            $transaction,
+            $request->user(),
+            $data['reason'],
+        );
+
+        return back()->with('success', 'تراکنش بانکی با ثبت دلیل از صف تطبیق خارج شد.');
+    }
+
+    public function restoreIgnoredBankTransaction(
+        Workspace $workspace,
+        int $transaction,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $documents->restoreIgnoredBankTransaction(
+            (int) $workspace->getKey(),
+            $transaction,
+            $request->user(),
+        );
+
+        return back()->with('success', 'تراکنش بانکی به صف تطبیق بازگردانده شد.');
+    }
+
     public function balances(Workspace $workspace, Request $request, FinancialDocumentService $documents): Response
     {
         return Inertia::render(
