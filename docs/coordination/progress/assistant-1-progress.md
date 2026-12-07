@@ -405,3 +405,21 @@ Continue payroll lifecycle/security review, including period-frequency and contr
 
 ### NEXT ACTION
 Continue implementation-only review of the financial bank reconciliation paths (single match, multi-allocation, cheque matching, reversal interaction and branch boundaries), then finish payroll lifecycle/accessibility review and cheque reminder/print/working-calendar edges. Add final regression tests to the test suite but do not execute the test matrix until implementation freeze. Keep Moadian deferred.
+
+## Payroll YTD and bank reconciliation hardening — 2026-12-07
+
+- Owner priority remains non-Moadian completion. No Self-TSP/API integration has been started; existing taxpayer profile, snapshots and Outbox remain internal-only with provider dispatch disabled.
+- Latest implementation branch HEAD: 7e18b78dfc53bbc86233bffb8611641f7898128e.
+- main: b76c84292493a9a5f5baa17396952be5247ae864 (unchanged); development: 08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98 (not modified). PR #70 remains open, Draft=true, merged=false; it has not been merged or reconciled.
+- Bank audit history: fe866e1e75ae48a926cafc1374fe904ade5faa85 stores the complete ignore reason and prior ignore metadata in audit events for both ignore and restore, so a later ignore decision cannot erase the previous explanation from the audit trail.
+- Bank reconciliation scalability: af996092c6390c019df3aca3473e582e6556ade8 changed auto-match candidate loading to fetch only settled cheques whose cheque numbers occur in the current 50-row bank transaction page, rather than loading every settled cheque in the entire Workspace on every visit.
+- The new bank query was source-reviewed immediately after the change; the Throwable namespace escape introduced in the new closure was corrected in 9e9bc653f37a2d8bdc8f4403e6ee23540d62c7e3. No test/build/formatter was run.
+- Payroll YTD withholding: 9b2dc8158f3ff27d4dde530e06e7dba5b60f7ec6 now requires both taxable_income_ytd and tax_paid_ytd explicitly when tax basis is year_to_date. Missing prior tax paid can no longer silently default to zero and cause repeat withholding. An actual zero must be explicitly provided.
+- Payroll UI documentation: 7e18b78dfc53bbc86233bffb8611641f7898128e explains that taxable_income_ytd includes the current period and tax_paid_ytd covers tax withheld in earlier periods of the same year; missing either blocks calculation.
+- Legal gate: a secondary-hosted copy and official social-media index indicate the 1405 Social Security wage circular was issued (number 6682 dated 1405/01/31; follow-up circular 5000/1405/168 dated 1405/02/02 for fixed daily wages), and the main circular has a detailed 1405/02/07 text copy. The official download page https://tamin.ir/news/item/197716 and official news page https://news.tamin.ir/News/Item/197732 were still inaccessible to retrieval. Do not activate any legal insurance rules from the secondary copy alone; verify official original and applicable employment/activity categories first.
+- The latest official Social Security index points to separate fixed-wage schedules for specific activities, including a six-month second-half schedule dated 1405/08/19. This reinforces that special categories must not be collapsed into a single universal wage base. No fixed-wage rules are added or activated in code.
+- Automated tests, migrations, formatter, static analysis, frontend build and Actions remain deliberately deferred until non-Moadian implementation reaches feature freeze. No pass claim is made.
+- Local WAMP/browser acceptance and the disposable MySQL backup/restore rehearsal remain owner-controlled gates. Legal source/interpretation, approved leave/overtime/proration policies, and approved FX source/provenance remain open.
+
+### NEXT ACTION
+Continue final implementation-only review of payroll rule source/effective-date lifecycle and YTD snapshot provenance, then cheques' print and maturity presentation, reminder lifecycle, bank transaction reversal/ignore audit interactions, and operational backup/restore/worker runbooks. Fix concrete defects and update this checkpoint. Keep the final test matrix deferred and do not start Moadian Self-TSP.
