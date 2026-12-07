@@ -135,6 +135,7 @@ final class WorkspacePayrollController extends Controller
             ]);
 
         $ruleSets = PayrollRuleSet::query()
+            ->with('reviewer:id,name')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->orderBy('rule_type')
@@ -254,6 +255,7 @@ final class WorkspacePayrollController extends Controller
                 'sourceAuthority' => $ruleSet->source_authority,
                 'sourceReference' => $ruleSet->source_reference,
                 'status' => $ruleSet->status,
+                'reviewedBy' => $ruleSet->reviewer?->name,
                 'reviewedAt' => $ruleSet->reviewed_at?->toIso8601String(),
             ]),
             'branches' => $branches,
