@@ -27,8 +27,15 @@ class WorkspaceBudgetController extends Controller
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
     ): Response {
+        $tenant = $currentTenant->require();
+        $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
+        $timezone = $workspace->organization?->timezone ?: (string) config('app.timezone', 'UTC');
+        $today = now($timezone)->toDateString();
+
         return Inertia::render('workspaces/budgets/index', [
-            'canManage' => $authorization->canManage($workspace, $currentTenant->require(), $request->user()),
+            'canManage' => $authorization->canManage($workspace, $tenant, $request->user()),
+            'canManageWorkspaceWide' => $branchScope === null && $authorization->canManage($workspace, $tenant, $request->user()),
+            'today' => $today,
             'workspace' => [
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,
@@ -41,13 +48,17 @@ class WorkspaceBudgetController extends Controller
                 ->orderBy('name')
                 ->get(['id', 'name']),
             'branches' => Branch::query()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('status', 'active')
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('id', $branchScope))
                 ->orderBy('name')
                 ->get(['id', 'name']),
             'currencies' => FinancialAccount::query()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('is_active', true)
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
                 ->distinct()
                 ->orderBy('currency')
                 ->pluck('currency')
