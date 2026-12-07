@@ -293,14 +293,14 @@ void test('Operational report finance totals remain permission-gated and tenant 
     assert.ok(
         service.includes("$this->permissions->allows($role, 'finance.manage'"),
     );
-    assert.ok(service.includes("$financialTotals = $canViewFinance"));
-    assert.ok(
-        service.includes('$canViewFinance && $settlements !== null'),
-    );
+    assert.ok(service.includes('$financialTotals = $canViewFinance'));
+    assert.ok(service.includes('$canViewFinance && $settlements !== null'));
     assert.ok(service.includes('$canViewFinance && $payments !== null'));
     assert.ok(service.includes('if ($canViewFinance) {'));
     assert.ok(service.includes("->where('tenant_id', $tenant->getKey())"));
-    assert.ok(service.includes("->where('workspace_id', $workspace->getKey())"));
+    assert.ok(
+        service.includes("->where('workspace_id', $workspace->getKey())"),
+    );
     assert.ok(service.includes("->where('id', $branchId)"));
     assert.ok(service.includes("whereIn('id', $restrictedBranchIds)"));
 });
@@ -1746,7 +1746,6 @@ void test('Restaurant recipes reserve shared branch stock and KDS consumes or re
     assert.ok(triggers.includes('Restaurant inventory history is immutable'));
 });
 
-
 void test('Gaming reservation and waitlist controls expose accessible names', () => {
     const reservations = read(
         'resources/js/pages/verticals/gaming/reservations/index.tsx',
@@ -1755,10 +1754,7 @@ void test('Gaming reservation and waitlist controls expose accessible names', ()
         'resources/js/pages/verticals/gaming/waitlist/index.tsx',
     );
 
-    for (const label of [
-        'جست‌وجوی رزروهای گیم‌نت',
-        'فیلتر وضعیت رزروها',
-    ]) {
+    for (const label of ['جست‌وجوی رزروهای گیم‌نت', 'فیلتر وضعیت رزروها']) {
         assert.ok(reservations.includes(`aria-label="${label}"`));
     }
     for (const label of [
@@ -1770,54 +1766,40 @@ void test('Gaming reservation and waitlist controls expose accessible names', ()
 
     assert.ok(
         reservations.includes(
-            "aria-label={`انتخاب ایستگاه رزرو ${reservation.id}`}",
+            'aria-label={`انتخاب ایستگاه رزرو ${reservation.id}`}',
         ),
     );
     assert.ok(
         reservations.includes(
-            "aria-label={`انتخاب تعرفه رزرو ${reservation.id}`}",
+            'aria-label={`انتخاب تعرفه رزرو ${reservation.id}`}',
         ),
     );
     assert.ok(
         reservations.includes(
-            "aria-label={`دلیل لغو یا عدم حضور رزرو ${reservation.id}`}",
+            'aria-label={`دلیل لغو یا عدم حضور رزرو ${reservation.id}`}',
         ),
     );
     assert.ok(
-        waitlist.includes(
-            "aria-label={`انتخاب ایستگاه نوبت ${entry.id}`}",
-        ),
+        waitlist.includes('aria-label={`انتخاب ایستگاه نوبت ${entry.id}`}'),
     );
     assert.ok(
-        waitlist.includes(
-            "aria-label={`انتخاب تعرفه نوبت ${entry.id}`}",
-        ),
+        waitlist.includes('aria-label={`انتخاب تعرفه نوبت ${entry.id}`}'),
     );
-    assert.ok(
-        waitlist.includes(
-            "aria-label={`دلیل لغو نوبت ${entry.id}`}",
-        ),
-    );
+    assert.ok(waitlist.includes('aria-label={`دلیل لغو نوبت ${entry.id}`}'));
 });
 
 void test('Cash register panels require finance view permission', () => {
     const page = read(
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
-    assert.equal(
-        page.split('{canViewFinancials && panel(').length - 1,
-        3,
-    );
+    assert.equal(page.split('{canViewFinancials && panel(').length - 1, 3);
 });
-
 
 void test('POS account selection is shown only to finance managers', () => {
     const page = read(
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
-    assert.ok(
-        page.includes("section === 'pos' && canManageFinancials"),
-    );
+    assert.ok(page.includes("section === 'pos' && canManageFinancials"));
     assert.ok(
         page.includes(
             'برای نهایی‌سازی فروش POS و دریافت وجه، مجوز مدیریت مالی لازم است.',
@@ -1826,9 +1808,7 @@ void test('POS account selection is shown only to finance managers', () => {
 });
 
 void test('Restaurant settlement handlers fail closed without finance permission', () => {
-    const page = read(
-        'resources/js/pages/verticals/restaurant/live/index.tsx',
-    );
+    const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
     const settleStart = page.indexOf('function settleOrder(');
     const settleEnd = page.indexOf('function startBillDraft(', settleStart);
     const settleHandler = page.slice(settleStart, settleEnd);
@@ -1840,23 +1820,18 @@ void test('Restaurant settlement handlers fail closed without finance permission
     assert.ok(payHandler.includes('if (!props.canSettle)'));
 });
 
-
 void test('POS finalization requires an available and selected receiving account', () => {
     const page = read(
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
-    assert.ok(
-        page.includes('section === \'pos\' && canManageFinancials'),
-    );
+    assert.ok(page.includes("section === 'pos' && canManageFinancials"));
     assert.ok(page.includes('accounts.length > 0'));
     assert.ok(
         page.includes(
             'حساب مالی فعال و مجاز برای دریافت POS در این شعبه موجود نیست.',
         ),
     );
-    assert.ok(
-        page.includes("!val('pos_account')"),
-    );
+    assert.ok(page.includes("!val('pos_account')"));
 });
 
 // CI validation ref only: no test behavior changed.
