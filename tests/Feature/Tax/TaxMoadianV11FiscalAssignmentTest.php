@@ -218,7 +218,6 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         app()->instance(TaxCertificateInspector::class, new TaxCertificateInspector);
     }
 
-
     private function assignedDispatchedSubmission(User $owner, Workspace $workspace): array
     {
         $profileId = $this->createProfile($owner, $workspace);
@@ -250,7 +249,6 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
 
         return [$submissionId, $claim, (string) $memory->fiscal_memory_identifier, (string) $submission->invoice_uid];
     }
-
 
     public function test_ambiguous_attempt_pending_inquiry_stays_quarantined_and_schedules_next_check(): void
     {
