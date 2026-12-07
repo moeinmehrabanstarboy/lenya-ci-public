@@ -81,7 +81,8 @@ void test('supporting vertical list pages provide accessible filters, live resul
             assert.match(
                 pageSource,
                 /export \{ default \} from '\.\.\/live\/(customers|suppliers)'/,
-                'Store directory must delegate to the live shared-operations page: ' + path,
+                'Store directory must delegate to the live shared-operations page: ' +
+                    path,
             );
             source = read(
                 'resources/js/components/workspaces/operations/operations-live-page.tsx',
@@ -93,9 +94,7 @@ void test('supporting vertical list pages provide accessible filters, live resul
                 pageSource.includes("export { default } from '../live/index';"),
                 'Gaming service catalog must delegate to the persisted live page.',
             );
-            source = read(
-                'resources/js/pages/verticals/gaming/live/index.tsx',
-            );
+            source = read('resources/js/pages/verticals/gaming/live/index.tsx');
         } else if (
             path === 'resources/js/pages/verticals/hospitality/rates/index.tsx'
         ) {
