@@ -60,6 +60,60 @@ final class WorkspaceTaxInvoiceController extends Controller
                 ->values()
                 ->all();
 
+        $filterData = $request->validate([
+            'branch_id' => ['nullable', 'integer', 'min:1'],
+            'status' => ['nullable', 'in:awaiting_provider,cancelled'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
+        $filterBranchId = filled($filterData['branch_id'] ?? null)
+            ? (int) $filterData['branch_id']
+            : null;
+        $filterStatus = filled($filterData['status'] ?? null)
+            ? (string) $filterData['status']
+            : null;
+
+        if ($filterBranchId !== null) {
+            $filterBranchExists = DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $filterBranchId)
+                ->where('status', 'active')
+                ->exists();
+
+            abort_unless(
+                $filterBranchExists
+                    && ($branchScope === null || in_array($filterBranchId, $branchScope, true)),
+                404,
+            );
+        }
+
+        $workspaceTimezone = (string) (DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->value('timezone') ?: config('app.timezone', 'UTC'));
+
+        if (! in_array($workspaceTimezone, timezone_identifiers_list(), true)) {
+            $workspaceTimezone = (string) config('app.timezone', 'UTC');
+        }
+
+        $fromLocal = filled($filterData['from'] ?? null)
+            ? Carbon::parse((string) $filterData['from'], $workspaceTimezone)->startOfDay()
+            : null;
+        $toLocal = filled($filterData['to'] ?? null)
+            ? Carbon::parse((string) $filterData['to'], $workspaceTimezone)->endOfDay()
+            : null;
+
+        if ($fromLocal !== null && $toLocal !== null && $fromLocal->greaterThan($toLocal)) {
+            throw ValidationException::withMessages([
+                'to' => 'پایان بازه باید هم‌زمان یا بعد از تاریخ شروع باشد.',
+            ]);
+        }
+
+        $fromUtc = $fromLocal?->copy()->utc()->toDateTimeString();
+        $toUtc = $toLocal?->copy()->utc()->toDateTimeString();
+
         $fiscalMemories = TaxFiscalMemory::query()
             ->where('workspace_id', $lockedWorkspace->getKey())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
@@ -179,6 +233,10 @@ final class WorkspaceTaxInvoiceController extends Controller
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->when($filterBranchId !== null, fn ($query) => $query->where('branch_id', $filterBranchId))
+            ->when($filterStatus !== null, fn ($query) => $query->where('status', $filterStatus))
+            ->when($fromUtc !== null, fn ($query) => $query->where('created_at', '>=', $fromUtc))
+            ->when($toUtc !== null, fn ($query) => $query->where('created_at', '<=', $toUtc))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(100)
@@ -325,10 +383,7 @@ final class WorkspaceTaxInvoiceController extends Controller
             'workspace' => [
                 'id' => (int) $lockedWorkspace->getKey(),
                 'name' => (string) $lockedWorkspace->name,
-                'timezone' => (string) (DB::table('organizations')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $lockedWorkspace->getKey())
-                    ->value('timezone') ?: config('app.timezone', 'UTC')),
+                'timezone' => $workspaceTimezone,
             ],
             'canManage' => $canManage,
             'canManageWorkspaceProfile' => $canManageWorkspaceProfile,
@@ -336,6 +391,12 @@ final class WorkspaceTaxInvoiceController extends Controller
             'profiles' => $profiles,
             'fiscalMemories' => $fiscalMemories,
             'submissions' => $submissions,
+            'submissionFilters' => [
+                'branchId' => $filterBranchId === null ? '' : (string) $filterBranchId,
+                'status' => $filterStatus ?? '',
+                'from' => (string) ($filterData['from'] ?? ''),
+                'to' => (string) ($filterData['to'] ?? ''),
+            ],
             'salesOrders' => $salesOrders,
             'profileEvents' => $profileEvents,
             'branches' => DB::table('branches')
