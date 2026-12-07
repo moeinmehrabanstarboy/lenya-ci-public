@@ -774,3 +774,30 @@
 - Current overall implementation estimate: **60%**. The Restaurant inventory/recipe/KDS tranche is implemented in code but not feature-frozen; current-head full CI, formatting, deeper multi-branch/idempotency and concurrency coverage, and UX regression review remain open.
 - Current PR/branch relation at checkpoint: PR head `678c719ed644dc63e9a47b33661e72f5e564a408`; compare with `development`: `diverged`, 217 commits ahead and 2 behind.
 - Next: verify current-head CI and formatting; add/verify KDS payload assertions and cross-branch warehouse isolation coverage; address only failures inside Assistant 4 scope. Keep PR #67 Draft/unmerged until Feature Freeze.
+
+
+## Checkpoint — Hospitality housekeeping regression and CI security hardening (2026-12-06)
+
+- Verified active branch HEAD \`9285638e74bd8ff89318d00bd7b7715fe236bc1e\`; PR #67 remains open Draft against \`development\`. No merge, rebase, force-push, or branch deletion was performed. \`main\` remains \`b76c84292493a9a5f5baa17396952be5247ae864\`; \`development\` remains \`08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98\`.
+- Hardened the Assistant 4 formatter workflow:
+  - Formatter/npm runs with \`contents: read\`, \`persist-credentials: false\`, and no git push credential.
+  - Formatting output is uploaded as a narrowly scoped artifact; a separate commit job accepts only the two fixed contract files, verifies branch HEAD and both original blob SHAs, creates one tree/commit, and uses a non-force ref update. A concurrent assistant commit causes the operation to stop rather than overwrite newer work.
+  - The temporary diagnostic step was removed. The formatter path was changed to a visible artifact staging directory because GitHub excludes hidden files from upload by default.
+  - The repository formatter \`vp fmt\` and its check succeeded on the pre-contract-fix revision; the formatting workflow generated commit \`6586bb9817ddca3c0b9be7665bec3b526dd90e4b\`.
+- Added Hospitality housekeeping Feature coverage for task creation, duplicate idempotency, same-branch assignee enforcement, assignment and status revision progression, inspection completion, room readiness, immutable events/audit history, replay and stale-revision rejection.
+  - Fixed the test to set \`CurrentTenant\` before invoking branch-member management.
+  - The initial task event intentionally uses \`sha256('hospitality.task.created:'.$idempotencyKey)\`; corrected the assertion to match this immutable derived key. Production event/idempotency logic was not weakened.
+  - Commits include \`6b00a3b\`, \`14e1e89\`, and \`9285638\`.
+- Corrected two Assistant 4-owned frontend contract expectations:
+  - Four-decimal receipt/return quantity assertions now tolerate the repository formatter while still requiring both values to flow through the exact decimal helper.
+  - Store product route assertions now check the canonical \`/catalog/products\` endpoints used by Shared Operations.
+  - Commits: \`b4ab452\` and \`ebcec02\`.
+- Source-level verification on the current HEAD passed 8/8 targeted checks: received/returned quantity inputs, remaining-quantity helper, canonical product POST/PATCH routes, derived housekeeping event key in service and test, and Tenant context before branch-member management. This is source inspection, not a substitute for executing the suites.
+- Latest completed CI evidence is for prior commit \`6586bb9\`, not the current HEAD:
+  - Frontend/quality run \`47723185573\`: static quality checks passed (197 files), PHP Pint passed (26 files), SQLite migration/rollback and operations regression steps passed; frontend contracts reported 177/181 passing with four failures. Two failures belong to Assistant 4 and have been corrected in code; the other two are in Personal Finance and Workstream Three and were left unchanged.
+  - MySQL 8.4 run \`47723188499\`: migrations completed; 669 passed, 4 failed, 1 skipped. One failure was the Assistant 4 housekeeping event-key assertion and has been corrected; three remaining failures are Loyalty workflow fixtures rejected by the existing minimum-length return-reason rule. That workstream was not changed.
+  - Security audit \`47723191346\` and payment gateway \`47723194000\` succeeded for \`6586bb9\`.
+  - A full rerun on current HEAD \`9285638e74bd8ff89318d00bd7b7715fe236bc1e\` is not present in the Actions history yet; no current-HEAD test success is claimed.
+- Integration readiness remains blocked: comparison with \`development\` is diverged (267 commits ahead, 163 behind; 53 changed files; mergeable state \`dirty\`). Five overlapping paths require deliberate resolution, including \`SharedOperationsService.php\`, the shared audit service, the test workflow and two Operations Feature test files. No synchronization or conflict resolution was attempted; this preserves parallel work.
+- Overall implementation estimate remains **60%**. This is a scope estimate, not a test pass rate or release-readiness claim.
+- Next: run the complete CI matrix on the exact current HEAD; resolve only Assistant 4-owned failures; coordinate the three Loyalty failures with that owner; then prepare a conflict-safe PR reconciliation plan without merging. Keep PR #67 Draft/unmerged and leave \`main\` and \`development\` untouched until authorized.
