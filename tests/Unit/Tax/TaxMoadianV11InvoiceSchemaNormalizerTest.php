@@ -10,7 +10,7 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
 {
     public function test_missing_header_body_and_payment_parameters_are_serialized_as_null(): void
     {
-        $invoice = (new TaxMoadianV11InvoiceSchemaNormalizer())->normalize([
+        $invoice = new TaxMoadianV11InvoiceSchemaNormalizer()->normalize([
             'header' => ['taxid' => 'A111220E1B9155CB1F18C7'],
             'body' => [['sstid' => '1234567890123', 'am' => 1]],
         ]);
