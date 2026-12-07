@@ -479,3 +479,57 @@ Inspect the full payroll calculation/contract coverage for partial periods, appr
 - MySQL 8.4 workflow run `47756361349`: the full database migration installation passed; the full Laravel suite was still running when recorded.
 - Exact SQLite rollback failure: `2026_12_07_110000_add_bank_transaction_ignore_history.php` used `dropForeign('fin_bank_tx_last_ignored_by_fk')`. Laravel's SQLite grammar rejects name-only FK drops. The migration is now amended to drop `['last_ignored_by']` on SQLite (column-based table rebuild), while retaining the named constraint drop on MySQL.
 - Next: trigger a new full verification run from the amended branch head; inspect the MySQL full-suite outcome from run `47756361349`; continue fixing real failures and rerun. No green/full-release claim yet.
+
+
+## Final verification — 2026-12-07 UTC — SUCCESS
+
+### Verified commit and CI evidence
+
+- Final Assistant 1 source HEAD: `36966a0fff9ef05ff934d4f6e2319e46f6d71fb3`.
+- Verification ref: `verify/assistant-1-final-retry8-2026-12-07`, based exactly on the above source HEAD. Workflow-only comments were added on the verification ref to trigger the repository's existing `verify/**` push CI filters; no application source was altered there.
+- SQLite/Frontend workflow: `47759968433` — SUCCESS:
+  - SQLite purchase-receipt integrity tests: passed.
+  - SQLite workflow regression group: passed.
+  - SQLite migrations rollback/reapply: passed.
+  - Wayfinder TypeScript generation: passed.
+  - Static quality checks: passed.
+  - Public OpenAPI lint: passed.
+  - Frontend contract tests: passed.
+  - Frontend production build: passed.
+- MySQL 8.4 workflow: `47759973908` — SUCCESS:
+  - MySQL 8.4 migrations: passed.
+  - Complete Laravel suite: **720 passed, 1 skipped, 5,675 assertions**.
+  - Latest MySQL migrations rollback/reapply: passed.
+- Security audit workflow: `47759978589` — SUCCESS:
+  - `composer audit --locked`: passed.
+  - `npm audit --audit-level=high`: passed.
+- The MySQL suite's single skipped test remains skipped by the existing suite configuration; it is not reported as a pass.
+
+### Fixes made during the final verification cycle
+
+- Migration ordering for rejected payroll time-entry replacements was corrected; conditional generated key/index is applied after the review-state migration. It now rolls back/reapplies on both SQLite and MySQL 8.4.
+- SQLite rollback for bank transaction ignore-history handles the foreign key by column during SQLite's table rebuild, while MySQL keeps named-constraint handling.
+- Independent payroll rule-set reviewer is enforced in service and DB triggers; audit event normalizers, payroll correction workspace timezone and lifecycle test imports were corrected.
+- Cheque/finance payroll privacy controls were applied across registration, settlement, reversal, transfer, list, report, aging, print and reminders; salary-linked items are filtered unless the actor has compensation visibility in the same Branch.
+- Incoming cheque settlement no longer selects the payable-only payroll slip column from the receivables table.
+- Tax credential registration uses native immutable date values and the model's datetime casts; Audit allow-lists include fiscal-memory creation, credential revocation and credential-reference registration with redacted metadata only.
+- Test coverage for rejected time-entry replacement, direct DB duplicate protection, daily payroll fail-closed behavior, salary-payable cheque confidentiality, cheque-bank matching, and maturity calendar behavior is included.
+
+### Repository / merge state
+
+- `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`.
+- `development` remains `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`.
+- PR #70 remains open, Draft, unmerged and not mergeable: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/70
+- The source branch currently compares to `development` as 420 commits ahead and 163 behind from merge base `77be2108a658aa12c58c828d0fa9e76277bc105c`. Do not merge or rebase automatically; resolve divergence through coordinator review.
+- No changes were made to `main` or `development`. Verification branches have not been deleted.
+
+### Remaining release gates (not a CI failure)
+
+- The official original 1405 salary-tax, general wage/social-insurance and activity-specific fixed-wage schedules have not all been obtained and independently verified from issuing authorities. No unverified values are activated.
+- Work-time policy for daily minimum payable duration, partial days, approved leave, absence, overtime, night work, weekly rest and partial-period proration remains a fail-closed legal/product gate pending authoritative rules and approval.
+- Local WAMP/MySQL/browser acceptance and the disposable-database backup/restore rehearsal still require the owner's environment; GitHub Actions cannot certify those local checks.
+- Samane Moadian Self-TSP remains explicitly deferred and was not implemented or enabled.
+
+### NEXT ACTION
+
+Keep PR #70 Draft and do not touch `main` or `development`. Hand the final verification summary to the coordinator. The remaining non-Moadian release gates are authoritative payroll rule approval and owner-controlled WAMP/browser/backup acceptance. Start the Moadian phase only after it is separately assigned.
