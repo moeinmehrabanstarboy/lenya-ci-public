@@ -1,0 +1,177 @@
+<?php
+
+namespace Tests\\Feature\\Tax;
+
+use App\\Models\\Plan;
+use App\\Models\\User;
+use App\\Models\\Workspace;
+use App\\Services\\Tax\\ClaimTaxInvoiceOutboxDispatch;
+use App\\Services\\Tax\\CreateTaxInvoiceLifecycleRevision;
+use App\\Services\\Tax\\RecordTaxInvoiceDispatchFailure;
+use App\\Services\\Tenancy\\ProvisionPersonalTenant;
+use App\\Services\\Workspaces\\CreateBusinessWorkspace;
+use App\\Support\\Tenancy\\CurrentTenant;
+use Illuminate\\Foundation\\Testing\\RefreshDatabase;
+use Illuminate\\Support\\Facades\\Crypt;
+use Illuminate\\Support\\Facades\\DB;
+use RuntimeException;
+use Tests\\TestCase;
+
+class TaxMoadianV11DispatchLifecycleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function business(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $plan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $plan->getKey()]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Moadian dispatch lifecycle'],
+            ['name' => 'Moadian dispatch lifecycle organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        return [$owner, $tenant, $workspace];
+    }
+
+    private function outbox(Workspace $workspace, User $owner, string $uid, string $status = 'awaiting_provider', array $payload = []): int
+    {
+        $json = json_encode($payload ?: ['snapshot_schema' => 'lenya.tax_invoice_snapshot.v1'], JSON_THROW_ON_ERROR);
+
+        return (int) DB::table('tax_invoice_outbox')->insertGetId([
+            'tenant_id' => $workspace->tenant_id,
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => null,
+            'tax_profile_id' => null,
+            'source_type' => 'sale_order',
+            'source_id' => 1,
+            'invoice_uid' => $uid,
+            'idempotency_key' => 'dispatch-lifecycle-'.$uid,
+            'payload_ciphertext' => Crypt::encryptString($json),
+            'payload_hash' => hash('sha256', $json),
+            'status' => $status,
+            'provider_key' => $status === 'accepted' ? 'self-tsp-v1.1' : 'unconfigured',
+            'provider_tracking_id' => null,
+            'attempts' => 0,
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    public function test_dispatch_claim_is_exclusive_and_expired_lease_is_recoverable(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $id = $this->outbox($workspace, $owner, '10101010-1010-4010-8010-101010101010');
+        config(['tax.self_tsp.enabled' => true, 'tax.self_tsp.protocol_approved' => true]);
+
+        $service = app(ClaimTaxInvoiceOutboxDispatch::class);
+        $first = $service->execute($workspace, $id);
+
+        $this->assertSame('claimed', $first['status']);
+        $this->assertSame(1, $first['attempt_number']);
+        try {
+            $service->execute($workspace, $id);
+            $this->fail('A second worker must not claim an active lease.');
+        } catch (RuntimeException) {
+            $this->assertTrue(true);
+        }
+
+        DB::table('tax_invoice_outbox')->where('id', $id)->update([
+            'dispatch_locked_until' => now()->subSecond(),
+        ]);
+        DB::table('tax_invoice_submission_attempts')->where('attempt_uuid', $first['attempt_uuid'])
+            ->update(['lease_expires_at' => now()->subSecond()]);
+
+        $second = $service->execute($workspace, $id);
+        $this->assertSame(2, $second['attempt_number']);
+        $this->assertSame('lease_expired', DB::table('tax_invoice_submission_attempts')
+            ->where('attempt_uuid', $first['attempt_uuid'])->value('status'));
+    }
+
+    public function test_dispatch_failure_schedules_exponential_retry_and_releases_lease(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $id = $this->outbox($workspace, $owner, '20202020-2020-4020-8020-202020202020');
+        config(['tax.self_tsp.enabled' => true, 'tax.self_tsp.protocol_approved' => true]);
+        $claim = app(ClaimTaxInvoiceOutboxDispatch::class)->execute($workspace, $id);
+
+        $result = app(RecordTaxInvoiceDispatchFailure::class)->execute(
+            $workspace,
+            $claim['attempt_uuid'],
+            $claim['lease_token'],
+            'network_timeout',
+            'Temporary provider connection failure',
+            true,
+        );
+
+        $this->assertSame('retry_scheduled', $result['status']);
+        $this->assertNotNull($result['next_attempt_at']);
+        $this->assertSame('retry_scheduled', DB::table('tax_invoice_outbox')->where('id', $id)->value('status'));
+        $this->assertNull(DB::table('tax_invoice_outbox')->where('id', $id)->value('dispatch_lease_token'));
+        $this->assertSame('failed', DB::table('tax_invoice_submission_attempts')
+            ->where('attempt_uuid', $claim['attempt_uuid'])->value('status'));
+    }
+
+    public function test_lifecycle_revision_requires_accepted_original_and_links_tax_id(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $originalUid = '30303030-3030-4030-8030-303030303030';
+        $originalTaxId = 'ORIGINAL-TAX-ID-0001';
+        $originalId = $this->outbox($workspace, $owner, $originalUid, 'accepted', [
+            'header' => ['taxid' => $originalTaxId],
+            'body' => [['sstid' => '123']],
+        ]);
+        DB::table('tax_invoice_outbox')->where('id', $originalId)->update([
+            'confirmed_at' => now(),
+            'provider_confirmation_reference_id' => '40404040-4040-4040-8040-404040404040',
+        ]);
+
+        $revisionId = app(CreateTaxInvoiceLifecycleRevision::class)->execute(
+            $workspace,
+            $owner,
+            $originalId,
+            'correction',
+            '50505050-5050-4050-8050-505050505050',
+            'lifecycle-correction-0001',
+            [
+                'header' => ['ins' => '2', 'irtaxid' => $originalTaxId],
+                'body' => [['sstid' => '123']],
+            ],
+        );
+
+        $revision = DB::table('tax_invoice_outbox')->where('id', $revisionId)->first();
+        $this->assertSame('correction', $revision->lifecycle_kind);
+        $this->assertSame('2', $revision->official_subject_code);
+        $this->assertSame($originalId, (int) $revision->related_submission_id);
+        $this->assertSame('awaiting_provider', $revision->status);
+        $this->assertSame('unconfigured', $revision->provider_key);
+    }
+
+    public function test_lifecycle_revision_rejects_mismatched_original_tax_id(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $originalId = $this->outbox($workspace, $owner, '60606060-6060-4060-8060-606060606060', 'accepted', [
+            'header' => ['taxid' => 'ORIGINAL-TAX-ID-0002'],
+            'body' => [['sstid' => '123']],
+        ]);
+        DB::table('tax_invoice_outbox')->where('id', $originalId)->update([
+            'confirmed_at' => now(),
+            'provider_confirmation_reference_id' => '70707070-7070-4070-8070-707070707070',
+        ]);
+
+        $this->expectException(\\Illuminate\\Validation\\ValidationException::class);
+        app(CreateTaxInvoiceLifecycleRevision::class)->execute(
+            $workspace,
+            $owner,
+            $originalId,
+            'return',
+            '80808080-8080-4080-8080-808080808080',
+            'lifecycle-return-0001',
+            ['header' => ['ins' => '4', 'irtaxid' => 'WRONG-TAX-ID'], 'body' => [['sstid' => '123']]],
+        );
+    }
+}
