@@ -331,7 +331,7 @@ final class ChequeManagementService
             ->where('workspace_id', $workspace->getKey())
             ->when($branchScope !== null, fn ($q) => $q->whereIn('branch_id', $branchScope));
         $this->constrainPayrollChequeVisibility($query, $payrollBranchScope);
-        if (! empty($filters['search']))
+        if (! empty($filters['search'])) {
             $search = trim((string) $filters['search']);
             $query->where(function ($nested) use ($search): void {
                 $nested->where('cheque_number', 'like', '%'.$search.'%')
