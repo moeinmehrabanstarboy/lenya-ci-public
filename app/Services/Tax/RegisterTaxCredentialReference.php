@@ -134,9 +134,9 @@ final class RegisterTaxCredentialReference
         }
 
         try {
-            $date = $value instanceof \\DateTimeInterface
+            $date = $value instanceof \DateTimeInterface
                 ? $value
-                : new \\DateTimeImmutable($value);
+                : new \DateTimeImmutable($value);
 
             return CarbonImmutable::instance($date);
         } catch (Throwable) {
