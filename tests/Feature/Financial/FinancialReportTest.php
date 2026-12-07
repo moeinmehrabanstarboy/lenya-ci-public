@@ -295,6 +295,7 @@ class FinancialReportTest extends TestCase
         );
 
         $branchManager = User::factory()->create();
+        $tenant->users()->attach($branchManager->getKey(), ['role' => 'member']);
         DB::table('workspace_user')->insert([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -414,7 +415,7 @@ class FinancialReportTest extends TestCase
 
         $response->assertOk()
             ->assertHeader('content-type', 'text/csv; charset=UTF-8')
-            ->assertHeader('cache-control', 'private, no-store')
+            ->assertHeader('cache-control', 'no-store, private')
             ->assertHeader('x-content-type-options', 'nosniff');
 
         $csv = $response->streamedContent();
