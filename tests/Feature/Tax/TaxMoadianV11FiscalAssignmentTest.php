@@ -174,7 +174,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             CarbonImmutable::now()->subDay(),
             CarbonImmutable::now()->addYear(),
         );
-        $inspector = \\Mockery::mock(TaxCertificateInspector::class);
+        $inspector = \Mockery::mock(TaxCertificateInspector::class);
 
         if ($expectCertificateInspection) {
             $inspector->shouldReceive('inspect')
