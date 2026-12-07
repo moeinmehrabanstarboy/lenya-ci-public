@@ -508,3 +508,11 @@ Continue completing the assigned non-Moadian implementation scope, then freeze c
 - One `assistant1-non-moadian-review` run had already started on older SHA `0be2501c0db20a30b37df13a470d1fda1d6851a5` before the trigger was removed. It cannot be stopped through the available GitHub actions controls. It is not validation evidence for the current branch tip and will be reported separately if it completes.
 - All automatic mission-branch test triggers are now removed or gated: tests, MySQL operations, security audit, payment gateway, backup/restore rehearsal and the Assistant 1 non-Moadian suite.
 - No new test command has been manually or directly launched during this continuation.
+## Official 1405 Social Security source located — 2026-12-07 UTC
+
+- The official Social Security Organization portal page is now confirmed accessible: `https://tamin.ir/news/item/197716`, article code 197716, published 1405/02/08 and updated 1405/02/10. It lists the principal wage-base circular and two official attachments.
+- Official attachment `https://tamin.ir/file/file/726824` is a 207-page fixed daily wage table. Its values are activity/occupation-specific and in some rows distinguish cities by population; it must not be used as a general employee wage table.
+- Official attachment `https://tamin.ir/file/file/726823` is a 17-page guide/index mapping activities to fixed-wage schedules. It confirms the listed activities are a scoped subset, not a universal rule.
+- The principal circular attachment `https://tamin.ir/file/file/726293` is linked by the official page but remains unreadable from the current research tool. The Ministry of Labour general wage circular and official 1405 salary-tax instructions still need authoritative full-text retrieval and independent interpretation.
+- `docs/payroll/statutory-rules.md` now records the official publication trail and scope caveats. No wage, tax, insurance or activity-specific amount has been activated or copied into application defaults. Leave, overtime, night-work and partial-period policies remain fail-closed pending full sources and owner approval.
+- Official portal evidence: `https://tamin.ir/news/item/197716`; attachments: `726824` and `726823` under `tamin.ir/file/file/`.
