@@ -22,6 +22,7 @@ class ListWorkspaceBudgets
     {
         $tenant = $this->currentTenant->require();
         $this->authorization->assertCanView($workspace, $tenant, $actor);
+        $branchScope = $this->authorization->branchScope($workspace, $tenant, $actor);
 
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
@@ -31,7 +32,9 @@ class ListWorkspaceBudgets
 
         $budgets = FinancialBudget::query()
             ->with(['category:id,name', 'branch:id,name'])
+            ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
             ->orderBy('starts_on')
             ->orderBy('name')
             ->get();
