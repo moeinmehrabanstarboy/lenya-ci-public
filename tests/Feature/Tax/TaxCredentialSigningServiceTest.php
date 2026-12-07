@@ -56,6 +56,44 @@ class TaxCredentialSigningServiceTest extends TestCase
         );
     }
 
+    public function test_signing_requires_an_active_taxpayer_and_fiscal_memory(): void
+    {
+        [$owner, , , $memory, $credential] = $this->activeCredential();
+        config()->set('tax.credential_providers', []);
+
+        $memory->forceFill(['status' => 'draft'])->save();
+
+        try {
+            app(TaxCredentialSigningService::class)->sign(
+                $credential,
+                $owner,
+                'internal-test-payload',
+                'protocol-test-only',
+            );
+            self::fail('An unverified fiscal memory must not be used for signing.');
+        } catch (AuthorizationException $exception) {
+            self::assertSame(
+                'Tax credential fiscal-memory scope is not verified and active.',
+                $exception->getMessage(),
+            );
+        }
+
+        $memory->forceFill(['status' => 'active'])->save();
+        $memory->taxpayerProfile()->update(['status' => 'draft']);
+
+        try {
+            app(TaxCredentialSigningService::class)->sign(
+                $credential,
+                $owner,
+                'internal-test-payload',
+                'protocol-test-only',
+            );
+            self::fail('An unverified taxpayer profile must not be used for signing.');
+        } catch (AuthorizationException $exception) {
+            self::assertSame('Taxpayer profile is not verified and active.', $exception->getMessage());
+        }
+    }
+
     public function test_signing_uses_persisted_credential_state_instead_of_mutable_model_attributes(): void
     {
         [$owner, , , , $credential] = $this->activeCredential();
