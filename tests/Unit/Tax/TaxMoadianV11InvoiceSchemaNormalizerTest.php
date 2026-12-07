@@ -61,6 +61,20 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
         ]);
     }
 
+    public function test_integer_invoice_parameters_reject_fractional_values(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize([
+            'header' => [],
+            'body' => [[
+                'sstid' => '1234567890123',
+                'am' => '1.5',
+                'bsrn' => '12345',
+            ]],
+        ]);
+    }
+
     public function test_non_numeric_amounts_and_nested_values_are_rejected(): void
     {
         $normalizer = new TaxMoadianV11InvoiceSchemaNormalizer;
