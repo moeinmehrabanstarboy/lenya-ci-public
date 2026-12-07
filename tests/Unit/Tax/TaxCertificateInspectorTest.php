@@ -15,6 +15,44 @@ class TaxCertificateInspectorTest extends TestCase
         (new TaxCertificateInspector)->inspect('not-a-certificate');
     }
 
+    public function test_it_rejects_rsa_signing_certificates_below_2048_bits(): void
+    {
+        $privateKey = openssl_pkey_new([
+            'private_key_type' => OPENSSL_KEYTYPE_RSA,
+            'private_key_bits' => 1024,
+        ]);
+
+        self::assertNotFalse($privateKey);
+        $request = openssl_csr_new(['commonName' => 'weak.tax.local'], $privateKey, ['digest_alg' => 'sha256']);
+        self::assertNotFalse($request);
+        $certificate = openssl_csr_sign($request, null, $privateKey, 2, ['digest_alg' => 'sha256']);
+        self::assertNotFalse($certificate);
+        $pem = '';
+        self::assertTrue(openssl_x509_export($certificate, $pem));
+
+        $this->expectException(InvalidArgumentException::class);
+        (new TaxCertificateInspector)->inspect($pem);
+    }
+
+    public function test_it_rejects_non_rsa_signing_certificates(): void
+    {
+        $privateKey = openssl_pkey_new([
+            'private_key_type' => OPENSSL_KEYTYPE_EC,
+            'curve_name' => 'prime256v1',
+        ]);
+
+        self::assertNotFalse($privateKey);
+        $request = openssl_csr_new(['commonName' => 'ec.tax.local'], $privateKey, ['digest_alg' => 'sha256']);
+        self::assertNotFalse($request);
+        $certificate = openssl_csr_sign($request, null, $privateKey, 2, ['digest_alg' => 'sha256']);
+        self::assertNotFalse($certificate);
+        $pem = '';
+        self::assertTrue(openssl_x509_export($certificate, $pem));
+
+        $this->expectException(InvalidArgumentException::class);
+        (new TaxCertificateInspector)->inspect($pem);
+    }
+
     public function test_it_extracts_certificate_fingerprint_and_validity(): void
     {
         $privateKey = openssl_pkey_new([

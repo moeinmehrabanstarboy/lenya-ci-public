@@ -31,6 +31,18 @@ final class TaxCertificateInspector
 
             $parsed = openssl_x509_parse($certificate, false);
             $fingerprint = openssl_x509_fingerprint($certificate, 'sha256');
+            $publicKey = openssl_pkey_get_public($certificate);
+            $publicKeyDetails = $publicKey instanceof \\OpenSSLAsymmetricKey
+                ? openssl_pkey_get_details($publicKey)
+                : false;
+
+            // RC_TICS.IS_V1.1 invoice signatures use RSA/SHA-256. Do not
+            // register certificates that cannot satisfy that signing contract.
+            if (! is_array($publicKeyDetails)
+                || ($publicKeyDetails['type'] ?? null) !== OPENSSL_KEYTYPE_RSA
+                || (int) ($publicKeyDetails['bits'] ?? 0) < 2048) {
+                throw new InvalidArgumentException('The Self-TSP signing certificate must contain an RSA public key of at least 2048 bits.');
+            }
 
             if (! is_array($parsed)
                 || ! is_string($fingerprint)
