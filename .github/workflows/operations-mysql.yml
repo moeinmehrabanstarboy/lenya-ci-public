@@ -1,3 +1,4 @@
+# Final Assistant 1 compliance validation: exercise MySQL 8.4 on the current verification ref.
 name: operations-mysql
 # Validate MySQL 8.4 on every development push.
 # Revalidate MySQL 8.4 after IRR payment expectation correction.
