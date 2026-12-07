@@ -6,7 +6,7 @@ use Illuminate\Validation\ValidationException;
 
 final class TaxIdentifierFingerprint
 {
-    public function make(string $identifier): string
+    public function make(string $identifier, int $tenantId, int $workspaceId): string
     {
         $key = config('tax.self_tsp.identifier_hmac_key');
 
@@ -24,6 +24,10 @@ final class TaxIdentifierFingerprint
             ]);
         }
 
-        return hash_hmac('sha256', $normalized, $key);
+        return hash_hmac(
+            'sha256',
+            implode("\0", ['lenya-tax-fiscal-memory-v1', (string) $tenantId, (string) $workspaceId, $normalized]),
+            $key,
+        );
     }
 }
