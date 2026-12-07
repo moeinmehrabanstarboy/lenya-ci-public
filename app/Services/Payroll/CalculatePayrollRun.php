@@ -195,6 +195,25 @@ final class CalculatePayrollRun
                 ]);
             }
 
+            $unresolvedTimeEntries = DB::table('payroll_time_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('period_id', $period->getKey())
+                ->whereIn('employee_id', $employeeIds)
+                ->whereBetween('entry_date', [
+                    $period->starts_on->toDateString(),
+                    $period->ends_on->toDateString(),
+                ])
+                ->whereNotIn('status', ['approved', 'rejected'])
+                ->when($branchId !== null, fn ($query) => $query->where('branch_id', $branchId))
+                ->exists();
+
+            if ($unresolvedTimeEntries) {
+                throw ValidationException::withMessages([
+                    'time_entries' => 'تا تعیین تکلیف همه ورودی‌های کارکرد در انتظار بررسی، محاسبه حقوق مجاز نیست؛ ابتدا ورودی‌ها را تأیید یا با ذکر دلیل رد کنید.',
+                ]);
+            }
+
             $contracts = PayrollContract::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
