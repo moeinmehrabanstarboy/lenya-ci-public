@@ -86,3 +86,8 @@ The activation actor and timestamp are stored separately from the creator. Audit
 The registry UI explicitly warns that taxpayer/fiscal-memory activation is an internal attestation and that credential activation does not enable invoice transmission. The provider registry remains empty by default. Without a real configured HSM/KMS/Secret Manager adapter, credential activation fails closed and the signing service remains unavailable.
 
 The migration `2026_12_07_150000_add_tax_registry_verification_metadata.php` adds verifier/activation actor and timestamp metadata with nullable user foreign keys. These changes have been authored but remain subject to the final SQLite and MySQL 8.4 migration/test pass.
+
+
+## Protocol execution kill switches
+
+`TAX_PROTOCOL_SIGNING_ENABLED` and `TAX_PROTOCOL_SUBMISSION_ENABLED` default to `false` in both configuration and `.env.example`. The signing service refuses to call a provider while signing is disabled, even if a provider class is configured. Do not enable either flag until the current issuing-authority contract, certificate trust/revocation policy, versioned protocol adapter and authorized Sandbox test plan have been reviewed and approved. Provider certificate retrieval for activation is separate from signing and does not enable invoice transmission.
