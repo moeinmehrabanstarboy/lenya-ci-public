@@ -12,6 +12,8 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\ChartOfAccounts;
+use App\Services\Financial\ChequeManagementService;
+use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Payroll\ActivatePayrollContract;
 use App\Services\Payroll\ActivatePayrollRuleSet;
 use App\Services\Payroll\ApprovePayrollRun;
@@ -1168,6 +1170,124 @@ class CalculatePayrollRunTest extends TestCase
             ->where('payable_id', $payable->id)
             ->where('event_type', 'correction_adjusted')
             ->count());
+    }
+
+
+    public function test_payroll_correction_is_blocked_while_a_returned_salary_cheque_can_be_reissued(): void
+    {
+        [$owner, $reviewer, $tenant, $workspace, $branch, $run, , $slip, $originalEntry, $chart] =
+            $this->createPostedLockedPayrollRunForCorrection('returned-cheque');
+
+        app(CurrentTenant::class)->set($tenant);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب بانکی چک حقوق',
+            'type' => 'bank',
+            'currency' => 'IRR',
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $cheques = app(ChequeManagementService::class);
+        $bookId = $cheques->createBook((int) $workspace->getKey(), $owner, [
+            'financial_account_id' => $account->getKey(),
+            'branch_id' => $branch->getKey(),
+            'bank_name' => 'بانک آزمایشی',
+            'account_reference' => 'PAYROLL-CHEQUE-SEC',
+            'series' => 'PAY',
+            'first_number' => 700,
+            'last_number' => 710,
+        ]);
+
+        $payableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payroll_slip_id', $slip->id)
+            ->value('id');
+        $this->assertGreaterThan(0, $payableId);
+
+        $chequeId = $cheques->register((int) $workspace->getKey(), $owner, [
+            'direction' => 'outgoing',
+            'cheque_book_id' => $bookId,
+            'financial_account_id' => $account->getKey(),
+            'cheque_number' => '700',
+            'bank_name' => 'بانک آزمایشی',
+            'party_name' => 'پرسنل آزمایشی',
+            'amount' => '500',
+            'currency' => 'IRR',
+            'exchange_rate' => '1.0000',
+            'issue_date' => '2026-03-21',
+            'due_date' => '2026-04-20',
+            'payable_id' => $payableId,
+            'idempotency_key' => 'payroll-returned-cheque-0001',
+        ]);
+        $cheques->transition((int) $workspace->getKey(), $chequeId, $owner, 'issued');
+        $cheques->transition((int) $workspace->getKey(), $chequeId, $owner, 'returned');
+
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'payable_id' => $payableId,
+            'direction' => 'outgoing',
+            'status' => 'returned',
+        ]);
+
+        $service = app(PayrollRunCorrectionService::class);
+        $correction = $service->create($workspace, $owner, [
+            'run_id' => (int) $run->getKey(),
+            'reason' => 'اصلاح مزایای دارای چک برگشتی',
+            'lines' => [
+                [
+                    'original_slip_id' => (int) $slip->id,
+                    'correction_type' => 'earning',
+                    'component_code' => 'BONUS_ADJUSTMENT',
+                    'description' => 'اصلاح مزایا',
+                    'amount_delta' => '500',
+                    'chart_account_id' => (int) $chart['6000']->id,
+                ],
+                [
+                    'original_slip_id' => (int) $slip->id,
+                    'correction_type' => 'other',
+                    'component_code' => 'NET_PAYABLE',
+                    'description' => 'افزایش خالص پرداختنی',
+                    'amount_delta' => '500',
+                    'chart_account_id' => (int) $chart['2000']->id,
+                ],
+            ],
+        ]);
+        $service->submit($workspace, $owner, (int) $correction->getKey());
+        $approved = $service->approve($workspace, $reviewer, (int) $correction->getKey());
+        $this->assertSame('approved', $approved->status);
+
+        try {
+            $service->post($workspace, $owner, (int) $correction->getKey());
+            $this->fail('A returned outgoing cheque remains re-issuable and must block payroll payable adjustment.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('payroll_payables', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('payroll_run_corrections', [
+            'id' => $correction->getKey(),
+            'status' => 'approved',
+            'reversal_journal_entry_id' => null,
+            'journal_entry_id' => null,
+        ]);
+        $this->assertSame(1, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertDatabaseMissing('payroll_run_correction_events', [
+            'correction_id' => $correction->getKey(),
+            'event_key' => 'posted',
+        ]);
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'status' => 'returned',
+        ]);
+        $this->assertSame((int) $originalEntry->id, (int) DB::table('payroll_runs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $run->getKey())
+            ->value('journal_entry_id'));
     }
 
     /**
