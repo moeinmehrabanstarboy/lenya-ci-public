@@ -15,6 +15,7 @@ type Taxpayer = {
     taxpayerIdentifierMasked: string | null;
     economicCodeMasked: string | null;
     status: string;
+    verifiedAt: string | null;
     fiscalMemoryCount: number;
 };
 
@@ -27,6 +28,7 @@ type FiscalMemory = {
     identifierMasked: string | null;
     label: string | null;
     status: string;
+    verifiedAt: string | null;
     credentialCount: number;
 };
 
@@ -40,6 +42,8 @@ type Credential = {
     validFrom: string | null;
     validUntil: string | null;
     status: string;
+    activatedAt: string | null;
+    activatedBy: number | null;
     createdAt: string | null;
 };
 
@@ -52,13 +56,14 @@ type Props = {
     canManageTaxpayers: boolean;
     canManageMemories: boolean;
     canManageCredentials: boolean;
+    configuredCredentialProviders: string[];
 };
 
 const statusLabels: Record<string, string> = {
     draft: 'پیش‌نویس',
     pending_review: 'در انتظار بررسی داخلی',
     ready_for_sandbox: 'آماده آزمون Sandbox',
-    active: 'فعال',
+    active: 'فعال (تأیید داخلی)',
     expired: 'منقضی',
     revoked: 'لغوشده',
 };
@@ -124,6 +129,78 @@ export default function TaxRegistrationRegistryPage(props: Props) {
                     memoryForm.reset();
                     setNotice('حافظه مالیاتی با موفقیت ثبت شد.');
                 },
+            },
+        );
+    }
+
+    function verifyTaxpayer(taxpayerId: number) {
+        if (
+            !window.confirm(
+                'تأیید داخلی یعنی اطلاعات مؤدی را خارج از Lenya بررسی کرده‌اید. این اقدام تأیید سازمان امور مالیاتی نیست. ادامه می‌دهید؟',
+            )
+        ) {
+            return;
+        }
+
+        router.post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/tax-invoices/registry/taxpayers/' +
+                taxpayerId +
+                '/verify',
+            { confirmed: true },
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    setNotice('تأیید داخلی پروفایل مؤدی ثبت شد؛ تأیید رسمی سازمان محسوب نمی‌شود.'),
+            },
+        );
+    }
+
+    function verifyMemory(memoryId: number) {
+        if (
+            !window.confirm(
+                'فقط پس از بررسی مستقل شناسه حافظه در سامانه رسمی، تأیید داخلی را ثبت کنید. ادامه می‌دهید؟',
+            )
+        ) {
+            return;
+        }
+
+        router.post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/tax-invoices/registry/fiscal-memories/' +
+                memoryId +
+                '/verify',
+            { confirmed: true },
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    setNotice('تأیید داخلی حافظه مالیاتی ثبت شد؛ تأیید رسمی سازمان محسوب نمی‌شود.'),
+            },
+        );
+    }
+
+    function activateCredential(credentialId: number) {
+        if (
+            !window.confirm(
+                'فعال‌سازی فقط پس از تطبیق گواهی عمومی دریافت‌شده از Secret Manager با اثر انگشت ثبت‌شده انجام می‌شود. ادامه می‌دهید؟',
+            )
+        ) {
+            return;
+        }
+
+        router.post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/tax-invoices/registry/credentials/' +
+                credentialId +
+                '/activate',
+            { confirmed: true },
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    setNotice('گواهی بررسی و اعتبارنامه فعال شد؛ ارسال صورتحساب هنوز فعال نیست.'),
             },
         );
     }
@@ -408,7 +485,19 @@ export default function TaxRegistrationRegistryPage(props: Props) {
                                     <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
                                         <span>وضعیت: {statusLabels[taxpayer.status] ?? taxpayer.status}</span>
                                         <span>تعداد حافظه: {taxpayer.fiscalMemoryCount}</span>
+                                        {taxpayer.verifiedAt ? (
+                                            <span>تأیید داخلی: {formatDate(taxpayer.verifiedAt)}</span>
+                                        ) : null}
                                     </div>
+                                    {props.canManageTaxpayers && taxpayer.status === 'draft' ? (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            onClick={() => verifyTaxpayer(taxpayer.id)}
+                                        >
+                                            تأیید داخلی مؤدی
+                                        </Button>
+                                    ) : null}
                                 </article>
                             ))}
                         </div>
@@ -443,7 +532,19 @@ export default function TaxRegistrationRegistryPage(props: Props) {
                                         <span>شعبه: {memory.branchName ?? 'کل فضای کاری'}</span>
                                         <span>وضعیت: {statusLabels[memory.status] ?? memory.status}</span>
                                         <span>اعتبارنامه: {memory.credentialCount}</span>
+                                        {memory.verifiedAt ? (
+                                            <span>تأیید داخلی: {formatDate(memory.verifiedAt)}</span>
+                                        ) : null}
                                     </div>
+                                    {props.canManageTaxpayers && memory.status === 'draft' ? (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            onClick={() => verifyMemory(memory.id)}
+                                        >
+                                            تأیید داخلی حافظه
+                                        </Button>
+                                    ) : null}
                                 </article>
                             ))}
                         </div>
@@ -667,6 +768,29 @@ export default function TaxRegistrationRegistryPage(props: Props) {
                                             <p className="text-muted-foreground">
                                                 وضعیت داخلی: {statusLabels[credential.status] ?? credential.status}
                                             </p>
+                                            {credential.activatedAt ? (
+                                                <p className="text-muted-foreground">
+                                                    فعال‌سازی: {formatDate(credential.activatedAt)}
+                                                </p>
+                                            ) : null}
+                                            {credential.status === 'draft' &&
+                                            props.configuredCredentialProviders.includes(credential.secretProvider) ? (
+                                                <div className="sm:col-span-2">
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        onClick={() => activateCredential(credential.id)}
+                                                    >
+                                                        بررسی گواهی و فعال‌سازی
+                                                    </Button>
+                                                </div>
+                                            ) : null}
+                                            {credential.status === 'draft' &&
+                                            !props.configuredCredentialProviders.includes(credential.secretProvider) ? (
+                                                <p className="text-xs text-muted-foreground sm:col-span-2">
+                                                    فعال‌سازی پس از پیکربندی امن ارائه‌دهنده Secret Manager در دسترس خواهد بود.
+                                                </p>
+                                            ) : null}
                                             {credential.status !== 'revoked' ? (
                                                 <div className="sm:col-span-2">
                                                     <Button
