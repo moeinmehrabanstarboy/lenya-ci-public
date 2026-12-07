@@ -944,33 +944,51 @@ void test('selected vertical forms expose controls or delegate to the accessible
     assert.match(styles, /outline:\s*2px solid var\(--ring\)/);
     assert.match(styles, /outline-offset:\s*2px/);
 });
-void test('business dashboards expose real Store navigation and accessible notices for remaining prototypes', () => {
+void test('business dashboards route vertical entrypoints to persisted live pages', () => {
     const store = readEffectivePage(
         'resources/js/pages/verticals/store/index.tsx',
     );
-    assert.match(store, /<Head\b/);
+    assert.match(store, /<Head\\b/);
     assert.match(store, /href|Link/);
     assert.match(store, /store|products|inventory|purchasing|sales/i);
-    for (const path of [
-        'resources/js/pages/verticals/restaurant/index.tsx',
-        'resources/js/pages/verticals/gaming/index.tsx',
-        'resources/js/pages/verticals/hospitality/index.tsx',
+
+    for (const [legacyPath, livePath] of [
+        [
+            'resources/js/pages/verticals/restaurant/index.tsx',
+            'resources/js/pages/verticals/restaurant/live/index.tsx',
+        ],
+        [
+            'resources/js/pages/verticals/gaming/index.tsx',
+            'resources/js/pages/verticals/gaming/live/index.tsx',
+        ],
+        [
+            'resources/js/pages/verticals/hospitality/index.tsx',
+            'resources/js/pages/verticals/hospitality/live/index.tsx',
+        ],
     ]) {
-        const source = read(path);
-        assert.match(source, /id="vertical-prototype-notice"/);
-        assert.match(source, /aria-describedby="vertical-prototype-notice"/);
-        assert.match(source, /غیرفعال‌اند|غیرفعال است|غیرفعال می‌شود/);
+        assert.match(
+            read(legacyPath),
+            /export \\{\\s*default\\s*\\} from ['"]\\.\\/live\\/index['"]/,
+            'Legacy entrypoint must delegate to its active live page: ' + legacyPath,
+        );
+        const live = read(livePath);
+        assert.match(live, /<Head\\b/);
+        assert.match(live, /usePage\\(\\)/);
+        assert.match(live, /router\\.(post|patch)\\(/);
     }
 });
-void test('restaurant prototype order list is responsive and accessible', () => {
-    const source = read('resources/js/pages/verticals/restaurant/index.tsx');
-    assert.match(source, /className="grid gap-3 md:hidden"/);
-    assert.match(source, /<article key=\{order\.id\}/);
-    assert.match(source, /زمان نمونه: \{order\.elapsed\}/);
-    assert.match(source, /hidden overflow-x-auto rounded-lg border md:block/);
-    assert.match(source, /<th scope="col"/);
+void test('restaurant order operations are server-backed, responsive and accessible', () => {
+    const source = read(
+        'resources/js/pages/verticals/restaurant/orders/index.tsx',
+    );
+    assert.match(source, /usePage\\(\\)/);
+    assert.match(source, /visibleOrders\\.map\\(/);
+    assert.match(source, /className="grid gap-3 sm:grid-cols-2/);
+    assert.match(source, /aria-pressed=\\{filter === value\\}/);
+    assert.match(source, /role="status"/);
+    assert.match(source, /aria-live="polite"/);
+    assert.match(source, /router\\.patch\\(/);
 });
-
 void test('hospitality reservation creation validates integer guest counts against room capacity', () => {
     const page = read(
         'resources/js/pages/verticals/hospitality/live/index.tsx',
