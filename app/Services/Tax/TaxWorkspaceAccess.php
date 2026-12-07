@@ -47,6 +47,12 @@ final class TaxWorkspaceAccess
 
         abort_unless($membership, 403);
 
+        $isTenantMember = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->exists();
+        abort_unless($isTenantMember, 403);
+
         $role = (string) $membership->role;
         $this->permissions->assert($role, 'tax_invoices.manage', (int) $lockedWorkspace->getKey());
 
