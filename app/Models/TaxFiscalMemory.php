@@ -19,6 +19,8 @@ final class TaxFiscalMemory extends Model
         'fiscal_memory_identifier',
         'label',
         'status',
+        'verified_by',
+        'verified_at',
         'created_by',
         'updated_by',
     ];
@@ -31,6 +33,7 @@ final class TaxFiscalMemory extends Model
     {
         return [
             'fiscal_memory_identifier' => 'encrypted',
+            'verified_at' => 'immutable_datetime',
         ];
     }
 
@@ -42,6 +45,11 @@ final class TaxFiscalMemory extends Model
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    public function verifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
     }
 
     public function creator(): BelongsTo
