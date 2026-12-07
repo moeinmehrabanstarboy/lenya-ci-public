@@ -967,40 +967,61 @@ final class ChequeManagementService
             ->where('workspace_id', $workspace->getKey())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
         $this->constrainPayrollChequeVisibility($bucketsQuery, $payrollBranchScope);
-        $buckets = $bucketsQuery
+        $bucketTotals = [];
+
+        foreach ($bucketsQuery
             ->whereIn('status', ['registered', 'deposited', 'issued', 'returned'])
-            ->select(['direction', 'currency', 'status'])
-            ->selectRaw(
-                "CASE
-                    WHEN due_date < ? THEN 'overdue'
-                    WHEN due_date = ? THEN 'due_today'
-                    WHEN due_date <= ? THEN 'due_7_days'
-                    WHEN due_date <= ? THEN 'due_30_days'
-                    ELSE 'later'
-                END AS aging_bucket",
-                [$today, $today, $sevenDays, $thirtyDays],
-            )
-            ->selectRaw('COUNT(*) AS cheque_count')
-            ->selectRaw('SUM(amount) AS total_amount')
-            ->groupBy('direction', 'currency', 'status', 'aging_bucket')
-            ->orderBy('direction')
-            ->orderBy('currency')
-            ->orderBy('status')
-            ->orderBy('aging_bucket')
-            ->get()
-            ->map(static fn (object $row): array => [
-                'direction' => (string) $row->direction,
-                'currency' => (string) $row->currency,
-                'status' => (string) $row->status,
-                'bucket' => (string) $row->aging_bucket,
-                'count' => (int) $row->cheque_count,
-                'amount' => (string) $row->total_amount,
-            ])
-            ->all();
+            ->orderBy('id')
+            ->select(['id', 'direction', 'currency', 'status', 'due_date', 'amount'])
+            ->cursor() as $cheque) {
+            $dueDate = (string) $cheque->due_date;
+            $bucket = $dueDate < $today
+                ? 'overdue'
+                : ($dueDate === $today
+                    ? 'due_today'
+                    : ($dueDate <= $sevenDays
+                        ? 'due_7_days'
+                        : ($dueDate <= $thirtyDays ? 'due_30_days' : 'later')));
+
+            $key = implode('|', [
+                (string) $cheque->direction,
+                strtoupper((string) $cheque->currency),
+                (string) $cheque->status,
+                $bucket,
+            ]);
+
+            $bucketTotals[$key] ??= [
+                'direction' => (string) $cheque->direction,
+                'currency' => strtoupper((string) $cheque->currency),
+                'status' => (string) $cheque->status,
+                'bucket' => $bucket,
+                'count' => 0,
+                'amount' => '0.0000',
+            ];
+            $bucketTotals[$key]['count']++;
+            $bucketTotals[$key]['amount'] = Decimal::add(
+                $bucketTotals[$key]['amount'],
+                (string) $cheque->amount,
+            );
+        }
+
+        $buckets = array_values($bucketTotals);
+        usort($buckets, static fn (array $left, array $right): int => [
+            $left['direction'],
+            $left['currency'],
+            $left['status'],
+            $left['bucket'],
+        ] <=> [
+            $right['direction'],
+            $right['currency'],
+            $right['status'],
+            $right['bucket'],
+        ]);
 
         // Weighted maturity follows the calendar-day formula, independently by
         // direction and currency. Cleared, voided and returned cheques are excluded.
-        // The day offset is rounded half-up to the nearest whole calendar day.
+        // Monetary totals are accumulated with Decimal; only the final weighted
+        // whole-day offset is produced by the database's date arithmetic.
         $dayOffsetExpression = DB::getDriverName() === 'sqlite'
             ? 'CAST(julianday(due_date) - julianday(?) AS INTEGER)'
             : 'DATEDIFF(due_date, ?)';
@@ -1008,35 +1029,66 @@ final class ChequeManagementService
             ? 'CAST(ROUND(SUM(amount * ('.$dayOffsetExpression.')) / NULLIF(SUM(amount), 0), 0) AS INTEGER)'
             : 'CAST(ROUND(SUM(amount * ('.$dayOffsetExpression.')) / NULLIF(SUM(amount), 0), 0) AS SIGNED)';
 
-        $weightedQuery = DB::table('financial_cheques')
+        $weightedTotals = [];
+        $weightedRowsQuery = DB::table('financial_cheques')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
-        $this->constrainPayrollChequeVisibility($weightedQuery, $payrollBranchScope);
-        $weightedMaturities = $weightedQuery
+        $this->constrainPayrollChequeVisibility($weightedRowsQuery, $payrollBranchScope);
+
+        foreach ($weightedRowsQuery
+            ->whereIn('status', ['registered', 'deposited', 'issued'])
+            ->where('amount', '>', 0)
+            ->orderBy('id')
+            ->select(['id', 'direction', 'currency', 'amount'])
+            ->cursor() as $cheque) {
+            $key = (string) $cheque->direction.'|'.strtoupper((string) $cheque->currency);
+            $weightedTotals[$key] ??= [
+                'direction' => (string) $cheque->direction,
+                'currency' => strtoupper((string) $cheque->currency),
+                'count' => 0,
+                'amount' => '0.0000',
+            ];
+            $weightedTotals[$key]['count']++;
+            $weightedTotals[$key]['amount'] = Decimal::add(
+                $weightedTotals[$key]['amount'],
+                (string) $cheque->amount,
+            );
+        }
+
+        $weightedOffsetQuery = DB::table('financial_cheques')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
+        $this->constrainPayrollChequeVisibility($weightedOffsetQuery, $payrollBranchScope);
+        $weightedOffsets = $weightedOffsetQuery
             ->whereIn('status', ['registered', 'deposited', 'issued'])
             ->where('amount', '>', 0)
             ->select(['direction', 'currency'])
-            ->selectRaw('COUNT(*) AS cheque_count')
-            ->selectRaw('SUM(amount) AS total_amount')
             ->selectRaw($weightedOffsetExpression.' AS weighted_day_offset', [$today])
             ->groupBy('direction', 'currency')
             ->orderBy('direction')
             ->orderBy('currency')
-            ->get()
-            ->map(static function (object $row) use ($today, $timezone): array {
-                $roundedOffset = (int) $row->weighted_day_offset;
+            ->get();
 
-                return [
-                    'direction' => (string) $row->direction,
-                    'currency' => (string) $row->currency,
-                    'count' => (int) $row->cheque_count,
-                    'amount' => (string) $row->total_amount,
-                    'weightedDayOffset' => $roundedOffset,
-                    'weightedDate' => Carbon::parse($today, $timezone)->startOfDay()->addDays($roundedOffset)->toDateString(),
-                ];
-            })
-            ->all();
+        foreach ($weightedOffsets as $row) {
+            $key = (string) $row->direction.'|'.strtoupper((string) $row->currency);
+            if (! isset($weightedTotals[$key])) {
+                continue;
+            }
+
+            $roundedOffset = (int) $row->weighted_day_offset;
+            $weightedTotals[$key]['weightedDayOffset'] = $roundedOffset;
+            $weightedTotals[$key]['weightedDate'] = Carbon::parse($today, $timezone)
+                ->startOfDay()
+                ->addDays($roundedOffset)
+                ->toDateString();
+        }
+
+        $weightedMaturities = array_values(array_filter(
+            $weightedTotals,
+            static fn (array $row): bool => isset($row['weightedDayOffset'], $row['weightedDate']),
+        ));
 
         return [
             'workspace' => [
