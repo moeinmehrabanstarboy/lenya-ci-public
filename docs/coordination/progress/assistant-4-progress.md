@@ -15,7 +15,7 @@
 ## Current status
 
 - Mission state: party/customer/supplier UI and backend revision-safe history completed; Hospitality reservation/availability/branch coverage added and passed on MySQL 8.4; Restaurant reservation/Waitlist tests added; Restaurant reservation, Waitlist, menu and dining-table Audit events registered with Tenant/Workspace subject checks and allowlisted metadata; stale Store/Hospitality prototype aliases now point to canonical backend pages; Store returns slug routes to persisted sales-return workflow.
-- Actual overall progress: **31%** (implementation checkpoint estimate; not release readiness or test completion). Repository/history inventory, customer/supplier defects, revision-safe party edits, Hospitality reservation regression coverage and Restaurant reservation/Waitlist test coverage are complete as code checkpoints; full vertical UX/security audit and comprehensive CI remain.
+- Actual overall progress: **62%** (latest formally recorded implementation estimate; not release readiness or test completion). Repository/history inventory, customer/supplier defects, revision-safe party edits, Hospitality reservation regression coverage and Restaurant reservation/Waitlist test coverage are complete as code checkpoints; full vertical UX/security audit and comprehensive CI remain.
 - Completed audit findings:
   - The customer/supplier filter already runs in the server Query Builder before `paginate(20)`; it includes `both` records for either relevant directory.
   - Existing server route `PATCH /workspaces/{workspace}/operations/parties/{party}`, Controller validation and `SharedOperationsService::updateParty()` already exist.
@@ -1017,3 +1017,20 @@ The temporary validation ref `verify/assistant-4-20261206` is separate from the 
 - PR #67 remains open Draft, targets `development`, and GitHub reports `mergeable=false`. `development`, `main`, and other assistant branches remain untouched.
 - Mission implementation estimate remains **62%**, carried forward from the prior checkpoint; it is not a test pass rate or release-readiness claim.
 - Next gates: resolve Personal Finance and Loyalty-owned failures with their owners, perform human-reviewed integration of the five shared files in an isolated candidate based on the then-current `development`, rerun full CI on that candidate, then request owner review. Keep PR #67 Draft/unmerged until those gates are satisfied.
+
+
+## Checkpoint — live form keyboard-focus coverage (2026-12-07)
+
+- Branch: `assistant-4-operations-vertical-ux`.
+- `resources/js/pages/verticals/restaurant/live/index.tsx`: added a page-scoped visible keyboard-focus ring for all native `input` and `select` controls; source audit counted **43** controls covered by the shared focus selectors.
+- `resources/js/components/workspaces/operations/operations-live-page.tsx`: added the same visible focus treatment to both native textareas in the shared product editor. Existing shared `Input` and `SelectField` components already supply their own focus treatment and were not duplicated.
+- `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`: added regression contracts for all 43 Restaurant controls and both shared Operations textareas. A source-regex escaping defect in the newly added assertions was caught and corrected before finalizing the test commit.
+- Commits:
+  - `4afc88f945929e19182872b031810b595fdf7de0` — Restaurant live keyboard-focus treatment.
+  - `54886febd399a31e888b70bb02f1bddee6453e6b` — shared Operations textarea focus treatment.
+  - `03877d30297487bfd2e1044f050bb63c412112fa` — initial regression contracts.
+  - `823b391cbdc26d14fbbebdc370fa62b55cb75e1c` — correct regex word-boundary assertions.
+- Source verification: the Restaurant live page currently contains 43 native `input`/`select` elements; both native product-form textareas carry visible focus classes. The test source contains the intended single-backslash regex boundaries.
+- CI status on exact HEAD `823b391cbdc26d14fbbebdc370fa62b55cb75e1c`: GitHub reports no workflow runs and zero check-runs. No CI, build, Node test, local WAMP, or browser pass is claimed for these four commits.
+- PR #67 remains open Draft and unmerged. `development`, `main`, and other assistant branches were not modified. Keep the existing integration hold until exact-head CI and five-file conflict reconciliation are completed.
+- The overall mission estimate remains **62%**, the latest established estimate; this focused UX checkpoint is not enough to justify a new overall percentage without a full requirement inventory.
