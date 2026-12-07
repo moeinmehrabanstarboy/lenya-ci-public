@@ -159,7 +159,7 @@ final class WorkspaceTaxRegistrationController extends Controller
                     'certificateSerial' => $credential->certificate_serial,
                     'validFrom' => $credential->valid_from?->toIso8601String(),
                     'validUntil' => $credential->valid_until?->toIso8601String(),
-                    'status' => $credential->status,
+                    'status' => $credential->status === 'active' && $credential->valid_until?->isPast() ? 'expired' : $credential->status,
                     'activatedAt' => $credential->activated_at?->toIso8601String(),
                     'activatedBy' => $credential->activated_by === null ? null : (int) $credential->activated_by,
                     'createdAt' => $credential->created_at?->toIso8601String(),
