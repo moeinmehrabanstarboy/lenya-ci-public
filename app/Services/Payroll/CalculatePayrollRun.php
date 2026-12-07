@@ -378,6 +378,12 @@ final class CalculatePayrollRun
                     ]);
                 }
 
+                if ($contract->pay_frequency === 'daily') {
+                    throw ValidationException::withMessages([
+                        'pay_frequency' => 'محاسبه قرارداد روزانه تا تعریف سیاست تأییدشده برای حداقل مدت حضور روزانه، نیم‌روز و کسر کار غیبت غیرفعال است؛ هیچ روزی صرفاً با ثبت یک دقیقه حضور، روز کامل محاسبه نمی‌شود.',
+                    ]);
+                }
+
                 if (strtoupper((string) $contract->currency) !== $currency) {
                     throw ValidationException::withMessages([
                         'currency' => 'ارز قرارداد تمام پرسنل باید با ارز اجرای حقوق یکسان باشد.',
