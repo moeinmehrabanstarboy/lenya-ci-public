@@ -34,17 +34,30 @@ The ILO NATLEX national legislation register identifies the Labour Code as a nat
 
 These sources establish that time/payroll policy must consider the applicable employment regime and amendments. They are not, by themselves, a complete payroll calculation table.
 
-### 1405 wage and insurance circulars — verification still required
+### 1405 wage and Social Security insurance — primary publication located
 
-Public secondary copies and indexed references mention the 1405 minimum wage circular (including the Ministry of Labour circular reference 6682 dated 1405/01/31), the fixed-wage follow-up 5000/1405/168 dated 1405/02/02, and a separate second-half fixed-wage circular 2539/1405/5000 dated 1405/08/19.
+The Social Security Organization's official portal now exposes the 1405 wage/insurance publication page:
 
-The primary Social Security publication endpoints could not be retrieved during this repository review:
+- Official page: https://tamin.ir/news/item/197716
+- Article title: «دستمزد مبنای کسر حق‌بیمه سال 1405»
+- Publication date shown by the portal: 1405/02/08; updated 1405/02/10; article code 197716.
+- The official page lists three attachments: the principal wage-base circular (`https://tamin.ir/file/file/726293`), the fixed daily wage tables (`https://tamin.ir/file/file/726824`), and the activity guide for fixed-wage occupations (`https://tamin.ir/file/file/726823`).
+
+The two annexes below are readable from the official Tamin host:
+
+- `726824`: 207-page fixed daily wage table. Its pages distinguish activity/occupation codes and, in places, city population bands. It is not a universal wage table.
+- `726823`: 17-page guide/index of activities subject to fixed wages. It maps activity types to the corresponding table pages; for example, food/restaurant-related activities and other specific occupations appear as separate categories.
+
+The principal circular attachment `726293` is linked from the official page but its file endpoint could not be retrieved by the current research tool. The official page and its two official annexes therefore establish a valid primary-source trail, but do not by themselves complete independent verification of every general wage, insurance rate, employer category, ceiling, exception or effective-date rule. The 207-page fixed-wage table must only be used for a correctly matched listed activity/occupation and its applicable population band; never generalize a row to all employees or all business verticals.
+
+An official Tamin Media publication also references the general 1405 minimum-wage circular, but the payroll implementation still requires the complete signed circular and its legally applicable terms to be checked against the Ministry of Labour source. Keep all unreviewed rates inactive. No figure from a secondary copy or a partial attachment is authorized as a production default.
+
+Primary references:
 
 - https://tamin.ir/news/item/197716
-- https://news.tamin.ir/News/Item/197732
-- https://news.tamin.ir/news/item/197893
-
-Until the original circulars and their annexed tables are retrieved from the issuing authority and their scope is understood, these references are leads only. Do not activate general or activity-specific insurance rates from a third-party copy. The second-half fixed-wage schedule must not be collapsed into one universal wage base.
+- https://tamin.ir/file/file/726824
+- https://tamin.ir/file/file/726823
+- Principal circular link listed on the official portal: https://tamin.ir/file/file/726293 (file retrieval not available in this review).
 
 ### 1405 salary income tax — verification still required
 
