@@ -4,8 +4,8 @@ namespace Tests\Feature\Queue;
 
 use App\Jobs\ApplySmsDeliveryReportJob;
 use App\Jobs\CreateDataExportJob;
-use App\Jobs\SendSmsJob;
 use App\Jobs\ProcessDataImportJob;
+use App\Jobs\SendSmsJob;
 use App\Jobs\SendWebhookDeliveryJob;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
