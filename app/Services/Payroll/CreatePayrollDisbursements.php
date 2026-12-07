@@ -174,7 +174,7 @@ final class CreatePayrollDisbursements
                     ]);
                 }
 
-                $delta = (string) ($netCorrectionDeltas->get($slip->id)?->net_delta ?? '0.0000');
+                $delta = (string) ($netCorrectionDeltas[(int) $slip->id] ?? '0.0000');
                 $netAmount = Decimal::add((string) $slip->net_amount, $delta);
                 if (Decimal::compare($netAmount, '0') < 0) {
                     throw ValidationException::withMessages([
