@@ -10,6 +10,21 @@
 
 Implement Lenya's direct Self-TSP integration only after the current official Tax Administration technical contract, invoice schema and security requirements are independently verified. Do not invent endpoints, request/response fields, signing formats, encryption algorithms, certificate rules, retry semantics or statutory timing rules. Keep production and sandbox isolated. Preserve other workstreams and branches. Never commit secrets, private keys, credentials, taxpayer data or production exports.
 
+## CURRENT OWNER PRIORITY OVERRIDE — NON-MOADIAN WORK FIRST
+
+**Self-TSP is deferred. Do not execute the historical NEXT ACTION below while the non-Moadian Assistant 1 workstream is active.** The controlling assignment is `docs/coordination/assigned-workstreams/assistant-1-compliance-operations.md`.
+
+Until the owner/coordinator separately assigns the Moadian phase:
+
+- Do not implement or enable Self-TSP HTTP transport, authentication, signing, encryption, external dispatch, polling, or provider credentials.
+- Keep existing taxpayer registry, snapshots and Outbox internal-only; provider remains `unconfigured`.
+- Do not add guessed official fields, endpoint URLs, protocol algorithms, tax identifiers, or status mappings.
+- Continue only the payroll, cheque, bank reconciliation, liquidity, scoped security, operations, UI and validation responsibilities in the current assignment.
+- Preserve this document and its prior work as historical context. The prior 18% Self-TSP estimate is not a completion claim and does not override the active priority.
+
+This override supersedes the older Self-TSP `NEXT ACTION` and any earlier instruction to continue invoice-document implementation before the non-Moadian scope is finished.
+
+
 ## Recovery baseline
 
 - Branch head observed immediately before this checkpoint: `288ac1c6612eccc94f4c4d3670a08e89024a9917`.
@@ -195,6 +210,17 @@ Implement branch-authorized taxpayer, fiscal-memory and credential-metadata mana
 | 13. Reporting/audit | Partial: redacted taxpayer/memory/credential events; official submission reports absent |
 | 14. Operations docs | Partial: key rotation and credential boundary documented; remaining deployment/runbooks pending |
 
-### NEXT ACTION
+### CURRENT NEXT ACTION — DEFERRED
 
-Create an immutable, versioned **internal** tax invoice document record that links a sales snapshot to one Tenant-owned taxpayer profile and fiscal memory, stores the encrypted internal payload and integrity hash, and distinguishes its internal schema version from any official schema version. Inspect `CreateSalesTaxInvoiceSnapshot`, `QueueTaxInvoiceSubmission` and current Outbox migrations first; do not map any government JSON fields or issue an official tax number until the current official invoice specification is available. Add authorization and idempotency tests for that internal document linkage, but keep external dispatch disabled.
+1. Do not continue Self-TSP implementation during the active non-Moadian Assistant 1 phase.
+2. Keep `provider_key=unconfigured` and all external tax dispatch disabled.
+3. Continue the active responsibilities only from `docs/coordination/assigned-workstreams/assistant-1-compliance-operations.md` and the latest checkpoint in `docs/coordination/progress/assistant-1-progress.md`.
+4. Resume this Self-TSP mission only after a separate owner/coordinator assignment. At that time, first retrieve the latest official Tax Administration protocol/schema and authorized Sandbox evidence; the older internal-document proposal may then be re-evaluated, not automatically executed.
+
+
+
+## Live priority revalidation — 2026-12-07 UTC
+
+- Active owner priority remains non-Moadian completion. The Self-TSP work remains deferred and external dispatch is still disabled.
+- The latest internal taxpayer/credential registry remains a foundation only; no actual secret-manager provider, official signing, official invoice mapping, live API delivery, status polling or authorized Sandbox acceptance is claimed.
+- The current work branch also contains an isolated MySQL 8.4 backup/restore CI rehearsal. This operations work does not authorize or activate Moadian transport.
