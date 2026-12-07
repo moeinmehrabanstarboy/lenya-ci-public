@@ -132,7 +132,7 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
         ]);
     }
 
-    public function test_documented_extension_object_is_preserved_and_missing_values_are_null(): void
+    public function test_explicit_optional_extension_object_is_preserved_and_missing_values_are_null(): void
     {
         $invoice = (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize([
             'header' => [],
@@ -143,6 +143,18 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
         $this->assertSame(['key' => null, 'value' => null], $invoice['extension']);
         $json = (new TaxMoadianV11InvoiceSchemaNormalizer)->encodeNormalized($invoice);
         $this->assertStringContainsString('"extension":{"key":null,"value":null}', $json);
+    }
+
+    public function test_omitted_extension_does_not_change_the_historical_v1_payload_shape(): void
+    {
+        $normalizer = new TaxMoadianV11InvoiceSchemaNormalizer;
+        $invoice = $normalizer->normalize([
+            'header' => [],
+            'body' => [['sstid' => '1234567890123']],
+        ]);
+
+        $this->assertArrayNotHasKey('extension', $invoice);
+        $this->assertStringNotContainsString('"extension"', $normalizer->encodeNormalized($invoice));
     }
 
     public function test_extension_rejects_undocumented_nested_values(): void
