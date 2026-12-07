@@ -63,6 +63,7 @@ final class TaxIdentifierBlindIndex
         string $errorMessage,
     ): void {
         $this->assertSubjectType($subjectType);
+        $this->assertCurrentVersionCoverage($tenantId, $workspaceId, $subjectType);
         $digests = $this->digests($tenantId, $workspaceId, $subjectType, $identifier);
 
         $query = DB::table('tax_identifier_blind_indexes')
@@ -82,6 +83,48 @@ final class TaxIdentifierBlindIndex
             throw ValidationException::withMessages([
                 $errorField => $errorMessage,
             ]);
+        }
+    }
+
+
+    /**
+     * Refuse new registrations while existing records are missing the current
+     * key version. This prevents premature key retirement from silently
+     * disabling duplicate detection for records not yet reindexed.
+     */
+    private function assertCurrentVersionCoverage(
+        int $tenantId,
+        int $workspaceId,
+        string $subjectType,
+    ): void {
+        $currentVersion = config('tax.identifier_index.current_version');
+        $sourceTable = match ($subjectType) {
+            'taxpayer' => 'taxpayer_profiles',
+            'fiscal_memory' => 'tax_fiscal_memories',
+            default => throw new RuntimeException('Unsupported tax identifier blind-index type.'),
+        };
+
+        if (! is_string($currentVersion) || $currentVersion === '') {
+            throw new RuntimeException('The current tax identifier blind-index key version is not configured.');
+        }
+
+        $recordCount = DB::table($sourceTable)
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->count();
+
+        $indexedCount = DB::table('tax_identifier_blind_indexes')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('subject_type', $subjectType)
+            ->where('key_version', $currentVersion)
+            ->distinct()
+            ->count('subject_id');
+
+        if ($indexedCount < $recordCount) {
+            throw new RuntimeException(
+                'Tax identifier indexes are missing the current key version; complete the index rebuild before registering more identifiers.',
+            );
         }
     }
 
