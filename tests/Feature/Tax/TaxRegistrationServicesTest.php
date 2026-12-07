@@ -184,6 +184,17 @@ class TaxRegistrationServicesTest extends TestCase
             ->where('key_version', 'test-v2')
             ->delete();
 
+        // An orphaned index row must not hide a missing index on a persisted record.
+        DB::table('tax_identifier_blind_indexes')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'subject_type' => 'taxpayer',
+            'subject_id' => $taxpayer->getKey() + 1000000,
+            'key_version' => 'test-v2',
+            'digest' => hash('sha256', 'orphaned-current-version-index'),
+            'created_at' => now(),
+        ]);
+
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Tax identifier indexes are missing the current key version; complete the index rebuild before registering more identifiers.');
 
@@ -192,6 +203,53 @@ class TaxRegistrationServicesTest extends TestCase
             $owner,
             'مؤدی جدید',
             'TAXPAYER-NEW-WHILE-REINDEX-INCOMPLETE',
+        );
+    }
+
+    public function test_registration_fails_closed_when_existing_fiscal_memory_lacks_the_current_index_key_version(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $taxpayer = app(RegisterTaxpayerProfile::class)->execute(
+            $workspace,
+            $owner,
+            'مؤدی حافظه بدون ایندکس',
+            'TAXPAYER-MEMORY-REINDEX-001',
+        );
+        $memory = app(RegisterTaxFiscalMemory::class)->execute(
+            $workspace,
+            $owner,
+            (int) $taxpayer->getKey(),
+            null,
+            'FISCAL-MEMORY-MISSING-CURRENT-KEY-001',
+        );
+
+        DB::table('tax_identifier_blind_indexes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('subject_type', 'fiscal_memory')
+            ->where('subject_id', $memory->getKey())
+            ->where('key_version', 'test-v2')
+            ->delete();
+
+        DB::table('tax_identifier_blind_indexes')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'subject_type' => 'fiscal_memory',
+            'subject_id' => $memory->getKey() + 1000000,
+            'key_version' => 'test-v2',
+            'digest' => hash('sha256', 'orphaned-memory-current-version-index'),
+            'created_at' => now(),
+        ]);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Tax identifier indexes are missing the current key version; complete the index rebuild before registering more identifiers.');
+
+        app(RegisterTaxFiscalMemory::class)->execute(
+            $workspace,
+            $owner,
+            (int) $taxpayer->getKey(),
+            null,
+            'FISCAL-MEMORY-NEW-WHILE-REINDEX-INCOMPLETE',
         );
     }
 
