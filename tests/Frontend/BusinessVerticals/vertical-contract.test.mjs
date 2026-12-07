@@ -80,13 +80,22 @@ void test('business vertical entry points resolve to their live or compatibility
             /export\s+\{\s*default\s*\}\s+from\s+['"]([^'"]+)['"]/,
         );
         const effectiveSource = readEffectivePage(path);
-        assert.match(
+        const delegatesToSharedOperations = /<OperationsLivePage\b/.test(
             effectiveSource,
-            /<Head\b/,
-            'Missing document title: ' + path,
         );
+        if (!/<Head\b/.test(effectiveSource)) {
+            assert.ok(
+                delegatesToSharedOperations,
+                'Missing document title or canonical live page: ' + path,
+            );
+            assert.match(
+                read('resources/js/components/workspaces/operations/operations-live-page.tsx'),
+                /<Head\b/,
+                'Shared Operations page must render its own document title.',
+            );
+        }
         assert.ok(
-            effectiveSource.length > 200,
+            effectiveSource.length > (delegatesToSharedOperations ? 40 : 200),
             'Resolved page is unexpectedly empty: ' + path,
         );
         if (effectiveSource.includes('vertical-prototype-notice')) {
