@@ -200,7 +200,7 @@ jobs:
           test -s "$root/BASE_OPERATIONS_BLOB_SHA"
           test -s "$root/BASE_HOSPITALITY_BLOB_SHA"
           test -s "$root/BASE_RESTAURANT_BLOB_SHA"
-          test "$(find "$root" -type f | wc -l | tr -d ' ')" = "10"
+          test "$(find "$root" -type f | wc -l | tr -d ' ')" = "12"
 
           base_head_sha="$(cat "$root/BASE_HEAD_SHA")"
           base_tree_sha="$(cat "$root/BASE_TREE_SHA")"
