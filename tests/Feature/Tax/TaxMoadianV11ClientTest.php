@@ -159,12 +159,16 @@ class TaxMoadianV11ClientTest extends TestCase
 
         $this->expectException(\InvalidArgumentException::class);
 
-        $this->client($this->provider())->inquireByUid(
+        try {
+            $this->client($this->provider())->inquireByUid(
             [['uid' => '11111111-1111-4111-8111-111111111111', 'fiscalId' => '']],
             'kms:tax-key',
             'key-id',
             'test-token',
-        );
+            );
+        } finally {
+            Http::assertNothingSent();
+        }
     }
 
     public function test_time_range_inquiry_rejects_reversed_jalali_dates_before_network_access(): void
