@@ -679,7 +679,11 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         $submission = DB::table('tax_invoice_outbox')->where('id', $submissionId)->first();
 
         $this->assertNotNull($attempt);
-        $this->assertSame('succeeded', $attempt->status);
+        $this->assertSame(
+            'succeeded',
+            $attempt->status,
+            'Worker stopped before receipt persistence: '.($attempt->error_code ?? 'no_error_code'),
+        );
         $this->assertSame('queued', $submission->status);
         $this->assertSame($providerReference, $attempt->provider_tracking_id);
         $this->assertSame($providerReference, $submission->provider_tracking_id);

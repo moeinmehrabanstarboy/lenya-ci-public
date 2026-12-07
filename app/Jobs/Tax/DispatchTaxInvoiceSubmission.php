@@ -281,11 +281,16 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
         } catch (Throwable $exception) {
             if ($claim !== null && ($claim['status'] ?? null) === 'claimed' && $workspace !== null) {
                 try {
+                    $failureCode = $dispatched
+                        ? 'provider_response_ambiguous'
+                        : 'worker_pre_dispatch_failed_'.Str::afterLast($exception::class, '\\\\');
+                    $failureCode = mb_substr(preg_replace('/[^A-Za-z0-9._-]/', '_', $failureCode) ?: 'worker_dispatch_failed', 0, 80);
+
                     $recordFailure->execute(
                         $workspace,
                         $claim['attempt_uuid'],
                         $claim['lease_token'],
-                        $dispatched ? 'provider_response_ambiguous' : 'worker_pre_dispatch_failed',
+                        $failureCode,
                         $dispatched
                             ? 'The provider request was started but its outcome could not be durably correlated.'
                             : 'The invoice could not be prepared for dispatch; no provider invoice request was started.',
