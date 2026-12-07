@@ -97,12 +97,20 @@ final class ActivateTaxCredential
             return $preflight;
         }
 
-        $provider = $this->providers->resolve((string) $preflight->secret_provider);
+        try {
+            $provider = $this->providers->resolve((string) $preflight->secret_provider);
+        } catch (RuntimeException) {
+            throw ValidationException::withMessages([
+                'credential' => 'ارائه‌دهنده Secret Manager برای این اعتبارنامه هنوز پیکربندی نشده است.',
+            ]);
+        }
 
         try {
             $certificate = $provider->publicCertificate($preflight);
         } catch (Throwable) {
-            throw new RuntimeException('The tax credential provider could not retrieve its public certificate.');
+            throw ValidationException::withMessages([
+                'credential' => 'دریافت گواهی عمومی از Secret Manager ناموفق بود؛ اعتبارنامه فعال نشد.',
+            ]);
         }
 
         $this->certificateValidator->assertMatches($preflight, $certificate);
@@ -163,8 +171,11 @@ final class ActivateTaxCredential
                 || $credential->revoked_at !== null
                 || $memory->status !== 'active'
                 || $taxpayer->status !== 'active'
+                || (int) $credential->fiscal_memory_id !== (int) $preflight->fiscal_memory_id
                 || ! hash_equals((string) $credential->secret_provider, (string) $preflight->secret_provider)
                 || ! hash_equals((string) $credential->secret_reference, (string) $preflight->secret_reference)
+                || $credential->valid_from?->getTimestamp() !== $preflight->valid_from?->getTimestamp()
+                || $credential->valid_until?->getTimestamp() !== $preflight->valid_until?->getTimestamp()
                 || ! hash_equals(
                     strtolower((string) $credential->public_certificate_fingerprint),
                     strtolower((string) $preflight->public_certificate_fingerprint),
