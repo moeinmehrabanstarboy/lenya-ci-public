@@ -1112,7 +1112,7 @@ class CalculatePayrollRunTest extends TestCase
             'id' => $posted->reversal_journal_entry_id,
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'reversal_of_id' => $originalEntry->getKey(),
+            'reversal_of_id' => $originalEntry->id,
         ]);
         $this->assertDatabaseHas('ledger_entries', [
             'id' => $posted->journal_entry_id,
@@ -1128,7 +1128,7 @@ class CalculatePayrollRunTest extends TestCase
             'net_amount' => $originalNet,
         ]);
         $this->assertSame(
-            (int) $originalEntry->getKey(),
+            (int) $originalEntry->id,
             (int) DB::table('payroll_runs')->where('id', $run->getKey())->value('journal_entry_id'),
         );
 
