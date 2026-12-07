@@ -1652,6 +1652,7 @@ class FinancialDocumentService
                 'transactions.transaction_date', 'transactions.amount', 'transactions.currency',
                 'transactions.description', 'transactions.external_reference', 'transactions.status',
                 'transactions.matched_ledger_entry_id', 'transactions.matched_by',
+                'transactions.last_ignored_by', 'transactions.last_ignored_at', 'transactions.last_ignore_reason',
                 'matched_cheques.cheque_number as matched_cheque_number',
                 'cheque_matches.allocation_count as matched_cheque_allocation_count',
             ])
@@ -1706,6 +1707,9 @@ class FinancialDocumentService
                         : (int) $transaction->matched_cheque_allocation_count,
                     'matchedAllocationCount' => (int) $transaction->matched_allocation_count,
                     'matchedBy' => $transaction->matched_by,
+                    'lastIgnoredBy' => $transaction->last_ignored_by === null ? null : (int) $transaction->last_ignored_by,
+                    'lastIgnoredAt' => $transaction->last_ignored_at,
+                    'lastIgnoreReason' => $transaction->last_ignore_reason,
                     'chequeMatchable' => $chequeMatchable,
                     'chequeMatchAmbiguous' => $matchingCheques->count() > 1,
                 ];
@@ -1931,6 +1935,146 @@ class FinancialDocumentService
             } finally {
                 fclose($stream);
             }
+        });
+    }
+
+    public function ignoreBankTransaction(
+        int $workspaceId,
+        int $bankTransactionId,
+        User $actor,
+        string $reason,
+    ): void {
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw ValidationException::withMessages([
+                'reason' => 'دلیل نادیده‌گرفتن تراکنش باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        DB::transaction(function () use ($tenant, $workspace, $actor, $bankTransactionId, $reason, $branchScope): void {
+            $transaction = DB::table('financial_bank_transactions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bankTransactionId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($transaction, 404);
+
+            if ($transaction->status !== 'unmatched'
+                || $transaction->matched_ledger_entry_id !== null) {
+                throw ValidationException::withMessages([
+                    'transaction' => 'فقط تراکنش تطبیق‌نیافته قابل نادیده‌گرفتن است.',
+                ]);
+            }
+
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $transaction->financial_account_id)
+                ->where('type', 'bank')
+                ->first(['branch_id']);
+
+            abort_unless($account, 404);
+            $this->assertFinancialBranchAccess(
+                $account->branch_id === null ? null : (int) $account->branch_id,
+                $branchScope,
+            );
+
+            DB::table('financial_bank_transactions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bankTransactionId)
+                ->update([
+                    'status' => 'ignored',
+                    'last_ignored_by' => $actor->getKey(),
+                    'last_ignored_at' => now(),
+                    'last_ignore_reason' => $reason,
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.bank.transaction_ignored',
+                'financial_bank_transaction',
+                $bankTransactionId,
+                ['reason_length' => mb_strlen($reason)],
+            );
+        });
+    }
+
+    public function restoreIgnoredBankTransaction(
+        int $workspaceId,
+        int $bankTransactionId,
+        User $actor,
+    ): void {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        DB::transaction(function () use ($tenant, $workspace, $actor, $bankTransactionId, $branchScope): void {
+            $transaction = DB::table('financial_bank_transactions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bankTransactionId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($transaction, 404);
+
+            if ($transaction->status !== 'ignored'
+                || $transaction->matched_ledger_entry_id !== null) {
+                throw ValidationException::withMessages([
+                    'transaction' => 'فقط تراکنش نادیده‌گرفته‌شده و بدون تطبیق قابل بازگردانی است.',
+                ]);
+            }
+
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $transaction->financial_account_id)
+                ->where('type', 'bank')
+                ->first(['branch_id']);
+
+            abort_unless($account, 404);
+            $this->assertFinancialBranchAccess(
+                $account->branch_id === null ? null : (int) $account->branch_id,
+                $branchScope,
+            );
+
+            DB::table('financial_bank_transactions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bankTransactionId)
+                ->update([
+                    'status' => 'unmatched',
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.bank.transaction_restored',
+                'financial_bank_transaction',
+                $bankTransactionId,
+                [
+                    'previous_ignore_reason_length' => mb_strlen((string) $transaction->last_ignore_reason),
+                    'ignored_at' => $transaction->last_ignored_at,
+                ],
+            );
         });
     }
 
