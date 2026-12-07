@@ -1392,12 +1392,12 @@ final class DataImportService
             }
 
             $changed = $update->update([
-                    'status' => 'failed',
-                    'processing_at' => null,
-                    'processing_token' => null,
-                    'error_message' => 'پردازش فایل با خطا متوقف شد. فایل و نگاشت را بررسی و در صورت نیاز دوباره اعتبارسنجی کنید.',
-                    'updated_at' => now(),
-                ]);
+                'status' => 'failed',
+                'processing_at' => null,
+                'processing_token' => null,
+                'error_message' => 'پردازش فایل با خطا متوقف شد. فایل و نگاشت را بررسی و در صورت نیاز دوباره اعتبارسنجی کنید.',
+                'updated_at' => now(),
+            ]);
 
             if ($changed !== 1) {
                 return;
