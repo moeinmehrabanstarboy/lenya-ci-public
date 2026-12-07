@@ -316,7 +316,9 @@ void test('Gaming and Restaurant reservation forms expose visible keyboard focus
     for (const path of paths) {
         const page = read(path);
         assert.ok(page.includes('focus-visible:outline-none'));
-        assert.ok(page.includes('focus-visible:ring-2 focus-visible:ring-ring'));
+        assert.ok(
+            page.includes('focus-visible:ring-2 focus-visible:ring-ring'),
+        );
     }
 });
 

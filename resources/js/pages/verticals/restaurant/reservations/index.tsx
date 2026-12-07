@@ -547,7 +547,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setGuestName(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -558,7 +558,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setContact(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -572,7 +572,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setPartySize(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -582,7 +582,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setAreaId(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     >
                                         <option value="">بدون ترجیح</option>
                                         {props.areas.map((area) => (
@@ -604,7 +604,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setDate(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -614,7 +614,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setSource(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     >
                                         <option value="direct">مستقیم</option>
                                         <option value="phone">تلفنی</option>
@@ -631,7 +631,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setStartTime(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -643,7 +643,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setEndTime(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <Button
@@ -681,7 +681,7 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setWaitlistName(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -694,7 +694,7 @@ export default function RestaurantReservations() {
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -710,7 +710,7 @@ export default function RestaurantReservations() {
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -722,7 +722,7 @@ export default function RestaurantReservations() {
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     >
                                         <option value="">بدون ترجیح</option>
                                         {props.areas.map((area) => (
@@ -766,7 +766,7 @@ export default function RestaurantReservations() {
                                     setQuery(event.target.value)
                                 }
                                 placeholder="کد، نام مهمان، تماس، سالن یا شماره میز"
-                                className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             />
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -892,7 +892,7 @@ export default function RestaurantReservations() {
                                                                 }),
                                                             )
                                                         }
-                                                        className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                        className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                                     >
                                                         <option value="">
                                                             انتخاب میز سازگار
@@ -983,7 +983,7 @@ export default function RestaurantReservations() {
                                                                 )
                                                             }
                                                             placeholder="دلیل لغو یا عدم حضور"
-                                                            className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                            className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                                         />
                                                         <Button
                                                             type="button"
@@ -1196,7 +1196,7 @@ export default function RestaurantReservations() {
                                                             )
                                                         }
                                                         placeholder="دلیل لغو"
-                                                        className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                        className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                                     />
                                                     <Button
                                                         type="button"

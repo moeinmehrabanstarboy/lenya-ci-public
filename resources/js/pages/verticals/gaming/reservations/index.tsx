@@ -423,7 +423,7 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setGuest(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -434,7 +434,7 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setContact(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -445,7 +445,7 @@ export default function GamingReservations() {
                                         setDeviceType(event.target.value);
                                         setPreferredStation('');
                                     }}
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 >
                                     {Object.entries(deviceLabels).map(
                                         ([value, label]) => (
@@ -467,7 +467,7 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setPartySize(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -480,7 +480,7 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setDate(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -492,7 +492,7 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setTime(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -506,7 +506,7 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setDuration(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -516,7 +516,7 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setPreferredStation(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 >
                                     <option value="">بدون ترجیح</option>
                                     {props.stations
@@ -568,7 +568,7 @@ export default function GamingReservations() {
                                         setQuery(event.target.value)
                                     }
                                     placeholder="جست‌وجوی کد، مهمان یا ایستگاه"
-                                    className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </div>
                             <select
@@ -577,7 +577,7 @@ export default function GamingReservations() {
                                 onChange={(event) =>
                                     setFilter(event.target.value)
                                 }
-                                className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             >
                                 <option value="all">همه وضعیت‌ها</option>
                                 {Object.entries(statusLabels).map(
@@ -696,7 +696,7 @@ export default function GamingReservations() {
                                                                 }),
                                                             )
                                                         }
-                                                        className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                        className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                                     >
                                                         <option value="">
                                                             انتخاب ایستگاه آزاد
@@ -789,7 +789,7 @@ export default function GamingReservations() {
                                                                 )
                                                             }
                                                             placeholder="دلیل لغو یا عدم حضور"
-                                                            className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                            className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                                         />
                                                         <Button
                                                             type="button"
@@ -865,7 +865,7 @@ export default function GamingReservations() {
                                                                 }),
                                                             )
                                                         }
-                                                        className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                        className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                                     >
                                                         <option value="">
                                                             تعرفه شروع نشست
