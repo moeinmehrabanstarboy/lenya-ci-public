@@ -71,7 +71,7 @@ The `withoutOverlapping` locks depend on a shared cache store. For multiple appl
 
 ## Unique delivery jobs and shared cache locks
 
-The outbound SMS, webhook delivery and SMS delivery-report jobs implement Laravel's unique-job contract. Their uniqueness keys are scoped to the persisted message, delivery or provider-message record, so repeated recovery dispatches do not create concurrent active jobs for the same record. Current lock lifetimes are 3600 seconds for SMS and delivery reports, and 7200 seconds for webhooks.
+The outbound SMS, webhook delivery and SMS delivery-report jobs implement Laravel's unique-job contract. Their uniqueness keys are scoped to the persisted message, delivery or provider-message record, so repeated recovery dispatches do not create concurrent active jobs for the same record. Current lock lifetimes are 4500 seconds for SMS and delivery reports, and 7200 seconds for webhooks. These lifetimes exceed the configured queue reservation window and the longest declared worker timeout.
 
 This is an additional queue-level guard, not a replacement for the services' database row locks, delivery-state checks, persisted attempts or provider idempotency. Keep those protections in place when changing retry or recovery behavior.
 
