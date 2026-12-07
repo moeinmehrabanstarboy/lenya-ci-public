@@ -657,6 +657,9 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
         $this->assertNull($snapshot['internal_document']['official_tax_invoice_number']);
         $this->assertFalse($snapshot['provenance']['external_submission_performed']);
 
+        // The HTTP middleware intentionally clears tenant context after each request.
+        app(CurrentTenant::class)->set($tenant);
+
         $replayedSubmissionId = app(CreateSalesTaxInvoiceSnapshot::class)->execute(
             $workspace,
             $owner,
