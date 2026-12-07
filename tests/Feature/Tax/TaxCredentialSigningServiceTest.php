@@ -21,6 +21,41 @@ class TaxCredentialSigningServiceTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('tax.protocol.signing_enabled', true);
+    }
+
+    public function test_protocol_signing_remains_disabled_until_the_official_contract_is_verified(): void
+    {
+        [$owner, $tenant, $workspace, , $credential] = $this->activeCredential();
+        config()->set('tax.protocol.signing_enabled', false);
+
+        try {
+            app(TaxCredentialSigningService::class)->sign(
+                $credential,
+                $owner,
+                'internal-test-payload',
+                'protocol-test-only',
+            );
+            self::fail('Protocol signing must remain disabled before official contract verification.');
+        } catch (\\RuntimeException $exception) {
+            self::assertSame(
+                'Tax protocol signing is disabled until the official contract and provider adapter are verified.',
+                $exception->getMessage(),
+            );
+        }
+
+        self::assertDatabaseMissing('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'tax.credential.signed',
+            'subject_id' => $credential->getKey(),
+        ]);
+    }
+
     public function test_signing_fails_closed_when_no_external_provider_is_configured(): void
     {
         [$owner, $tenant, $workspace, $memory, $credential] = $this->activeCredential();
