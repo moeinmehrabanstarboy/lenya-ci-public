@@ -86,13 +86,17 @@ void test('supporting vertical list pages provide accessible filters, live resul
             source = read(
                 'resources/js/components/workspaces/operations/operations-live-page.tsx',
             );
-        } else if (path === 'resources/js/pages/verticals/hospitality/rates/index.tsx') {
+        } else if (
+            path === 'resources/js/pages/verticals/hospitality/rates/index.tsx'
+        ) {
             assert.match(
                 pageSource,
                 /export \{ default \} from '\.\.\/live'/,
                 'Hospitality rates must delegate to the canonical live page.',
             );
-            source = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+            source = read(
+                'resources/js/pages/verticals/hospitality/live/index.tsx',
+            );
         }
 
         assert.match(
