@@ -110,6 +110,106 @@ class TaxpayerFiscalMemoryCredentialTest extends TestCase
         ]);
     }
 
+    public function test_branch_manager_with_tax_manage_permission_only_sees_assigned_branch_taxpayers(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        $assignedBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مجاز فهرست',
+            'code' => 'TAX-LIST-A',
+            'is_main' => true,
+        ]);
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه غیرمجاز فهرست',
+            'code' => 'TAX-LIST-B',
+            'is_main' => false,
+        ]);
+
+        $manager = User::factory()->create();
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $manager->getKey(),
+            'role' => 'member',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $manager->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $assignedBranch->getKey(),
+            'user_id' => $manager->getKey(),
+            'role' => 'branch_manager',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $assignedTaxpayer = TaxpayerProfile::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'seller_legal_name' => 'مؤدی شعبه مجاز',
+            'taxpayer_identifier' => 'TAX-LIST-ASSIGNED-001',
+            'status' => 'active',
+            'created_by' => $owner->getKey(),
+        ]);
+        TaxFiscalMemory::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'taxpayer_profile_id' => $assignedTaxpayer->getKey(),
+            'branch_id' => $assignedBranch->getKey(),
+            'fiscal_memory_identifier' => 'TAX-LIST-MEMORY-A',
+            'status' => 'active',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $otherTaxpayer = TaxpayerProfile::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'seller_legal_name' => 'مؤدی شعبه غیرمجاز',
+            'taxpayer_identifier' => 'TAX-LIST-OTHER-001',
+            'status' => 'active',
+            'created_by' => $owner->getKey(),
+        ]);
+        TaxFiscalMemory::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'taxpayer_profile_id' => $otherTaxpayer->getKey(),
+            'branch_id' => $otherBranch->getKey(),
+            'fiscal_memory_identifier' => 'TAX-LIST-MEMORY-B',
+            'status' => 'active',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $this->assertTrue(app(\App\Support\Workspaces\WorkspacePermission::class)->allows(
+            'manager',
+            'tax_invoices.manage',
+            (int) $workspace->getKey(),
+        ));
+
+        $this->actingAs($manager)
+            ->get(route('workspaces.tax-invoices.registry', $workspace))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('workspaces/tax-invoices/registry')
+                ->has('taxpayers', 1)
+                ->where('taxpayers.0.sellerLegalName', 'مؤدی شعبه مجاز')
+                ->where('taxpayers.0.fiscalMemoryCount', 1)
+                ->has('memories', 1)
+                ->where('memories.0.sellerLegalName', 'مؤدی شعبه مجاز')
+                ->has('branches', 1)
+            );
+    }
+
     public function test_taxpayer_profiles_cannot_be_written_with_a_different_active_tenant_id(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
