@@ -24,14 +24,14 @@ use App\Services\Payroll\CreatePayrollPeriod;
 use App\Services\Payroll\CreatePayrollRuleSet;
 use App\Services\Payroll\CreatePayrollRun as CreateRun;
 use App\Services\Payroll\LockPayrollPeriod;
-use App\Services\Payroll\PostPayrollRunToLedger;
 use App\Services\Payroll\PayrollRunCorrectionService;
 use App\Services\Payroll\PayrollTimeEntryService;
+use App\Services\Payroll\PostPayrollRunToLedger;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
-use App\Support\Tenancy\CurrentTenant;
 use App\Support\Operations\Decimal;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
@@ -1010,7 +1010,6 @@ class CalculatePayrollRunTest extends TestCase
         ]);
     }
 
-
     public function test_payroll_correction_rejects_float_and_unbalanced_accounting_deltas(): void
     {
         [$owner, , , $workspace, , $run, , $slip, , $chart] =
@@ -1179,7 +1178,6 @@ class CalculatePayrollRunTest extends TestCase
             ->where('event_type', 'correction_adjusted')
             ->count());
     }
-
 
     public function test_payroll_correction_is_blocked_while_a_returned_salary_cheque_can_be_reissued(): void
     {
