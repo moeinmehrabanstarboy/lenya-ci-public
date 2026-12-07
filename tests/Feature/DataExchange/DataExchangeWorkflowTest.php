@@ -12,6 +12,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
@@ -226,6 +227,71 @@ final class DataExchangeWorkflowTest extends TestCase
             'event_key' => 'data.export.expired',
             'subject_id' => $exportId,
         ]);
+    }
+
+    public function test_export_download_rechecks_active_workspace_membership_before_serving_a_completed_file(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Export membership revocation');
+        $exporter = User::factory()->create();
+
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $exporter->getKey(),
+            'role' => 'member',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $exporter->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $exports = app(DataExportService::class);
+        $workspaceId = (int) $workspace->getKey();
+        $exportId = $exports->create(
+            $workspaceId,
+            $exporter,
+            'parties',
+            'csv',
+            [],
+            [],
+            'party-export-revocation-0001',
+        );
+        $exports->build($exportId);
+
+        $export = DB::table('data_exports')->where('id', $exportId)->first();
+        $this->assertSame('completed', $export->status);
+        Storage::disk('local')->assertExists($export->file_path);
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $exporter->getKey())
+            ->update(['status' => 'inactive']);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            $exports->download($workspaceId, $exportId, $exporter);
+            $this->fail('A revoked Workspace member must not download an existing export.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'event_key' => 'data.export.downloaded',
+                'subject_id' => $exportId,
+            ]);
+        }
+
+        Storage::disk('local')->assertExists($export->file_path);
     }
 
     public function test_stale_export_processing_claim_is_recovered_to_the_queue(): void
