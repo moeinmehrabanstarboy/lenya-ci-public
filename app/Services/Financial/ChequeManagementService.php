@@ -962,11 +962,12 @@ final class ChequeManagementService
         $sevenDays = $asOf->copy()->addDays(7)->toDateString();
         $thirtyDays = $asOf->copy()->addDays(30)->toDateString();
 
-        $buckets = DB::table('financial_cheques')
+        $bucketsQuery = DB::table('financial_cheques')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
-            ->tap(fn ($query) => $this->constrainPayrollChequeVisibility($query, $payrollBranchScope))
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
+        $this->constrainPayrollChequeVisibility($bucketsQuery, $payrollBranchScope);
+        $buckets = $bucketsQuery
             ->whereIn('status', ['registered', 'deposited', 'issued', 'returned'])
             ->select(['direction', 'currency', 'status'])
             ->selectRaw(
@@ -1007,11 +1008,12 @@ final class ChequeManagementService
             ? 'CAST(ROUND(SUM(amount * ('.$dayOffsetExpression.')) / NULLIF(SUM(amount), 0), 0) AS INTEGER)'
             : 'CAST(ROUND(SUM(amount * ('.$dayOffsetExpression.')) / NULLIF(SUM(amount), 0), 0) AS SIGNED)';
 
-        $weightedMaturities = DB::table('financial_cheques')
+        $weightedQuery = DB::table('financial_cheques')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
-            ->tap(fn ($query) => $this->constrainPayrollChequeVisibility($query, $payrollBranchScope))
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
+        $this->constrainPayrollChequeVisibility($weightedQuery, $payrollBranchScope);
+        $weightedMaturities = $weightedQuery
             ->whereIn('status', ['registered', 'deposited', 'issued'])
             ->where('amount', '>', 0)
             ->select(['direction', 'currency'])
@@ -2901,7 +2903,7 @@ final class ChequeManagementService
             ->where('reminders.workspace_id', $workspace->getKey())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('reminders.branch_id', $branchScope));
         $this->constrainPayrollChequeVisibility($reminders, $payrollBranchScope, 'cheques');
-        $reminders->orderBy('reminders.remind_on')
+        $reminders = $reminders->orderBy('reminders.remind_on')
             ->orderBy('reminders.id')
             ->limit(200)
             ->get([
@@ -2956,7 +2958,7 @@ final class ChequeManagementService
             ->where('inbox.recipient_user_id', $actor->getKey())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('reminders.branch_id', $branchScope));
         $this->constrainPayrollChequeVisibility($inbox, $payrollBranchScope, 'cheques');
-        $inbox->orderByDesc('inbox.created_at')
+        $inbox = $inbox->orderByDesc('inbox.created_at')
             ->limit(100)
             ->get([
                 'inbox.id',
@@ -3164,7 +3166,7 @@ final class ChequeManagementService
             abort_unless($cheque, 404);
             $this->assertChequePayrollAccess((int) $tenant->getKey(), (int) $workspace->getKey(), $cheque, $payrollBranchScope);
 
-            if ($reminder->status !== 'pending')
+            if ($reminder->status !== 'pending') {
                 throw ValidationException::withMessages([
                     'status' => 'فقط یادآوری در انتظار قابل تکمیل یا لغو است.',
                 ]);
