@@ -242,6 +242,51 @@ class TaxInvoiceDocumentTest extends TestCase
         $this->assertDatabaseCount('tax_invoice_documents', 0);
     }
 
+    public function test_internal_document_rejects_private_keys_and_secret_references(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه محافظت سند',
+            'code' => 'TAX-DOC-SECRET',
+            'is_main' => true,
+        ]);
+        $taxpayer = $this->createTaxpayer($owner, $tenant, $workspace, 'TAXPAYER-SECRET-DOC');
+        $memory = $this->createMemory(
+            $owner,
+            $tenant,
+            $workspace,
+            $taxpayer,
+            (int) $branch->getKey(),
+            'FISCAL-SECRET-DOC',
+        );
+
+        foreach ([
+            ['credential' => ['private_key' => 'test-private-material']],
+            ['nested' => ['privateKeyPem' => 'test-private-material']],
+            ['secret_reference' => 'vault://taxpayer/private-key/version-1'],
+            ['private_material' => "-----BEGIN PRIVATE KEY-----\nredacted-test-material\n-----END PRIVATE KEY-----"],
+        ] as $unsafePayload) {
+            try {
+                app(CreateTaxInvoiceDocument::class)->execute(
+                    $workspace,
+                    $owner,
+                    (int) $memory->getKey(),
+                    (int) $branch->getKey(),
+                    'sale_order',
+                    7010,
+                    1,
+                    (string) Str::uuid(),
+                    $unsafePayload,
+                );
+                $this->fail('A private key or Secret Manager reference must never be persisted in an invoice snapshot.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('payload', $exception->errors());
+            }
+        }
+
+        $this->assertDatabaseCount('tax_invoice_documents', 0);
+    }
+
     public function test_document_rejects_wrong_branch_and_foreign_workspace_memory(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
