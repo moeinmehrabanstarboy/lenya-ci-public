@@ -129,8 +129,8 @@ if ($LASTEXITCODE -ne 0) {
 
 # Stream the original verified backup directly from its encrypted,
 # access-controlled location. Do not create another plaintext dump copy.
-$MysqlSourcePath = $BackupFile.Replace('\\', '/')
-if ($MysqlSourcePath -match '\\s') {
+$MysqlSourcePath = $BackupFile.Replace('\', '/')
+if ($MysqlSourcePath -match '\s') {
     throw 'The verified backup path must not contain whitespace for the MySQL source command. Use an encrypted storage location with a whitespace-free path; do not make a plaintext working copy.'
 }
 
