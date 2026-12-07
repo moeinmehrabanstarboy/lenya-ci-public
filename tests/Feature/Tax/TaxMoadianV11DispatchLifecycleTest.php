@@ -353,4 +353,32 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
         );
     }
 
+
+    public function test_receipt_rejects_a_trace_id_different_from_the_persisted_request(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $id = $this->outbox($workspace, $owner, 'a2a2a2a2-a2a2-42a2-82a2-a2a2a2a2a2a2');
+        config(['tax.self_tsp.enabled' => true, 'tax.self_tsp.protocol_approved' => true]);
+        $claim = app(ClaimTaxInvoiceOutboxDispatch::class)->execute($workspace, $id);
+        $traceId = 'a3a3a3a3-a3a3-43a3-83a3-a3a3a3a3a3a3';
+
+        app(MarkTaxInvoiceAttemptDispatched::class)->execute(
+            $workspace,
+            $claim['attempt_uuid'],
+            $claim['lease_token'],
+            $traceId,
+            hash('sha256', 'trace-bound-request'),
+        );
+
+        $this->expectException(RuntimeException::class);
+        app(RecordTaxInvoiceAttemptReceipt::class)->execute(
+            $workspace,
+            $claim['attempt_uuid'],
+            $claim['lease_token'],
+            'a2a2a2a2-a2a2-42a2-82a2-a2a2a2a2a2a2',
+            'a4a4a4a4-a4a4-44a4-84a4-a4a4a4a4a4a4',
+            'a5a5a5a5-a5a5-45a5-85a5-a5a5a5a5a5a5',
+        );
+    }
+
 }

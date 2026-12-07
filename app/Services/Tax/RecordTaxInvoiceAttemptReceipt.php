@@ -24,7 +24,7 @@ final class RecordTaxInvoiceAttemptReceipt
         if (! Str::isUuid($attemptUuid) || ! Str::isUuid($invoiceUid) || ! Str::isUuid($providerReference)) {
             throw new \InvalidArgumentException('Attempt, invoice and provider references must be UUIDs.');
         }
-        if ($requestTraceId !== null && (trim($requestTraceId) === '' || strlen($requestTraceId) > 100)) {
+        if (! Str::isUuid($requestTraceId)) {
             throw new \InvalidArgumentException('The request trace identifier is invalid.');
         }
 
