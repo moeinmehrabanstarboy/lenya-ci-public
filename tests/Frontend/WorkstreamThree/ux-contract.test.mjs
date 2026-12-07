@@ -89,9 +89,8 @@ void test('supporting vertical list pages provide accessible filters, live resul
         } else if (
             path === 'resources/js/pages/verticals/gaming/services/index.tsx'
         ) {
-            assert.match(
-                pageSource,
-                /export \\{ default \\} from ['"]\\.\\.\\/live\\/index['"]/,
+            assert.ok(
+                pageSource.includes("export { default } from '../live/index';"),
                 'Gaming service catalog must delegate to the persisted live page.',
             );
             source = read(
