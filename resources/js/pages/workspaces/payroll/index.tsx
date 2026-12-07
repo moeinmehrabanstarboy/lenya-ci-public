@@ -1,3 +1,4 @@
+// CI verification-only marker; no runtime behavior change.
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
