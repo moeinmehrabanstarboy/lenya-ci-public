@@ -7,6 +7,7 @@ use App\Models\TaxCredential;
 use App\Models\TaxFiscalMemory;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Jobs\Tax\DispatchTaxInvoiceSubmission;
 use App\Services\Tax\AssignTaxInvoiceSubmissionFiscalMemory;
 use App\Services\Tax\ClaimTaxInvoiceOutboxDispatch;
 use App\Services\Tax\CreateTaxFiscalMemory;
@@ -21,7 +22,9 @@ use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -499,4 +502,48 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             $credentialId,
         );
     }
+
+    public function test_worker_refuses_internal_snapshot_without_server_approved_provider_schema(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $profileId = $this->createProfile($owner, $workspace);
+        $submissionId = $this->createSubmission($owner, $workspace, $profileId);
+        $snapshot = [
+            'snapshot_schema' => 'lenya.tax_invoice.internal.v1',
+            'provider_invoice' => [
+                'header' => ['taxid' => 'TAX-ASSIGNMENT-TEST'],
+                'body' => [['sstid' => '123']],
+            ],
+            'provider_schema_version' => 'RC_TICS.IS_V1.1',
+            'provenance' => [
+                'official_schema_verified' => false,
+                'external_submission_performed' => false,
+            ],
+        ];
+        $json = json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        DB::table('tax_invoice_outbox')->where('id', $submissionId)->update([
+            'payload_ciphertext' => Crypt::encryptString($json),
+            'payload_hash' => hash('sha256', $json),
+            'provider_schema_verified_at' => null,
+        ]);
+
+        config([
+            'tax.self_tsp.enabled' => true,
+            'tax.self_tsp.protocol_approved' => true,
+            'tax.self_tsp.username' => 'sandbox-test-user',
+        ]);
+        Http::fake();
+
+        $job = new DispatchTaxInvoiceSubmission(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $submissionId,
+        );
+        app()->call([$job, 'handle']);
+
+        $this->assertSame('awaiting_provider', DB::table('tax_invoice_outbox')->where('id', $submissionId)->value('status'));
+        $this->assertSame(0, DB::table('tax_invoice_submission_attempts')->where('submission_id', $submissionId)->count());
+        Http::assertNothingSent();
+    }
+
 }
