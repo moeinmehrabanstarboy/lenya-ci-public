@@ -118,7 +118,10 @@ final class CalculatePayrollRun
                 ]);
             }
 
-            $periodDays = (int) $period->starts_on->diff($period->ends_on)->days + 1;
+            $utc = new \DateTimeZone('UTC');
+            $periodStart = new \DateTimeImmutable($period->starts_on->toDateString(), $utc);
+            $periodEnd = new \DateTimeImmutable($period->ends_on->toDateString(), $utc);
+            $periodDays = (int) $periodStart->diff($periodEnd)->days + 1;
             if ($period->pay_frequency === 'monthly' && ($periodDays < 28 || $periodDays > 31)) {
                 throw ValidationException::withMessages([
                     'period_id' => 'دوره ماهانه باید بین ۲۸ تا ۳۱ روز باشد؛ دوره ناقص یا چندماهه بدون سیاست تسهیم تأییدشده قابل محاسبه نیست.',
@@ -483,7 +486,6 @@ final class CalculatePayrollRun
                         $roundingMode,
                     );
                 } elseif ($contract->pay_frequency === 'weekly') {
-                    $periodDays = (int) $period->starts_on->diffInDays($period->ends_on) + 1;
                     if ($periodDays !== 7) {
                         throw ValidationException::withMessages([
                             'period' => 'دوره هفتگی باید دقیقاً هفت روز تقویمی باشد؛ تسهیم دوره ناقص تا تعریف سیاست معتبر غیرفعال است.',
