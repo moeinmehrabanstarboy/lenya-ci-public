@@ -999,23 +999,27 @@ class FinancialDocumentService
                 );
             }
 
-            app(WebhookService::class)->queueEvent(
-                (int) $workspace->getKey(),
-                $actor,
-                'financial.payable.payment_recorded',
-                $paymentId,
-                [
-                    'payable_id' => $payableId,
-                    'payment_id' => $paymentId,
-                    'supplier_id' => $payable->supplier_party_id === null ? null : (int) $payable->supplier_party_id,
-                    'amount' => $amount,
-                    'paid_amount' => $paidAmount,
-                    'remaining_amount' => Decimal::subtract((string) $payable->total_amount, $paidAmount),
-                    'currency' => $currency,
-                    'status' => $status,
-                ],
-                true,
-            );
+            // Payroll payables have no supplier party. Never publish salary amounts
+            // to generic supplier-facing workspace webhook subscriptions.
+            if ($payable->supplier_party_id !== null) {
+                app(WebhookService::class)->queueEvent(
+                    (int) $workspace->getKey(),
+                    $actor,
+                    'financial.payable.payment_recorded',
+                    $paymentId,
+                    [
+                        'payable_id' => $payableId,
+                        'payment_id' => $paymentId,
+                        'supplier_id' => (int) $payable->supplier_party_id,
+                        'amount' => $amount,
+                        'paid_amount' => $paidAmount,
+                        'remaining_amount' => Decimal::subtract((string) $payable->total_amount, $paidAmount),
+                        'currency' => $currency,
+                        'status' => $status,
+                    ],
+                    true,
+                );
+            }
 
             return $paymentId;
         });
