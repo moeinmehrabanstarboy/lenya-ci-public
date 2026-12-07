@@ -1,3 +1,4 @@
+# Dependency audit retry 4 on the current corrected Assistant 1 ref.
 name: security-audit
 # Audit security dependencies on development validation pushes.
 # Revalidate security checks for the final commit.
