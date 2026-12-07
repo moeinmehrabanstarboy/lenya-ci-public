@@ -103,6 +103,55 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
             );
     }
 
+    public function test_encrypted_legacy_tax_profile_columns_store_full_ciphertext_on_mysql(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        $taxpayerIdentifier = str_repeat('1', 64);
+        $terminalId = str_repeat('T', 64);
+        $economicCode = str_repeat('E', 64);
+        $credentialReference = 'vault://'.str_repeat('r', 152);
+
+        $profile = TaxInvoiceProfile::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => null,
+            'scope_key' => 'workspace',
+            'seller_legal_name' => 'پروفایل رمزگذاری کامل',
+            'taxpayer_identifier' => $taxpayerIdentifier,
+            'terminal_id' => $terminalId,
+            'economic_code' => $economicCode,
+            'credential_reference' => $credentialReference,
+            'environment' => 'sandbox',
+            'provider_key' => 'unconfigured',
+            'status' => 'draft',
+            'created_by' => $owner->getKey(),
+            'updated_by' => $owner->getKey(),
+        ]);
+
+        $stored = DB::table('tax_invoice_profiles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $profile->getKey())
+            ->first([
+                'taxpayer_identifier',
+                'terminal_id',
+                'economic_code',
+                'credential_reference',
+            ]);
+
+        $this->assertGreaterThan(64, strlen((string) $stored->taxpayer_identifier));
+        $this->assertGreaterThan(64, strlen((string) $stored->terminal_id));
+        $this->assertGreaterThan(64, strlen((string) $stored->economic_code));
+        $this->assertGreaterThan(160, strlen((string) $stored->credential_reference));
+
+        $fresh = $profile->fresh();
+        $this->assertSame($taxpayerIdentifier, $fresh->taxpayer_identifier);
+        $this->assertSame($terminalId, $fresh->terminal_id);
+        $this->assertSame($economicCode, $fresh->economic_code);
+        $this->assertSame($credentialReference, $fresh->credential_reference);
+    }
+
     public function test_branch_member_must_select_an_assigned_branch_for_tax_profiles(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
