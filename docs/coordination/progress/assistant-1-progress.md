@@ -651,3 +651,8 @@ Continue non-Moadian implementation review of payroll reports/disbursements, ban
 - Reviewed the two attachments that are readable from the official Tamin host: the 207-page occupation-specific fixed-wage schedule (`726824`) and the 17-page activity guide (`726823`). They are scoped to listed activities/occupations and cannot be generalized as a universal wage rule.
 - The main circular attachment (`726293`) is listed by the official page but could not be retrieved by the current research tool. The general Ministry of Labour wage circular and 1405 salary-tax circular still need full authoritative review.
 - `docs/payroll/statutory-rules.md` was updated. No statutory figure was activated or written to production rule defaults; attendance/leave/overtime/partial-period assumptions remain blocked pending source evidence and owner approval.
+## Weighted maturity exact arithmetic — 2026-12-07 UTC
+
+- d9b319f adds exact Decimal division rounded directly to a whole integer using quotient and remainder.
+- fc56a9a removes the remaining SQL weighted-average `SUM()` from cheque maturity. Both total amounts and amount×day-offset products are accumulated through a cursor with Decimal; the final whole-day offset uses exact half-up integer division.
+- Final tests still need edge cases for overdue/negative offsets, exact half-day and values immediately below/above half-day, on both SQLite and MySQL. No tests were run in this implementation stage.
