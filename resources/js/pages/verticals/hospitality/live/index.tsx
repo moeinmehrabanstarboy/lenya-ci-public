@@ -356,6 +356,31 @@ export default function HospitalityLiveOperations() {
     const [taskAssignees, setTaskAssignees] = useState<Record<number, string>>(
         {},
     );
+    const [rateSearch, setRateSearch] = useState('');
+    const [rateRoomTypeFilter, setRateRoomTypeFilter] = useState('');
+
+    const filteredRates = useMemo(() => {
+        const query = rateSearch.trim().toLocaleLowerCase();
+        return props.rates.filter((rate) => {
+            const roomTypeName =
+                props.roomTypes.find((type) => type.id === rate.room_type_id)
+                    ?.name ?? '';
+            const searchable = [
+                rate.name,
+                roomTypeName,
+                rate.currency,
+                rate.valid_from,
+                rate.valid_until ?? '',
+            ]
+                .join(' ')
+                .toLocaleLowerCase();
+            return (
+                (!query || searchable.includes(query)) &&
+                (!rateRoomTypeFilter ||
+                    String(rate.room_type_id) === rateRoomTypeFilter)
+            );
+        });
+    }, [props.rates, props.roomTypes, rateSearch, rateRoomTypeFilter]);
 
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
     const availableRooms = availabilityRooms ?? [];
@@ -1427,8 +1452,68 @@ export default function HospitalityLiveOperations() {
                                         <Plus className="size-4" /> ثبت تعرفه
                                     </Button>
                                 </form>
-                                <div className="mt-4 space-y-2">
-                                    {props.rates.map((rate) => (
+                                <div className="mt-4 space-y-3">
+                                    <div
+                                        role="group"
+                                        aria-label="فیلترهای تعرفه اقامتگاه"
+                                        className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_auto]"
+                                    >
+                                        <label className="grid gap-1 text-xs">
+                                            جست‌وجوی تعرفه
+                                            <input
+                                                type="search"
+                                                aria-label="جست‌وجوی نام یا مشخصات تعرفه"
+                                                value={rateSearch}
+                                                onChange={(event) =>
+                                                    setRateSearch(event.target.value)
+                                                }
+                                                placeholder="نام، نوع اتاق، ارز یا تاریخ..."
+                                                className="h-10 min-w-0 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                            />
+                                        </label>
+                                        <label className="grid gap-1 text-xs">
+                                            نوع اتاق
+                                            <select
+                                                aria-label="فیلتر نوع اتاق تعرفه"
+                                                value={rateRoomTypeFilter}
+                                                onChange={(event) =>
+                                                    setRateRoomTypeFilter(event.target.value)
+                                                }
+                                                className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                            >
+                                                <option value="">همه انواع اتاق</option>
+                                                {props.roomTypes.map((type) => (
+                                                    <option key={type.id} value={type.id}>
+                                                        {type.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </label>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="self-end"
+                                            disabled={!rateSearch.trim() && !rateRoomTypeFilter}
+                                            onClick={() => {
+                                                setRateSearch('');
+                                                setRateRoomTypeFilter('');
+                                            }}
+                                        >
+                                            پاک‌کردن جست‌وجو و فیلترها
+                                        </Button>
+                                    </div>
+                                    <p
+                                        aria-live="polite"
+                                        aria-atomic="true"
+                                        className="text-xs text-muted-foreground"
+                                    >
+                                        نمایش {filteredRates.length} از {props.rates.length} تعرفه
+                                    </p>
+                                    {filteredRates.length === 0 ? (
+                                        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                                            تعرفه‌ای با این جست‌وجو و فیلتر پیدا نشد.
+                                        </p>
+                                    ) : filteredRates.map((rate) => (
                                         <div
                                             key={rate.id}
                                             className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"
