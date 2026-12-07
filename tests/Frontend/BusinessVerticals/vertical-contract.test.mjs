@@ -655,29 +655,23 @@ void test('store catalog uses shared tenant-scoped product and variant managemen
     assert.match(routes, /Route::patch\('\/products\/\{product\}/);
 });
 void test('store inventory uses shared stock movements, transfers and stocktakes', () => {
-    const page = read(
-        'resources/js/pages/verticals/store/live/inventory/index.tsx',
-    );
-    const operationsPage = read(
-        'resources/js/components/workspaces/operations/operations-live-page.tsx',
-    );
-    const controller = read(
-        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
-    );
+    const page = read('resources/js/pages/verticals/store/live/inventory/index.tsx');
+    const operationsPage = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
+    const controller = read('app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php');
     const service = read('app/Services/Operations/SharedOperationsService.php');
     const routes = read('routes/operations.php');
     assert.match(page, /OperationsLivePage section="inventory"/);
     assert.match(operationsPage, /section === 'inventory'/);
     assert.match(operationsPage, /inventory\\/adjustments/);
     assert.match(operationsPage, /inventory\\/transfers/);
-    assert.match(controller, /function adjustInventory\(/);
-    assert.match(controller, /function transferInventory\(/);
-    assert.match(controller, /function recordStocktake\(/);
-    assert.match(controller, /'reason' => \['required', 'string'/);
-    assert.match(service, /function adjustInventory\(/);
-    assert.match(service, /function transferInventory\(/);
-    assert.match(routes, /inventory\/adjustments/);
-    assert.match(routes, /inventory\/transfers/);
+    assert.match(controller, /function adjustInventory\\(/);
+    assert.match(controller, /function transferInventory\\(/);
+    assert.match(controller, /function recordStocktake\\(/);
+    assert.match(controller, /'reason' => \\['required', 'string'/);
+    assert.match(service, /function adjustInventory\\(/);
+    assert.match(service, /function transferInventory\\(/);
+    assert.match(routes, /inventory\\/adjustments/);
+    assert.match(routes, /inventory\\/transfers/);
 });
 void test('store returns use the shared purchase and sale return ledgers', () => {
     const page = read('resources/js/pages/verticals/store/returns/index.tsx');
