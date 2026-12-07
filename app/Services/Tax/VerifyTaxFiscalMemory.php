@@ -7,6 +7,7 @@ use App\Models\TaxpayerProfile;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -14,6 +15,7 @@ final class VerifyTaxFiscalMemory
 {
     public function __construct(
         private readonly TaxWorkspaceAccess $access,
+        private readonly CurrentTenant $currentTenant,
         private readonly RecordAuditEvent $audit,
     ) {}
 
@@ -23,13 +25,12 @@ final class VerifyTaxFiscalMemory
         int $fiscalMemoryId,
     ): TaxFiscalMemory {
         return DB::transaction(function () use ($workspace, $actor, $fiscalMemoryId): TaxFiscalMemory {
-            $tenant = app(\App\Support\Tenancy\CurrentTenant::class)->require();
+            $tenant = $this->currentTenant->require();
 
             $memory = TaxFiscalMemory::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->whereKey($fiscalMemoryId)
-                ->lockForUpdate()
                 ->firstOrFail();
 
             $context = $this->access->requireManage(
