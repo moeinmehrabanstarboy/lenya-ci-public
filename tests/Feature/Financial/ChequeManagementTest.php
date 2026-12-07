@@ -909,7 +909,7 @@ class ChequeManagementTest extends TestCase
         ]);
     }
 
-    public function test_bank_csv_import_deduplicates_rows_within_and_across_uploads(): void
+    public function test_bank_csv_preserves_identical_statement_rows_and_deduplicates_reuploads(): void
     {
         [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('ورود تکراری تراکنش بانکی');
 
@@ -929,9 +929,9 @@ class ChequeManagementTest extends TestCase
         );
 
         $this->assertSame(2, $firstImport['rows']);
-        $this->assertSame(1, $firstImport['imported']);
-        $this->assertSame(1, $firstImport['duplicates']);
-        $this->assertDatabaseCount('financial_bank_transactions', 1);
+        $this->assertSame(2, $firstImport['imported']);
+        $this->assertSame(0, $firstImport['duplicates']);
+        $this->assertDatabaseCount('financial_bank_transactions', 2);
         $this->assertDatabaseHas('financial_bank_transactions', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -954,7 +954,7 @@ class ChequeManagementTest extends TestCase
         $this->assertSame(2, $secondImport['rows']);
         $this->assertSame(0, $secondImport['imported']);
         $this->assertSame(2, $secondImport['duplicates']);
-        $this->assertDatabaseCount('financial_bank_transactions', 1);
+        $this->assertDatabaseCount('financial_bank_transactions', 2);
         $this->assertDatabaseCount('financial_bank_imports', 2);
     }
 
