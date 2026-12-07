@@ -114,7 +114,8 @@ export default function TaxInvoiceSubmissionHistoryPage() {
         original_tax_id: '',
         invoice_uid: '',
         idempotency_key: '',
-        payload_json: '{\n  "header": { "ins": "2", "irtaxid": "" },\n  "body": []\n}',
+        payload_json:
+            '{\n  "header": { "ins": "2", "irtaxid": "" },\n  "body": []\n}',
     });
 
     function createLifecycleRevision(event: FormEvent<HTMLFormElement>) {
@@ -141,8 +142,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                 '/revisions',
             {
                 preserveScroll: true,
-                onFinish: () =>
-                    lifecycleForm.transform((data) => data),
+                onFinish: () => lifecycleForm.transform((data) => data),
             },
         );
     }
@@ -465,8 +465,8 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                 <section className="space-y-3 rounded-xl border p-4">
                     <h2 className="font-semibold">تلاش‌های مستقل ارسال</h2>
                     <p className="text-sm text-muted-foreground">
-                        هر تلاش شناسه، نتیجه و زمان‌بندی مستقل دارد. مالکیت قفل
-                        و جزئیات حساس کلید در این صفحه افشا نمی‌شود.
+                        هر تلاش شناسه، نتیجه و زمان‌بندی مستقل دارد. مالکیت قفل و
+                        جزئیات حساس کلید در این صفحه افشا نمی‌شود.
                     </p>
                     {props.dispatchAttempts.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
@@ -489,13 +489,14 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         </span>
                                     </div>
                                     {attempt.requestTraceId ? (
-                                        <p className="mt-1 break-all font-mono text-xs">
+                                        <p className="mt-1 font-mono text-xs break-all">
                                             Trace: {attempt.requestTraceId}
                                         </p>
                                     ) : null}
                                     {attempt.providerTrackingId ? (
-                                        <p className="mt-1 break-all font-mono text-xs">
-                                            Reference: {attempt.providerTrackingId}
+                                        <p className="mt-1 font-mono text-xs break-all">
+                                            Reference:{' '}
+                                            {attempt.providerTrackingId}
                                         </p>
                                     ) : null}
                                     {attempt.errorCode ? (
@@ -527,9 +528,9 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                             صورتحساب اصلاحی، ابطالی یا برگشت
                         </h2>
                         <p className="text-sm text-muted-foreground">
-                            برای هر نوع، payload کامل صورتحساب جدید را وارد کنید.
-                            شناسه مالیاتی سند اصلی باید در irtaxid باشد. این
-                            عملیات فقط پیش‌نویس وابسته می‌سازد و ارسال خارجی
+                            برای هر نوع، payload کامل صورتحساب جدید را وارد
+                            کنید. شناسه مالیاتی سند اصلی باید در irtaxid باشد.
+                            این عملیات فقط پیش‌نویس وابسته می‌سازد و ارسال خارجی
                             انجام نمی‌دهد.
                         </p>
                         <form
@@ -560,9 +561,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 </select>
                             </label>
                             <label className="block space-y-1 text-sm">
-                                <span>
-                                    شناسه مالیاتی صورتحساب اصلی (taxid)
-                                </span>
+                                <span>شناسه مالیاتی صورتحساب اصلی (taxid)</span>
                                 <input
                                     required
                                     maxLength={64}
@@ -693,4 +692,3 @@ export default function TaxInvoiceSubmissionHistoryPage() {
         </>
     );
 }
-
