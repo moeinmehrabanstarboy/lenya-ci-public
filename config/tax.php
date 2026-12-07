@@ -10,10 +10,8 @@ return [
         'production_base_url' => env('TAX_SELF_TSP_PRODUCTION_BASE_URL'),
         'identifier_hmac_key' => env('TAX_IDENTIFIER_HMAC_KEY'),
         'credentials' => [
-            'provider_class' => env(
-                'TAX_SELF_TSP_CREDENTIAL_PROVIDER',
-                UnconfiguredTaxCredentialKeyProvider::class,
-            ),
+            'provider_class' => env('TAX_SELF_TSP_CREDENTIAL_PROVIDER')
+                ?: UnconfiguredTaxCredentialKeyProvider::class,
         ],
     ],
 ];
