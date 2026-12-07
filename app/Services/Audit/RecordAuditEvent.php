@@ -70,6 +70,7 @@ class RecordAuditEvent
         'taxpayer.profile.created' => 'taxpayer_profile',
         'tax.fiscal_memory.created' => 'tax_fiscal_memory',
         'tax.credential.reference_registered' => 'tax_credential',
+        'tax.credential.revoked' => 'tax_credential',
         'payroll.period.created' => 'payroll_period',
         'payroll.run.created' => 'payroll_run',
         'payroll.rule_set.created' => 'payroll_rule_set',
@@ -914,6 +915,38 @@ class RecordAuditEvent
                 'secret_provider' => $secretProvider,
                 'status' => 'draft',
                 'certificate_fingerprint_present' => $this->boolean($metadata['certificate_fingerprint_present'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'tax.credential.revoked') {
+            $fiscalMemoryId = $this->positiveIdentifier($metadata['fiscal_memory_id'] ?? null);
+            $previousStatus = $metadata['previous_status'] ?? null;
+            $reasonCode = $metadata['reason_code'] ?? null;
+            $memoryMatchesWorkspace = DB::table('tax_fiscal_memories')
+                ->where('id', $fiscalMemoryId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists();
+
+            if (! $memoryMatchesWorkspace
+                || ! is_string($previousStatus)
+                || ! in_array($previousStatus, ['draft', 'active', 'expired'], true)
+                || ! is_string($reasonCode)
+                || ! in_array($reasonCode, [
+                    'operator_request',
+                    'credential_compromised',
+                    'key_rotation',
+                    'certificate_expired',
+                    'taxpayer_offboarding',
+                ], true)) {
+                throw new InvalidArgumentException('Invalid tax credential revocation audit metadata.');
+            }
+
+            return [
+                'fiscal_memory_id' => $fiscalMemoryId,
+                'previous_status' => $previousStatus,
+                'reason_code' => $reasonCode,
+                'status' => 'revoked',
             ];
         }
 
