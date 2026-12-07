@@ -357,6 +357,7 @@ final class DataExchangeWorkflowTest extends TestCase
             'rows_valid' => 1,
             'rows_rejected' => 1,
         ]);
+        app(CurrentTenant::class)->set($tenant);
         $imports->confirm($workspaceId, $importId, $owner);
 
         DB::table('data_imports')->where('id', $importId)->update([
