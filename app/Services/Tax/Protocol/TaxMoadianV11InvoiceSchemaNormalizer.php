@@ -166,6 +166,70 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
         return $normalized;
     }
 
+    /**
+     * Encode a normalized invoice while preserving decimal precision for
+     * monetary fields stored by PHP/database layers as decimal strings.
+     *
+     * @param  array<string, mixed>  $invoice
+     */
+    public function encodeNormalized(array $invoice): string
+    {
+        return $this->encodeValue($invoice);
+    }
+
+    private function encodeValue(mixed $value, ?string $field = null): string
+    {
+        if (is_array($value)) {
+            if (array_is_list($value)) {
+                return '['.implode(',', array_map(
+                    fn (mixed $item): string => $this->encodeValue($item),
+                    $value,
+                )).']';
+            }
+
+            $properties = [];
+
+            foreach ($value as $key => $item) {
+                if (! is_string($key)) {
+                    throw new InvalidArgumentException('Invoice JSON object keys must be strings.');
+                }
+
+                $properties[] = json_encode($key, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)
+                    .':'.$this->encodeValue($item, $key);
+            }
+
+            return '{'.implode(',', $properties).'}';
+        }
+
+        if ($value === null) {
+            return 'null';
+        }
+
+        if (is_string($value) && in_array($field, self::NUMERIC_FIELDS, true)) {
+            return $this->normalizeNumericLexeme($value, $field);
+        }
+
+        return json_encode(
+            $value,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION,
+        );
+    }
+
+    private function normalizeNumericLexeme(string $value, string $field): string
+    {
+        if (preg_match('/^(-?)([0-9]+)(?:\\.([0-9]+))?$/D', $value, $matches) !== 1) {
+            throw new InvalidArgumentException("Invalid numeric JSON value for {$field}.");
+        }
+
+        $whole = ltrim($matches[2], '0');
+        $whole = $whole === '' ? '0' : $whole;
+        $fraction = $matches[3] ?? '';
+        $isZero = $whole === '0' && ($fraction === '' || preg_match('/[1-9]/', $fraction) !== 1);
+        $sign = ($matches[1] ?? '') === '-' && ! $isZero ? '-' : '';
+
+        return $sign.$whole.($fraction === '' ? '' : '.'.$fraction);
+    }
+
     private function assertFieldValue(string $field, mixed $value, string $path): void
     {
         if ($value === null) {
@@ -201,7 +265,6 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
 
         if (in_array($field, self::INTEGER_FIELDS, true)) {
             $isInteger = is_int($value)
-                || (is_float($value) && floor($value) === $value)
                 || (is_string($value) && preg_match('/^-?[0-9]+$/D', $value) === 1);
 
             if (! $isInteger) {
