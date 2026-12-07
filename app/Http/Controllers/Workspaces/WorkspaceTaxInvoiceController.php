@@ -403,6 +403,11 @@ final class WorkspaceTaxInvoiceController extends Controller
                     ->on('tax_memories.tenant_id', '=', 'tax_documents.tenant_id')
                     ->on('tax_memories.workspace_id', '=', 'tax_documents.workspace_id');
             })
+            ->leftJoin('taxpayer_profiles as document_taxpayers', function ($join): void {
+                $join->on('document_taxpayers.id', '=', 'tax_documents.taxpayer_profile_id')
+                    ->on('document_taxpayers.tenant_id', '=', 'tax_documents.tenant_id')
+                    ->on('document_taxpayers.workspace_id', '=', 'tax_documents.workspace_id');
+            })
             ->where('outbox.tenant_id', $tenant->getKey())
             ->where('outbox.workspace_id', $lockedWorkspace->getKey())
             ->where('outbox.id', $submission)
@@ -413,6 +418,14 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'outbox.tax_profile_id',
                 'profiles.branch_id as tax_profile_branch_id',
                 'tax_memories.branch_id as tax_memory_branch_id',
+                'tax_documents.id as internal_document_id',
+                'tax_documents.revision as internal_document_revision',
+                'tax_documents.document_uid as internal_document_uid',
+                'tax_documents.document_schema_version as internal_document_schema_version',
+                'tax_documents.official_schema_version as official_document_schema_version',
+                'document_taxpayers.seller_legal_name as document_taxpayer_legal_name',
+                'tax_memories.label as fiscal_memory_label',
+                'tax_memories.fiscal_memory_identifier as fiscal_memory_identifier_ciphertext',
                 'outbox.source_type',
                 'outbox.source_id',
                 'outbox.invoice_uid',
@@ -477,6 +490,29 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'occurredAt' => Carbon::parse((string) $event->occurred_at, 'UTC')->toIso8601String(),
             ]);
 
+        $internalDocument = null;
+        if ($record->internal_document_id !== null) {
+            $fiscalMemoryIdentifier = $record->fiscal_memory_identifier_ciphertext === null
+                ? null
+                : $this->decryptProfileValue((string) $record->fiscal_memory_identifier_ciphertext);
+            $fiscalMemoryIdentifierMasked = $fiscalMemoryIdentifier === null || $fiscalMemoryIdentifier === ''
+                ? null
+                : (mb_strlen($fiscalMemoryIdentifier) <= 4
+                    ? str_repeat('•', mb_strlen($fiscalMemoryIdentifier))
+                    : '••••'.mb_substr($fiscalMemoryIdentifier, -4));
+
+            $internalDocument = [
+                'id' => (int) $record->internal_document_id,
+                'revision' => (int) $record->internal_document_revision,
+                'uid' => (string) $record->internal_document_uid,
+                'schemaVersion' => (string) $record->internal_document_schema_version,
+                'officialSchemaVersion' => $record->official_document_schema_version,
+                'taxpayerLegalName' => (string) ($record->document_taxpayer_legal_name ?? ''),
+                'fiscalMemoryLabel' => $record->fiscal_memory_label,
+                'fiscalMemoryIdentifierMasked' => $fiscalMemoryIdentifierMasked,
+            ];
+        }
+
         return Inertia::render('workspaces/tax-invoices/submissions/show', [
             'workspace' => [
                 'id' => (int) $lockedWorkspace->getKey(),
@@ -510,6 +546,7 @@ final class WorkspaceTaxInvoiceController extends Controller
                     : Carbon::parse((string) $record->cancelled_at, 'UTC')->toIso8601String(),
                 'cancelledBy' => $record->cancelled_by === null ? null : (int) $record->cancelled_by,
                 'cancelReason' => $record->cancel_reason,
+                'internalDocument' => $internalDocument,
             ],
             'canDownloadSnapshot' => $canDownloadSnapshot,
             'events' => $events,

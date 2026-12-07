@@ -72,6 +72,20 @@ class TaxInvoiceDocumentTest extends TestCase
             $payload,
         );
 
+        $auditRow = DB::table('audit_events')
+            ->where('event_key', 'tax.invoice_document.created')
+            ->where('subject_type', 'tax_invoice_document')
+            ->where('subject_id', $document->getKey())
+            ->first(['metadata']);
+
+        $this->assertNotNull($auditRow);
+        $auditMetadata = json_decode((string) $auditRow->metadata, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame((int) $firstMemory->getKey(), $auditMetadata['fiscal_memory_id']);
+        $this->assertSame((int) $taxpayer->getKey(), $auditMetadata['taxpayer_profile_id']);
+        $this->assertSame($document->payload_hash, $auditMetadata['payload_hash']);
+        $this->assertArrayNotHasKey('taxpayer_identifier', $auditMetadata);
+        $this->assertArrayNotHasKey('fiscal_memory_identifier', $auditMetadata);
+
         $decoded = json_decode((string) $document->payload_ciphertext, true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame($documentUid, $decoded['internal_document']['uid']);
         $this->assertSame(
@@ -134,6 +148,13 @@ class TaxInvoiceDocumentTest extends TestCase
         $this->assertSame($document->payload_hash, $replayed->payload_hash);
         $this->assertSame($document->payload_ciphertext, $replayed->payload_ciphertext);
         $this->assertDatabaseCount('tax_invoice_documents', 1);
+        $this->assertSame(
+            1,
+            DB::table('audit_events')
+                ->where('event_key', 'tax.invoice_document.created')
+                ->where('subject_id', $document->getKey())
+                ->count(),
+        );
 
         $revisionTwo = app(CreateTaxInvoiceDocument::class)->execute(
             $workspace,

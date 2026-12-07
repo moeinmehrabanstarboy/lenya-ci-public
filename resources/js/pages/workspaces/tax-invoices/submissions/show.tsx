@@ -11,6 +11,17 @@ type Event = {
     occurredAt: string;
 };
 
+type InternalDocument = {
+    id: number;
+    revision: number;
+    uid: string;
+    schemaVersion: string;
+    officialSchemaVersion: string | null;
+    taxpayerLegalName: string;
+    fiscalMemoryLabel: string | null;
+    fiscalMemoryIdentifierMasked: string | null;
+};
+
 type Submission = {
     id: number;
     branchId: number | null;
@@ -29,6 +40,7 @@ type Submission = {
     cancelledAt: string | null;
     cancelledBy: number | null;
     cancelReason: string | null;
+    internalDocument: InternalDocument | null;
 };
 
 type Props = {
@@ -233,6 +245,46 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                         </div>
                     ) : null}
                 </section>
+
+                {item.internalDocument ? (
+                    <section className="space-y-3 rounded-xl border p-4">
+                        <div>
+                            <h2 className="font-semibold">سند داخلی نسخه‌دار</h2>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                این شناسه و نسخه متعلق به ساختار داخلی لنیاست و شماره رسمی صورتحساب مالیاتی نیست.
+                            </p>
+                        </div>
+                        <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                            <div>
+                                <dt className="text-xs text-muted-foreground">نسخه</dt>
+                                <dd className="tabular-nums">{item.internalDocument.revision}</dd>
+                            </div>
+                            <div>
+                                <dt className="text-xs text-muted-foreground">شناسه داخلی سند</dt>
+                                <dd className="break-all font-mono text-xs">{item.internalDocument.uid}</dd>
+                            </div>
+                            <div>
+                                <dt className="text-xs text-muted-foreground">نام حقوقی مؤدی</dt>
+                                <dd>{item.internalDocument.taxpayerLegalName || '—'}</dd>
+                            </div>
+                            <div>
+                                <dt className="text-xs text-muted-foreground">حافظه مالیاتی</dt>
+                                <dd>
+                                    {item.internalDocument.fiscalMemoryLabel || 'بدون عنوان'} ·{' '}
+                                    {item.internalDocument.fiscalMemoryIdentifierMasked || 'شناسه محفوظ'}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt className="text-xs text-muted-foreground">نسخه ساختار داخلی</dt>
+                                <dd className="font-mono text-xs">{item.internalDocument.schemaVersion}</dd>
+                            </div>
+                            <div>
+                                <dt className="text-xs text-muted-foreground">نسخه قالب رسمی</dt>
+                                <dd>{item.internalDocument.officialSchemaVersion ?? 'تطبیق رسمی انجام نشده'}</dd>
+                            </div>
+                        </dl>
+                    </section>
+                ) : null}
 
                 <section className="rounded-xl border p-4 text-sm leading-7">
                     <h2 className="font-semibold">محدودیت فعلی اتصال</h2>

@@ -5,6 +5,7 @@ namespace App\Services\Tax;
 use App\Models\TaxFiscalMemory;
 use App\Models\TaxInvoiceDocument;
 use App\Models\TaxpayerProfile;
+use App\Services\Audit\RecordAuditEvent;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,7 @@ final class CreateTaxInvoiceDocument
 
     public function __construct(
         private readonly TaxWorkspaceAccess $access,
+        private readonly RecordAuditEvent $audit,
     ) {}
 
     /**
@@ -143,7 +145,7 @@ final class CreateTaxInvoiceDocument
 
             $payloadHash = hash('sha256', $json);
 
-            return TaxInvoiceDocument::query()->create([
+            $document = TaxInvoiceDocument::query()->create([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'branch_id' => $branchId,
@@ -161,6 +163,26 @@ final class CreateTaxInvoiceDocument
                 'created_by' => $actor->getKey(),
                 'created_at' => now(),
             ]);
+
+            $this->audit->execute(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                'tax.invoice_document.created',
+                (int) $document->getKey(),
+                [
+                    'taxpayer_profile_id' => (int) $taxpayer->getKey(),
+                    'fiscal_memory_id' => (int) $memory->getKey(),
+                    'branch_id' => $branchId,
+                    'source_type' => $sourceType,
+                    'source_id' => $sourceId,
+                    'revision' => $revision,
+                    'payload_hash' => $payloadHash,
+                    'document_schema_version' => self::SCHEMA_VERSION,
+                ],
+            );
+
+            return $document;
         });
     }
 }

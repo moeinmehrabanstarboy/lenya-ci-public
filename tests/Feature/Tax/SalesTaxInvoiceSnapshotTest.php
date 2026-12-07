@@ -641,6 +641,18 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
             (int) $memory->getKey(),
             $snapshot['internal_document']['fiscal_memory_id'],
         );
+
+        $this->actingAs($owner)
+            ->get(route('workspaces.tax-invoices.submissions.show', [$workspace, $submissionId]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('workspaces/tax-invoices/submissions/show')
+                ->where('submission.internalDocument.revision', 1)
+                ->where('submission.internalDocument.taxpayerLegalName', 'فروشنده حافظه مالیاتی')
+                ->where('submission.internalDocument.fiscalMemoryIdentifierMasked', '••••0001')
+                ->where('submission.internalDocument.officialSchemaVersion', null)
+            );
+
         $this->assertNull($snapshot['internal_document']['official_schema_version']);
         $this->assertNull($snapshot['internal_document']['official_tax_invoice_number']);
         $this->assertFalse($snapshot['provenance']['external_submission_performed']);

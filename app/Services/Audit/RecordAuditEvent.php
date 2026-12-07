@@ -71,6 +71,7 @@ class RecordAuditEvent
         'tax.fiscal_memory.created' => 'tax_fiscal_memory',
         'tax.credential.reference_registered' => 'tax_credential',
         'tax.credential.revoked' => 'tax_credential',
+        'tax.invoice_document.created' => 'tax_invoice_document',
         'payroll.period.created' => 'payroll_period',
         'payroll.run.created' => 'payroll_run',
         'payroll.rule_set.created' => 'payroll_rule_set',
@@ -236,6 +237,7 @@ class RecordAuditEvent
         'tax.fiscal_memory.created' => ['taxpayer_profile_id', 'branch_id', 'status'],
         'tax.credential.revoked' => ['fiscal_memory_id', 'previous_status', 'reason_code'],
         'tax.credential.reference_registered' => ['fiscal_memory_id', 'secret_provider', 'status', 'certificate_fingerprint_present'],
+        'tax.invoice_document.created' => ['taxpayer_profile_id', 'fiscal_memory_id', 'branch_id', 'source_type', 'source_id', 'revision', 'payload_hash', 'document_schema_version'],
         'payroll.period.created' => ['period_code', 'starts_on', 'ends_on', 'has_payable_date'],
         'payroll.run.created' => ['period_id', 'branch_id', 'revision', 'currency'],
         'payroll.rule_set.created' => ['rule_type', 'version', 'effective_from', 'effective_to'],
@@ -469,6 +471,11 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'tax_credential' => DB::table('tax_credentials')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'tax_invoice_document' => DB::table('tax_invoice_documents')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -950,6 +957,63 @@ class RecordAuditEvent
                 'previous_status' => $previousStatus,
                 'reason_code' => $reasonCode,
                 'status' => 'revoked',
+            ];
+        }
+
+        if ($eventKey === 'tax.invoice_document.created') {
+            $taxpayerProfileId = $this->positiveIdentifier($metadata['taxpayer_profile_id'] ?? null);
+            $fiscalMemoryId = $this->positiveIdentifier($metadata['fiscal_memory_id'] ?? null);
+            $branchId = ($metadata['branch_id'] ?? null) === null
+                ? null
+                : $this->positiveIdentifier($metadata['branch_id']);
+            $sourceId = $this->positiveIdentifier($metadata['source_id'] ?? null);
+            $revision = $this->positiveIdentifier($metadata['revision'] ?? null);
+            $sourceType = $metadata['source_type'] ?? null;
+            $payloadHash = $metadata['payload_hash'] ?? null;
+            $schemaVersion = $metadata['document_schema_version'] ?? null;
+
+            $memory = DB::table('tax_fiscal_memories')
+                ->where('id', $fiscalMemoryId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['taxpayer_profile_id', 'branch_id']);
+
+            $taxpayerMatchesWorkspace = DB::table('taxpayer_profiles')
+                ->where('id', $taxpayerProfileId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists();
+
+            $branchMatchesWorkspace = $branchId === null || DB::table('branches')
+                ->where('id', $branchId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists();
+
+            $memoryMatchesDocument = $memory !== null
+                && (int) $memory->taxpayer_profile_id === $taxpayerProfileId
+                && ($memory->branch_id === null || (int) $memory->branch_id === (int) ($branchId ?? 0));
+
+            if (! $taxpayerMatchesWorkspace
+                || ! $branchMatchesWorkspace
+                || ! $memoryMatchesDocument
+                || ! is_string($sourceType)
+                || preg_match('/\\A[a-z][a-z0-9_]{1,47}\\z/', $sourceType) !== 1
+                || ! is_string($payloadHash)
+                || preg_match('/\\A[a-f0-9]{64}\\z/i', $payloadHash) !== 1
+                || $schemaVersion !== 'lenya.tax-invoice.internal.v1') {
+                throw new InvalidArgumentException('Invalid internal tax invoice document audit metadata.');
+            }
+
+            return [
+                'taxpayer_profile_id' => $taxpayerProfileId,
+                'fiscal_memory_id' => $fiscalMemoryId,
+                'branch_id' => $branchId,
+                'source_type' => $sourceType,
+                'source_id' => $sourceId,
+                'revision' => $revision,
+                'payload_hash' => strtolower($payloadHash),
+                'document_schema_version' => $schemaVersion,
             ];
         }
 
