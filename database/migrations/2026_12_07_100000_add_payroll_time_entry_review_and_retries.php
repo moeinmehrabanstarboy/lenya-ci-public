@@ -28,7 +28,7 @@ return new class extends Migration
             ->exists();
 
         if ($hasMultipleAttempts) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 'Cannot restore the unique payroll time-entry key while rejected/re-submitted attempts exist.',
             );
         }
