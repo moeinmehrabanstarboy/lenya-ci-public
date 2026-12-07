@@ -51,6 +51,8 @@ Custom roles are resolved from the exact `tenant_id + workspace_id + role_key` t
 | Members | `members.view` |
 | Branches | `branches.view`, `branches.manage` |
 | Finance | `finance.view`, `finance.manage` |
+| Payroll | `payroll.view`, `payroll.compensation.view`, `payroll.manage` |
+| Cheques and banking | `cheques.view`, `cheques.manage` |
 | Operations / inventory | `operations.view`, `operations.manage` |
 | Restaurant | `restaurant.view`, `restaurant.manage` |
 | Gaming | `gaming.view`, `gaming.manage` |
@@ -58,7 +60,7 @@ Custom roles are resolved from the exact `tenant_id + workspace_id + role_key` t
 | Hospitality | `hospitality.view`, `hospitality.manage` |
 | Reports | `reports.view` |
 
-The following capabilities are reserved to built-in roles and cannot be granted by a custom role: `workspace.manage`, `members.manage`, `audit.view`, and `subscription.manage`. Granting a `*.manage` permission automatically includes its matching `*.view` permission where the catalog defines one.
+The following capabilities are reserved to built-in roles and cannot be granted by a custom role: `workspace.manage`, `members.manage`, `audit.view`, and `subscription.manage`. Granting a `*.manage` permission automatically includes its matching `*.view` permission where the catalog defines one. The Payroll catalog additionally expands `payroll.manage` to `payroll.compensation.view`, which in turn includes `payroll.view`; custom roles that manage payroll therefore also receive compensation visibility.
 
 Only an active Workspace Owner or Admin can create and delete custom roles. Creation validates permission keys against the central catalog. An assigned role cannot be deleted while referenced by Workspace memberships or invitations. Database triggers protect assigned-role integrity against direct SQL edits. Unknown, cross-Tenant, cross-Workspace, or missing-context custom-role lookups return no permissions.
 
@@ -98,3 +100,35 @@ Supported Branch membership role keys are `organization_manager`, `branch_manage
 | Sessions, password confirmation, 2FA and sensitive-route limits | `ActiveSessionManagementTest`, `TwoFactorManagementSecurityTest`, `ProductionSessionCookieConfigurationTest`, `SensitiveRouteRateLimitTest`, `ThrottleFortifySensitiveRoutesTest` |
 
 MySQL 8.4 concurrency coverage starts independent Laravel worker processes and races two requests for the final permitted member seat or Branch. The expected invariant is exactly one successful creation and one plan-quota rejection, with the final database count remaining within the limit.
+
+## 7. Payroll, cheque and financial-data access boundaries
+
+| Capability | Intended access | Enforcement details |
+|---|---|---|
+| `payroll.view` | Read employee identity, employment status, contract metadata and payroll overview without compensation amounts | `PayrollAuthorization` resolves the active Tenant and Workspace membership. A non-owner/admin is restricted to active Branch memberships. |
+| `payroll.compensation.view` | Read salary values, deductions, tax/insurance amounts, payslips, finalized payroll reports and calculation snapshots | Required separately from `payroll.view`. Contract, run, slip, report and snapshot outputs are filtered by the actor's authorized Branch scope. Snapshot downloads are denied without this capability. |
+| `payroll.manage` | Create/manage employees, contracts, periods, payroll runs, time-entry review, corrections and statutory-rule drafts/activation | Server-side authorization is performed again for writes, and business Workspace write entitlements are checked. Active membership and Branch access remain mandatory. The permission catalog currently expands this permission to compensation visibility. |
+| `cheques.view` | Read cheque register, cheque-book data, reminders and aging information | `ChequeManagementService` resolves the active Tenant/Workspace and filters Branch-visible records. Branch managers cannot read another Branch's cheque. |
+| `cheques.manage` | Register cheques/books, change permitted states, transfer holder, settle, reverse settlement, configure working calendar and reminders | Service-level permission and branch checks are applied to each mutation. Settlement/reversal and bank-cheque reconciliation use transactions, exact decimal/currency checks, idempotency/sequence controls and append-only history. |
+| `finance.view/manage` | View or manage financial accounts, payables/receivables, bank statements, bank reconciliation and cash-flow forecasts | Workspace and Branch filters are applied by the relevant financial services; CSV exports use the same authorized scope as the report. |
+
+### Payroll confidentiality details
+
+- `payroll.view` alone does not grant salary values, deductions, tax amounts, insurance amounts, payslip amounts, or payroll calculation-snapshot downloads.
+- `payroll.compensation.view` is checked independently. A user with that permission is still restricted to the branches they are actively assigned to.
+- The payroll overview omits compensation fields from Inertia props when the actor lacks compensation access; the server does not merely hide the corresponding UI elements.
+- Historical reports and payroll corrections use the Branch recorded on the original payroll run/slip, not a current employee Branch that may have changed later.
+- Calculation snapshots are encrypted at rest and hash-checked before streaming. Downloads require the compensation permission and an in-scope slip.
+- If a custom role is assigned `payroll.manage`, the current permission catalog also grants compensation visibility automatically. Owners should therefore treat this role as sensitive and assign it only to payroll operators who are allowed to view salary amounts.
+
+### Cheque and bank-record integrity
+
+- Cheque transitions are state-machine constrained; a cheque cannot be marked cleared through a generic status edit. Settlement is performed by the settlement service.
+- Cheque settlement allocations and reversal records are tied to the same Tenant and Workspace using composite foreign keys. Reversals append new journal/audit evidence; they do not delete the original settlement history.
+- Bank statement import hashes normalized row data and prevents repeat imports from creating duplicate transactions. Matched bank transactions cannot be silently ignored.
+- Matching a bank row to a multi-allocation cheque creates immutable reconciliation headers/items. A later cheque settlement reversal does not erase the original bank statement match; reversal transactions are reconciled separately.
+- Cheque reminder inbox entries are recipient-specific and Workspace/Branch-scoped. Completing or cancelling a reminder is audited.
+- Cash-flow outputs keep currencies separate and apply branch-scoped account balances. Exports must remain private and use formula-injection-safe CSV escaping.
+
+These are documented implementation invariants and test targets, not a security certification. The final review must run the full relevant MySQL and SQLite tests and verify denied cross-Tenant/cross-Branch reads and writes.
+
