@@ -120,36 +120,6 @@ export default function TaxRegistrationRegistryPage(props: Props) {
         );
     }
 
-    function submitCredential(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        if (!credentialForm.data.secret_reference.trim()) {
-            credentialForm.setError(
-                'secret_reference',
-                'ارجاع Secret Manager را وارد کنید.',
-            );
-            return;
-        }
-
-        credentialForm.post(
-            '/workspaces/' +
-                props.workspace.id +
-                '/tax-invoices/registry/fiscal-memories/' +
-                selectedMemoryId +
-                '/credentials',
-            {
-                preserveScroll: true,
-                onSuccess: () => credentialForm.reset(),
-            },
-        );
-    }
-
-    const selectedMemoryId = credentialForm.data.secret_provider
-        ? Number(
-              (document.activeElement as HTMLSelectElement | null)?.dataset
-                  ?.memoryId ?? 0,
-          )
-        : 0;
-
     return (
         <>
             <Head title={'مدیریت مؤدی و حافظه مالیاتی ـ ' + props.workspace.name} />
