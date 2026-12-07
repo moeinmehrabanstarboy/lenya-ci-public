@@ -1003,13 +1003,12 @@ class CalculatePayrollRunTest extends TestCase
 
     public function test_payroll_correction_rejects_float_and_unbalanced_accounting_deltas(): void
     {
-        [$owner, , $workspace, , , , , $employee, $slip, , $chart] =
+        [$owner, , , $workspace, , $run, , $slip, , $chart] =
             $this->createPostedLockedPayrollRunForCorrection('validation');
 
-        app(CurrentTenant::class)->set(app(CurrentTenant::class)->require());
         $service = app(PayrollRunCorrectionService::class);
         $base = [
-            'run_id' => (int) DB::table('payroll_slips')->where('id', $slip->id)->value('run_id'),
+            'run_id' => (int) $run->getKey(),
             'reason' => 'اصلاح مزایای ثبت‌شده',
         ];
         $earning = [
