@@ -13,7 +13,7 @@ void test('payable payment retries reuse an idempotency key across page reloads 
 
     assert.match(
         source,
-        /async function paymentPayloadFingerprint\(payload: string\)/,
+        /async function paymentPayloadFingerprint\(\s*payload: string,?\s*\)/s,
     );
     assert.match(source, /crypto\.subtle\.digest\('SHA-256', bytes\)/);
     assert.match(source, /lenya:financial-payable-payment:/);
