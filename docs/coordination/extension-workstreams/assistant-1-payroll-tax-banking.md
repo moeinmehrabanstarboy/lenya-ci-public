@@ -516,3 +516,9 @@ Continue completing the assigned non-Moadian implementation scope, then freeze c
 - The principal circular attachment `https://tamin.ir/file/file/726293` is linked by the official page but remains unreadable from the current research tool. The Ministry of Labour general wage circular and official 1405 salary-tax instructions still need authoritative full-text retrieval and independent interpretation.
 - `docs/payroll/statutory-rules.md` now records the official publication trail and scope caveats. No wage, tax, insurance or activity-specific amount has been activated or copied into application defaults. Leave, overtime, night-work and partial-period policies remain fail-closed pending full sources and owner approval.
 - Official portal evidence: `https://tamin.ir/news/item/197716`; attachments: `726824` and `726823` under `tamin.ir/file/file/`.
+## Exact cheque weighted-maturity arithmetic — 2026-12-07 UTC
+
+- d9b319feff8c659583922d9f38b10a67ab67cdcf adds `Decimal::divideRoundHalfUpToInteger`, which divides the underlying scaled integer digits and uses the exact remainder for half-up rounding without a four-decimal intermediate.
+- fc56a9a9e959675c0cd0d45b44f197dfc3741728 replaces the remaining SQL weighted `SUM(amount * day_offset) / SUM(amount)` calculation with cursor-based Decimal accumulation of both monetary totals and weighted products. The final day offset is derived using exact integer division; rows remain grouped and ordered by direction/currency.
+- Cheque aging now has no SQL monetary `SUM()` dependency in either bucket totals or weighted maturity totals. Cross-driver execution and edge cases (negative offsets, exact half-day, and close-to-half values) remain in the final test stage.
+- No tests were run for these commits.
