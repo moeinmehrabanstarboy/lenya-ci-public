@@ -60,3 +60,18 @@ A new credential reference may be registered as a separate draft record. It is n
 ## External blockers
 
 No actual HSM/KMS/Secret Manager provider adapter or provider credentials are configured in this repository. No actual certificate match, private-key operation, Self-TSP signing, Sandbox transmission or Production transmission is claimed. Those operations remain disabled until a real provider adapter and the verified current official protocol are supplied.
+
+
+## Internal verification and credential activation
+
+The registry now separates three explicit transitions:
+
+1. A taxpayer profile may move from `draft` to `active` only through an owner/admin action. This records `verified_by` and `verified_at` and emits an immutable audit event. The action is an **internal owner attestation only**; it is not an API verification or approval by the Tax Administration.
+2. A fiscal memory may move from `draft` to `active` only after its parent taxpayer profile is active and an owner/admin confirms that the identifier was checked outside Lenya. The branch/workspace scope is revalidated under the workspace lock. This is also an internal attestation, not government confirmation.
+3. A credential may move from `draft` to `active` only when its fiscal memory and taxpayer are active, a configured provider returns the public certificate, and the certificate fingerprint and validity window match the registered metadata. The provider call happens outside database locks; the service then reacquires the workspace-first lock order and rechecks credential, memory, taxpayer and provider-reference state before persisting activation.
+
+The activation actor and timestamp are stored separately from the creator. Audit events contain only the fiscal-memory reference, provider ID, public certificate fingerprint and activation method. They never include the secret URI, private key, certificate PEM, signing message or signature.
+
+The registry UI explicitly warns that taxpayer/fiscal-memory activation is an internal attestation and that credential activation does not enable invoice transmission. The provider registry remains empty by default. Without a real configured HSM/KMS/Secret Manager adapter, credential activation fails closed and the signing service remains unavailable.
+
+The migration `2026_12_07_150000_add_tax_registry_verification_metadata.php` adds verifier/activation actor and timestamp metadata with nullable user foreign keys. These changes have been authored but remain subject to the final SQLite and MySQL 8.4 migration/test pass.
