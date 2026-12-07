@@ -33,11 +33,13 @@ final class VerifyTaxpayerProfile
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($profile->status === 'active') {
+            if ($profile->status === 'active'
+                && $profile->verified_by !== null
+                && $profile->verified_at !== null) {
                 return $profile;
             }
 
-            if ($profile->status !== 'draft') {
+            if (! in_array($profile->status, ['draft', 'active'], true)) {
                 throw ValidationException::withMessages([
                     'taxpayer' => 'فقط پروفایل مؤدی در وضعیت پیش‌نویس قابل تأیید داخلی است.',
                 ]);
