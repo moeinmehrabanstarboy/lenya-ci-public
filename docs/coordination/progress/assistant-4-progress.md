@@ -820,3 +820,26 @@
 - Current comparison with `development`: diverged, 272 commits ahead and 163 behind; integration/conflict reconciliation remains blocked and is not attempted.
 - Updated implementation estimate: **61%**. This is scope completion only, not test pass rate, merge readiness, or production readiness.
 - Next: continue the scoped audit of Store POS/returns, Restaurant billing/payment controls, and remaining vertical UX/security contracts. Keep PR #67 Draft/unmerged until Feature Freeze, exact-head CI is green, shared-file conflicts are reconciled, and the owner authorizes integration.
+
+
+## Checkpoint — Store POS and Restaurant settlement permission UX (2026-12-06)
+
+- Active branch remains `assistant-4-operations-vertical-ux`; PR #67 remains Draft against `development`. No merge, rebase, force-push, branch deletion, or write to `development`, `main`, or another assistant branch occurred.
+- Changes committed:
+  - `e9fd2c814972142899c650b2d1a8439f213a5be5` — only show the POS receiving-account selector to users with `canManageFinancials`; otherwise show an explicit status explanation. Draft-sale creation remains available under its existing operations permission.
+  - `68fbc4597dc9779dcf4a3605fb421fddec80756a` — add early `canSettle` checks to Restaurant full-order settlement and split-bill payment handlers.
+  - `e34a7a8368398a31d2bec861da6026b3328f746d` — add frontend contract tests for the POS permission state and Restaurant handler guards.
+- Source review:
+  - Store POS finalization already requires `canManageFinancials`; Shared Operations service checks `finance.manage` when a payment is supplied. The UI now avoids presenting an unusable receiving-account selector to users who cannot finalize.
+  - Sale-return request creation remains available to permitted operations users; actual ledger refund is guarded by `assertFinanceWritePermission` in SharedOperationsService. This preserves separation between a return request and a financial refund.
+  - Restaurant `pageData` only exposes financial details when `finance.view` is allowed and sets `canSettle` only for writable workspaces with `finance.manage`. `settleOrder`, split-bill creation, and `settleBill` independently call the backend finance permission check. Frontend handler guards now align with this contract.
+  - Restaurant order-preparation controls remain under restaurant operations permission; financial controls are not widened.
+- Post-write source verification:
+  - POS account panel is conditional on `section === 'pos' && canManageFinancials`; the no-permission status message is present.
+  - All three Shared Operations cash-register panels remain behind `canViewFinancials`.
+  - Restaurant settlement and bill-payment handlers contain the new `canSettle` early return; split-bill creation retains its prior guard.
+  - All four frontend contract checks (Gaming accessibility, register visibility, POS account permission, Restaurant settlement guards) are present. This is source-level verification only; the tests were not executed.
+- CI: no new Actions runs or combined status checks were returned for the latest source head. No CI pass is claimed; local WAMP/MySQL/browser execution is unavailable through this GitHub-only environment. Comprehensive CI remains held until Feature Freeze as recorded in the mission workflow.
+- Branch comparison immediately before this checkpoint commit: diverged, 276 commits ahead and 163 behind `development`, 53 changed files. Conflict reconciliation remains blocked; shared files were not rebased, force-pushed, or overwritten.
+- Implementation estimate: **62%**. This is an estimate of scoped implementation only, not a test pass rate or integration/release readiness.
+- Next: continue auditing vertical UX and server-backed workflows in the remaining Store/Restaurant/Gaming/Hospitality surfaces; preserve PR #67 as Draft until Feature Freeze, exact-head CI success, shared-file reconciliation, and owner approval.
