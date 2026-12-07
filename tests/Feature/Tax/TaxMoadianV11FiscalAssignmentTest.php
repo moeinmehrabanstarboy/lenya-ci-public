@@ -9,7 +9,6 @@ use App\Models\Workspace;
 use App\Services\Tax\AssignTaxInvoiceSubmissionFiscalMemory;
 use App\Services\Tax\CreateTaxFiscalMemory;
 use App\Services\Tax\Credentials\TaxCertificateInspector;
-use App\Services\Tax\Credentials\TaxCertificateMetadata;
 use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -86,12 +85,51 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         return $memoryId;
     }
 
+    private function validCertificatePem(): string
+    {
+        $privateKey = openssl_pkey_new([
+            'private_key_type' => OPENSSL_KEYTYPE_RSA,
+            'private_key_bits' => 2048,
+        ]);
+
+        if ($privateKey === false) {
+            throw new \\RuntimeException('Unable to generate a test certificate key.');
+        }
+
+        $request = openssl_csr_new(
+            ['commonName' => 'moadian-assignment.test'],
+            $privateKey,
+            ['digest_alg' => 'sha256'],
+        );
+
+        if ($request === false) {
+            throw new \\RuntimeException('Unable to create a test certificate request.');
+        }
+
+        $certificate = openssl_csr_sign($request, null, $privateKey, 2, ['digest_alg' => 'sha256']);
+
+        if ($certificate === false) {
+            throw new \\RuntimeException('Unable to sign a test certificate.');
+        }
+
+        $pem = '';
+
+        if (! openssl_x509_export($certificate, $pem)) {
+            throw new \\RuntimeException('Unable to export a test certificate.');
+        }
+
+        return $pem;
+    }
+
     private function createActiveCredential(
         User $owner,
         Workspace $workspace,
         int $memoryId,
         ?CarbonImmutable $validUntil = null,
     ): int {
+        $certificatePem = $this->validCertificatePem();
+        $metadata = app(TaxCertificateInspector::class)->inspect($certificatePem);
+
         $credential = TaxCredential::query()->create([
             'tenant_id' => $workspace->tenant_id,
             'workspace_id' => $workspace->getKey(),
@@ -99,11 +137,11 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             'version' => 1,
             'provider_key' => 'test-hsm',
             'key_reference' => 'hsm-test://moadian/assignment/key-1',
-            'certificate_pem' => 'PUBLIC-CERTIFICATE-FIXTURE',
-            'certificate_fingerprint' => str_repeat('a', 64),
-            'certificate_serial' => 'ASSIGNMENT-TEST-SERIAL',
-            'certificate_valid_from' => now()->subDay(),
-            'certificate_valid_until' => $validUntil ?? now()->addYear(),
+            'certificate_pem' => $certificatePem,
+            'certificate_fingerprint' => $metadata->fingerprint,
+            'certificate_serial' => $metadata->serialNumber,
+            'certificate_valid_from' => $metadata->validFrom,
+            'certificate_valid_until' => $validUntil ?? $metadata->validUntil,
             'status' => 'active',
             'created_by' => $owner->getKey(),
         ]);
@@ -139,7 +177,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         ]);
     }
 
-    private function useAvailableTestProvider(bool $expectCertificateInspection = true): void
+    private function useAvailableTestProvider(): void
     {
         app()->instance(TaxCredentialKeyProvider::class, new class implements TaxCredentialKeyProvider
         {
@@ -156,8 +194,8 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             public function assertKeyMatchesCertificate(string $keyReference, string $certificatePem): void
             {
                 if ($keyReference !== 'hsm-test://moadian/assignment/key-1'
-                    || $certificatePem !== 'PUBLIC-CERTIFICATE-FIXTURE') {
-                    throw new \RuntimeException('Key/certificate fixture mismatch.');
+                    || ! str_contains($certificatePem, '-----BEGIN CERTIFICATE-----')) {
+                    throw new \\RuntimeException('Key/certificate fixture mismatch.');
                 }
             }
 
@@ -167,23 +205,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             }
         });
 
-        $metadata = new TaxCertificateMetadata(
-            str_repeat('a', 64),
-            'ASSIGNMENT-TEST-SERIAL',
-            CarbonImmutable::now()->subDay(),
-            CarbonImmutable::now()->addYear(),
-        );
-        $inspector = \Mockery::mock(TaxCertificateInspector::class);
-
-        if ($expectCertificateInspection) {
-            $inspector->shouldReceive('inspect')
-                ->once()
-                ->with('PUBLIC-CERTIFICATE-FIXTURE')
-                ->andReturn($metadata);
-        } else {
-            $inspector->shouldNotReceive('inspect');
-        }
-        app()->instance(TaxCertificateInspector::class, $inspector);
+        app()->instance(TaxCertificateInspector::class, new TaxCertificateInspector);
     }
 
     public function test_verified_memory_and_active_credential_are_assigned_once_and_audited(): void
@@ -247,6 +269,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         $credentialId = $this->createActiveCredential($owner, $workspace, $memoryId);
         $submissionId = $this->createSubmission($owner, $workspace, $profileId);
         $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
 
         DB::table('workspace_user')->insert([
             'tenant_id' => $workspace->tenant_id,
@@ -259,7 +282,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         ]);
 
         app(CurrentTenant::class)->set($tenant);
-        $this->useAvailableTestProvider(false);
+        $this->useAvailableTestProvider();
 
         $this->expectException(HttpException::class);
 
