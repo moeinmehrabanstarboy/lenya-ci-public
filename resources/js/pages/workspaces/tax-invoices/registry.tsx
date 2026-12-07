@@ -490,7 +490,7 @@ export default function TaxRegistrationRegistryPage(props: Props) {
                                             <span>تأیید داخلی: {formatDate(taxpayer.verifiedAt)}</span>
                                         ) : null}
                                     </div>
-                                    {props.canManageTaxpayers && taxpayer.status === 'draft' ? (
+                                    {props.canManageTaxpayers && (taxpayer.status === 'draft' || !taxpayer.verifiedAt) ? (
                                         <Button
                                             type="button"
                                             size="sm"
@@ -537,7 +537,7 @@ export default function TaxRegistrationRegistryPage(props: Props) {
                                             <span>تأیید داخلی: {formatDate(memory.verifiedAt)}</span>
                                         ) : null}
                                     </div>
-                                    {props.canManageTaxpayers && memory.status === 'draft' ? (
+                                    {props.canManageTaxpayers && (memory.status === 'draft' || !memory.verifiedAt) ? (
                                         <Button
                                             type="button"
                                             size="sm"
