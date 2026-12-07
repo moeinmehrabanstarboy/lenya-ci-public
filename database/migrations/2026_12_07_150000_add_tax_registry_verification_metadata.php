@@ -40,7 +40,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('tax_credentials', function (Blueprint $table): void {
-            $table->dropForeign('tax_credentials_activated_by_fk');
+            $this->dropForeignKey($table, 'tax_credentials_activated_by_fk', ['activated_by']);
             $table->dropColumn('activated_by');
         });
 
@@ -48,14 +48,14 @@ return new class extends Migration
         $this->dropTaxInvoiceMemoryScopeTriggerForSqlite();
 
         Schema::table('tax_fiscal_memories', function (Blueprint $table): void {
-            $table->dropForeign('tax_fiscal_memories_verified_by_fk');
+            $this->dropForeignKey($table, 'tax_fiscal_memories_verified_by_fk', ['verified_by']);
             $table->dropColumn(['verified_by', 'verified_at']);
         });
 
         $this->recreateTaxInvoiceMemoryScopeTriggerForSqlite();
 
         Schema::table('taxpayer_profiles', function (Blueprint $table): void {
-            $table->dropForeign('taxpayer_profiles_verified_by_fk');
+            $this->dropForeignKey($table, 'taxpayer_profiles_verified_by_fk', ['verified_by']);
             $table->dropColumn(['verified_by', 'verified_at']);
         });
     }
@@ -90,6 +90,18 @@ return new class extends Migration
                 SELECT RAISE(ABORT, 'Tax invoice document fiscal-memory scope is invalid');
             END
         SQL);
+    }
+
+
+    private function dropForeignKey(Blueprint $table, string $constraintName, array $columns): void
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            $table->dropForeign($columns);
+
+            return;
+        }
+
+        $table->dropForeign($constraintName);
     }
 
 };
