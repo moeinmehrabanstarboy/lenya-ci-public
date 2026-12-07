@@ -66,6 +66,12 @@ final class RecoverStuckCustomerIntegrations extends Command
                 })->orWhere(function ($nested) use ($staleBefore): void {
                     $nested->where('status', 'retrying')
                         ->where('updated_at', '<=', $staleBefore);
+                })->orWhere(function ($nested) use ($staleBefore): void {
+                    // A queued row older than the recovery window has no
+                    // worker owning it; its original after-commit dispatch
+                    // may have been lost during a queue outage.
+                    $nested->where('status', 'queued')
+                        ->where('updated_at', '<=', $staleBefore);
                 });
             })
             ->orderBy('id')
@@ -89,8 +95,10 @@ final class RecoverStuckCustomerIntegrations extends Command
                     && Carbon::parse($message->sending_at)->lessThanOrEqualTo($staleBefore);
                 $staleRetrying = $message->status === 'retrying'
                     && Carbon::parse($message->updated_at)->lessThanOrEqualTo($staleBefore);
+                $staleQueued = $message->status === 'queued'
+                    && Carbon::parse($message->updated_at)->lessThanOrEqualTo($staleBefore);
 
-                if (! $staleSending && ! $staleRetrying) {
+                if (! $staleSending && ! $staleRetrying && ! $staleQueued) {
                     return null;
                 }
 
