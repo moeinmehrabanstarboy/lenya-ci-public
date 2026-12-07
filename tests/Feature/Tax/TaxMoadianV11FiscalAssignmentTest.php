@@ -94,7 +94,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         ]);
 
         if ($privateKey === false) {
-            throw new \\RuntimeException('Unable to generate a test certificate key.');
+            throw new RuntimeException('Unable to generate a test certificate key.');
         }
 
         $request = openssl_csr_new(
@@ -104,19 +104,19 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         );
 
         if ($request === false) {
-            throw new \\RuntimeException('Unable to create a test certificate request.');
+            throw new RuntimeException('Unable to create a test certificate request.');
         }
 
         $certificate = openssl_csr_sign($request, null, $privateKey, 2, ['digest_alg' => 'sha256']);
 
         if ($certificate === false) {
-            throw new \\RuntimeException('Unable to sign a test certificate.');
+            throw new RuntimeException('Unable to sign a test certificate.');
         }
 
         $pem = '';
 
         if (! openssl_x509_export($certificate, $pem)) {
-            throw new \\RuntimeException('Unable to export a test certificate.');
+            throw new RuntimeException('Unable to export a test certificate.');
         }
 
         return $pem;
@@ -196,7 +196,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             {
                 if ($keyReference !== 'hsm-test://moadian/assignment/key-1'
                     || ! str_contains($certificatePem, '-----BEGIN CERTIFICATE-----')) {
-                    throw new \\RuntimeException('Key/certificate fixture mismatch.');
+                    throw new RuntimeException('Key/certificate fixture mismatch.');
                 }
             }
 
