@@ -12,13 +12,14 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
     {
         $invoice = new TaxMoadianV11InvoiceSchemaNormalizer()->normalize([
             'header' => ['taxid' => 'A111220E1B9155CB1F18C7'],
-            'body' => [['sstid' => '1234567890123', 'am' => 1]],
+            'body' => [['sstid' => '1234567890123', 'am' => 1, 'fee' => '2400000.00']],
         ]);
 
         $this->assertSame('A111220E1B9155CB1F18C7', $invoice['header']['taxid']);
         $this->assertNull($invoice['header']['indatim']);
         $this->assertNull($invoice['header']['tax17']);
         $this->assertSame('1234567890123', $invoice['body'][0]['sstid']);
+        $this->assertSame('2400000.00', $invoice['body'][0]['fee']);
         $this->assertNull($invoice['body'][0]['vra']);
         $this->assertNull($invoice['body'][0]['tsstam']);
         $this->assertNull($invoice['payments']);
@@ -47,6 +48,38 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
         (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize([
             'header' => ['taxid' => 'TAX-ID', 'unexpectedField' => 'value'],
             'body' => [['sstid' => '1234567890123']],
+        ]);
+    }
+
+    public function test_documented_enum_values_outside_the_guide_are_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize([
+            'header' => ['inty' => 4],
+            'body' => [['sstid' => '1234567890123']],
+        ]);
+    }
+
+    public function test_non_numeric_amounts_and_nested_values_are_rejected(): void
+    {
+        $normalizer = new TaxMoadianV11InvoiceSchemaNormalizer;
+
+        try {
+            $normalizer->normalize([
+                'header' => [],
+                'body' => [['sstid' => '1234567890123', 'fee' => 'not-a-number']],
+            ]);
+            $this->fail('A non-numeric amount must be rejected.');
+        } catch (InvalidArgumentException) {
+            $this->assertTrue(true);
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $normalizer->normalize([
+            'header' => [],
+            'body' => [['sstid' => '1234567890123', 'sstt' => ['nested']]],
         ]);
     }
 
