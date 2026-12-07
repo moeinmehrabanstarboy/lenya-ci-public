@@ -2904,6 +2904,13 @@ final class ChequeManagementService
             })
             ->where('reminders.tenant_id', $tenant->getKey())
             ->where('reminders.workspace_id', $workspace->getKey())
+            ->where(function ($query): void {
+                $query->whereColumn('reminders.branch_id', 'cheques.branch_id')
+                    ->orWhere(function ($nullBranches): void {
+                        $nullBranches->whereNull('reminders.branch_id')
+                            ->whereNull('cheques.branch_id');
+                    });
+            })
             ->when($branchScope !== null, fn ($query) => $query->whereIn('reminders.branch_id', $branchScope));
         $this->constrainPayrollChequeVisibility($reminders, $payrollBranchScope, 'cheques');
         $reminders = $reminders->orderBy('reminders.remind_on')
@@ -2959,6 +2966,13 @@ final class ChequeManagementService
             ->where('inbox.tenant_id', $tenant->getKey())
             ->where('inbox.workspace_id', $workspace->getKey())
             ->where('inbox.recipient_user_id', $actor->getKey())
+            ->where(function ($query): void {
+                $query->whereColumn('reminders.branch_id', 'cheques.branch_id')
+                    ->orWhere(function ($nullBranches): void {
+                        $nullBranches->whereNull('reminders.branch_id')
+                            ->whereNull('cheques.branch_id');
+                    });
+            })
             ->when($branchScope !== null, fn ($query) => $query->whereIn('reminders.branch_id', $branchScope));
         $this->constrainPayrollChequeVisibility($inbox, $payrollBranchScope, 'cheques');
         $inbox = $inbox->orderByDesc('inbox.created_at')
@@ -3167,6 +3181,11 @@ final class ChequeManagementService
                 ->where('id', $reminder->cheque_id)
                 ->first();
             abort_unless($cheque, 404);
+
+            $reminderBranchId = $reminder->branch_id === null ? null : (int) $reminder->branch_id;
+            $chequeBranchId = $cheque->branch_id === null ? null : (int) $cheque->branch_id;
+            abort_unless($reminderBranchId === $chequeBranchId, 404);
+            $this->assertBranchScope($chequeBranchId, $branchScope);
             $this->assertChequePayrollAccess((int) $tenant->getKey(), (int) $workspace->getKey(), $cheque, $payrollBranchScope);
 
             if ($reminder->status !== 'pending') {
@@ -3221,10 +3240,22 @@ final class ChequeManagementService
                         ->on('reminders.tenant_id', '=', 'inbox.tenant_id')
                         ->on('reminders.workspace_id', '=', 'inbox.workspace_id');
                 })
+                ->join('financial_cheques as cheques', function ($join): void {
+                    $join->on('cheques.id', '=', 'reminders.cheque_id')
+                        ->on('cheques.tenant_id', '=', 'reminders.tenant_id')
+                        ->on('cheques.workspace_id', '=', 'reminders.workspace_id');
+                })
                 ->where('inbox.tenant_id', $tenant->getKey())
                 ->where('inbox.workspace_id', $workspace->getKey())
                 ->where('inbox.recipient_user_id', $actor->getKey())
                 ->where('inbox.id', $inboxId)
+                ->where(function ($query): void {
+                    $query->whereColumn('reminders.branch_id', 'cheques.branch_id')
+                        ->orWhere(function ($nullBranches): void {
+                            $nullBranches->whereNull('reminders.branch_id')
+                                ->whereNull('cheques.branch_id');
+                        });
+                })
                 ->when($branchScope !== null, fn ($query) => $query->whereIn('reminders.branch_id', $branchScope))
                 ->lockForUpdate()
                 ->first(['inbox.id', 'inbox.read_at']);
