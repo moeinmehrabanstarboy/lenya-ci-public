@@ -4,52 +4,95 @@
 Base: development@08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98
 ظرفیت هدف نسخه جاری: ۲۰۰ کاربر فعال هم‌زمان AI
 
-اصل استقلال: هر دستیار همه Deliverableهای مالکیت خودش را مستقل و تا ۱۰۰٪ تکمیل می‌کند. هیچ‌کس منتظر Merge یا کد دیگری نمی‌ماند. اتصال فقط بر اساس API، Schema، Route fragment، Container Tag و Interfaceهای همین سند است.
+## اصل استقلال
+هر دستیار باید تمام Deliverableهای مالکیت خودش را در شاخه خودش به ۱۰۰٪ برساند. هیچ دستیار منتظر Merge یا کد دستیار دیگر نمی‌ماند. اتصال فقط بر اساس API، Schema، Route fragment، Container Tag و Interfaceهای همین سند است.
 
-اصول ثابت:
-- Local-first/Self-hosted، فارسی، بدون API پولی AI یا وابستگی Runtime به اینترنت خارجی.
-- Laravel مرجع Auth، Tenant، Workspace، Membership، Permission و قواعد تجاری.
-- مدل غیرقابل اعتماد است؛ SQL/Shell، URL/Route دلخواه، دسترسی مستقیم DB و Write مستقیم ممنوع.
-- عملیات Write فقط Preview → Approval متصل به Snapshot → Execute؛ Idempotency الزامی.
-- مکالمه Private و حافظه Workspace مجزا؛ مدیر Workspace دسترسی ضمنی به مکالمات خصوصی ندارد.
-- خرابی AI نباید عملیات عادی Lenya را متوقف کند.
-- ظرفیت ۲۰۰ تا Load Test نهایی اثبات‌شده نیست.
+## اصول ثابت
+- Local-first / Self-hosted، زبان اصلی فارسی، بدون API پولی AI یا وابستگی Runtime به اینترنت خارجی.
+- Laravel مرجع نهایی Auth، Tenant، Workspace، Membership، Permission و قواعد تجاری است.
+- مدل غیرقابل اعتماد است؛ SQL/Shell دلخواه، Route/URL دلخواه، دسترسی مستقیم به DB و اجرای مستقیم عملیات Write ممنوع.
+- عملیات Write فقط از Backend مجاز و با Preview → Approval متصل به Snapshot → Execute؛ Idempotency الزامی.
+- مکالمه Private و حافظه Workspace دارای Scope جدا هستند؛ مدیر Workspace دسترسی ضمنی به مکالمات خصوصی اعضا ندارد.
+- خرابی AI نباید عملیات عادی غیر AI Lenya را متوقف کند.
+- ظرفیت ۲۰۰ نفر تا اجرای Load Test نهایی اثبات‌شده محسوب نمی‌شود.
 
-HTTP: Base path برابر /api/ai/v1 است. Session Auth موجود Lenya را مصرف کن؛ Tenant/Workspace فقط از Context سمت سرور resolve شوند. قالب موفق: {"data":{},"meta":{"request_id":"uuid"},"errors":[]} و قالب خطا: {"data":null,"meta":{"request_id":"uuid"},"errors":[{"code":"stable_code","message":"Safe message"}]}.
+## قرارداد HTTP
+Base path: /api/ai/v1. از Session Auth و Middlewareهای معتبر Lenya استفاده شود. Tenant و Workspace فقط از Context سمت سرور resolve شوند. هویت و مجوز ارسالی مدل/مرورگر قابل اعتماد نیست.
 
-دستیار ۱ Core/Chat:
-GET /bootstrap؛ GET/POST /conversations؛ GET/DELETE /conversations/{conversation}؛ POST /conversations/{conversation}/messages. پیام client_request_id دارد. SSE eventها: message.started, message.delta, extension.started, action.preview_ready, citation, message.completed, error.
+JSON success:
+{"data": {}, "meta": {"request_id": "uuid"}, "errors": []}
 
-دستیار ۲ Actions/Tools/Forms:
-GET /tools؛ POST /actions/preview؛ GET /actions/{action}؛ POST /actions/{action}/approve؛ POST /actions/{action}/execute؛ GET /forms؛ GET /forms/{formKey}؛ POST /forms/{formKey}/drafts؛ PATCH /form-drafts/{draft}؛ POST /form-drafts/{draft}/preview. Approval به User، Workspace، Action، Snapshot/hash و expiry متصل باشد.
+JSON error:
+{"data": null, "meta": {"request_id": "uuid"}, "errors": [{"code": "stable_code", "message": "Safe message"}]}
 
-دستیار ۳ Memory/Knowledge/Navigation:
-GET/POST /memory؛ DELETE /memory/{memory}؛ GET/POST /knowledge/sources؛ DELETE /knowledge/sources/{source}؛ POST /knowledge/query؛ GET /navigation/targets. خروجی RAG Source reference دارد.
+### دستیار ۱ — Core/Chat
+- GET /bootstrap
+- GET/POST /conversations
+- GET/DELETE /conversations/{conversation}
+- POST /conversations/{conversation}/messages
+- client_request_id برای جلوگیری از ارسال تکراری الزامی است.
+- SSE eventها: message.started, message.delta, extension.started, action.preview_ready, citation, message.completed, error.
 
-دستیار ۴ Voice:
-POST /voice/transcriptions (Multipart و فقط با اقدام کاربر)؛ POST /voice/speech؛ DELETE /voice/sessions/{session}. Audio پیش‌فرض نگهداری نشود.
+### دستیار ۲ — Actions/Tools/Forms
+- GET /tools
+- POST /actions/preview
+- GET /actions/{action}
+- POST /actions/{action}/approve
+- POST /actions/{action}/execute
+- GET /forms و GET /forms/{formKey}
+- POST /forms/{formKey}/drafts
+- PATCH /form-drafts/{draft}
+- POST /form-drafts/{draft}/preview
+- Approval به User، Workspace، Action، Snapshot/hash و expiry متصل باشد. تغییر Snapshot تأیید قبلی را باطل می‌کند. Execute باید Idempotent و مقاوم به اجرای هم‌زمان باشد.
 
-Interfaceهای یکسان در app/Ai/Contracts:
-- AiContextProvider::buildContext(array $trustedContext): array
-- AiToolProvider::definitions(array $trustedContext): array و preview(string $toolKey, array $arguments, array $trustedContext): array
-- AiVoiceProvider::transcribe(string $audioPath, array $options = []): array و synthesize(string $text, array $options = []): iterable|string
+### دستیار ۳ — Memory/Knowledge/Navigation
+- GET/POST /memory
+- DELETE /memory/{memory}
+- GET/POST /knowledge/sources
+- DELETE /knowledge/sources/{source}
+- POST /knowledge/query
+- GET /navigation/targets
+- Query باید Source reference قابل نمایش برگرداند و فقط از Scope مجاز retrieval کند.
 
-Container tags: lenya.ai.context-providers، lenya.ai.tool-providers، lenya.ai.voice-providers. Preview هرگز Write اجرا نمی‌کند. trustedContext فقط از سرور است.
+### دستیار ۴ — Voice
+- POST /voice/transcriptions (Multipart؛ فقط بعد از اقدام صریح کاربر)
+- POST /voice/speech
+- DELETE /voice/sessions/{session}
+- Audio به‌صورت پیش‌فرض پس از پردازش نگهداری نشود.
 
-Route ownership:
-- دستیار ۱ مالک routes/ai.php، routes/ai/core.php، routes/ai/ui.php، bootstrap/providers.php و Provider مرکزی است. Core loader fragmentهای core/actions/knowledge/voice را زیر API prefix و ui را زیر Web/Auth به صورت optional بارگذاری کند.
+## Extension contracts
+هر چهار شاخه همین سه Interface را با محتوای یکسان در app/Ai/Contracts نگه می‌دارند:
+- App\Ai\Contracts\AiContextProvider: buildContext(array $trustedContext): array
+- App\Ai\Contracts\AiToolProvider: definitions(array $trustedContext): array و preview(string $toolKey, array $arguments, array $trustedContext): array
+- App\Ai\Contracts\AiVoiceProvider: transcribe(string $audioPath, array $options = []): array و synthesize(string $text, array $options = []): iterable|string
+
+Container tags:
+- lenya.ai.context-providers
+- lenya.ai.tool-providers
+- lenya.ai.voice-providers
+
+Tool preview هرگز نباید Write را اجرا کند. فقط Action module چرخه Approval و Execute را کنترل می‌کند. trustedContext فقط از سرور ساخته می‌شود. سه Interface کپی‌شده در شاخه‌ها immutable هستند؛ تغییر آن‌ها فقط با هماهنگی مالک محصول/معمار ادغام مجاز است.
+
+## Route و Provider
+- دستیار ۱ مالک routes/ai.php، routes/ai/core.php، bootstrap/providers.php و Provider مرکزی است.
+- دستیار ۴ مالک routes/ai/ui.php و routes/ai/voice.php.
 - دستیار ۲ فقط routes/ai/actions.php و Provider خودش را ایجاد می‌کند.
 - دستیار ۳ فقط routes/ai/knowledge.php و Provider خودش را ایجاد می‌کند.
-- دستیار ۴ فقط routes/ai/voice.php و routes/ai/ui.php و Provider خودش را ایجاد می‌کند.
-- Providerها: App\Ai\Actions\ActionsServiceProvider، App\Ai\Knowledge\KnowledgeServiceProvider، App\Ai\Voice\VoiceServiceProvider.
-- دستیاران ۲ تا ۴ routes/ai.php و bootstrap/providers.php را تغییر ندهند.
-- Route fragmentها فقط Route نسبی تعریف کنند، Prefix/Middleware مرکزی را تکرار نکنند.
+- Core loader fragmentهای core/actions/knowledge/voice را به‌شکل optional زیر API prefix و Middleware مشترک بارگذاری کند؛ ui.php را جداگانه زیر Web/Auth group بارگذاری کند.
+- Providerهای اختصاصی: App\Ai\Actions\ActionsServiceProvider، App\Ai\Knowledge\KnowledgeServiceProvider، App\Ai\Voice\VoiceServiceProvider.
+- دستیاران ۲ تا ۴ bootstrap/providers.php و routes/ai.php را تغییر ندهند. Core Provider، Providerهای اختیاری را فقط در صورت موجودبودن ثبت کند.
+- Route fragmentها فقط Route نسبی تعریف کنند؛ Prefix و Middleware مرکزی را تکرار نکنند.
 
-مالکیت فایل:
-- دستیار۱: app/Ai/Core/**، app/Ai/Contracts/**، app/Http/Controllers/Ai/Core/**، Conversation Models/Migrations، app/Providers/AiServiceProvider.php، config/ai.php، routes/ai.php، routes/ai/core.php، routes/ai/ui.php، bootstrap/providers.php.
-- دستیار۲: app/Ai/Actions/**، app/Ai/Forms/**، Controller/Model/Migrationهای همین حوزه، routes/ai/actions.php، Provider خودش.
-- دستیار۳: app/Ai/Memory/**، app/Ai/Knowledge/**، app/Ai/Navigation/**، Controller/Model/Migrationهای همین حوزه، routes/ai/knowledge.php، Provider خودش.
-- دستیار۴: resources/js/pages/ai/**، resources/js/components/ai/**، resources/js/hooks/ai/**، resources/js/lib/ai/**، app/Ai/Voice/**، Controllerهای Voice، routes/ai/voice.php، routes/ai/ui.php، Provider خودش.
-- جدول‌های مستقل: Core ai_conversations/ai_messages؛ Actions ai_action_*/ai_form_*؛ Knowledge ai_workspace_memories/ai_private_memories/ai_knowledge_*؛ Voice ترجیحاً بدون جدول دائمی. از FK به جدول حوزه دیگر اجتناب کن.
+## مرز فایل‌ها
+- دستیار ۱: app/Ai/Core/**، app/Ai/Contracts/** (نسخه مرجع و ثابت)، app/Http/Controllers/Ai/Core/**، Conversation Models/Migrations، app/Providers/AiServiceProvider.php، config/ai.php، routes/ai.php، routes/ai/core.php، bootstrap/providers.php.
+- دستیار ۲: app/Ai/Actions/**، app/Ai/Forms/**، Controller/Model/Migrationهای همین حوزه، routes/ai/actions.php، Provider خودش.
+- دستیار ۳: app/Ai/Memory/**، app/Ai/Knowledge/**، app/Ai/Navigation/**، Controller/Model/Migrationهای همین حوزه، routes/ai/knowledge.php، Provider خودش.
+- دستیار ۴: resources/js/pages/ai/**، resources/js/components/ai/**، resources/js/hooks/ai/**، resources/js/lib/ai/**، app/Ai/Voice/**، Controllerهای Voice، routes/ai/voice.php، routes/ai/ui.php، Provider خودش.
+- نام جدول‌ها باید مستقل باشند: Core ai_conversations و ai_messages؛ Actions ai_action_* و ai_form_*؛ Knowledge ai_workspace_memories، ai_private_memories و ai_knowledge_*؛ Voice ترجیحاً بدون جدول دائمی.
+- از Foreign Key به جدول‌های حوزه دستیار دیگر در branchهای مستقل اجتناب کن.
 
-اگر endpoint/provider دیگری آماده نیست، طبق قرارداد Adapter و Contract test بساز؛ Mock فقط در تست. تکمیل و PR به آماده‌شدن شاخه دیگر وابسته نیست. ترتیب Merge پس از QA مشترک: Core، Actions/Forms، Memory/Knowledge، UI/Voice. اسناد مرجع وارد محصول نمی‌شوند؛ main دست‌نخورده می‌ماند.
+## قانون عدم انتظار
+اگر Endpoint یا Provider شاخه دیگر هنوز موجود نیست، بر اساس قرارداد v1 یک Adapter/API client مستقل و Contract test بساز. Mock فقط در تست مجاز است. تکمیل ۱۰۰٪ و آماده‌سازی PR به آماده‌شدن شاخه دیگر وابسته نیست.
+
+## ادغام
+پس از QA مشترک: Core، Actions/Forms، Memory/Knowledge، UI/Voice. ترتیب ادغام وابستگی توسعه نیست. اسناد docs/ai-for-lenya-reference/** هرگز وارد محصول نمی‌شوند. main تا تأیید نهایی مالک محصول دست‌نخورده می‌ماند.
