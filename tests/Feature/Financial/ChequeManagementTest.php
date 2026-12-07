@@ -545,6 +545,50 @@ class ChequeManagementTest extends TestCase
         $this->assertSame('5.0000', DB::table('financial_receivables')->where('id', $receivableIds[0])->value('received_amount'));
         $this->assertSame('3.0000', DB::table('financial_receivables')->where('id', $receivableIds[1])->value('received_amount'));
 
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->value('timezone');
+        $bankDate = now($timezone)->toDateString();
+        $bankCsv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $bankDate.',8.0000,USD,دریافت چک چندسندی,IN-MULTI-CHQ-0001',
+        ]);
+        $bankImport = app(FinancialDocumentService::class)->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('multi-cheque-reconciliation.csv', $bankCsv),
+            (int) $account->id,
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('import_id', $bankImport['importId'])
+            ->value('id');
+
+        app(FinancialDocumentService::class)->matchBankTransactionToCheque(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $owner,
+        );
+
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => null,
+        ]);
+        $this->assertDatabaseHas('financial_bank_cheque_reconciliations', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'bank_transaction_id' => $bankTransactionId,
+            'cheque_id' => $chequeId,
+            'settlement_sequence' => 1,
+            'allocation_count' => 2,
+            'amount' => '8.0000',
+            'currency' => 'USD',
+        ]);
+        $this->assertDatabaseCount('financial_bank_cheque_reconciliation_items', 2);
+
         $reversalId = app(ChequeManagementService::class)->reverseSettlement(
             $workspace->getKey(),
             $chequeId,
@@ -572,6 +616,16 @@ class ChequeManagementTest extends TestCase
             ->where('cheque_id', $chequeId)
             ->where('settlement_sequence', 1)
             ->count());
+
+        // Reconciliation is a historical record: reversing a later cheque
+        // settlement must not erase or mutate the original bank statement match.
+        $this->assertDatabaseCount('financial_bank_cheque_reconciliations', 1);
+        $this->assertDatabaseCount('financial_bank_cheque_reconciliation_items', 2);
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => null,
+        ]);
     }
 
     public function test_bank_csv_import_deduplicates_rows_within_and_across_uploads(): void
