@@ -23,9 +23,12 @@ final class RecoverStuckCustomerIntegrations extends Command
     {
         $limit = min(500, max(1, (int) $this->option('limit')));
         $deliveryStaleBefore = now()->subMinutes(15);
+        // Keep the SMS queue's maximum backoff and 4500-second unique-job
+        // lock alive before recovering a retrying row outside the queue.
+        $smsRetryStaleBefore = now()->subMinutes(80);
         $importStaleBefore = now()->subHour();
 
-        $sms = $this->recoverSms($deliveryStaleBefore, $limit);
+        $sms = $this->recoverSms($deliveryStaleBefore, $smsRetryStaleBefore, $limit);
         $webhooks = $this->recoverWebhooks($deliveryStaleBefore, $limit);
         $imports = $this->recoverImports($importStaleBefore, $limit);
         $reports = $this->recoverSmsDeliveryReports($limit);
@@ -56,17 +59,17 @@ final class RecoverStuckCustomerIntegrations extends Command
         return $providerMessageIds->count();
     }
 
-    private function recoverSms(\DateTimeInterface $staleBefore, int $limit): int
+    private function recoverSms(\DateTimeInterface $staleBefore, \DateTimeInterface $retryStaleBefore, int $limit): int
     {
         $ids = DB::table('sms_messages')
-            ->where(function ($query) use ($staleBefore): void {
+            ->where(function ($query) use ($staleBefore, $retryStaleBefore): void {
                 $query->where(function ($nested) use ($staleBefore): void {
                     $nested->where('status', 'sending')
                         ->whereNotNull('sending_at')
                         ->where('sending_at', '<=', $staleBefore);
-                })->orWhere(function ($nested) use ($staleBefore): void {
+                })->orWhere(function ($nested) use ($retryStaleBefore): void {
                     $nested->where('status', 'retrying')
-                        ->where('updated_at', '<=', $staleBefore);
+                        ->where('updated_at', '<=', $retryStaleBefore);
                 })->orWhere(function ($nested) use ($staleBefore): void {
                     // A queued row older than the recovery window has no
                     // worker owning it; its original after-commit dispatch
@@ -81,7 +84,7 @@ final class RecoverStuckCustomerIntegrations extends Command
 
         $recovered = 0;
         foreach ($ids as $id) {
-            $recoveredId = DB::transaction(function () use ($id, $staleBefore): ?int {
+            $recoveredId = DB::transaction(function () use ($id, $staleBefore, $retryStaleBefore): ?int {
                 $message = DB::table('sms_messages')
                     ->where('id', $id)
                     ->lockForUpdate()
@@ -95,11 +98,19 @@ final class RecoverStuckCustomerIntegrations extends Command
                     && $message->sending_at !== null
                     && Carbon::parse($message->sending_at)->lessThanOrEqualTo($staleBefore);
                 $staleRetrying = $message->status === 'retrying'
-                    && Carbon::parse($message->updated_at)->lessThanOrEqualTo($staleBefore);
+                    && Carbon::parse($message->updated_at)->lessThanOrEqualTo($retryStaleBefore);
                 $staleQueued = $message->status === 'queued'
                     && Carbon::parse($message->updated_at)->lessThanOrEqualTo($staleBefore);
 
-                if (! $staleSending && ! $staleRetrying && ! $staleQueued) {
+                if ($staleQueued) {
+                    // Preserve queued state and its original timestamp. A
+                    // ShouldBeUnique job may still own the 4500-second cache
+                    // lock; retries on later scheduler ticks will enqueue only
+                    // after that lock expires, without delaying the record again.
+                    return (int) $message->id;
+                }
+
+                if (! $staleSending && ! $staleRetrying) {
                     return null;
                 }
 
