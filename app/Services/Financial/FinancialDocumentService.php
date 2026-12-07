@@ -1594,31 +1594,6 @@ class FinancialDocumentService
             (int) $workspace->getKey(),
         );
 
-        $settledCheques = DB::table('financial_cheques as cheques')
-            ->where('cheques.tenant_id', $tenant->getKey())
-            ->where('cheques.workspace_id', $workspace->getKey())
-            ->whereIn('cheques.financial_account_id', $accessibleAccountIds)
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('cheques.branch_id', $branchScope))
-            ->where('cheques.status', 'cleared')
-            ->whereExists(function ($query): void {
-                $query->selectRaw('1')
-                    ->from('financial_cheque_events as events')
-                    ->whereColumn('events.cheque_id', 'cheques.id')
-                    ->whereColumn('events.tenant_id', 'cheques.tenant_id')
-                    ->whereColumn('events.workspace_id', 'cheques.workspace_id')
-                    ->where('events.event_key', 'settled');
-            })
-            ->get([
-                'cheques.cheque_number',
-                'cheques.direction',
-                'cheques.amount',
-                'cheques.currency',
-                'cheques.exchange_rate',
-                'cheques.financial_account_id',
-                'cheques.branch_id',
-            ])
-            ->groupBy('cheque_number');
-
         $transactions = DB::table('financial_bank_transactions as transactions')
             ->join('financial_accounts as accounts', function ($join): void {
                 $join->on('accounts.id', '=', 'transactions.financial_account_id')
@@ -1666,8 +1641,48 @@ class FinancialDocumentService
                 'matched_allocation_count',
             )
             ->paginate(50)
-            ->withQueryString()
-            ->through(function ($transaction) use ($settledCheques, $organization): array {
+            ->withQueryString();
+
+        // Only load settled cheques referenced by the 50 current bank rows.
+        // Querying every cleared cheque in a large Workspace on each page
+        // would make this view's memory and query cost grow without bound.
+        $references = collect($transactions->items())
+            ->pluck('external_reference')
+            ->filter(static fn ($reference): bool => is_string($reference) && trim($reference) !== '')
+            ->map(static fn (string $reference): string => trim($reference))
+            ->unique()
+            ->values()
+            ->all();
+
+        $settledCheques = $references === []
+            ? collect()
+            : DB::table('financial_cheques as cheques')
+                ->where('cheques.tenant_id', $tenant->getKey())
+                ->where('cheques.workspace_id', $workspace->getKey())
+                ->whereIn('cheques.financial_account_id', $accessibleAccountIds)
+                ->whereIn('cheques.cheque_number', $references)
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('cheques.branch_id', $branchScope))
+                ->where('cheques.status', 'cleared')
+                ->whereExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('financial_cheque_events as events')
+                        ->whereColumn('events.cheque_id', 'cheques.id')
+                        ->whereColumn('events.tenant_id', 'cheques.tenant_id')
+                        ->whereColumn('events.workspace_id', 'cheques.workspace_id')
+                        ->where('events.event_key', 'settled');
+                })
+                ->get([
+                    'cheques.cheque_number',
+                    'cheques.direction',
+                    'cheques.amount',
+                    'cheques.currency',
+                    'cheques.exchange_rate',
+                    'cheques.financial_account_id',
+                    'cheques.branch_id',
+                ])
+                ->groupBy('cheque_number');
+
+        $transactions = $transactions->through(function ($transaction) use ($settledCheques, $organization): array {
                 $candidates = filled($transaction->external_reference)
                     ? $settledCheques->get(trim((string) $transaction->external_reference), collect())
                     : collect();
