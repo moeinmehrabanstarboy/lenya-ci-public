@@ -19,7 +19,7 @@ final class RecordTaxInvoiceAttemptReceipt
         string $leaseToken,
         string $invoiceUid,
         string $providerReference,
-        ?string $requestTraceId = null,
+        string $requestTraceId,
     ): void {
         if (! Str::isUuid($attemptUuid) || ! Str::isUuid($invoiceUid) || ! Str::isUuid($providerReference)) {
             throw new \InvalidArgumentException('Attempt, invoice and provider references must be UUIDs.');
@@ -52,14 +52,14 @@ final class RecordTaxInvoiceAttemptReceipt
                 throw new RuntimeException('The receipt UID or snapshot does not match the leased outbox attempt.');
             }
 
-            if ($requestTraceId !== null && $attempt->request_trace_id !== null
-                && ! hash_equals((string) $attempt->request_trace_id, $requestTraceId)) {
+            if ($attempt->request_trace_id === null
+                || ! hash_equals((string) $attempt->request_trace_id, $requestTraceId)) {
                 throw new RuntimeException('The receipt request trace does not match the dispatch attempt.');
             }
 
             DB::table('tax_invoice_submission_attempts')->where('id', $attempt->id)->update([
                 'status' => 'succeeded',
-                'request_trace_id' => $requestTraceId ?? $attempt->request_trace_id,
+                'request_trace_id' => $requestTraceId,
                 'provider_tracking_id' => $providerReference,
                 'response_code' => 'receipt_received',
                 'dispatched_at' => $attempt->dispatched_at ?? now(),

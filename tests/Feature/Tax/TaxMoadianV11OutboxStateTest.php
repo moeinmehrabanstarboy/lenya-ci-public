@@ -62,89 +62,22 @@ class TaxMoadianV11OutboxStateTest extends TestCase
         ]);
     }
 
-    public function test_successful_enqueue_receipt_moves_internal_snapshot_to_queued_and_is_idempotent(): void
+    public function test_uid_only_enqueue_receipt_is_rejected_without_mutating_the_outbox(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
         $uid = '11111111-1111-4111-8111-111111111111';
-        $reference = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
         $submissionId = $this->outbox($workspace, $owner, $uid);
-        $service = app(RecordTaxInvoiceSubmissionReceipt::class);
-        $receipt = [
-            'uid' => $uid,
-            'referenceNumber' => $reference,
-            'errorCode' => null,
-            'errorDetail' => null,
-        ];
-
-        $service->execute($workspace, $receipt);
-        $service->execute($workspace, $receipt);
-
-        $submission = DB::table('tax_invoice_outbox')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('id', $submissionId)
-            ->first();
-
-        $this->assertSame('queued', $submission->status);
-        $this->assertSame('self-tsp-v1.1', $submission->provider_key);
-        $this->assertSame($reference, $submission->provider_tracking_id);
-        $this->assertSame(1, (int) $submission->attempts);
-        $this->assertNotNull($submission->submitted_at);
-        $this->assertSame(1, DB::table('tax_invoice_outbox_events')->where('submission_id', $submissionId)->count());
-    }
-
-    public function test_enqueue_failure_is_recorded_without_marking_invoice_as_tax_rejected(): void
-    {
-        [$owner, $tenant, $workspace] = $this->business();
-        $uid = '22222222-2222-4222-8222-222222222222';
-        $submissionId = $this->outbox($workspace, $owner, $uid);
-
-        app(RecordTaxInvoiceSubmissionReceipt::class)->execute($workspace, [
-            'uid' => $uid,
-            'referenceNumber' => null,
-            'errorCode' => '5008',
-            'errorDetail' => "invalid.request.uid\nwith detail",
-        ]);
-
-        $submission = DB::table('tax_invoice_outbox')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('id', $submissionId)
-            ->first();
-
-        $this->assertSame('failed', $submission->status);
-        $this->assertSame('5008', $submission->last_error_code);
-        $this->assertStringNotContainsString("\n", (string) $submission->last_error_message);
-        $this->assertNull($submission->confirmed_at);
-    }
-
-    public function test_stale_enqueue_failure_cannot_regress_a_tracked_successful_receipt(): void
-    {
-        [$owner, $tenant, $workspace] = $this->business();
-        $uid = '77777777-7777-4777-8777-777777777777';
-        $reference = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
-        $submissionId = $this->outbox($workspace, $owner, $uid, 'queued');
-
-        DB::table('tax_invoice_outbox')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('id', $submissionId)
-            ->update([
-                'provider_key' => 'self-tsp-v1.1',
-                'provider_tracking_id' => $reference,
-                'submitted_at' => now(),
-            ]);
 
         try {
             app(RecordTaxInvoiceSubmissionReceipt::class)->execute($workspace, [
                 'uid' => $uid,
-                'referenceNumber' => null,
-                'errorCode' => '5008',
-                'errorDetail' => 'late enqueue error',
+                'referenceNumber' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+                'errorCode' => null,
+                'errorDetail' => null,
             ]);
-            $this->fail('A stale enqueue error must not regress a successful receipt.');
-        } catch (RuntimeException) {
-            $this->assertTrue(true);
+            $this->fail('A receipt without a durable attempt UUID must never change invoice state.');
+        } catch (LogicException $exception) {
+            $this->assertStringContainsString('attempt-correlated', $exception->getMessage());
         }
 
         $submission = DB::table('tax_invoice_outbox')
@@ -153,9 +86,8 @@ class TaxMoadianV11OutboxStateTest extends TestCase
             ->where('id', $submissionId)
             ->first();
 
-        $this->assertSame('queued', $submission->status);
-        $this->assertSame($reference, $submission->provider_tracking_id);
-        $this->assertNull($submission->last_error_code);
+        $this->assertSame('awaiting_provider', $submission->status);
+        $this->assertNull($submission->provider_tracking_id);
         $this->assertSame(0, DB::table('tax_invoice_outbox_events')
             ->where('submission_id', $submissionId)
             ->count());
@@ -207,7 +139,7 @@ class TaxMoadianV11OutboxStateTest extends TestCase
             ->where('id', $submissionId)
             ->update(['provider_key' => 'another-provider']);
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(LogicException::class);
 
         app(RecordTaxInvoiceSubmissionReceipt::class)->execute($workspace, [
             'uid' => $uid,

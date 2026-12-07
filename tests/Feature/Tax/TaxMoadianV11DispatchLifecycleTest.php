@@ -136,7 +136,7 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
             $workspace,
             $claim['attempt_uuid'],
             $claim['lease_token'],
-            'moadian-test-trace-0001',
+            'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1',
             hash('sha256', 'request-body'),
         );
         app(RecordTaxInvoiceAttemptReceipt::class)->execute(
