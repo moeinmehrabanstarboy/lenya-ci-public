@@ -229,7 +229,7 @@ final class WorkspaceTaxFiscalMemoryController extends Controller
         int $memory,
         int $credential,
         Request $request,
-        \App\Services\Tax\DisableTaxCredential $disableTaxCredential,
+        DisableTaxCredential $disableTaxCredential,
     ): RedirectResponse {
         $disableTaxCredential->execute(
             $workspace,
