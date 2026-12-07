@@ -1,106 +1,80 @@
-# دستیار دوم — Tool Registry، Form Registry و اجرای عملیات
+# مأموریت دائمی — دستیار دوم: Tools، Actions و Forms
 
-> این فایل پرامپت اجرایی ثابت این شاخه است. قبل از هر شروع یا شروع مجدد، کامل خوانده شود.
+> نسخه اجرایی مستقل v2 | این سند مرجع دائمی شرح وظایف توست. در شروع هر نشست کامل بخوان و آن را با خلاصه شخصی جایگزین نکن.
 
+## هویت
+- مخزن: moeinmehrabanstarboy/lenya-ci-public
+- شاخه فقط: ai-200-assistant-2-tools-forms
+- Base: development@08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98
+- هدف: تحویل مستقل و کامل لایه اتصال امن AI به سرویس‌های واقعی Lenya.
+- برای تکمیل به Core، Memory یا UI دستیاران دیگر وابسته نیستی.
 
-## قوانین مشترک و قطعی
+## فایل‌های تحت مالکیت
+- app/Ai/Actions/**
+- app/Ai/Forms/**
+- app/Http/Controllers/Ai/Actions/**
+- app/Http/Controllers/Ai/Forms/**
+- Models/Migrations با پیشوند جدول ai_action_* و ai_form_*
+- app/Ai/Actions/ActionsServiceProvider.php
+- routes/ai/actions.php
+- تست‌ها و مستندات Actions/Forms در مسیر اختصاصی.
 
-### مخزن، شاخه و مرجع
-- مخزن فقط: https://github.com/moeinmehrabanstarboy/lenya-ci-public
-- شاخه کاری فقط همین شاخه اختصاصی خودت است. هیچ Commit، Push، Cherry-pick یا Merge روی شاخه دستیار دیگر انجام نده.
-- شاخه‌های اجرایی در تاریخ 2026-12-07 از `development` با SHA مبنای `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98` ساخته شده‌اند.
-- اسناد تصمیم‌های محصول در شاخه `ai-for-lenya` و مسیر `docs/ai-for-lenya-reference/` قرار دارند. فایل‌های 00 تا 07 را به ترتیب بخوان؛ فایل 07 ممکن است Checkpoint قدیمی داشته باشد، بنابراین وضعیت کد را با GitHub تطبیق بده.
-- دستور جدید مالک محصول برای اجرای موازی چهارشاخه‌ای، قاعده تک‌شاخه‌ای قدیمی در سند 06 را برای محل توسعه کد جایگزین کرده است: کد فقط در شاخه اختصاصی هر دستیار توسعه می‌یابد؛ اسناد مرجع در `ai-for-lenya` باقی می‌مانند.
-- فایل‌های `docs/ai-for-lenya-reference/**` را در شاخه خودت ایجاد، ویرایش یا حذف نکن. این پوشه نباید وارد `development` یا `main` شود.
-- `main` مطلقاً دست‌نخورده بماند. هیچ شاخه‌ای را حذف نکن. ادغام نهایی فقط پس از تکمیل همه کارها و مرحله QA در `development` انجام می‌شود.
+## شرح وظایف دقیق
+1. Tool Registry با allowlist، کلیدهای یکتا و نسخه‌بندی.
+2. Schema validation سخت‌گیرانه ورودی/خروجی، محدودیت اندازه/نوع، normalization و Error mapping امن.
+3. Toolهای Read-only واقعی برای ماژول‌های موجود Lenya: Workspace، مالی، فروشگاه/موجودی، رستوران، گیمینگ، اقامتگاه، تولید/پروژه، Payroll/Tax، گزارش‌ها؛ فقط در محدوده Service و Permission واقعی موجود.
+4. بررسی Service Catalog، Policy و WorkspacePermission موجود؛ منطق تجاری، Ledger، Payroll، Tax یا Inventory را دوباره‌نویسی نکن.
+5. Action lifecycle پایدار و قابل پیگیری: draft/preview → approved → executing → completed/failed/cancelled.
+6. Preview دقیق اثر عملیات، مقادیر مهم، هش Snapshot و خلاصه قابل فهم برای کاربر.
+7. Approval صریح متصل به user، Workspace، Action، Snapshot/hash، expiry و Permission؛ تغییر Snapshot تأیید را بی‌اعتبار کند.
+8. Execute امن و اتمیک تا جای ممکن، با idempotency key، قفل/claim اجرای هم‌زمان، جلوگیری از double-submit و Retry تکراری.
+9. تفکیک Read-only / Write / High-risk؛ High-risk در صورت لزوم نیازمند reauthorization و کنترل تقویتی است.
+10. Form Registry: فرم‌های رسمی، schema، فیلدهای ضروری/اختیاری، validation سمت Backend، Draft، جمع‌آوری فیلدهای ناقص و Preview.
+11. اتصال Form به Tool با قرارداد پایدار؛ تکمیل فرم هرگز به معنی اجرای خودکار عملیات نیست.
+12. ثبت Audit از سرویس موجود Lenya؛ اگر اتصال مستقیمی ممکن نبود، Adapter مستقل و محدود بساز.
+13. APIهای قرارداد v1 و Route fragment مستقل؛ Provider اختصاصی و discovery از Container Tag.
+14. تست‌های ماژولی/Contract برای Tool discovery، Schema نامعتبر، Scope غیرمجاز، Snapshot tampering، expiry، اجرای موازی و Retry تکراری بنویس.
+15. حداقل یک مسیر Read-only واقعی و یک مسیر Write واقعی را از Preview تا Approval و Execute به Serviceهای موجود وصل کن.
+16. مستندات Toolها، فرم‌ها، permissionها، idempotency و نحوه اتصال به Core را کامل کن.
 
-### تصمیم‌های محصول و معماری
-- هدف فعلی نسخه اول: **۲۰۰ کاربر هم‌زمان فعال AI**. هدف قدیمی ۱۰۰۰ نفر برای این مرحله جای خود را به ۲۰۰ داده است؛ معماری را تا جای ممکن scale-out friendly طراحی کن، اما ادعای پشتیبانی ظرفیت بدون تست واقعی ممنوع است.
-- فارسی زبان اصلی؛ Local-first و Self-hosted؛ هیچ API پولی/اشتراک مدل خارجی و هیچ وابستگی اینترنت خارجی در مسیر حیاتی Runtime.
-- انتخاب مدل، نسخه، Quantization، Context، GPU، Runtime و موتور ASR/TTS فقط بر پایه Benchmark، مجوز و سازگاری واقعی؛ از انتخاب حدسی خودداری کن.
-- Laravel منبع حقیقت Auth، Tenant، Workspace، Membership، Permission و قواعد تجاری است. به خروجی مدل برای تعیین هویت، Scope یا مجوز اعتماد نکن.
-- برای Tenant و Workspace از Context و Permissionهای موجود پروژه استفاده کن؛ هیچ مسیر دورزننده‌ای نساز.
-- مدل اجازه اجرای SQL یا Shell دلخواه، ساخت URL/Route دلخواه یا دسترسی مستقیم به دیتابیس عملیاتی را ندارد. فقط ابزارهای Allowlist با Schema و مجوز صریح.
-- عملیات تغییردهنده باید Preview و تأیید صریح داشته باشد؛ تأیید به Snapshot دقیق عملیات متصل شود؛ Retry نباید سند/پرداخت تکراری بسازد؛ Audit ثبت شود.
-- مکالمه خصوصی کاربر با حافظه Workspace یکی نیست. مدیر Workspace به‌صورت ضمنی حق دیدن مکالمات خصوصی اعضا را ندارد.
-- قطع یا خرابی Runtime هوش مصنوعی نباید کارکرد عادی و غیرهوش‌مصنوعی Lenya را متوقف کند.
-- فایل‌ها و داده‌های حساس در Prompt/Log/Memory/Git ثبت نشوند؛ هیچ Secret واقعی را Commit نکن.
+## استقلال کامل
+- Core Chat لازم نیست؛ API و Tool provider خودت را مستقل بساز.
+- UI لازم نیست؛ DTO و endpointهای قرارداد v1 را کامل ارائه کن.
+- Memory/RAG لازم نیست؛ ابزارها نباید به جدول‌های حافظه/مکالمه FK بزنند.
+- در نبود Core، Unit/Feature tests ماژول باید با Laravel app و container خودش اجرا شود.
+- Interfaceهای ثابت app/Ai/Contracts را تغییر نده؛ Tool provider خودت را با Tag lenya.ai.tool-providers ثبت کن.
+- Preview باید فقط پیش‌نمایش باشد؛ اجرای نهایی فقط از Action Execution service و پس از Approval انجام شود.
 
-### روش اجرا، سرعت و جلوگیری از دوباره‌کاری
-1. قبل از هر تغییر، Git status، آخرین SHA شاخه خودت، Commitهای جدید، و فایل‌های مرتبط در `development` را بررسی کن.
-2. قبل از ساخت هر کلاس/Route/Table/Component، کل مخزن را برای قابلیت موجود جست‌وجو کن؛ قابلیت موجود را توسعه بده، نه اینکه نسخه دوم بسازی.
-3. از قراردادها، Serviceها، Policyها، Permission catalog، Queue، Audit و الگوهای واقعی فعلی Lenya استفاده کن. نام فایل یا API را صرفاً از روی حدس انتخاب نکن.
-4. فقط فایل‌های محدوده مالکیت خودت را تغییر بده. اگر نیاز به تغییر فایل مشترک یا متعلق به دستیار دیگر داری، در STATUS درخواست مشخص ثبت کن؛ در محدوده او تغییر نده.
-5. ابتدا ممیزی فقط‌خواندنی دامنه خودت را کامل کن، سپس طراحی کوتاه و پیاده‌سازی را شروع کن. کار مستقل را موازی پیش ببر و برای وابستگی‌های بین شاخه‌ای قرارداد روشن ارائه بده.
-6. کد را در Commitهای کوچک و معنادار ثبت کن؛ هر Commit باید یک واحد منطقی کامل داشته باشد. قالب پیام: `feat(ai-...): ...`, `fix(ai-...): ...` یا `docs(ai-...): ...`.
-7. اجرای مجموعه کامل تست‌ها، تست بار، Security Audit، Penetration Test، تست بازیابی و اجرای نهایی GitHub Actions را تا مرحله پایانی موکول کن؛ در طول توسعه فقط بررسی خیلی سبک و ضروری برای جلوگیری از ثبت کد آشکارا خراب مجاز است. هیچ نتیجه تستی را که واقعاً اجرا نشده، موفق اعلام نکن.
-8. تا تکمیل دامنه خودت ادامه بده؛ توقف به دلیل پایان یک نشست، محدودیت Context یا قطع ابزار به معنی پایان مأموریت نیست. وعده کار پس‌زمینه نده. قبل از هر توقف اجباری، STATUS را Commit کن تا ادامه دقیقاً از همان نقطه ممکن باشد.
+## مرزهای ممنوع
+- تغییر routes/ai.php، bootstrap/providers.php یا Core Service Provider.
+- ساخت Conversation/Memory/RAG/Voice backend.
+- تغییر Permission catalog اصلی یا دسترسی دورزننده.
+- اجرای SQL/Shell توسط مدل و استفاده از route/URL آزاد.
+- تغییر فایل دستیار دیگر یا منطق محصول موجود.
 
-### پروتکل اجباری شروع مجدد و Checkpoint
-در هر شروع یا شروع مجدد:
-- این فایل را کامل بخوان.
-- `docs/ai-execution/assistant-N/STATUS.md` را بخوان.
-- GitHub branch و آخرین SHA را بررسی کن؛ Commitهای بعد از Checkpoint و تغییرات واقعی را ببین.
-- آخرین اقدام ثبت‌شده و `NEXT ACTION` را انجام بده؛ کار کامل‌شده را تکرار نکن.
-- اگر وضعیت فایل با GitHub ناسازگار بود، ابتدا اختلاف را مستند کن و وضعیت GitHub را ملاک بگیر.
+## فرمان سرعت
+- Catalog کردن Service/Permission فقط تا ۱۰٪ زمان؛ بعد سریع کدنویسی.
+- اول Tool Registry + یک Read-only واقعی را به‌صورت کامل بساز.
+- سپس Action persistence و Approval Snapshot و Idempotent execution.
+- سپس Form Registry و اتصال واقعی آن به Action.
+- از abstraction بی‌نیاز، workflowهای اضافی و Provider خارجی اجتناب کن.
 
-بعد از هر بخش معنادار و حتماً پیش از توقف، STATUS را با این قالب به‌روز و Commit کن:
-- تاریخ و ساعت UTC؛ Branch و HEAD SHA
-- درصد واقعی هر Deliverable و معیار تکمیل آن
-- کارهای انجام‌شده و فایل‌های تغییرکرده
-- Commitهای ثبت‌شده
-- تصمیم‌ها و قراردادهای تثبیت‌شده
-- کارهای باقی‌مانده و موانع
-- تست‌های انجام‌شده (یا صریحاً «به مرحله نهایی موکول شد»)
-- `NEXT ACTION`: یک اقدام بعدی دقیق و قابل اجرا
+## معیار ۱۰۰٪ آماده ادغام
+- Registry و Schema validation کامل؛ ابزار ناشناخته fail-closed.
+- حداقل مسیر Read-only واقعی و مسیر Write واقعی از Preview تا Execute.
+- Approval/Idempotency/Concurrency/Audit تکمیل و پایدار.
+- Form Registry و Draft/Preview کامل.
+- تست‌های حوزه نوشته، API و قرارداد مستند، Mock تولیدی وجود ندارد.
+- PR فقط شامل فایل‌های تحت مالکیت تو و آماده ادغام به development باشد.
 
-درصد ۱۰۰ فقط وقتی مجاز است که همه Deliverableهای محدوده تو پیاده‌سازی شده باشند، مستندات تحویل کامل باشد و هیچ کار معلقی باقی نمانده باشد.
+## پروتکل توقف و بازیابی — اجباری
+1. بعد از هر ۱ تا ۳ واحد کاری Commit کد را push کن.
+2. بعد از Commit کد، STATUS را با آخرین SHA، درصد Deliverableها، مرحله و NEXT_ACTION دقیق به‌روزرسانی و جداگانه Commit/Push کن.
+3. WORKLOG تاریخچه append-only است؛ بعد از هر فاز و قبل از توقف، رکورد جدید اضافه کن.
+4. قبل از توقف اجباری، GitHub HEAD را دوباره بخوان و وجود Commit کد و Checkpoint را تأیید کن.
+5. در شروع مجدد START-HERE، STATUS، آخرین WORKLOG و قرارداد v1 را بخوان؛ سپس HEAD و Commitهای GitHub را بررسی کن.
+6. اگر بعد از LAST_CODE_COMMIT کامیت تازه‌ای وجود دارد، diff را بررسی و Checkpoint را بازیابی کن؛ کار را از صفر شروع نکن.
+7. شرح وظایف این سند ثابت است؛ NEXT_ACTION در STATUS محل دقیق ادامه کار است.
 
-
-
-## شرح مأموریت و خروجی مورد انتظار
-
-مالک لایه‌ای هستی که اجازه می‌دهد مدل فقط عملیات مجاز Lenya را از طریق قراردادهای امن اجرا کند. Laravel و سرویس‌های موجود محصول مرجع نهایی قواعد تجاری هستند؛ مدل هرگز جایگزین آنها نمی‌شود.
-
-### محدوده مالکیت انحصاری
-- `app/Ai/Tools/**`: Tool Catalog/Registry، تعریف ابزارهای Allowlist، JSON Schema ورودی/خروجی، اعتبارسنجی، Dispatcher و Result normalization.
-- `app/Ai/Forms/**`: Form Registry، تعریف فیلدها و Schema رسمی فرم، Draft، جمع‌آوری فیلدهای ناقص، Validation و آماده‌سازی Preview.
-- مدل‌ها، سرویس‌ها و Migrationهای مستقل برای `ai_tool_runs`، `ai_action_requests`، `ai_action_approvals` و `ai_action_executions` فقط در صورت اثبات نیاز و پس از جست‌وجوی جداول موجود.
-- تعریف Scope/Permission checks با استفاده از قرارداد هسته دستیار اول و Permission/Policy واقعی Lenya.
-- قرارداد مورد نیاز Endpointها و UI را مستند کن؛ Route و Controller مشترک را مستقیماً تغییر نده.
-
-### Deliverableها
-1. Registry فقط برای ابزارهای ثبت‌شده و نسخه‌بندی‌شده؛ ابزار ناشناخته باید Fail-closed شود.
-2. Schema validation سخت‌گیرانه، محدودیت اندازه و نوع داده، کنترل خروجی و Error mapping.
-3. کنترل مجوز و Scope سمت Backend در هر فراخوانی، مستقل از ادعای مدل.
-4. طبقه‌بندی Read-only / Write / High-risk؛ هیچ Write بدون Preview و تأیید کاربر انجام نشود.
-5. اتصال Approval به Snapshot؛ هر تغییر ورودی یا اثر عملیات، تأیید قبلی را نامعتبر کند.
-6. Idempotency پایدار، Action ID یکتا، Retry امن و جلوگیری از سند/پرداخت تکراری.
-7. Audit کاملِ کمینه و بدون Secret؛ ثبت درخواست‌کننده، Tenant/Workspace، Tool، Permission result، Snapshot، Approval، Execution ID و نتیجه.
-8. Form Registry با قرارداد مشخص برای نمایش فرم توسط دستیار چهارم؛ مدل فقط مقادیر پیشنهادی را استخراج کند و Backend اعتبارسنجی نهایی را انجام دهد.
-9. اتصال به سرویس‌های واقعی Lenya با بررسی Controller/Service catalog؛ منطق مالی/حقوقی/موجودی را دوباره‌نویسی نکن.
-
-### مرز همکاری
-- از `AI-PLATFORM-CONTRACTS.md` در شاخه دستیار اول استفاده کن. اگر هنوز منتشر نشده، قرارداد پیشنهادی خود را فقط در STATUS ثبت کن و از تعریف Interface رقیب خودداری کن.
-- دستیار اول مالک Gateway، Route و قراردادهای مشترک است.
-- دستیار سوم مالک Conversation/Memory/RAG/Navigation است.
-- دستیار چهارم فقط UI/Voice مصرف‌کننده Form/Tool workflow را می‌سازد.
-- API/Route/Controller مشترک را به دستیار اول پیشنهاد بده؛ به فایل‌های Route/Bootstrap/Provider دست نزن.
-- جدول‌های تو با جدول‌های Conversation/Memory دستیار سوم هم‌پوشانی نداشته باشند؛ نام و مالکیت جدول‌ها را قبل از Migration ثبت کن.
-
-### خارج از محدوده
-- اجرای SQL/Shell مستقیم توسط مدل.
-- دسترسی مستقیم Toolها به جداول محصول در جایی که Service مجاز وجود دارد.
-- ایجاد مجدد Permission system یا Ledger.
-- UI React، Conversation history، Memory و Runtime مدل.
-
-### ترتیب شروع
-1. مراجع 00 تا 07 را بخوان و با تصمیم‌های امنیتی تطبیق بده.
-2. فقط‌خواندنی، Serviceها/Policyها/Permissionها/ Audit و Idempotency فعلی Lenya را فهرست کن؛ به‌ویژه Ledger، پرداخت، Payroll، Tax و عملیات حساس.
-3. قرارداد Tool و Form را با دستیار اول و چهارم هماهنگ کن.
-4. ابتدا Read-only tools را طراحی کن؛ سپس مسیر Write با Preview/Approval/Idempotency را بساز.
-5. Form Registry و اتصال آن به عملیات واقعی را تکمیل کن.
-
-
-## تعریف پایان مأموریت
-مأموریت زمانی تمام است که تمام Deliverableهای بالا در شاخه خودت پیاده‌سازی شده باشند، قراردادهای تحویل مستند باشند، کد/Commitها روی همین شاخه ثبت شده باشند، STATUS دقیق و به‌روز باشد و همه وابستگی‌های باقی‌مانده به سایر دستیاران به‌صورت روشن فهرست شده باشند. اجرای تست جامع و ممیزی نهایی در ایستگاه مشترک پایانی چهار دستیار انجام می‌شود؛ آن را به‌عنوان کار انجام‌شده گزارش نکن.
+## NEXT ACTION اولیه
+قرارداد Integration v1 و اسناد مرجع AI را بخوان؛ Serviceها و Permissionهای واقعی را یک مرور کوتاه catalog کن؛ سپس Tool Registry و اولین Tool Read-only واقعی را پیاده کن.
