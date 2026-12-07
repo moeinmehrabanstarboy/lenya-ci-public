@@ -23,6 +23,7 @@ use App\Services\Payroll\CreatePayrollRuleSet;
 use App\Services\Payroll\CreatePayrollRun as CreateRun;
 use App\Services\Payroll\LockPayrollPeriod;
 use App\Services\Payroll\PostPayrollRunToLedger;
+use App\Services\Payroll\PayrollRunCorrectionService;
 use App\Services\Payroll\PayrollTimeEntryService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -997,6 +998,280 @@ class CalculatePayrollRunTest extends TestCase
             'event_key' => 'payroll.period.locked',
             'subject_id' => $period->getKey(),
         ]);
+    }
+
+
+    public function test_payroll_correction_rejects_float_and_unbalanced_accounting_deltas(): void
+    {
+        [$owner, , $workspace, , , , , $employee, $slip, , $chart] =
+            $this->createPostedLockedPayrollRunForCorrection('validation');
+
+        app(CurrentTenant::class)->set(app(CurrentTenant::class)->require());
+        $service = app(PayrollRunCorrectionService::class);
+        $base = [
+            'run_id' => (int) DB::table('payroll_slips')->where('id', $slip->id)->value('run_id'),
+            'reason' => 'اصلاح مزایای ثبت‌شده',
+        ];
+        $earning = [
+            'original_slip_id' => (int) $slip->id,
+            'correction_type' => 'earning',
+            'component_code' => 'BONUS_ADJUSTMENT',
+            'description' => 'اصلاح مزایا',
+            'amount_delta' => '500',
+            'chart_account_id' => (int) $chart['6000']->id,
+        ];
+        $netPayable = [
+            'original_slip_id' => (int) $slip->id,
+            'correction_type' => 'other',
+            'component_code' => 'NET_PAYABLE',
+            'description' => 'افزایش خالص پرداختنی',
+            'amount_delta' => '500',
+            'chart_account_id' => (int) $chart['2000']->id,
+        ];
+
+        try {
+            $service->create($workspace, $owner, [
+                ...$base,
+                'lines' => [
+                    [...$earning, 'amount_delta' => 500.0],
+                    $netPayable,
+                ],
+            ]);
+            $this->fail('Payroll correction amounts must be exact integer or decimal strings, never floats.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('lines.0.amount_delta', $exception->errors());
+        }
+
+        try {
+            $service->create($workspace, $owner, [
+                ...$base,
+                'lines' => [$earning],
+            ]);
+            $this->fail('A payroll correction must balance its debit and credit deltas.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('lines', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_run_corrections', 0);
+        $this->assertDatabaseCount('payroll_run_correction_lines', 0);
+    }
+
+    public function test_payroll_correction_requires_an_independent_reviewer_and_posts_one_balanced_replacement(): void
+    {
+        [$owner, $reviewer, $tenant, $workspace, $branch, $run, $employee, $slip, $originalEntry, $chart] =
+            $this->createPostedLockedPayrollRunForCorrection('maker-checker');
+
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(PayrollRunCorrectionService::class);
+        $correction = $service->create($workspace, $owner, [
+            'run_id' => (int) $run->getKey(),
+            'reason' => 'اصلاح مزایای ثبت‌شده',
+            'lines' => [
+                [
+                    'original_slip_id' => (int) $slip->id,
+                    'correction_type' => 'earning',
+                    'component_code' => 'BONUS_ADJUSTMENT',
+                    'description' => 'اصلاح مزایا',
+                    'amount_delta' => '500',
+                    'chart_account_id' => (int) $chart['6000']->id,
+                ],
+                [
+                    'original_slip_id' => (int) $slip->id,
+                    'correction_type' => 'other',
+                    'component_code' => 'NET_PAYABLE',
+                    'description' => 'افزایش خالص پرداختنی',
+                    'amount_delta' => '500',
+                    'chart_account_id' => (int) $chart['2000']->id,
+                ],
+            ],
+        ]);
+
+        $originalGross = (string) $slip->gross_amount;
+        $originalNet = (string) $slip->net_amount;
+        $service->submit($workspace, $owner, (int) $correction->getKey());
+
+        try {
+            $service->approve($workspace, $owner, (int) $correction->getKey());
+            $this->fail('The correction creator must not approve their own submission.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('correction', $exception->errors());
+        }
+
+        $approved = $service->approve($workspace, $reviewer, (int) $correction->getKey());
+        $this->assertSame('approved', $approved->status);
+        $this->assertSame((int) $reviewer->getKey(), (int) $approved->reviewed_by);
+
+        $posted = $service->post($workspace, $owner, (int) $correction->getKey());
+        $this->assertSame('posted', $posted->status);
+        $this->assertNotNull($posted->reversal_journal_entry_id);
+        $this->assertNotNull($posted->journal_entry_id);
+        $this->assertNotSame((int) $originalEntry->getKey(), (int) $posted->journal_entry_id);
+
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $posted->reversal_journal_entry_id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $originalEntry->getKey(),
+        ]);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $posted->journal_entry_id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'type' => 'journal',
+        ]);
+
+        $this->assertDatabaseHas('payroll_slips', [
+            'id' => $slip->id,
+            'gross_amount' => $originalGross,
+            'net_amount' => $originalNet,
+        ]);
+        $this->assertSame(
+            (int) $originalEntry->getKey(),
+            (int) DB::table('payroll_runs')->where('id', $run->getKey())->value('journal_entry_id'),
+        );
+
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payroll_slip_id', $slip->id)
+            ->first();
+        $this->assertNotNull($payable);
+        $this->assertSame('11500.0000', (string) $payable->total_amount);
+        $this->assertSame((int) $posted->journal_entry_id, (int) $payable->journal_entry_id);
+        $this->assertDatabaseHas('payroll_payable_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'payable_id' => $payable->id,
+            'payroll_slip_id' => $slip->id,
+            'event_type' => 'correction_adjusted',
+            'to_amount' => '11500.0000',
+        ]);
+
+        $this->assertDatabaseHas('payroll_run_correction_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'correction_id' => $correction->getKey(),
+            'event_key' => 'posted',
+            'actor_user_id' => $owner->getKey(),
+        ]);
+
+        $replay = $service->post($workspace, $owner, (int) $correction->getKey());
+        $this->assertSame($posted->reversal_journal_entry_id, $replay->reversal_journal_entry_id);
+        $this->assertSame($posted->journal_entry_id, $replay->journal_entry_id);
+        $this->assertSame(3, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertSame(1, DB::table('payroll_payable_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payable_id', $payable->id)
+            ->where('event_type', 'correction_adjusted')
+            ->count());
+    }
+
+    /**
+     * @return array{0:User,1:User,2:Tenant,3:Workspace,4:Branch,5:PayrollRun,6:PayrollEmployee,7:object,8:LedgerEntry,9:Collection}
+     */
+    private function createPostedLockedPayrollRunForCorrection(string $suffix): array
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll correction '.$suffix);
+        $reviewer = $this->ruleReviewer;
+        $this->assertNotNull($reviewer);
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'IRR',
+                'currency_precision' => 0,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $employee = $this->createActiveEmployee(
+            $workspace,
+            $owner,
+            (int) $branch->getKey(),
+            'PAY-CORR-'.$suffix,
+        );
+        $this->createPayrollComponent($workspace, $owner, 'ALLOWANCE', 'مزایای ماهانه', 'earning', false, false);
+        $this->createPayrollComponent($workspace, $owner, 'ADVANCE', 'مساعده', 'deduction', false, false);
+        $this->createActiveRules($workspace, $owner);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-CORR-'.$suffix,
+            'title' => 'دوره حقوق اصلاحیه '.$suffix,
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-correction-'.$suffix,
+        ]);
+        $calculated = app(CalculatePayrollRun::class)->execute($workspace, $owner, (int) $run->getKey(), [
+            'employee_inputs' => [[
+                'employee_id' => $employee->getKey(),
+                'earnings' => [[
+                    'code' => 'ALLOWANCE',
+                    'description' => 'مزایای ماهانه',
+                    'amount' => '2000',
+                    'is_taxable' => false,
+                    'is_insurable' => false,
+                ]],
+                'deductions' => [[
+                    'code' => 'ADVANCE',
+                    'description' => 'مساعده',
+                    'amount' => '1000',
+                    'is_taxable' => false,
+                    'is_insurable' => false,
+                ]],
+            ]],
+        ]);
+        $this->assertSame('calculated', $calculated->status);
+
+        $approved = app(ApprovePayrollRun::class)->execute($workspace, $owner, (int) $run->getKey());
+        $chart = collect(app(ChartOfAccounts::class)->ensure($workspace, $owner))->keyBy('code');
+        $posted = app(PostPayrollRunToLedger::class)->execute($workspace, $owner, (int) $run->getKey(), [
+            'chart_accounts' => [
+                'payroll_expense' => (int) $chart['6000']->id,
+                'employer_insurance_expense' => (int) $chart['6000']->id,
+                'net_payable' => (int) $chart['2000']->id,
+                'income_tax_payable' => (int) $chart['2300']->id,
+                'employee_insurance_payable' => (int) $chart['2100']->id,
+                'employer_insurance_payable' => (int) $chart['2100']->id,
+                'deduction_accounts' => ['ADVANCE' => (int) $chart['1100']->id],
+            ],
+        ]);
+        $lockedPeriod = app(LockPayrollPeriod::class)->execute(
+            $workspace,
+            $owner,
+            (int) $period->getKey(),
+        );
+        $this->assertSame('locked', $lockedPeriod->status);
+
+        $slip = DB::table('payroll_slips')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('run_id', $run->getKey())
+            ->first();
+        $this->assertNotNull($slip);
+
+        return [
+            $owner,
+            $reviewer,
+            $tenant,
+            $workspace,
+            $branch,
+            $run->refresh(),
+            $employee,
+            $slip,
+            $posted,
+            $chart,
+        ];
     }
 
     private function createPayrollComponent(
