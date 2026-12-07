@@ -80,7 +80,7 @@ void test('supporting vertical list pages provide accessible filters, live resul
         ) {
             assert.match(
                 pageSource,
-                /export \\{ default \\} from '\\.\\.\\/live\\/(customers|suppliers)'/,
+                /export \{ default \} from '\.\.\/live\/(customers|suppliers)'/,
                 'Store directory must delegate to the live shared-operations page: ' + path,
             );
             source = read(
@@ -89,7 +89,7 @@ void test('supporting vertical list pages provide accessible filters, live resul
         } else if (path === 'resources/js/pages/verticals/hospitality/rates/index.tsx') {
             assert.match(
                 pageSource,
-                /export \\{ default \\} from '\\.\\/live'/,
+                /export \{ default \} from '\.\.\/live'/,
                 'Hospitality rates must delegate to the canonical live page.',
             );
             source = read('resources/js/pages/verticals/hospitality/live/index.tsx');
