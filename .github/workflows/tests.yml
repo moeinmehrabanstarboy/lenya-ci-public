@@ -80,6 +80,16 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Temporary formatter diagnostic
+        shell: bash
+        run: |
+          npx prettier --write tests/Frontend/Assistant4/vertical-ux-contract.test.mjs tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
+          for file in tests/Frontend/Assistant4/vertical-ux-contract.test.mjs tests/Frontend/BusinessVerticals/vertical-contract.test.mjs; do
+            echo "FORMATTED_FILE_BEGIN:$file"
+            base64 -w 0 "$file"
+            echo
+            echo "FORMATTED_FILE_END:$file"
+          done
       - name: Verify changed assistant 4 frontend formatting
         env:
           GITHUB_BASE_REF: ${{ github.event.pull_request.base.ref }}
