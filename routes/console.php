@@ -34,22 +34,38 @@ Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
                         return;
                     }
 
-                    DB::table('tax_invoice_submission_attempts')
+                    $attempt = DB::table('tax_invoice_submission_attempts')
                         ->where('tenant_id', $submission->tenant_id)
                         ->where('workspace_id', $submission->workspace_id)
                         ->where('submission_id', $submission->id)
                         ->where('lease_token', $submission->dispatch_lease_token)
-                        ->whereIn('status', ['claimed', 'dispatching'])
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $attempt || ! in_array((string) $attempt->status, ['claimed', 'dispatching'], true)) {
+                        return;
+                    }
+
+                    $uncertain = $attempt->status === 'dispatching';
+                    $dead = ! $uncertain && (int) $attempt->attempt_number >= (int) $submission->max_attempts;
+                    $target = $uncertain
+                        ? 'reconciliation_required'
+                        : ($dead ? 'dead_letter' : 'retry_scheduled');
+                    $delay = min(21600, 30 * (2 ** min(10, (int) $attempt->attempt_number - 1)));
+                    $retryAt = $target === 'retry_scheduled' ? now()->addSeconds($delay) : null;
+
+                    DB::table('tax_invoice_submission_attempts')
+                        ->where('id', $attempt->id)
                         ->update([
-                            'status' => 'lease_expired',
-                            'error_code' => 'lease_expired',
-                            'error_message' => 'Worker lease expired before the attempt was finalized.',
+                            'status' => $uncertain ? 'reconciliation_required' : 'lease_expired',
+                            'error_code' => $uncertain ? 'dispatch_outcome_unknown' : 'lease_expired',
+                            'error_message' => $uncertain
+                                ? 'The worker lease expired after dispatch began; automatic resend is blocked.'
+                                : 'Worker lease expired before dispatch began.',
                             'completed_at' => now(),
+                            'next_retry_at' => $retryAt,
                             'updated_at' => now(),
                         ]);
-
-                    $dead = (int) $submission->attempts >= (int) $submission->max_attempts;
-                    $target = $dead ? 'dead_letter' : 'retry_scheduled';
 
                     DB::table('tax_invoice_outbox')
                         ->where('tenant_id', $submission->tenant_id)
@@ -57,12 +73,14 @@ Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
                         ->where('id', $submission->id)
                         ->update([
                             'status' => $target,
-                            'next_attempt_at' => $dead ? null : now(),
+                            'next_attempt_at' => $retryAt,
                             'dead_lettered_at' => $dead ? now() : null,
                             'dispatch_lease_token' => null,
                             'dispatch_locked_until' => null,
-                            'last_error_code' => 'lease_expired',
-                            'last_error_message' => 'Dispatch worker lease expired.',
+                            'last_error_code' => $uncertain ? 'dispatch_outcome_unknown' : 'lease_expired',
+                            'last_error_message' => $uncertain
+                                ? 'ارسال آغاز شده اما نتیجه آن نامشخص است؛ ارسال مجدد خودکار مسدود شد.'
+                                : 'قفل پیش از شروع ارسال منقضی شد؛ تلاش مجدد با تأخیر افزایشی زمان‌بندی شد.',
                             'updated_at' => now(),
                         ]);
 
@@ -70,13 +88,17 @@ Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
                         'tenant_id' => $submission->tenant_id,
                         'workspace_id' => $submission->workspace_id,
                         'submission_id' => $submission->id,
-                        'event_key' => $dead ? 'dispatch_dead_lettered' : 'dispatch_lease_recovered',
+                        'event_key' => $uncertain
+                            ? 'dispatch_reconciliation_required'
+                            : ($dead ? 'dispatch_dead_lettered' : 'dispatch_retry_scheduled'),
                         'from_status' => (string) $submission->status,
                         'to_status' => $target,
-                        'response_code' => 'lease_expired',
-                        'response_summary' => $dead
-                            ? 'قفل منقضی شد و حداکثر تلاش‌ها به پایان رسیده است.'
-                            : 'قفل منقضی‌شده آزاد و ارسال برای تلاش مجدد آماده شد.',
+                        'response_code' => $uncertain ? 'dispatch_outcome_unknown' : 'lease_expired',
+                        'response_summary' => $uncertain
+                            ? 'نتیجه ارسال نامشخص است؛ برای جلوگیری از صورتحساب تکراری، تلاش خودکار متوقف شد.'
+                            : ($dead
+                                ? 'قفل منقضی شد و حداکثر تلاش‌ها به پایان رسیده است.'
+                                : 'قفل پیش از ارسال منقضی شد؛ تلاش مجدد با تأخیر افزایشی زمان‌بندی شد.'),
                         'actor_user_id' => null,
                         'occurred_at' => now(),
                         'created_at' => now(),
