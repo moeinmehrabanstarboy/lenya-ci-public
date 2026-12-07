@@ -1,10 +1,10 @@
 <?php
 
-namespace Tests\\Unit\\Tax;
+namespace Tests\Unit\Tax;
 
-use App\\Services\\Tax\\Protocol\\TaxMoadianV11InvoiceSchemaNormalizer;
+use App\Services\Tax\Protocol\TaxMoadianV11InvoiceSchemaNormalizer;
 use InvalidArgumentException;
-use Tests\\TestCase;
+use Tests\TestCase;
 
 class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
 {
