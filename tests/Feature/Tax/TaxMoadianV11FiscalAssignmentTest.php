@@ -632,9 +632,9 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             .$jwtPart(json_encode(['exp' => time() + 3600], JSON_THROW_ON_ERROR))
             .'.signature';
 
-        Http::fake(function ($request) use ($invoiceUid, $encryptionKeyId, $serverPublicKeyDer, $providerReference, $token): \Illuminate\Http\Client\Response {
-            if (str_contains($request->url(), '/sync/GET_SERVER_INFORMATION')) {
-                return Http::response([
+        Http::fake([
+            'tp.tax.gov.ir/*' => Http::sequence()
+                ->push([
                     'result' => [
                         'packetType' => 'SERVER_INFORMATION',
                         'data' => [
@@ -647,31 +647,22 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
                             ]],
                         ],
                     ],
-                ], 200);
-            }
-
-            if (str_contains($request->url(), '/sync/GET_TOKEN')) {
-                return Http::response([
+                ], 200)
+                ->push([
                     'result' => [
                         'packetType' => 'TOKEN_RESULT',
                         'data' => ['token' => $token, 'expiresIn' => time() + 3600],
                     ],
-                ], 200);
-            }
-
-            if (str_contains($request->url(), '/async/normal-enqueue')) {
-                return Http::response([
+                ], 200)
+                ->push([
                     'result' => [[
                         'uid' => $invoiceUid,
                         'referenceNumber' => $providerReference,
                         'errorCode' => null,
                         'errorDetail' => null,
                     ]],
-                ], 200);
-            }
-
-            return Http::response(['message' => 'Unexpected test URL'], 404);
-        });
+                ], 200),
+        ]);
 
         config([
             'tax.self_tsp.enabled' => true,
