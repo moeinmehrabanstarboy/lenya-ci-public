@@ -228,6 +228,20 @@ class StoreCatalogExtensionService
 
     private function audit(int $tenantId, int $workspaceId, User $actor, string $event, string $subject, int $id, array $metadata = []): void
     {
+        if (array_key_exists('branch_id', $metadata) && $metadata['branch_id'] !== null) {
+            $branchId = filter_var($metadata['branch_id'], FILTER_VALIDATE_INT);
+
+            if ($branchId === false || $branchId < 1 || ! DB::table('branches')
+                ->where('id', $branchId)
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->exists()) {
+                throw new AuthorizationException('Audit branch does not belong to the active Tenant and Workspace.');
+            }
+
+            $metadata['branch_id'] = $branchId;
+        }
+
         AuditEvent::query()->create([
             'tenant_id' => $tenantId,
             'workspace_id' => $workspaceId,
@@ -408,13 +422,6 @@ class StoreCatalogExtensionService
             ->orderBy('name')
             ->get();
 
-        $priceItems = DB::table('operations_price_list_items')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->whereIn('price_list_id', $priceLists->pluck('id'))
-            ->get()
-            ->groupBy('price_list_id');
-
         $workspaceRole = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -422,7 +429,21 @@ class StoreCatalogExtensionService
             ->where('status', 'active')
             ->value('role');
         $canManageWorkspaceCatalog = $this->permissions->allows((string) $workspaceRole, 'operations.manage', (int) $workspace->getKey());
-        $canViewFinance = $this->permissions->allows((string) $workspaceRole, 'finance.view', (int) $workspace->getKey());
+        $canViewFinance = $workspaceRole !== null && (
+            $this->permissions->allows((string) $workspaceRole, 'finance.view', (int) $workspace->getKey())
+            || $this->permissions->allows((string) $workspaceRole, 'finance.manage', (int) $workspace->getKey())
+        );
+
+        $priceItems = DB::table('operations_price_list_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('price_list_id', $priceLists->pluck('id'))
+            ->get([
+                'price_list_id',
+                'product_id',
+                ...($canViewFinance ? ['unit_price'] : []),
+            ])
+            ->groupBy('price_list_id');
 
         $branchMemberships = DB::table('branch_memberships')
             ->where('tenant_id', $tenant->getKey())
@@ -618,6 +639,7 @@ class StoreCatalogExtensionService
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'canViewFinancials' => $canViewFinance,
             'canManageCatalog' => $canManageWorkspaceCatalog,
             'canManagePriceLists' => $canManageWorkspaceCatalog || $manageableBranchIds !== [],
             'manageableBranchIds' => $manageableBranchIds,
@@ -645,7 +667,7 @@ class StoreCatalogExtensionService
             ],
             'warehouses' => $warehouses,
             'balances' => $balances,
-            'priceLists' => $priceLists->map(function (object $list) use ($priceItems): array {
+            'priceLists' => $priceLists->map(function (object $list) use ($priceItems, $canViewFinance): array {
                 return [
                     'id' => (int) $list->id,
                     'branchId' => $list->branch_id === null ? null : (int) $list->branch_id,
@@ -655,10 +677,12 @@ class StoreCatalogExtensionService
                     'validFrom' => $list->valid_from,
                     'validUntil' => $list->valid_until,
                     'status' => $list->status,
-                    'items' => $priceItems->get($list->id, collect())->map(fn (object $item): array => [
-                        'productId' => (int) $item->product_id,
-                        'unitPrice' => (string) $item->unit_price,
-                    ])->values(),
+                    'items' => $priceItems->get($list->id, collect())->map(function (object $item) use ($canViewFinance): array {
+                        return [
+                            'productId' => (int) $item->product_id,
+                            ...($canViewFinance ? ['unitPrice' => (string) $item->unit_price] : []),
+                        ];
+                    })->values(),
                 ];
             })->values(),
             'barcodeUniqueness' => 'workspace',
@@ -668,6 +692,16 @@ class StoreCatalogExtensionService
     public function productDetail(int $workspaceId, int $productId, User $actor): array
     {
         [$tenant, $workspace, $allowedBranchIds] = $this->context($workspaceId, $actor);
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        $canViewFinance = $workspaceRole !== null && (
+            $this->permissions->allows((string) $workspaceRole, 'finance.view', (int) $workspace->getKey())
+            || $this->permissions->allows((string) $workspaceRole, 'finance.manage', (int) $workspace->getKey())
+        );
 
         $product = DB::table('operations_products')
             ->where('tenant_id', $tenant->getKey())
@@ -830,25 +864,30 @@ class StoreCatalogExtensionService
             }))
             ->orderBy('lists.name')
             ->get([
-                'items.product_id', 'items.unit_price', 'lists.id as price_list_id',
+                'items.product_id',
+                ...($canViewFinance ? ['items.unit_price'] : []),
+                'lists.id as price_list_id',
                 'lists.code', 'lists.name', 'lists.currency', 'lists.branch_id',
                 'lists.valid_from', 'lists.valid_until',
             ])
-            ->map(fn (object $item): array => [
-                'productId' => (int) $item->product_id,
-                'priceListId' => (int) $item->price_list_id,
-                'priceListCode' => $item->code,
-                'priceListName' => $item->name,
-                'currency' => $item->currency,
-                'branchId' => $item->branch_id === null ? null : (int) $item->branch_id,
-                'validFrom' => $item->valid_from,
-                'validUntil' => $item->valid_until,
-                'unitPrice' => (string) $item->unit_price,
-            ])
+            ->map(function (object $item) use ($canViewFinance): array {
+                return [
+                    'productId' => (int) $item->product_id,
+                    'priceListId' => (int) $item->price_list_id,
+                    'priceListCode' => $item->code,
+                    'priceListName' => $item->name,
+                    'currency' => $item->currency,
+                    'branchId' => $item->branch_id === null ? null : (int) $item->branch_id,
+                    'validFrom' => $item->valid_from,
+                    'validUntil' => $item->valid_until,
+                    ...($canViewFinance ? ['unitPrice' => (string) $item->unit_price] : []),
+                ];
+            })
             ->values();
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
+            'canViewFinancials' => $canViewFinance,
             'productId' => $productId,
             'product' => $variants->firstWhere('id', $productId),
             'parent' => $variants->firstWhere('id', $parentId),
@@ -1711,6 +1750,7 @@ class StoreCatalogExtensionService
             }
 
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.price_list.item_set', 'operations_price_list', $priceListId, [
+                'branch_id' => $list->branch_id === null ? null : (int) $list->branch_id,
                 'product_id' => $productId, 'unit_price' => $price, 'currency' => $list->currency,
             ]);
         });
@@ -1876,6 +1916,7 @@ class StoreCatalogExtensionService
             }
 
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.stock.reserved', 'operations_sales_order', $orderId, [
+                'branch_id' => $order->branch_id === null ? null : (int) $order->branch_id,
                 'reservation_count' => count($records),
             ]);
 
@@ -1981,6 +2022,7 @@ class StoreCatalogExtensionService
             }
 
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.stock.reservations_released', 'operations_sales_order', $orderId, [
+                'branch_id' => $order->branch_id === null ? null : (int) $order->branch_id,
                 'reservation_count' => $reservations->count(),
             ]);
         });

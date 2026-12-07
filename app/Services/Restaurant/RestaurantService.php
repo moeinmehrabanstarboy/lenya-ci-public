@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Operations\SharedOperationsService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
@@ -33,6 +34,7 @@ class RestaurantService
         private readonly RecordAuditEvent $auditEvents,
         private readonly WorkspacePermission $permissions,
         private readonly RecordFinancialTransaction $financialTransactions,
+        private readonly SharedOperationsService $operations,
     ) {}
 
     private function context(
@@ -270,7 +272,8 @@ class RestaurantService
             ->writableBusinessWorkspaceIds($tenant)
             ->contains((int) $workspace->getKey());
         $canManage = $canManage && $isWorkspaceWritable;
-        $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey());
+        $canViewFinance = $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey())
+            || $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
         $canSettle = $isWorkspaceWritable
             && $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
         $reservationNow = now()->utc();
@@ -297,23 +300,45 @@ class RestaurantService
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('order_id', $orders->pluck('id'))
             ->orderBy('id')
-            ->get()
+            ->get([
+                'id',
+                'tenant_id',
+                'workspace_id',
+                'order_id',
+                'menu_item_id',
+                'item_name',
+                'quantity',
+                ...($canViewFinance ? ['unit_price'] : []),
+                'currency',
+                'notes',
+                'created_at',
+                'updated_at',
+            ])
             ->groupBy('order_id');
         $orderItemModifiers = DB::table('restaurant_order_item_modifiers')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('order_item_id', $orderItems->flatten()->pluck('id'))
             ->orderBy('id')
-            ->get(['id', 'order_item_id', 'modifier_name', 'price_delta', 'currency'])
+            ->get([
+                'id',
+                'order_item_id',
+                'modifier_name',
+                ...($canViewFinance ? ['price_delta'] : []),
+                'currency',
+            ])
             ->groupBy('order_item_id');
 
-        $settlements = DB::table('restaurant_order_settlements')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->whereIn('order_id', $orders->pluck('id'))
-            ->whereNull('bill_id')
-            ->get()
-            ->keyBy('order_id');
+        $settlements = $canViewFinance
+            ? DB::table('restaurant_order_settlements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('order_id', $orders->pluck('id'))
+                ->whereNull('bill_id')
+                ->get(['id', 'order_id', 'amount', 'currency', 'settled_at', 'ledger_entry_id'])
+                ->keyBy('order_id')
+            : collect();
 
         $billRows = $canViewFinance
             ? DB::table('restaurant_order_bills')
@@ -409,6 +434,7 @@ class RestaurantService
                 'name' => $branch->name,
             ],
             'canManage' => $canManage,
+            'restaurantInventory' => $this->restaurantInventoryPageData($tenant, $workspace, $branch, $canManage),
             'configurationEvents' => $configurationEvents,
             'menuCategories' => $scope(DB::table('restaurant_menu_categories'))
                 ->orderBy('sort_order')
@@ -428,12 +454,24 @@ class RestaurantService
                     'restaurant_menu_items.category_id',
                     'restaurant_menu_items.name',
                     'restaurant_menu_items.description',
-                    'restaurant_menu_items.price',
+                    ...($canViewFinance ? ['restaurant_menu_items.price'] : []),
                     'restaurant_menu_items.currency',
                     'restaurant_menu_items.is_available',
                     'restaurant_menu_items.revision',
                     'categories.status as category_status',
-                ]),
+                ])
+                ->map(fn (object $item): array => [
+                    'id' => (int) $item->id,
+                    'category_id' => (int) $item->category_id,
+                    'name' => $item->name,
+                    'description' => $item->description,
+                    'price' => $canViewFinance && isset($item->price) ? (string) $item->price : null,
+                    'currency' => $item->currency,
+                    'is_available' => (bool) $item->is_available,
+                    'revision' => (int) $item->revision,
+                    'category_status' => $item->category_status,
+                ])
+                ->values(),
             'modifierGroups' => $scope(DB::table('restaurant_modifier_groups'))
                 ->orderBy('name')
                 ->get(['id', 'name', 'min_selections', 'max_selections', 'status', 'revision']),
@@ -450,12 +488,23 @@ class RestaurantService
                     'restaurant_modifiers.id',
                     'restaurant_modifiers.group_id',
                     'restaurant_modifiers.name',
-                    'restaurant_modifiers.price_delta',
+                    ...($canViewFinance ? ['restaurant_modifiers.price_delta'] : []),
                     'restaurant_modifiers.currency',
                     'restaurant_modifiers.is_available',
                     'restaurant_modifiers.revision',
                     'groups.status as group_status',
-                ]),
+                ])
+                ->map(fn (object $modifier): array => [
+                    'id' => (int) $modifier->id,
+                    'group_id' => (int) $modifier->group_id,
+                    'name' => $modifier->name,
+                    'price_delta' => $canViewFinance && isset($modifier->price_delta) ? (string) $modifier->price_delta : null,
+                    'currency' => $modifier->currency,
+                    'is_available' => (bool) $modifier->is_available,
+                    'revision' => (int) $modifier->revision,
+                    'group_status' => $modifier->group_status,
+                ])
+                ->values(),
             'menuItemModifierGroups' => $scope(DB::table('restaurant_menu_item_modifier_groups'))
                 ->orderBy('menu_item_id')
                 ->get(['menu_item_id', 'group_id']),
@@ -530,11 +579,15 @@ class RestaurantService
                 'items' => $orderItems->get($order->id, collect())
                     ->map(fn (object $item): array => [
                         ...(array) $item,
-                        'unit_price' => $canViewFinance ? (string) $item->unit_price : null,
+                        'unit_price' => $canViewFinance && isset($item->unit_price)
+                            ? (string) $item->unit_price
+                            : null,
                         'modifiers' => $orderItemModifiers->get($item->id, collect())
                             ->map(fn (object $modifier): array => [
                                 ...(array) $modifier,
-                                'price_delta' => $canViewFinance ? (string) $modifier->price_delta : null,
+                                'price_delta' => $canViewFinance && isset($modifier->price_delta)
+                                    ? (string) $modifier->price_delta
+                                    : null,
                             ])
                             ->values(),
                     ])
@@ -599,6 +652,659 @@ class RestaurantService
                     ->values(),
             ])->values(),
         ];
+    }
+
+    /**
+     * Return branch-scoped operational stock and the latest immutable recipes.
+     * Financial valuation is deliberately omitted from this payload.
+     */
+    private function restaurantInventoryPageData(
+        $tenant,
+        Workspace $workspace,
+        object $branch,
+        bool $canManage,
+    ): array {
+        if (! $canManage) {
+            return [
+                'canManage' => false,
+                'warehouseId' => null,
+                'settingRevision' => null,
+                'warehouses' => [],
+                'products' => [],
+                'recipes' => [],
+            ];
+        }
+
+        $setting = DB::table('restaurant_inventory_settings')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->first();
+
+        $warehouses = DB::table('operations_warehouses')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get(['id', 'name', 'code'])
+            ->map(fn (object $warehouse): array => [
+                'id' => (int) $warehouse->id,
+                'name' => (string) $warehouse->name,
+                'code' => (string) $warehouse->code,
+            ])->values()->all();
+
+        $products = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->where('type', 'product')
+            ->where('track_inventory', true)
+            ->orderBy('name')
+            ->get(['id', 'sku', 'name', 'unit']);
+
+        $balances = collect();
+        if ($setting !== null) {
+            $balances = DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('warehouse_id', $setting->warehouse_id)
+                ->whereIn('product_id', $products->pluck('id'))
+                ->get(['product_id', 'quantity', 'reserved_quantity'])
+                ->keyBy('product_id');
+        }
+
+        $menuItemIds = DB::table('restaurant_menu_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        $recipes = collect();
+        if ($menuItemIds !== []) {
+            $latest = DB::table('restaurant_menu_item_recipes')
+                ->select('menu_item_id', DB::raw('MAX(revision) as latest_revision'))
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('menu_item_id', $menuItemIds)
+                ->groupBy('menu_item_id');
+
+            $recipes = DB::table('restaurant_menu_item_recipes as recipes')
+                ->joinSub($latest, 'latest_recipes', function ($join): void {
+                    $join->on('latest_recipes.menu_item_id', '=', 'recipes.menu_item_id')
+                        ->on('latest_recipes.latest_revision', '=', 'recipes.revision');
+                })
+                ->where('recipes.tenant_id', $tenant->getKey())
+                ->where('recipes.workspace_id', $workspace->getKey())
+                ->orderBy('recipes.menu_item_id')
+                ->get([
+                    'recipes.id',
+                    'recipes.menu_item_id',
+                    'recipes.revision',
+                    'recipes.is_active',
+                ]);
+        }
+
+        $ingredients = collect();
+        if ($recipes->isNotEmpty()) {
+            $ingredients = DB::table('restaurant_menu_item_recipe_ingredients as ingredients')
+                ->join('operations_products as products', function ($join): void {
+                    $join->on('products.id', '=', 'ingredients.product_id')
+                        ->on('products.tenant_id', '=', 'ingredients.tenant_id')
+                        ->on('products.workspace_id', '=', 'ingredients.workspace_id');
+                })
+                ->where('ingredients.tenant_id', $tenant->getKey())
+                ->where('ingredients.workspace_id', $workspace->getKey())
+                ->whereIn('ingredients.recipe_id', $recipes->pluck('id'))
+                ->orderBy('ingredients.sort_order')
+                ->orderBy('products.name')
+                ->get([
+                    'ingredients.recipe_id',
+                    'ingredients.product_id',
+                    'ingredients.quantity_per_serving',
+                    'ingredients.unit_snapshot',
+                    'products.name as product_name',
+                ])
+                ->groupBy('recipe_id');
+        }
+
+        return [
+            'canManage' => true,
+            'warehouseId' => $setting === null ? null : (int) $setting->warehouse_id,
+            'settingRevision' => $setting === null ? 0 : (int) $setting->revision,
+            'warehouses' => $warehouses,
+            'products' => $products->map(function (object $product) use ($balances): array {
+                $balance = $balances->get($product->id);
+                $available = $balance === null
+                    ? '0.0000'
+                    : Decimal::subtract(
+                        (string) $balance->quantity,
+                        (string) ($balance->reserved_quantity ?? '0.0000'),
+                    );
+
+                return [
+                    'id' => (int) $product->id,
+                    'sku' => (string) $product->sku,
+                    'name' => (string) $product->name,
+                    'unit' => (string) $product->unit,
+                    'availableQuantity' => $available,
+                ];
+            })->values()->all(),
+            'recipes' => $recipes->map(fn (object $recipe): array => [
+                'menuItemId' => (int) $recipe->menu_item_id,
+                'revision' => (int) $recipe->revision,
+                'isActive' => (bool) $recipe->is_active,
+                'ingredients' => $ingredients->get($recipe->id, collect())
+                    ->map(fn (object $ingredient): array => [
+                        'productId' => (int) $ingredient->product_id,
+                        'productName' => (string) $ingredient->product_name,
+                        'quantityPerServing' => (string) $ingredient->quantity_per_serving,
+                        'unit' => (string) $ingredient->unit_snapshot,
+                    ])->values()->all(),
+            ])->values()->all(),
+        ];
+    }
+
+    /**
+     * Preview recipe requirements against the branch's current free stock.
+     *
+     * This method is read-only. Order submission remains the only operation
+     * that creates ingredient reservations.
+     *
+     * @return array{
+     *   menuItemId:int,
+     *   menuItemName:string,
+     *   recipeRevision:int,
+     *   servings:int,
+     *   warehouseId:int,
+     *   warehouseName:string,
+     *   canProduce:bool,
+     *   previewOnly:bool,
+     *   ingredients:list<array{productId:int,productName:string,requiredQuantity:string,availableQuantity:string,shortfallQuantity:string,unit:string,sufficient:bool}>
+     * }
+     */
+    public function previewMenuItemRecipeAvailability(
+        int $workspaceId,
+        int $branchId,
+        int $menuItemId,
+        int $servings,
+        User $actor,
+    ): array {
+        if ($servings < 1 || $servings > 10000) {
+            throw ValidationException::withMessages([
+                'servings' => 'تعداد پرس برای پیش‌نمایش باید بین ۱ تا ۱۰۰۰۰ باشد.',
+            ]);
+        }
+
+        [$tenant, $workspace, $branch] = $this->context(
+            $workspaceId,
+            $branchId,
+            $actor,
+            true,
+        );
+
+        $menuItem = DB::table('restaurant_menu_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $menuItemId)
+            ->first(['id', 'name', 'is_available']);
+
+        abort_unless($menuItem && (bool) $menuItem->is_available, 404);
+
+        $setting = DB::table('restaurant_inventory_settings')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->first(['warehouse_id']);
+
+        if ($setting === null) {
+            throw ValidationException::withMessages([
+                'inventory' => 'برای این شعبه هنوز انبار مواد اولیه متصل نشده است.',
+            ]);
+        }
+
+        $warehouse = DB::table('operations_warehouses')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('id', $setting->warehouse_id)
+            ->where('status', 'active')
+            ->first(['id', 'name']);
+
+        if ($warehouse === null) {
+            throw ValidationException::withMessages([
+                'inventory' => 'انبار متصل به شعبه فعال نیست؛ ابتدا اتصال انبار را اصلاح کنید.',
+            ]);
+        }
+
+        $recipe = DB::table('restaurant_menu_item_recipes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('menu_item_id', $menuItemId)
+            ->orderByDesc('revision')
+            ->first(['id', 'revision', 'is_active']);
+
+        if ($recipe === null || ! (bool) $recipe->is_active) {
+            throw ValidationException::withMessages([
+                'recipe' => 'برای این قلم منو نسخه فعال دستور مواد ذخیره نشده است.',
+            ]);
+        }
+
+        $recipeIngredientCount = DB::table('restaurant_menu_item_recipe_ingredients')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('recipe_id', $recipe->id)
+            ->count();
+
+        $ingredients = DB::table('restaurant_menu_item_recipe_ingredients as ingredients')
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'ingredients.product_id')
+                    ->on('products.tenant_id', '=', 'ingredients.tenant_id')
+                    ->on('products.workspace_id', '=', 'ingredients.workspace_id');
+            })
+            ->where('ingredients.tenant_id', $tenant->getKey())
+            ->where('ingredients.workspace_id', $workspace->getKey())
+            ->where('ingredients.recipe_id', $recipe->id)
+            ->orderBy('ingredients.sort_order')
+            ->orderBy('products.name')
+            ->get([
+                'ingredients.product_id',
+                'ingredients.quantity_per_serving',
+                'ingredients.unit_snapshot',
+                'products.name as product_name',
+                'products.status as product_status',
+                'products.type as product_type',
+                'products.track_inventory',
+                'products.unit as current_unit',
+            ]);
+
+        if (
+            $recipeIngredientCount < 1
+            || $ingredients->count() !== $recipeIngredientCount
+            || $ingredients->contains(fn (object $ingredient): bool => (
+                $ingredient->product_status !== 'active'
+                || $ingredient->product_type !== 'product'
+                || ! (bool) $ingredient->track_inventory
+                || (string) $ingredient->current_unit !== (string) $ingredient->unit_snapshot
+            ))
+        ) {
+            throw ValidationException::withMessages([
+                'recipe' => 'یکی از مواد اولیه دستور فعال نیست یا مشخصات واحد آن تغییر کرده است؛ ابتدا دستور مواد را بازبینی کنید.',
+            ]);
+        }
+
+        $balances = DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('warehouse_id', $warehouse->id)
+            ->whereIn('product_id', $ingredients->pluck('product_id'))
+            ->get(['product_id', 'quantity', 'reserved_quantity'])
+            ->keyBy('product_id');
+
+        $canProduce = true;
+        $previewIngredients = $ingredients->map(function (object $ingredient) use (
+            $balances,
+            $servings,
+            &$canProduce,
+        ): array {
+            try {
+                $required = Decimal::multiply(
+                    (string) $ingredient->quantity_per_serving,
+                    (string) $servings,
+                );
+            } catch (\InvalidArgumentException) {
+                throw ValidationException::withMessages([
+                    'servings' => 'مقدار موردنیاز مواد از محدوده عددی پشتیبانی‌شده بیشتر است.',
+                ]);
+            }
+
+            $balance = $balances->get($ingredient->product_id);
+            $available = $balance === null
+                ? '0.0000'
+                : Decimal::subtract(
+                    (string) $balance->quantity,
+                    (string) ($balance->reserved_quantity ?? '0.0000'),
+                );
+            $sufficient = Decimal::compare($available, $required) >= 0;
+            $shortfall = $sufficient
+                ? '0.0000'
+                : Decimal::subtract($required, $available);
+
+            if (! $sufficient) {
+                $canProduce = false;
+            }
+
+            return [
+                'productId' => (int) $ingredient->product_id,
+                'productName' => (string) $ingredient->product_name,
+                'requiredQuantity' => $required,
+                'availableQuantity' => $available,
+                'shortfallQuantity' => $shortfall,
+                'unit' => (string) $ingredient->unit_snapshot,
+                'sufficient' => $sufficient,
+            ];
+        })->values()->all();
+
+        return [
+            'menuItemId' => (int) $menuItem->id,
+            'menuItemName' => (string) $menuItem->name,
+            'recipeRevision' => (int) $recipe->revision,
+            'servings' => $servings,
+            'warehouseId' => (int) $warehouse->id,
+            'warehouseName' => (string) $warehouse->name,
+            'canProduce' => $canProduce,
+            'previewOnly' => true,
+            'ingredients' => $previewIngredients,
+        ];
+    }
+
+    public function setInventoryWarehouse(
+        int $workspaceId,
+        int $branchId,
+        User $actor,
+        int $warehouseId,
+        int $expectedRevision,
+        string $idempotencyKey,
+    ): void {
+        DB::transaction(function () use (
+            $workspaceId,
+            $branchId,
+            $actor,
+            $warehouseId,
+            $expectedRevision,
+            $idempotencyKey,
+        ): void {
+            [$tenant, $workspace, $branch] = $this->context(
+                $workspaceId,
+                $branchId,
+                $actor,
+                true,
+            );
+            $this->assertRestaurantIdempotencyKey($idempotencyKey);
+
+            $payloadHash = hash('sha256', json_encode([
+                'branch_id' => (int) $branch->id,
+                'warehouse_id' => $warehouseId,
+                'expected_revision' => $expectedRevision,
+                'actor_id' => (int) $actor->getKey(),
+            ], JSON_THROW_ON_ERROR));
+
+            $priorEvent = DB::table('restaurant_inventory_setting_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($priorEvent) {
+                if (! hash_equals((string) $priorEvent->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای اتصال انبار دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return;
+            }
+
+            $lockedBranch = DB::table('branches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $branch->id)
+                ->lockForUpdate()
+                ->first(['id']);
+
+            abort_unless($lockedBranch, 404);
+
+            $setting = DB::table('restaurant_inventory_settings')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->lockForUpdate()
+                ->first();
+
+            $currentRevision = $setting === null ? 0 : (int) $setting->revision;
+            if ($currentRevision !== $expectedRevision) {
+                abort(409, 'تنظیم انبار توسط کاربر دیگری تغییر کرده است؛ صفحه را تازه‌سازی کنید.');
+            }
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $warehouseId)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first(['id']);
+
+            if (! $warehouse) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'فقط انبار فعال متعلق به همین شعبه قابل انتخاب است.',
+                ]);
+            }
+
+            $nextRevision = $currentRevision + 1;
+            $previousWarehouseId = $setting === null ? null : (int) $setting->warehouse_id;
+
+            if ($setting === null) {
+                $settingId = (int) DB::table('restaurant_inventory_settings')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'branch_id' => $branch->id,
+                    'warehouse_id' => $warehouseId,
+                    'revision' => $nextRevision,
+                    'updated_by' => $actor->getKey(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            } else {
+                $settingId = (int) $setting->id;
+                DB::table('restaurant_inventory_settings')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $settingId)
+                    ->update([
+                        'warehouse_id' => $warehouseId,
+                        'revision' => $nextRevision,
+                        'updated_by' => $actor->getKey(),
+                        'updated_at' => now(),
+                    ]);
+            }
+
+            DB::table('restaurant_inventory_setting_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'setting_id' => $settingId,
+                'actor_user_id' => $actor->getKey(),
+                'from_warehouse_id' => $previousWarehouseId,
+                'to_warehouse_id' => $warehouseId,
+                'revision' => $nextRevision,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'occurred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'restaurant.inventory.warehouse_assigned',
+                $settingId,
+                [
+                    'branch_id' => (int) $branch->id,
+                    'warehouse_id' => $warehouseId,
+                    'revision' => $nextRevision,
+                ],
+            );
+        });
+    }
+
+    public function saveMenuItemRecipe(
+        int $workspaceId,
+        int $branchId,
+        int $menuItemId,
+        User $actor,
+        array $data,
+    ): int {
+        return DB::transaction(function () use ($workspaceId, $branchId, $menuItemId, $actor, $data): int {
+            [$tenant, $workspace, $branch] = $this->context(
+                $workspaceId,
+                $branchId,
+                $actor,
+                true,
+            );
+
+            $this->assertRestaurantIdempotencyKey((string) $data['idempotency_key']);
+
+            $menuItem = DB::table('restaurant_menu_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $menuItemId)
+                ->lockForUpdate()
+                ->first(['id']);
+
+            abort_unless($menuItem, 404);
+
+            $normalizedIngredients = [];
+            foreach ($data['ingredients'] as $ingredient) {
+                $productId = (int) $ingredient['product_id'];
+                try {
+                    $quantity = Decimal::add(trim((string) $ingredient['quantity_per_serving']), '0');
+                } catch (\InvalidArgumentException) {
+                    throw ValidationException::withMessages([
+                        'ingredients' => 'مقدار هر ماده اولیه باید عدد معتبر با حداکثر چهار رقم اعشار باشد.',
+                    ]);
+                }
+
+                if ($productId < 1 || Decimal::compare($quantity, '0') <= 0) {
+                    throw ValidationException::withMessages([
+                        'ingredients' => 'شناسه کالا و مقدار مصرف هر ماده اولیه باید معتبر و مثبت باشند.',
+                    ]);
+                }
+
+                $normalizedIngredients[] = [
+                    'product_id' => $productId,
+                    'quantity_per_serving' => $quantity,
+                ];
+            }
+
+            $productIds = array_column($normalizedIngredients, 'product_id');
+            if (count($productIds) !== count(array_unique($productIds))) {
+                throw ValidationException::withMessages([
+                    'ingredients' => 'هر کالا فقط یک‌بار در دستور ساخت قابل ثبت است.',
+                ]);
+            }
+
+            if ((bool) $data['is_active'] && $normalizedIngredients === []) {
+                throw ValidationException::withMessages([
+                    'ingredients' => 'برای فعال‌کردن دستور ساخت، حداقل یک ماده اولیه لازم است.',
+                ]);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'menu_item_id' => $menuItemId,
+                'is_active' => (bool) $data['is_active'],
+                'ingredients' => $normalizedIngredients,
+                'expected_revision' => (int) $data['expected_revision'],
+                'actor_id' => (int) $actor->getKey(),
+            ], JSON_THROW_ON_ERROR));
+
+            $priorRecipe = DB::table('restaurant_menu_item_recipes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $data['idempotency_key'])
+                ->first();
+
+            if ($priorRecipe) {
+                if (! hash_equals((string) $priorRecipe->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای نسخه دیگری از دستور ساخت استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $priorRecipe->id;
+            }
+
+            $latestRecipe = DB::table('restaurant_menu_item_recipes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('menu_item_id', $menuItemId)
+                ->orderByDesc('revision')
+                ->lockForUpdate()
+                ->first();
+
+            $currentRevision = $latestRecipe === null ? 0 : (int) $latestRecipe->revision;
+            if ($currentRevision !== (int) $data['expected_revision']) {
+                abort(409, 'دستور ساخت توسط کاربر دیگری تغییر کرده است؛ صفحه را تازه‌سازی کنید.');
+            }
+
+            $products = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $productIds)
+                ->where('type', 'product')
+                ->where('track_inventory', true)
+                ->where('status', 'active')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id', 'unit']);
+
+            if ($products->count() !== count($productIds)) {
+                throw ValidationException::withMessages([
+                    'ingredients' => 'تمام مواد اولیه باید کالاهای فعال و قابل ردیابی همین فضای کاری باشند.',
+                ]);
+            }
+
+            $productsById = $products->keyBy('id');
+            $nextRevision = $currentRevision + 1;
+            $recipeId = (int) DB::table('restaurant_menu_item_recipes')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'menu_item_id' => $menuItemId,
+                'revision' => $nextRevision,
+                'is_active' => (bool) $data['is_active'],
+                'idempotency_key' => $data['idempotency_key'],
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            foreach ($normalizedIngredients as $index => $ingredient) {
+                $product = $productsById->get($ingredient['product_id']);
+                DB::table('restaurant_menu_item_recipe_ingredients')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'recipe_id' => $recipeId,
+                    'product_id' => $ingredient['product_id'],
+                    'quantity_per_serving' => $ingredient['quantity_per_serving'],
+                    'unit_snapshot' => (string) $product->unit,
+                    'sort_order' => $index,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            $this->auditEvents->execute(
+                $tenant,
+                $workspace,
+                $actor,
+                'restaurant.menu.recipe_revision_created',
+                $recipeId,
+                [
+                    'branch_id' => (int) $branch->id,
+                    'menu_item_id' => $menuItemId,
+                    'revision' => $nextRevision,
+                    'ingredient_count' => count($normalizedIngredients),
+                    'is_active' => (bool) $data['is_active'],
+                ],
+            );
+
+            return $recipeId;
+        });
     }
 
     private function calculateOrderAmount($orderItems, $modifiersByItem): string
@@ -1582,10 +2288,37 @@ class RestaurantService
             ->get(['id', 'order_item_id', 'modifier_name'])
             ->groupBy('order_item_id');
 
+        $ingredientReservations = DB::table('restaurant_order_ingredient_reservations as reservations')
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'reservations.product_id')
+                    ->on('products.tenant_id', '=', 'reservations.tenant_id')
+                    ->on('products.workspace_id', '=', 'reservations.workspace_id');
+            })
+            ->where('reservations.tenant_id', $tenant->getKey())
+            ->where('reservations.workspace_id', $workspace->getKey())
+            ->where('reservations.branch_id', $branch->id)
+            ->whereIn('reservations.order_item_id', $items->flatten()->pluck('id'))
+            ->orderBy('reservations.product_id')
+            ->get([
+                'reservations.order_item_id',
+                'reservations.required_quantity',
+                'reservations.unit_snapshot',
+                'reservations.status',
+                'products.name as product_name',
+            ])
+            ->groupBy('order_item_id');
+
+        $inventoryConfigured = DB::table('restaurant_inventory_settings')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->exists();
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'branch' => ['id' => (int) $branch->id, 'name' => $branch->name],
             'canManage' => $canManage,
+            'inventoryConfigured' => $inventoryConfigured,
             'serverTime' => now()->toIso8601String(),
             'orders' => $orders->map(fn (object $order): array => [
                 'id' => (int) $order->id,
@@ -1603,6 +2336,14 @@ class RestaurantService
                     'notes' => $item->notes,
                     'modifiers' => $modifiers->get($item->id, collect())
                         ->pluck('modifier_name')
+                        ->values(),
+                    'ingredients' => $ingredientReservations->get($item->id, collect())
+                        ->map(fn (object $ingredient): array => [
+                            'name' => (string) $ingredient->product_name,
+                            'quantity' => (string) $ingredient->required_quantity,
+                            'unit' => (string) $ingredient->unit_snapshot,
+                            'status' => (string) $ingredient->status,
+                        ])
                         ->values(),
                 ])->values(),
             ])->values(),
@@ -1985,6 +2726,7 @@ class RestaurantService
                 'restaurant.dining_table.updated',
                 $tableId,
                 [
+                    'branch_id' => (int) $branch->id,
                     'area_id' => $areaId,
                     'table_number' => $tableNumber,
                     'capacity' => $capacity,
@@ -2288,6 +3030,7 @@ class RestaurantService
                 'restaurant.dining_table.status_changed',
                 $tableId,
                 [
+                    'branch_id' => (int) $branch->id,
                     'before' => $table->status,
                     'after' => $nextStatus,
                     'reason' => $reason !== '' ? $reason : null,
@@ -2624,7 +3367,7 @@ class RestaurantService
                 $actor,
                 'restaurant.dining_area.created',
                 $id,
-                [],
+                ['branch_id' => (int) $branch->id],
             );
 
             return $id;
@@ -2687,7 +3430,7 @@ class RestaurantService
                 $actor,
                 'restaurant.dining_table.created',
                 $id,
-                ['capacity' => $capacity],
+                ['branch_id' => (int) $branch->id, 'capacity' => $capacity],
             );
 
             return $id;
@@ -2756,6 +3499,38 @@ class RestaurantService
                 ]);
             }
 
+            if ($normalized['reservation_id'] !== null && (
+                $normalized['channel'] !== 'dine_in' || $normalized['table_id'] === null
+            )) {
+                throw ValidationException::withMessages([
+                    'reservation_id' => 'ارجاع رزرو فقط برای سفارش سالن دارای میز مجاز است.',
+                ]);
+            }
+
+            // Lock a reservation before its dining table. Reservation transitions use
+            // the same reservation -> table lock order, preventing a cancellation/order
+            // creation deadlock when both requests target the same arrived reservation.
+            $reservation = null;
+            if ($normalized['reservation_id'] !== null) {
+                $reservation = DB::table('restaurant_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', (int) $normalized['reservation_id'])
+                    ->where('table_id', (int) $normalized['table_id'])
+                    ->where('status', 'arrived')
+                    ->where('starts_at', '<=', $nowUtc)
+                    ->where('ends_at', '>', $nowUtc)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $reservation) {
+                    throw ValidationException::withMessages([
+                        'reservation_id' => 'رزرو حاضر و معتبر برای این میز و زمان پیدا نشد.',
+                    ]);
+                }
+            }
+
             $table = null;
             if ($normalized['table_id'] !== null) {
                 $table = DB::table('restaurant_dining_tables')
@@ -2774,19 +3549,7 @@ class RestaurantService
                 }
 
                 if ($normalized['reservation_id'] !== null) {
-                    $reservation = DB::table('restaurant_reservations')
-                        ->where('tenant_id', $tenant->getKey())
-                        ->where('workspace_id', $workspace->getKey())
-                        ->where('branch_id', $branch->id)
-                        ->where('id', (int) $normalized['reservation_id'])
-                        ->where('table_id', $table->id)
-                        ->where('status', 'arrived')
-                        ->where('starts_at', '<=', $nowUtc)
-                        ->where('ends_at', '>', $nowUtc)
-                        ->lockForUpdate()
-                        ->first();
-
-                    if (! $reservation) {
+                    if (! $reservation || (int) $reservation->table_id !== (int) $table->id) {
                         throw ValidationException::withMessages([
                             'reservation_id' => 'رزرو حاضر و معتبر برای این میز و زمان پیدا نشد.',
                         ]);
@@ -2808,14 +3571,6 @@ class RestaurantService
                         ]);
                     }
                 }
-            }
-
-            if ($normalized['reservation_id'] !== null && (
-                $normalized['channel'] !== 'dine_in' || $normalized['table_id'] === null
-            )) {
-                throw ValidationException::withMessages([
-                    'reservation_id' => 'ارجاع رزرو فقط برای سفارش سالن دارای میز مجاز است.',
-                ]);
             }
 
             $itemIds = array_values(array_unique(array_column($normalized['items'], 'menu_item_id')));
@@ -2927,16 +3682,16 @@ class RestaurantService
                 'updated_at' => now(),
             ]);
 
-            if ($normalized['reservation_id'] !== null) {
-                $reservation = DB::table('restaurant_reservations')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('branch_id', $branch->id)
-                    ->where('id', (int) $normalized['reservation_id'])
-                    ->lockForUpdate()
-                    ->first();
+            $inventorySetting = DB::table('restaurant_inventory_settings')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->lockForUpdate()
+                ->first();
 
-                if (! $reservation || $reservation->status !== 'arrived' || (int) $reservation->table_id !== (int) $table->id) {
+            if ($normalized['reservation_id'] !== null) {
+                if (! $reservation || $reservation->status !== 'arrived'
+                    || (int) $reservation->table_id !== (int) $table->id) {
                     throw ValidationException::withMessages([
                         'reservation_id' => 'رزرو پیش از ثبت سفارش تغییر کرده است.',
                     ]);
@@ -2963,6 +3718,8 @@ class RestaurantService
                 );
             }
 
+            $ingredientReservationItems = [];
+
             foreach ($normalized['items'] as $line) {
                 $menuItem = $menuItems->get($line['menu_item_id']);
                 $orderItemId = (int) DB::table('restaurant_order_items')->insertGetId([
@@ -2979,6 +3736,49 @@ class RestaurantService
                     'updated_at' => now(),
                 ]);
 
+                if ($inventorySetting !== null) {
+                    $recipe = DB::table('restaurant_menu_item_recipes')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('menu_item_id', $menuItem->id)
+                        ->orderByDesc('revision')
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $recipe || ! (bool) $recipe->is_active) {
+                        throw ValidationException::withMessages([
+                            'items' => 'برای همه اقلام این شعبه باید دستور مواد فعال ثبت شده باشد.',
+                        ]);
+                    }
+
+                    $recipeIngredients = DB::table('restaurant_menu_item_recipe_ingredients')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('recipe_id', $recipe->id)
+                        ->orderBy('product_id')
+                        ->get(['product_id', 'quantity_per_serving', 'unit_snapshot']);
+
+                    if ($recipeIngredients->isEmpty()) {
+                        throw ValidationException::withMessages([
+                            'items' => 'دستور مواد فعال فاقد مواد اولیه است؛ سفارش ثبت نشد.',
+                        ]);
+                    }
+
+                    foreach ($recipeIngredients as $ingredient) {
+                        $ingredientReservationItems[] = [
+                            'order_item_id' => $orderItemId,
+                            'menu_item_id' => (int) $menuItem->id,
+                            'recipe_id' => (int) $recipe->id,
+                            'product_id' => (int) $ingredient->product_id,
+                            'quantity' => Decimal::multiply(
+                                (string) $ingredient->quantity_per_serving,
+                                (string) $line['quantity'],
+                            ),
+                            'unit_snapshot' => (string) $ingredient->unit_snapshot,
+                        ];
+                    }
+                }
+
                 foreach ($selectedModifiersByItem[$line['menu_item_id']] as $modifier) {
                     DB::table('restaurant_order_item_modifiers')->insert([
                         'tenant_id' => $tenant->getKey(),
@@ -2992,6 +3792,31 @@ class RestaurantService
                         'updated_at' => now(),
                     ]);
                 }
+            }
+
+            if ($inventorySetting !== null) {
+                $reservedIngredients = $this->operations->reserveRestaurantOrderIngredients(
+                    $workspaceId,
+                    (int) $branch->id,
+                    $orderId,
+                    (int) $inventorySetting->warehouse_id,
+                    $actor,
+                    $ingredientReservationItems,
+                    hash('sha256', 'restaurant-order-ingredients:'.$data['idempotency_key']),
+                );
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    'restaurant.order.inventory_reserved',
+                    $orderId,
+                    [
+                        'branch_id' => (int) $branch->id,
+                        'reservation_count' => count($reservedIngredients),
+                        'product_count' => count(array_unique(array_column($reservedIngredients, 'productId'))),
+                    ],
+                );
             }
 
             if ($table) {
@@ -3029,6 +3854,7 @@ class RestaurantService
                 'restaurant.order.created',
                 $orderId,
                 [
+                    'branch_id' => (int) $branch->id,
                     'channel' => $normalized['channel'],
                     'currency' => $currency,
                     'line_count' => count($normalized['items']),
@@ -3117,6 +3943,39 @@ class RestaurantService
                 ]);
             }
 
+            // Keep the reservation -> dining table lock order used by order
+            // creation and reservation transitions. This avoids reversing the
+            // shared table/reservation dependency during cancellation.
+            $reservation = null;
+            if ($normalized['next_status'] === 'cancelled' && $order->reservation_id !== null) {
+                $reservation = DB::table('restaurant_reservations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('id', $order->reservation_id)
+                    ->where('status', 'seated')
+                    ->lockForUpdate()
+                    ->first();
+            }
+
+            if ($normalized['next_status'] === 'completed') {
+                $this->operations->consumeRestaurantOrderIngredients(
+                    $workspaceId,
+                    (int) $branch->id,
+                    (int) $order->id,
+                    $actor,
+                    hash('sha256', 'restaurant-order-inventory:'.$data['idempotency_key'].':consumed'),
+                );
+            } elseif ($normalized['next_status'] === 'cancelled') {
+                $this->operations->releaseRestaurantOrderIngredients(
+                    $workspaceId,
+                    (int) $branch->id,
+                    (int) $order->id,
+                    $actor,
+                    hash('sha256', 'restaurant-order-inventory:'.$data['idempotency_key'].':released'),
+                );
+            }
+
             $nextRevision = (int) $order->revision + 1;
             DB::table('restaurant_orders')
                 ->where('tenant_id', $tenant->getKey())
@@ -3151,48 +4010,51 @@ class RestaurantService
                 }
             }
 
-            if ($normalized['next_status'] === 'cancelled' && $order->reservation_id !== null) {
-                $reservation = DB::table('restaurant_reservations')
+            if ($reservation !== null) {
+                DB::table('restaurant_reservations')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('branch_id', $branch->id)
-                    ->where('id', $order->reservation_id)
-                    ->where('status', 'seated')
-                    ->lockForUpdate()
-                    ->first();
+                    ->where('id', $reservation->id)
+                    ->update([
+                        'status' => 'cancelled',
+                        'revision' => DB::raw('revision + 1'),
+                        'updated_at' => now(),
+                    ]);
 
-                if ($reservation) {
-                    DB::table('restaurant_reservations')
-                        ->where('tenant_id', $tenant->getKey())
-                        ->where('workspace_id', $workspace->getKey())
-                        ->where('branch_id', $branch->id)
-                        ->where('id', $reservation->id)
-                        ->update([
-                            'status' => 'cancelled',
-                            'revision' => DB::raw('revision + 1'),
-                            'updated_at' => now(),
-                        ]);
+                $reservationEventKey = hash('sha256', 'restaurant.reservation.order-cancelled:'.$order->id);
+                $reservationHash = hash('sha256', json_encode([
+                    'order_id' => (int) $order->id,
+                    'reservation_id' => (int) $reservation->id,
+                    'reason' => $normalized['reason'],
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+                $this->recordReservationEvent(
+                    $tenant->getKey(),
+                    $workspace->getKey(),
+                    $branch->id,
+                    (int) $reservation->id,
+                    $actor,
+                    'seated',
+                    'cancelled',
+                    $reservation->table_id === null ? null : (int) $reservation->table_id,
+                    $normalized['reason'],
+                    $reservationEventKey,
+                    $reservationHash,
+                );
 
-                    $reservationEventKey = hash('sha256', 'restaurant.reservation.order-cancelled:'.$order->id);
-                    $reservationHash = hash('sha256', json_encode([
-                        'order_id' => (int) $order->id,
-                        'reservation_id' => (int) $reservation->id,
-                        'reason' => $normalized['reason'],
-                    ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-                    $this->recordReservationEvent(
-                        $tenant->getKey(),
-                        $workspace->getKey(),
-                        $branch->id,
-                        (int) $reservation->id,
-                        $actor,
-                        'seated',
-                        'cancelled',
-                        $reservation->table_id === null ? null : (int) $reservation->table_id,
-                        $normalized['reason'],
-                        $reservationEventKey,
-                        $reservationHash,
-                    );
-                }
+                $this->auditEvents->execute(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    'restaurant.reservation.status_changed',
+                    (int) $reservation->id,
+                    [
+                        'branch_id' => (int) $branch->id,
+                        'from' => 'seated',
+                        'to' => 'cancelled',
+                        'table_id' => $reservation->table_id === null ? null : (int) $reservation->table_id,
+                    ],
+                );
             }
 
             DB::table('restaurant_order_events')->insert([
@@ -3217,6 +4079,7 @@ class RestaurantService
                 'restaurant.order.status_changed',
                 (int) $order->id,
                 [
+                    'branch_id' => (int) $branch->id,
                     'before' => $order->status,
                     'after' => $normalized['next_status'],
                     'revision' => $nextRevision,
@@ -3459,6 +4322,7 @@ class RestaurantService
             $this->recordReservationEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $id, $actor,
                 null, 'pending', null, null, $key, $payloadHash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'restaurant.reservation.created', $id, [
+                'branch_id' => (int) $branch->id,
                 'party_size' => $partySize, 'starts_at' => $startsAt->toISOString(),
             ]);
 
@@ -3538,6 +4402,7 @@ class RestaurantService
             $this->recordReservationEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $reservationId, $actor,
                 'pending', 'confirmed', $tableId, null, $idempotencyKey, $payloadHash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'restaurant.reservation.confirmed', $reservationId, [
+                'branch_id' => (int) $branch->id,
                 'table_id' => $tableId,
             ]);
         });
@@ -3634,6 +4499,7 @@ class RestaurantService
             $this->recordReservationEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $reservationId, $actor,
                 $reservation->status, $nextStatus, $reservation->table_id, $reason ?: null, $idempotencyKey, $payloadHash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'restaurant.reservation.status_changed', $reservationId, [
+                'branch_id' => (int) $branch->id,
                 'from' => $reservation->status, 'to' => $nextStatus, 'table_id' => $reservation->table_id,
             ]);
         });
@@ -3724,6 +4590,7 @@ class RestaurantService
             $this->recordWaitlistEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $id, $actor,
                 null, 'waiting', null, $key, $hash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'restaurant.waitlist.created', $id, [
+                'branch_id' => (int) $branch->id,
                 'party_size' => $partySize,
             ]);
 
@@ -3774,6 +4641,7 @@ class RestaurantService
             $this->recordWaitlistEvent($tenant->getKey(), $workspace->getKey(), $branch->id, $entryId, $actor,
                 $entry->status, $nextStatus, $reason ?: null, $idempotencyKey, $hash);
             $this->auditEvents->execute($tenant, $workspace, $actor, 'restaurant.waitlist.status_changed', $entryId, [
+                'branch_id' => (int) $branch->id,
                 'from' => $entry->status, 'to' => $nextStatus,
             ]);
         });

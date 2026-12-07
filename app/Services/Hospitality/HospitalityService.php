@@ -144,6 +144,10 @@ class HospitalityService
             throw new AuthorizationException('برای مشاهده عملیات اقامتگاه این شعبه، عضویت شعبه‌ای فعال لازم است.');
         }
 
+        $canManageFinance = $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey());
+        $canViewFinance = $this->permissions->allows($role, 'finance.view', (int) $workspace->getKey())
+            || $canManageFinance;
+
         return [
             $tenant,
             $workspace,
@@ -151,7 +155,8 @@ class HospitalityService
             $branch,
             strtoupper((string) $organization->currency),
             $canManage,
-            $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey()),
+            $canManageFinance,
+            $canViewFinance,
         ];
     }
 
@@ -344,6 +349,18 @@ class HospitalityService
         int $subjectId,
         array $metadata = [],
     ): void {
+        $branchId = (int) ($metadata['branch_id'] ?? 0);
+
+        if ($branchId < 1 || ! DB::table('branches')
+            ->where('id', $branchId)
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->exists()) {
+            throw new AuthorizationException('Audit branch does not belong to the active Tenant and Workspace.');
+        }
+
+        $metadata['branch_id'] = $branchId;
+
         AuditEvent::query()->create([
             'tenant_id' => $tenantId,
             'workspace_id' => $workspaceId,
@@ -549,7 +566,7 @@ class HospitalityService
             'hospitality.housekeeping.created',
             'hospitality_housekeeping_task',
             $taskId,
-            ['room_id' => $roomId, 'task_type' => $taskType, 'priority' => $priority],
+            ['branch_id' => $branchId, 'room_id' => $roomId, 'task_type' => $taskType, 'priority' => $priority],
         );
 
         return $taskId;
@@ -557,7 +574,7 @@ class HospitalityService
 
     public function pageData(int $workspaceId, int $branchId, User $actor): array
     {
-        [$tenant, $workspace, $organization, $branch, $currency, $canManage, $canManageFinance] =
+        [$tenant, $workspace, $organization, $branch, $currency, $canManage, $canManageFinance, $canViewFinance] =
             $this->context($workspaceId, $branchId, $actor);
         $isWorkspaceWritable = $this->entitlements
             ->writableBusinessWorkspaceIds($tenant)
@@ -652,14 +669,16 @@ class HospitalityService
                 'hospitality_reservations.departure_date',
                 'hospitality_reservations.status',
                 'hospitality_reservations.revision',
-                'hospitality_reservations.nightly_rate_snapshot',
-                'hospitality_reservations.subtotal_amount',
-                'hospitality_reservations.tax_rate',
-                'hospitality_reservations.tax_amount',
-                'hospitality_reservations.total_amount',
-                'hospitality_reservations.deposit_amount',
-                'hospitality_reservations.penalty_amount',
-                'hospitality_reservations.deposit_refundable_amount',
+                ...($canViewFinance ? [
+                    'hospitality_reservations.nightly_rate_snapshot',
+                    'hospitality_reservations.subtotal_amount',
+                    'hospitality_reservations.tax_rate',
+                    'hospitality_reservations.tax_amount',
+                    'hospitality_reservations.total_amount',
+                    'hospitality_reservations.deposit_amount',
+                    'hospitality_reservations.penalty_amount',
+                    'hospitality_reservations.deposit_refundable_amount',
+                ] : []),
                 'hospitality_reservations.currency',
                 'hospitality_reservations.created_at',
                 'hospitality_rooms.room_number',
@@ -684,6 +703,31 @@ class HospitalityService
                 'actors.name as actor_name',
             ])
             ->groupBy('reservation_id');
+
+        $reservationDepositRefunds = $canViewFinance
+            ? DB::table('hospitality_reservation_deposit_refunds as refunds')
+                ->where('refunds.tenant_id', $tenant->getKey())
+                ->where('refunds.workspace_id', $workspace->getKey())
+                ->leftJoin('financial_accounts as accounts', function ($join): void {
+                    $join->on('accounts.id', '=', 'refunds.financial_account_id')
+                        ->on('accounts.tenant_id', '=', 'refunds.tenant_id')
+                        ->on('accounts.workspace_id', '=', 'refunds.workspace_id');
+                })
+                ->where('refunds.branch_id', $branch->id)
+                ->whereIn('refunds.reservation_id', $reservationIds)
+                ->orderBy('refunds.id')
+                ->get([
+                    'refunds.id',
+                    'refunds.reservation_id',
+                    'refunds.amount',
+                    'refunds.currency',
+                    'refunds.financial_account_id',
+                    'refunds.ledger_entry_id',
+                    'refunds.refunded_at',
+                    'accounts.name as financial_account_name',
+                ])
+                ->groupBy('reservation_id')
+            : collect();
 
         $stays = DB::table('hospitality_stays')
             ->where('hospitality_stays.tenant_id', $tenant->getKey())
@@ -724,29 +768,35 @@ class HospitalityService
                 'hospitality_folios.id as folio_id',
                 'hospitality_folios.status as folio_status',
                 'hospitality_folios.currency as folio_currency',
-                'hospitality_folios.total_amount as folio_total',
-                'hospitality_folios.subtotal_amount as folio_subtotal',
-                'hospitality_folios.tax_amount as folio_tax',
-                'hospitality_folios.paid_amount as folio_paid',
-                'hospitality_folios.deposit_applied as folio_deposit_applied',
-                'hospitality_folios.recognized_at as folio_recognized_at',
+                ...($canViewFinance ? [
+                    'hospitality_folios.total_amount as folio_total',
+                    'hospitality_folios.subtotal_amount as folio_subtotal',
+                    'hospitality_folios.tax_amount as folio_tax',
+                    'hospitality_folios.paid_amount as folio_paid',
+                    'hospitality_folios.deposit_applied as folio_deposit_applied',
+                    'hospitality_folios.recognized_at as folio_recognized_at',
+                ] : []),
                 'hospitality_folios.revision as folio_revision',
             ]);
 
         $folioIds = $stays->pluck('folio_id')->filter();
-        $folioItems = $scope(DB::table('hospitality_folio_items'))
-            ->where('branch_id', $branch->id)
-            ->whereIn('folio_id', $folioIds)
-            ->orderBy('id')
-            ->get()
-            ->groupBy('folio_id');
+        $folioItems = $canViewFinance
+            ? $scope(DB::table('hospitality_folio_items'))
+                ->where('branch_id', $branch->id)
+                ->whereIn('folio_id', $folioIds)
+                ->orderBy('id')
+                ->get()
+                ->groupBy('folio_id')
+            : collect();
 
-        $folioPayments = $scope(DB::table('hospitality_folio_payments'))
-            ->where('branch_id', $branch->id)
-            ->whereIn('folio_id', $folioIds)
-            ->orderBy('id')
-            ->get()
-            ->groupBy('folio_id');
+        $folioPayments = $canViewFinance
+            ? $scope(DB::table('hospitality_folio_payments'))
+                ->where('branch_id', $branch->id)
+                ->whereIn('folio_id', $folioIds)
+                ->orderBy('id')
+                ->get()
+                ->groupBy('folio_id')
+            : collect();
 
         $tasks = DB::table('hospitality_housekeeping_tasks')
             ->where('hospitality_housekeeping_tasks.tenant_id', $tenant->getKey())
@@ -818,6 +868,10 @@ class HospitalityService
             ])
             ->values();
 
+        $formatAmount = static fn ($value): ?string => $value === null
+            ? null
+            : Decimal::add((string) $value, '0');
+
         return [
             'workspace' => [
                 'id' => $workspace->getKey(),
@@ -829,19 +883,20 @@ class HospitalityService
             'branch' => ['id' => $branch->id, 'name' => $branch->name],
             'canManage' => $canManage,
             'canSettle' => $canManageFinance,
+            'canViewFinance' => $canViewFinance,
             'roomTypes' => $roomTypes->values(),
             'rooms' => $rooms->values(),
             'rates' => $rates->values(),
             'reservations' => $reservations->map(fn (object $reservation): array => [
                 ...(array) $reservation,
-                'nightly_rate_snapshot' => $canManageFinance ? (string) $reservation->nightly_rate_snapshot : null,
-                'subtotal_amount' => $canManageFinance ? (string) $reservation->subtotal_amount : null,
-                'tax_rate' => $canManageFinance ? (string) $reservation->tax_rate : null,
-                'tax_amount' => $canManageFinance ? (string) $reservation->tax_amount : null,
-                'total_amount' => $canManageFinance ? (string) $reservation->total_amount : null,
-                'deposit_amount' => $canManageFinance ? (string) $reservation->deposit_amount : null,
-                'penalty_amount' => $canManageFinance ? (string) $reservation->penalty_amount : null,
-                'deposit_refundable_amount' => $canManageFinance ? (string) $reservation->deposit_refundable_amount : null,
+                'nightly_rate_snapshot' => $canViewFinance ? $formatAmount($reservation->nightly_rate_snapshot) : null,
+                'subtotal_amount' => $canViewFinance ? $formatAmount($reservation->subtotal_amount) : null,
+                'tax_rate' => $canViewFinance ? $formatAmount($reservation->tax_rate) : null,
+                'tax_amount' => $canViewFinance ? $formatAmount($reservation->tax_amount) : null,
+                'total_amount' => $canViewFinance ? $formatAmount($reservation->total_amount) : null,
+                'deposit_amount' => $canViewFinance ? $formatAmount($reservation->deposit_amount) : null,
+                'penalty_amount' => $canViewFinance ? $formatAmount($reservation->penalty_amount) : null,
+                'deposit_refundable_amount' => $canViewFinance ? $formatAmount($reservation->deposit_refundable_amount) : null,
                 'events' => $reservationEvents->get($reservation->id, collect())->map(fn (object $event): array => [
                     'id' => (int) $event->id,
                     'fromStatus' => $event->from_status,
@@ -849,23 +904,50 @@ class HospitalityService
                     'reason' => $event->reason,
                     'occurredAt' => $event->occurred_at,
                 ])->values(),
+                'depositRefunds' => $canViewFinance
+                    ? $reservationDepositRefunds->get($reservation->id, collect())->map(fn (object $refund): array => [
+                        'id' => (int) $refund->id,
+                        'amount' => $formatAmount($refund->amount),
+                        'currency' => (string) $refund->currency,
+                        'financialAccountId' => (int) $refund->financial_account_id,
+                        'financialAccountName' => $refund->financial_account_name,
+                        'ledgerEntryId' => (int) $refund->ledger_entry_id,
+                        'refundedAt' => $refund->refunded_at,
+                    ])->values()
+                    : collect(),
             ])->values(),
             'stays' => $stays->map(fn (object $stay): array => [
                 ...(array) $stay,
-                'folio_total' => $canManageFinance ? (string) $stay->folio_total : null,
-                'folio_subtotal' => $canManageFinance ? (string) $stay->folio_subtotal : null,
-                'folio_tax' => $canManageFinance ? (string) $stay->folio_tax : null,
-                'folio_paid' => $canManageFinance ? (string) $stay->folio_paid : null,
-                'folio_deposit_applied' => $canManageFinance ? (string) $stay->folio_deposit_applied : null,
-                'folio_remaining' => $canManageFinance && $stay->folio_total !== null
+                'folio_total' => $canViewFinance ? $formatAmount($stay->folio_total) : null,
+                'folio_subtotal' => $canViewFinance ? $formatAmount($stay->folio_subtotal) : null,
+                'folio_tax' => $canViewFinance ? $formatAmount($stay->folio_tax) : null,
+                'folio_paid' => $canViewFinance ? $formatAmount($stay->folio_paid) : null,
+                'folio_deposit_applied' => $canViewFinance ? $formatAmount($stay->folio_deposit_applied) : null,
+                'folio_remaining' => $canViewFinance && $stay->folio_total !== null
                     ? Decimal::subtract((string) $stay->folio_total, (string) $stay->folio_paid)
                     : null,
-                'folio_recognized_at' => $canManageFinance ? $stay->folio_recognized_at : null,
-                'folioItems' => $canManageFinance
-                    ? $folioItems->get($stay->folio_id, collect())->map(fn (object $item): array => (array) $item)->values()
+                'folio_recognized_at' => $canViewFinance ? $stay->folio_recognized_at : null,
+                'folioItems' => $canViewFinance
+                    ? $folioItems->get($stay->folio_id, collect())->map(function (object $item) use ($formatAmount): array {
+                        $formatted = (array) $item;
+                        foreach (['quantity', 'unit_amount', 'subtotal_amount', 'tax_rate', 'tax_amount', 'total_amount'] as $field) {
+                            if (array_key_exists($field, $formatted)) {
+                                $formatted[$field] = $formatAmount($formatted[$field]);
+                            }
+                        }
+
+                        return $formatted;
+                    })->values()
                     : collect(),
-                'folioPayments' => $canManageFinance
-                    ? $folioPayments->get($stay->folio_id, collect())->map(fn (object $payment): array => (array) $payment)->values()
+                'folioPayments' => $canViewFinance
+                    ? $folioPayments->get($stay->folio_id, collect())->map(function (object $payment) use ($formatAmount): array {
+                        $formatted = (array) $payment;
+                        if (array_key_exists('amount', $formatted)) {
+                            $formatted['amount'] = $formatAmount($formatted['amount']);
+                        }
+
+                        return $formatted;
+                    })->values()
                     : collect(),
             ])->values(),
             'tasks' => $tasks->map(fn (object $task): array => [
@@ -880,7 +962,7 @@ class HospitalityService
                 ])->values(),
             ])->values(),
             'assignees' => $assignees,
-            'financialAccounts' => $canManageFinance
+            'financialAccounts' => $canViewFinance
                 ? DB::table('financial_accounts')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -893,7 +975,7 @@ class HospitalityService
                     ->get(['id', 'name', 'currency', 'branch_id'])
                     ->values()
                 : collect(),
-            'incomeCategories' => $canManageFinance
+            'incomeCategories' => $canViewFinance
                 ? DB::table('financial_categories')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -1729,6 +1811,7 @@ class HospitalityService
             );
 
             $this->recordAudit($tenant->getKey(), $workspace->getKey(), $actor, 'hospitality.reservation.dates_updated', 'hospitality_reservation', $reservationId, [
+                'branch_id' => (int) $branch->id,
                 'arrival_date' => $arrival,
                 'departure_date' => $departure,
                 'revision' => $expectedRevision + 1,
@@ -1893,6 +1976,7 @@ class HospitalityService
             );
 
             $this->recordAudit($tenant->getKey(), $workspace->getKey(), $actor, 'hospitality.reservation.cancelled', 'hospitality_reservation', $reservationId, [
+                'branch_id' => (int) $branch->id,
                 'has_reason' => true,
                 'penalty_amount' => $penaltyAmount,
                 'deposit_refundable_amount' => $refundableAmount,
@@ -1914,6 +1998,187 @@ class HospitalityService
                 ],
                 (string) ($reservation->guest_phone ?? ''),
             );
+        });
+    }
+
+    public function refundReservationDeposit(
+        int $workspaceId,
+        int $branchId,
+        int $reservationId,
+        User $actor,
+        int $financialAccountId,
+        string $amount,
+        string $idempotencyKey,
+    ): int {
+        return DB::transaction(function () use (
+            $workspaceId,
+            $branchId,
+            $reservationId,
+            $actor,
+            $financialAccountId,
+            $amount,
+            $idempotencyKey,
+        ): int {
+            [$tenant, $workspace, , $branch] = $this->context(
+                $workspaceId,
+                $branchId,
+                $actor,
+                true,
+            );
+            $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $this->assertIdempotencyKey($idempotencyKey);
+
+            $amount = trim($amount);
+            if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $amount)
+                || ! preg_match('/[1-9]/', $amount)) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ بازپرداخت باید معتبر و بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
+            $reservation = DB::table('hospitality_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $reservationId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($reservation, 404);
+
+            $currencySettings = $this->currencySettings($tenant, $workspace);
+            $rawAmount = $amount;
+            $amount = $this->normalizeCurrencyAmount($amount, $currencySettings);
+            if (Decimal::compare($rawAmount, '0') > 0 && Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ بازپرداخت پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'reservation_id' => $reservationId,
+                'financial_account_id' => $financialAccountId,
+                'amount' => $amount,
+                'currency' => (string) $reservation->currency,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('hospitality_reservation_deposit_refunds')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)
+                    || (int) $existing->reservation_id !== $reservationId) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه برای بازپرداخت دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existing->ledger_entry_id;
+            }
+
+            if ($reservation->status !== 'cancelled') {
+                throw ValidationException::withMessages([
+                    'reservation' => 'بازپرداخت پیش‌پرداخت فقط پس از لغو رزرو مجاز است.',
+                ]);
+            }
+
+            if (
+                $reservation->deposit_ledger_entry_id === null
+                || $reservation->deposit_financial_account_id === null
+                || Decimal::compare((string) $reservation->deposit_amount, '0') <= 0
+            ) {
+                throw ValidationException::withMessages([
+                    'reservation' => 'سند و حساب دریافت پیش‌پرداخت اولیه برای این رزرو پیدا نشد.',
+                ]);
+            }
+
+            $remainingRefundable = (string) $reservation->deposit_refundable_amount;
+            if (Decimal::compare($remainingRefundable, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'برای این رزرو مانده پیش‌پرداخت قابل بازپرداخت وجود ندارد.',
+                ]);
+            }
+
+            if (Decimal::compare($amount, $remainingRefundable) > 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ بازپرداخت نمی‌تواند از مانده قابل‌استرداد بیشتر باشد.',
+                ]);
+            }
+
+            $cashChartId = $this->financialAccountChartId(
+                $tenant,
+                $workspace,
+                $actor,
+                $financialAccountId,
+                (int) $branch->id,
+                (string) $reservation->currency,
+            );
+            $advanceChartId = $this->chartAccountId($tenant, $workspace, $actor, '2200');
+            $ledgerEntryId = $this->postJournal(
+                $workspace,
+                $actor,
+                (int) $branch->id,
+                (string) $reservation->currency,
+                'بازپرداخت پیش‌پرداخت رزرو #'.$reservationId,
+                hash('sha256', 'hospitality.reservation.deposit.refund:'.$tenant->getKey().':'.$workspace->getKey().':'.$idempotencyKey),
+                $reservationId,
+                [
+                    ['chart_account_id' => $advanceChartId, 'side' => 'debit', 'amount' => $amount],
+                    ['chart_account_id' => $cashChartId, 'side' => 'credit', 'amount' => $amount],
+                ],
+            );
+
+            DB::table('hospitality_reservation_deposit_refunds')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'reservation_id' => $reservationId,
+                'financial_account_id' => $financialAccountId,
+                'ledger_entry_id' => $ledgerEntryId,
+                'amount' => $amount,
+                'currency' => $reservation->currency,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'refunded_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $newRemainingRefundable = Decimal::subtract($remainingRefundable, $amount);
+            DB::table('hospitality_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $reservationId)
+                ->update([
+                    'deposit_refundable_amount' => $newRemainingRefundable,
+                    'revision' => DB::raw('revision + 1'),
+                    'updated_at' => now(),
+                ]);
+
+            $this->recordAudit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor,
+                'hospitality.reservation.deposit_refunded',
+                'hospitality_reservation',
+                $reservationId,
+                [
+                    'branch_id' => (int) $branch->id,
+                    'ledger_entry_id' => $ledgerEntryId,
+                    'amount' => $amount,
+                    'remaining_refundable_amount' => $newRemainingRefundable,
+                    'currency' => (string) $reservation->currency,
+                ],
+            );
+
+            return $ledgerEntryId;
         });
     }
 
@@ -2111,6 +2376,7 @@ class HospitalityService
             );
 
             $this->recordAudit($tenant->getKey(), $workspace->getKey(), $actor, 'hospitality.stay.checked_in', 'hospitality_stay', $stayId, [
+                'branch_id' => (int) $branch->id,
                 'reservation_id' => $reservationId,
                 'room_id' => (int) $room->id,
                 'folio_id' => $folioId,
@@ -2166,6 +2432,23 @@ class HospitalityService
 
             if ($existingStay->status !== 'active' || (int) $existingStay->revision !== $expectedRevision) {
                 abort(409, 'اقامت تغییر کرده یا قبلاً خروج ثبت شده است.');
+            }
+
+            // Keep the reservation -> room -> Folio lock order used by date changes.
+            // This prevents check-out racing a stay extension into a deadlock.
+            $reservation = DB::table('hospitality_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $existingStay->reservation_id)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($reservation, 404);
+            if ($reservation->status !== 'checked_in') {
+                throw ValidationException::withMessages([
+                    'reservation' => 'رزرو اقامت فعال با وضعیت خروج سازگار نیست.',
+                ]);
             }
 
             $room = DB::table('hospitality_rooms')
@@ -2244,15 +2527,6 @@ class HospitalityService
                 throw ValidationException::withMessages(['folio' => 'فاکتور این اقامت قبلاً به دفترکل منتقل شده است.']);
             }
 
-            $reservation = DB::table('hospitality_reservations')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $branch->id)
-                ->where('id', $existingStay->reservation_id)
-                ->lockForUpdate()
-                ->first();
-
-            abort_unless($reservation, 404);
             $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
 
             $depositApplied = Decimal::compare((string) $reservation->deposit_amount, (string) $folio->total_amount) > 0
@@ -2359,6 +2633,7 @@ class HospitalityService
                 ]);
 
             $this->recordAudit($tenant->getKey(), $workspace->getKey(), $actor, 'hospitality.stay.checked_out', 'hospitality_stay', $stayId, [
+                'branch_id' => (int) $branch->id,
                 'room_id' => (int) $room->id,
                 'housekeeping_task_id' => $taskId,
                 'folio_id' => (int) $folio->id,
@@ -2511,6 +2786,7 @@ class HospitalityService
                 ]);
 
             $this->recordAudit($tenant->getKey(), $workspace->getKey(), $actor, 'hospitality.folio_item.created', 'hospitality_folio_item', $itemId, [
+                'branch_id' => (int) $branch->id,
                 'folio_id' => (int) $folio->id,
                 'kind' => 'service',
                 'currency' => $folio->currency,
@@ -2660,6 +2936,7 @@ class HospitalityService
                 ]);
 
             $this->recordAudit($tenant->getKey(), $workspace->getKey(), $actor, 'hospitality.folio.payment_recorded', 'hospitality_folio', $folioId, [
+                'branch_id' => (int) $branch->id,
                 'ledger_entry_id' => $ledgerEntryId,
                 'amount' => $amount,
                 'remaining_amount' => Decimal::subtract((string) $folio->total_amount, $newPaidAmount),
@@ -2927,6 +3204,7 @@ class HospitalityService
                 'hospitality_housekeeping_task',
                 $taskId,
                 [
+                    'branch_id' => (int) $branch->id,
                     'previous_assignee_user_id' => $currentAssignee,
                     'assignee_user_id' => $assigneeUserId,
                     'room_id' => (int) $task->room_id,
@@ -3071,6 +3349,7 @@ class HospitalityService
             }
 
             $this->recordAudit($tenant->getKey(), $workspace->getKey(), $actor, 'hospitality.housekeeping.status_changed', 'hospitality_housekeeping_task', $taskId, [
+                'branch_id' => (int) $branch->id,
                 'from_status' => $task->status,
                 'to_status' => $nextStatus,
                 'room_id' => (int) $room->id,
