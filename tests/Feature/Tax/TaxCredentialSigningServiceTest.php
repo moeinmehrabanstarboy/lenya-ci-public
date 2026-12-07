@@ -14,6 +14,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class TaxCredentialSigningServiceTest extends TestCase
@@ -70,15 +71,20 @@ class TaxCredentialSigningServiceTest extends TestCase
         $credential->setAttribute('secret_provider', 'forged-provider');
         $credential->setAttribute('secret_reference', 'vault://attacker/changed-reference');
 
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('The configured tax credential provider is unavailable; signing is disabled.');
-
-        app(TaxCredentialSigningService::class)->sign(
-            $credential,
-            $owner,
-            'internal-test-payload',
-            'protocol-test-only',
-        );
+        try {
+            app(TaxCredentialSigningService::class)->sign(
+                $credential,
+                $owner,
+                'internal-test-payload',
+                'protocol-test-only',
+            );
+            self::fail('An unpersisted provider change must not be used for signing.');
+        } catch (\RuntimeException $exception) {
+            self::assertSame(
+                'The configured tax credential provider is unavailable; signing is disabled.',
+                $exception->getMessage(),
+            );
+        }
 
         self::assertFalse($provider->signCalled);
     }
@@ -121,7 +127,7 @@ class TaxCredentialSigningServiceTest extends TestCase
 
     public function test_signing_checks_the_matching_certificate_then_delegates_to_the_configured_provider(): void
     {
-        [$owner, , , , $credential] = $this->activeCredential();
+        [$owner, $tenant, $workspace, $memory, $credential] = $this->activeCredential();
         $certificate = $this->createTestCertificate();
         $provider = new FakeTaxCredentialProvider($certificate['pem']);
 
@@ -150,6 +156,23 @@ class TaxCredentialSigningServiceTest extends TestCase
         self::assertSame('test-signature', $signature);
         self::assertTrue($provider->signCalled);
         self::assertSame($persistedReference, $provider->receivedSecretReference);
+
+        $events = DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'tax.credential.signed')
+            ->where('subject_id', $credential->getKey())
+            ->get();
+
+        self::assertCount(1, $events);
+        $metadata = json_decode((string) $events->first()->metadata, true);
+        self::assertSame((int) $memory->getKey(), $metadata['fiscal_memory_id']);
+        self::assertSame('test-provider', $metadata['secret_provider']);
+        self::assertSame($certificate['fingerprint'], $metadata['certificate_fingerprint']);
+        self::assertSame(strlen('internal-test-payload'), $metadata['message_length']);
+        self::assertSame(strlen('test-signature'), $metadata['signature_length']);
+        self::assertStringNotContainsString('vault://', (string) $events->first()->metadata);
+        self::assertStringNotContainsString('test-signature', (string) $events->first()->metadata);
     }
 
     /**
