@@ -2312,7 +2312,9 @@ final class ChequeManagementService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('id', $documentId)
                     ->lockForUpdate()
-                    ->first(['branch_id', 'currency', 'payroll_slip_id'])
+                    ->first($isOutgoing
+                        ? ['branch_id', 'currency', 'payroll_slip_id']
+                        : ['branch_id', 'currency'])
                 : null;
 
             if (! $document
