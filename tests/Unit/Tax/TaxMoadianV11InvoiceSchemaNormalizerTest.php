@@ -67,6 +67,41 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
         $this->assertSame('16654900614470', $invoice['payments'][0]['pdt']);
     }
 
+    public function test_decimal_strings_are_encoded_as_exact_json_numbers_without_quotes(): void
+    {
+        $normalizer = new TaxMoadianV11InvoiceSchemaNormalizer;
+        $invoice = $normalizer->normalize([
+            'header' => [
+                'taxid' => 'A111220E1B9155CB1F18C7',
+                'Tax17' => '125.50',
+            ],
+            'body' => [[
+                'sstid' => '1234567890123',
+                'am' => '2',
+                'fee' => '2400000.00',
+            ]],
+        ]);
+
+        $json = $normalizer->encodeNormalized($invoice);
+        $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertStringContainsString('"fee":2400000.00', $json);
+        $this->assertStringContainsString('"Tax17":125.50', $json);
+        $this->assertStringNotContainsString('"fee":"2400000.00"', $json);
+        $this->assertIsFloat($decoded['body'][0]['fee']);
+        $this->assertSame(2400000.0, $decoded['body'][0]['fee']);
+    }
+
+    public function test_integer_fields_reject_integral_float_json_values(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize([
+            'header' => [],
+            'body' => [['sstid' => 1234567890123, 'am' => 1.0]],
+        ]);
+    }
+
     public function test_documented_string_fields_reject_numeric_values(): void
     {
         $this->expectException(InvalidArgumentException::class);
