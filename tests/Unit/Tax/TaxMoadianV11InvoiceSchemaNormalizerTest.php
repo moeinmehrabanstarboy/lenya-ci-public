@@ -26,7 +26,7 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
 
     public function test_all_historical_payment_parameters_are_present_and_missing_values_are_null(): void
     {
-        $invoice = (new TaxMoadianV11InvoiceSchemaNormalizer())->normalize([
+        $invoice = (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize([
             'header' => [],
             'body' => [['sstid' => '1234567890123']],
             'payments' => [['iinn' => 125036, 'pdt' => '1665490061447']],
@@ -44,7 +44,7 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        (new TaxMoadianV11InvoiceSchemaNormalizer())->normalize([
+        (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize([
             'header' => ['taxid' => 'TAX-ID', 'unexpectedField' => 'value'],
             'body' => [['sstid' => '1234567890123']],
         ]);
@@ -52,7 +52,7 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
 
     public function test_non_object_lines_and_non_list_payments_are_rejected(): void
     {
-        $normalizer = new TaxMoadianV11InvoiceSchemaNormalizer();
+        $normalizer = new TaxMoadianV11InvoiceSchemaNormalizer;
 
         try {
             $normalizer->normalize([
