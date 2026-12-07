@@ -39,13 +39,13 @@ echo "Creating isolated source and restore databases."
 mysql_exec --execute="CREATE DATABASE \`$SOURCE_DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 mysql_exec --execute="CREATE DATABASE \`$RESTORE_DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 
-mysql_exec "$SOURCE_DB" <<'SQL'
-CREATE TABLE backup_probe_parent (
+echo "Creating fixture tables in the source database."
+mysql_exec --database="$SOURCE_DB" --execute='CREATE TABLE backup_probe_parent (
     id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
     label VARCHAR(80) NOT NULL
-) ENGINE=InnoDB;
+) ENGINE=InnoDB'
 
-CREATE TABLE backup_probe (
+mysql_exec --database="$SOURCE_DB" --execute='CREATE TABLE backup_probe (
     id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
     parent_id BIGINT UNSIGNED NOT NULL,
     label VARCHAR(80) NOT NULL,
@@ -53,37 +53,43 @@ CREATE TABLE backup_probe (
     CONSTRAINT backup_probe_parent_fk
         FOREIGN KEY (parent_id) REFERENCES backup_probe_parent (id)
         ON DELETE RESTRICT
-) ENGINE=InnoDB;
+) ENGINE=InnoDB'
 
-CREATE TABLE backup_probe_audit (
+mysql_exec --database="$SOURCE_DB" --execute='CREATE TABLE backup_probe_audit (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     probe_id BIGINT UNSIGNED NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+) ENGINE=InnoDB'
 
-CREATE TABLE backup_probe_events (
+mysql_exec --database="$SOURCE_DB" --execute='CREATE TABLE backup_probe_events (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     note VARCHAR(80) NOT NULL
-) ENGINE=InnoDB;
+) ENGINE=InnoDB'
 
-CREATE TRIGGER backup_probe_after_insert
+SOURCE_TABLES="$(mysql_exec --database="$SOURCE_DB" --batch --skip-column-names --execute="SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = '$SOURCE_DB' AND TABLE_NAME IN ('backup_probe_parent', 'backup_probe', 'backup_probe_audit', 'backup_probe_events')")"
+if [[ "$SOURCE_TABLES" != "4" ]]; then
+    echo "Expected fixture tables were not created in the disposable source database." >&2
+    mysql_exec --database="$SOURCE_DB" --execute='SHOW TABLES'
+    exit 1
+fi
+
+echo "Creating stored routine, trigger and event."
+mysql_exec --database="$SOURCE_DB" --execute='CREATE TRIGGER backup_probe_after_insert
 AFTER INSERT ON backup_probe
 FOR EACH ROW
-INSERT INTO backup_probe_audit (probe_id) VALUES (NEW.id);
+INSERT INTO backup_probe_audit (probe_id) VALUES (NEW.id)'
 
-CREATE PROCEDURE backup_probe_count()
-SELECT COUNT(*) AS total FROM backup_probe;
+mysql_exec --database="$SOURCE_DB" --execute='CREATE PROCEDURE backup_probe_count()
+SELECT COUNT(*) AS total FROM backup_probe'
 
-CREATE EVENT backup_probe_future_event
+mysql_exec --database="$SOURCE_DB" --execute="CREATE EVENT backup_probe_future_event
 ON SCHEDULE AT CURRENT_TIMESTAMP + INTERVAL 1 DAY
-DO INSERT INTO backup_probe_events (note) VALUES ('scheduled-backup-probe');
+DO INSERT INTO backup_probe_events (note) VALUES ('scheduled-backup-probe')"
 
-INSERT INTO backup_probe_parent (id, label) VALUES (1, 'parent-one');
-INSERT INTO backup_probe (id, parent_id, label, amount)
-VALUES
-    (1, 1, 'first-row', 125.5000),
-    (2, 1, 'second-row', 987.1250);
-SQL
+echo "Seeding fixture rows."
+mysql_exec --database="$SOURCE_DB" --execute="INSERT INTO backup_probe_parent (id, label) VALUES (1, 'parent-one')"
+mysql_exec --database="$SOURCE_DB" --execute="INSERT INTO backup_probe (id, parent_id, label, amount)
+VALUES (1, 1, 'first-row', 125.5000), (2, 1, 'second-row', 987.1250)"
 
 SOURCE_COUNT="$(mysql_exec --database="$SOURCE_DB" --batch --skip-column-names --execute='SELECT COUNT(*) FROM backup_probe')"
 SOURCE_AUDIT_COUNT="$(mysql_exec --database="$SOURCE_DB" --batch --skip-column-names --execute='SELECT COUNT(*) FROM backup_probe_audit')"
@@ -113,7 +119,7 @@ RESTORED_ROWS="$(mysql_exec --database="$RESTORE_DB" --batch --skip-column-names
 EXPECTED_ROWS="1:first-row:125.5000|2:second-row:987.1250"
 
 if [[ "$RESTORED_COUNT" != "2" || "$RESTORED_AUDIT_COUNT" != "2" || "$RESTORED_ROWS" != "$EXPECTED_ROWS" ]]; then
-    echo "Restored rows or exact decimal values do not match the source fixture." >&2
+    echo "Restored rows or exact DECIMAL values do not match the source fixture." >&2
     exit 1
 fi
 
