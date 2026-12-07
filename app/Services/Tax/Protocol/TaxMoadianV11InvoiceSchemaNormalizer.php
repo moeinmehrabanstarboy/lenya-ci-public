@@ -1,6 +1,6 @@
 <?php
 
-namespace App\\Services\\Tax\\Protocol;
+namespace App\Services\Tax\Protocol;
 
 use InvalidArgumentException;
 
@@ -45,7 +45,7 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
         $body = $invoice['body'] ?? null;
         $payments = $invoice['payments'] ?? null;
 
-        if (! is_array($header) || array_is_list($header)) {
+        if (! is_array($header) || ($header !== [] && array_is_list($header))) {
             throw new InvalidArgumentException('The RC_TICS.IS_V1.1 invoice header must be a JSON object.');
         }
 
