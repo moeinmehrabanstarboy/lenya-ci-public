@@ -210,6 +210,132 @@ class TaxpayerFiscalMemoryCredentialTest extends TestCase
             );
     }
 
+    public function test_registry_verification_routes_record_internal_attestation_only(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        $taxpayer = TaxpayerProfile::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'seller_legal_name' => 'مؤدی تأیید مسیر',
+            'taxpayer_identifier' => 'TAX-ROUTE-VERIFY-001',
+            'status' => 'draft',
+            'created_by' => $owner->getKey(),
+        ]);
+        $memory = TaxFiscalMemory::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'taxpayer_profile_id' => $taxpayer->getKey(),
+            'fiscal_memory_identifier' => 'FISCAL-ROUTE-VERIFY-001',
+            'status' => 'draft',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $registryUrl = route('workspaces.tax-invoices.registry', $workspace);
+
+        $this->actingAs($owner)
+            ->from($registryUrl)
+            ->post(
+                route('workspaces.tax-invoices.registry.taxpayers.verify', [$workspace, $taxpayer]),
+                ['confirmed' => true],
+            )
+            ->assertRedirect($registryUrl)
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('taxpayer_profiles', [
+            'id' => $taxpayer->getKey(),
+            'status' => 'active',
+            'verified_by' => $owner->getKey(),
+        ]);
+
+        $this->actingAs($owner)
+            ->from($registryUrl)
+            ->post(
+                route('workspaces.tax-invoices.registry.memories.verify', [$workspace, $memory]),
+                ['confirmed' => true],
+            )
+            ->assertRedirect($registryUrl)
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('tax_fiscal_memories', [
+            'id' => $memory->getKey(),
+            'status' => 'active',
+            'verified_by' => $owner->getKey(),
+        ]);
+
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'taxpayer.profile.verified',
+            'subject_id' => $taxpayer->getKey(),
+            'actor_user_id' => $owner->getKey(),
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'tax.fiscal_memory.verified',
+            'subject_id' => $memory->getKey(),
+            'actor_user_id' => $owner->getKey(),
+        ]);
+    }
+
+    public function test_credential_activation_route_fails_closed_when_provider_is_not_configured(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        config()->set('tax.credential_providers', []);
+
+        $taxpayer = TaxpayerProfile::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'seller_legal_name' => 'مؤدی اعتبارنامه',
+            'taxpayer_identifier' => 'TAX-ROUTE-CREDENTIAL-001',
+            'status' => 'active',
+            'verified_by' => $owner->getKey(),
+            'verified_at' => now(),
+            'created_by' => $owner->getKey(),
+        ]);
+        $memory = TaxFiscalMemory::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'taxpayer_profile_id' => $taxpayer->getKey(),
+            'fiscal_memory_identifier' => 'FISCAL-ROUTE-CREDENTIAL-001',
+            'status' => 'active',
+            'verified_by' => $owner->getKey(),
+            'verified_at' => now(),
+            'created_by' => $owner->getKey(),
+        ]);
+        $credential = TaxCredential::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'fiscal_memory_id' => $memory->getKey(),
+            'secret_provider' => 'unconfigured-vault',
+            'secret_reference' => 'vault://taxpayer/credential/version-1',
+            'public_certificate_fingerprint' => str_repeat('a', 64),
+            'valid_from' => now()->subDay(),
+            'valid_until' => now()->addDay(),
+            'status' => 'draft',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $registryUrl = route('workspaces.tax-invoices.registry', $workspace);
+
+        $this->actingAs($owner)
+            ->from($registryUrl)
+            ->post(
+                route('workspaces.tax-invoices.registry.credentials.activate', [$workspace, $credential]),
+                ['confirmed' => true],
+            )
+            ->assertRedirect($registryUrl)
+            ->assertSessionHasErrors('credential');
+
+        $this->assertDatabaseHas('tax_credentials', [
+            'id' => $credential->getKey(),
+            'status' => 'draft',
+            'activated_by' => null,
+            'activated_at' => null,
+        ]);
+    }
+
     public function test_taxpayer_profiles_cannot_be_written_with_a_different_active_tenant_id(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
