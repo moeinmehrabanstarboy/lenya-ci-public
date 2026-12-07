@@ -312,7 +312,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 ) : null}
                                 {assignmentErrors.submission ? (
                                     <p className="text-sm text-destructive">
-                                        {assignmentForm.errors.submission}
+                                        {assignmentErrors.submission}
                                     </p>
                                 ) : null}
                                 <button
