@@ -1,3 +1,4 @@
+# Final Assistant 1 retry 4 after cheque settlement and fiscal-memory audit fixes.
 name: tests
 # Validate the merged development head on every development push.
 # Revalidate the exact final commit after IRR payment expectation correction.
