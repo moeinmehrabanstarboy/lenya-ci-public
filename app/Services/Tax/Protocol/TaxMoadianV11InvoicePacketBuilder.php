@@ -50,15 +50,13 @@ final class TaxMoadianV11InvoicePacketBuilder
 
         // The v1.1 guide requires absent invoice parameters to be serialized as null.
         // Normalize before signing and encryption so both cover the exact transmitted payload.
-        $invoice = (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize($invoice);
+        $normalizer = new TaxMoadianV11InvoiceSchemaNormalizer;
+        $invoice = $normalizer->normalize($invoice);
 
         // Verify that the normalized shape is canonical before any cryptographic call.
         $this->canonicalizer->normalize($invoice);
 
-        $json = json_encode(
-            $invoice,
-            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION,
-        );
+        $json = $normalizer->encodeNormalized($invoice);
 
         $dataSignature = $this->signer->signInvoice($invoice, $signingKeyReference);
         $encrypted = $this->encryptor->encrypt($json, $serverPublicKey, $encryptionKeyId);
