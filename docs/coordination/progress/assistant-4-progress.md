@@ -917,3 +917,37 @@
 - Comparison with current `development`: diverged, **294 commits ahead / 163 behind**, **58 changed files**. PR #67 remains Draft and `mergeable=false`; no rebase, merge, or branch synchronization attempted.
 - Mission implementation estimate remains **62% from the prior checkpoint**, not recalculated; it is not a test pass rate or release-readiness measure.
 - Next: continue checking active operational pages for data-backed behavior, accessible form actions, responsive overflow and role-based view/edit boundaries; retain the PR as Draft pending exact-head CI and conflict-safe integration review.
+
+
+## Checkpoint — Gaming catalog filters, contract correction, and CI hardening (2026-12-06)
+
+- Working branch remains `assistant-4-operations-vertical-ux`; PR #67 remains Draft/unmerged into `development`. No merge, rebase, force-push, or branch deletion occurred.
+- Code/test commits:
+  - `1eefdae0e1b39ed8d33bc21bebfe3c3f0f23724a` — Gaming live page adds real search and category filters for the persisted branch service catalog, accessible group/labels, focus styling, live count, reset, and filtered/empty states.
+  - `60ba4996209aa1a58501234764d6638a1b1503dd` — correct Assistant4 decimal and POS permission assertions to match the multiline decimal calculation and the current finance-manage + selected-receiving-account guards.
+  - `0c4c559acfc6dd341f49252aa48041d5b1903d70` — replace stale BusinessVerticals prototype assertions with contracts for the active live vertical entrypoints and active Restaurant orders page.
+  - `80024dbb13020c6a5998744e89eb3226165057f6` — WorkstreamThree Gaming services contract resolves its alias to the live persisted catalog page.
+  - `1c7ed1b5948120103b507324d9239e9abda06415` — simplify the BusinessVerticals alias assertion to an exact source string after formatter caught over-escaped RegExp delimiters.
+  - `8b14c9a26491870da7e03e0fe462310ccf56baf5` — simplify the Gaming services alias assertion to an exact source string.
+  - `78c1159cfdbe815e49be695cbcc5dc2fc988a34e` — apply repository formatter to Assistant4 contracts.
+  - `6f449076969e8078ffb6236fab08a5953196c2af` — apply repository formatter to BusinessVerticals contracts.
+  - `b24e150b1783b222df407877a824b54daecddd97` — apply repository formatter to WorkstreamThree contracts.
+  - `565d42a4a799830d539c3193ebb945add742282b` — apply repository formatter to Gaming live TSX.
+  - `5094e1fdc836a9fd0a691ac6c464f03991b2013a` — replace three newly added invalid RegExp assertions in BusinessVerticals with exact `includes` checks.
+- Current UX behavior/source checks: the Gaming persisted catalog now contains category filtering and text search with an accessible count/reset. Current source inspection confirmed these controls, the service create form, and updated regression contracts. A first pass of 12 checks had one false negative caused by the official formatter splitting the aria-live JSX across lines; a line-insensitive re-read confirmed the live count exists.
+- Actions validation:
+  - Earlier exact validation run on SHA `0b447226d09e8fd030aff000b93032cf36b77018`: `security-audit` succeeded; static quality passed its general lint pass but failed format check for the Assistant4 contract file; no frontend/build executed in that run.
+  - On SHA `f2218e50d02681ecebaa2e8f71aa37893473b7d0`, `assistant-4-format-validation` succeeded. The `tests` job completed with static analysis failing on three invalid, over-escaped RegExp test assertions in the new BusinessVerticals contracts; SQLite purchase receipt, SQLite workflow regressions, and SQLite migration rollback/reapply all succeeded before that step. Frontend contracts and Vite build were consequently skipped. That precise assertion error has been corrected in commit `5094e1f...`.
+  - A fresh validation push on SHA `6fd8c6675f9306f06bfc27b3d50a104420c75d51` started a new `tests` run and queued `operations-mysql`; the official formatter run succeeded. At this checkpoint, the new test job had begun SQLite purchase receipt checks; final frontend/TypeScript build and MySQL results are still pending. No new final-suite pass is claimed.
+  - An earlier MySQL 8.4 run on SHA `73b5c129f25f9f322d7e1cc4b7a20c276b61feda` completed migrations successfully and finished the full Laravel suite with **670 passed / 3 failed / 1 skipped (5,472 assertions)**. All three failures were Loyalty return-reason validation errors, outside Assistant4 ownership. Do not edit Loyalty to mask these errors.
+- Shared-history reconciliation review from common ancestor `77be2108a658aa12c58c828d0fa9e76277bc105c`:
+  - The two branches share five changed paths: `.github/workflows/tests.yml`, `app/Services/Audit/RecordAuditEvent.php`, `app/Services/Operations/SharedOperationsService.php`, `tests/Feature/Operations/SharedOperationsServiceTest.php`, and `tests/Feature/Operations/StoreVerticalRoutesTest.php`.
+  - Workflow conflict: keep the current development branch's `assistant-2-manufacturing-costing` push allowlist entry while reviewing the Assistant4-specific formatter/quality jobs and Restaurant inventory regression command. The Assistant4 validation-only formatter workflow is not part of this feature branch.
+  - Audit event conflict: preserve the Manufacturing event subject-type and metadata allowlists from development and the Restaurant menu/operations event mappings plus Restaurant entity validator from Assistant4; the mappings are additive and must be retained together.
+  - SharedOperations service conflict: preserve Manufacturing branch access/reversal methods from development and Restaurant stock reservation/consumption/release plus return validation/idempotency logic from Assistant4. The `context()` signature must retain both `allowManufacturingPermission` and `allowRestaurantPermission` without weakening existing default-deny checks.
+  - The two shared Operations test files each contain Assistant4-only test additions with no same-named development method found in signature comparison; retain those additions alongside all development tests.
+  - No merge tree or synchronization commit was created. The conflict-prone files have not been overwritten or reconciled in-place.
+- Exact source-state CI remains incomplete; the current full static/frontend suite and latest MySQL run must finish before considering the candidate integrable. PR #67 remains Draft and `mergeable=false`.
+- Branch comparison at previous checkpoint: 295 commits ahead / 163 behind development, 58 changed files. Recheck before any integration action. `main` and `development` remain untouched.
+- Mission implementation estimate remains **62% from the prior checkpoint**; no new requirement-by-requirement inventory has been completed to justify a revised estimate.
+- Next: complete the new exact-source CI runs, fix only Assistant4-owned failures, recheck branch distance and review the five shared files; continue to keep PR Draft and unmerged.
