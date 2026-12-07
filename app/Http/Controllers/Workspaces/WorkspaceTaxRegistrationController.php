@@ -7,10 +7,14 @@ use App\Models\TaxCredential;
 use App\Models\TaxFiscalMemory;
 use App\Models\TaxpayerProfile;
 use App\Models\Workspace;
+use App\Services\Tax\ActivateTaxCredential;
 use App\Services\Tax\RegisterTaxCredentialReference;
 use App\Services\Tax\RegisterTaxFiscalMemory;
 use App\Services\Tax\RegisterTaxpayerProfile;
 use App\Services\Tax\RevokeTaxCredential;
+use App\Services\Tax\TaxCredentialProviderRegistry;
+use App\Services\Tax\VerifyTaxFiscalMemory;
+use App\Services\Tax\VerifyTaxpayerProfile;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +31,7 @@ final class WorkspaceTaxRegistrationController extends Controller
         Request $request,
         CurrentTenant $currentTenant,
         WorkspacePermission $permissions,
+        TaxCredentialProviderRegistry $providerRegistry,
     ): Response {
         $tenant = $currentTenant->require();
         $lockedWorkspace = Workspace::query()
@@ -95,6 +100,7 @@ final class WorkspaceTaxRegistrationController extends Controller
                 'taxpayerIdentifierMasked' => $this->maskIdentifier($profile->taxpayer_identifier),
                 'economicCodeMasked' => $this->maskIdentifier($profile->economic_code),
                 'status' => $profile->status,
+                'verifiedAt' => $profile->verified_at?->toIso8601String(),
                 'fiscalMemoryCount' => (int) $profile->fiscal_memory_count,
             ])
             ->values();
@@ -117,6 +123,7 @@ final class WorkspaceTaxRegistrationController extends Controller
                 'identifierMasked' => $this->maskIdentifier($memory->fiscal_memory_identifier),
                 'label' => $memory->label,
                 'status' => $memory->status,
+                'verifiedAt' => $memory->verified_at?->toIso8601String(),
                 'credentialCount' => $memory->credentials()->count(),
             ])
             ->values();
@@ -137,6 +144,8 @@ final class WorkspaceTaxRegistrationController extends Controller
                     'valid_from',
                     'valid_until',
                     'status',
+                    'activated_at',
+                    'activated_by',
                     'created_at',
                 ])
                 ->map(static fn (TaxCredential $credential): array => [
@@ -151,6 +160,8 @@ final class WorkspaceTaxRegistrationController extends Controller
                     'validFrom' => $credential->valid_from?->toIso8601String(),
                     'validUntil' => $credential->valid_until?->toIso8601String(),
                     'status' => $credential->status,
+                    'activatedAt' => $credential->activated_at?->toIso8601String(),
+                    'activatedBy' => $credential->activated_by === null ? null : (int) $credential->activated_by,
                     'createdAt' => $credential->created_at?->toIso8601String(),
                 ])
                 ->values()
@@ -181,6 +192,7 @@ final class WorkspaceTaxRegistrationController extends Controller
             'canManageTaxpayers' => $ownerOrAdmin,
             'canManageMemories' => $canManageMemories,
             'canManageCredentials' => $canManageCredentials,
+            'configuredCredentialProviders' => $providerRegistry->configuredProviderKeys(),
         ]);
     }
 
@@ -248,6 +260,60 @@ final class WorkspaceTaxRegistrationController extends Controller
         $register->execute($workspace, $request->user(), $memory, $data);
 
         return back()->with('success', 'ارجاع اعتبارنامه ثبت شد؛ Secret Manager هنوز به سامانه متصل یا اعتبارنامه فعال نشده است.');
+    }
+
+    public function verifyTaxpayer(
+        Workspace $workspace,
+        int $taxpayer,
+        Request $request,
+        VerifyTaxpayerProfile $verify,
+    ): RedirectResponse {
+        $request->validate([
+            'confirmed' => ['required', 'accepted'],
+        ]);
+
+        $verify->execute($workspace, $request->user(), $taxpayer);
+
+        return back()->with(
+            'success',
+            'تأیید داخلی پروفایل مؤدی ثبت شد؛ این اقدام به معنی تأیید سازمان امور مالیاتی نیست.',
+        );
+    }
+
+    public function verifyFiscalMemory(
+        Workspace $workspace,
+        int $memory,
+        Request $request,
+        VerifyTaxFiscalMemory $verify,
+    ): RedirectResponse {
+        $request->validate([
+            'confirmed' => ['required', 'accepted'],
+        ]);
+
+        $verify->execute($workspace, $request->user(), $memory);
+
+        return back()->with(
+            'success',
+            'تأیید داخلی حافظه مالیاتی ثبت شد؛ این اقدام به معنی تأیید سازمان امور مالیاتی نیست.',
+        );
+    }
+
+    public function activateCredential(
+        Workspace $workspace,
+        int $credential,
+        Request $request,
+        ActivateTaxCredential $activate,
+    ): RedirectResponse {
+        $request->validate([
+            'confirmed' => ['required', 'accepted'],
+        ]);
+
+        $activate->execute($workspace, $request->user(), $credential);
+
+        return back()->with(
+            'success',
+            'گواهی عمومی با Secret Manager بررسی و اعتبارنامه فعال شد؛ این وضعیت به معنی تأیید ارسال در سامانه مؤدیان نیست.',
+        );
     }
 
     public function revokeCredential(
