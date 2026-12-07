@@ -113,6 +113,65 @@ Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
     $this->info("Recovered {$recovered} expired tax dispatch leases.");
 })->purpose('Recover expired tax invoice dispatch leases without sending invoices');
 
+
+Artisan::command('tax-invoices:dispatch-ready {--limit=50}', function (): void {
+    if (! (bool) config('tax.self_tsp.enabled', false)
+        || ! (bool) config('tax.self_tsp.protocol_approved', false)
+        || ! filled(config('tax.self_tsp.username'))) {
+        $this->comment('Self-TSP dispatch is disabled or not fully configured; no jobs were queued.');
+
+        return;
+    }
+
+    $limit = max(1, min(250, (int) $this->option('limit')));
+    $rows = DB::table('tax_invoice_outbox as outbox')
+        ->join('tax_invoice_outbox_fiscal_assignments as assignments', function ($join): void {
+            $join->on('assignments.tenant_id', '=', 'outbox.tenant_id')
+                ->on('assignments.workspace_id', '=', 'outbox.workspace_id')
+                ->on('assignments.submission_id', '=', 'outbox.id');
+        })
+        ->join('tax_fiscal_memories as memories', function ($join): void {
+            $join->on('memories.id', '=', 'assignments.tax_fiscal_memory_id')
+                ->on('memories.tenant_id', '=', 'assignments.tenant_id')
+                ->on('memories.workspace_id', '=', 'assignments.workspace_id');
+        })
+        ->join('tax_credentials as credentials', function ($join): void {
+            $join->on('credentials.id', '=', 'assignments.tax_credential_id')
+                ->on('credentials.tenant_id', '=', 'assignments.tenant_id')
+                ->on('credentials.workspace_id', '=', 'assignments.workspace_id')
+                ->on('credentials.tax_fiscal_memory_id', '=', 'assignments.tax_fiscal_memory_id');
+        })
+        ->whereIn('outbox.status', ['awaiting_provider', 'retry_scheduled'])
+        ->where('outbox.provider_key', 'unconfigured')
+        ->whereNull('outbox.dispatch_lease_token')
+        ->where(function ($query): void {
+            $query->whereNull('outbox.next_attempt_at')
+                ->orWhere('outbox.next_attempt_at', '<=', now());
+        })
+        ->where('memories.status', 'verified')
+        ->where('memories.environment', config('tax.self_tsp.environment', 'sandbox'))
+        ->where('credentials.status', 'active')
+        ->where('credentials.certificate_valid_from', '<=', now())
+        ->where('credentials.certificate_valid_until', '>', now())
+        ->orderBy('outbox.id')
+        ->limit($limit)
+        ->get(['outbox.tenant_id', 'outbox.workspace_id', 'outbox.id']);
+
+    foreach ($rows as $row) {
+        DispatchTaxInvoiceSubmission::dispatch(
+            (int) $row->tenant_id,
+            (int) $row->workspace_id,
+            (int) $row->id,
+        )->onQueue('tax-moadian');
+    }
+
+    $this->info('Queued '.count($rows).' tax invoice dispatch job(s).');
+})->purpose('Queue eligible, assigned tax invoices for controlled Self-TSP dispatch');
+
+Schedule::command('tax-invoices:dispatch-ready --limit=50')
+    ->everyMinute()
+    ->withoutOverlapping(2);
+
 Schedule::command('tax-invoices:recover-dispatch-leases')
     ->everyMinute()
     ->withoutOverlapping(2);

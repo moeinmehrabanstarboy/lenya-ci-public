@@ -67,6 +67,7 @@ final class TaxMoadianV11Client
         string $signatureKeyId,
         string $bearerToken,
         bool $highPriority = false,
+        ?string $requestTraceId = null,
     ): array {
         if ($packets === [] || count($packets) > 100) {
             throw new InvalidArgumentException('At least one invoice packet is required; the local safety cap is 100 packets.');
@@ -93,6 +94,7 @@ final class TaxMoadianV11Client
             ],
             $signingKeyReference,
             $bearerToken,
+            $requestTraceId,
         );
     }
 
@@ -310,6 +312,7 @@ final class TaxMoadianV11Client
         array $body,
         string $signingKeyReference,
         ?string $bearerToken,
+        ?string $requestTraceId = null,
     ): array {
         if (! (bool) config('tax.self_tsp.enabled', false)) {
             throw new RuntimeException('Direct Moadian transmission is disabled by configuration.');
@@ -344,7 +347,9 @@ final class TaxMoadianV11Client
 
         $clientType = (string) config('tax.self_tsp.client_type', 'self-tsp');
         $url = $this->endpoints->resolve($clientType, $operation, $baseUrl);
-        $requestTraceId = (string) Str::uuid();
+        $requestTraceId = $requestTraceId !== null && trim($requestTraceId) !== ''
+            ? trim($requestTraceId)
+            : (string) Str::uuid();
 
         // Only protocol header fields are signed. asJson() supplies the
         // Content-Type transport header after the signature is calculated.

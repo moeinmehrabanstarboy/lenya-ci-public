@@ -59,6 +59,8 @@ final class RecordTaxInvoiceDispatchFailure
                 'connection_reset',
                 'connection_lost',
                 'empty_response',
+                'provider_response_ambiguous',
+                'provider_response_unparseable',
             ], true);
             $reconciliationRequired = $attempt->status === 'dispatching' && $ambiguousOutcome;
             $dead = ! $retryable || (int) $attempt->attempt_number >= $maxAttempts;

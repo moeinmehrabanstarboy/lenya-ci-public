@@ -1,0 +1,344 @@
+<?php
+
+namespace App\Jobs\Tax;
+
+use App\Models\TaxCredential;
+use App\Models\TaxFiscalMemory;
+use App\Models\TaxInvoiceOutboxFiscalAssignment;
+use App\Models\Tenant;
+use App\Models\Workspace;
+use App\Services\Tax\ClaimTaxInvoiceOutboxDispatch;
+use App\Services\Tax\Credentials\TaxCertificateInspector;
+use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
+use App\Services\Tax\MarkTaxInvoiceAttemptDispatched;
+use App\Services\Tax\Protocol\TaxMoadianV11AsyncResponseParser;
+use App\Services\Tax\Protocol\TaxMoadianV11Client;
+use App\Services\Tax\Protocol\TaxMoadianV11InvoicePacketBuilder;
+use App\Services\Tax\Protocol\TaxMoadianV11ServerInformationParser;
+use App\Services\Tax\RecordTaxInvoiceAttemptReceipt;
+use App\Services\Tax\RecordTaxInvoiceDispatchFailure;
+use App\Services\Tax\TaxMoadianV11TokenManager;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Throwable;
+
+final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
+{
+    use Dispatchable;
+    use InteractsWithQueue;
+    use Queueable;
+    use SerializesModels;
+
+    public int $tries = 1;
+
+    public int $timeout = 180;
+
+    public int $uniqueFor = 300;
+
+    public function __construct(
+        public readonly int $tenantId,
+        public readonly int $workspaceId,
+        public readonly int $submissionId,
+    ) {
+        $this->onQueue('tax-moadian');
+    }
+
+    public function uniqueId(): string
+    {
+        return implode(':', [$this->tenantId, $this->workspaceId, $this->submissionId]);
+    }
+
+    public function handle(
+        CurrentTenant $currentTenant,
+        TaxCredentialKeyProvider $keyProvider,
+        TaxCertificateInspector $certificateInspector,
+        TaxMoadianV11Client $client,
+        TaxMoadianV11ServerInformationParser $serverInformationParser,
+        TaxMoadianV11InvoicePacketBuilder $packetBuilder,
+        TaxMoadianV11TokenManager $tokenManager,
+        TaxMoadianV11AsyncResponseParser $responseParser,
+        ClaimTaxInvoiceOutboxDispatch $claimService,
+        MarkTaxInvoiceAttemptDispatched $markDispatched,
+        RecordTaxInvoiceAttemptReceipt $recordReceipt,
+        RecordTaxInvoiceDispatchFailure $recordFailure,
+    ): void {
+        $tenant = Tenant::query()->find($this->tenantId);
+
+        if (! $tenant
+            || ! (bool) config('tax.self_tsp.enabled', false)
+            || ! (bool) config('tax.self_tsp.protocol_approved', false)
+            || ! filled(config('tax.self_tsp.username'))) {
+            return;
+        }
+
+        $currentTenant->set($tenant);
+        $workspace = null;
+        $claim = null;
+        $dispatched = false;
+
+        try {
+            $workspace = Workspace::query()
+                ->where('tenant_id', $this->tenantId)
+                ->whereKey($this->workspaceId)
+                ->first();
+
+            if (! $workspace || ! $workspace->isBusiness() || $workspace->isArchived()) {
+                return;
+            }
+
+            $submission = DB::table('tax_invoice_outbox')
+                ->where('tenant_id', $this->tenantId)
+                ->where('workspace_id', $this->workspaceId)
+                ->where('id', $this->submissionId)
+                ->where('provider_key', 'unconfigured')
+                ->whereIn('status', ['awaiting_provider', 'retry_scheduled'])
+                ->first();
+
+            if (! $submission
+                || ($submission->next_attempt_at !== null && now()->lt($submission->next_attempt_at))) {
+                return;
+            }
+
+            $snapshotJson = Crypt::decryptString((string) $submission->payload_ciphertext);
+
+            if (! hash_equals((string) $submission->payload_hash, hash('sha256', $snapshotJson))) {
+                throw new RuntimeException('The encrypted invoice snapshot failed its integrity check.');
+            }
+
+            $snapshot = json_decode($snapshotJson, true, 512, JSON_THROW_ON_ERROR);
+            $protocolVersion = (string) config('tax.self_tsp.protocol_version', 'RC_TICS.IS_V1.1');
+            $invoice = $snapshot['provider_invoice'] ?? null;
+
+            if (($snapshot['provenance']['official_schema_verified'] ?? false) !== true
+                || ($snapshot['provider_schema_version'] ?? null) !== $protocolVersion
+                || ! is_array($invoice)
+                || ! is_array($invoice['header'] ?? null)
+                || ! is_array($invoice['body'] ?? null)
+                || ! array_is_list($invoice['body'])
+                || $invoice['body'] === []) {
+                throw new RuntimeException('This internal snapshot has no explicitly verified provider invoice schema; dispatch was blocked.');
+            }
+
+            $assignment = TaxInvoiceOutboxFiscalAssignment::query()
+                ->where('tenant_id', $this->tenantId)
+                ->where('workspace_id', $this->workspaceId)
+                ->where('submission_id', $this->submissionId)
+                ->first();
+
+            if (! $assignment) {
+                throw new RuntimeException('A fiscal-memory and credential assignment is required before dispatch.');
+            }
+
+            $memory = TaxFiscalMemory::query()
+                ->where('tenant_id', $this->tenantId)
+                ->where('workspace_id', $this->workspaceId)
+                ->whereKey($assignment->tax_fiscal_memory_id)
+                ->first();
+
+            $credential = TaxCredential::query()
+                ->where('tenant_id', $this->tenantId)
+                ->where('workspace_id', $this->workspaceId)
+                ->where('tax_fiscal_memory_id', $assignment->tax_fiscal_memory_id)
+                ->whereKey($assignment->tax_credential_id)
+                ->first();
+
+            if (! $memory || ! $credential
+                || $memory->status !== 'verified'
+                || $memory->environment !== config('tax.self_tsp.environment', 'sandbox')
+                || $credential->status !== 'active'
+                || $credential->provider_key !== $keyProvider->driverName()
+                || $credential->certificate_valid_from === null
+                || $credential->certificate_valid_from->isFuture()
+                || $credential->certificate_valid_until === null
+                || $credential->certificate_valid_until->isPast()
+                || ! $keyProvider->isAvailable()) {
+                throw new RuntimeException('The assigned fiscal memory or external signing credential is not currently usable.');
+            }
+
+            $fiscalId = trim((string) $memory->fiscal_memory_identifier);
+            $keyReference = trim((string) $credential->key_reference);
+            $signatureKeyId = trim((string) $credential->certificate_serial);
+
+            if ($fiscalId === '' || $keyReference === '' || $signatureKeyId === '') {
+                throw new RuntimeException('The fiscal-memory identifier, key reference and certificate serial are required.');
+            }
+
+            $metadata = $certificateInspector->inspect((string) $credential->certificate_pem);
+
+            if (! hash_equals((string) $credential->certificate_fingerprint, $metadata->fingerprint)
+                || $metadata->validFrom->isFuture()
+                || $metadata->validUntil->isPast()) {
+                throw new RuntimeException('The assigned signing certificate is expired or has changed since registration.');
+            }
+
+            $keyProvider->assertKeyMatchesCertificate($keyReference, (string) $credential->certificate_pem);
+
+            $this->assertLifecycleParent($submission, $snapshot, $invoice);
+
+            $serverInformation = $serverInformationParser->parse(
+                $client->getServerInformation($keyReference, $signatureKeyId),
+            );
+
+            $token = $tokenManager->tokenFor(
+                $workspace,
+                $fiscalId,
+                (string) config('tax.self_tsp.username'),
+                $keyReference,
+                $signatureKeyId,
+            );
+
+            $packet = $packetBuilder->build(
+                $invoice,
+                (string) $submission->invoice_uid,
+                $fiscalId,
+                $keyReference,
+                $serverInformation['publicKey'],
+                $serverInformation['encryptionKeyId'],
+                (int) $submission->attempts > 0,
+            );
+
+            $claim = $claimService->execute($workspace, $this->submissionId, 180);
+
+            if (($claim['status'] ?? null) !== 'claimed') {
+                return;
+            }
+
+            $traceId = (string) Str::uuid();
+            $fingerprint = hash('sha256', json_encode([$packet], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+
+            $markDispatched->execute(
+                $workspace,
+                $claim['attempt_uuid'],
+                $claim['lease_token'],
+                $traceId,
+                $fingerprint,
+            );
+
+            $dispatched = true;
+            $response = $client->enqueueInvoices(
+                [$packet],
+                $keyReference,
+                $signatureKeyId,
+                $token,
+                false,
+                $traceId,
+            );
+            $receipts = $responseParser->parse($response, [(string) $submission->invoice_uid]);
+            $receipt = $receipts[0];
+
+            if ($receipt['errorCode'] !== null) {
+                $recordFailure->execute(
+                    $workspace,
+                    $claim['attempt_uuid'],
+                    $claim['lease_token'],
+                    'provider_enqueue_rejected',
+                    'Provider declined the asynchronous invoice enqueue request.',
+                    false,
+                );
+
+                return;
+            }
+
+            $recordReceipt->execute(
+                $workspace,
+                $claim['attempt_uuid'],
+                $claim['lease_token'],
+                (string) $submission->invoice_uid,
+                (string) $receipt['referenceNumber'],
+                $traceId,
+            );
+        } catch (Throwable $exception) {
+            if ($claim !== null && ($claim['status'] ?? null) === 'claimed' && $workspace !== null) {
+                try {
+                    $recordFailure->execute(
+                        $workspace,
+                        $claim['attempt_uuid'],
+                        $claim['lease_token'],
+                        $dispatched ? 'provider_response_ambiguous' : 'worker_pre_dispatch_failed',
+                        $dispatched
+                            ? 'The provider request was started but its outcome could not be durably correlated.'
+                            : 'The invoice could not be prepared for dispatch; no provider invoice request was started.',
+                        $dispatched,
+                    );
+                } catch (Throwable) {
+                    // Lease recovery will quarantine a dispatched attempt or recover a pre-dispatch claim.
+                }
+            }
+
+            Log::warning('Tax invoice dispatch job stopped safely.', [
+                'tenant_id' => $this->tenantId,
+                'workspace_id' => $this->workspaceId,
+                'submission_id' => $this->submissionId,
+                'attempt_uuid' => $claim['attempt_uuid'] ?? null,
+                'exception' => $exception::class,
+            ]);
+        } finally {
+            $currentTenant->set(null);
+        }
+    }
+
+    private function assertLifecycleParent(object $submission, array $snapshot, array $invoice): void
+    {
+        $kind = (string) ($submission->lifecycle_kind ?? 'original');
+
+        if ($kind === 'original' && $submission->related_submission_id === null) {
+            return;
+        }
+
+        if ($submission->related_submission_id === null) {
+            throw new RuntimeException('A lifecycle invoice must reference its original accepted invoice.');
+        }
+
+        $parent = DB::table('tax_invoice_outbox')
+            ->where('tenant_id', $this->tenantId)
+            ->where('workspace_id', $this->workspaceId)
+            ->where('id', $submission->related_submission_id)
+            ->where('status', 'accepted')
+            ->whereNotNull('confirmed_at')
+            ->whereNotNull('provider_confirmation_reference_id')
+            ->first();
+
+        if (! $parent) {
+            throw new RuntimeException('A lifecycle invoice can only be sent against its accepted original invoice.');
+        }
+
+        $parentJson = Crypt::decryptString((string) $parent->payload_ciphertext);
+
+        if (! hash_equals((string) $parent->payload_hash, hash('sha256', $parentJson))) {
+            throw new RuntimeException('The original accepted invoice snapshot failed its integrity check.');
+        }
+
+        $parentPayload = json_decode($parentJson, true, 512, JSON_THROW_ON_ERROR);
+        $originalTaxId = $parentPayload['provider_invoice']['header']['taxid']
+            ?? $parentPayload['header']['taxid']
+            ?? $parentPayload['seller']['taxpayer_identifier']
+            ?? null;
+
+        $referencedTaxId = $invoice['header']['irtaxid'] ?? null;
+        $childTaxId = $invoice['header']['taxid'] ?? null;
+        $subject = (string) ($submission->official_subject_code ?? '');
+
+        if (! is_string($originalTaxId)
+            || trim($originalTaxId) === ''
+            || ! is_string($referencedTaxId)
+            || ! hash_equals(trim($originalTaxId), trim($referencedTaxId))
+            || ($childTaxId !== null && (! is_string($childTaxId) || ! hash_equals(trim($originalTaxId), trim($childTaxId))))
+            || (string) ($invoice['header']['ins'] ?? '') !== $subject) {
+            throw new RuntimeException('The lifecycle invoice does not match the stored original taxpayer ID or subject code.');
+        }
+
+        if (($snapshot['related_submission_id'] ?? (int) $submission->related_submission_id) !== (int) $parent->id) {
+            throw new RuntimeException('The lifecycle snapshot parent reference does not match its stored outbox relation.');
+        }
+    }
+}
