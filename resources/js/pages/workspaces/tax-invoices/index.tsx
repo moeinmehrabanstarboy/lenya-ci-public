@@ -990,7 +990,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                 <td className="min-w-[14rem] space-y-2 p-3">
                                                     {showMemoryRequired ? (
                                                         <p className="rounded-md border border-dashed p-2 text-xs leading-5">
-                                                            برای تهیه سند، ابتدا یک حافظه مالیاتی فعال و تأییدشده برای این شعبه ثبت کنید.
+                                                            برای تهیه سند، ابتدا یک حافظه مالیاتی فعال و تأییدشده در همین شعبه ثبت کنید.
                                                         </p>
                                                     ) : null}
                                                     {showMemorySelector ? (
