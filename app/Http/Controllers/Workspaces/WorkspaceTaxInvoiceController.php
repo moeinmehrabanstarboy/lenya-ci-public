@@ -1,5 +1,7 @@
 <?php
 
+// CI verification marker only; no runtime behavior change.
+
 namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
