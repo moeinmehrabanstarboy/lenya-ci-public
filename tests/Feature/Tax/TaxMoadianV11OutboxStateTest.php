@@ -13,6 +13,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -185,10 +186,124 @@ class TaxMoadianV11OutboxStateTest extends TestCase
 
         $this->assertSame('accepted', $submission->status);
         $this->assertSame($reference, $submission->provider_tracking_id);
+        $this->assertSame('cccccccc-cccc-4ccc-8ccc-cccccccccccc', $submission->provider_confirmation_reference_id);
         $this->assertNotNull($submission->confirmed_at);
         $this->assertSame('provider_tax_accepted', DB::table('tax_invoice_outbox_events')
             ->where('submission_id', $submissionId)
             ->value('event_key'));
+    }
+
+    public function test_successful_tax_inquiry_requires_a_confirmation_reference_id(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $uid = '88888888-8888-4888-8888-888888888888';
+        $this->outbox($workspace, $owner, $uid, 'queued');
+
+        $this->expectException(InvalidArgumentException::class);
+
+        app(RecordTaxInvoiceSubmissionInquiry::class)->execute($workspace, [
+            'uid' => $uid,
+            'referenceNumber' => '99999999-9999-4999-8999-999999999999',
+            'status' => 'SUCCESS',
+            'taxResult' => 'SUCCESS',
+            'confirmationReferenceId' => null,
+            'packetType' => 'RECEIVE_INVOICE_CONFIRM',
+            'fiscalId' => 'FM-TEST',
+        ]);
+    }
+
+    public function test_conflicting_confirmation_reference_cannot_replace_an_authoritative_success(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $uid = 'abababab-abab-4bab-8bab-abababababab';
+        $trackingReference = 'acacacac-acac-4cac-8cac-acacacacacac';
+        $confirmationReference = 'adadadad-adad-4dad-8dad-adadadadadad';
+        $submissionId = $this->outbox($workspace, $owner, $uid, 'queued');
+        $service = app(RecordTaxInvoiceSubmissionInquiry::class);
+
+        $service->execute($workspace, [
+            'uid' => $uid,
+            'referenceNumber' => $trackingReference,
+            'status' => 'SUCCESS',
+            'taxResult' => 'SUCCESS',
+            'confirmationReferenceId' => $confirmationReference,
+            'packetType' => 'RECEIVE_INVOICE_CONFIRM',
+            'fiscalId' => 'FM-TEST',
+        ]);
+
+        try {
+            $service->execute($workspace, [
+                'uid' => $uid,
+                'referenceNumber' => $trackingReference,
+                'status' => 'SUCCESS',
+                'taxResult' => 'SUCCESS',
+                'confirmationReferenceId' => 'aeaeaeae-aeae-4eae-8eae-aeaeaeaeaeae',
+                'packetType' => 'RECEIVE_INVOICE_CONFIRM',
+                'fiscalId' => 'FM-TEST',
+            ]);
+            $this->fail('A conflicting final confirmation reference must not be accepted.');
+        } catch (RuntimeException) {
+            $this->assertTrue(true);
+        }
+
+        $submission = DB::table('tax_invoice_outbox')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $submissionId)
+            ->first();
+
+        $this->assertSame('accepted', $submission->status);
+        $this->assertSame($confirmationReference, $submission->provider_confirmation_reference_id);
+        $this->assertSame(1, DB::table('tax_invoice_outbox_events')
+            ->where('submission_id', $submissionId)
+            ->count());
+    }
+
+    public function test_receipt_from_a_different_provider_cannot_change_the_outbox_record(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $uid = 'babababa-baba-4aba-8aba-babababababa';
+        $submissionId = $this->outbox($workspace, $owner, $uid);
+
+        DB::table('tax_invoice_outbox')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $submissionId)
+            ->update(['provider_key' => 'another-provider']);
+
+        $this->expectException(RuntimeException::class);
+
+        app(RecordTaxInvoiceSubmissionReceipt::class)->execute($workspace, [
+            'uid' => $uid,
+            'referenceNumber' => 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+            'errorCode' => null,
+            'errorDetail' => null,
+        ]);
+    }
+
+    public function test_inquiry_from_a_different_provider_cannot_change_the_outbox_record(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $uid = 'bcbcbcbc-bcbc-4cbc-8cbc-bcbcbcbcbcbc';
+        $submissionId = $this->outbox($workspace, $owner, $uid, 'queued');
+
+        DB::table('tax_invoice_outbox')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $submissionId)
+            ->update(['provider_key' => 'another-provider']);
+
+        $this->expectException(RuntimeException::class);
+
+        app(RecordTaxInvoiceSubmissionInquiry::class)->execute($workspace, [
+            'uid' => $uid,
+            'referenceNumber' => null,
+            'status' => 'FAILED',
+            'taxResult' => 'provider.rejected',
+            'confirmationReferenceId' => null,
+            'packetType' => 'ERROR',
+            'fiscalId' => null,
+        ]);
     }
 
     public function test_failed_tax_inquiry_marks_provider_rejection_and_preserves_a_machine_error_code(): void
