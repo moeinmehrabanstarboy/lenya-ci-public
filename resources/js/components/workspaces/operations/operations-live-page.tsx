@@ -2774,7 +2774,7 @@ export default function OperationsLivePage({
             const createPath = purchase ? '/purchasing' : '/sales';
             return (
                 <>
-                    {section === 'pos'
+                    {section === 'pos' && canManageFinancials
                         ? panel(
                               'حساب دریافت POS',
                               'حساب دریافت را انتخاب کنید؛ مبلغ برابر جمع سند خواهد بود و سرفصل درآمد مطابق کدینگ مالی Workspace ثبت می‌شود.',
@@ -2788,7 +2788,14 @@ export default function OperationsLivePage({
                                   />
                               </div>,
                           )
-                        : null}
+                        : section === 'pos' ? (
+                              <p
+                                  role="status"
+                                  className="rounded-lg border bg-muted/40 p-3 text-sm"
+                              >
+                                  برای نهایی‌سازی فروش POS و دریافت وجه، مجوز مدیریت مالی لازم است. امکان ایجاد پیش‌نویس فروش همچنان به مجوز عملیات وابسته است.
+                              </p>
+                          ) : null}
                     {panel(
                         purchase ? 'پیش‌نویس سفارش خرید' : 'پیش‌نویس سفارش فروش',
                         'چند قلم در یک سند؛ مبالغ و واحد پول فقط با ورودی صریح کاربر ثبت می‌شوند.',
