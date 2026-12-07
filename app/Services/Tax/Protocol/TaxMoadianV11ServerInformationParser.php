@@ -58,7 +58,7 @@ final class TaxMoadianV11ServerInformationParser
             throw new UnexpectedValueException('The server encryption public key is not valid Base64 DER.');
         }
 
-        $pem = "-----BEGIN PUBLIC KEY-----\n".chunk_split(base64_encode($decoded), 64, "\n")."-----END PUBLIC KEY-----";
+        $pem = "-----BEGIN PUBLIC KEY-----\n".chunk_split(base64_encode($decoded), 64, "\n").'-----END PUBLIC KEY-----';
         $key = openssl_pkey_get_public($pem);
 
         if (! $key instanceof OpenSSLAsymmetricKey) {

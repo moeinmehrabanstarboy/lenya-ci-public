@@ -11,7 +11,7 @@ use UnexpectedValueException;
 final class TaxMoadianV11InquiryResponseParser
 {
     /**
-     * @param array<int, string> $expectedUids
+     * @param  array<int, string>  $expectedUids
      * @return array<int, array{
      *   uid: string,
      *   referenceNumber: ?string,

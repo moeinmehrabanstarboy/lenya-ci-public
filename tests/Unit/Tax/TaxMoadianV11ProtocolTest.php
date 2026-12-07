@@ -14,7 +14,7 @@ class TaxMoadianV11ProtocolTest extends TestCase
 {
     public function test_canonicalizer_sorts_keys_and_escapes_hashes_and_empty_values(): void
     {
-        $canonicalizer = new TaxMoadianV11Canonicalizer();
+        $canonicalizer = new TaxMoadianV11Canonicalizer;
 
         $this->assertSame('one#two', $canonicalizer->normalize(['z' => 'two', 'a' => 'one']));
         $this->assertSame('##x##y', $canonicalizer->normalize(['z' => 'x#y', 'a' => null]));
@@ -23,7 +23,7 @@ class TaxMoadianV11ProtocolTest extends TestCase
 
     public function test_canonicalizer_flattens_nested_objects_and_preserves_array_order(): void
     {
-        $canonicalizer = new TaxMoadianV11Canonicalizer();
+        $canonicalizer = new TaxMoadianV11Canonicalizer;
 
         $this->assertSame(
             'FIRST#SECOND',
@@ -40,7 +40,7 @@ class TaxMoadianV11ProtocolTest extends TestCase
     {
         $this->assertSame(
             'A#B',
-            (new TaxMoadianV11Canonicalizer())->normalize([
+            (new TaxMoadianV11Canonicalizer)->normalize([
                 ['value' => 'A'],
                 ['value' => 'B'],
             ]),
@@ -49,7 +49,7 @@ class TaxMoadianV11ProtocolTest extends TestCase
 
     public function test_canonicalizer_rejects_scalar_roots_and_duplicate_flattened_keys(): void
     {
-        $canonicalizer = new TaxMoadianV11Canonicalizer();
+        $canonicalizer = new TaxMoadianV11Canonicalizer;
 
         try {
             $canonicalizer->normalize('not-an-object');
@@ -68,7 +68,7 @@ class TaxMoadianV11ProtocolTest extends TestCase
 
     public function test_endpoint_registry_resolves_documented_self_tsp_and_tsp_routes(): void
     {
-        $registry = new TaxMoadianV11EndpointRegistry();
+        $registry = new TaxMoadianV11EndpointRegistry;
 
         $this->assertSame(
             'https://tp.tax.gov.ir/req/api/self-tsp/async/normal-enqueue',
@@ -84,18 +84,29 @@ class TaxMoadianV11ProtocolTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        (new TaxMoadianV11EndpointRegistry())->resolve('self-tsp', 'GET_TOKEN', 'https://example.com/req');
+        (new TaxMoadianV11EndpointRegistry)->resolve('self-tsp', 'GET_TOKEN', 'https://example.com/req');
     }
 
     public function test_request_signer_uses_the_versioned_sha256_rsa_algorithm_and_canonical_message(): void
     {
-        $provider = new class implements TaxCredentialKeyProvider {
+        $provider = new class implements TaxCredentialKeyProvider
+        {
             public string $algorithm = '';
+
             public string $message = '';
 
-            public function driverName(): string { return 'unit-test'; }
-            public function isAvailable(): bool { return true; }
+            public function driverName(): string
+            {
+                return 'unit-test';
+            }
+
+            public function isAvailable(): bool
+            {
+                return true;
+            }
+
             public function assertKeyMatchesCertificate(string $keyReference, string $certificatePem): void {}
+
             public function sign(string $keyReference, string $algorithm, string $message): string
             {
                 $this->algorithm = $algorithm;
@@ -105,7 +116,7 @@ class TaxMoadianV11ProtocolTest extends TestCase
             }
         };
 
-        $signer = new TaxMoadianV11RequestSigner($provider, new TaxMoadianV11Canonicalizer());
+        $signer = new TaxMoadianV11RequestSigner($provider, new TaxMoadianV11Canonicalizer);
         $signature = $signer->signRequest(
             ['requestTraceId' => 'trace-1', 'timestamp' => '100'],
             ['time' => 1, 'packet' => ['packetType' => 'GET_TOKEN']],
@@ -127,7 +138,7 @@ class TaxMoadianV11ProtocolTest extends TestCase
         $this->assertSame(4096, $keyDetails['bits']);
 
         $invoiceJson = '{"header":{"taxid":"TEST-TAX-ID"},"body":[{"sstid":"ITEM-1"}]}';
-        $envelope = (new TaxMoadianV11PayloadEncryptor())->encrypt(
+        $envelope = (new TaxMoadianV11PayloadEncryptor)->encrypt(
             $invoiceJson,
             (string) $keyDetails['key'],
             'server-encryption-key-id',
@@ -165,7 +176,7 @@ class TaxMoadianV11ProtocolTest extends TestCase
     {
         $privateKey = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 4096]);
         $keyDetails = openssl_pkey_get_details($privateKey);
-        $encryptor = new TaxMoadianV11PayloadEncryptor();
+        $encryptor = new TaxMoadianV11PayloadEncryptor;
 
         $first = $encryptor->encrypt('{"header":{"taxid":"ONE"}}', (string) $keyDetails['key'], 'key-1');
         $second = $encryptor->encrypt('{"header":{"taxid":"ONE"}}', (string) $keyDetails['key'], 'key-1');
@@ -182,7 +193,7 @@ class TaxMoadianV11ProtocolTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
 
-        (new TaxMoadianV11PayloadEncryptor())->encrypt(
+        (new TaxMoadianV11PayloadEncryptor)->encrypt(
             '{"header":{"taxid":"TEST"}}',
             (string) $keyDetails['key'],
             'key-1',

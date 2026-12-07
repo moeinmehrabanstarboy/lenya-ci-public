@@ -48,7 +48,7 @@ final class TaxMoadianV11Canonicalizer
     }
 
     /**
-     * @param array<string, mixed> $result
+     * @param  array<string, mixed>  $result
      */
     private function flatten(array &$result, ?string $rootKey, mixed $value): void
     {

@@ -50,7 +50,7 @@ final class TaxMoadianV11InvoicePacketBuilder
 
         // The v1.1 guide requires absent invoice parameters to be serialized as null.
         // Normalize before signing and encryption so both cover the exact transmitted payload.
-        $invoice = (new TaxMoadianV11InvoiceSchemaNormalizer())->normalize($invoice);
+        $invoice = (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize($invoice);
 
         // Verify that the normalized shape is canonical before any cryptographic call.
         $this->canonicalizer->normalize($invoice);

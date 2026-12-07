@@ -15,7 +15,7 @@ class TaxMoadianV11ServerInformationParserTest extends TestCase
         $details = openssl_pkey_get_details($private);
         $publicKey = preg_replace('/-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\s+/', '', (string) $details['key']);
 
-        $parsed = (new TaxMoadianV11ServerInformationParser())->parse([
+        $parsed = (new TaxMoadianV11ServerInformationParser)->parse([
             'result' => [
                 'packetType' => 'SERVER_INFORMATION',
                 'data' => [
@@ -36,7 +36,7 @@ class TaxMoadianV11ServerInformationParserTest extends TestCase
 
     public function test_it_rejects_missing_or_ambiguous_encryption_keys_and_undersized_keys(): void
     {
-        $parser = new TaxMoadianV11ServerInformationParser();
+        $parser = new TaxMoadianV11ServerInformationParser;
 
         try {
             $parser->parse(['result' => ['packetType' => 'SERVER_INFORMATION', 'data' => ['serverTime' => 1, 'publicKeys' => []]]]);
@@ -71,7 +71,7 @@ class TaxMoadianV11ServerInformationParserTest extends TestCase
     {
         $this->expectException(UnexpectedValueException::class);
 
-        (new TaxMoadianV11ServerInformationParser())->parse([
+        (new TaxMoadianV11ServerInformationParser)->parse([
             'result' => ['packetType' => 'OTHER', 'data' => []],
         ]);
     }

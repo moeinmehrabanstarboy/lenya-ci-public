@@ -122,7 +122,7 @@ final class TaxMoadianV11Client
     }
 
     /**
-     * @param array<int, array{uid: string, fiscalId: string}> $items
+     * @param  array<int, array{uid: string, fiscalId: string}>  $items
      */
     public function inquireByUid(
         array $items,
@@ -155,7 +155,7 @@ final class TaxMoadianV11Client
     }
 
     /**
-     * @param array<int, string> $referenceNumbers
+     * @param  array<int, string>  $referenceNumbers
      */
     public function inquireByReferenceNumbers(
         array $referenceNumbers,
@@ -231,8 +231,8 @@ final class TaxMoadianV11Client
     }
 
     /**
-     * @param array<int, array<string, scalar|null>> $filters
-     * @param array<int, array<string, scalar|null>> $orderBy
+     * @param  array<int, array<string, scalar|null>>  $filters
+     * @param  array<int, array<string, scalar|null>>  $orderBy
      */
     public function getServiceStuffList(
         int $page,
@@ -303,7 +303,7 @@ final class TaxMoadianV11Client
     }
 
     /**
-     * @param array<string, mixed> $body
+     * @param  array<string, mixed>  $body
      */
     private function post(
         string $operation,

@@ -14,7 +14,7 @@ class TaxMoadianV11InquiryResponseParserTest extends TestCase
         $reference = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
         $confirmation = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
-        $result = (new TaxMoadianV11InquiryResponseParser())->parse([
+        $result = (new TaxMoadianV11InquiryResponseParser)->parse([
             'signature' => null,
             'result' => [
                 'uid' => null,
@@ -42,7 +42,7 @@ class TaxMoadianV11InquiryResponseParserTest extends TestCase
     {
         $uid = '11111111-1111-4111-8111-111111111111';
 
-        $result = (new TaxMoadianV11InquiryResponseParser())->parse([
+        $result = (new TaxMoadianV11InquiryResponseParser)->parse([
             'uid' => null,
             'packetType' => 'INQUIRY_RESULT',
             'data' => [[
@@ -65,7 +65,7 @@ class TaxMoadianV11InquiryResponseParserTest extends TestCase
 
     public function test_it_rejects_unknown_statuses_duplicate_uids_and_incomplete_inquiry_results(): void
     {
-        $parser = new TaxMoadianV11InquiryResponseParser();
+        $parser = new TaxMoadianV11InquiryResponseParser;
         $uid = '11111111-1111-4111-8111-111111111111';
         $row = [
             'uid' => $uid,

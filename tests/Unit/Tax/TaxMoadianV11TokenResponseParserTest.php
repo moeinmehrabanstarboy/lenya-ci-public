@@ -14,7 +14,7 @@ class TaxMoadianV11TokenResponseParserTest extends TestCase
         $jwtExpiry = $now + 7200;
         $token = $this->token(['exp' => $jwtExpiry]);
 
-        $parsed = (new TaxMoadianV11TokenResponseParser())->parse([
+        $parsed = (new TaxMoadianV11TokenResponseParser)->parse([
             'result' => ['packetType' => 'TOKEN_RESULT', 'data' => [
                 'token' => $token,
                 'expiresIn' => ($jwtExpiry + 300) * 1000,
@@ -31,7 +31,7 @@ class TaxMoadianV11TokenResponseParserTest extends TestCase
         $jwtExpiry = $now + 1800;
         $token = $this->token(['exp' => $jwtExpiry]);
 
-        $parsed = (new TaxMoadianV11TokenResponseParser())->parse([
+        $parsed = (new TaxMoadianV11TokenResponseParser)->parse([
             'result' => ['packetType' => 'TOKEN_RESULT', 'data' => [
                 'token' => $token,
                 'expiresIn' => 600,
@@ -43,7 +43,7 @@ class TaxMoadianV11TokenResponseParserTest extends TestCase
 
     public function test_it_rejects_expired_or_malformed_tokens(): void
     {
-        $parser = new TaxMoadianV11TokenResponseParser();
+        $parser = new TaxMoadianV11TokenResponseParser;
 
         foreach ([
             ['packetType' => 'OTHER', 'data' => ['token' => $this->token(['exp' => 1]), 'expiresIn' => 100]],

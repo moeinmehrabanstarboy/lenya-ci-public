@@ -62,10 +62,20 @@ class TaxMoadianV11TokenManagerTest extends TestCase
             'tax.self_tsp.client_type' => 'self-tsp',
         ]);
 
-        $provider = new class implements TaxCredentialKeyProvider {
-            public function driverName(): string { return 'token-manager-test'; }
-            public function isAvailable(): bool { return true; }
+        $provider = new class implements TaxCredentialKeyProvider
+        {
+            public function driverName(): string
+            {
+                return 'token-manager-test';
+            }
+
+            public function isAvailable(): bool
+            {
+                return true;
+            }
+
             public function assertKeyMatchesCertificate(string $keyReference, string $certificatePem): void {}
+
             public function sign(string $keyReference, string $algorithm, string $message): string
             {
                 return base64_encode(hash('sha256', $message, true));

@@ -13,7 +13,7 @@ class TaxMoadianV11AsyncResponseParserTest extends TestCase
         $first = '11111111-1111-4111-8111-111111111111';
         $second = '22222222-2222-4222-8222-222222222222';
 
-        $result = (new TaxMoadianV11AsyncResponseParser())->parse([
+        $result = (new TaxMoadianV11AsyncResponseParser)->parse([
             'result' => [
                 [
                     'uid' => $second,
@@ -38,7 +38,7 @@ class TaxMoadianV11AsyncResponseParserTest extends TestCase
     {
         $uid = '11111111-1111-4111-8111-111111111111';
 
-        $result = (new TaxMoadianV11AsyncResponseParser())->parse([
+        $result = (new TaxMoadianV11AsyncResponseParser)->parse([
             'result' => [[
                 'uid' => $uid,
                 'referenceNumber' => null,
@@ -54,7 +54,7 @@ class TaxMoadianV11AsyncResponseParserTest extends TestCase
 
     public function test_it_rejects_duplicate_unexpected_missing_or_incomplete_receipts(): void
     {
-        $parser = new TaxMoadianV11AsyncResponseParser();
+        $parser = new TaxMoadianV11AsyncResponseParser;
         $uid = '11111111-1111-4111-8111-111111111111';
         $receipt = [
             'uid' => $uid,

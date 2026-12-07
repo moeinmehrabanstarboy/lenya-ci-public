@@ -122,8 +122,8 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
     }
 
     /**
-     * @param array<string, mixed> $value
-     * @param array<int, string> $allowedFields
+     * @param  array<string, mixed>  $value
+     * @param  array<int, string>  $allowedFields
      * @return array<string, mixed>
      */
     private function normalizeObject(array $value, array $allowedFields, string $path): array
@@ -185,8 +185,8 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
     }
 
     /**
-     * @param array<mixed> $value
-     * @param array<int, string> $allowedKeys
+     * @param  array<mixed>  $value
+     * @param  array<int, string>  $allowedKeys
      */
     private function assertOnlyKeys(array $value, array $allowedKeys, string $path): void
     {

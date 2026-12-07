@@ -15,9 +15,13 @@ use RuntimeException;
 final class TaxMoadianV11PayloadEncryptor
 {
     private const AES_KEY_BYTES = 32;
+
     private const IV_BYTES = 32;
+
     private const TAG_BYTES = 16;
+
     private const OAEP_HASH_BYTES = 32;
+
     private const MINIMUM_RSA_BITS = 4096;
 
     /**
@@ -95,7 +99,7 @@ final class TaxMoadianV11PayloadEncryptor
                 throw new InvalidArgumentException('The Tax Administration public key is not valid PEM or Base64 DER.');
             }
 
-            $pem = "-----BEGIN PUBLIC KEY-----\n".chunk_split(base64_encode($decoded), 64, "\n")."-----END PUBLIC KEY-----";
+            $pem = "-----BEGIN PUBLIC KEY-----\n".chunk_split(base64_encode($decoded), 64, "\n").'-----END PUBLIC KEY-----';
         }
 
         $key = openssl_pkey_get_public($pem);

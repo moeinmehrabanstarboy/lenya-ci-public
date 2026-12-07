@@ -90,7 +90,7 @@ class TaxMoadianV11ClientTest extends TestCase
 
     private function provider(): TestTaxCredentialKeyProvider
     {
-        return new TestTaxCredentialKeyProvider();
+        return new TestTaxCredentialKeyProvider;
     }
 
     public function test_uid_inquiry_requires_a_fiscal_id_for_every_invoice(): void
@@ -142,20 +142,27 @@ class TaxMoadianV11ClientTest extends TestCase
     private function client(TaxCredentialKeyProvider $provider): TaxMoadianV11Client
     {
         return new TaxMoadianV11Client(
-            new TaxMoadianV11EndpointRegistry(),
-            new TaxMoadianV11RequestSigner($provider, new TaxMoadianV11Canonicalizer()),
+            new TaxMoadianV11EndpointRegistry,
+            new TaxMoadianV11RequestSigner($provider, new TaxMoadianV11Canonicalizer),
             $provider,
         );
     }
 }
 
-
 final class TestTaxCredentialKeyProvider implements TaxCredentialKeyProvider
 {
     public string $message = '';
 
-    public function driverName(): string { return 'test-key-provider'; }
-    public function isAvailable(): bool { return true; }
+    public function driverName(): string
+    {
+        return 'test-key-provider';
+    }
+
+    public function isAvailable(): bool
+    {
+        return true;
+    }
+
     public function assertKeyMatchesCertificate(string $keyReference, string $certificatePem): void {}
 
     public function sign(string $keyReference, string $algorithm, string $message): string

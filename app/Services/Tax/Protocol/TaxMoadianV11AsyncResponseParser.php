@@ -12,7 +12,7 @@ use UnexpectedValueException;
 final class TaxMoadianV11AsyncResponseParser
 {
     /**
-     * @param array<int, string> $expectedUids
+     * @param  array<int, string>  $expectedUids
      * @return array<int, array{uid: string, referenceNumber: ?string, errorCode: ?string, errorDetail: ?string}>
      */
     public function parse(array $response, array $expectedUids): array

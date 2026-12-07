@@ -18,7 +18,7 @@ final class RecordTaxInvoiceSubmissionReceipt
     /**
      * Persist one validated asynchronous receipt in the matching tenant/workspace outbox.
      *
-     * @param array{uid: string, referenceNumber: ?string, errorCode: ?string, errorDetail: ?string} $receipt
+     * @param  array{uid: string, referenceNumber: ?string, errorCode: ?string, errorDetail: ?string}  $receipt
      */
     public function execute(Workspace $workspace, array $receipt): void
     {

@@ -65,7 +65,6 @@ final class RecordTaxInvoiceSubmissionInquiry
             $referenceNumber,
             $providerStatus,
             $taxResult,
-            $result,
             $targetStatus,
         ): void {
             $lockedWorkspace = Workspace::query()
