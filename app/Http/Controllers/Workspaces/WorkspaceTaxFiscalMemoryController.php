@@ -224,6 +224,25 @@ final class WorkspaceTaxFiscalMemoryController extends Controller
             ->with('status', 'حافظه مالیاتی با موفقیت ثبت شد.');
     }
 
+    public function disableCredential(
+        Workspace $workspace,
+        int $memory,
+        int $credential,
+        Request $request,
+        \App\Services\Tax\DisableTaxCredential $disableTaxCredential,
+    ): RedirectResponse {
+        $disableTaxCredential->execute(
+            $workspace,
+            $request->user(),
+            $memory,
+            $credential,
+        );
+
+        return redirect()
+            ->route('workspaces.tax-invoices.fiscal-memories.index', ['workspace' => $workspace->getKey()])
+            ->with('status', 'اعتبارنامه فقط در Lenya غیرفعال شد؛ وضعیت آن در سامانه مرجع تغییر نکرده است.');
+    }
+
     public function registerCredential(
         Workspace $workspace,
         int $memory,

@@ -8,6 +8,7 @@ use App\Models\TaxFiscalMemory;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Tax\CreateTaxFiscalMemory;
+use App\Services\Tax\DisableTaxCredential;
 use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Services\Tax\Credentials\TaxCredentialProviderUnavailable;
 use App\Services\Tax\RegisterTaxCredential;
@@ -227,6 +228,84 @@ class TaxFiscalMemoryTest extends TestCase
             1,
             'hsm://keys/test-key',
             "-----BEGIN PRIVATE KEY-----\nnot-a-private-key\n-----END PRIVATE KEY-----",
+        );
+    }
+
+    public function test_credential_can_be_disabled_locally_and_records_a_non_destructive_event(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $memoryId = $this->createMemory($owner, $workspace);
+
+        $credential = TaxCredential::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'tax_fiscal_memory_id' => $memoryId,
+            'version' => 1,
+            'provider_key' => 'test-hsm',
+            'key_reference' => 'hsm-test://taxpayer/key-version-1',
+            'certificate_pem' => 'public-certificate-fixture',
+            'certificate_fingerprint' => str_repeat('b', 64),
+            'certificate_serial' => 'TEST-DISABLE',
+            'certificate_valid_from' => now()->subDay(),
+            'certificate_valid_until' => now()->addYear(),
+            'status' => 'active',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        app(DisableTaxCredential::class)->execute(
+            $workspace,
+            $owner,
+            $memoryId,
+            (int) $credential->getKey(),
+        );
+
+        $this->assertDatabaseHas('tax_credentials', [
+            'id' => $credential->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'disabled',
+        ]);
+        $this->assertDatabaseHas('tax_credential_events', [
+            'tax_credential_id' => $credential->getKey(),
+            'event_key' => 'disabled_local',
+        ]);
+        $this->assertDatabaseCount('tax_credentials', 1);
+    }
+
+    public function test_credential_from_another_workspace_cannot_be_disabled(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $memoryId = $this->createMemory($owner, $workspace);
+
+        $credential = TaxCredential::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'tax_fiscal_memory_id' => $memoryId,
+            'version' => 1,
+            'provider_key' => 'test-hsm',
+            'key_reference' => 'hsm-test://taxpayer/key-version-2',
+            'certificate_pem' => 'public-certificate-fixture',
+            'certificate_fingerprint' => str_repeat('c', 64),
+            'certificate_serial' => 'TEST-FOREIGN',
+            'certificate_valid_from' => now()->subDay(),
+            'certificate_valid_until' => now()->addYear(),
+            'status' => 'active',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Other workspace for credential isolation'],
+            ['name' => 'Other organization for credential isolation', 'business_type' => 'retail'],
+        );
+
+        $this->expectException(HttpException::class);
+
+        app(DisableTaxCredential::class)->execute(
+            $otherWorkspace,
+            $owner,
+            $memoryId,
+            (int) $credential->getKey(),
         );
     }
 

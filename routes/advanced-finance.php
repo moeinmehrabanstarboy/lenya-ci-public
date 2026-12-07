@@ -28,6 +28,11 @@ Route::middleware($dashboardMiddleware)
             ->whereNumber('memory')
             ->middleware('throttle:5,1')
             ->name('workspaces.tax-invoices.fiscal-memories.credentials.store');
+        Route::post('/tax-invoices/fiscal-memories/{memory}/credentials/{credential}/disable', [WorkspaceTaxFiscalMemoryController::class, 'disableCredential'])
+            ->whereNumber('memory')
+            ->whereNumber('credential')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.fiscal-memories.credentials.disable');
         Route::get('/tax-invoices/submissions/{submission}', [WorkspaceTaxInvoiceController::class, 'showSubmission'])
             ->whereNumber('submission')
             ->name('workspaces.tax-invoices.submissions.show');

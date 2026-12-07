@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -247,6 +247,7 @@ export default function FiscalMemoriesPage(props: Props) {
                                                                 <th className="p-2">اثر انگشت گواهی</th>
                                                                 <th className="p-2">اعتبار تا</th>
                                                                 <th className="p-2">وضعیت</th>
+                                                                <th className="p-2">عملیات داخلی</th>
                                                             </tr>
                                                         </thead>
                                                         <tbody>
@@ -257,12 +258,31 @@ export default function FiscalMemoriesPage(props: Props) {
                                                                     <td className="p-2 font-mono text-xs">{credential.certificateFingerprint.slice(0, 16)}…</td>
                                                                     <td className="p-2">{formatDate(credential.validUntil)}</td>
                                                                     <td className="p-2">{credentialStatusLabels[credential.status] ?? credential.status}</td>
+                                                                    <td className="p-2">
+                                                                        {props.canManage && !['disabled', 'revoked'].includes(credential.status) ? (
+                                                                            <Button
+                                                                                type="button"
+                                                                                size="sm"
+                                                                                variant="outline"
+                                                                                onClick={() => router.post(
+                                                                                    '/workspaces/' + props.workspace.id + '/tax-invoices/fiscal-memories/' + memory.id + '/credentials/' + credential.id + '/disable',
+                                                                                    {},
+                                                                                    { preserveScroll: true },
+                                                                                )}
+                                                                            >
+                                                                                غیرفعال‌سازی در Lenya
+                                                                            </Button>
+                                                                        ) : '—'}
+                                                                    </td>
                                                                 </tr>
                                                             ))}
                                                         </tbody>
                                                     </table>
                                                 </div>
                                             )}
+                                            <p className="text-xs text-muted-foreground">
+                                                غیرفعال‌سازی اینجا فقط استفادهٔ بعدی از اعتبارنامه در Lenya را متوقف می‌کند و گواهی را در سامانه مالیاتی ابطال نمی‌کند.
+                                            </p>
                                         </div>
 
                                         {props.canManage && props.keyProviderAvailable && (
