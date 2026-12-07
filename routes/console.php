@@ -8,6 +8,92 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
+    $recovered = 0;
+
+    DB::table('tax_invoice_outbox')
+        ->whereNotNull('dispatch_lease_token')
+        ->whereNotNull('dispatch_locked_until')
+        ->where('dispatch_locked_until', '<=', now())
+        ->orderBy('id')
+        ->chunkById(100, function ($rows) use (&$recovered): void {
+            foreach ($rows as $candidate) {
+                DB::transaction(function () use ($candidate, &$recovered): void {
+                    $submission = DB::table('tax_invoice_outbox')
+                        ->where('tenant_id', $candidate->tenant_id)
+                        ->where('workspace_id', $candidate->workspace_id)
+                        ->where('id', $candidate->id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (!$submission || $submission->dispatch_lease_token === null
+                        || $submission->dispatch_locked_until === null
+                        || now()->lt($submission->dispatch_locked_until)
+                        || !in_array((string) $submission->status, ['awaiting_provider', 'retry_scheduled'], true)) {
+                        return;
+                    }
+
+                    DB::table('tax_invoice_submission_attempts')
+                        ->where('tenant_id', $submission->tenant_id)
+                        ->where('workspace_id', $submission->workspace_id)
+                        ->where('submission_id', $submission->id)
+                        ->where('lease_token', $submission->dispatch_lease_token)
+                        ->whereIn('status', ['claimed', 'dispatching'])
+                        ->update([
+                            'status' => 'lease_expired',
+                            'error_code' => 'lease_expired',
+                            'error_message' => 'Worker lease expired before the attempt was finalized.',
+                            'completed_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+
+                    $dead = (int) $submission->attempts >= (int) $submission->max_attempts;
+                    $target = $dead ? 'dead_letter' : 'retry_scheduled';
+
+                    DB::table('tax_invoice_outbox')
+                        ->where('tenant_id', $submission->tenant_id)
+                        ->where('workspace_id', $submission->workspace_id)
+                        ->where('id', $submission->id)
+                        ->update([
+                            'status' => $target,
+                            'next_attempt_at' => $dead ? null : now(),
+                            'dead_lettered_at' => $dead ? now() : null,
+                            'dispatch_lease_token' => null,
+                            'dispatch_locked_until' => null,
+                            'last_error_code' => 'lease_expired',
+                            'last_error_message' => 'Dispatch worker lease expired.',
+                            'updated_at' => now(),
+                        ]);
+
+                    DB::table('tax_invoice_outbox_events')->insert([
+                        'tenant_id' => $submission->tenant_id,
+                        'workspace_id' => $submission->workspace_id,
+                        'submission_id' => $submission->id,
+                        'event_key' => $dead ? 'dispatch_dead_lettered' : 'dispatch_lease_recovered',
+                        'from_status' => (string) $submission->status,
+                        'to_status' => $target,
+                        'response_code' => 'lease_expired',
+                        'response_summary' => $dead
+                            ? 'قفل منقضی شد و حداکثر تلاش‌ها به پایان رسیده است.'
+                            : 'قفل منقضی‌شده آزاد و ارسال برای تلاش مجدد آماده شد.',
+                        'actor_user_id' => null,
+                        'occurred_at' => now(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                    $recovered++;
+                }, 3);
+            }
+        });
+
+    $this->info("Recovered {$recovered} expired tax dispatch leases.");
+})->purpose('Recover expired tax invoice dispatch leases without sending invoices');
+
+Schedule::command('tax-invoices:recover-dispatch-leases')
+    ->everyMinute()
+    ->withoutOverlapping(2);
+
 Schedule::command('subscriptions:expire')
     ->hourly()
     ->withoutOverlapping(90);
