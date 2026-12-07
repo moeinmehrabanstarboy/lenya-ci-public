@@ -134,8 +134,16 @@ export default function TaxInvoiceSubmissionHistoryPage() {
             payload,
         }));
         lifecycleForm.post(
-            '/workspaces/' + props.workspace.id + '/tax-invoices/submissions/' + item.id + '/revisions',
-            { preserveScroll: true, onFinish: () => lifecycleForm.transform((data) => data) },
+            '/workspaces/' +
+                props.workspace.id +
+                '/tax-invoices/submissions/' +
+                item.id +
+                '/revisions',
+            {
+                preserveScroll: true,
+                onFinish: () =>
+                    lifecycleForm.transform((data) => data),
+            },
         );
     }
 
@@ -512,7 +520,8 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                     )}
                 </section>
 
-                {item.status === 'accepted' && item.lifecycleKind === 'original' ? (
+                {item.status === 'accepted' &&
+                item.lifecycleKind === 'original' ? (
                     <section className="space-y-3 rounded-xl border p-4">
                         <h2 className="font-semibold">
                             صورتحساب اصلاحی، ابطالی یا برگشت
@@ -538,6 +547,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         )
                                     }
                                     className="h-10 w-full rounded-md border bg-background px-3"
+                                
                                 >
                                     <option value="correction">
                                         اصلاحی (ins=2)
@@ -545,7 +555,9 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                     <option value="cancellation">
                                         ابطالی (ins=3)
                                     </option>
-                                    <option value="return">برگشت (ins=4)</option>
+                                    <option value="return">
+                                    برگشت (ins=4)
+                                </option>
                                 </select>
                             </label>
                             <label className="block space-y-1 text-sm">
@@ -563,6 +575,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         )
                                     }
                                     className="h-10 w-full rounded-md border bg-background px-3 font-mono"
+                                
                                 />
                             </label>
                             <label className="block space-y-1 text-sm">
@@ -608,6 +621,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         )
                                     }
                                     className="w-full rounded-md border bg-background p-3 font-mono text-xs"
+                                
                                     dir="ltr"
                                 />
                             </label>
@@ -620,6 +634,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 type="submit"
                                 disabled={lifecycleForm.processing}
                                 className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm text-primary-foreground disabled:opacity-50"
+                            
                             >
                                 {lifecycleForm.processing
                                     ? 'در حال ثبت…'
