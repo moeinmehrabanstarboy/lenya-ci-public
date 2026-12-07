@@ -76,6 +76,10 @@ final class RecordTaxInvoiceSubmissionReceipt
                 throw new RuntimeException('The Self-TSP receipt UID does not match an outbox record in the active tenant.');
             }
 
+            if (! in_array((string) $submission->provider_key, ['unconfigured', 'self-tsp-v1.1'], true)) {
+                throw new RuntimeException('The receipt provider does not own this tax invoice outbox record.');
+            }
+
             if ($submission->status === 'cancelled'
                 || $submission->cancelled_at !== null
                 || $submission->confirmed_at !== null) {
