@@ -28,6 +28,7 @@ class ResolveActivePayrollRulesTest extends TestCase
 
         $creator = app(CreatePayrollRuleSet::class);
         $activate = app(ActivatePayrollRuleSet::class);
+        $reviewer = $this->createIndependentReviewer($tenant, $workspace);
 
         $tax = $creator->execute($workspace, $owner, [
             'rule_type' => 'income_tax',
@@ -64,8 +65,8 @@ class ResolveActivePayrollRulesTest extends TestCase
             ],
         ]);
 
-        $activate->execute($workspace, $owner, (int) $tax->getKey());
-        $activate->execute($workspace, $owner, (int) $insurance->getKey());
+        $activate->execute($workspace, $reviewer, (int) $tax->getKey());
+        $activate->execute($workspace, $reviewer, (int) $insurance->getKey());
 
         $resolved = app(ResolveActivePayrollRules::class)->execute(
             $workspace,
@@ -114,15 +115,29 @@ class ResolveActivePayrollRulesTest extends TestCase
             ],
         ]);
 
+        $reviewer = $this->createIndependentReviewer($tenant, $workspace);
         $active = app(ActivatePayrollRuleSet::class)->execute(
             $workspace,
-            $owner,
+            $reviewer,
             (int) $ruleSet->getKey(),
         );
 
         $this->expectException(LogicException::class);
         $active->name = 'Tampered after approval';
         $active->save();
+    }
+
+    private function createIndependentReviewer(Tenant $tenant, Workspace $workspace): User
+    {
+        $reviewer = User::factory()->create();
+        $tenant->users()->attach($reviewer->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($reviewer->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+
+        return $reviewer;
     }
 
     /**
