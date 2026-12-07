@@ -547,7 +547,6 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         )
                                     }
                                     className="h-10 w-full rounded-md border bg-background px-3"
-                                
                                 >
                                     <option value="correction">
                                         اصلاحی (ins=2)
@@ -556,8 +555,8 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         ابطالی (ins=3)
                                     </option>
                                     <option value="return">
-                                    برگشت (ins=4)
-                                </option>
+                                        برگشت (ins=4)
+                                    </option>
                                 </select>
                             </label>
                             <label className="block space-y-1 text-sm">
@@ -575,7 +574,6 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         )
                                     }
                                     className="h-10 w-full rounded-md border bg-background px-3 font-mono"
-                                
                                 />
                             </label>
                             <label className="block space-y-1 text-sm">
@@ -621,7 +619,6 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         )
                                     }
                                     className="w-full rounded-md border bg-background p-3 font-mono text-xs"
-                                
                                     dir="ltr"
                                 />
                             </label>
@@ -634,7 +631,6 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 type="submit"
                                 disabled={lifecycleForm.processing}
                                 className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm text-primary-foreground disabled:opacity-50"
-                            
                             >
                                 {lifecycleForm.processing
                                     ? 'در حال ثبت…'
