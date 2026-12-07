@@ -487,3 +487,18 @@ Continue static implementation review of payroll disbursement and corrections, c
 - The remaining SQL SUM expressions in the financial cash-account subqueries group payment rows by journal entry/account; each payment is written with its own journal entry and reversal reference. The operational balance output itself is accumulated row-by-row with Decimal. This was reviewed as a distinct case from broad account/report aggregation.
 - Cheque weighted maturity still uses the database's weighted day-offset expression; monetary totals returned by the aging report are now separately accumulated exactly. The weighted-day calculation remains explicitly unvalidated until final cross-driver checks.
 - No tests or executable validation have been run.
+## Final implementation continuation before validation freeze — 2026-12-07 UTC
+
+- 01239aad24f6b580b1fe8da7306d965c635649ab — marking a cheque reminder inbox item read now also applies payroll compensation visibility, not only recipient and branch scoping.
+- 0be2501c0db20a30b37df13a470d1fda1d6851a5 — cheque reminder delivery now checks for linked payroll payables (primary and allocated) before creating inbox notifications. Members must have payroll view and compensation permissions plus access to every salary-linked branch; otherwise no payroll-linked notification is created.
+- ad318f95ec88a9fce1286c404115ed89a2604611 — payroll section selectors now expose explicit accessible button states and `aria-controls`/`aria-labelledby` relationships to their panels.
+- d147d75f5df5eb1cb6cecb8078a5b7cd455fad99 — weighted maturity rows retain deterministic direction/currency ordering after cursor accumulation.
+- ae97e2750761a1c173f7d08d3ad5a6a22ff5e0a5 — cheque-aging CSV formula protection now handles Unicode whitespace and formula prefixes while preserving strict negative numeric values.
+- 0e4fd1c36a6724b57b8a86ffc48bd0ccd1da252b — payroll correction event timestamps are interpreted in the application's storage timezone and converted to the Workspace timezone for display.
+- c6c7ba59c36bd4f163f3003e2cc396648b41a83d and f3c72cd8f9d1214302707c719610f7b2f17f542b — payment-gateway PR validation skips Draft PRs until ready_for_review; the backup-restore rehearsal no longer runs automatically on this mission branch.
+- Earlier workflow runs `tests`, `operations-mysql` and `security-audit` failed on older SHAs before this defer policy was put in place. They remain explicitly untriaged and must be investigated in the final validation stage; no failure is counted as a pass.
+- No test, build, formatter, static analysis, migration, or CI execution has been run for current HEAD. All such work remains deferred to implementation freeze.
+
+### NEXT ACTION
+
+Continue completing the assigned non-Moadian implementation scope, then freeze changes. At freeze, run the full SQLite and MySQL suites, static/format checks, frontend contracts/build, backup rehearsal and all security/dependency workflows. Triage the three earlier failed workflow runs as well as any new failures, repeat until clean, and do not merge/rebase this divergent PR without coordinator review.
