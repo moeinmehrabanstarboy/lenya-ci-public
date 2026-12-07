@@ -69,6 +69,7 @@ The following must not be guessed or inferred from the cheque/finance working ca
 - treatment of annual, sick, unpaid, maternity, pilgrimage and other leave;
 - absence and unpaid-leave deduction basis;
 - proration for a hire, termination, contract change or unpaid interval inside a payroll period;
+- minimum payable time for a daily-rate attendance day and the treatment of partial days. Daily-rate payroll calculation is currently blocked because a one-minute attendance entry must not be interpreted as a full payable day without an independently reviewed threshold/policy;
 - hazardous/underground, agricultural, shift-work, seasonal and other special regimes.
 
 The financial working calendar is for financial due-date operations. It is not an employee attendance calendar and must not be reused to derive wage denominators.
