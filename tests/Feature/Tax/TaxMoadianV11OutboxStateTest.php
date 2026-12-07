@@ -117,6 +117,49 @@ class TaxMoadianV11OutboxStateTest extends TestCase
         $this->assertNull($submission->confirmed_at);
     }
 
+    public function test_stale_enqueue_failure_cannot_regress_a_tracked_successful_receipt(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $uid = '77777777-7777-4777-8777-777777777777';
+        $reference = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+        $submissionId = $this->outbox($workspace, $owner, $uid, 'queued');
+
+        DB::table('tax_invoice_outbox')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $submissionId)
+            ->update([
+                'provider_key' => 'self-tsp-v1.1',
+                'provider_tracking_id' => $reference,
+                'submitted_at' => now(),
+            ]);
+
+        try {
+            app(RecordTaxInvoiceSubmissionReceipt::class)->execute($workspace, [
+                'uid' => $uid,
+                'referenceNumber' => null,
+                'errorCode' => '5008',
+                'errorDetail' => 'late enqueue error',
+            ]);
+            $this->fail('A stale enqueue error must not regress a successful receipt.');
+        } catch (RuntimeException) {
+            $this->assertTrue(true);
+        }
+
+        $submission = DB::table('tax_invoice_outbox')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $submissionId)
+            ->first();
+
+        $this->assertSame('queued', $submission->status);
+        $this->assertSame($reference, $submission->provider_tracking_id);
+        $this->assertNull($submission->last_error_code);
+        $this->assertSame(0, DB::table('tax_invoice_outbox_events')
+            ->where('submission_id', $submissionId)
+            ->count());
+    }
+
     public function test_only_successful_tax_inquiry_marks_invoice_as_accepted(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
