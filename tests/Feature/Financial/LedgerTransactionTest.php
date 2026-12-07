@@ -190,7 +190,7 @@ class LedgerTransactionTest extends TestCase
         }
     }
 
-    public function test_bank_csv_import_deduplicates_rows_and_persists_fx_payment_columns(): void
+    public function test_bank_csv_preserves_identical_rows_and_persists_fx_payment_columns(): void
     {
         [$owner, , $workspace] = $this->createFinancialWorkspace();
         $bank = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
@@ -211,9 +211,9 @@ class LedgerTransactionTest extends TestCase
         );
 
         $this->assertSame(2, $result['rows']);
-        $this->assertSame(1, $result['imported']);
-        $this->assertSame(1, $result['duplicates']);
-        $this->assertSame(1, DB::table('financial_bank_transactions')
+        $this->assertSame(2, $result['imported']);
+        $this->assertSame(0, $result['duplicates']);
+        $this->assertSame(2, DB::table('financial_bank_transactions')
             ->where('workspace_id', $workspace->getKey())->count());
         $this->assertTrue(Schema::hasColumns('financial_payable_payments', ['exchange_rate', 'account_currency']));
         $this->assertTrue(Schema::hasColumns('financial_receivable_payments', ['exchange_rate', 'account_currency']));
