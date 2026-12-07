@@ -1,3 +1,4 @@
+# Retry final Assistant 1 compliance validation after migration-order correction.
 name: tests
 # Validate the merged development head on every development push.
 # Revalidate the exact final commit after IRR payment expectation correction.
