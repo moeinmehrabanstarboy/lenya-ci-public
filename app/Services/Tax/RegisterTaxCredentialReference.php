@@ -7,7 +7,6 @@ use App\Models\TaxFiscalMemory;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
-use Illuminate\Support\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -81,7 +80,9 @@ final class RegisterTaxCredentialReference
             $validFrom = $this->parseOptionalDate($data['valid_from'] ?? null, 'valid_from');
             $validUntil = $this->parseOptionalDate($data['valid_until'] ?? null, 'valid_until');
 
-            if ($validFrom !== null && $validUntil !== null && ! $validUntil->greaterThan($validFrom)) {
+            if ($validFrom !== null
+                && $validUntil !== null
+                && $validUntil->getTimestamp() <= $validFrom->getTimestamp()) {
                 throw ValidationException::withMessages([
                     'valid_until' => 'پایان اعتبار گواهی باید بعد از شروع اعتبار باشد.',
                 ]);
@@ -121,24 +122,24 @@ final class RegisterTaxCredentialReference
         });
     }
 
-    private function parseOptionalDate(mixed $value, string $field): ?CarbonImmutable
+    private function parseOptionalDate(mixed $value, string $field): ?\DateTimeImmutable
     {
         if (! filled($value)) {
             return null;
         }
 
-        if (! is_string($value) && ! $value instanceof \DateTimeInterface) {
+        if ($value instanceof \DateTimeInterface) {
+            return \DateTimeImmutable::createFromInterface($value);
+        }
+
+        if (! is_string($value) || trim($value) === '') {
             throw ValidationException::withMessages([
                 $field => 'تاریخ اعتبار گواهی معتبر نیست.',
             ]);
         }
 
         try {
-            $date = $value instanceof \DateTimeInterface
-                ? $value
-                : new \DateTimeImmutable($value);
-
-            return CarbonImmutable::instance($date);
+            return new \DateTimeImmutable(trim($value), new \DateTimeZone('UTC'));
         } catch (Throwable) {
             throw ValidationException::withMessages([
                 $field => 'تاریخ اعتبار گواهی معتبر نیست.',
