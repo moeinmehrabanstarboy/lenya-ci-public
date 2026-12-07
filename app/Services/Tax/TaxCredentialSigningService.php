@@ -77,6 +77,11 @@ final class TaxCredentialSigningService
             throw new RuntimeException('The tax credential provider returned an invalid signature size.');
         }
 
+        // Re-read the public certificate after signing. A Secret Manager key
+        // rotation during the provider call must invalidate this signature.
+        $certificate = $this->readPublicCertificate($provider, $persistedCredential);
+        $this->certificateValidator->assertMatches($persistedCredential, $certificate);
+
         // Re-check the credential after the external provider call. If a
         // concurrent revocation or key rotation happened while the HSM was
         // signing, discard the signature instead of returning it to the caller.
