@@ -223,21 +223,11 @@ jobs:
           test "$current_hospitality_blob" = "$expected_hospitality_blob"
           test "$current_restaurant_blob" = "$expected_restaurant_blob"
 
-          assistant4_blob="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" \
-            --field content="$(base64 -w 0 "$root/$assistant4_path")" \
-            --field encoding=base64 --jq '.sha')"
-          verticals_blob="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" \
-            --field content="$(base64 -w 0 "$root/$verticals_path")" \
-            --field encoding=base64 --jq '.sha')"
-          operations_blob="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" \
-            --field content="$(base64 -w 0 "$root/$operations_path")" \
-            --field encoding=base64 --jq '.sha')"
-          hospitality_blob="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" \
-            --field content="$(base64 -w 0 "$root/$hospitality_path")" \
-            --field encoding=base64 --jq '.sha')"
-          restaurant_blob="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" \
-            --field content="$(base64 -w 0 "$root/$restaurant_path")" \
-            --field encoding=base64 --jq '.sha')"
+          assistant4_blob="$(base64 -w 0 "$root/$assistant4_path" | jq -Rs '{content:.,encoding:"base64"}' | gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq '.sha')"
+          verticals_blob="$(base64 -w 0 "$root/$verticals_path" | jq -Rs '{content:.,encoding:"base64"}' | gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq '.sha')"
+          operations_blob="$(base64 -w 0 "$root/$operations_path" | jq -Rs '{content:.,encoding:"base64"}' | gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq '.sha')"
+          hospitality_blob="$(base64 -w 0 "$root/$hospitality_path" | jq -Rs '{content:.,encoding:"base64"}' | gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq '.sha')"
+          restaurant_blob="$(base64 -w 0 "$root/$restaurant_path" | jq -Rs '{content:.,encoding:"base64"}' | gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq '.sha')"
 
           tree_payload="$(jq -cn \
             --arg base "$base_tree_sha" \
