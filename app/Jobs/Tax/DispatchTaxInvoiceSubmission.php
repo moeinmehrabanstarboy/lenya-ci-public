@@ -304,6 +304,11 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                     $failureCode = $dispatched
                         ? 'provider_response_ambiguous'
                         : 'worker_pre_dispatch_failed_'.$dispatchStage;
+
+                    if ($exception instanceof \\App\\Services\\Tax\\Exceptions\\TaxMoadianApiException) {
+                        $failureCode .= '_http_'.$exception->httpStatus;
+                    }
+
                     $failureCode = mb_substr(preg_replace('/[^A-Za-z0-9._-]/', '_', $failureCode) ?: 'worker_dispatch_failed', 0, 80);
 
                     $recordFailure->execute(

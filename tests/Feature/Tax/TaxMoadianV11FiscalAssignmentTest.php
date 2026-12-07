@@ -633,7 +633,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             .'.signature';
 
         Http::fake(function ($request) use ($invoiceUid, $encryptionKeyId, $serverPublicKeyDer, $providerReference, $token): \Illuminate\Http\Client\Response {
-            if (str_ends_with($request->url(), '/sync/GET_SERVER_INFORMATION')) {
+            if (str_contains($request->url(), '/sync/GET_SERVER_INFORMATION')) {
                 return Http::response([
                     'result' => [
                         'packetType' => 'SERVER_INFORMATION',
@@ -650,7 +650,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
                 ], 200);
             }
 
-            if (str_ends_with($request->url(), '/sync/GET_TOKEN')) {
+            if (str_contains($request->url(), '/sync/GET_TOKEN')) {
                 return Http::response([
                     'result' => [
                         'packetType' => 'TOKEN_RESULT',
@@ -659,7 +659,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
                 ], 200);
             }
 
-            if (str_ends_with($request->url(), '/async/normal-enqueue')) {
+            if (str_contains($request->url(), '/async/normal-enqueue')) {
                 return Http::response([
                     'result' => [[
                         'uid' => $invoiceUid,
