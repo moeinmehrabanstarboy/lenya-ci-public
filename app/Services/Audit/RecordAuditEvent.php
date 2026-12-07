@@ -239,7 +239,7 @@ class RecordAuditEvent
         'payroll.run.correction.approved' => ['original_run_id', 'created_by', 'submitted_by'],
         'payroll.run.correction.rejected' => ['original_run_id', 'reason_length'],
         'payroll.run.correction.cancelled' => ['original_run_id', 'reason_length'],
-        'payroll.run.correction.posted' => ['original_run_id', 'original_journal_entry_id', 'reversal_journal_entry_id', 'replacement_journal_entry_id', 'currency', 'line_count'],
+        'payroll.run.correction.posted' => ['original_run_id', 'original_journal_entry_id', 'reversal_journal_entry_id', 'replacement_journal_entry_id', 'currency', 'line_count', 'payroll_payable_adjustment_count'],
         'payroll.period.locked' => ['period_code', 'run_count', 'employee_count'],
         'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
         'financial.account.updated' => ['before', 'after', 'changed_fields'],
