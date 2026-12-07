@@ -456,64 +456,76 @@ class ChequeManagementTest extends TestCase
 
     public function test_aging_report_groups_open_cheques_by_direction_currency_and_due_bucket(): void
     {
-        [$owner, $tenant, $workspace, $branch] = $this->createChequeWorkspace('گزارش سررسید چک');
-        $base = [
-            'tenant_id' => $tenant->id,
-            'workspace_id' => $workspace->id,
-            'branch_id' => $branch->id,
-            'cheque_book_id' => null,
-            'financial_account_id' => DB::table('financial_accounts')
+        Carbon::setTestNow(Carbon::parse('2026-12-06 12:00:00', 'UTC'));
+
+        try {
+            [$owner, $tenant, $workspace, $branch] = $this->createChequeWorkspace('گزارش سررسید چک');
+
+            DB::table('organizations')
                 ->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)
-                ->value('id'),
-            'payable_id' => null,
-            'receivable_id' => null,
-            'bank_name' => 'بانک آزمایشی',
-            'party_name' => 'طرف حساب گزارش',
-            'exchange_rate' => null,
-            'issue_date' => now()->subDays(10)->toDateString(),
-            'reference' => null,
-            'note' => null,
-            'payload_hash' => hash('sha256', 'aging-report-test'),
-            'created_by' => $owner->id,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ];
+                ->update(['timezone' => 'UTC']);
+            $base = [
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'branch_id' => $branch->id,
+                'cheque_book_id' => null,
+                'financial_account_id' => DB::table('financial_accounts')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->value('id'),
+                'payable_id' => null,
+                'receivable_id' => null,
+                'bank_name' => 'بانک آزمایشی',
+                'party_name' => 'طرف حساب گزارش',
+                'exchange_rate' => null,
+                'issue_date' => now()->subDays(10)->toDateString(),
+                'reference' => null,
+                'note' => null,
+                'payload_hash' => hash('sha256', 'aging-report-test'),
+                'created_by' => $owner->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
 
-        foreach ([
-            ['direction' => 'incoming', 'cheque_number' => 'AGING-IRR-1', 'amount' => '125.0000', 'currency' => 'IRR', 'due_date' => now()->subDays(9)->toDateString(), 'status' => 'registered', 'idempotency_key' => 'aging-report-incoming-0001'],
-            ['direction' => 'incoming', 'cheque_number' => 'AGING-USD-1', 'amount' => '50.0000', 'currency' => 'USD', 'due_date' => now()->addDays(3)->toDateString(), 'status' => 'deposited', 'idempotency_key' => 'aging-report-incoming-0002'],
-            ['direction' => 'incoming', 'cheque_number' => 'AGING-USD-3', 'amount' => '50.0000', 'currency' => 'USD', 'due_date' => now()->addDays(4)->toDateString(), 'status' => 'deposited', 'idempotency_key' => 'aging-report-incoming-0003'],
-            ['direction' => 'outgoing', 'cheque_number' => 'AGING-USD-2', 'amount' => '75.0000', 'currency' => 'USD', 'due_date' => now()->addDays(20)->toDateString(), 'status' => 'issued', 'idempotency_key' => 'aging-report-outgoing-0001'],
-            ['direction' => 'incoming', 'cheque_number' => 'AGING-RETURNED', 'amount' => '20.0000', 'currency' => 'IRR', 'due_date' => now()->subDays(2)->toDateString(), 'status' => 'returned', 'idempotency_key' => 'aging-report-returned-0001'],
-            ['direction' => 'incoming', 'cheque_number' => 'AGING-CLEARED', 'amount' => '999.0000', 'currency' => 'IRR', 'due_date' => now()->subDays(2)->toDateString(), 'status' => 'cleared', 'idempotency_key' => 'aging-report-cleared-0001'],
-        ] as $row) {
-            DB::table('financial_cheques')->insert(array_merge($base, $row));
+            foreach ([
+                ['direction' => 'incoming', 'cheque_number' => 'AGING-IRR-1', 'amount' => '125.0000', 'currency' => 'IRR', 'due_date' => now()->subDays(9)->toDateString(), 'status' => 'registered', 'idempotency_key' => 'aging-report-incoming-0001'],
+                ['direction' => 'incoming', 'cheque_number' => 'AGING-USD-1', 'amount' => '50.0000', 'currency' => 'USD', 'due_date' => now()->addDays(3)->toDateString(), 'status' => 'deposited', 'idempotency_key' => 'aging-report-incoming-0002'],
+                ['direction' => 'incoming', 'cheque_number' => 'AGING-USD-3', 'amount' => '50.0000', 'currency' => 'USD', 'due_date' => now()->addDays(4)->toDateString(), 'status' => 'deposited', 'idempotency_key' => 'aging-report-incoming-0003'],
+                ['direction' => 'outgoing', 'cheque_number' => 'AGING-USD-2', 'amount' => '75.0000', 'currency' => 'USD', 'due_date' => now()->addDays(20)->toDateString(), 'status' => 'issued', 'idempotency_key' => 'aging-report-outgoing-0001'],
+                ['direction' => 'incoming', 'cheque_number' => 'AGING-RETURNED', 'amount' => '20.0000', 'currency' => 'IRR', 'due_date' => now()->subDays(2)->toDateString(), 'status' => 'returned', 'idempotency_key' => 'aging-report-returned-0001'],
+                ['direction' => 'incoming', 'cheque_number' => 'AGING-CLEARED', 'amount' => '999.0000', 'currency' => 'IRR', 'due_date' => now()->subDays(2)->toDateString(), 'status' => 'cleared', 'idempotency_key' => 'aging-report-cleared-0001'],
+            ] as $row) {
+                DB::table('financial_cheques')->insert(array_merge($base, $row));
+            }
+
+            $this->actingAs($owner)
+                ->get(route('workspaces.cheques.aging', $workspace))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('workspaces/cheques/aging')
+                    ->where('workspace.id', $workspace->id)
+                    ->has('buckets', 4)
+                    ->where('buckets.0.count', 1)
+                    ->where('dayCountBasis', 'calendar_days')
+                    ->where('roundingPolicy', 'half_up_to_whole_day')
+                    ->has('weightedMaturities', 3)
+                    ->where('weightedMaturities.0.direction', 'incoming')
+                    ->where('weightedMaturities.0.currency', 'IRR')
+                    ->where('weightedMaturities.0.weightedDayOffset', -9)
+                    ->where('weightedMaturities.1.direction', 'incoming')
+                    ->where('weightedMaturities.1.currency', 'USD')
+                    ->where('weightedMaturities.1.count', 2)
+                    ->where('weightedMaturities.1.amount', '100.0000')
+                    ->where('weightedMaturities.1.weightedDayOffset', 4)
+                    ->where('weightedMaturities.1.weightedDate', now()->addDays(4)->toDateString())
+                    ->where('weightedMaturities.2.direction', 'outgoing')
+                    ->where('weightedMaturities.2.weightedDayOffset', 20)
+                );
+
+        } finally {
+            Carbon::setTestNow();
         }
-
-        $this->actingAs($owner)
-            ->get(route('workspaces.cheques.aging', $workspace))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('workspaces/cheques/aging')
-                ->where('workspace.id', $workspace->id)
-                ->has('buckets', 4)
-                ->where('buckets.0.count', 1)
-                ->where('dayCountBasis', 'calendar_days')
-                ->where('roundingPolicy', 'half_up_to_whole_day')
-                ->has('weightedMaturities', 3)
-                ->where('weightedMaturities.0.direction', 'incoming')
-                ->where('weightedMaturities.0.currency', 'IRR')
-                ->where('weightedMaturities.0.weightedDayOffset', -9)
-                ->where('weightedMaturities.1.direction', 'incoming')
-                ->where('weightedMaturities.1.currency', 'USD')
-                ->where('weightedMaturities.1.count', 2)
-                ->where('weightedMaturities.1.amount', '100.0000')
-                ->where('weightedMaturities.1.weightedDayOffset', 4)
-                ->where('weightedMaturities.1.weightedDate', now()->addDays(4)->toDateString())
-                ->where('weightedMaturities.2.direction', 'outgoing')
-                ->where('weightedMaturities.2.weightedDayOffset', 20)
-            );
     }
 
     public function test_aging_report_uses_the_organization_timezone_for_weighted_maturity(): void
