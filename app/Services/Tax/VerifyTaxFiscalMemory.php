@@ -68,7 +68,9 @@ final class VerifyTaxFiscalMemory
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($taxpayer->status !== 'active') {
+            if ($taxpayer->status !== 'active'
+                || $taxpayer->verified_by === null
+                || $taxpayer->verified_at === null) {
                 throw ValidationException::withMessages([
                     'fiscal_memory' => 'ابتدا پروفایل مؤدی باید توسط مالک یا مدیر تأیید داخلی شود.',
                 ]);
