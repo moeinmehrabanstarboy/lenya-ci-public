@@ -103,6 +103,20 @@ final class TaxIdentifierBlindIndex
             throw new RuntimeException('Tax identifier blind-index scope is invalid.');
         }
 
+        if (DB::transactionLevel() < 1) {
+            throw new RuntimeException('Tax identifier blind indexes must be stored inside a database transaction.');
+        }
+
+        $workspaceExists = DB::table('workspaces')
+            ->where('tenant_id', $tenantId)
+            ->where('id', $workspaceId)
+            ->lockForUpdate()
+            ->exists();
+
+        if (! $workspaceExists) {
+            throw new RuntimeException('Tax identifier blind-index workspace scope does not exist.');
+        }
+
         foreach ($this->digests($tenantId, $workspaceId, $subjectType, $identifier) as $version => $digest) {
             $existing = DB::table('tax_identifier_blind_indexes')
                 ->where('tenant_id', $tenantId)
