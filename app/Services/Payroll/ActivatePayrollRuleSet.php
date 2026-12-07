@@ -57,6 +57,20 @@ final class ActivatePayrollRuleSet
                 ]);
             }
 
+            $isWorkspaceOwner = DB::table('workspace_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->where('role', 'owner')
+                ->exists();
+
+            if (! $isWorkspaceOwner) {
+                throw ValidationException::withMessages([
+                    'reviewed_by' => 'فعال‌سازی قواعد قانونی فقط پس از تأیید مستقل مالک فضای کاری مجاز است.',
+                ]);
+            }
+
             $this->ruleValidator->validate((string) $ruleSet->rule_type, $ruleSet->rules ?? []);
 
             $authority = trim((string) $ruleSet->source_authority);
