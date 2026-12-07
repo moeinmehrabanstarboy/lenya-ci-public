@@ -15,6 +15,7 @@ class DecimalTest extends TestCase
         if ($expected === 'overflow') {
             $this->expectException(InvalidArgumentException::class);
             Decimal::add($left, $right);
+
             return;
         }
         $this->assertSame($expected, Decimal::add($left, $right));
