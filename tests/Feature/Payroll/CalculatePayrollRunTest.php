@@ -1395,7 +1395,7 @@ class CalculatePayrollRunTest extends TestCase
             $run->refresh(),
             $employee,
             $slip,
-            $posted,
+            $originalEntry,
             $chart,
         ];
     }
