@@ -216,6 +216,37 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
         $this->assertNull(DB::table('tax_invoice_outbox')->where('id', $id)->value('next_attempt_at'));
     }
 
+    public function test_http_suffixed_ambiguous_provider_failure_is_quarantined_not_dead_lettered(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $id = $this->outbox($workspace, $owner, 'a6a6a6a6-a6a6-46a6-86a6-a6a6a6a6a6a6');
+        config(['tax.self_tsp.enabled' => true, 'tax.self_tsp.protocol_approved' => true]);
+        $claim = app(ClaimTaxInvoiceOutboxDispatch::class)->execute($workspace, $id);
+
+        DB::table('tax_invoice_submission_attempts')->where('attempt_uuid', $claim['attempt_uuid'])
+            ->update(['status' => 'dispatching']);
+
+        $result = app(RecordTaxInvoiceDispatchFailure::class)->execute(
+            $workspace,
+            $claim['attempt_uuid'],
+            $claim['lease_token'],
+            'provider_response_ambiguous_http_0',
+            'Provider request outcome could not be established',
+            false,
+        );
+
+        $submission = DB::table('tax_invoice_outbox')->where('id', $id)->first();
+        $attempt = DB::table('tax_invoice_submission_attempts')
+            ->where('attempt_uuid', $claim['attempt_uuid'])
+            ->first();
+
+        $this->assertSame('reconciliation_required', $result['status']);
+        $this->assertSame('reconciliation_required', $submission->status);
+        $this->assertNull($submission->dead_lettered_at);
+        $this->assertSame('reconciliation_required', $attempt->status);
+        $this->assertNull($attempt->next_retry_at);
+    }
+
     public function test_lifecycle_revision_requires_accepted_original_and_links_tax_id(): void
     {
         [$owner, , $workspace] = $this->business();
@@ -353,7 +384,6 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
         );
     }
 
-
     public function test_receipt_rejects_a_trace_id_different_from_the_persisted_request(): void
     {
         [$owner, , $workspace] = $this->business();
@@ -380,5 +410,4 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
             'a5a5a5a5-a5a5-45a5-85a5-a5a5a5a5a5a5',
         );
     }
-
 }

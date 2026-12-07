@@ -53,7 +53,8 @@ final class RecordTaxInvoiceDispatchFailure
             }
 
             $maxAttempts = (int) $submission->max_attempts;
-            $ambiguousOutcome = in_array(strtolower($errorCode), [
+            $normalizedErrorCode = strtolower(trim($errorCode));
+            $ambiguousOutcome = in_array($normalizedErrorCode, [
                 'network_timeout',
                 'read_timeout',
                 'connection_reset',
@@ -61,9 +62,12 @@ final class RecordTaxInvoiceDispatchFailure
                 'empty_response',
                 'provider_response_ambiguous',
                 'provider_response_unparseable',
-            ], true);
+            ], true)
+                || str_starts_with($normalizedErrorCode, 'provider_response_ambiguous_')
+                || str_starts_with($normalizedErrorCode, 'provider_response_unparseable_');
             $reconciliationRequired = $attempt->status === 'dispatching' && $ambiguousOutcome;
-            $dead = ! $retryable || (int) $attempt->attempt_number >= $maxAttempts;
+            $dead = ! $reconciliationRequired
+                && (! $retryable || (int) $attempt->attempt_number >= $maxAttempts);
             $delay = min(21600, 30 * (2 ** min(10, (int) $attempt->attempt_number - 1)));
             $retryAt = ($dead || $reconciliationRequired) ? null : now()->addSeconds($delay);
             $safeMessage = mb_substr(trim(preg_replace('/[\\x00-\\x1F\\x7F]/u', ' ', $errorMessage) ?? ''), 0, 500);

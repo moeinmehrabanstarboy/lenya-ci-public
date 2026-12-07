@@ -1618,5 +1618,4 @@ final class WorkspaceTaxInvoiceController extends Controller
 
         return back()->with('success', 'استعلام سامانه برای همین تلاش ثبت شد؛ تا دریافت نتیجه، ارسال مجدد همان تلاش فعال نمی‌شود.');
     }
-
 }

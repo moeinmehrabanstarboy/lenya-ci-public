@@ -115,7 +115,6 @@ Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
     $this->info("Recovered {$recovered} expired tax dispatch leases.");
 })->purpose('Recover expired tax invoice dispatch leases without sending invoices');
 
-
 Artisan::command('tax-invoices:dispatch-ready {--limit=50}', function (): void {
     if (! (bool) config('tax.self_tsp.enabled', false)
         || ! (bool) config('tax.self_tsp.protocol_approved', false)
@@ -184,7 +183,6 @@ Schedule::command('tax-invoices:dispatch-ready --limit=50')
     ->everyMinute()
     ->withoutOverlapping(2);
 
-
 Artisan::command('tax-invoices:inquire-pending {--limit=50}', function (): void {
     if (! (bool) config('tax.self_tsp.enabled', false)
         || ! (bool) config('tax.self_tsp.protocol_approved', false)
@@ -217,8 +215,8 @@ Artisan::command('tax-invoices:inquire-pending {--limit=50}', function (): void 
                 ->on('credentials.workspace_id', '=', 'assignments.workspace_id')
                 ->on('credentials.tax_fiscal_memory_id', '=', 'assignments.tax_fiscal_memory_id');
         })
-        ->whereIn('outbox.status', ['queued', 'submitted'])
-        ->where('attempts.status', 'succeeded')
+        ->whereIn('outbox.status', ['reconciliation_required', 'queued', 'submitted'])
+        ->whereIn('attempts.status', ['reconciliation_required', 'succeeded'])
         ->whereNotNull('attempts.request_trace_id')
         ->whereNotNull('attempts.dispatched_at')
         ->where(function ($query): void {

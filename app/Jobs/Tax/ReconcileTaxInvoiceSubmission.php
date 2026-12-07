@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-final class ReconcileTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
+final class ReconcileTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
@@ -267,5 +267,4 @@ final class ReconcileTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
             ]);
         }, 3);
     }
-
 }

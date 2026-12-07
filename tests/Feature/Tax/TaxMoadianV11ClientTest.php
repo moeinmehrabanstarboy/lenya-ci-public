@@ -141,7 +141,6 @@ class TaxMoadianV11ClientTest extends TestCase
         }
     }
 
-
     public function test_async_enqueue_uses_the_pre_persisted_request_trace_id(): void
     {
         Http::fake([
@@ -179,8 +178,7 @@ class TaxMoadianV11ClientTest extends TestCase
             $traceId,
         );
 
-        Http::assertSent(fn ($request): bool =>
-            $request->header('requestTraceId')[0] === $traceId
+        Http::assertSent(fn ($request): bool => $request->header('requestTraceId')[0] === $traceId
             && $request['packets'][0]['uid'] === $packet['uid']
         );
     }

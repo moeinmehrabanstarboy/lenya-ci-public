@@ -7,10 +7,10 @@ use App\Models\TaxFiscalMemory;
 use App\Models\TaxInvoiceOutboxFiscalAssignment;
 use App\Models\Tenant;
 use App\Models\Workspace;
-use App\Services\Tax\Exceptions\TaxMoadianApiException;
 use App\Services\Tax\ClaimTaxInvoiceOutboxDispatch;
 use App\Services\Tax\Credentials\TaxCertificateInspector;
 use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
+use App\Services\Tax\Exceptions\TaxMoadianApiException;
 use App\Services\Tax\MarkTaxInvoiceAttemptDispatched;
 use App\Services\Tax\Protocol\TaxMoadianV11AsyncResponseParser;
 use App\Services\Tax\Protocol\TaxMoadianV11Client;
@@ -33,7 +33,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
-final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
+final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
