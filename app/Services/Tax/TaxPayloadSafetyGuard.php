@@ -23,7 +23,7 @@ final class TaxPayloadSafetyGuard
                 '/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/i',
                 $value,
             ) === 1 || preg_match(
-                '/(?:\\b(?:vault|secret|secretsmanager|aws-secretsmanager|azure-keyvault|gcp-secret|keyvault|sm):\\/\\/[^\\s"\\']+|\\barn:aws:(?:secretsmanager|ssm|kms):[^\\s"\\']+|\\bprojects\\/[a-z0-9._-]+\\/secrets\\/[a-z0-9._-]+)/i',
+                '/(?:\b(?:vault|secret|secretsmanager|aws-secretsmanager|azure-keyvault|gcp-secret|keyvault|sm):\/\/[^\s]+|\barn:aws:(?:secretsmanager|ssm|kms):[^\s]+|\bprojects\/[a-z0-9._-]+\/secrets\/[a-z0-9._-]+)/i',
                 $value,
             ) === 1) {
                 $this->reject();
