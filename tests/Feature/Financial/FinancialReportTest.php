@@ -329,6 +329,99 @@ class FinancialReportTest extends TestCase
         $this->assertSame('5.0000', $usdTotal['projectedBankBalance']);
     }
 
+    public function test_cash_flow_forecast_counts_linked_cheque_at_maturity_not_again_at_payable_due_date(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createFinancialWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $asOf = now($timezone)->startOfDay();
+        $payableDueDate = $asOf->copy()->addDays(5)->toDateString();
+        $chequeDueDate = $asOf->copy()->addDays(8)->toDateString();
+        $account = app(CreateFinancialAccount::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'حساب چک‌های پیش‌بینی',
+                'type' => 'bank',
+                'currency' => 'USD',
+                'branch_id' => $branch->getKey(),
+            ],
+        );
+
+        $payableId = (int) DB::table('financial_payables')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'supplier_party_id' => null,
+            'purchase_order_id' => null,
+            'purchase_receipt_id' => null,
+            'payroll_slip_id' => null,
+            'journal_entry_id' => null,
+            'document_number' => 'AP-FORECAST-CHEQUE-001',
+            'issue_date' => $asOf->toDateString(),
+            'due_date' => $payableDueDate,
+            'currency' => 'USD',
+            'exchange_rate' => null,
+            'total_amount' => '120.0000',
+            'base_total' => '120.0000',
+            'paid_amount' => '0.0000',
+            'status' => 'open',
+            'idempotency_key' => 'cashflow-payable-cheque-001',
+            'payload_hash' => hash('sha256', 'cashflow-payable-cheque-001'),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('financial_cheques')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'cheque_book_id' => null,
+            'financial_account_id' => $account->getKey(),
+            'payable_id' => $payableId,
+            'receivable_id' => null,
+            'direction' => 'outgoing',
+            'cheque_number' => 'OUT-FORECAST-COVERAGE-001',
+            'bank_name' => 'بانک آزمایشی',
+            'party_name' => 'تأمین‌کننده پیش‌بینی',
+            'amount' => '120.0000',
+            'currency' => 'USD',
+            'exchange_rate' => '1.0000',
+            'issue_date' => $asOf->toDateString(),
+            'due_date' => $chequeDueDate,
+            'status' => 'issued',
+            'reference' => null,
+            'note' => null,
+            'idempotency_key' => 'cashflow-cheque-coverage-001',
+            'payload_hash' => hash('sha256', 'cashflow-cheque-coverage-001'),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $forecast = app(FinancialDocumentService::class)->analytics(
+            (int) $workspace->getKey(),
+            $owner,
+        )['cashFlowForecast'];
+
+        $payableDateRow = collect($forecast['rows'])->firstWhere('date', $payableDueDate);
+        $chequeDateRow = collect($forecast['rows'])->firstWhere('date', $chequeDueDate);
+        $usdTotal = collect($forecast['currencyTotals'])->firstWhere('currency', 'USD');
+
+        $this->assertNull($payableDateRow, 'A fully cheque-covered payable must not be counted again on its invoice due date.');
+        $this->assertNotNull($chequeDateRow);
+        $this->assertSame('120.0000', $chequeDateRow['outgoing']);
+        $this->assertSame(1, $chequeDateRow['chequeCount']);
+        $this->assertNotNull($usdTotal);
+        $this->assertSame('120.0000', $usdTotal['outgoing']);
+        $this->assertSame('no_automatic_fx_conversion', $forecast['currencyPolicy']);
+    }
+
     public function test_cash_flow_forecast_warns_when_an_open_cheque_makes_projected_bank_balance_negative(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createFinancialWorkspace();
