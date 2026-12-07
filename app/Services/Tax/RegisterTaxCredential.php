@@ -79,9 +79,15 @@ final class RegisterTaxCredential
             ->where('memories.tenant_id', $tenant->getKey())
             ->where('memories.workspace_id', $authorizedWorkspace->getKey())
             ->where('memories.id', $taxFiscalMemoryId)
-            ->first(['memories.id', 'profiles.branch_id']);
+            ->first(['memories.id', 'memories.status', 'profiles.branch_id']);
 
         abort_unless($authorizedMemory, 404);
+
+        if ($authorizedMemory->status !== 'verified') {
+            throw ValidationException::withMessages([
+                'key_reference' => 'حافظه مالیاتی باید پیش از ثبت اعتبارنامه در Lenya تأیید داخلی شده باشد.',
+            ]);
+        }
         $authorizedBranchId = $authorizedMemory->branch_id === null ? null : (int) $authorizedMemory->branch_id;
 
         if (! in_array($role, ['owner', 'admin'], true)) {
@@ -142,9 +148,15 @@ final class RegisterTaxCredential
                 ->where('memories.workspace_id', $lockedWorkspace->getKey())
                 ->where('memories.id', $taxFiscalMemoryId)
                 ->lockForUpdate()
-                ->first(['memories.id', 'profiles.branch_id']);
+                ->first(['memories.id', 'memories.status', 'profiles.branch_id']);
 
             abort_unless($memory, 404);
+
+            if ($memory->status !== 'verified') {
+                throw ValidationException::withMessages([
+                    'key_reference' => 'حافظه مالیاتی دیگر در وضعیت تأیید داخلی نیست؛ ثبت اعتبارنامه متوقف شد.',
+                ]);
+            }
             $branchId = $memory->branch_id === null ? null : (int) $memory->branch_id;
 
             if (! in_array($role, ['owner', 'admin'], true)) {
