@@ -304,9 +304,11 @@ final class CreateSalesTaxInvoiceSnapshot
                     abort(403, 'حافظه مالیاتی در سطح Workspace فقط توسط مالک یا مدیر قابل استفاده است.');
                 }
 
-                if (in_array((string) $fiscalMemory->status, ['expired', 'revoked', 'inactive'], true)) {
+                if ($fiscalMemory->status !== 'active'
+                    || $fiscalMemory->verified_by === null
+                    || $fiscalMemory->verified_at === null) {
                     throw ValidationException::withMessages([
-                        'fiscal_memory_id' => 'حافظه مالیاتی غیرفعال یا منقضی است و برای سند جدید قابل استفاده نیست.',
+                        'fiscal_memory_id' => 'حافظه مالیاتی باید ابتدا توسط مالک یا مدیر تأیید داخلی شود.',
                     ]);
                 }
 
@@ -315,6 +317,14 @@ final class CreateSalesTaxInvoiceSnapshot
                     ->where('workspace_id', $lockedWorkspace->getKey())
                     ->whereKey($fiscalMemory->taxpayer_profile_id)
                     ->firstOrFail();
+
+                if ($taxpayer->status !== 'active'
+                    || $taxpayer->verified_by === null
+                    || $taxpayer->verified_at === null) {
+                    throw ValidationException::withMessages([
+                        'taxpayer' => 'پروفایل مؤدی باید ابتدا توسط مالک یا مدیر تأیید داخلی شود.',
+                    ]);
+                }
             } else {
                 if ($branchId !== null) {
                     $profile = DB::table('tax_invoice_profiles')
