@@ -1515,9 +1515,12 @@ class CalculatePayrollRunTest extends TestCase
             ],
         ]);
 
-        // Statutory rule activation is owner-only. Keep the independent admin
-        // reviewer for the separate payroll-correction maker-checker workflow.
-        return app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $rule->getKey());
+        // Statutory rule activation is owner-only and must be performed by
+        // a second active Workspace owner, not the rule creator.
+        $reviewer = $this->ruleReviewer;
+        $this->assertNotNull($reviewer);
+
+        return app(ActivatePayrollRuleSet::class)->execute($workspace, $reviewer, (int) $rule->getKey());
     }
 
     /**
