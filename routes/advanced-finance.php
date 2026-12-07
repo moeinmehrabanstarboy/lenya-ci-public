@@ -61,6 +61,10 @@ Route::middleware($dashboardMiddleware)
             ->whereNumber('memory')
             ->middleware('throttle:5,1')
             ->name('workspaces.tax-invoices.registry.credentials.store');
+        Route::post('/tax-invoices/registry/credentials/{credential}/revoke', [WorkspaceTaxRegistrationController::class, 'revokeCredential'])
+            ->whereNumber('credential')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.registry.credentials.revoke');
         Route::get('/cheques/aging', [WorkspaceChequeController::class, 'aging'])
             ->name('workspaces.cheques.aging');
         Route::post('/cheques/working-calendar', [WorkspaceChequeController::class, 'saveWorkingCalendar'])
