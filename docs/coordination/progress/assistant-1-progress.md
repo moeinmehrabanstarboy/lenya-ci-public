@@ -586,3 +586,27 @@ Keep PR #70 Draft and do not touch `main` or `development`. Hand the final verif
 3. At implementation freeze, rerun the complete SQLite/Frontend, MySQL 8.4, static/format, build and dependency/security workflows against the final source SHA; triage every failure and repeat.
 4. Complete the owner's local WAMP/browser acceptance and isolated disposable-database restore rehearsal. Do not touch the live database.
 5. Keep PR #70 Draft and unresolved for coordinator review. Do not modify `development` or `main`; start Self-TSP only after a separate assignment.
+
+## Non-Moadian implementation update — 2026-12-07 UTC
+
+- Branch: assistant-1-compliance-operations.
+- Current implementation HEAD at this checkpoint: eb4bfb9d5d52e4c663cb0b58fb15170761ed1493.
+- Bank CSV import:
+  - Explicit empty CSV escape parameter for PHP 8.4 compatibility (5036a02).
+  - Deterministic occurrence fingerprints preserve identical-looking independent rows within one statement (108c7f6).
+  - Accessible names added to bank account/status filters (78280ca).
+- Payroll reports:
+  - Moved report and currency totals away from SQL DECIMAL-affinity SUM into exact Decimal aggregation in bounded 500-slip batches (3d676bb, eb4bfb9).
+  - Posted corrections are incorporated using the same earning/deduction/tax/insurance sign rules as payroll disbursement.
+  - Existing workspace, branch, cost-center, period and finalized-only constraints are retained.
+- Test execution remains intentionally deferred to the final implementation stage at the user's request. No current-HEAD tests, migrations, formatting, static analysis, frontend build or CI success is claimed.
+- The mission branch is excluded from automatic push triggers for tests, operations-mysql and security-audit until final validation. Earlier already-started Actions runs are not treated as validation of this checkpoint.
+- Overall workstream estimate remains approximately 87% (scope estimate, not a test percentage). Legal/source approval and owner-host acceptance still prevent a 100% completion claim.
+- 1405 statutory research found official Tamin Media references to news.tamin.ir/News/Item/197732 and https://tamin.ir/news/item/197716, but the issuing-authority page/PDF could not be retrieved. Secondary copies do not authorize activating wage, insurance, tax, leave or overtime rules.
+- main and development remain untouched; PR #70 remains Draft/open/unmerged; branch divergence remains coordinator-owned; no branch was deleted or rewritten.
+- Self-TSP remains deferred by the assignment priority and no external tax transmission is enabled.
+
+### NEXT ACTION
+
+Continue non-Moadian implementation review of payroll reports/disbursements, bank import/reconciliation, cheque reminder delivery and print/export privacy, queue recovery, and RTL/accessibility. Defer all executable testing until the final implementation freeze, then execute the complete validation matrix and resolve every failure. Do not merge or rebase this branch automatically.
+
