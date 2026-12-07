@@ -975,21 +975,23 @@ void test('business dashboards route vertical entrypoints to persisted live page
         );
         const live = read(livePath);
         assert.match(live, /<Head\\b/);
-        assert.match(live, /usePage\\(\\)/);
-        assert.match(live, /router\\.(post|patch)\\(/);
+        assert.ok(live.includes('usePage()'));
+        assert.ok(
+            live.includes('router.post(') || live.includes('router.patch('),
+        );
     }
 });
 void test('restaurant order operations are server-backed, responsive and accessible', () => {
     const source = read(
         'resources/js/pages/verticals/restaurant/orders/index.tsx',
     );
-    assert.match(source, /usePage\\(\\)/);
-    assert.match(source, /visibleOrders\\.map\\(/);
+    assert.ok(source.includes('usePage()'));
+    assert.ok(source.includes('visibleOrders.map('));
     assert.match(source, /className="grid gap-3 sm:grid-cols-2/);
     assert.match(source, /aria-pressed=\\{filter === value\\}/);
     assert.match(source, /role="status"/);
     assert.match(source, /aria-live="polite"/);
-    assert.match(source, /router\\.patch\\(/);
+    assert.ok(source.includes('router.patch('));
 });
 void test('hospitality reservation creation validates integer guest counts against room capacity', () => {
     const page = read(
