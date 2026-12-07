@@ -62,7 +62,7 @@ final class PayrollTimeEntryService
                 'entries.id', 'entries.period_id', 'entries.employee_id', 'entries.branch_id',
                 'entries.entry_type', 'entries.entry_date', 'entries.minutes', 'entries.leave_type',
                 'entries.is_paid', 'entries.status', 'entries.source', 'entries.note',
-                'entries.reviewed_at', 'employees.employee_code',
+                'entries.reviewed_at', 'entries.review_note', 'employees.employee_code',
                 'branches.name as branch_name',
             ]);
 
@@ -110,6 +110,7 @@ final class PayrollTimeEntryService
                 'source' => (string) $entry->source,
                 'note' => $entry->note,
                 'reviewedAt' => $entry->reviewed_at,
+                'reviewNote' => $entry->review_note,
             ])->all(),
             'employees' => $employees->map(static fn (object $employee): array => [
                 'id' => (int) $employee->id,
@@ -250,19 +251,24 @@ final class PayrollTimeEntryService
                 return (int) $existing->id;
             }
 
-            if ($type === 'attendance') {
-                $duplicate = DB::table('payroll_time_entries')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('employee_id', $employee->id)
-                    ->where('entry_date', $entryDate)
-                    ->where('entry_type', 'attendance')
-                    ->exists();
-                if ($duplicate) {
-                    throw ValidationException::withMessages([
-                        'entry_date' => 'برای این پرسنل در این روز، رکورد حضور قبلاً ثبت شده است.',
-                    ]);
-                }
+            // Rejected records remain as history and may be corrected by
+            // submitting a new attempt. Only an active submitted/approved
+            // record blocks a second entry for the same day and type. The
+            // employee row is already locked, so concurrent submissions are
+            // serialized even though the schema preserves multiple attempts.
+            $duplicate = DB::table('payroll_time_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('employee_id', $employee->id)
+                ->where('entry_date', $entryDate)
+                ->where('entry_type', $type)
+                ->whereIn('status', ['submitted', 'approved'])
+                ->exists();
+
+            if ($duplicate) {
+                throw ValidationException::withMessages([
+                    'entry_date' => 'برای این پرسنل در این روز، ورودی فعال هم‌نوعی در انتظار بررسی یا تأییدشده وجود دارد.',
+                ]);
             }
 
             $id = (int) DB::table('payroll_time_entries')->insertGetId([
@@ -333,6 +339,7 @@ final class PayrollTimeEntryService
                     'status' => 'approved',
                     'reviewed_by' => $actor->getKey(),
                     'reviewed_at' => now(),
+                    'review_note' => null,
                     'updated_at' => now(),
                 ]);
 
@@ -340,6 +347,74 @@ final class PayrollTimeEntryService
                 'entry_type' => (string) $entry->entry_type,
                 'branch_id' => $branchId,
                 'minutes' => (int) $entry->minutes,
+            ]);
+        });
+    }
+
+    public function reject(Workspace $workspace, User $actor, int $entryId, string $reason): void
+    {
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw ValidationException::withMessages([
+                'reason' => 'دلیل رد ورودی باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        $tenant = $this->currentTenant->require();
+
+        DB::transaction(function () use ($workspace, $actor, $entryId, $reason, $tenant): void {
+            // Reject unauthorized callers before probing whether an entry ID exists.
+            $this->authorization->branchScope($workspace, $actor, 'payroll.manage', true);
+
+            $entry = DB::table('payroll_time_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $entryId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($entry, 404);
+
+            $branchId = $entry->branch_id === null ? null : (int) $entry->branch_id;
+            $this->authorization->assertBranchAccess($workspace, $actor, 'payroll.manage', $branchId, true);
+
+            $period = PayrollPeriod::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey($entry->period_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($period->status !== 'draft' || $entry->status !== 'submitted') {
+                throw ValidationException::withMessages([
+                    'entry' => 'فقط ورودی ارسال‌شده در دوره پیش‌نویس قابل رد است.',
+                ]);
+            }
+
+            $this->assertNoCalculatedRun(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $period->getKey(),
+                $branchId,
+            );
+
+            DB::table('payroll_time_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $entryId)
+                ->update([
+                    'status' => 'rejected',
+                    'reviewed_by' => $actor->getKey(),
+                    'reviewed_at' => now(),
+                    'review_note' => $reason,
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'payroll.time_entry.rejected', $entryId, [
+                'entry_type' => (string) $entry->entry_type,
+                'branch_id' => $branchId,
+                'minutes' => (int) $entry->minutes,
+                'reason_length' => mb_strlen($reason),
             ]);
         });
     }
