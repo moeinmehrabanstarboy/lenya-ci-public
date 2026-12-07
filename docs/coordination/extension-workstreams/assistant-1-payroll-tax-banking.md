@@ -551,3 +551,13 @@ Continue completing the assigned non-Moadian implementation scope, then freeze c
 - Added a feature regression to `WorkspacePayrollAccessTest` that creates posted payroll liabilities, subscribes a webhook endpoint to the generic supplier-payment event, records a payroll payment and asserts that no webhook delivery is created.
 - The payables UI now retains the idempotency key for an identical payment payload after an ambiguous request failure. Editing the amount, account, exchange rate or note produces a different key; a confirmed success clears the cached keys for that payable. This makes a user retry reuse the original server-side idempotency record instead of accidentally creating another partial payroll/supplier payment.
 - Validation is deferred to the final validation stage. The new feature test, TypeScript, formatter, build and CI have not been run; no success is claimed.
+
+
+## Import/export recovery fencing for superseded queue failures — 2026-12-07 UTC
+
+- A race was identified in the recovery lifecycle: after a stale worker lease was cleared and a replacement job was queued, the old job's terminal `failed()` callback could run before the replacement claimed the row. Because the row had a null processing token during that interval, the old callback could mark the recovered import/export as failed.
+- Import processing now claims a fresh lease before resolving job context; failures in context resolution fail only that exact token. Queue failure hooks without a token cannot invalidate a row carrying the explicit recovery marker. Claiming a replacement lease clears the marker.
+- Export failure hooks now ignore the two explicit recovery-marker states until the replacement worker claims the export and clears the marker.
+- The integration-recovery command writes the shared import recovery marker before dispatching the replacement job.
+- Added regression coverage for both import and export: simulate the old terminal failure hook after recovery, assert the row remains queued/processing, then run the replacement worker and assert completion.
+- The tests are authored but intentionally not executed before implementation freeze. Final SQLite/MySQL execution and all related queue CI checks remain outstanding.
