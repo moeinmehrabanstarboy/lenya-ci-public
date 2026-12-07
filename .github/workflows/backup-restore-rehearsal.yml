@@ -9,6 +9,12 @@ on:
     paths:
       - 'scripts/ci/mysql-backup-restore-smoke.sh'
       - '.github/workflows/backup-restore-rehearsal.yml'
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'scripts/ci/mysql-backup-restore-smoke.sh'
+      - '.github/workflows/backup-restore-rehearsal.yml'
   workflow_dispatch:
 
 permissions:
