@@ -1299,12 +1299,64 @@ final class ChequeManagementService
         });
     }
 
+    /**
+     * Validate date-only cheque fields without applying the PHP server timezone.
+     *
+     * @return array{issue_date:?string,due_date:string}
+     */
+    private function validateChequeDates(mixed $rawIssueDate, mixed $rawDueDate): array
+    {
+        $normalize = static function (mixed $value, string $field, bool $nullable): ?string {
+            if ($nullable && ($value === null || $value === '')) {
+                return null;
+            }
+
+            if (! is_string($value) || preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $value) !== 1) {
+                throw ValidationException::withMessages([
+                    $field => 'تاریخ باید با قالب معتبر سال-ماه-روز وارد شود.',
+                ]);
+            }
+
+            try {
+                $date = Carbon::createFromFormat('!Y-m-d', $value);
+            } catch (\Throwable) {
+                $date = false;
+            }
+
+            if ($date === false || $date->format('Y-m-d') !== $value) {
+                throw ValidationException::withMessages([
+                    $field => 'تاریخ واردشده معتبر نیست.',
+                ]);
+            }
+
+            return $value;
+        };
+
+        $issueDate = $normalize($rawIssueDate, 'issue_date', true);
+        $dueDate = $normalize($rawDueDate, 'due_date', false);
+
+        if ($issueDate !== null && $dueDate < $issueDate) {
+            throw ValidationException::withMessages([
+                'due_date' => 'تاریخ سررسید چک نمی‌تواند قبل از تاریخ صدور باشد.',
+            ]);
+        }
+
+        return [
+            'issue_date' => $issueDate,
+            'due_date' => $dueDate,
+        ];
+    }
+
     public function register(int $workspaceId, User $actor, array $data): int
     {
         [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
 
         return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $branchScope): int {
             $direction = (string) $data['direction'];
+            $dates = $this->validateChequeDates(
+                $data['issue_date'] ?? null,
+                $data['due_date'] ?? null,
+            );
             $currency = $this->currencyPolicy->assertCurrency((string) $data['currency']);
             $account = DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
@@ -1396,10 +1448,10 @@ final class ChequeManagementService
                 'bank_name' => trim((string) $data['bank_name']),
                 'party_name' => trim((string) $data['party_name']),
                 'exchange_rate' => $exchangeRate,
-                'issue_date' => $data['issue_date'] ?? null,
+                'issue_date' => $dates['issue_date'],
                 'reference' => $data['reference'] ?? null,
                 'note' => $data['note'] ?? null,
-                'due_date' => $data['due_date'],
+                'due_date' => $dates['due_date'],
                 'payable_id' => $data['payable_id'] ?? null,
                 'receivable_id' => $data['receivable_id'] ?? null,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
@@ -1541,8 +1593,8 @@ final class ChequeManagementService
                 'amount' => $amount,
                 'currency' => $currency,
                 'exchange_rate' => $exchangeRate,
-                'issue_date' => $data['issue_date'] ?? null,
-                'due_date' => $data['due_date'],
+                'issue_date' => $dates['issue_date'],
+                'due_date' => $dates['due_date'],
                 'status' => 'registered',
                 'reference' => filled($data['reference'] ?? null) ? trim((string) $data['reference']) : null,
                 'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
