@@ -48,7 +48,11 @@ final class TaxMoadianV11InvoicePacketBuilder
             throw new InvalidArgumentException('The invoice must contain a header object and a non-empty body array.');
         }
 
-        // Verify that the shape is normalizable before any cryptographic call.
+        // The v1.1 guide requires absent invoice parameters to be serialized as null.
+        // Normalize before signing and encryption so both cover the exact transmitted payload.
+        $invoice = (new TaxMoadianV11InvoiceSchemaNormalizer())->normalize($invoice);
+
+        // Verify that the normalized shape is canonical before any cryptographic call.
         $this->canonicalizer->normalize($invoice);
 
         $json = json_encode(
