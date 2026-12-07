@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\Tax\DispatchTaxInvoiceSubmission;
 use App\Jobs\Tax\ReconcileTaxInvoiceSubmission;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;

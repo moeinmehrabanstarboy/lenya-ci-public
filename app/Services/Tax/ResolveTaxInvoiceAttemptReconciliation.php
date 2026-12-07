@@ -110,6 +110,12 @@ final class ResolveTaxInvoiceAttemptReconciliation
 
             $resolvedReference = $reference ?? $storedReference;
 
+            if ($submission->provider_tracking_id !== null
+                && $resolvedReference !== null
+                && ! hash_equals((string) $submission->provider_tracking_id, $resolvedReference)) {
+                throw new RuntimeException('The provider inquiry reference conflicts with the outbox-level receipt reference.');
+            }
+
             if ($result['status'] !== 'PENDING' && $resolvedReference === null) {
                 throw new RuntimeException('A final provider decision cannot be reconciled without a matching provider reference.');
             }

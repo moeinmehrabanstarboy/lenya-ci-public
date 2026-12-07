@@ -26,6 +26,7 @@ type DispatchAttempt = {
     dispatchedAt: string | null;
     completedAt: string | null;
     nextRetryAt: string | null;
+    nextInquiryAt: string | null;
 };
 
 type Submission = {
@@ -517,8 +518,15 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                             پایان: {attempt.completedAt}
                                         </p>
                                     ) : null}
+                                    {attempt.nextInquiryAt ? (
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            استعلام بعدی پس از: {attempt.nextInquiryAt}
+                                        </p>
+                                    ) : null}
                                     {props.canReconcile &&
-                                    ['reconciliation_required', 'succeeded'].includes(attempt.status) ? (
+                                    ['reconciliation_required', 'succeeded'].includes(attempt.status) &&
+                                    (attempt.nextInquiryAt === null ||
+                                        new Date(attempt.nextInquiryAt).getTime() <= Date.now()) ? (
                                         <button
                                             type="button"
                                             onClick={() =>

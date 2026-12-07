@@ -453,6 +453,7 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'dispatched_at',
                 'completed_at',
                 'next_retry_at',
+                'next_inquiry_at',
             ])
             ->map(static fn (object $attempt): array => [
                 'attemptUuid' => (string) $attempt->attempt_uuid,
@@ -468,6 +469,7 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'dispatchedAt' => $attempt->dispatched_at,
                 'completedAt' => $attempt->completed_at,
                 'nextRetryAt' => $attempt->next_retry_at,
+                'nextInquiryAt' => $attempt->next_inquiry_at,
             ]);
 
         $canManage = $permissions->allows(
