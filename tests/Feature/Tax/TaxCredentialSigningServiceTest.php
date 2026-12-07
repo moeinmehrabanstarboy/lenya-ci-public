@@ -362,6 +362,8 @@ class TaxCredentialSigningServiceTest extends TestCase
             'seller_legal_name' => 'Signing test taxpayer',
             'taxpayer_identifier' => 'SIGNING-TAXPAYER-001',
             'status' => 'active',
+            'verified_by' => $owner->getKey(),
+            'verified_at' => now(),
             'created_by' => $owner->getKey(),
         ]);
 
@@ -371,6 +373,8 @@ class TaxCredentialSigningServiceTest extends TestCase
             'taxpayer_profile_id' => $taxpayer->getKey(),
             'fiscal_memory_identifier' => 'SIGNING-MEMORY-001',
             'status' => 'active',
+            'verified_by' => $owner->getKey(),
+            'verified_at' => now(),
             'created_by' => $owner->getKey(),
         ]);
 
