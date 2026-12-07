@@ -843,3 +843,16 @@
 - Branch comparison immediately before this checkpoint commit: diverged, 276 commits ahead and 163 behind `development`, 53 changed files. Conflict reconciliation remains blocked; shared files were not rebased, force-pushed, or overwritten.
 - Implementation estimate: **62%**. This is an estimate of scoped implementation only, not a test pass rate or integration/release readiness.
 - Next: continue auditing vertical UX and server-backed workflows in the remaining Store/Restaurant/Gaming/Hospitality surfaces; preserve PR #67 as Draft until Feature Freeze, exact-head CI success, shared-file reconciliation, and owner approval.
+
+
+## Checkpoint — POS missing-account state and finalization guard (2026-12-06)
+
+- Working branch remains `assistant-4-operations-vertical-ux`; PR #67 remains Draft/unmerged. No change to `development`, `main`, or any other assistant branch.
+- Commits:
+  - `197b22e6c6f5271ba8a179c619a3c5d0a43fdabd` — POS now displays the receiving-account selector only when the actor can manage financials and at least one active, branch-authorized account is available; otherwise it shows a clear status message. Draft sales remain unaffected.
+  - `7201a459ca3529aa9fb78809984f996e4b848d44` — frontend contract test ensures the missing-account state is described and POS finalization requires a selected account.
+- Exact source re-read after commit verified: `accounts.length > 0` guard; missing-account explanation; post button disabled while `pos_account` is absent; the earlier finance-manage guard and non-finance explanation remain present.
+- No test execution or CI run was performed; only source-level verification. Do not treat this as a test pass.
+- Branch compare immediately before this checkpoint commit: `diverged`, 279 commits ahead and 163 behind `development`, 53 changed files. No synchronization/rebase/conflict resolution attempted.
+- Mission implementation estimate remains **62%**. No release or merge readiness is claimed.
+- Next: continue auditing the remaining live vertical forms, responsive behavior and role-based view/edit boundaries; retain PR #67 Draft until Feature Freeze, exact-head CI green, three-way conflict review, and explicit owner approval.
