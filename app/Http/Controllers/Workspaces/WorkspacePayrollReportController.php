@@ -380,24 +380,13 @@ final class WorkspacePayrollReportController extends Controller
             }
         }, 'slips.id', 'id');
 
+        // Keep employee IDs only for distinct counting, not in the Inertia payload.
         $rows = array_map(static function (array $row): array {
+            $row['employeeCount'] = count($row['employeeIds']);
             unset($row['employeeIds']);
-            $row['employeeCount'] = count($row['employeeIds'] ?? []);
 
             return $row;
         }, array_values($groupTotals));
-
-        // Keep employee IDs only for distinct counting, not in the Inertia payload.
-        foreach ($rows as &$row) {
-            $row['employeeCount'] = $groupTotals[
-                $row['dimensionType'].':'.($row['dimensionId'] === null ? 'none' : (string) $row['dimensionId']).':'.$row['currency']
-            ]['employeeIds'] === []
-                ? 0
-                : count($groupTotals[
-                    $row['dimensionType'].':'.($row['dimensionId'] === null ? 'none' : (string) $row['dimensionId']).':'.$row['currency']
-                ]['employeeIds']);
-        }
-        unset($row);
 
         usort($rows, static fn (array $left, array $right): int => [
             $left['currency'],
