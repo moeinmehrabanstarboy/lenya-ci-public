@@ -358,3 +358,13 @@ Perform a focused implementation-only review of payroll calculation boundaries a
 
 ### NEXT ACTION
 Continue implementation-only review of payroll rule lifecycle, payroll run/period semantics, contract reactivation/termination races, cheque transitions and settlement/reversal edge cases, bank reconciliation import/matching, and branch-scoped read/download surfaces. Fix concrete defects with focused commits. Then complete UI/accessibility and operations gaps. Keep the final test matrix deferred until implementation freeze.
+
+## Organization-local date consistency — follow-up fixes (2026-12-07)
+
+- `cf79cc9bfee2fc7aa2202a26f80901cddcb467e4`: future-effective payroll contract revisions now validate `effective_on` against the Workspace organization's local date instead of the PHP/server `today`.
+- `477afe1ab7835e7ad5cbed76ccc98a9ac599a34c`: removed the conflicting controller-level server-date check for cheque reminders. The service remains the single authoritative validation point and checks `remind_on` against the organization's local date.
+- These follow-up changes close two more server-vs-Workspace date-boundary inconsistencies. No tests or builds have been run; final tests remain reserved for feature freeze.
+- Current code head after these changes: `477afe1ab7835e7ad5cbed76ccc98a9ac599a34c`.
+
+### NEXT ACTION
+Continue checking other payroll and cheque date-only validations for server-time assumptions, then complete payroll lifecycle and bank/cheque reconciliation edge-case review. Preserve the final test deferral and do not start Self-TSP implementation.
