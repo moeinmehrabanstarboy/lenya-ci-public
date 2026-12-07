@@ -1873,14 +1873,14 @@ void test('Restaurant live native controls have a visible keyboard focus treatme
         }
     }
 
-    assert.equal((page.match(/<(?:input|select)\\b/g) ?? []).length, 43);
+    assert.equal((page.match(/<(?:input|select)\b/g) ?? []).length, 43);
 });
 
 void test('Shared Operations product textareas expose visible keyboard focus', () => {
     const page = read(
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
-    const textareas = [...page.matchAll(/<textarea\\b[^>]*className="([^"]*)"/g)];
+    const textareas = [...page.matchAll(/<textarea\b[^>]*className="([^"]*)"/g)];
 
     assert.equal(textareas.length, 2);
     for (const [, className] of textareas) {
