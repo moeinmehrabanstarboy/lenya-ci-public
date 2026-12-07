@@ -3182,34 +3182,77 @@ class FinancialDocumentService
         $balanceQuery = (clone $baseQuery)
             ->when($toExclusiveUtc !== null, fn ($builder) => $builder->where('entries.occurred_at', '<', $toExclusiveUtc));
 
-        $summarize = static fn ($builder) => $builder
-            ->select([
-                'accounts.id', 'accounts.code', 'accounts.name', 'accounts.account_type', 'accounts.normal_side', 'entries.currency',
-            ])
-            ->selectRaw("SUM(CASE WHEN lines.side = 'debit' THEN lines.amount ELSE 0 END) AS debit_total")
-            ->selectRaw("SUM(CASE WHEN lines.side = 'credit' THEN lines.amount ELSE 0 END) AS credit_total")
-            ->groupBy('accounts.id', 'accounts.code', 'accounts.name', 'accounts.account_type', 'accounts.normal_side', 'entries.currency')
-            ->orderBy('accounts.code')
-            ->get()
-            ->map(function ($row): array {
-                $debit = (string) $row->debit_total;
-                $credit = (string) $row->credit_total;
-                $balance = $row->normal_side === 'debit'
-                    ? (Decimal::compare($debit, $credit) >= 0 ? Decimal::subtract($debit, $credit) : '-'.Decimal::subtract($credit, $debit))
-                    : (Decimal::compare($credit, $debit) >= 0 ? Decimal::subtract($credit, $debit) : '-'.Decimal::subtract($debit, $credit));
+        $summarize = static function ($builder): Collection {
+            $totals = [];
 
-                return [
-                    'id' => (int) $row->id,
-                    'code' => $row->code,
-                    'name' => $row->name,
-                    'type' => $row->account_type,
-                    'currency' => $row->currency,
-                    'debit' => $debit,
-                    'credit' => $credit,
-                    'balance' => $balance,
-                ];
-            })
-            ->values();
+            $builder
+                ->select([
+                    'lines.id as line_id',
+                    'lines.side',
+                    'lines.amount',
+                    'accounts.id as account_id',
+                    'accounts.code',
+                    'accounts.name',
+                    'accounts.account_type',
+                    'accounts.normal_side',
+                    'entries.currency',
+                ])
+                ->chunkById(500, function ($lines) use (&$totals): void {
+                    foreach ($lines as $line) {
+                        $accountId = (int) $line->account_id;
+                        $currency = strtoupper((string) $line->currency);
+                        $key = $accountId.':'.$currency;
+
+                        $totals[$key] ??= [
+                            'id' => $accountId,
+                            'code' => (string) $line->code,
+                            'name' => (string) $line->name,
+                            'type' => (string) $line->account_type,
+                            'normalSide' => (string) $line->normal_side,
+                            'currency' => $currency,
+                            'debit' => '0.0000',
+                            'credit' => '0.0000',
+                        ];
+
+                        if ($line->side === 'debit') {
+                            $totals[$key]['debit'] = Decimal::add(
+                                $totals[$key]['debit'],
+                                (string) $line->amount,
+                            );
+                        } elseif ($line->side === 'credit') {
+                            $totals[$key]['credit'] = Decimal::add(
+                                $totals[$key]['credit'],
+                                (string) $line->amount,
+                            );
+                        }
+                    }
+                }, 'lines.id', 'line_id');
+
+            $rows = array_map(static function (array $row): array {
+                $balance = $row['normalSide'] === 'debit'
+                    ? (Decimal::compare($row['debit'], $row['credit']) >= 0
+                        ? Decimal::subtract($row['debit'], $row['credit'])
+                        : '-'.Decimal::subtract($row['credit'], $row['debit']))
+                    : (Decimal::compare($row['credit'], $row['debit']) >= 0
+                        ? Decimal::subtract($row['credit'], $row['debit'])
+                        : '-'.Decimal::subtract($row['debit'], $row['credit']));
+
+                unset($row['normalSide']);
+                $row['balance'] = $balance;
+
+                return $row;
+            }, array_values($totals));
+
+            usort($rows, static fn (array $left, array $right): int => [
+                $left['code'],
+                $left['currency'],
+            ] <=> [
+                $right['code'],
+                $right['currency'],
+            ]);
+
+            return collect($rows);
+        };
 
         $trialBalance = $summarize(clone $balanceQuery);
         $periodAccounts = $summarize(clone $periodQuery);
