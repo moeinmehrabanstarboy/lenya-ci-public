@@ -63,7 +63,7 @@ const statusLabels: Record<string, string> = {
     draft: 'پیش‌نویس',
     pending_review: 'در انتظار بررسی داخلی',
     ready_for_sandbox: 'آماده آزمون Sandbox',
-    active: 'فعال (تأیید داخلی)',
+    active: 'فعال',
     expired: 'منقضی',
     revoked: 'لغوشده',
 };
