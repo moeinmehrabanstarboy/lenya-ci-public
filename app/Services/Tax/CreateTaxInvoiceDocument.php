@@ -89,13 +89,17 @@ final class CreateTaxInvoiceDocument
                 abort(403, 'حافظه مالیاتی در سطح Workspace فقط توسط مالک یا مدیر قابل استفاده است.');
             }
 
-            if ($memory->status !== 'active') {
+            if ($memory->status !== 'active'
+                || $memory->verified_by === null
+                || $memory->verified_at === null) {
                 throw ValidationException::withMessages([
                     'fiscal_memory_id' => 'برای ایجاد سند داخلی صورتحساب، حافظه مالیاتی باید ابتدا توسط مالک یا مدیر تأیید داخلی شود.',
                 ]);
             }
 
-            if ($taxpayer->status !== 'active') {
+            if ($taxpayer->status !== 'active'
+                || $taxpayer->verified_by === null
+                || $taxpayer->verified_at === null) {
                 throw ValidationException::withMessages([
                     'taxpayer' => 'برای ایجاد سند داخلی صورتحساب، پروفایل مؤدی باید ابتدا توسط مالک یا مدیر تأیید داخلی شود.',
                 ]);
