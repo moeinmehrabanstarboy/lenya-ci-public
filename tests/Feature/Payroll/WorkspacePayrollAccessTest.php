@@ -659,8 +659,11 @@ class WorkspacePayrollAccessTest extends TestCase
             'status' => 'approved',
         ]);
         $this->assertSame(
-            $expectedAdjustedAmount,
-            (string) DB::table('financial_payables')->where('id', $adjustedPayable->id)->value('total_amount'),
+            0,
+            Decimal::compare(
+                $expectedAdjustedAmount,
+                (string) DB::table('financial_payables')->where('id', $adjustedPayable->id)->value('total_amount'),
+            ),
         );
 
         $financeManager = $this->addWorkspaceMember(
