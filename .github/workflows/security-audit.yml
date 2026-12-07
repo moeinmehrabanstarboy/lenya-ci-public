@@ -1,3 +1,4 @@
+# Final Assistant 1 compliance validation: audit dependencies on the current verification ref.
 name: security-audit
 # Audit security dependencies on development validation pushes.
 # Revalidate security checks for the final commit.
