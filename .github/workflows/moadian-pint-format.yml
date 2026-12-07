@@ -6,7 +6,7 @@ on:
       - assistant-1-moadian-self-tsp
     paths:
       - '.github/workflows/moadian-pint-format.yml'
-      - '**.php'
+      - '**/*.php'
 
 permissions:
   contents: write
