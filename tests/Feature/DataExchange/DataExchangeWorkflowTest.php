@@ -331,4 +331,73 @@ final class DataExchangeWorkflowTest extends TestCase
             'error_message' => 'پردازش قبلی متوقف شد؛ سیستم اجرای مجدد را در صف قرار داد.',
         ]);
     }
+    public function test_stale_queued_export_is_recovered_without_replaying_a_fresh_queued_export(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Queued export recovery workflow');
+        $workspaceId = (int) $workspace->getKey();
+        $exports = app(DataExportService::class);
+
+        $staleExportId = $exports->create(
+            $workspaceId,
+            $owner,
+            'parties',
+            'csv',
+            [],
+            [],
+            'party-export-queued-stale-0001',
+        );
+        $freshExportId = $exports->create(
+            $workspaceId,
+            $owner,
+            'parties',
+            'csv',
+            [],
+            [],
+            'party-export-queued-fresh-0001',
+        );
+
+        // Ignore the original creation dispatches. This test simulates a lost
+        // initial queue message while the database row remains queued.
+        Bus::fake();
+
+        DB::table('data_exports')->where('id', $staleExportId)->update([
+            'updated_at' => now()->subHours(2),
+        ]);
+        $freshUpdatedAt = DB::table('data_exports')
+            ->where('id', $freshExportId)
+            ->value('updated_at');
+
+        $this->artisan('data-exchange:recover-stuck-exports')->assertExitCode(0);
+
+        Bus::assertDispatched(
+            CreateDataExportJob::class,
+            fn (CreateDataExportJob $job): bool => $job->exportId === $staleExportId,
+        );
+        Bus::assertNotDispatched(
+            CreateDataExportJob::class,
+            fn (CreateDataExportJob $job): bool => $job->exportId === $freshExportId,
+        );
+
+        $this->assertDatabaseHas('data_exports', [
+            'id' => $staleExportId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'status' => 'queued',
+            'processing_token' => null,
+            'error_message' => 'Job خروجی در صف شروع نشد؛ سیستم ارسال مجدد آن را در صف قرار داد.',
+        ]);
+        $this->assertSame(
+            $freshUpdatedAt,
+            DB::table('data_exports')->where('id', $freshExportId)->value('updated_at'),
+        );
+
+        // Refreshing the recovery command must not emit repeated jobs while
+        // the refreshed queued timestamp is inside the recovery window.
+        $this->artisan('data-exchange:recover-stuck-exports')->assertExitCode(0);
+        Bus::assertDispatchedTimes(CreateDataExportJob::class, 1);
+    }
+
 }
