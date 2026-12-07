@@ -56,7 +56,7 @@ final class WorkspacePermissionCatalog
             ],
         ],
         'cheques' => [
-            'label' => 'چک و عملیات بانکی',
+            'label' => 'چک و عملیات بانکی (نیازمند مجوز مالی)',
             'permissions' => [
                 'cheques.view' => 'مشاهده چک‌ها و دسته‌چک‌ها',
                 'cheques.manage' => 'مدیریت و تغییر وضعیت چک‌ها',
@@ -172,6 +172,20 @@ final class WorkspacePermissionCatalog
                     $normalized[] = $readPermission;
                 }
             }
+        }
+
+        if (in_array('cheques.view', $normalized, true)
+            && ! in_array('finance.view', $normalized, true)) {
+            throw ValidationException::withMessages([
+                'permissions' => 'برای اعطای دسترسی مشاهده چک‌ها، مجوز مشاهده اطلاعات مالی را نیز انتخاب کنید.',
+            ]);
+        }
+
+        if (in_array('cheques.manage', $normalized, true)
+            && ! in_array('finance.manage', $normalized, true)) {
+            throw ValidationException::withMessages([
+                'permissions' => 'برای مدیریت چک‌ها، مجوز مدیریت عملیات مالی را نیز انتخاب کنید.',
+            ]);
         }
 
         if (in_array('payroll.manage', $normalized, true)) {
