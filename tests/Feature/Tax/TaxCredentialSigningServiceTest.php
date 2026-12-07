@@ -163,6 +163,77 @@ class TaxCredentialSigningServiceTest extends TestCase
         self::assertFalse($provider->signCalled);
     }
 
+    public function test_signing_rejects_a_registered_validity_window_that_exceeds_the_certificate(): void
+    {
+        [$owner, , , , $credential] = $this->activeCredential();
+        $certificate = $this->createTestCertificate();
+        $provider = new FakeTaxCredentialProvider($certificate['pem']);
+
+        $credential->forceFill([
+            'secret_provider' => 'test-provider',
+            'public_certificate_fingerprint' => $certificate['fingerprint'],
+            'valid_from' => now()->subDays(3),
+            'valid_until' => $certificate['valid_until'],
+        ])->save();
+
+        $this->app->instance(FakeTaxCredentialProvider::class, $provider);
+        config()->set('tax.credential_providers', [
+            'test-provider' => FakeTaxCredentialProvider::class,
+        ]);
+
+        try {
+            app(TaxCredentialSigningService::class)->sign(
+                $credential->fresh(),
+                $owner,
+                'internal-test-payload',
+                'protocol-test-only',
+            );
+            self::fail('A registered credential period must not begin before its certificate.');
+        } catch (AuthorizationException $exception) {
+            self::assertSame(
+                'Tax credential certificate is outside its registered validity period.',
+                $exception->getMessage(),
+            );
+        }
+
+        self::assertFalse($provider->signCalled);
+    }
+
+    public function test_signing_rejects_an_unparseable_provider_certificate(): void
+    {
+        [$owner, , , , $credential] = $this->activeCredential();
+        $provider = new FakeTaxCredentialProvider('not-a-valid-x509-certificate');
+
+        $credential->forceFill([
+            'secret_provider' => 'test-provider',
+            'public_certificate_fingerprint' => hash('sha256', 'expected-certificate'),
+            'valid_from' => now()->subDay(),
+            'valid_until' => now()->addDay(),
+        ])->save();
+
+        $this->app->instance(FakeTaxCredentialProvider::class, $provider);
+        config()->set('tax.credential_providers', [
+            'test-provider' => FakeTaxCredentialProvider::class,
+        ]);
+
+        try {
+            app(TaxCredentialSigningService::class)->sign(
+                $credential->fresh(),
+                $owner,
+                'internal-test-payload',
+                'protocol-test-only',
+            );
+            self::fail('An unparseable provider certificate must never reach the signing operation.');
+        } catch (AuthorizationException $exception) {
+            self::assertSame(
+                'Tax credential public certificate is invalid.',
+                $exception->getMessage(),
+            );
+        }
+
+        self::assertFalse($provider->signCalled);
+    }
+
     public function test_signing_checks_the_matching_certificate_then_delegates_to_the_configured_provider(): void
     {
         [$owner, $tenant, $workspace, $memory, $credential] = $this->activeCredential();
@@ -210,6 +281,7 @@ class TaxCredentialSigningServiceTest extends TestCase
         self::assertSame(strlen('internal-test-payload'), $metadata['message_length']);
         self::assertSame(strlen('test-signature'), $metadata['signature_length']);
         self::assertStringNotContainsString('vault://', (string) $events->first()->metadata);
+        self::assertStringNotContainsString('internal-test-payload', (string) $events->first()->metadata);
         self::assertStringNotContainsString('test-signature', (string) $events->first()->metadata);
     }
 
