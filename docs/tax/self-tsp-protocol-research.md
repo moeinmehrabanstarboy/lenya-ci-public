@@ -1,18 +1,18 @@
 # Self-TSP Protocol Research Register
 
 **Research date:** 2026-12-07  
-**Repository:** \`moeinmehrabanstarboy/lenya-ci-public\`  
-**Branch:** \`assistant-1-moadian-self-tsp\`
+**Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
+**Branch:** `assistant-1-moadian-self-tsp`
 
 ## User-supplied historical connection guide
 
 The project owner supplied the 70-page PDF:
 
-- Title: \`دستورالعمل فنی نحوه اتصال به سامانه مؤدیان\`
-- Document identifier: \`RC_TICS.IS_V1.1\`
+- Title: `دستورالعمل فنی نحوه اتصال به سامانه مؤدیان`
+- Document identifier: `RC_TICS.IS_V1.1`
 - Printed publication date: Mehr 1401
-- File: \`سند-دستورالعمل-فنی-نحوه-اتصال-به-سامانه-مودیان.pdf\`
-- SHA-256 of the supplied file: \`412432e8a1c1bd4a28238fb73d646d77a11bed34ca8ec38c16f93fe61ba0644e\`
+- File: `سند-دستورالعمل-فنی-نحوه-اتصال-به-سامانه-مودیان.pdf`
+- SHA-256 of the supplied file: `412432e8a1c1bd4a28238fb73d646d77a11bed34ca8ec38c16f93fe61ba0644e`
 - Provenance: supplied by the project owner in this conversation; a current official distribution URL or supersession statement was not included.
 
 This is materially useful as a **historical, versioned protocol specification**. It is not evidence that v1.1 is still the current production contract.
@@ -34,17 +34,17 @@ This is materially useful as a **historical, versioned protocol specification**.
 
 ### Historical transport facts represented by the v1.1 adapter
 
-The v1.1 adapter is explicitly named \`TaxMoadianV11*\` and isolated under \`app/Services/Tax/Protocol\`:
+The v1.1 adapter is explicitly named `TaxMoadianV11*` and isolated under `app/Services/Tax/Protocol`:
 
-- Base authority documented by the guide: \`https://tp.tax.gov.ir/req\`.
-- Client type paths: \`self-tsp\` for direct taxpayer submissions, \`tsp\` for tax service providers.
-- Async operations: \`normal-enqueue\`, \`fast-enqueue\`.
-- Sync operations: \`GET_TOKEN\`, \`GET_FISCAL_INFORMATION\`, \`INQUIRY_BY_UID\`, \`INQUIRY_BY_REFERENCE_NUMBER\`, \`INQUIRY_BY_TIME\`, \`INQUIRY_BY_TIME_RANGE\`, \`GET_SERVER_INFORMATION\`, \`GET_SERVICE_STUFF_LIST\`, \`GET_ECONOMIC_CODE_INFORMATION\`.
-- Request headers: \`Authorization\` when required, \`requestTraceId\`, and \`timestamp\`.
+- Base authority documented by the guide: `https://tp.tax.gov.ir/req`.
+- Client type paths: `self-tsp` for direct taxpayer submissions, `tsp` for tax service providers.
+- Async operations: `normal-enqueue`, `fast-enqueue`.
+- Sync operations: `GET_TOKEN`, `GET_FISCAL_INFORMATION`, `INQUIRY_BY_UID`, `INQUIRY_BY_REFERENCE_NUMBER`, `INQUIRY_BY_TIME`, `INQUIRY_BY_TIME_RANGE`, `GET_SERVER_INFORMATION`, `GET_SERVICE_STUFF_LIST`, `GET_ECONOMIC_CODE_INFORMATION`.
+- Request headers: `Authorization` when required, `requestTraceId`, and `timestamp`.
 - Request signature: normalized Header + Body, excluding the signature field itself.
 - Invoice signature described in the guide: RSA PKCS#1 v1.5 with SHA-256.
 - Payload envelope described in the guide: AES-256-GCM with a 128-bit tag, XOR of 256-bit payload blocks using the symmetric key, and RSA-OAEP-SHA256 wrapping of that key using the Tax Administration public key.
-- Invoice packet version shown: \`INVOICE.V01\`; asynchronous packet UID and server reference number serve different tracking purposes.
+- Invoice packet version shown: `INVOICE.V01`; asynchronous packet UID and server reference number serve different tracking purposes.
 - The guide states that async acceptance means queued receipt, not final tax acceptance; later inquiry is required.
 
 The adapter is an implementation of the historical document only. It must not be used for a newer protocol without a separately verified versioned adapter and official test vectors.
@@ -55,11 +55,11 @@ The current official technical connection contract for Self-TSP has **not yet be
 
 | Primary source | Result |
 |---|---|
-| \`https://intamedia.ir/\` — official document portal | Could not be retrieved in the prior research pass |
-| \`https://tax.gov.ir/\` — National Tax Administration | No current official connection guide captured |
-| \`https://tp.tax.gov.ir/\` — taxpayer system | No current public API schema or version notice captured |
+| `https://intamedia.ir/` — official document portal | Could not be retrieved in the prior research pass |
+| `https://tax.gov.ir/` — National Tax Administration | No current official connection guide captured |
+| `https://tp.tax.gov.ir/` — taxpayer system | No current public API schema or version notice captured |
 
-No official notice confirming that \`RC_TICS.IS_V1.1\` remains current or has been superseded was supplied. The PDF has not been independently downloaded from an official URL.
+No official notice confirming that `RC_TICS.IS_V1.1` remains current or has been superseded was supplied. The PDF has not been independently downloaded from an official URL.
 
 ## Keep the two specifications separate
 
@@ -68,7 +68,9 @@ These are distinct documents and must be captured separately:
 1. **Technical connection / data exchange guide:** transport, authentication, token/challenge flow, signing, encryption, server public-key retrieval, submission modes, responses and status inquiry.
 2. **Electronic invoice issuance guideline:** schema and versions, mandatory fields, invoice patterns, item/service identifiers, correction/cancellation/return rules, tax calculations and validation.
 
-The supplied connection guide explicitly refers to a separate issuance guideline (\`RC_IITP.IS_V03\`) for invoice details. That reference is historical and does not prove that the linked version is current.
+The supplied connection guide explicitly refers to a separate issuance guideline (`RC_IITP.IS_V03`) for invoice details. That reference is historical and does not prove that the linked version is current.
+
+A web search also surfaced a secondary Telegram repost claiming an electronic invoice issuance guideline `RC_IITP.IS_V7.9` dated Tir 1405. The post is not an official publication source, and the PDF's authenticity, complete contents and current status have not been independently verified. It is therefore recorded only as a research lead and has not been used as an implementation contract. Source post: `https://t.me/thdorsan2/6391`.
 
 ## Remaining confirmation matrix
 
@@ -91,7 +93,7 @@ The supplied connection guide explicitly refers to a separate issuance guideline
 
 ## Safe engineering decisions
 
-- \`TAX_SELF_TSP_ENABLED\` remains false by default.
+- `TAX_SELF_TSP_ENABLED` remains false by default.
 - Production URL is empty by default; no live endpoint is enabled.
 - Default external key provider is intentionally unavailable and fails closed.
 - Private-key bytes are not accepted in application forms or persisted in the database.
