@@ -185,7 +185,7 @@ class WorkspacePayrollAccessTest extends TestCase
         $snapshotResponse
             ->assertOk()
             ->assertDownload()
-            ->assertHeader('Cache-Control', 'private, no-store')
+            ->assertHeader('Cache-Control', 'no-store, private')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
 
         $this->actingAs($compensationViewer)
