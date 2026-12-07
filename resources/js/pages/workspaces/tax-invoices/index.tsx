@@ -188,12 +188,20 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
             <Head title={'صورتحساب الکترونیکی ـ ' + props.workspace.name} />
             <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
                 <header className="space-y-2">
-                    <Link
-                        href={'/workspaces/' + props.workspace.id + '/ledger'}
-                        className="text-sm text-muted-foreground hover:underline"
-                    >
-                        بازگشت به دفترکل
-                    </Link>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <Link
+                            href={'/workspaces/' + props.workspace.id + '/ledger'}
+                            className="text-sm text-muted-foreground hover:underline"
+                        >
+                            بازگشت به دفترکل
+                        </Link>
+                        <Link
+                            href={'/workspaces/' + props.workspace.id + '/tax-invoices/registry'}
+                            className="text-sm font-medium text-primary hover:underline"
+                        >
+                            مدیریت مؤدی و حافظه‌های مالیاتی
+                        </Link>
+                    </div>
                     <h1 className="text-2xl font-bold md:text-3xl">
                         سامانه صورتحساب الکترونیکی
                     </h1>
