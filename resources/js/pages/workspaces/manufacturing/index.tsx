@@ -160,6 +160,7 @@ type PageProps = {
     canManage: boolean;
     canViewFinance: boolean;
     canManageFinance: boolean;
+    canApproveCostingPolicy: boolean;
     canManageAllBranches: boolean;
     branches: BranchOption[];
     products: Product[];
@@ -201,6 +202,26 @@ type PageProps = {
         selected_at: string | null;
     };
     costingNotice: string;
+    canManageLedgerAccountMappings: boolean;
+    ledgerAssetAccounts: { id: number; code: string; name: string }[];
+    ledgerExpenseAccounts: { id: number; code: string; name: string }[];
+    ledgerEquityAccounts: { id: number; code: string; name: string }[];
+    ledgerAccountMappings: {
+        id: number;
+        mapping_role:
+            | 'inventory_asset'
+            | 'work_in_progress_asset'
+            | 'cost_of_goods_sold_expense'
+            | 'opening_balance_equity'
+            | 'wip_variance_expense';
+        revision: number;
+        chart_account_id: number;
+        reason: string;
+        mapped_at: string;
+        account_code: string;
+        account_name: string;
+        is_current: number;
+    }[];
     flash?: { success?: string };
 };
 type BomItem = {
@@ -349,6 +370,70 @@ export default function ManufacturingIndex() {
     const props = usePage().props as unknown as PageProps;
     const { workspace } = props;
     const base = '/workspaces/' + workspace.id + '/manufacturing';
+    const costingPolicyForm = useForm({ reason: '' });
+    const ledgerAccountMappingForm = useForm({
+        mapping_role: 'inventory_asset',
+        chart_account_id: '',
+        reason: '',
+        idempotency_key: key('mfg-ledger-mapping'),
+    });
+    const isExpenseMapping = [
+        'cost_of_goods_sold_expense',
+        'wip_variance_expense',
+    ].includes(ledgerAccountMappingForm.data.mapping_role);
+    const isOpeningBalanceEquityMapping =
+        ledgerAccountMappingForm.data.mapping_role === 'opening_balance_equity';
+    const availableLedgerAssetAccounts = props.ledgerAssetAccounts.filter(
+        (account) =>
+            !props.ledgerAccountMappings.some(
+                (mapping) =>
+                    mapping.is_current === 1 &&
+                    mapping.chart_account_id === account.id,
+            ),
+    );
+    const availableLedgerExpenseAccounts = props.ledgerExpenseAccounts.filter(
+        (account) =>
+            !props.ledgerAccountMappings.some(
+                (mapping) =>
+                    mapping.is_current === 1 &&
+                    mapping.chart_account_id === account.id,
+            ),
+    );
+    const availableLedgerEquityAccounts = props.ledgerEquityAccounts.filter(
+        (account) =>
+            !props.ledgerAccountMappings.some(
+                (mapping) =>
+                    mapping.is_current === 1 &&
+                    mapping.chart_account_id === account.id,
+            ),
+    );
+    const availableLedgerMappingAccounts = isExpenseMapping
+        ? availableLedgerExpenseAccounts
+        : isOpeningBalanceEquityMapping
+          ? availableLedgerEquityAccounts
+          : availableLedgerAssetAccounts;
+
+    function submitLedgerAccountMapping(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        ledgerAccountMappingForm.post(base + '/ledger-account-mappings', {
+            preserveScroll: true,
+            onSuccess: () => {
+                ledgerAccountMappingForm.reset('chart_account_id', 'reason');
+                ledgerAccountMappingForm.setData(
+                    'idempotency_key',
+                    key('mfg-ledger-mapping'),
+                );
+            },
+        });
+    }
+
+    function submitCostingPolicy(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        costingPolicyForm.post(base + '/costing-policy/approve', {
+            preserveScroll: true,
+            onSuccess: () => costingPolicyForm.reset(),
+        });
+    }
     const [activeTab, setActiveTab] = useState<'orders' | 'boms' | 'centers'>(
         'orders',
     );
@@ -858,27 +943,349 @@ export default function ManufacturingIndex() {
                     </p>
                 )}
 
-                <Card className="border-amber-500/30">
+                <Card
+                    className={
+                        props.costingPolicy.inventory_valuation_method ===
+                        'moving_weighted_average'
+                            ? 'border-emerald-500/30'
+                            : 'border-amber-500/30'
+                    }
+                >
                     <CardHeader className="pb-2">
                         <CardTitle className="flex items-center gap-2 text-base">
                             <Boxes className="size-4" />
                             وضعیت بهای تمام‌شده
                         </CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-2 text-sm">
+                    <CardContent className="space-y-3 text-sm">
                         <p>{props.costingNotice}</p>
                         <p className="text-muted-foreground">
                             روش ارزش‌گذاری:{' '}
                             <strong>
                                 {props.costingPolicy
-                                    .inventory_valuation_method === 'unselected'
-                                    ? 'هنوز تصویب نشده'
+                                    .inventory_valuation_method ===
+                                'moving_weighted_average'
+                                    ? 'میانگین موزون متحرک دائمی'
                                     : props.costingPolicy
-                                          .inventory_valuation_method}
+                                            .inventory_valuation_method ===
+                                        'unselected'
+                                      ? 'در انتظار تصویب مدیر مالی'
+                                      : 'روش ثبت‌شده پشتیبانی نمی‌شود'}
                             </strong>
                         </p>
+                        {props.canApproveCostingPolicy &&
+                            props.costingPolicy.inventory_valuation_method ===
+                                'unselected' && (
+                                <form
+                                    onSubmit={submitCostingPolicy}
+                                    className="grid gap-3 border-t pt-3"
+                                >
+                                    <p className="text-muted-foreground">
+                                        سیاست مصوب سامانه فقط «میانگین موزون
+                                        متحرک دائمی» است. با ثبت علت، آن را برای
+                                        این فضای کاری تأیید کنید.
+                                    </p>
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="costing-policy-reason">
+                                            علت تصویب
+                                        </Label>
+                                        <Input
+                                            id="costing-policy-reason"
+                                            value={
+                                                costingPolicyForm.data.reason
+                                            }
+                                            onChange={(event) =>
+                                                costingPolicyForm.setData(
+                                                    'reason',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            minLength={10}
+                                            maxLength={255}
+                                            required
+                                            disabled={
+                                                costingPolicyForm.processing
+                                            }
+                                            placeholder="علت و مستند تصویب سیاست را بنویسید"
+                                        />
+                                        <InputError
+                                            message={
+                                                costingPolicyForm.errors.reason
+                                            }
+                                        />
+                                    </div>
+                                    <Button
+                                        type="submit"
+                                        disabled={
+                                            costingPolicyForm.processing ||
+                                            costingPolicyForm.data.reason.trim()
+                                                .length < 10
+                                        }
+                                    >
+                                        {costingPolicyForm.processing
+                                            ? 'در حال ثبت...'
+                                            : 'تصویب سیاست ارزش‌گذاری'}
+                                    </Button>
+                                </form>
+                            )}
                     </CardContent>
                 </Card>
+
+                {props.canManageLedgerAccountMappings && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">
+                                نگاشت حساب موجودی، WIP و بهای تمام‌شده فروش
+                            </CardTitle>
+                            <CardDescription>
+                                حساب‌ها باید از قبل در سرفصل‌های مالی همین فضای
+                                کاری تعریف و فعال شده باشند. این تنظیم فقط نگاشت
+                                حساب را نسخه‌بندی می‌کند و به‌تنهایی هیچ سند
+                                دفترکلی صادر نمی‌کند.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            {availableLedgerMappingAccounts.length > 0 ? (
+                                <form
+                                    onSubmit={submitLedgerAccountMapping}
+                                    className="grid gap-3 rounded-xl border p-4 lg:grid-cols-2"
+                                >
+                                    <SelectField
+                                        label="نوع نگاشت"
+                                        value={
+                                            ledgerAccountMappingForm.data
+                                                .mapping_role
+                                        }
+                                        onChange={(value) => {
+                                            ledgerAccountMappingForm.setData(
+                                                'mapping_role',
+                                                value,
+                                            );
+                                            ledgerAccountMappingForm.setData(
+                                                'chart_account_id',
+                                                '',
+                                            );
+                                        }}
+                                        required
+                                        options={[
+                                            {
+                                                value: 'inventory_asset',
+                                                label: 'دارایی موجودی کالا',
+                                            },
+                                            {
+                                                value: 'work_in_progress_asset',
+                                                label: 'دارایی تولید در جریان ساخت (WIP)',
+                                            },
+                                            {
+                                                value: 'cost_of_goods_sold_expense',
+                                                label: 'هزینه بهای تمام‌شده کالای فروش‌رفته (COGS)',
+                                            },
+                                            {
+                                                value: 'opening_balance_equity',
+                                                label: 'حساب مقابل افتتاحیه موجودی (حقوق مالکانه)',
+                                            },
+                                            {
+                                                value: 'wip_variance_expense',
+                                                label: 'هزینه واریانس مجاز تولید (WIP)',
+                                            },
+                                        ]}
+                                    />
+                                    <SelectField
+                                        label={
+                                            isExpenseMapping
+                                                ? ledgerAccountMappingForm.data
+                                                      .mapping_role ===
+                                                  'wip_variance_expense'
+                                                    ? 'حساب معین هزینه واریانس تولید'
+                                                    : 'حساب معین هزینه بهای تمام‌شده'
+                                                : isOpeningBalanceEquityMapping
+                                                  ? 'حساب معین حقوق مالکانه بستانکار'
+                                                  : 'حساب معین دارایی'
+                                        }
+                                        value={
+                                            ledgerAccountMappingForm.data
+                                                .chart_account_id
+                                        }
+                                        onChange={(value) =>
+                                            ledgerAccountMappingForm.setData(
+                                                'chart_account_id',
+                                                value,
+                                            )
+                                        }
+                                        required
+                                        options={availableLedgerMappingAccounts.map(
+                                            (account) => ({
+                                                value: String(account.id),
+                                                label:
+                                                    account.code +
+                                                    ' — ' +
+                                                    account.name,
+                                            }),
+                                        )}
+                                    />
+                                    <div className="grid gap-1.5 lg:col-span-2">
+                                        <Label htmlFor="ledger-mapping-reason">
+                                            علت و مستند تغییر نگاشت
+                                        </Label>
+                                        <Input
+                                            id="ledger-mapping-reason"
+                                            value={
+                                                ledgerAccountMappingForm.data
+                                                    .reason
+                                            }
+                                            onChange={(event) =>
+                                                ledgerAccountMappingForm.setData(
+                                                    'reason',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            minLength={10}
+                                            maxLength={255}
+                                            required
+                                            disabled={
+                                                ledgerAccountMappingForm.processing
+                                            }
+                                            placeholder="علت انتخاب یا اصلاح حساب را بنویسید"
+                                        />
+                                        <InputError
+                                            message={
+                                                ledgerAccountMappingForm.errors
+                                                    .reason
+                                            }
+                                        />
+                                        <InputError
+                                            message={
+                                                ledgerAccountMappingForm.errors
+                                                    .chart_account_id
+                                            }
+                                        />
+                                        <InputError
+                                            message={
+                                                ledgerAccountMappingForm.errors
+                                                    .mapping_role
+                                            }
+                                        />
+                                    </div>
+                                    <div className="lg:col-span-2">
+                                        <Button
+                                            type="submit"
+                                            disabled={
+                                                ledgerAccountMappingForm.processing ||
+                                                ledgerAccountMappingForm.data
+                                                    .chart_account_id === '' ||
+                                                ledgerAccountMappingForm.data.reason.trim()
+                                                    .length < 10
+                                            }
+                                        >
+                                            {ledgerAccountMappingForm.processing
+                                                ? 'در حال ثبت نسخه...'
+                                                : 'ثبت نسخه جدید نگاشت'}
+                                        </Button>
+                                    </div>
+                                </form>
+                            ) : (
+                                <Empty>
+                                    {(isExpenseMapping
+                                        ? 'حساب معین هزینه فعال و مستقلی برای این نگاشت وجود ندارد. ابتدا یک سرفصل هزینه بدهکار و مستقل در کدینگ مالی همین فضای کاری تعریف کنید.'
+                                        : isOpeningBalanceEquityMapping
+                                          ? 'حساب معین حقوق مالکانه فعال و مستقلی برای افتتاحیه وجود ندارد. ابتدا یک سرفصل حقوق مالکانه بستانکار و مستقل تعریف کنید.'
+                                          : 'حساب دارایی فعال و مستقلی برای نگاشت جدید وجود ندارد. ابتدا یک سرفصل دارایی مستقل در کدینگ مالی همین فضای کاری تعریف کنید.') +
+                                        ' هیچ حسابی خودکار انتخاب نمی‌شود.'}
+                                </Empty>
+                            )}
+
+                            {props.ledgerAccountMappings.length > 0 ? (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full min-w-[720px] text-sm">
+                                        <thead>
+                                            <tr className="border-b text-right text-muted-foreground">
+                                                <th className="px-2 py-2 font-medium">
+                                                    نقش
+                                                </th>
+                                                <th className="px-2 py-2 font-medium">
+                                                    حساب معین
+                                                </th>
+                                                <th className="px-2 py-2 font-medium">
+                                                    نسخه
+                                                </th>
+                                                <th className="px-2 py-2 font-medium">
+                                                    تاریخ ثبت
+                                                </th>
+                                                <th className="px-2 py-2 font-medium">
+                                                    علت
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {props.ledgerAccountMappings.map(
+                                                (mapping) => (
+                                                    <tr
+                                                        key={mapping.id}
+                                                        className="border-b last:border-0"
+                                                    >
+                                                        <td className="px-2 py-3">
+                                                            {mapping.mapping_role ===
+                                                            'inventory_asset'
+                                                                ? 'موجودی کالا'
+                                                                : mapping.mapping_role ===
+                                                                    'work_in_progress_asset'
+                                                                  ? 'تولید در جریان ساخت (WIP)'
+                                                                  : mapping.mapping_role ===
+                                                                      'cost_of_goods_sold_expense'
+                                                                    ? 'بهای تمام‌شده کالای فروش‌رفته'
+                                                                    : mapping.mapping_role ===
+                                                                        'opening_balance_equity'
+                                                                      ? 'حساب مقابل افتتاحیه موجودی'
+                                                                      : 'هزینه واریانس تولید (WIP)'}
+                                                            {mapping.is_current ===
+                                                                1 && (
+                                                                <Badge className="mr-2">
+                                                                    جاری
+                                                                </Badge>
+                                                            )}
+                                                        </td>
+                                                        <td className="px-2 py-3">
+                                                            <span className="font-medium">
+                                                                {
+                                                                    mapping.account_code
+                                                                }
+                                                            </span>
+                                                            <span className="mr-2 text-muted-foreground">
+                                                                {
+                                                                    mapping.account_name
+                                                                }
+                                                            </span>
+                                                        </td>
+                                                        <td className="px-2 py-3 tabular-nums">
+                                                            {mapping.revision.toLocaleString(
+                                                                'fa-IR',
+                                                            )}
+                                                        </td>
+                                                        <td className="px-2 py-3 whitespace-nowrap">
+                                                            {new Date(
+                                                                mapping.mapped_at,
+                                                            ).toLocaleString(
+                                                                'fa-IR',
+                                                            )}
+                                                        </td>
+                                                        <td className="px-2 py-3">
+                                                            {mapping.reason}
+                                                        </td>
+                                                    </tr>
+                                                ),
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            ) : (
+                                <Empty>
+                                    هنوز نگاشت حساب موجودی یا WIP تصویب نشده
+                                    است.
+                                </Empty>
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
 
                 <div className="grid gap-3 sm:grid-cols-3">
                     {orderStatuses.map(({ status, count }) => (

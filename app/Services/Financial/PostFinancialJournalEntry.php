@@ -4,13 +4,17 @@ namespace App\Services\Financial;
 
 use App\Models\AuditEvent;
 use App\Models\LedgerEntry;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -20,20 +24,60 @@ class PostFinancialJournalEntry
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly CurrencyPolicy $currencyPolicy,
+        private readonly WorkspacePermission $permissions,
+        private readonly EntitlementService $entitlements,
     ) {}
 
     public function execute(Workspace $workspace, User $actor, array $data): int
     {
+        return $this->post($workspace, $actor, $data, null);
+    }
+
+    /**
+     * Post only a source-backed material issue or finished output. This is
+     * not a general Finance permission bypass: the order, immutable WIP row,
+     * actor membership, manufacturing permission, entitlement and branch
+     * scope are revalidated here before the shared journal is written.
+     */
+    public function executeForManufacturing(
+        Workspace $workspace,
+        User $actor,
+        array $data,
+        int $productionOrderId,
+    ): int {
+        if ($productionOrderId < 1) {
+            throw new \InvalidArgumentException('A production order is required for manufacturing posting.');
+        }
+
+        return $this->post($workspace, $actor, $data, $productionOrderId);
+    }
+
+    private function post(
+        Workspace $workspace,
+        User $actor,
+        array $data,
+        ?int $manufacturingOrderId,
+    ): int {
         $tenant = $this->currentTenant->require();
 
-        return DB::transaction(function () use ($workspace, $actor, $data, $tenant): int {
+        return DB::transaction(function () use ($workspace, $actor, $data, $tenant, $manufacturingOrderId): int {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            if ($manufacturingOrderId === null) {
+                $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            } else {
+                $this->assertCanPostManufacturingWip(
+                    $lockedWorkspace,
+                    $tenant,
+                    $actor,
+                    $data,
+                    $manufacturingOrderId,
+                );
+            }
 
             $organization = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
@@ -247,5 +291,412 @@ class PostFinancialJournalEntry
 
             return $entryId;
         });
+    }
+
+    private function assertCanPostManufacturingWip(
+        Workspace $workspace,
+        Tenant $tenant,
+        User $actor,
+        array $data,
+        int $productionOrderId,
+    ): void {
+        if (! $workspace->isBusiness() || $workspace->isArchived()) {
+            throw new AuthorizationException('Manufacturing ledger posting is available only in an active business Workspace.');
+        }
+
+        if (($data['source_type'] ?? null) !== 'manufacturing_wip_entry'
+            || ! is_int($data['source_id'] ?? null)
+            || $data['source_id'] < 1) {
+            throw new AuthorizationException('Manufacturing journal posting requires a valid WIP source.');
+        }
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+
+        $isTenantMember = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->exists();
+
+        if (! $membership || ! $isTenantMember
+            || ! $this->permissions->allows((string) $membership->role, 'manufacturing.manage', (int) $workspace->getKey())) {
+            throw new AuthorizationException('Active manufacturing management permission is required for this posting.');
+        }
+
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['status']);
+
+        if (! $organization || $organization->status !== 'active') {
+            throw new AuthorizationException('Manufacturing ledger posting is blocked for an inactive organization.');
+        }
+
+        $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
+
+        $order = DB::table('manufacturing_production_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $productionOrderId)
+            ->lockForUpdate()
+            ->first(['id', 'branch_id', 'warehouse_id', 'product_id']);
+
+        $wipEntry = DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $data['source_id'])
+            ->where('production_order_id', $productionOrderId)
+            ->lockForUpdate()
+            ->first([
+                'entry_type',
+                'source_type',
+                'source_id',
+                'quantity',
+                'unit_cost',
+                'amount',
+                'currency',
+                'created_by',
+            ]);
+
+        if (! $order) {
+            throw new AuthorizationException('The manufacturing order is not available in this Workspace.');
+        }
+
+        $expectedBranchId = $order->branch_id === null ? null : (int) $order->branch_id;
+        $submittedBranchId = $data['branch_id'] ?? null;
+        if ($submittedBranchId !== null && (! is_int($submittedBranchId) || $submittedBranchId < 1)) {
+            throw ValidationException::withMessages([
+                'branch_id' => 'Manufacturing journal branch must be a positive integer or null.',
+            ]);
+        }
+
+        if ($submittedBranchId !== $expectedBranchId) {
+            throw ValidationException::withMessages([
+                'branch_id' => 'Manufacturing journal branch must exactly match the source production order branch.',
+            ]);
+        }
+
+        $this->assertManufacturingBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $actor->getKey(),
+            (string) $membership->role,
+            $expectedBranchId,
+        );
+
+        if (! $wipEntry
+            || (int) $wipEntry->created_by !== (int) $actor->getKey()
+            || ! (
+                ($wipEntry->source_type === 'material_issue' && $wipEntry->entry_type === 'debit')
+                || ($wipEntry->source_type === 'production_output' && $wipEntry->entry_type === 'credit')
+            )) {
+            throw new AuthorizationException('The WIP source is not a valid material issue or finished output for this order.');
+        }
+
+        if (Decimal::compare((string) $wipEntry->amount, '0') <= 0
+            || Decimal::compare((string) $wipEntry->quantity, '0') <= 0
+            || Decimal::compare((string) $wipEntry->unit_cost, '0') <= 0
+            || strtoupper((string) ($data['currency'] ?? '')) !== strtoupper((string) $wipEntry->currency)) {
+            throw ValidationException::withMessages([
+                'lines' => 'The manufacturing journal amount, quantity, unit cost and currency must match a positive immutable WIP source.',
+            ]);
+        }
+
+        if ($wipEntry->source_type === 'material_issue') {
+            $source = DB::table('manufacturing_material_issues')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $wipEntry->source_id)
+                ->where('production_order_id', $productionOrderId)
+                ->first(['order_material_id', 'inventory_movement_id', 'product_id', 'warehouse_id', 'quantity', 'created_by']);
+            $expectedMovementType = 'manufacturing_consumption';
+        } else {
+            $source = DB::table('manufacturing_production_outputs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $wipEntry->source_id)
+                ->where('production_order_id', $productionOrderId)
+                ->first(['inventory_movement_id', 'product_id', 'warehouse_id', 'quantity', 'created_by']);
+            $expectedMovementType = 'manufacturing_output';
+        }
+
+        $sourceProductMatchesOrder = false;
+        if ($source) {
+            if ($wipEntry->source_type === 'material_issue') {
+                $orderMaterial = DB::table('manufacturing_production_order_materials')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('production_order_id', $productionOrderId)
+                    ->where('id', $source->order_material_id)
+                    ->first(['product_id', 'warehouse_id']);
+
+                $sourceProductMatchesOrder = $orderMaterial
+                    && (int) $orderMaterial->product_id === (int) $source->product_id
+                    && (int) $orderMaterial->warehouse_id === (int) $source->warehouse_id;
+            } else {
+                $sourceProductMatchesOrder = (int) $source->product_id === (int) $order->product_id
+                    && (int) $source->warehouse_id === (int) $order->warehouse_id;
+            }
+        }
+
+        if (! $source
+            || ! $sourceProductMatchesOrder
+            || (int) $source->created_by !== (int) $actor->getKey()
+            || Decimal::compare((string) $source->quantity, (string) $wipEntry->quantity) !== 0) {
+            throw ValidationException::withMessages([
+                'source' => 'The manufacturing WIP entry does not match an authentic source document for this order.',
+            ]);
+        }
+
+        $movement = DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $source->inventory_movement_id)
+            ->where('type', $expectedMovementType)
+            ->where('reference_type', 'manufacturing_order')
+            ->where('reference_id', $productionOrderId)
+            ->lockForUpdate()
+            ->first([
+                'id',
+                'product_id',
+                'warehouse_id',
+                'quantity',
+                'unit_cost',
+                'total_cost',
+                'valuation_currency',
+                'created_by',
+            ]);
+
+        $warehouse = DB::table('operations_warehouses')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $source->warehouse_id)
+            ->where('status', 'active')
+            ->first(['branch_id']);
+
+        $movementQuantityMatches = $movement
+            && ($expectedMovementType === 'manufacturing_consumption'
+                ? Decimal::compare((string) $movement->quantity, '-'.(string) $source->quantity) === 0
+                : Decimal::compare((string) $movement->quantity, (string) $source->quantity) === 0);
+
+        if (! $movement || ! $warehouse
+            || (int) $movement->created_by !== (int) $actor->getKey()
+            || (int) $movement->product_id !== (int) $source->product_id
+            || (int) $movement->warehouse_id !== (int) $source->warehouse_id
+            || ! $movementQuantityMatches
+            || $movement->unit_cost === null
+            || $movement->total_cost === null
+            || $movement->valuation_currency === null
+            || Decimal::compare((string) $movement->unit_cost, '0') <= 0
+            || Decimal::compare((string) $movement->total_cost, '0') <= 0
+            || Decimal::compare((string) $movement->unit_cost, (string) $wipEntry->unit_cost) !== 0
+            || Decimal::compare((string) $movement->total_cost, (string) $wipEntry->amount) !== 0
+            || strtoupper((string) $movement->valuation_currency) !== strtoupper((string) $wipEntry->currency)
+            || (int) ($warehouse->branch_id ?? 0) !== (int) ($order->branch_id ?? 0)) {
+            throw ValidationException::withMessages([
+                'source' => 'The stock movement, WIP snapshot and production-order branch do not reconcile exactly.',
+            ]);
+        }
+
+        $mappings = [];
+        foreach ([
+            'work_in_progress_asset' => ['asset', 'debit'],
+            'inventory_asset' => ['asset', 'debit'],
+        ] as $mappingRole => [$expectedType, $expectedSide]) {
+            $mapping = DB::table('manufacturing_ledger_account_mappings')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('mapping_role', $mappingRole)
+                ->orderByDesc('revision')
+                ->lockForUpdate()
+                ->first(['chart_account_id']);
+
+            if (! $mapping) {
+                throw ValidationException::withMessages([
+                    'lines' => 'Finance must configure both WIP and Inventory control accounts before manufacturing posting.',
+                ]);
+            }
+
+            $account = DB::table('financial_chart_accounts as accounts')
+                ->where('accounts.tenant_id', $tenant->getKey())
+                ->where('accounts.workspace_id', $workspace->getKey())
+                ->where('accounts.id', $mapping->chart_account_id)
+                ->where('accounts.account_type', $expectedType)
+                ->where('accounts.normal_side', $expectedSide)
+                ->where('accounts.is_active', true)
+                ->whereNull('accounts.financial_account_id')
+                ->whereNull('accounts.financial_category_id')
+                ->whereNotExists(function ($children): void {
+                    $children->selectRaw('1')
+                        ->from('financial_chart_accounts as child_accounts')
+                        ->whereColumn('child_accounts.tenant_id', 'accounts.tenant_id')
+                        ->whereColumn('child_accounts.workspace_id', 'accounts.workspace_id')
+                        ->whereColumn('child_accounts.parent_account_id', 'accounts.id');
+                })
+                ->lockForUpdate()
+                ->first(['accounts.id']);
+
+            if (! $account) {
+                throw ValidationException::withMessages([
+                    'lines' => 'A manufacturing control-account mapping is inactive or is no longer a compatible leaf account.',
+                ]);
+            }
+
+            $mappings[$mappingRole] = (int) $account->id;
+        }
+
+        if ($mappings['work_in_progress_asset'] === $mappings['inventory_asset']) {
+            throw ValidationException::withMessages([
+                'lines' => 'WIP and Inventory must use different control accounts.',
+            ]);
+        }
+
+        $expectedLines = $wipEntry->source_type === 'material_issue'
+            ? [
+                ['chart_account_id' => $mappings['work_in_progress_asset'], 'side' => 'debit'],
+                ['chart_account_id' => $mappings['inventory_asset'], 'side' => 'credit'],
+            ]
+            : [
+                ['chart_account_id' => $mappings['inventory_asset'], 'side' => 'debit'],
+                ['chart_account_id' => $mappings['work_in_progress_asset'], 'side' => 'credit'],
+            ];
+
+        $submittedLines = $data['lines'] ?? [];
+        if (! is_array($submittedLines) || count($submittedLines) !== 2) {
+            throw ValidationException::withMessages([
+                'lines' => 'A manufacturing inventory journal must contain exactly two control-account lines.',
+            ]);
+        }
+
+        foreach ($expectedLines as $expectedIndex => $expectedLine) {
+            $submittedLine = $submittedLines[$expectedIndex] ?? null;
+            if (! is_array($submittedLine)
+                || (int) ($submittedLine['chart_account_id'] ?? 0) !== $expectedLine['chart_account_id']
+                || ($submittedLine['side'] ?? null) !== $expectedLine['side']
+                || (! is_string($submittedLine['amount'] ?? null) && ! is_int($submittedLine['amount'] ?? null))
+                || Decimal::compare((string) ($submittedLine['amount'] ?? '0'), (string) $wipEntry->amount) !== 0) {
+                throw ValidationException::withMessages([
+                    'lines' => 'Manufacturing journal lines must match the exact WIP/Inventory accounts, direction and source amount.',
+                ]);
+            }
+        }
+
+        $branchId = $order->branch_id === null ? null : (int) $order->branch_id;
+        $role = (string) $membership->role;
+        $requestedBranchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
+
+        if ($requestedBranchId !== $branchId) {
+            throw new AuthorizationException('The journal branch must match the source production order.');
+        }
+
+        if ($branchId === null) {
+            if (! in_array($role, ['owner', 'admin', 'manager'], true)) {
+                throw new AuthorizationException('Only Workspace administrators may post manufacturing entries for shared resources.');
+            }
+
+            return;
+        }
+
+        $branch = DB::table('branches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $branchId)
+            ->where('status', 'active')
+            ->first(['organization_id']);
+
+        if (! $branch) {
+            throw new AuthorizationException('The production order branch is not active in this Workspace.');
+        }
+
+        if (in_array($role, ['owner', 'admin', 'manager'], true)) {
+            return;
+        }
+
+        $allowed = DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenant->getKey())
+            ->where('memberships.workspace_id', $workspace->getKey())
+            ->where('memberships.user_id', $actor->getKey())
+            ->where('memberships.status', 'active')
+            ->where('branches.status', 'active')
+            ->where(function ($query) use ($branchId, $branch): void {
+                $query->where(function ($direct) use ($branchId): void {
+                    $direct->where('memberships.branch_id', $branchId)
+                        ->whereIn('memberships.role', ['branch_manager', 'supervisor', 'employee', 'operator']);
+                })->orWhere(function ($organizationScope) use ($branch): void {
+                    $organizationScope->where('memberships.role', 'organization_manager')
+                        ->where('branches.organization_id', $branch->organization_id);
+                });
+            })
+            ->exists();
+
+        if (! $allowed) {
+            throw new AuthorizationException('The actor does not have write access to the production order branch.');
+        }
+    }
+
+    private function assertManufacturingBranchScope(
+        int $tenantId,
+        int $workspaceId,
+        int $actorId,
+        string $workspaceRole,
+        ?int $branchId,
+    ): void {
+        if ($branchId === null) {
+            if (! in_array($workspaceRole, ['owner', 'admin', 'manager'], true)) {
+                throw new AuthorizationException('Only Workspace managers may post manufacturing journals for Workspace-wide orders.');
+            }
+
+            return;
+        }
+
+        $branch = DB::table('branches')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $branchId)
+            ->where('status', 'active')
+            ->first(['id', 'organization_id']);
+
+        if (! $branch) {
+            throw new AuthorizationException('The source production-order branch is not active in this Workspace.');
+        }
+
+        if (in_array($workspaceRole, ['owner', 'admin', 'manager'], true)) {
+            return;
+        }
+
+        $allowed = DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $tenantId)
+            ->where('memberships.workspace_id', $workspaceId)
+            ->where('memberships.user_id', $actorId)
+            ->where('memberships.status', 'active')
+            ->where('branches.status', 'active')
+            ->where(function ($query) use ($branchId, $branch): void {
+                $query->where(function ($direct) use ($branchId): void {
+                    $direct->where('memberships.branch_id', $branchId)
+                        ->whereIn('memberships.role', ['branch_manager', 'supervisor', 'employee', 'operator']);
+                })->orWhere(function ($organization) use ($branch): void {
+                    $organization->where('memberships.role', 'organization_manager')
+                        ->where('branches.organization_id', $branch->organization_id);
+                });
+            })
+            ->exists();
+
+        if (! $allowed) {
+            throw new AuthorizationException('Active membership in the source branch is required for manufacturing journal posting.');
+        }
     }
 }

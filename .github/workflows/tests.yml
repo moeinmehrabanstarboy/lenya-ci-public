@@ -12,6 +12,7 @@ on:
       - main
       - development
       - assistant-3-customer-data-integrations
+      - assistant-2-manufacturing-costing
       - 'verify/**'
     paths:
       - 'app/**'

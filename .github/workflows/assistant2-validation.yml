@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - assistant-2-manufacturing-project-accounting
+      - assistant-2-manufacturing-costing
+    paths-ignore:
+      - 'docs/coordination/progress/**'
+  pull_request:
+    branches:
+      - development
+  # Manual run remains available after the validation PR is opened.
   workflow_dispatch:
 
 permissions:
@@ -121,6 +128,7 @@ jobs:
         run: php artisan test
 
       - name: Verify MySQL migrations roll back and reapply
+        if: always()
         run: |
           php artisan migrate:rollback --step=3 --force
           php artisan migrate --force

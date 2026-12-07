@@ -457,6 +457,12 @@ class ChequeManagementTest extends TestCase
     public function test_aging_report_groups_open_cheques_by_direction_currency_and_due_bucket(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createChequeWorkspace('گزارش سررسید چک');
+
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->value('timezone');
+        $asOf = Carbon::now($timezone)->startOfDay();
         $base = [
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,
@@ -471,7 +477,7 @@ class ChequeManagementTest extends TestCase
             'bank_name' => 'بانک آزمایشی',
             'party_name' => 'طرف حساب گزارش',
             'exchange_rate' => null,
-            'issue_date' => now()->subDays(10)->toDateString(),
+            'issue_date' => $asOf->copy()->subDays(10)->toDateString(),
             'reference' => null,
             'note' => null,
             'payload_hash' => hash('sha256', 'aging-report-test'),
@@ -481,10 +487,10 @@ class ChequeManagementTest extends TestCase
         ];
 
         foreach ([
-            ['direction' => 'incoming', 'cheque_number' => 'AGING-IRR-1', 'amount' => '125.0000', 'currency' => 'IRR', 'due_date' => now()->subDays(9)->toDateString(), 'status' => 'registered', 'idempotency_key' => 'aging-report-incoming-0001'],
-            ['direction' => 'incoming', 'cheque_number' => 'AGING-USD-1', 'amount' => '50.0000', 'currency' => 'USD', 'due_date' => now()->addDays(3)->toDateString(), 'status' => 'deposited', 'idempotency_key' => 'aging-report-incoming-0002'],
-            ['direction' => 'incoming', 'cheque_number' => 'AGING-USD-3', 'amount' => '50.0000', 'currency' => 'USD', 'due_date' => now()->addDays(4)->toDateString(), 'status' => 'deposited', 'idempotency_key' => 'aging-report-incoming-0003'],
-            ['direction' => 'outgoing', 'cheque_number' => 'AGING-USD-2', 'amount' => '75.0000', 'currency' => 'USD', 'due_date' => now()->addDays(20)->toDateString(), 'status' => 'issued', 'idempotency_key' => 'aging-report-outgoing-0001'],
+            ['direction' => 'incoming', 'cheque_number' => 'AGING-IRR-1', 'amount' => '125.0000', 'currency' => 'IRR', 'due_date' => $asOf->copy()->subDays(9)->toDateString(), 'status' => 'registered', 'idempotency_key' => 'aging-report-incoming-0001'],
+            ['direction' => 'incoming', 'cheque_number' => 'AGING-USD-1', 'amount' => '50.0000', 'currency' => 'USD', 'due_date' => $asOf->copy()->addDays(3)->toDateString(), 'status' => 'deposited', 'idempotency_key' => 'aging-report-incoming-0002'],
+            ['direction' => 'incoming', 'cheque_number' => 'AGING-USD-3', 'amount' => '50.0000', 'currency' => 'USD', 'due_date' => $asOf->copy()->addDays(4)->toDateString(), 'status' => 'deposited', 'idempotency_key' => 'aging-report-incoming-0003'],
+            ['direction' => 'outgoing', 'cheque_number' => 'AGING-USD-2', 'amount' => '75.0000', 'currency' => 'USD', 'due_date' => $asOf->copy()->addDays(20)->toDateString(), 'status' => 'issued', 'idempotency_key' => 'aging-report-outgoing-0001'],
             ['direction' => 'incoming', 'cheque_number' => 'AGING-RETURNED', 'amount' => '20.0000', 'currency' => 'IRR', 'due_date' => now()->subDays(2)->toDateString(), 'status' => 'returned', 'idempotency_key' => 'aging-report-returned-0001'],
             ['direction' => 'incoming', 'cheque_number' => 'AGING-CLEARED', 'amount' => '999.0000', 'currency' => 'IRR', 'due_date' => now()->subDays(2)->toDateString(), 'status' => 'cleared', 'idempotency_key' => 'aging-report-cleared-0001'],
         ] as $row) {
@@ -510,7 +516,7 @@ class ChequeManagementTest extends TestCase
                 ->where('weightedMaturities.1.count', 2)
                 ->where('weightedMaturities.1.amount', '100.0000')
                 ->where('weightedMaturities.1.weightedDayOffset', 4)
-                ->where('weightedMaturities.1.weightedDate', now()->addDays(4)->toDateString())
+                ->where('weightedMaturities.1.weightedDate', $asOf->copy()->addDays(4)->toDateString())
                 ->where('weightedMaturities.2.direction', 'outgoing')
                 ->where('weightedMaturities.2.weightedDayOffset', 20)
             );

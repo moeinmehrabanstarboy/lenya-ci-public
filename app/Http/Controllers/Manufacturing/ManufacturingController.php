@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Manufacturing;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
 use App\Services\Manufacturing\ManufacturingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,10 @@ use Inertia\Response;
 
 final class ManufacturingController extends Controller
 {
-    public function __construct(private readonly ManufacturingService $manufacturing) {}
+    public function __construct(
+        private readonly ManufacturingService $manufacturing,
+        private readonly ManufacturingLedgerAccountMappingService $ledgerAccountMappings,
+    ) {}
 
     private function actor(Request $request): User
     {
@@ -25,6 +29,31 @@ final class ManufacturingController extends Controller
     public function index(Request $request, int $workspace): Response
     {
         return Inertia::render('workspaces/manufacturing/index', $this->manufacturing->pageData($workspace, $this->actor($request)));
+    }
+
+    public function createLedgerAccountMapping(Request $request, int $workspace): RedirectResponse
+    {
+        $data = $request->validate([
+            'mapping_role' => ['required', 'in:inventory_asset,work_in_progress_asset,cost_of_goods_sold_expense,opening_balance_equity,wip_variance_expense'],
+            'chart_account_id' => ['required', 'integer', 'min:1'],
+            'reason' => ['required', 'string', 'min:10', 'max:255'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
+        ]);
+
+        $this->ledgerAccountMappings->createRevision($workspace, $this->actor($request), $data);
+
+        return back()->with('success', 'نسخه جدید نگاشت حساب با سابقه و Audit ثبت شد؛ هیچ سند دفترکلی ایجاد نشده است.');
+    }
+
+    public function approveCostingPolicy(Request $request, int $workspace): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:255'],
+        ]);
+
+        $this->manufacturing->approveCostingPolicy($workspace, $this->actor($request), $data);
+
+        return back()->with('success', 'سیاست میانگین موزون متحرک دائمی برای این فضای کاری تصویب شد.');
     }
 
     public function showOrder(Request $request, int $workspace, int $order): Response
@@ -255,6 +284,20 @@ final class ManufacturingController extends Controller
         $this->manufacturing->consumeMaterial($workspace, $order, $material, $this->actor($request), $data);
 
         return back()->with('success', 'مصرف مواد در گردش موجودی ثبت شد.');
+    }
+
+    public function reverseWipEntry(Request $request, int $workspace, int $order, int $entry): RedirectResponse
+    {
+        $data = $request->validate([
+            'quantity' => ['nullable', 'numeric', 'gt:0'],
+            'amount' => ['nullable', 'numeric', 'gt:0'],
+            'reason' => ['required', 'string', 'min:10', 'max:255'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
+        ]);
+
+        $this->manufacturing->reverseWipEntry($workspace, $order, $entry, $this->actor($request), $data);
+
+        return back()->with('success', 'برگشت منبع WIP، موجودی و سند دفترکل به‌صورت اتمیک ثبت شد.');
     }
 
     public function recordOutput(Request $request, int $workspace, int $order): RedirectResponse
