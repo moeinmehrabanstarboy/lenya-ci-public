@@ -17,6 +17,7 @@ use App\Services\Tax\VerifyTaxpayerProfile;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -214,6 +215,116 @@ class TaxRegistryActivationTest extends TestCase
         ]);
     }
 
+    public function test_credential_activation_rejects_a_mismatched_certificate_without_activating(): void
+    {
+        [$owner, $tenant, $workspace, , $memory] = $this->verifiedMemory();
+        $certificate = $this->createTestCertificate();
+        $provider = new FakeRegistryTaxCredentialProvider($certificate['pem']);
+
+        $credential = app(RegisterTaxCredentialReference::class)->execute(
+            $workspace,
+            $owner,
+            (int) $memory->getKey(),
+            [
+                'secret_provider' => 'test-vault',
+                'secret_reference' => 'vault://taxpayer/mismatched-certificate/version-1',
+                'public_certificate_fingerprint' => str_repeat('0', 64),
+                'valid_from' => $certificate['valid_from'],
+                'valid_until' => $certificate['valid_until'],
+            ],
+        );
+
+        $this->app->instance(FakeRegistryTaxCredentialProvider::class, $provider);
+        config()->set('tax.credential_providers', [
+            'test-vault' => FakeRegistryTaxCredentialProvider::class,
+        ]);
+
+        try {
+            app(ActivateTaxCredential::class)->execute(
+                $workspace,
+                $owner,
+                (int) $credential->getKey(),
+            );
+            self::fail('A provider certificate with a different fingerprint must not activate.');
+        } catch (AuthorizationException $exception) {
+            self::assertSame(
+                'Tax credential certificate does not match its registered fingerprint.',
+                $exception->getMessage(),
+            );
+        }
+
+        self::assertTrue($provider->certificateRead);
+        self::assertDatabaseHas('tax_credentials', [
+            'id' => $credential->getKey(),
+            'status' => 'draft',
+            'activated_by' => null,
+        ]);
+        self::assertDatabaseMissing('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'tax.credential.activated',
+            'subject_id' => $credential->getKey(),
+        ]);
+    }
+
+    public function test_credential_activation_rechecks_state_after_provider_certificate_retrieval(): void
+    {
+        [$owner, $tenant, $workspace, , $memory] = $this->verifiedMemory();
+        $certificate = $this->createTestCertificate();
+        $provider = new FakeRegistryTaxCredentialProvider($certificate['pem']);
+
+        $credential = app(RegisterTaxCredentialReference::class)->execute(
+            $workspace,
+            $owner,
+            (int) $memory->getKey(),
+            [
+                'secret_provider' => 'test-vault',
+                'secret_reference' => 'vault://taxpayer/rotated-during-activation/version-1',
+                'public_certificate_fingerprint' => $certificate['fingerprint'],
+                'valid_from' => $certificate['valid_from'],
+                'valid_until' => $certificate['valid_until'],
+            ],
+        );
+
+        $provider->duringCertificateRead = static function (TaxCredential $credential): void {
+            TaxCredential::query()
+                ->whereKey($credential->getKey())
+                ->update([
+                    'status' => 'revoked',
+                    'revoked_at' => now(),
+                ]);
+        };
+
+        $this->app->instance(FakeRegistryTaxCredentialProvider::class, $provider);
+        config()->set('tax.credential_providers', [
+            'test-vault' => FakeRegistryTaxCredentialProvider::class,
+        ]);
+
+        try {
+            app(ActivateTaxCredential::class)->execute(
+                $workspace,
+                $owner,
+                (int) $credential->getKey(),
+            );
+            self::fail('A credential revoked during provider retrieval must not activate.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('credential', $exception->errors());
+        }
+
+        self::assertDatabaseHas('tax_credentials', [
+            'id' => $credential->getKey(),
+            'status' => 'revoked',
+            'activated_by' => null,
+            'activated_at' => null,
+        ]);
+        self::assertDatabaseMissing('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'tax.credential.activated',
+            'subject_id' => $credential->getKey(),
+        ]);
+    }
+
     public function test_branch_manager_cannot_verify_taxpayer_or_fiscal_memory(): void
     {
         [$owner, $tenant, $workspace, $taxpayer, $memory] = $this->verifiedMemory();
@@ -368,6 +479,8 @@ final class FakeRegistryTaxCredentialProvider implements TaxCredentialProvider
 
     public bool $signCalled = false;
 
+    public ?\Closure $duringCertificateRead = null;
+
     public function __construct(private readonly string $certificate) {}
 
     public function sign(
@@ -384,6 +497,9 @@ final class FakeRegistryTaxCredentialProvider implements TaxCredentialProvider
     public function publicCertificate(TaxCredential $credential): string
     {
         $this->certificateRead = true;
+        if ($this->duringCertificateRead !== null) {
+            ($this->duringCertificateRead)($credential);
+        }
 
         return $this->certificate;
     }
