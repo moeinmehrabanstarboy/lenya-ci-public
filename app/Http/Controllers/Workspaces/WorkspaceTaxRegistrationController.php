@@ -10,6 +10,7 @@ use App\Models\Workspace;
 use App\Services\Tax\RegisterTaxCredentialReference;
 use App\Services\Tax\RegisterTaxFiscalMemory;
 use App\Services\Tax\RegisterTaxpayerProfile;
+use App\Services\Tax\RevokeTaxCredential;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\RedirectResponse;
@@ -247,6 +248,30 @@ final class WorkspaceTaxRegistrationController extends Controller
         $register->execute($workspace, $request->user(), $memory, $data);
 
         return back()->with('success', 'ارجاع اعتبارنامه ثبت شد؛ Secret Manager هنوز به سامانه متصل یا اعتبارنامه فعال نشده است.');
+    }
+
+    public function revokeCredential(
+        Workspace $workspace,
+        int $credential,
+        Request $request,
+        RevokeTaxCredential $revoke,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason_code' => [
+                'required',
+                'string',
+                'in:operator_request,credential_compromised,key_rotation,certificate_expired,taxpayer_offboarding',
+            ],
+        ]);
+
+        $revoke->execute(
+            $workspace,
+            $request->user(),
+            $credential,
+            $data['reason_code'],
+        );
+
+        return back()->with('success', 'اعتبارنامه غیرفعال شد و دسترسی امضا از طریق آن مسدود گردید.');
     }
 
     private function maskIdentifier(?string $identifier, int $visible = 4): ?string
