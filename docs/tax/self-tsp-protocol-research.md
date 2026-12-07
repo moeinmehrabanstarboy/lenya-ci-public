@@ -72,6 +72,28 @@ The supplied connection guide explicitly refers to a separate issuance guideline
 
 A web search also surfaced a secondary Telegram repost claiming an electronic invoice issuance guideline `RC_IITP.IS_V7.9` dated Tir 1405. The post is not an official publication source, and the PDF's authenticity, complete contents and current status have not been independently verified. It is therefore recorded only as a research lead and has not been used as an implementation contract. Source post: `https://t.me/thdorsan2/6391`.
 
+
+## Additional issuance-guideline research lead (not a primary-source verification)
+
+A public copy surfaced during the 2026-12-07 research pass:
+
+- Identifier shown in the document: `RC_IITP.IS_V7.5`
+- Printed date: Shahrivar 1404
+- Length shown by the host: 112 pages
+- Host: Scribd, uploaded by a third-party account; this is not the Tax Administration's official document portal.
+- URL: https://www.scribd.com/document/929355536/دستورالعمل-صورتحساب-الکترونیکی-شهریور-1404
+- The document itself labels the organization as the Iranian National Tax Administration and lists revisions relative to V7.4. Its authenticity, completeness and current-in-force status were not independently confirmed from a primary source.
+
+The surfaced text indicates materially newer invoice-issuance content than the historical RC_TICS.IS_V1.1 field inventory, including:
+- changes to invoice patterns and field placement tables;
+- changes to correction-invoice rules;
+- new or expanded invoice fields such as net weight, Rial/foreign-currency values, transport fields, sender/receiver identifiers, and payment details;
+- dedicated validation tables for invoice fields and patterns.
+
+A separate secondary publication points to a later V7.9 issuance guideline dated Tir 1405, but its original official PDF and full contents have not been verified. This means V7.5 must not be called the latest version.
+
+**Implementation consequence:** the current `TaxMoadianV11InvoiceSchemaNormalizer` remains explicitly limited to the old connection-guide field inventory. It is not a V7.5/V7.9 issuance validator, must not be treated as a complete invoice mapper, and must not be used to enable production submission. Keep the outbound feature disabled until the current official issuance guideline and official connection contract are obtained and versioned separately.
+
 ## Remaining confirmation matrix
 
 | Topic | Status |
