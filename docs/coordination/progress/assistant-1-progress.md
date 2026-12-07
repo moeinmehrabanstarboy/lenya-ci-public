@@ -614,3 +614,13 @@ Continue non-Moadian implementation review of payroll reports/disbursements, ban
 - 7ff712a5340d5eb4f27859db1fb7001451bf7f8b: cheque-aging CSV export now neutralizes formula-like text fields before writing the download while retaining strict numeric literals.
 - Static review confirmed the payroll report's Inertia output keys remain aligned with the existing frontend types and tables after exact Decimal aggregation.
 - Tests and all final validation remain deferred until the implementation phase is frozen. No current-HEAD validation result is claimed.
+## Implementation continuation — accounting precision and reminder isolation — 2026-12-07 UTC
+
+- 97ba6fa: payroll slip correction effects now use the shared exact Decimal helper and fetch correction lines once.
+- 9784c43: trial balance/period account totals now stream ledger lines in 500-row batches and add debit/credit amounts exactly, avoiding SQLite floating SUM artifacts.
+- 82014d3 / 2e3117c: cheque reminder delivery, listing, inbox reading and status changes verify reminder/cheque branch equality; mismatches fail closed and the worker records cancellation instead of sending.
+- 9578ce1: cheque aging bucket totals and weighted maturity amounts use Decimal cursor accumulation. SQL still computes the rounded weighted day offset; final precision validation remains pending.
+- d652b80 / 011caf4 / f2ce9e8: the three validation workflows are gated off mission-branch pushes and skip Draft PR validation until the final PR is ready for review.
+- Test, migration, formatting, static-analysis, build and CI execution remain intentionally deferred until implementation freeze. No current-HEAD validation result is claimed.
+- Branch boundaries are unchanged: no merge/rebase to development, no change to main, no branch deletion or rewriting; PR #70 remains coordinator-owned.
+
