@@ -33,6 +33,7 @@ class CreateFinancialCategory
                 ->firstOrFail();
 
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $this->authorization->assertCanManageWorkspaceWide($lockedWorkspace, $tenant, $actor);
 
             $name = trim($name);
 
