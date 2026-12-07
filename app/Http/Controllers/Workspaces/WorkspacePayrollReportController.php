@@ -407,5 +407,4 @@ final class WorkspacePayrollReportController extends Controller
 
         return [$rows, $currencyRows];
     }
-
 }
