@@ -97,6 +97,63 @@ final class ChequeManagementService
         }
     }
 
+    /**
+     * Cheque documents may be denominated in a foreign currency while the
+     * settlement bank account is denominated in either that currency or the
+     * workspace base currency. The shared payable/receivable services post the
+     * cash leg in base currency using this exact, snapshotted rate.
+     */
+    private function normalizeChequeExchangeRate(
+        string $currency,
+        string $baseCurrency,
+        mixed $rawRate,
+    ): string {
+        if (strtoupper($currency) === strtoupper($baseCurrency)) {
+            return '1.0000';
+        }
+
+        if ((! is_string($rawRate) && ! is_int($rawRate)) || trim((string) $rawRate) === '') {
+            throw ValidationException::withMessages([
+                'exchange_rate' => 'برای چک با ارز متفاوت از ارز مبنای سازمان، نرخ تبدیل معتبر الزامی است.',
+            ]);
+        }
+
+        try {
+            $rate = $this->currencyPolicy->normalize((string) $rawRate, 4, 'half_up');
+        } catch (\Throwable) {
+            throw ValidationException::withMessages([
+                'exchange_rate' => 'نرخ تبدیل باید عدد مثبت و حداکثر با چهار رقم اعشار باشد.',
+            ]);
+        }
+
+        if (Decimal::compare($rate, '0') <= 0 || Decimal::compare($rate, (string) $rawRate) !== 0) {
+            throw ValidationException::withMessages([
+                'exchange_rate' => 'نرخ تبدیل باید مثبت و بدون گردکردن پنهان ثبت شود.',
+            ]);
+        }
+
+        return $rate;
+    }
+
+    private function assertSettlementBankCurrency(object $cheque, object $bankAccount, object $organization): void
+    {
+        $chequeCurrency = strtoupper((string) $cheque->currency);
+        $baseCurrency = strtoupper((string) $organization->currency);
+        $accountCurrency = strtoupper((string) $bankAccount->currency);
+
+        if (! in_array($accountCurrency, [$chequeCurrency, $baseCurrency], true)) {
+            throw ValidationException::withMessages([
+                'cheque' => 'ارز حساب بانکی باید با ارز چک یا ارز مبنای سازمان یکسان باشد.',
+            ]);
+        }
+
+        $this->normalizeChequeExchangeRate(
+            $chequeCurrency,
+            $baseCurrency,
+            $cheque->exchange_rate ?? null,
+        );
+    }
+
     public function pageData(int $workspaceId, User $actor, array $filters = []): array
     {
         [$tenant, $workspace, $branchScope, $canManage] = $this->scope($workspaceId, $actor);
@@ -1266,11 +1323,11 @@ final class ChequeManagementService
             abort_unless($organization, 404);
 
             $baseCurrency = strtoupper((string) $organization->currency);
-            if ($currency !== $baseCurrency && empty($data['exchange_rate'])) {
-                throw ValidationException::withMessages([
-                    'exchange_rate' => 'برای چک با ارز متفاوت از ارز مبنای سازمان، نرخ تبدیل الزامی است.',
-                ]);
-            }
+            $exchangeRate = $this->normalizeChequeExchangeRate(
+                $currency,
+                $baseCurrency,
+                $data['exchange_rate'] ?? null,
+            );
             if (! $account || ! in_array(strtoupper((string) $account->currency), [$currency, $baseCurrency], true)) {
                 throw ValidationException::withMessages([
                     'financial_account_id' => 'ارز حساب باید با ارز چک یا ارز مبنای سازمان یکسان باشد.',
@@ -1338,7 +1395,7 @@ final class ChequeManagementService
                 'branch_id' => $branchId,
                 'bank_name' => trim((string) $data['bank_name']),
                 'party_name' => trim((string) $data['party_name']),
-                'exchange_rate' => $data['exchange_rate'] ?? null,
+                'exchange_rate' => $exchangeRate,
                 'issue_date' => $data['issue_date'] ?? null,
                 'reference' => $data['reference'] ?? null,
                 'note' => $data['note'] ?? null,
@@ -1483,7 +1540,7 @@ final class ChequeManagementService
                 'current_holder_reference' => null,
                 'amount' => $amount,
                 'currency' => $currency,
-                'exchange_rate' => $data['exchange_rate'] ?? null,
+                'exchange_rate' => $exchangeRate,
                 'issue_date' => $data['issue_date'] ?? null,
                 'due_date' => $data['due_date'],
                 'status' => 'registered',
@@ -1726,21 +1783,21 @@ final class ChequeManagementService
                 ->lockForUpdate()
                 ->first(['branch_id', 'currency']);
 
-            if (! $bankAccount
-                || strtoupper((string) $bankAccount->currency) !== $currency
-                || ($bankAccount->branch_id !== null
-                    && (int) $bankAccount->branch_id !== (int) ($cheque->branch_id ?? 0))) {
-                throw ValidationException::withMessages([
-                    'cheque' => 'حساب بانکی چک باید فعال، هم‌ارز چک و در همان محدوده شعبه باشد.',
-                ]);
-            }
-
             $organization = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->first(['currency', 'currency_precision', 'rounding_mode']);
 
             abort_unless($organization, 404);
+
+            if (! $bankAccount
+                || ($bankAccount->branch_id !== null
+                    && (int) $bankAccount->branch_id !== (int) ($cheque->branch_id ?? 0))) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'حساب بانکی چک باید فعال و در همان محدوده شعبه باشد.',
+                ]);
+            }
+            $this->assertSettlementBankCurrency($cheque, $bankAccount, $organization);
 
             $isBaseCurrency = strtoupper((string) $organization->currency) === $currency;
             $allocationPrecision = $isBaseCurrency
@@ -1978,14 +2035,21 @@ final class ChequeManagementService
                 ->lockForUpdate()
                 ->first(['branch_id', 'currency']);
 
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency']);
+
+            abort_unless($organization, 404);
+
             if (! $account
-                || strtoupper((string) $account->currency) !== strtoupper((string) $cheque->currency)
                 || ($account->branch_id !== null
                     && (int) $account->branch_id !== (int) ($cheque->branch_id ?? 0))) {
                 throw ValidationException::withMessages([
-                    'cheque' => 'حساب بانکی چک باید فعال، هم‌ارز چک و در همان محدوده شعبه باشد.',
+                    'cheque' => 'حساب بانکی چک باید فعال و در همان محدوده شعبه باشد.',
                 ]);
             }
+            $this->assertSettlementBankCurrency($cheque, $account, $organization);
 
             $documentTable = $isOutgoing ? 'financial_payables' : 'financial_receivables';
             $documentId = (int) ($isOutgoing ? ($cheque->payable_id ?? 0) : ($cheque->receivable_id ?? 0));
