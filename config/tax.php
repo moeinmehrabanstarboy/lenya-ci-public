@@ -5,6 +5,8 @@ use App\Services\Tax\Credentials\UnconfiguredTaxCredentialKeyProvider;
 return [
     'self_tsp' => [
         'enabled' => (bool) env('TAX_SELF_TSP_ENABLED', false),
+        'protocol_approved' => (bool) env('TAX_SELF_TSP_PROTOCOL_APPROVED', false),
+        'production_approved' => (bool) env('TAX_SELF_TSP_PRODUCTION_APPROVED', false),
         'environment' => env('TAX_SELF_TSP_ENVIRONMENT', 'sandbox'),
         'protocol_version' => env('TAX_SELF_TSP_PROTOCOL_VERSION', 'RC_TICS.IS_V1.1'),
         'client_type' => env('TAX_SELF_TSP_CLIENT_TYPE', 'self-tsp'),
