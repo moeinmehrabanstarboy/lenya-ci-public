@@ -4,9 +4,10 @@
 
 Before making any change, read `docs/coordination/branch-governance.md`.
 
-Only these four branches are currently authorized for active assistant development:
+The following five branches are currently authorized for active assistant development:
 
 - Assistant 1 — payroll, insurance, tax, cheques and liquidity: `assistant-1-compliance-operations`
+- Assistant 1 — direct Self-TSP protocol, secure taxpayer credentials, official invoice transport and tax-record import: `assistant-1-moadian-self-tsp`
 - Assistant 2 — manufacturing, costing, WIP and project accounting: `assistant-2-manufacturing-costing`
 - Assistant 3 — subscriptions, billing, loyalty, messaging, APIs and integrations: `assistant-3-billing-customer-ux`
 - Assistant 4 — shared operations, Store, Restaurant, Gaming, Hospitality and UX: `assistant-4-operations-vertical-ux`
