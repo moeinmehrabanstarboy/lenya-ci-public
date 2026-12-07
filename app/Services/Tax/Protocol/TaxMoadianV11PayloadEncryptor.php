@@ -138,9 +138,15 @@ final class TaxMoadianV11PayloadEncryptor
 
         $labelHash = hash('sha256', '', true);
         $padding = str_repeat("\0", $modulusBytes - strlen($message) - (2 * $hashBytes) - 2);
-        $dataBlock = $labelHash."\0".$padding."\x01".$message;
+        $dataBlock = $labelHash.$padding."\x01".$message;
+        $expectedDataBlockBytes = $modulusBytes - $hashBytes - 1;
+
+        if (strlen($dataBlock) !== $expectedDataBlockBytes) {
+            throw new RuntimeException('The Self-TSP RSA-OAEP data block has an invalid length.');
+        }
+
         $seed = random_bytes($hashBytes);
-        $maskedDataBlock = $dataBlock ^ $this->mgf1($seed, $modulusBytes - $hashBytes - 1);
+        $maskedDataBlock = $dataBlock ^ $this->mgf1($seed, $expectedDataBlockBytes);
         $maskedSeed = $seed ^ $this->mgf1($maskedDataBlock, $hashBytes);
         $encodedMessage = "\0".$maskedSeed.$maskedDataBlock;
 
