@@ -84,7 +84,12 @@ final class ActivateTaxCredential
                 ]);
             }
 
-            if ($memory->status !== 'active' || $taxpayer->status !== 'active') {
+            if ($memory->status !== 'active'
+                || $memory->verified_by === null
+                || $memory->verified_at === null
+                || $taxpayer->status !== 'active'
+                || $taxpayer->verified_by === null
+                || $taxpayer->verified_at === null) {
                 throw ValidationException::withMessages([
                     'credential' => 'پیش از فعال‌سازی اعتبارنامه، مؤدی و حافظه مالیاتی باید تأیید داخلی شده باشند.',
                 ]);
@@ -170,7 +175,11 @@ final class ActivateTaxCredential
             if ($credential->status !== 'draft'
                 || $credential->revoked_at !== null
                 || $memory->status !== 'active'
+                || $memory->verified_by === null
+                || $memory->verified_at === null
                 || $taxpayer->status !== 'active'
+                || $taxpayer->verified_by === null
+                || $taxpayer->verified_at === null
                 || (int) $credential->fiscal_memory_id !== (int) $preflight->fiscal_memory_id
                 || ! hash_equals((string) $credential->secret_provider, (string) $preflight->secret_provider)
                 || ! hash_equals((string) $credential->secret_reference, (string) $preflight->secret_reference)
