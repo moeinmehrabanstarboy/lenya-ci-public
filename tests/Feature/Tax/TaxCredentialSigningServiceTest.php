@@ -323,6 +323,50 @@ class TaxCredentialSigningServiceTest extends TestCase
     /**
      * @return array{User, \App\Models\Tenant, \App\Models\Workspace, TaxFiscalMemory, TaxCredential}
      */
+    public function test_signing_discards_signature_when_provider_certificate_rotates_during_signing(): void
+    {
+        [$owner, $tenant, $workspace, , $credential] = $this->activeCredential();
+        $firstCertificate = $this->createTestCertificate();
+        $rotatedCertificate = $this->createTestCertificate();
+        $provider = new FakeTaxCredentialProvider($firstCertificate['pem']);
+        $provider->certificateAfterSign = $rotatedCertificate['pem'];
+
+        $credential->forceFill([
+            'secret_provider' => 'test-provider',
+            'public_certificate_fingerprint' => $firstCertificate['fingerprint'],
+            'valid_from' => $firstCertificate['valid_from'],
+            'valid_until' => $firstCertificate['valid_until'],
+        ])->save();
+
+        $this->app->instance(FakeTaxCredentialProvider::class, $provider);
+        config()->set('tax.credential_providers', [
+            'test-provider' => FakeTaxCredentialProvider::class,
+        ]);
+
+        try {
+            app(TaxCredentialSigningService::class)->sign(
+                $credential->fresh(),
+                $owner,
+                'internal-test-payload',
+                'protocol-test-only',
+            );
+            self::fail('A signature created while the provider certificate rotates must not be returned.');
+        } catch (AuthorizationException $exception) {
+            self::assertSame(
+                'Tax credential certificate does not match its registered fingerprint.',
+                $exception->getMessage(),
+            );
+        }
+
+        self::assertTrue($provider->signCalled);
+        self::assertDatabaseMissing('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'tax.credential.signed',
+            'subject_id' => $credential->getKey(),
+        ]);
+    }
+
     public function test_signing_discards_signature_when_credential_is_revoked_during_provider_call(): void
     {
         [$owner, $tenant, $workspace, $memory, $credential] = $this->activeCredential();
@@ -504,6 +548,8 @@ final class FakeTaxCredentialProvider implements TaxCredentialProvider
 
     public function publicCertificate(TaxCredential $credential): string
     {
-        return $this->certificate;
+        return $this->signCalled && $this->certificateAfterSign !== null
+            ? $this->certificateAfterSign
+            : $this->certificate;
     }
 }
