@@ -11,12 +11,13 @@ This map links Lenya components to the owner-supplied historical technical conne
 | `TaxMoadianV11EndpointRegistry` | Strict route allowlist for Self-TSP/TSP sync/async operations | Pages 16-18 |
 | `TaxMoadianV11TokenResponseParser` / `TaxMoadianV11TokenManager` | Parse token response expiry; encrypted cache scoped by tenant, workspace, fiscal memory, user, key and environment | Pages 9, 30, 59-60 |
 | `TaxMoadianV11InvoicePacketBuilder` | `INVOICE.V01` packet assembly | Pages 19-26 |
-| `TaxMoadianV11InvoiceSchemaNormalizer` | Whitelist the documented header/body/payment fields, emit missing parameters as JSON `null`, validate scalar/numeric values and the documented enum values | Pages 22-26 |
+| `TaxMoadianV11InvoiceSchemaNormalizer` | Whitelist the documented header/body/payment fields, emit missing parameters as JSON `null`, validate scalar, numeric and integer values plus the documented enum values | Pages 22-26 |
 | `TaxMoadianV11Client` | Signed HTTP sync and async transport | Pages 17-21, 56-70 |
 | `TaxMoadianV11AsyncResponseParser` / `TaxMoadianV11InquiryResponseParser` | Validate enqueue receipt and final inquiry response envelopes | Pages 26-32, 66 |
 | `RecordTaxInvoiceSubmissionReceipt` / `RecordTaxInvoiceSubmissionInquiry` | Tenant-scoped Outbox transitions, idempotent persistence and append-only history | Pages 19-22, 26-32; application design |
 | `AssignTaxInvoiceSubmissionFiscalMemory` / `TaxInvoiceOutboxFiscalAssignment` | Bind one pending internal snapshot to a verified same-profile fiscal memory and active certificate/key version; verify HSM/KMS key match, enforce tenant/branch scope and preserve an immutable assignment | Application security design; append-only database constraints |
 | `TaxCredentialKeyProvider` | HSM/KMS abstraction; private-key bytes never exported | Security model; application design |
+| Database immutability triggers | Lock fiscal-memory identity and credential key/certificate material after registration; credential status may still transition | Security hardening; MySQL and SQLite |
 
 ## Deliberate non-coverage
 
@@ -31,4 +32,4 @@ The connection document is not the full invoice-issuance contract. The following
 - status transition taxonomy and durable polling/reconciliation schedule;
 - current payload, batch, rate and deadline limits.
 
-Direct network submission remains feature-flagged off. A successful local unit test or queued request must never be shown as an officially accepted tax invoice.
+Direct network submission remains feature-flagged off. The default HSM/KMS provider is unavailable until an approved vendor integration is configured. A successful local unit test or queued request must never be shown as an officially accepted tax invoice.
