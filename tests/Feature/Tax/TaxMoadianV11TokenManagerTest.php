@@ -54,6 +54,7 @@ class TaxMoadianV11TokenManagerTest extends TestCase
             ], 200),
         ]);
 
+        // The HTTP fake is a local contract test; protocol approval is explicit and must not imply production readiness.
         config([
             'tax.self_tsp.enabled' => true,
             'tax.self_tsp.protocol_approved' => true,
