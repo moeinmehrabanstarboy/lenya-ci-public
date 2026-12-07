@@ -134,7 +134,7 @@ jobs:
       - name: Temporary Self-TSP frontend formatter capture
         if: github.head_ref == 'assistant-1-moadian-self-tsp' || github.ref_name == 'assistant-1-moadian-self-tsp'
         run: |
-          vp fmt --write resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx resources/js/pages/workspaces/tax-invoices/index.tsx
+          npm exec -- vp fmt --write resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx resources/js/pages/workspaces/tax-invoices/index.tsx
           echo '--- SELF_TSP_FORMATTED_FISCAL_MEMORIES_BASE64 ---'
           base64 -w 0 resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx
           echo
