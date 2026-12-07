@@ -592,7 +592,7 @@ final class WorkspacePayrollController extends Controller
                 'snapshot_hash',
             ]);
 
-        $correctionImpact = DB::table('payroll_run_correction_lines as lines')
+        $correctionRows = DB::table('payroll_run_correction_lines as lines')
             ->join('payroll_run_corrections as corrections', function ($join): void {
                 $join->on('corrections.id', '=', 'lines.correction_id')
                     ->on('corrections.tenant_id', '=', 'lines.tenant_id')
@@ -602,87 +602,100 @@ final class WorkspacePayrollController extends Controller
             ->where('lines.workspace_id', $workspace->getKey())
             ->where('lines.original_slip_id', $payrollSlip->getKey())
             ->where('corrections.status', 'posted')
-            ->selectRaw('COUNT(*) as correction_line_count')
-            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'earning' THEN lines.amount_delta ELSE 0 END) as gross_delta")
-            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'deduction' THEN lines.amount_delta ELSE 0 END) as deduction_delta")
-            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'tax' THEN lines.amount_delta ELSE 0 END) as tax_delta")
-            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'insurance' THEN lines.amount_delta ELSE 0 END) as employee_insurance_delta")
-            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'employer_insurance' THEN lines.amount_delta ELSE 0 END) as employer_insurance_delta")
-            ->selectRaw("
-                SUM(
-                    CASE
-                        WHEN lines.correction_type = 'earning' THEN lines.amount_delta
-                        WHEN lines.correction_type IN ('deduction', 'tax', 'insurance') THEN -lines.amount_delta
-                        ELSE 0
-                    END
-                ) as net_delta
-            ")
-            ->first();
+            ->orderBy('corrections.posted_at')
+            ->orderBy('lines.id')
+            ->get([
+                'lines.id',
+                'lines.correction_id',
+                'lines.correction_type',
+                'lines.component_code',
+                'lines.description',
+                'lines.amount_delta',
+                'corrections.reason',
+                'corrections.posted_at',
+            ]);
 
-        $correctionLines = collect();
-        $effectiveTotals = null;
+        $correctionImpact = [
+            'gross' => '0.0000',
+            'deductions' => '0.0000',
+            'tax' => '0.0000',
+            'employeeInsurance' => '0.0000',
+            'employerInsurance' => '0.0000',
+            'net' => '0.0000',
+        ];
 
-        if ((int) ($correctionImpact->correction_line_count ?? 0) > 0) {
-            $effectiveTotals = [
-                'gross' => Decimal::add(
-                    (string) $payrollSlip->gross_amount,
-                    (string) $correctionImpact->gross_delta,
-                ),
-                'deductions' => Decimal::add(
-                    (string) $payrollSlip->deduction_amount,
-                    (string) $correctionImpact->deduction_delta,
-                ),
-                'tax' => Decimal::add(
-                    (string) $payrollSlip->tax_amount,
-                    (string) $correctionImpact->tax_delta,
-                ),
+        foreach ($correctionRows as $line) {
+            $delta = (string) $line->amount_delta;
+
+            switch ((string) $line->correction_type) {
+                case 'earning':
+                    $correctionImpact['gross'] = Decimal::add($correctionImpact['gross'], $delta);
+                    $correctionImpact['net'] = Decimal::add($correctionImpact['net'], $delta);
+                    break;
+
+                case 'deduction':
+                    $correctionImpact['deductions'] = Decimal::add($correctionImpact['deductions'], $delta);
+                    $correctionImpact['net'] = Decimal::add(
+                        $correctionImpact['net'],
+                        Decimal::multiply($delta, '-1'),
+                    );
+                    break;
+
+                case 'tax':
+                    $correctionImpact['tax'] = Decimal::add($correctionImpact['tax'], $delta);
+                    $correctionImpact['net'] = Decimal::add(
+                        $correctionImpact['net'],
+                        Decimal::multiply($delta, '-1'),
+                    );
+                    break;
+
+                case 'insurance':
+                    $correctionImpact['employeeInsurance'] = Decimal::add(
+                        $correctionImpact['employeeInsurance'],
+                        $delta,
+                    );
+                    $correctionImpact['net'] = Decimal::add(
+                        $correctionImpact['net'],
+                        Decimal::multiply($delta, '-1'),
+                    );
+                    break;
+
+                case 'employer_insurance':
+                    $correctionImpact['employerInsurance'] = Decimal::add(
+                        $correctionImpact['employerInsurance'],
+                        $delta,
+                    );
+                    break;
+            }
+        }
+
+        $correctionLines = $correctionRows->map(static fn (object $line): array => [
+            'id' => (int) $line->id,
+            'correctionId' => (int) $line->correction_id,
+            'type' => (string) $line->correction_type,
+            'componentCode' => (string) $line->component_code,
+            'description' => (string) $line->description,
+            'amountDelta' => (string) $line->amount_delta,
+            'reason' => (string) $line->reason,
+            'postedAt' => Carbon::parse((string) $line->posted_at, $timezone)->toIso8601String(),
+        ]);
+
+        $effectiveTotals = $correctionRows->isEmpty()
+            ? null
+            : [
+                'gross' => Decimal::add((string) $payrollSlip->gross_amount, $correctionImpact['gross']),
+                'deductions' => Decimal::add((string) $payrollSlip->deduction_amount, $correctionImpact['deductions']),
+                'tax' => Decimal::add((string) $payrollSlip->tax_amount, $correctionImpact['tax']),
                 'employeeInsurance' => Decimal::add(
                     (string) $payrollSlip->employee_insurance_amount,
-                    (string) $correctionImpact->employee_insurance_delta,
+                    $correctionImpact['employeeInsurance'],
                 ),
                 'employerInsurance' => Decimal::add(
                     (string) $payrollSlip->employer_insurance_amount,
-                    (string) $correctionImpact->employer_insurance_delta,
+                    $correctionImpact['employerInsurance'],
                 ),
-                'net' => Decimal::add(
-                    (string) $payrollSlip->net_amount,
-                    (string) $correctionImpact->net_delta,
-                ),
+                'net' => Decimal::add((string) $payrollSlip->net_amount, $correctionImpact['net']),
             ];
-
-            $correctionLines = DB::table('payroll_run_correction_lines as lines')
-                ->join('payroll_run_corrections as corrections', function ($join): void {
-                    $join->on('corrections.id', '=', 'lines.correction_id')
-                        ->on('corrections.tenant_id', '=', 'lines.tenant_id')
-                        ->on('corrections.workspace_id', '=', 'lines.workspace_id');
-                })
-                ->where('lines.tenant_id', $tenant->getKey())
-                ->where('lines.workspace_id', $workspace->getKey())
-                ->where('lines.original_slip_id', $payrollSlip->getKey())
-                ->where('corrections.status', 'posted')
-                ->orderBy('corrections.posted_at')
-                ->orderBy('lines.id')
-                ->get([
-                    'lines.id',
-                    'lines.correction_id',
-                    'lines.correction_type',
-                    'lines.component_code',
-                    'lines.description',
-                    'lines.amount_delta',
-                    'corrections.reason',
-                    'corrections.posted_at',
-                ])
-                ->map(static fn (object $line): array => [
-                    'id' => (int) $line->id,
-                    'correctionId' => (int) $line->correction_id,
-                    'type' => (string) $line->correction_type,
-                    'componentCode' => (string) $line->component_code,
-                    'description' => (string) $line->description,
-                    'amountDelta' => (string) $line->amount_delta,
-                    'reason' => (string) $line->reason,
-                    'postedAt' => Carbon::parse((string) $line->posted_at, (string) config('app.timezone', 'UTC'))->toIso8601String(),
-                ]);
-        }
 
         $calculationSnapshot = DB::table('payroll_slip_calculation_snapshots')
             ->where('tenant_id', $tenant->getKey())
