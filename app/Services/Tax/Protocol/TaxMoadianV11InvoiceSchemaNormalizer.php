@@ -167,6 +167,8 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
     }
 
     /**
+     * Encode numeric decimal strings as JSON numbers without converting through binary floats.
+     *
      * Encode a normalized invoice while preserving decimal precision for
      * monetary fields stored by PHP/database layers as decimal strings.
      *
