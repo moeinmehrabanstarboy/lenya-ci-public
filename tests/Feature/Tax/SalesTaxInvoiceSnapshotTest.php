@@ -1,6 +1,7 @@
 <?php
 
 // CI verification-only marker; no test behavior change.
+// Validates joined fiscal-memory submission history.
 
 namespace Tests\Feature\Tax;
 
