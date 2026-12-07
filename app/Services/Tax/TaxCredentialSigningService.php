@@ -76,7 +76,6 @@ final class TaxCredentialSigningService
         // signing, discard the signature instead of returning it to the caller.
         DB::transaction(function () use (
             $persistedCredential,
-            $provider,
             $tenant,
             $workspace,
             $memory,
@@ -126,6 +125,7 @@ final class TaxCredentialSigningService
                 || (int) $lockedCredential->fiscal_memory_id !== (int) $memory->getKey()
                 || $lockedMemory->status !== 'active'
                 || (int) $lockedMemory->taxpayer_profile_id !== (int) $memory->taxpayer_profile_id
+                || (int) ($lockedMemory->branch_id ?? 0) !== (int) ($memory->branch_id ?? 0)
                 || $taxpayer->status !== 'active') {
                 throw new AuthorizationException('Tax credential or its fiscal-memory scope changed during signing.');
             }
