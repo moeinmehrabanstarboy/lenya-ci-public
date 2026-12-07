@@ -1752,3 +1752,33 @@ void test('Cash register panels require finance view permission', () => {
         3,
     );
 });
+
+
+void test('POS account selection is shown only to finance managers', () => {
+    const page = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+    assert.ok(
+        page.includes("section === 'pos' && canManageFinancials"),
+    );
+    assert.ok(
+        page.includes(
+            'برای نهایی‌سازی فروش POS و دریافت وجه، مجوز مدیریت مالی لازم است.',
+        ),
+    );
+});
+
+void test('Restaurant settlement handlers fail closed without finance permission', () => {
+    const page = read(
+        'resources/js/pages/verticals/restaurant/live/index.tsx',
+    );
+    const settleStart = page.indexOf('function settleOrder(');
+    const settleEnd = page.indexOf('function startBillDraft(', settleStart);
+    const settleHandler = page.slice(settleStart, settleEnd);
+    const payStart = page.indexOf('function payBill(');
+    const payEnd = page.indexOf('\n    function ', payStart + 1);
+    const payHandler = page.slice(payStart, payEnd);
+
+    assert.ok(settleHandler.includes('if (!props.canSettle)'));
+    assert.ok(payHandler.includes('if (!props.canSettle)'));
+});
