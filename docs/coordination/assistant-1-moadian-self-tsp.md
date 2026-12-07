@@ -4,8 +4,8 @@
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `assistant-1-moadian-self-tsp`  
 **Base:** `development` at `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`  
-**Code head validated by latest CI:** `258f1e60135b3a41f5292ed4e440a040c176272b`  
-**Latest docs-only checkpoint commit may be newer; always inspect branch HEAD before continuing.**  
+**Code head validated by latest CI:** `469bb3414690c788883e081173350c6162031aa8`  
+**Latest checkpoint is refreshed after verifying the exact branch HEAD and all required CI workflows.**  
 **PR:** #71, Draft, open, not merged: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/71
 
 ## Mission and branch isolation
@@ -52,15 +52,18 @@ Do not implement speculative outbound invoice mapping or dispatch based only on 
 
 ## Latest CI evidence
 
-For code commit `258f1e60135b3a41f5292ed4e440a040c176272b`:
-- `tests` workflow: **success**. SQLite workflow regression tests, migration rollback/reapply, static quality checks, OpenAPI lint, frontend contract tests and frontend build all passed.
-- `operations-mysql`: migrations against MySQL 8.4 passed; full Laravel suite was still running at the last checkpoint. Recheck the workflow before reporting final status.
-- `moadian-php-format`: skipped by workflow conditions; changed-file PHP formatting was covered by the static quality step.
-- Earlier security audit at older commit `2853f654425b6036f4047f7ee4cf7feebd5b157f` failed because the lockfile still contained `cbor-php 3.4.2`, `pki-framework 1.6.3`, and `webauthn-lib 5.3.17`. The current lockfile was inspected and contains patched versions `3.4.3`, `1.6.4`, and `5.3.18`; **a fresh security-audit run against the updated lockfile is still required**.
-- A token-fixture failure was observed on an older commit and is no longer failing in the latest successful SQLite workflow.
-- Latest CI style failure in `TaxMoadianV11FiscalAssignmentTest.php` import ordering was corrected in commit `258f1e6`.
+For code commit `469bb3414690c788883e081173350c6162031aa8`, PR #71 pull-request event:
+- `tests` run **47872352064**: completed **success**.
+- `security-audit` run **47872352128**: completed **success**.
+- `operations-mysql` run **47872352122**: completed **success**, including the full Laravel suite against MySQL 8.4.
+- `payment-gateway` run **47872352213**: completed **success**.
+- `assistant-2-validation` run **47872352294**: completed **success**.
 
-Never report MySQL full-suite success or a fresh security-audit pass until the respective workflow reports completed/success.
+All five workflows above were checked against this exact HEAD. This supersedes the earlier checkpoint below that referenced commit `258f1e6` and described MySQL/security checks as pending. Do not infer local WAMP execution from GitHub Actions results.
+
+## Outbox recovery design checkpoint
+
+The current outbox is a durable encrypted snapshot with idempotency, scoped fiscal assignment, state-transition event history and provider receipt/inquiry persistence. It is **not yet a dispatch worker**. The `attempts` counter is updated by receipt persistence and must not be mistaken for a complete dispatch-attempt ledger. A safe next implementation must add durable per-dispatch attempt records, lease/claim semantics, bounded retries/backoff and dead-letter state, while preserving all provider references and preventing duplicate concurrent sends. Receipt and inquiry results must be correlated to a specific attempt before they can mutate the outbox state. Keep actual dispatch fail-closed until the current official protocol is verified.
 
 ## Operational and security invariants
 
