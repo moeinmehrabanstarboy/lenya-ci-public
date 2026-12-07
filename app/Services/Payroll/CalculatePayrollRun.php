@@ -118,6 +118,19 @@ final class CalculatePayrollRun
                 ]);
             }
 
+            $periodDays = (int) $period->starts_on->diff($period->ends_on)->days + 1;
+            if ($period->pay_frequency === 'monthly' && ($periodDays < 28 || $periodDays > 31)) {
+                throw ValidationException::withMessages([
+                    'period_id' => 'دوره ماهانه باید بین ۲۸ تا ۳۱ روز باشد؛ دوره ناقص یا چندماهه بدون سیاست تسهیم تأییدشده قابل محاسبه نیست.',
+                ]);
+            }
+
+            if ($period->pay_frequency === 'weekly' && $periodDays !== 7) {
+                throw ValidationException::withMessages([
+                    'period_id' => 'دوره هفتگی باید دقیقاً هفت روز تقویمی داشته باشد.',
+                ]);
+            }
+
             if ($run->status !== 'draft' && $run->status !== 'calculated') {
                 throw ValidationException::withMessages([
                     'run' => 'وضعیت فعلی اجرای حقوق اجازه محاسبه مجدد نمی‌دهد.',
