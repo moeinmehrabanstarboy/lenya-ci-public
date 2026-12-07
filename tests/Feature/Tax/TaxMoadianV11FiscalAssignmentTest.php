@@ -140,7 +140,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         ]);
     }
 
-    private function useAvailableTestProvider(): void
+    private function useAvailableTestProvider(bool $expectCertificateInspection = true): void
     {
         app()->instance(TaxCredentialKeyProvider::class, new class implements TaxCredentialKeyProvider
         {
@@ -174,11 +174,16 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             CarbonImmutable::now()->subDay(),
             CarbonImmutable::now()->addYear(),
         );
-        $inspector = \Mockery::mock(TaxCertificateInspector::class);
-        $inspector->shouldReceive('inspect')
-            ->once()
-            ->with('PUBLIC-CERTIFICATE-FIXTURE')
-            ->andReturn($metadata);
+        $inspector = \\Mockery::mock(TaxCertificateInspector::class);
+
+        if ($expectCertificateInspection) {
+            $inspector->shouldReceive('inspect')
+                ->once()
+                ->with('PUBLIC-CERTIFICATE-FIXTURE')
+                ->andReturn($metadata);
+        } else {
+            $inspector->shouldNotReceive('inspect');
+        }
         app()->instance(TaxCertificateInspector::class, $inspector);
     }
 
@@ -237,7 +242,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
 
     public function test_workspace_level_memory_cannot_be_assigned_by_a_non_admin_member(): void
     {
-        [$owner, , $workspace] = $this->business();
+        [$owner, $tenant, $workspace] = $this->business();
         $profileId = $this->createProfile($owner, $workspace);
         $memoryId = $this->createVerifiedMemory($owner, $workspace, $profileId);
         $credentialId = $this->createActiveCredential($owner, $workspace, $memoryId);
@@ -254,8 +259,8 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        app(CurrentTenant::class)->set($workspace->tenant);
-        $this->useAvailableTestProvider();
+        app(CurrentTenant::class)->set($tenant);
+        $this->useAvailableTestProvider(false);
 
         $this->expectException(HttpException::class);
 
@@ -280,7 +285,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             CarbonImmutable::now()->subMinute(),
         );
         $submissionId = $this->createSubmission($owner, $workspace, $profileId);
-        $this->useAvailableTestProvider();
+        $this->useAvailableTestProvider(false);
 
         try {
             app(AssignTaxInvoiceSubmissionFiscalMemory::class)->execute(
@@ -329,7 +334,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         $memoryId = $this->createVerifiedMemory($owner, $workspace, $profileId);
         $credentialId = $this->createActiveCredential($owner, $workspace, $memoryId);
         $submissionId = $this->createSubmission($owner, $workspace, $profileId, 'queued');
-        $this->useAvailableTestProvider();
+        $this->useAvailableTestProvider(false);
 
         $this->expectException(ValidationException::class);
 
