@@ -30,3 +30,19 @@
 - Backup/restore rehearsal report, worker/scheduler runbook and security findings.
 - Frontend contract, TypeScript, lint/format and production build evidence for touched UI.
 - PR targeting development only; keep main unchanged.
+
+
+## Current owner-priority override — non-Moadian phase
+
+The owner has explicitly requested that Moadian Self-TSP implementation be deferred until all other Assistant 1 responsibilities are completed. During this phase, do not implement or enable Moadian direct API transport, credentials, signing, or dispatch. Keep any existing taxpayer snapshots/outbox in their current internal-only state with provider dispatch disabled.
+
+The active scope for this continuation is:
+1. Payroll contracts, periods, calculations, time-entry workflow, statutory rule-source controls, salary tax and social-insurance rule infrastructure.
+2. Cheques, cheque books, status transitions, settlement/reversal, reminders, maturity-calendar and due-date behavior.
+3. Bank CSV import, deduplication, reconciliation (single, allocated, and cheque matches), cash-flow forecasting, and audit history.
+4. Security and tenant/workspace/branch isolation for payroll, finance, sensitive reports, exports, downloads and operations.
+5. Queue/scheduler/recovery, backup/restore runbooks, frontend usability, RTL/accessibility and final automated validation.
+
+This owner-priority override supersedes item 2 in the Scope section above for the active phase only. It does not authorize deleting Moadian code or historical branches. Once the non-Moadian scope is complete, the owner/coordinator will separately assign the Moadian phase.
+
+All pre-existing branch boundaries remain in force. Final comprehensive testing is intentionally deferred until implementation freeze; narrowly scoped exploratory tests must not be reported as a final test pass.
