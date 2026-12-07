@@ -14,7 +14,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use LogicException;
-use RuntimeException;
 use Tests\TestCase;
 
 class TaxMoadianV11OutboxStateTest extends TestCase
@@ -162,7 +161,7 @@ class TaxMoadianV11OutboxStateTest extends TestCase
             ['name' => 'Other tenant outbox organization', 'business_type' => 'retail'],
         );
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(LogicException::class);
 
         app(RecordTaxInvoiceSubmissionReceipt::class)->execute($otherWorkspace, [
             'uid' => '66666666-6666-4666-8666-666666666666',

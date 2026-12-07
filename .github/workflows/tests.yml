@@ -103,6 +103,8 @@ jobs:
           php artisan test tests/Feature/Tax/TaxFiscalMemoryTest.php
           php artisan test tests/Feature/Tax/TaxMoadianV11ClientTest.php
           php artisan test tests/Feature/Tax/TaxMoadianV11OutboxStateTest.php
+          php artisan test tests/Feature/Tax/TaxMoadianV11FiscalAssignmentTest.php
+          php artisan test tests/Feature/Tax/TaxMoadianV11DispatchLifecycleTest.php
           php artisan test tests/Feature/Tax/TaxMoadianV11TokenManagerTest.php
           php artisan test tests/Unit/Tax
           php artisan test tests/Feature/Restaurant/RestaurantWorkflowTest.php --filter=test_order_can_be_split_into_taxed_discounted_bills_and_paid_in_multiple_ledger_payments

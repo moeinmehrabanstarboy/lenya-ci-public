@@ -127,6 +127,11 @@ Artisan::command('tax-invoices:dispatch-ready {--limit=50}', function (): void {
 
     $limit = max(1, min(250, (int) $this->option('limit')));
     $rows = DB::table('tax_invoice_outbox as outbox')
+        ->join('tax_invoice_profiles as profiles', function ($join): void {
+            $join->on('profiles.id', '=', 'outbox.tax_profile_id')
+                ->on('profiles.tenant_id', '=', 'outbox.tenant_id')
+                ->on('profiles.workspace_id', '=', 'outbox.workspace_id');
+        })
         ->join('tax_invoice_outbox_fiscal_assignments as assignments', function ($join): void {
             $join->on('assignments.tenant_id', '=', 'outbox.tenant_id')
                 ->on('assignments.workspace_id', '=', 'outbox.workspace_id')
@@ -145,6 +150,10 @@ Artisan::command('tax-invoices:dispatch-ready {--limit=50}', function (): void {
         })
         ->whereIn('outbox.status', ['awaiting_provider', 'retry_scheduled'])
         ->where('outbox.provider_key', 'unconfigured')
+        ->where('profiles.status', 'ready_for_sandbox')
+        ->where('profiles.environment', config('tax.self_tsp.environment', 'sandbox'))
+        ->where('profiles.provider_key', 'unconfigured')
+        ->whereNotNull('profiles.taxpayer_identifier')
         ->whereNotNull('outbox.provider_schema_verified_at')
         ->whereNull('outbox.dispatch_lease_token')
         ->where(function ($query): void {

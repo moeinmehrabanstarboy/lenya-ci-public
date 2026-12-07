@@ -145,7 +145,7 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
             $claim['lease_token'],
             $invoiceUid,
             $providerReference,
-            'moadian-test-trace-0001',
+            'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1',
         );
 
         $this->assertSame('queued', DB::table('tax_invoice_outbox')->where('id', $id)->value('status'));
