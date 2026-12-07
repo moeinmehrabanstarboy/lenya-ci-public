@@ -76,7 +76,9 @@ const minutesLabel = (minutes: number) =>
 export default function WorkspacePayrollTimeEntriesPage() {
     const props = usePage().props as unknown as Props;
     const today = props.today;
-    const [rejectingEntryId, setRejectingEntryId] = useState<number | null>(null);
+    const [rejectingEntryId, setRejectingEntryId] = useState<number | null>(
+        null,
+    );
     const rejectionForm = useForm({ reason: '' });
     const form = useForm({
         period_id: props.periods[0] ? String(props.periods[0].id) : '',
@@ -409,7 +411,8 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                     {statusLabels[entry.status] ?? entry.status}
                                     {entry.note ? ' · ' + entry.note : ''}
                                 </p>
-                                {entry.status === 'rejected' && entry.reviewNote ? (
+                                {entry.status === 'rejected' &&
+                                entry.reviewNote ? (
                                     <p className="text-sm text-destructive">
                                         دلیل رد: {entry.reviewNote}
                                     </p>
@@ -427,8 +430,12 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                         </button>
                                         <button
                                             type="button"
-                                            aria-expanded={rejectingEntryId === entry.id}
-                                            aria-controls={'time-entry-reject-' + entry.id}
+                                            aria-expanded={
+                                                rejectingEntryId === entry.id
+                                            }
+                                            aria-controls={
+                                                'time-entry-reject-' + entry.id
+                                            }
                                             onClick={() => {
                                                 setRejectingEntryId(entry.id);
                                                 rejectionForm.reset();
@@ -448,42 +455,64 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                             className="space-y-2 rounded-lg border p-3"
                                         >
                                             <label
-                                                htmlFor={'time-entry-reason-' + entry.id}
+                                                htmlFor={
+                                                    'time-entry-reason-' +
+                                                    entry.id
+                                                }
                                                 className="block text-sm font-medium"
                                             >
                                                 دلیل رد ورودی
                                             </label>
                                             <textarea
-                                                id={'time-entry-reason-' + entry.id}
-                                                value={rejectionForm.data.reason}
+                                                id={
+                                                    'time-entry-reason-' +
+                                                    entry.id
+                                                }
+                                                value={
+                                                    rejectionForm.data.reason
+                                                }
                                                 onChange={(event) =>
-                                                    rejectionForm.setData('reason', event.target.value)
+                                                    rejectionForm.setData(
+                                                        'reason',
+                                                        event.target.value,
+                                                    )
                                                 }
                                                 maxLength={500}
                                                 minLength={5}
                                                 rows={3}
                                                 required
-                                                aria-invalid={Boolean(rejectionForm.errors.reason)}
+                                                aria-invalid={Boolean(
+                                                    rejectionForm.errors.reason,
+                                                )}
                                                 aria-describedby={
                                                     rejectionForm.errors.reason
-                                                        ? 'time-entry-reason-error-' + entry.id
+                                                        ? 'time-entry-reason-error-' +
+                                                          entry.id
                                                         : undefined
                                                 }
                                                 className="w-full rounded-md border bg-background p-2 text-sm"
                                             />
                                             {rejectionForm.errors.reason ? (
                                                 <p
-                                                    id={'time-entry-reason-error-' + entry.id}
+                                                    id={
+                                                        'time-entry-reason-error-' +
+                                                        entry.id
+                                                    }
                                                     role="alert"
                                                     className="text-sm text-destructive"
                                                 >
-                                                    {rejectionForm.errors.reason}
+                                                    {
+                                                        rejectionForm.errors
+                                                            .reason
+                                                    }
                                                 </p>
                                             ) : null}
                                             <div className="flex flex-wrap gap-2">
                                                 <button
                                                     type="submit"
-                                                    disabled={rejectionForm.processing}
+                                                    disabled={
+                                                        rejectionForm.processing
+                                                    }
                                                     className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
                                                 >
                                                     ثبت رد
@@ -491,7 +520,9 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        setRejectingEntryId(null);
+                                                        setRejectingEntryId(
+                                                            null,
+                                                        );
                                                         rejectionForm.reset();
                                                     }}
                                                     className="rounded-md border px-3 py-2 text-sm"

@@ -118,14 +118,19 @@ export default function FinancialPayablesPage() {
         );
     }
 
-    async function paymentPayloadFingerprint(payload: string): Promise<string | null> {
+    async function paymentPayloadFingerprint(
+        payload: string,
+    ): Promise<string | null> {
         try {
             if (!globalThis.crypto?.subtle) {
                 return null;
             }
 
             const bytes = new TextEncoder().encode(payload);
-            const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+            const digest = await globalThis.crypto.subtle.digest(
+                'SHA-256',
+                bytes,
+            );
             return Array.from(new Uint8Array(digest), (byte) =>
                 byte.toString(16).padStart(2, '0'),
             ).join('');
@@ -155,9 +160,15 @@ export default function FinancialPayablesPage() {
         const signatureHash = await paymentPayloadFingerprint(payloadSignature);
         const attempts = paymentAttempts.current[item.id] ?? {};
         const sessionKey =
-            'lenya:financial-payable-payment:' + props.workspace.id + ':' + item.id;
+            'lenya:financial-payable-payment:' +
+            props.workspace.id +
+            ':' +
+            item.id;
 
-        let storedAttempt: { signatureHash: string; idempotencyKey: string } | null = null;
+        let storedAttempt: {
+            signatureHash: string;
+            idempotencyKey: string;
+        } | null = null;
         if (signatureHash !== null && typeof window !== 'undefined') {
             try {
                 const rawAttempt = window.sessionStorage.getItem(sessionKey);
@@ -186,7 +197,7 @@ export default function FinancialPayablesPage() {
             signatureHash !== null &&
             storedAttempt?.signatureHash === signatureHash
                 ? storedAttempt.idempotencyKey
-                : attempts[payloadSignature] ?? requestKey();
+                : (attempts[payloadSignature] ?? requestKey());
 
         paymentAttempts.current[item.id] = {
             ...attempts,

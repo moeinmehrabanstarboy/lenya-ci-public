@@ -11,7 +11,10 @@ void test('payable payment retries reuse an idempotency key across page reloads 
         'resources/js/pages/workspaces/financial-payables/index.tsx',
     );
 
-    assert.match(source, /async function paymentPayloadFingerprint\(payload: string\)/);
+    assert.match(
+        source,
+        /async function paymentPayloadFingerprint\(payload: string\)/,
+    );
     assert.match(source, /crypto\.subtle\.digest\('SHA-256', bytes\)/);
     assert.match(source, /lenya:financial-payable-payment:/);
     assert.match(source, /sessionStorage\.getItem\(sessionKey\)/);
@@ -26,12 +29,8 @@ void test('payable payment retries reuse an idempotency key across page reloads 
 });
 
 void test('payroll payable payments never enter the generic supplier webhook payload', () => {
-    const source = read(
-        'app/Services/Financial/FinancialDocumentService.php',
-    );
-    const webhookIndex = source.indexOf(
-        "'financial.payable.payment_recorded'",
-    );
+    const source = read('app/Services/Financial/FinancialDocumentService.php');
+    const webhookIndex = source.indexOf("'financial.payable.payment_recorded'");
     assert.notEqual(webhookIndex, -1);
 
     const surrounding = source.slice(webhookIndex - 500, webhookIndex + 1200);
