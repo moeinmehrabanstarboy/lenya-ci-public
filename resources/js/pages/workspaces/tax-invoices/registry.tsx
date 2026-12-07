@@ -85,6 +85,7 @@ function formatDate(value: string | null): string {
 
 export default function TaxRegistrationRegistryPage(props: Props) {
     const [notice, setNotice] = useState('');
+    const [revokeReasons, setRevokeReasons] = useState<Record<number, string>>({});
     const taxpayerForm = useForm({
         seller_legal_name: '',
         taxpayer_identifier: '',
@@ -792,7 +793,24 @@ export default function TaxRegistrationRegistryPage(props: Props) {
                                                 </p>
                                             ) : null}
                                             {credential.status !== 'revoked' ? (
-                                                <div className="sm:col-span-2">
+                                                <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+                                                    <select
+                                                        aria-label="علت غیرفعال‌سازی اعتبارنامه"
+                                                        className="h-9 rounded-md border border-input bg-background px-3 text-xs"
+                                                        value={revokeReasons[credential.id] ?? 'operator_request'}
+                                                        onChange={(event) =>
+                                                            setRevokeReasons((current) => ({
+                                                                ...current,
+                                                                [credential.id]: event.target.value,
+                                                            }))
+                                                        }
+                                                    >
+                                                        <option value="operator_request">درخواست مدیر</option>
+                                                        <option value="credential_compromised">احتمال افشای اعتبارنامه</option>
+                                                        <option value="key_rotation">چرخش کلید</option>
+                                                        <option value="certificate_expired">انقضای گواهی</option>
+                                                        <option value="taxpayer_offboarding">خروج مؤدی</option>
+                                                    </select>
                                                     <Button
                                                         type="button"
                                                         variant="destructive"
@@ -811,12 +829,16 @@ export default function TaxRegistrationRegistryPage(props: Props) {
                                                                     '/tax-invoices/registry/credentials/' +
                                                                     credential.id +
                                                                     '/revoke',
-                                                                { reason_code: 'operator_request' },
+                                                                {
+                                                                    reason_code:
+                                                                        revokeReasons[credential.id] ??
+                                                                        'operator_request',
+                                                                },
                                                                 {
                                                                     preserveScroll: true,
                                                                     onSuccess: () =>
                                                                         setNotice(
-                                                                            'اعتبارنامه غیرفعال شد.',
+                                                                            'اعتبارنامه غیرفعال شد و علت در Audit ثبت شد.',
                                                                         ),
                                                                 },
                                                             );
