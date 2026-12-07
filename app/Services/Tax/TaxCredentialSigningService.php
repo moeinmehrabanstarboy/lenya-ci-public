@@ -5,8 +5,10 @@ namespace App\Services\Tax;
 use App\Contracts\Tax\TaxCredentialProvider;
 use App\Models\TaxCredential;
 use App\Models\TaxFiscalMemory;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +21,7 @@ final class TaxCredentialSigningService
         private readonly CurrentTenant $currentTenant,
         private readonly TaxWorkspaceAccess $access,
         private readonly TaxCredentialCertificateValidator $certificateValidator,
+        private readonly RecordAuditEvent $audit,
     ) {}
 
     /**
@@ -40,7 +43,14 @@ final class TaxCredentialSigningService
             throw new RuntimeException('A verified tax protocol signing algorithm is required.');
         }
 
-        [$persistedCredential, $provider] = $this->resolveProvider($credential, $actor);
+        if ($message === '') {
+            throw new RuntimeException('A non-empty message is required for credential signing.');
+        }
+
+        [$persistedCredential, $provider, $tenant, $workspace, $memory] = $this->resolveProvider(
+            $credential,
+            $actor,
+        );
         $certificate = $this->readPublicCertificate($provider, $persistedCredential);
         $this->certificateValidator->assertMatches($persistedCredential, $certificate);
 
@@ -59,6 +69,23 @@ final class TaxCredentialSigningService
             throw new RuntimeException('The tax credential provider returned an empty signature.');
         }
 
+        // Record only metadata needed to audit key use. Never persist the input,
+        // output signature, encrypted secret reference, or private-key material.
+        $this->audit->execute(
+            $tenant,
+            $workspace,
+            $actor,
+            'tax.credential.signed',
+            (int) $persistedCredential->getKey(),
+            [
+                'fiscal_memory_id' => (int) $memory->getKey(),
+                'secret_provider' => (string) $persistedCredential->secret_provider,
+                'certificate_fingerprint' => (string) $persistedCredential->public_certificate_fingerprint,
+                'message_length' => strlen($message),
+                'signature_length' => strlen($signature),
+            ],
+        );
+
         return $signature;
     }
 
@@ -76,7 +103,7 @@ final class TaxCredentialSigningService
     }
 
     /**
-     * @return array{TaxCredential, TaxCredentialProvider}
+     * @return array{TaxCredential, TaxCredentialProvider, Tenant, Workspace, TaxFiscalMemory}
      */
     private function resolveProvider(TaxCredential $suppliedCredential, User $actor): array
     {
@@ -154,7 +181,7 @@ final class TaxCredentialSigningService
             throw new RuntimeException('The configured tax credential provider is invalid.');
         }
 
-        return [$credential, $provider];
+        return [$credential, $provider, $tenant, $workspace, $memory];
     }
 
     private function readPublicCertificate(
