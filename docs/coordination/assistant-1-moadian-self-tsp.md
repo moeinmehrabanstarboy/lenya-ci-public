@@ -124,3 +124,77 @@ On `assistant-1-compliance-operations`, inspect the complete tax schema and rout
 ### NEXT ACTION
 
 Implement branch-authorized taxpayer, fiscal-memory and credential-metadata management services and screens, using the existing Tenant/Workspace/Branch permission pattern. Before duplicate checks are enabled, design a dedicated keyed blind index with a rotatable key identifier and safe dual-read/re-index migration path; never use an unkeyed hash of taxpayer identifiers. Add profile/memory/credential event history and authorization tests. Keep all external provider dispatch disabled until an authoritative current technical contract and authorized Sandbox are verified.
+
+ 
+## Registry hardening, credential boundary and revocation — 2026-12-07 UTC
+
+- Branch head observed before this checkpoint: `69c5eac2820b64abeb9868064e4d018d78eec38e`.
+- PR #70 remains open, Draft and unmerged. Its head points to the mission branch. Its base remains the older `development` commit `d9c1f05c54cc0e32863f85e79b450eac05482c2a`; no automatic retarget, merge or rebase was performed.
+- No changes were made to `main` or `development`.
+
+### Additional implementation
+
+- Keyed blind-index infrastructure:
+  - `database/migrations/2026_12_07_130000_create_tax_identifier_blind_indexes.php`
+  - `app/Services/Tax/TaxIdentifierBlindIndex.php`
+  - `config/tax.php`
+  - `app/Console/Commands/RebuildTaxIdentifierIndexes.php`
+  - `.env.example` documents the key configuration without containing a real key.
+  - The HMAC input is scoped by Tenant, Workspace and identifier type. Every configured key version is written, and duplicates are detected across all retained key versions. The registration services also scan encrypted existing rows while older records are being indexed.
+  - Registration fails closed when there is no valid current key. Key rotation is a two-deployment process; the command adds new digests and never removes older versions.
+- Registration services now enforce field bounds themselves, require an active Tenant/Workspace membership, lock the workspace during writes, and persist the keyed blind index in the same transaction:
+  - `RegisterTaxpayerProfile`
+  - `RegisterTaxFiscalMemory`
+- Audit normalization validates that a fiscal-memory event references a taxpayer profile and branch in the same Tenant/Workspace, and that credential events refer to a memory in the same scope.
+- Credential-provider boundary:
+  - `app/Contracts/Tax/TaxCredentialProvider.php`
+  - `app/Services/Tax/TaxCredentialSigningService.php`
+  - `config/tax.php` has an empty provider registry by default. A provider must perform signing inside its own HSM/KMS/Secret Manager boundary and must never return private-key bytes.
+  - Signing requires an active, unrevoked, in-date credential, an existing same-tenant fiscal memory and an active owner/admin actor. The provider registry is empty, so signing deliberately fails closed. No HSM/KMS adapter, certificate match or actual signature has been implemented or claimed.
+- Credential revocation:
+  - `app/Services/Tax/RevokeTaxCredential.php`
+  - a throttled workspace route and controller action
+  - an owner/admin-only UI action with confirmation
+  - idempotent revocation and an audit event containing only a fiscal-memory reference, prior state and allow-listed reason code.
+- Registry UI feedback is accessible and branch-read-only users only see taxpayer profiles associated with their assigned branches; branch managers with manage permission can select an existing Workspace taxpayer profile to register the first memory for their own branch.
+- Operations note: `docs/tax/credential-security-and-index-rotation.md`.
+
+### Tests authored; not executed
+
+- `tests/Feature/Tax/TaxpayerFiscalMemoryCredentialTest.php`
+- `tests/Feature/Tax/TaxRegistrationServicesTest.php` (includes dual-key write, duplicate detection and missing-key fail-closed cases)
+- `tests/Feature/Tax/TaxCredentialSigningServiceTest.php` (provider unavailable and inactive credential cases)
+- `tests/Feature/Tax/TaxCredentialRevocationTest.php` (redacted audit and idempotent revocation)
+- No migration, PHPUnit/Pest suite, static analysis, Pint, TypeScript, ESLint, build or final security audit has been run for this increment. This is intentional until implementation freeze, per the mission sequence.
+
+### CI evidence and research update
+
+- GitHub Actions results observed for older branch SHA `3d9eaa9eaf3e2a3981d1eda80e5f67c3f0af1381`: `tests`, `security-audit` and `payment-gateway` succeeded; `operations-mysql` failed. These runs do not validate current HEAD `69c5eac`.
+- No successful current-HEAD CI run is claimed.
+- The official `intamedia.ir` document area and the official-hosted Self-TSP PDF remain inaccessible through this environment. A public secondary Telegram result now points to an invoice-specification PDF labelled version 7.9 / Tir 1405 and describes several field changes; this is only an unverified lead, not an issuing-authority source, and has not been used as a code contract. Reference: `https://t.me/s/thdorsan2?q=%23%D9%85%D8%A7%D9%84%DB%8C%D8%A7%D8%AA`.
+- API endpoints, auth/token contract, official JSON, certificate registration, signing parameters, encryption envelope, normal/fast dispatch, inquiry, error/status mapping and statutory timing remain unverified. No provider credentials or authorized Sandbox are available.
+
+### Updated progress estimate
+
+**Self-TSP mission completion: 18%.** This remains a scope-based estimate, not a test pass rate. The data/security registry foundation is now substantially developed, but the protocol-facing and end-to-end parts of the mission are still largely unimplemented. In particular, credential metadata and a fail-closed provider contract are not equivalent to a working HSM/KMS connection.
+
+| Mission phase | Current state |
+|---|---|
+| 1. Official technical research | Blocked/partial: current official source not retrievable; version 7.9 is an unverified secondary lead |
+| 2. Existing architecture review | Partial: profile, Outbox, audit, routes and UI reviewed |
+| 3. Taxpayer/fiscal-memory/credential data | Partial implementation: separate tenant-scoped schema, encrypted models, blind index and reindex command; no immutable official invoice document yet |
+| 4. Credential security | Partial: encrypted secret reference, provider contract, authorization and revocation; no actual provider or certificate verification |
+| 5. Self-TSP authentication | Not implemented; protocol-dependent |
+| 6. Official invoice mapping | Not implemented; current official schema unverified |
+| 7. Signature and encryption | Provider interface only; protocol algorithm and actual adapter not implemented |
+| 8. Direct API client | Not implemented |
+| 9. External submission lifecycle | Existing internal Outbox only; no external dispatch |
+| 10. Correction/void/return | Not implemented as official workflows |
+| 11. Tax UI | Partial: taxpayer/memory/credential registry only |
+| 12. Periodic import | Not implemented; export file schema unverified |
+| 13. Reporting/audit | Partial: redacted taxpayer/memory/credential events; official submission reports absent |
+| 14. Operations docs | Partial: key rotation and credential boundary documented; remaining deployment/runbooks pending |
+
+### NEXT ACTION
+
+Create an immutable, versioned **internal** tax invoice document record that links a sales snapshot to one Tenant-owned taxpayer profile and fiscal memory, stores the encrypted internal payload and integrity hash, and distinguishes its internal schema version from any official schema version. Inspect `CreateSalesTaxInvoiceSnapshot`, `QueueTaxInvoiceSubmission` and current Outbox migrations first; do not map any government JSON fields or issue an official tax number until the current official invoice specification is available. Add authorization and idempotency tests for that internal document linkage, but keep external dispatch disabled.
