@@ -245,3 +245,23 @@ Implement branch-authorized taxpayer, fiscal-memory and credential-metadata mana
 3. Add focused Feature tests for: same-tenant/branch document creation, cross-tenant memory rejection, same-branch access, workspace-memory owner/admin restriction, idempotent retry returning the original ciphertext/hash, different memory on a new revision, Outbox unique document linkage, and legacy profile backward compatibility.
 4. Only after the independent internal-document path is complete, continue official-protocol research. Do not add any official endpoint, schema, auth/signing/encryption parameter until it is verified from the current issuing-authority document and an authorized Sandbox.
 5. Keep all external provider dispatch disabled until those gates are satisfied.
+
+
+## Immutable internal document integration and focused coverage — 2026-12-07 UTC
+
+- The internal document path is connected to posted sales snapshots with explicit fiscal-memory selection. The Outbox references the exact immutable internal document, and replays keep the original document ID, ciphertext and hash.
+- Legacy tax profiles continue to work when no new fiscal memory is selected. Legacy `terminal_id` is never silently converted into a fiscal-memory identifier.
+- Branch-level access, workspace-level owner/admin restriction, document ownership, append-only enforcement, revision idempotency and unique Outbox linkage are now covered by authored Feature tests:
+  - `tests/Feature/Tax/TaxInvoiceDocumentTest.php`
+  - `tests/Feature/Tax/SalesTaxInvoiceSnapshotTest.php`
+- The duplicate integration test declaration found during review was removed. The snapshot test file now contains one copy.
+- These tests are **authored but not executed**. The existing `tests`, `operations-mysql` and `security-audit` workflows do not include this mission branch in their direct push branch filters; the current branch also has no workflow run or combined status for the tested commit. No CI-green claim is made.
+- The current official Self-TSP contract is still unverified. A third-party README points to an Intamedia-hosted second-edition PDF and labels its reference date 2025-05-25, but the official PDF URL remains inaccessible and the third-party page cannot establish whether it is current. The accessible `RC_TICS.IS_V01` copy is dated Khordad 1401 and must not be used as a current implementation contract.
+- Self-TSP progress estimate: 24% (scope-based implementation estimate, not test coverage or production readiness).
+- External provider remains `unconfigured`; no authentication, government request mapping, signing, dispatch, polling, government status transition, authorized Sandbox acceptance or Production transmission is claimed.
+
+### CURRENT NEXT ACTION
+
+1. Obtain the current issuing-authority Self-TSP technical contract and invoice schema, plus authorized Sandbox access, before writing protocol-specific code.
+2. Arrange an approved CI validation path for this protected mission branch without changing `main`, `development`, PR #70's Draft state or the branch-governance boundaries.
+3. After protocol verification, implement authentication and credential-provider integration, official invoice mapping, signing/encryption adapter, direct transport, durable retry/inquiry lifecycle, official amendments/voids/returns, import staging and operational reporting.
