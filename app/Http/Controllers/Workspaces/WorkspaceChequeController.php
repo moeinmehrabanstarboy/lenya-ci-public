@@ -148,7 +148,20 @@ final class WorkspaceChequeController extends Controller
 
             fwrite($output, "\xEF\xBB\xBF");
             $writeRow = static function ($stream, array $fields): void {
-                fputcsv($stream, $fields, ',', '"', '', "\r\n");
+                $safeFields = array_map(static function (mixed $value): mixed {
+                    if (! is_string($value)) {
+                        return $value;
+                    }
+
+                    $trimmed = preg_replace('/\A[\s\p{Z}]+/u', '', $value) ?? $value;
+                    $isNumericLiteral = preg_match('/\A-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?\z/D', $trimmed) === 1;
+                    $startsWithFormulaPrefix = preg_match('/\A[\s\p{Z}]*[=+@]/u', $value) === 1
+                        || (preg_match('/\A[\s\p{Z}]*-/u', $value) === 1 && ! $isNumericLiteral);
+
+                    return $startsWithFormulaPrefix ? "'".$value : $value;
+                }, $fields);
+
+                fputcsv($stream, $safeFields, ',', '"', '', "\r\n");
             };
 
             $writeRow($output, [
@@ -236,7 +249,7 @@ final class WorkspaceChequeController extends Controller
     {
         $data = $request->validate([
             'cheque_id' => ['required', 'integer', 'min:1'],
-            'remind_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'remind_on' => ['required', 'date_format:Y-m-d'],
             'note' => ['nullable', 'string', 'max:255'],
         ]);
 
