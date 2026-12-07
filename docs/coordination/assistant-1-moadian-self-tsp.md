@@ -308,3 +308,25 @@ Implement branch-authorized taxpayer, fiscal-memory and credential-metadata mana
 3. Obtain an authorized Sandbox tenant and a deployable credential-provider integration before enabling protocol-specific signing or transport.
 4. After the protocol and independent components are complete, add this mission branch to the final validation workflow path, execute the full test/security/build suite, resolve failures and re-run it. Do not claim CI success from older commits.
 
+## Branch-scoped registry visibility and blind-index rotation guard — 2026-12-07 UTC
+
+- Branch-scoped taxpayer registry visibility was tightened in WorkspaceTaxRegistrationController. A workspace manager may have tax_invoices.manage, but this no longer bypasses the branch membership filter on taxpayer records. The same branch scope already applies to the fiscal-memory list; credentials remain owner/admin only.
+- Feature coverage was added to TaxpayerFiscalMemoryCredentialTest: a built-in manager has tax_invoices.manage and membership in only one of two branches; the registry response must contain only the taxpayer, fiscal memory and branch from the assigned branch. Test is authored, not executed.
+- Code commits in this increment:
+  - 7041ef859975d4d585d68a3ffc07c3e727085ece — enforce branch scope on taxpayer registry.
+  - 598f27fdb3cd750ee6489db8fcd960cf5f27ff3e — add branch registry visibility regression test.
+- Blind-index rotation was also hardened: registration now fails closed if any taxpayer/fiscal-memory row in the same workspace lacks a digest under the current key version. The rebuild command remains the supported way to fill missing versions before dropping retired keys.
+  - 44ba1ac1fc7f3600faaeb3fd2be17439bc361153 — current-version coverage guard.
+  - 7c78d7c9b21178ef8ac461f3601cb8f5c4b257f9 — incomplete rotation test.
+  - 3132baa7ff8c5ab09edc56d9320e639bd4aecc15 — key-rotation operations guide update.
+- Progress estimate: 27% (scope-based implementation estimate; no test pass rate implied). Additional work in the 26% checkpoint remains protocol-independent; no Self-TSP endpoint, invoice schema or crypto choice has been guessed.
+- All new tests from this mission remain authored but unexecuted. Current workflows do not automatically run on this branch. No current-HEAD CI success is claimed.
+
+### CURRENT NEXT ACTION
+
+1. Review WorkspaceTaxInvoiceController read/detail/download paths, including outbox document access, to confirm every taxpayer, fiscal-memory, credential, outbox and immutable-document read is bounded by the active Tenant, Workspace and allowed Branch.
+2. Review migration constraints for taxpayer/fiscal-memory/credential/document ownership and MySQL/SQLite parity; record verified gaps without running the final suite.
+3. Continue official Self-TSP research using issuing-authority documents only. The official connection PDF is currently inaccessible here; do not code protocol-specific fields or algorithms from third-party copies.
+4. Continue implementing independent import staging, internal lifecycle/audit structures and UI where their behavior can be defined without assuming the official file schema. Keep external dispatch disabled.
+5. After implementation freeze, execute the entire test and CI/security/build plan on an explicitly enabled validation path, resolve failures and re-run.
+
