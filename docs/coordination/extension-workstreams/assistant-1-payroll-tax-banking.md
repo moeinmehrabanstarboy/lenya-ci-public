@@ -462,4 +462,9 @@ The internal code and automated CI validation are complete for the tested commit
 3. Keep statutory values and policies inactive until authoritative source documents and owner approval are available.
 4. Freeze implementation, then run the requested complete SQLite/MySQL, PHPUnit, static-analysis, frontend-build and dependency/security validation as one final phase. Resolve and re-run every failure before reporting completion.
 5. Keep PR #70 Draft and hand the branch diff to the coordinator for explicit reconciliation; do not merge or alter main/development.
+## Further non-Moadian hardening — 2026-12-07 UTC
 
+- 7ff712a5340d5eb4f27859db1fb7001451bf7f8b — cheque-aging CSV export now neutralizes formula-like text cells before writing the CSV. Strict numeric literals (including negative offsets) remain numeric; untrusted text with a formula prefix is exported as text.
+- The exact payroll report aggregation from 3d676bb07085fe205b861757883282f8c04916f7 and eb4bfb9d5d52e4c663cb0b58fb15170761ed1493 was statically re-opened. The output shape remains aligned with the report page contract: dimension type/ID/name, currency, slip count, distinct employee count, and all six monetary totals; currency totals use the same exact aggregation path.
+- Existing bank CSV and cash-flow CSV export code paths were reviewed. The cash-flow export already neutralizes formula-like text; the cheque-aging export now follows the same protection.
+- No executable checks were run. The user's instruction remains to defer tests and all final validation until implementation freeze.
