@@ -385,6 +385,8 @@ export default function BankReconciliationPage() {
                                 <div className="flex flex-wrap gap-2">
                                     {item.chequeMatchable && (
                                         <button
+                                            type="button"
+                                            aria-label={'تطبیق تراکنش بانکی ' + item.id + ' با چک'}
                                             disabled={busy !== null}
                                             onClick={() => matchCheque(item)}
                                             className="rounded-md border px-3 text-sm disabled:opacity-50"
@@ -408,6 +410,8 @@ export default function BankReconciliationPage() {
                                         }
                                     />
                                     <button
+                                        type="button"
+                                        aria-label={'تطبیق تراکنش بانکی ' + item.id + ' با سند دفترکل'}
                                         disabled={busy !== null}
                                         onClick={() => match(item)}
                                         className="rounded-md border px-3 text-sm disabled:opacity-50"
@@ -449,6 +453,7 @@ export default function BankReconciliationPage() {
                                         </label>
                                         <button
                                             type="button"
+                                            aria-label={'نادیده‌گرفتن تراکنش بانکی ' + item.id}
                                             disabled={busy !== null}
                                             onClick={() => ignore(item)}
                                             className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
@@ -461,6 +466,7 @@ export default function BankReconciliationPage() {
                             {props.canManage && item.status === 'ignored' ? (
                                 <button
                                     type="button"
+                                    aria-label={'بازگرداندن تراکنش بانکی ' + item.id + ' به صف تطبیق'}
                                     disabled={busy !== null}
                                     onClick={() => restore(item)}
                                     className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
