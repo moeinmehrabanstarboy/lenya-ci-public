@@ -262,7 +262,7 @@ final class PayrollTimeEntryService
                 ->where('employee_id', $employee->id)
                 ->where('entry_date', $entryDate)
                 ->where('entry_type', $type)
-                ->whereIn('status', ['submitted', 'approved'])
+                ->where('status', '<>', 'rejected')
                 ->exists();
 
             if ($duplicate) {
