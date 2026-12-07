@@ -107,6 +107,8 @@ Do not routinely run `queue:flush`, `queue:clear`, or delete queue tables. These
 
 Scheduled recovery commands requeue stale data exports and SMS, webhook or import work. Review each record's current status and idempotency key before any manual dispatch. The SMS and webhook services apply bounded retries and persist delivery attempts; external retries must not bypass those services.
 
+The recovery commands also cover **orphaned queued work** whose initial after-commit dispatch was lost: SMS messages are eligible after 15 minutes without a worker, and data exports after one hour. Webhook deliveries already use the same 15-minute stale-queued recovery window. A recovery claim is protected by a row lock and status/attempt checks; data exports refresh their queued timestamp so a failed queue dispatch is retried later without emitting a new job on every scheduler tick. Recently queued work is left alone.
+
 If a scheduler overlap lock appears stale, first prove that no matching command is still running. Only then consider `php artisan schedule:clear-cache`. Do not clear scheduler locks while a live command may still be executing.
 
 ## Deployment checklist
