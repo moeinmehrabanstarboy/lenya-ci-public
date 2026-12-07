@@ -4,7 +4,7 @@
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Integration branch:** `development`  
 **Release branch:** `main`  
-**Status:** Four active workstream branches are authorized. Every other existing branch is frozen for new development.
+**Status:** Five active workstream branches are authorized. Every other existing branch is frozen for new development.
 
 ## 1. Authorized active branches
 
@@ -12,21 +12,22 @@ Only the following branches may receive new assistant development work:
 
 | Assistant | Responsibility | Authorized branch | Current PR |
 |---|---|---|---|
-| 1 | Payroll, insurance, tax, cheques, bank reconciliation and liquidity | `assistant-1-compliance-operations` | No open PR at audit time |
+| 1 | Payroll, insurance, tax Outbox baseline, cheques, bank reconciliation and liquidity | `assistant-1-compliance-operations` | Draft PR #70 (opened after audit) |
+| 1 (Self-TSP) | Direct Self-TSP protocol, secure credentials, invoice transport and periodic tax-record import | `assistant-1-moadian-self-tsp` | No PR yet |
 | 2 | Manufacturing, factory, costing, WIP and project accounting | `assistant-2-manufacturing-costing` | No open PR at audit time |
 | 3 | Subscription/billing, loyalty, messaging, APIs and integrations | `assistant-3-billing-customer-ux` | Draft PR #68 |
 | 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux` | Draft PR #67 |
 
-The four workstream branches are distinct and must not be used by another assistant.
+The five workstream branches are distinct and must not be used by another assistant.
 
 ## 2. Frozen branches
 
-Every branch in this repository other than the four authorized branches above, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
+Every branch in this repository other than the five authorized branches above, `development`, and `main` is **FROZEN / NOT AUTHORIZED FOR NEW DEVELOPMENT**.
 
 This includes (but is not limited to) branches with prefixes/names such as:
 - `ai-*`
 - `another-ai`
-- `assistant-*` other than the four exact authorized branch names
+- `assistant-*` other than the five exact authorized branch names
 - `feat/*`, `feature/*`, `fix/*`, `ci/*`
 - `integration/*`, `review/*`, `verify/*`, `workspace/*`, and `workspace-validation/*`
 
@@ -88,3 +89,12 @@ Every assistant must:
 6. Maintain its durable progress/recovery checkpoint after each logical step.
 
 **Owner-controlled release boundary:** `main` remains protected from assistant development. No assistant may merge to or push to `main`.
+
+
+## 8. Additional project-owner authorization — Self-TSP workstream
+
+On 2026-12-06, the project owner assigned a separate, dedicated Self-TSP implementation workstream and explicitly authorized creation of `assistant-1-moadian-self-tsp` from the current `development` head. The branch was created from commit `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`.
+
+This branch is limited to direct Self-TSP implementation, secure taxpayer credentials, official invoice transport, related fiscal-memory configuration, and periodic tax-record import. It must not continue payroll, insurance, cheque, bank-reconciliation or general finance work assigned to `assistant-1-compliance-operations`. The two branches remain independent. PR #70 remains Draft and must not be merged or modified by this workstream. No change has been made to `development` or `main`.
+
+As with all workstreams, the source branch is retained for audit. All commits for this assignment remain on `assistant-1-moadian-self-tsp`.
