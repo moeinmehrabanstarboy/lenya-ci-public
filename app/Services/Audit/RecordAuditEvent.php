@@ -80,6 +80,7 @@ class RecordAuditEvent
         'payroll.run.correction.rejected' => 'payroll_run_correction',
         'payroll.run.correction.cancelled' => 'payroll_run_correction',
         'payroll.run.correction.posted' => 'payroll_run_correction',
+        'payroll.disbursement.payables_created' => 'payroll_run',
         'payroll.period.locked' => 'payroll_period',
         'financial.account.created' => 'financial_account',
         'financial.account.updated' => 'financial_account',
@@ -242,8 +243,9 @@ class RecordAuditEvent
         'payroll.run.correction.approved' => ['original_run_id', 'created_by', 'submitted_by'],
         'payroll.run.correction.rejected' => ['original_run_id', 'reason_length'],
         'payroll.run.correction.cancelled' => ['original_run_id', 'reason_length'],
-        'payroll.run.correction.posted' => ['original_run_id', 'original_journal_entry_id', 'reversal_journal_entry_id', 'replacement_journal_entry_id', 'currency', 'line_count'],
-        'payroll.period.locked' => ['period_code', 'run_count', 'employee_count'],
+        'payroll.run.correction.posted' => ['original_run_id', 'original_journal_entry_id', 'reversal_journal_entry_id', 'replacement_journal_entry_id', 'currency', 'line_count', 'payroll_payable_adjustment_count'],
+        'payroll.disbursement.payables_created' => ['period_id', 'journal_entry_id', 'employee_count', 'payable_count', 'currency'],
+        'payroll.period.locked' => ['period_code', 'run_count', 'employee_count', 'payable_count'],
         'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
         'financial.account.updated' => ['before', 'after', 'changed_fields'],
         'financial.account.status_changed' => ['before', 'after'],
@@ -450,6 +452,22 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'tax_invoice_profile' => DB::table('tax_invoice_profiles')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -808,7 +826,7 @@ class RecordAuditEvent
             throw new AuthorizationException('The transit warehouse does not belong to this workspace.');
         }
 
-        $safeMetadata = $this->normalizeMetadata($eventKey, $metadata, $tenant, $workspace);
+        $safeMetadata = $this->normalizeMetadata($eventKey, $subjectId, $metadata, $tenant, $workspace, $actor?->getKey());
         $encodedMetadata = json_encode(
             $safeMetadata,
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
@@ -840,12 +858,283 @@ class RecordAuditEvent
      */
     private function normalizeMetadata(
         string $eventKey,
+        int $subjectId,
         array $metadata,
         Tenant $tenant,
         Workspace $workspace,
+        ?int $actorId,
     ): array {
         if (in_array($eventKey, ['tenant.switched', 'workspace.archived', 'workspace.restored'], true)) {
             return [];
+        }
+
+            return ['status' => 'draft'];
+        }
+
+            $profile = DB::table('taxpayer_profiles')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['status', 'verified_by', 'verified_at']);
+
+            if (! $profile
+                || $profile->status !== 'active'
+                || $actorId === null
+                || (int) $profile->verified_by !== $actorId
+                || $profile->verified_at === null
+                || ($metadata['status'] ?? null) !== 'active'
+                throw new InvalidArgumentException('Invalid taxpayer verification audit metadata.');
+            }
+
+            return [
+                'status' => 'active',
+            ];
+        }
+
+            $branchId = ($metadata['branch_id'] ?? null) === null
+                ? null
+                : $this->positiveIdentifier($metadata['branch_id']);
+
+            $taxpayerMatchesWorkspace = DB::table('taxpayer_profiles')
+                ->where('id', $taxpayerProfileId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists();
+
+            $branchMatchesWorkspace = $branchId === null || DB::table('branches')
+                ->where('id', $branchId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists();
+
+            if (! $taxpayerMatchesWorkspace || ! $branchMatchesWorkspace) {
+                throw new InvalidArgumentException('Invalid tax fiscal-memory audit references.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'status' => 'draft',
+            ];
+        }
+
+            $branchId = ($metadata['branch_id'] ?? null) === null
+                ? null
+                : $this->positiveIdentifier($metadata['branch_id']);
+
+            $memory = DB::table('tax_fiscal_memories')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+
+            $taxpayer = DB::table('taxpayer_profiles')
+                ->where('id', $taxpayerProfileId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->first(['verified_by', 'verified_at']);
+
+            $taxpayerIsActive = $taxpayer !== null
+                && $taxpayer->verified_by !== null
+                && $taxpayer->verified_at !== null;
+
+            if (! $memory
+                || (int) $memory->taxpayer_profile_id !== $taxpayerProfileId
+                || (int) ($memory->branch_id ?? 0) !== (int) ($branchId ?? 0)
+                || $memory->status !== 'active'
+                || $actorId === null
+                || (int) $memory->verified_by !== $actorId
+                || $memory->verified_at === null
+                || ! $taxpayerIsActive
+                || ($metadata['status'] ?? null) !== 'active'
+                throw new InvalidArgumentException('Invalid tax fiscal-memory verification audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'status' => 'active',
+            ];
+        }
+
+            $memoryMatchesWorkspace = DB::table('tax_fiscal_memories')
+                ->where('id', $fiscalMemoryId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists();
+
+            if (! is_string($secretProvider)
+                || preg_match('/^[a-z][a-z0-9._-]{1,39}$/i', $secretProvider) !== 1
+                || ! $memoryMatchesWorkspace) {
+                throw new InvalidArgumentException('Invalid tax credential audit metadata.');
+            }
+
+            return [
+                'status' => 'draft',
+            ];
+        }
+
+
+            $credential = DB::table('tax_credentials')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first([
+                    'public_certificate_fingerprint',
+                    'status',
+                    'activated_at',
+                    'activated_by',
+                ]);
+
+            $memory = DB::table('tax_fiscal_memories')
+                ->where('id', $fiscalMemoryId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+
+            $taxpayer = $memory === null ? null : DB::table('taxpayer_profiles')
+                ->where('id', $memory->taxpayer_profile_id)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->first(['verified_by', 'verified_at']);
+
+            $taxpayerIsActive = $taxpayer !== null
+                && $taxpayer->verified_by !== null
+                && $taxpayer->verified_at !== null;
+
+            if (! $credential
+                || (int) $credential->fiscal_memory_id !== $fiscalMemoryId
+                || $credential->status !== 'active'
+                || $credential->activated_at === null
+                || $actorId === null
+                || (int) $credential->activated_by !== $actorId
+                || $memory === null
+                || $memory->verified_by === null
+                || $memory->verified_at === null
+                || ! is_string($secretProvider)
+                || ! hash_equals((string) $credential->secret_provider, $secretProvider)
+                || preg_match('/\\A[a-f0-9]{64}\\z/', $fingerprint) !== 1
+                || ! hash_equals(strtolower((string) $credential->public_certificate_fingerprint), $fingerprint)
+                || ! $taxpayerIsActive
+                || ($metadata['status'] ?? null) !== 'active'
+                throw new InvalidArgumentException('Invalid tax credential activation audit metadata.');
+            }
+
+            return [
+                'status' => 'active',
+            ];
+        }
+
+
+            $credential = DB::table('tax_credentials')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+
+            $memory = DB::table('tax_fiscal_memories')
+                ->where('id', $fiscalMemoryId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+
+            $taxpayer = $memory === null ? null : DB::table('taxpayer_profiles')
+                ->where('id', $memory->taxpayer_profile_id)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->first(['verified_by', 'verified_at']);
+
+            $taxpayerIsActive = $taxpayer !== null
+                && $taxpayer->verified_by !== null
+                && $taxpayer->verified_at !== null;
+
+            if (! $credential
+                || (int) $credential->fiscal_memory_id !== $fiscalMemoryId
+                || $credential->status !== 'active'
+                || $credential->activated_at === null
+                || $credential->activated_by === null
+                || $memory === null
+                || $memory->verified_by === null
+                || $memory->verified_at === null
+                || ! $taxpayerIsActive
+                || ! is_string($secretProvider)
+                || ! hash_equals((string) $credential->secret_provider, $secretProvider)
+                || preg_match('/\A[a-f0-9]{64}\z/', $fingerprint) !== 1
+                || ! hash_equals(strtolower((string) $credential->public_certificate_fingerprint), $fingerprint)
+                || $messageLength > 1_000_000
+                || $signatureLength > 65_536) {
+                throw new InvalidArgumentException('Invalid tax credential signing audit metadata.');
+            }
+
+            return [
+            ];
+        }
+
+            $memoryMatchesWorkspace = DB::table('tax_fiscal_memories')
+                ->where('id', $fiscalMemoryId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists();
+
+            if (! $memoryMatchesWorkspace
+                || ! is_string($previousStatus)
+                || ! in_array($previousStatus, ['draft', 'active', 'expired'], true)
+                || ! is_string($reasonCode)
+                || ! in_array($reasonCode, [
+                    'operator_request',
+                    'credential_compromised',
+                    'key_rotation',
+                    'certificate_expired',
+                    'taxpayer_offboarding',
+                ], true)) {
+                throw new InvalidArgumentException('Invalid tax credential revocation audit metadata.');
+            }
+
+            return [
+                'status' => 'revoked',
+            ];
+        }
+
+            $branchId = ($metadata['branch_id'] ?? null) === null
+                ? null
+                : $this->positiveIdentifier($metadata['branch_id']);
+            $revision = $this->positiveIdentifier($metadata['revision'] ?? null);
+
+            $memory = DB::table('tax_fiscal_memories')
+                ->where('id', $fiscalMemoryId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+
+            $taxpayerMatchesWorkspace = DB::table('taxpayer_profiles')
+                ->where('id', $taxpayerProfileId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists();
+
+            $branchMatchesWorkspace = $branchId === null || DB::table('branches')
+                ->where('id', $branchId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists();
+
+            $memoryMatchesDocument = $memory !== null
+                && (int) $memory->taxpayer_profile_id === $taxpayerProfileId
+                && ($memory->branch_id === null || (int) $memory->branch_id === (int) ($branchId ?? 0));
+
+            if (! $taxpayerMatchesWorkspace
+                || ! $branchMatchesWorkspace
+                || ! $memoryMatchesDocument
+                || ! is_string($sourceType)
+                || preg_match('/\\A[a-z][a-z0-9_]{1,47}\\z/', $sourceType) !== 1
+                || ! is_string($payloadHash)
+                || preg_match('/\\A[a-f0-9]{64}\\z/i', $payloadHash) !== 1
+                || $schemaVersion !== 'lenya.tax-invoice.internal.v1') {
+                throw new InvalidArgumentException('Invalid internal tax invoice document audit metadata.');
+            }
+
+            return [
+                'branch_id' => $branchId,
+                'revision' => $revision,
+            ];
         }
 
         if (in_array($eventKey, ['workspace.role.created', 'workspace.role.deleted'], true)) {
@@ -1323,6 +1612,23 @@ class RecordAuditEvent
             }
         }
 
+        if ($eventKey === 'payroll.disbursement.payables_created') {
+            $employeeCount = $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000);
+            $payableCount = $this->boundedCount($metadata['payable_count'] ?? null, 1, 100000);
+
+            if ($payableCount !== $employeeCount) {
+                throw new InvalidArgumentException('Payroll payable audit counts must match the payslip count.');
+            }
+
+            return [
+                'period_id' => $this->positiveIdentifier($metadata['period_id'] ?? null),
+                'journal_entry_id' => $this->positiveIdentifier($metadata['journal_entry_id'] ?? null),
+                'employee_count' => $employeeCount,
+                'payable_count' => $payableCount,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
         if ($eventKey === 'payroll.period.locked') {
             $periodCode = $metadata['period_code'] ?? null;
             if (! is_string($periodCode)
@@ -1334,6 +1640,7 @@ class RecordAuditEvent
                 'period_code' => $periodCode,
                 'run_count' => $this->boundedCount($metadata['run_count'] ?? null, 1, 100000),
                 'employee_count' => $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000),
+                'payable_count' => $this->boundedCount($metadata['payable_count'] ?? null, 0, 100000),
             ];
         }
 
