@@ -66,6 +66,10 @@ Route::middleware($dashboardMiddleware)
             ->whereNumber('entry')
             ->middleware('throttle:20,1')
             ->name('workspaces.payroll.time-entries.approve');
+        Route::post('/time-entries/{entry}/reject', [WorkspacePayrollTimeEntryController::class, 'reject'])
+            ->whereNumber('entry')
+            ->middleware('throttle:20,1')
+            ->name('workspaces.payroll.time-entries.reject');
 
         Route::post('/employees', [WorkspacePayrollController::class, 'storeEmployee'])
             ->middleware('throttle:20,1')
