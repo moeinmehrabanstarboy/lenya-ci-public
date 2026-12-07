@@ -948,7 +948,7 @@ void test('business dashboards route vertical entrypoints to persisted live page
     const store = readEffectivePage(
         'resources/js/pages/verticals/store/index.tsx',
     );
-    assert.match(store, /<Head\\b/);
+    assert.ok(store.includes('<Head'));
     assert.match(store, /href|Link/);
     assert.match(store, /store|products|inventory|purchasing|sales/i);
 
@@ -974,7 +974,7 @@ void test('business dashboards route vertical entrypoints to persisted live page
                 legacyPath,
         );
         const live = read(livePath);
-        assert.match(live, /<Head\\b/);
+        assert.ok(live.includes('<Head'));
         assert.ok(live.includes('usePage()'));
         assert.ok(
             live.includes('router.post(') || live.includes('router.patch('),
@@ -988,7 +988,7 @@ void test('restaurant order operations are server-backed, responsive and accessi
     assert.ok(source.includes('usePage()'));
     assert.ok(source.includes('visibleOrders.map('));
     assert.match(source, /className="grid gap-3 sm:grid-cols-2/);
-    assert.match(source, /aria-pressed=\\{filter === value\\}/);
+    assert.ok(source.includes('aria-pressed={filter === value}'));
     assert.match(source, /role="status"/);
     assert.match(source, /aria-live="polite"/);
     assert.ok(source.includes('router.patch('));
