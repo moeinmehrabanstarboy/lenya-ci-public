@@ -38,6 +38,8 @@ class CalculatePayrollRunTest extends TestCase
 {
     use RefreshDatabase;
 
+    private ?User $ruleReviewer = null;
+
     public function test_workspace_and_branch_scoped_runs_cannot_overlap_for_same_period_and_currency(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll mixed scope prevention');
@@ -1024,7 +1026,9 @@ class CalculatePayrollRunTest extends TestCase
             ],
         ]);
 
-        return app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $rule->getKey());
+        $reviewer = $this->ruleReviewer ?? $owner;
+
+        return app(ActivatePayrollRuleSet::class)->execute($workspace, $reviewer, (int) $rule->getKey());
     }
 
     private function createInsuranceRule(Workspace $workspace, User $owner, string $version, string $startsOn, ?string $endsOn): PayrollRuleSet
@@ -1046,7 +1050,9 @@ class CalculatePayrollRunTest extends TestCase
             ],
         ]);
 
-        return app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $rule->getKey());
+        $reviewer = $this->ruleReviewer ?? $owner;
+
+        return app(ActivatePayrollRuleSet::class)->execute($workspace, $reviewer, (int) $rule->getKey());
     }
 
     /**
@@ -1070,6 +1076,15 @@ class CalculatePayrollRunTest extends TestCase
                 'business_type' => 'retail',
             ],
         );
+
+        $reviewer = User::factory()->create();
+        $tenant->users()->attach($reviewer->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($reviewer->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+        $this->ruleReviewer = $reviewer;
 
         $branch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'Main branch',
