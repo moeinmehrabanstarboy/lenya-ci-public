@@ -649,7 +649,7 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
                 ->component('workspaces/tax-invoices/submissions/show')
                 ->where('submission.internalDocument.revision', 1)
                 ->where('submission.internalDocument.taxpayerLegalName', 'فروشنده حافظه مالیاتی')
-                ->where('submission.internalDocument.fiscalMemoryIdentifierMasked', '••••0001')
+                ->where('submission.internalDocument.fiscalMemoryIdentifierMasked', '••••-001')
                 ->where('submission.internalDocument.officialSchemaVersion', null)
             );
 
