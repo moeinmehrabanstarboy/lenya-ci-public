@@ -694,7 +694,4 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
             $this->assertArrayHasKey('fiscal_memory_id', $exception->errors());
         }
     }
-
-
-
 }
