@@ -545,6 +545,155 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         );
     }
 
+
+    public function test_worker_sends_only_an_approved_provider_snapshot_and_persists_receipt_to_its_attempt(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $profileId = $this->createProfile($owner, $workspace);
+        $memoryId = $this->createVerifiedMemory($owner, $workspace, $profileId);
+        $credentialId = $this->createActiveCredential($owner, $workspace, $memoryId);
+        $submissionId = $this->createSubmission($owner, $workspace, $profileId);
+        $this->useAvailableTestProvider();
+
+        app(AssignTaxInvoiceSubmissionFiscalMemory::class)->execute(
+            $workspace,
+            $owner,
+            $submissionId,
+            $memoryId,
+            $credentialId,
+        );
+
+        $invoiceUid = (string) DB::table('tax_invoice_outbox')->where('id', $submissionId)->value('invoice_uid');
+        $providerInvoice = [
+            'header' => [
+                'taxid' => 'TAX-ASSIGNMENT-TEST',
+                'indatim' => '20261207143000',
+                'inty' => '1',
+                'inno' => '0000000001',
+                'inp' => '1',
+                'ins' => '1',
+                'tob' => '2',
+            ],
+            'body' => [[
+                'sstid' => '1234567890123',
+                'sstt' => 'Test product',
+                'am' => '1',
+                'mu' => 'H87',
+                'fee' => '1000.00',
+                'prdis' => '1000.00',
+                'dis' => '0.00',
+                'adis' => '1000.00',
+                'vra' => '0',
+                'vam' => '0.00',
+            ]],
+        ];
+        $snapshot = [
+            'snapshot_schema' => 'lenya.tax_invoice_provider.v1',
+            'provider_invoice' => $providerInvoice,
+            'provider_schema_version' => 'RC_TICS.IS_V1.1',
+            'provenance' => [
+                'source' => 'server_reviewed_provider_invoice',
+                'official_schema_verified' => true,
+                'external_submission_performed' => false,
+            ],
+        ];
+        $snapshotJson = json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        DB::table('tax_invoice_outbox')->where('id', $submissionId)->update([
+            'payload_ciphertext' => Crypt::encryptString($snapshotJson),
+            'payload_hash' => hash('sha256', $snapshotJson),
+            'provider_schema_verified_at' => now(),
+        ]);
+
+        $serverPrivateKey = openssl_pkey_new([
+            'private_key_type' => OPENSSL_KEYTYPE_RSA,
+            'private_key_bits' => 4096,
+        ]);
+        $this->assertNotFalse($serverPrivateKey);
+        $serverKeyDetails = openssl_pkey_get_details($serverPrivateKey);
+        $this->assertIsArray($serverKeyDetails);
+        $serverPublicKeyPem = (string) $serverKeyDetails['key'];
+        $serverPublicKeyDer = base64_decode(
+            preg_replace('/-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\\s+/', '', $serverPublicKeyPem) ?? '',
+            true,
+        );
+        $this->assertIsString($serverPublicKeyDer);
+
+        $encryptionKeyId = 'a6a6a6a6-a6a6-46a6-86a6-a6a6a6a6a6a6';
+        $providerReference = 'b7b7b7b7-b7b7-47b7-87b7-b7b7b7b7b7b7';
+        $jwtPart = static fn (string $value): string => rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
+        $token = $jwtPart('{"alg":"RS256","typ":"JWT"}').'.'
+            .$jwtPart(json_encode(['exp' => time() + 3600], JSON_THROW_ON_ERROR))
+            .'.signature';
+
+        Http::fake([
+            'https://tp.tax.gov.ir/req/api/self-tsp/sync/GET_SERVER_INFORMATION' => Http::response([
+                'result' => [
+                    'packetType' => 'SERVER_INFORMATION',
+                    'data' => [
+                        'serverTime' => time(),
+                        'publicKeys' => [[
+                            'id' => $encryptionKeyId,
+                            'algorithm' => 'RSA',
+                            'purpose' => 1,
+                            'key' => base64_encode($serverPublicKeyDer),
+                        ]],
+                    ],
+                ],
+            ], 200),
+            'https://tp.tax.gov.ir/req/api/self-tsp/sync/GET_TOKEN' => Http::response([
+                'result' => [
+                    'packetType' => 'TOKEN_RESULT',
+                    'data' => ['token' => $token, 'expiresIn' => time() + 3600],
+                ],
+            ], 200),
+            'https://tp.tax.gov.ir/req/api/self-tsp/async/normal-enqueue' => Http::response([
+                'result' => [[
+                    'uid' => $invoiceUid,
+                    'referenceNumber' => $providerReference,
+                    'errorCode' => null,
+                    'errorDetail' => null,
+                ]],
+            ], 200),
+        ]);
+
+        config([
+            'tax.self_tsp.enabled' => true,
+            'tax.self_tsp.protocol_approved' => true,
+            'tax.self_tsp.environment' => 'sandbox',
+            'tax.self_tsp.username' => 'sandbox-test-user',
+            'tax.self_tsp.sandbox_base_url' => 'https://tp.tax.gov.ir/req',
+            'tax.self_tsp.client_type' => 'self-tsp',
+            'tax.self_tsp.timeout' => 20,
+        ]);
+
+        $job = new DispatchTaxInvoiceSubmission(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $submissionId,
+        );
+        app()->call([$job, 'handle']);
+
+        $attempt = DB::table('tax_invoice_submission_attempts')
+            ->where('submission_id', $submissionId)
+            ->first();
+        $submission = DB::table('tax_invoice_outbox')->where('id', $submissionId)->first();
+
+        $this->assertNotNull($attempt);
+        $this->assertSame('succeeded', $attempt->status);
+        $this->assertSame('queued', $submission->status);
+        $this->assertSame($providerReference, $attempt->provider_tracking_id);
+        $this->assertSame($providerReference, $submission->provider_tracking_id);
+        $this->assertNotNull($attempt->request_trace_id);
+        $this->assertNotNull($attempt->dispatched_at);
+
+        Http::assertSent(fn ($request): bool =>
+            $request->url() === 'https://tp.tax.gov.ir/req/api/self-tsp/async/normal-enqueue'
+            && $request->header('requestTraceId')[0] === $attempt->request_trace_id
+            && $request['packets'][0]['uid'] === $invoiceUid
+            && $request['packets'][0]['retry'] === false
+        );
+    }
+
     public function test_worker_refuses_internal_snapshot_without_server_approved_provider_schema(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
