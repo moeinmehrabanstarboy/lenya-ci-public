@@ -1,0 +1,73 @@
+<?php
+
+namespace Tests\\Unit\\Tax;
+
+use App\\Services\\Tax\\Protocol\\TaxMoadianV11InvoiceSchemaNormalizer;
+use InvalidArgumentException;
+use Tests\\TestCase;
+
+class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
+{
+    public function test_missing_header_body_and_payment_parameters_are_serialized_as_null(): void
+    {
+        $invoice = (new TaxMoadianV11InvoiceSchemaNormalizer())->normalize([
+            'header' => ['taxid' => 'A111220E1B9155CB1F18C7'],
+            'body' => [['sstid' => '1234567890123', 'am' => 1]],
+        ]);
+
+        $this->assertSame('A111220E1B9155CB1F18C7', $invoice['header']['taxid']);
+        $this->assertNull($invoice['header']['indatim']);
+        $this->assertNull($invoice['header']['tax17']);
+        $this->assertSame('1234567890123', $invoice['body'][0]['sstid']);
+        $this->assertNull($invoice['body'][0]['vra']);
+        $this->assertNull($invoice['body'][0]['tsstam']);
+        $this->assertNull($invoice['payments']);
+    }
+
+    public function test_all_historical_payment_parameters_are_present_and_missing_values_are_null(): void
+    {
+        $invoice = (new TaxMoadianV11InvoiceSchemaNormalizer())->normalize([
+            'header' => [],
+            'body' => [['sstid' => '1234567890123']],
+            'payments' => [['iinn' => 125036, 'pdt' => '1665490061447']],
+        ]);
+
+        $this->assertSame(7, count($invoice['payments'][0]));
+        $this->assertSame(125036, $invoice['payments'][0]['iinn']);
+        $this->assertNull($invoice['payments'][0]['acn']);
+        $this->assertSame('1665490061447', $invoice['payments'][0]['pdt']);
+    }
+
+    public function test_unknown_fields_are_rejected_instead_of_silently_sent(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new TaxMoadianV11InvoiceSchemaNormalizer())->normalize([
+            'header' => ['taxid' => 'TAX-ID', 'unexpectedField' => 'value'],
+            'body' => [['sstid' => '1234567890123']],
+        ]);
+    }
+
+    public function test_non_object_lines_and_non_list_payments_are_rejected(): void
+    {
+        $normalizer = new TaxMoadianV11InvoiceSchemaNormalizer();
+
+        try {
+            $normalizer->normalize([
+                'header' => [],
+                'body' => ['not-an-object'],
+            ]);
+            $this->fail('A non-object invoice line must be rejected.');
+        } catch (InvalidArgumentException) {
+            $this->assertTrue(true);
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $normalizer->normalize([
+            'header' => [],
+            'body' => [['sstid' => '1234567890123']],
+            'payments' => ['iinn' => 125036],
+        ]);
+    }
+}
