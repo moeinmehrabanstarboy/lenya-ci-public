@@ -313,6 +313,93 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             ->count());
     }
 
+
+    public function test_ambiguous_attempt_reconciliation_job_inquires_provider_and_applies_final_acceptance(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        [$submissionId, $claim, $fiscalId, $uid] = $this->assignedDispatchedSubmission($owner, $workspace);
+        $providerReference = (string) str()->uuid();
+        $confirmationReference = (string) str()->uuid();
+
+        DB::table('tax_invoice_submission_attempts')->where('attempt_uuid', $claim['attempt_uuid'])
+            ->update(['status' => 'reconciliation_required']);
+        DB::table('tax_invoice_outbox')->where('id', $submissionId)->update([
+            'status' => 'reconciliation_required',
+            'dispatch_lease_token' => null,
+            'dispatch_locked_until' => null,
+        ]);
+
+        config([
+            'tax.self_tsp.enabled' => true,
+            'tax.self_tsp.protocol_approved' => true,
+            'tax.self_tsp.environment' => 'sandbox',
+            'tax.self_tsp.username' => 'sandbox-test-user',
+            'tax.self_tsp.sandbox_base_url' => 'https://tp.tax.gov.ir/req',
+            'tax.self_tsp.client_type' => 'self-tsp',
+            'tax.self_tsp.timeout' => 20,
+        ]);
+
+        $jwtPart = static fn (string $value): string => rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
+        $token = $jwtPart('{"alg":"RS256","typ":"JWT"}').'.'
+            .$jwtPart(json_encode(['exp' => time() + 3600], JSON_THROW_ON_ERROR))
+            .'.signature';
+
+        Http::fake([
+            'tp.tax.gov.ir/*' => Http::sequence()
+                ->push([
+                    'result' => [
+                        'packetType' => 'TOKEN_RESULT',
+                        'data' => ['token' => $token, 'expiresIn' => time() + 3600],
+                    ],
+                ], 200)
+                ->push([
+                    'result' => [
+                        'packetType' => 'INQUIRY_RESULT',
+                        'data' => [[
+                            'uid' => $uid,
+                            'referenceNumber' => $providerReference,
+                            'status' => 'SUCCESS',
+                            'packetType' => 'INVOICE.V01',
+                            'fiscalId' => $fiscalId,
+                            'data' => [
+                                'taxResult' => 'SUCCESS',
+                                'confirmationReferenceId' => $confirmationReference,
+                            ],
+                        ]],
+                    ],
+                ], 200),
+        ]);
+
+        $job = new ReconcileTaxInvoiceSubmission(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $submissionId,
+            $claim['attempt_uuid'],
+        );
+        app()->call([$job, 'handle']);
+
+        $attempt = DB::table('tax_invoice_submission_attempts')
+            ->where('attempt_uuid', $claim['attempt_uuid'])
+            ->first();
+        $submission = DB::table('tax_invoice_outbox')
+            ->where('id', $submissionId)
+            ->first();
+
+        $this->assertSame('provider_accepted', $attempt->status);
+        $this->assertSame($providerReference, $attempt->provider_tracking_id);
+        $this->assertSame($confirmationReference, $attempt->provider_confirmation_reference_id);
+        $this->assertSame('accepted', $submission->status);
+        $this->assertSame($confirmationReference, $submission->provider_confirmation_reference_id);
+        $this->assertNull($attempt->next_inquiry_at);
+
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request): bool =>
+            str_contains($request->url(), '/sync/INQUIRY_BY_UID')
+            && $request['invoices'][0]['uid'] === $uid
+            && $request['invoices'][0]['fiscalId'] === $fiscalId
+        );
+    }
+
     public function test_ambiguous_attempt_pending_inquiry_stays_quarantined_and_schedules_next_check(): void
     {
         [$owner, , $workspace] = $this->business();
