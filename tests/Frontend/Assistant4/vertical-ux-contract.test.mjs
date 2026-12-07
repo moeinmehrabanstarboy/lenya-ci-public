@@ -175,7 +175,7 @@ void test('Store returns support bounded partial quantities and require server-s
 
     assert.ok(page.includes('purchase_return_quantity_${row.id}_${line.id}'));
     assert.ok(page.includes('sale_return_quantity_${row.id}_${line.id}'));
-    assert.ok(page.includes('max={available}'));
+    assert.match(page, /max=\{\s*available\s*\}/);
     assert.ok(page.includes('flex min-w-[15rem] flex-col gap-2'));
     assert.ok(page.includes('line.quantity > line.available'));
     assert.ok(page.includes('line.quantity.toFixed(4)'));
@@ -245,7 +245,7 @@ void test('Store return financial controls are permission-gated and use the matc
     assert.ok(page.includes('incomeCategories.map'));
     assert.ok(page.includes('expenseCategories.map'));
     assert.ok(
-        page.includes('financial_account_id: Number(financialAccountId)'),
+        /financial_account_id:\s*Number\(\s*financialAccountId\s*,?\s*\)/.test(page),
     );
     assert.ok(page.includes('afterSuccess?: () => void'));
     assert.ok(
@@ -738,9 +738,7 @@ void test('Shared operations omit inventory valuation and order prices without f
         ),
     );
     assert.ok(
-        page.includes(
-            "...(canViewFinancials ? [{ key: 'total_amount', label: 'جمع سند' }] : [])",
-        ),
+        /\.\.\.\(canViewFinancials\s*\?\s*\[\s*\{\s*key: 'total_amount',\s*label: 'جمع سند',?\s*\}\s*,?\s*\]\s*:\s*\[\s*\]\s*\)/.test(page),
     );
 });
 
@@ -919,9 +917,7 @@ void test('Restaurant and Gaming payment guards compare exact decimal strings', 
     );
 
     assert.ok(
-        restaurant.includes(
-            "import { compareDecimalAmounts } from '@/lib/finance';",
-        ),
+        /import \{[^}]*compareDecimalAmounts[^}]*\} from '@\/lib\/finance';/.test(restaurant),
     );
     assert.ok(restaurant.includes("compareDecimalAmounts(amount, '0')"));
     assert.ok(
@@ -1198,13 +1194,9 @@ void test('Shared Operations receipt and return quantities use exact four-decima
             "import { compareDecimalAmounts, remainingDecimalAmount } from '@/lib/finance';",
         ),
     );
-    assert.ok(
-        page.includes(
-            'remainingDecimalAmount(\n                                                                    scalarString(line.quantity),',
-        ) ||
-            page.includes(
-                "remainingDecimalAmount(\n                                                                    scalarString(line.quantity ?? '0'),",
-            ),
+    assert.match(
+        page,
+        /remainingDecimalAmount\(\s*scalarString\(line\.quantity(?:\s*\?\?\s*'0')?\)\s*,/,
     );
     assert.ok(page.includes("scalarString(line.received_quantity ?? '0')"));
     assert.ok(page.includes("scalarString(line.returned_quantity ?? '0')"));
@@ -1245,9 +1237,7 @@ void test('Gaming end-session locks the linked in-session reservation before the
     );
     assert.ok(endSession.includes("$reservation->status !== 'in_session'"));
     assert.ok(
-        endSession.includes(
-            "->where('id', $reservation->id)\n                        ->update(['status' => 'completed'",
-        ),
+        /->where\('id', \$reservation->id\)\s*->update\(\['status' => 'completed'/.test(endSession),
     );
     assert.ok(
         !endSession.includes(
@@ -1452,9 +1442,7 @@ void test('Gaming omits tariff, package and catalog service prices without finan
     assert.ok(page.includes('const financialPriceLabel ='));
     assert.ok(page.includes('نیازمند مجوز مشاهده مالی'));
     assert.ok(
-        page.includes(
-            'financialPriceLabel(\n                                                                    tariff.rate_amount',
-        ),
+        /financialPriceLabel\(\s*tariff\.rate_amount\s*,/.test(page),
     );
     assert.ok(
         page.includes(
@@ -1543,9 +1531,7 @@ void test('Gaming end-session locks a linked in-session waitlist entry before th
         ),
     );
     assert.ok(
-        endSession.includes(
-            "->where('id', $waitlistEntry->id)\n                    ->update([\n                        'status' => 'completed'",
-        ),
+        /->where\('id', \$waitlistEntry->id\)\s*->update\(\[\s*'status' => 'completed'/.test(endSession),
     );
 });
 
