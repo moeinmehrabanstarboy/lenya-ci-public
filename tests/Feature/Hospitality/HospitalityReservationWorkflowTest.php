@@ -508,7 +508,7 @@ class HospitalityReservationWorkflowTest extends TestCase
             'task_id' => $task->id,
             'from_status' => null,
             'to_status' => 'pending',
-            'idempotency_key' => $taskPayload['idempotency_key'],
+            'idempotency_key' => hash('sha256', 'hospitality.task.created:'.$taskPayload['idempotency_key']),
         ]);
         $this->assertHospitalityAuditBranch(
             $tenant->getKey(),
