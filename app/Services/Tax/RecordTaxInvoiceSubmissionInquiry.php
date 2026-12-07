@@ -35,6 +35,7 @@ final class RecordTaxInvoiceSubmissionInquiry
         $referenceNumber = $result['referenceNumber'] ?? null;
         $providerStatus = $result['status'] ?? null;
         $taxResult = $result['taxResult'] ?? null;
+        $confirmationReferenceId = $result['confirmationReferenceId'] ?? null;
 
         if (! is_string($uid) || ! Str::isUuid($uid)) {
             throw new InvalidArgumentException('A valid invoice UID is required for status persistence.');
@@ -52,6 +53,15 @@ final class RecordTaxInvoiceSubmissionInquiry
             throw new InvalidArgumentException('A successful invoice inquiry must contain taxResult=SUCCESS.');
         }
 
+        if ($confirmationReferenceId !== null
+            && (! is_string($confirmationReferenceId) || ! Str::isUuid($confirmationReferenceId))) {
+            throw new InvalidArgumentException('The provider confirmation reference is invalid.');
+        }
+
+        if ($providerStatus === 'SUCCESS' && $confirmationReferenceId === null) {
+            throw new InvalidArgumentException('A successful tax acceptance must include its confirmation reference ID.');
+        }
+
         $targetStatus = match ($providerStatus) {
             'PENDING' => 'submitted',
             'SUCCESS' => 'accepted',
@@ -65,6 +75,7 @@ final class RecordTaxInvoiceSubmissionInquiry
             $referenceNumber,
             $providerStatus,
             $taxResult,
+            $confirmationReferenceId,
             $targetStatus,
         ): void {
             $lockedWorkspace = Workspace::query()
@@ -84,6 +95,18 @@ final class RecordTaxInvoiceSubmissionInquiry
                 throw new RuntimeException('The inquiry UID does not match an outbox record in the active tenant.');
             }
 
+            if (! in_array((string) $submission->provider_key, ['unconfigured', 'self-tsp-v1.1'], true)) {
+                throw new RuntimeException('The inquiry provider does not own this tax invoice outbox record.');
+            }
+
+            $storedConfirmationReferenceId = $submission->provider_confirmation_reference_id ?? null;
+
+            if ($storedConfirmationReferenceId !== null
+                && $confirmationReferenceId !== null
+                && ! hash_equals((string) $storedConfirmationReferenceId, $confirmationReferenceId)) {
+                throw new RuntimeException('The provider returned a different confirmation reference for an already confirmed invoice.');
+            }
+
             if ($submission->status === 'cancelled' || $submission->cancelled_at !== null) {
                 throw new RuntimeException('A locally cancelled invoice cannot be updated from a provider inquiry.');
             }
@@ -98,6 +121,19 @@ final class RecordTaxInvoiceSubmissionInquiry
 
             if (in_array($currentStatus, ['accepted', 'rejected_by_provider'], true)) {
                 if ($currentStatus === $targetStatus) {
+                    if ($currentStatus === 'accepted'
+                        && $storedConfirmationReferenceId === null
+                        && $confirmationReferenceId !== null) {
+                        DB::table('tax_invoice_outbox')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $lockedWorkspace->getKey())
+                            ->where('id', $submission->id)
+                            ->update([
+                                'provider_confirmation_reference_id' => $confirmationReferenceId,
+                                'updated_at' => now(),
+                            ]);
+                    }
+
                     return;
                 }
 
@@ -130,6 +166,7 @@ final class RecordTaxInvoiceSubmissionInquiry
                     'status' => $targetStatus,
                     'provider_key' => 'self-tsp-v1.1',
                     'provider_tracking_id' => $referenceNumber ?? $submission->provider_tracking_id,
+                    'provider_confirmation_reference_id' => $confirmationReferenceId ?? $submission->provider_confirmation_reference_id,
                     'submitted_at' => in_array($targetStatus, ['submitted', 'accepted', 'rejected_by_provider'], true)
                         ? ($submission->submitted_at ?? now())
                         : $submission->submitted_at,
