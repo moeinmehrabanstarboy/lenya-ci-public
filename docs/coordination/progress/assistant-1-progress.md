@@ -343,3 +343,18 @@ These workflows were already triggered by the existing PR/push activity; no new 
 
 ### NEXT ACTION
 Perform a focused implementation-only review of payroll calculation boundaries and correction flows, then cheque maturity/settlement/reminder and bank-reconciliation edge cases. Fix concrete defects found without running the full test suite. Continue with branch-level privacy/authorization and UI/operations gaps. Only after all non-Moadian implementation work is frozen, run the final full validation matrix and remediate every actionable failure.
+
+## Non-Moadian implementation continuation — 2026-12-07
+
+- Owner priority reaffirmed: finish payroll, social insurance/salary-tax infrastructure, cheque lifecycle/maturity, bank reconciliation/liquidity, security, UI/accessibility and operations first. Live Moadian Self-TSP work remains deferred. Existing tax-profile/snapshot/Outbox code stays protected and external provider dispatch remains disabled.
+- Latest branch HEAD: `d382e44ff597371b21204d11e79b494a2ff39169`.
+- `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`; `development` remains `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`. Neither was modified. PR #70 remains Draft/open/unmerged and coordinator-owned.
+- `8fc51bf8f20be5ff774ed8a36dce85d2ed8a89c4`: fixed a mismatch between cheque registration and settlement currency rules. Registration permitted either cheque-currency or workspace-base-currency bank accounts, while both settlement paths required exact cheque currency. Registration now canonicalizes and validates a positive FX rate; single and multi-document settlement use the same allowed bank-account currency contract and verify the stored exchange-rate snapshot. Automated tests are deliberately deferred to final validation.
+- `b3c78fa093f640c06832179fb717ec241863502b`: payroll contract termination now validates the selected last working day against the Workspace organization's local date, rather than the application/server date. Immediate termination state uses the same local-date boundary.
+- `d382e44ff597371b21204d11e79b494a2ff39169`: scheduled contract-termination finalization now calculates eligibility and current/future contract coverage using each Workspace's timezone. Its bounded candidate window includes the possible next UTC date for positive-offset timezones, then rechecks eligibility against the actual local date inside the transaction. Candidate ordering is by oldest termination date first to avoid starvation.
+- These are implementation commits only; no tests, formatter, static analysis, build or local runtime execution is claimed. Final validation remains deferred until the remaining implementation review reaches feature freeze.
+- Known external/owner gates are unchanged: official current insurance tables and approved application rules; full authoritative interpretation of the current salary-tax provisions; approved policies for leave, absence, overtime and partial-period calculation; an approved FX source/provenance contract; operational decisions and a disposable-DB backup/restore rehearsal; local WAMP/browser acceptance.
+- Moadian integration is explicitly not part of this active continuation.
+
+### NEXT ACTION
+Continue implementation-only review of payroll rule lifecycle, payroll run/period semantics, contract reactivation/termination races, cheque transitions and settlement/reversal edge cases, bank reconciliation import/matching, and branch-scoped read/download surfaces. Fix concrete defects with focused commits. Then complete UI/accessibility and operations gaps. Keep the final test matrix deferred until implementation freeze.
