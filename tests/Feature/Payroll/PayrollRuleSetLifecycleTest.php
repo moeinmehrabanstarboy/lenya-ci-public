@@ -80,8 +80,10 @@ class PayrollRuleSetLifecycleTest extends TestCase
             ],
         ]);
 
+        $reviewer = $this->createIndependentReviewer($tenant, $workspace);
+
         try {
-            app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $ruleSet->getKey());
+            app(ActivatePayrollRuleSet::class)->execute($workspace, $reviewer, (int) $ruleSet->getKey());
             $this->fail('A draft without official evidence must not become active.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('source_reference', $exception->errors());
@@ -117,8 +119,10 @@ class PayrollRuleSetLifecycleTest extends TestCase
             ],
         ]);
 
+        $reviewer = $this->createIndependentReviewer($tenant, $workspace);
+
         try {
-            app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $ruleSet->getKey());
+            app(ActivatePayrollRuleSet::class)->execute($workspace, $reviewer, (int) $ruleSet->getKey());
             $this->fail('A non-official HTTP source must not activate statutory rules.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('source_url', $exception->errors());
@@ -136,6 +140,7 @@ class PayrollRuleSetLifecycleTest extends TestCase
         app(CurrentTenant::class)->set($tenant);
 
         $creator = app(CreatePayrollRuleSet::class);
+        $reviewer = $this->createIndependentReviewer($tenant, $workspace);
         $first = $creator->execute($workspace, $owner, [
             'rule_type' => 'social_insurance',
             'version' => 'insurance-1',
@@ -153,7 +158,7 @@ class PayrollRuleSetLifecycleTest extends TestCase
             ],
         ]);
 
-        app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $first->getKey());
+        app(ActivatePayrollRuleSet::class)->execute($workspace, $reviewer, (int) $first->getKey());
 
         $second = $creator->execute($workspace, $owner, [
             'rule_type' => 'social_insurance',
@@ -172,7 +177,7 @@ class PayrollRuleSetLifecycleTest extends TestCase
         ]);
 
         try {
-            app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $second->getKey());
+            app(ActivatePayrollRuleSet::class)->execute($workspace, $reviewer, (int) $second->getKey());
             $this->fail('Overlapping active statutory rule intervals must be rejected.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('effective_from', $exception->errors());
@@ -222,6 +227,25 @@ class PayrollRuleSetLifecycleTest extends TestCase
             'status' => 'draft',
             'reviewed_by' => null,
         ]);
+
+        try {
+            DB::table('payroll_rule_sets')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $draft->getKey())
+                ->update([
+                    'status' => 'active',
+                    'source_authority' => 'سازمان تأمین اجتماعی',
+                    'source_reference' => 'PAYROLL-DIRECT-REVIEW',
+                    'source_url' => 'https://tamin.ir/official-rule',
+                    'source_document_date' => '2026-03-21',
+                    'reviewed_by' => $owner->getKey(),
+                    'reviewed_at' => now(),
+                ]);
+            $this->fail('A raw database transition must not allow the creator to self-approve statutory rules.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('independent reviewer', strtolower($exception->getMessage()));
+        }
 
         try {
             DB::table('payroll_rule_sets')->insert([
@@ -281,7 +305,8 @@ class PayrollRuleSetLifecycleTest extends TestCase
             ],
         ]);
 
-        $active = app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $ruleSet->getKey());
+        $reviewer = $this->createIndependentReviewer($tenant, $workspace);
+        $active = app(ActivatePayrollRuleSet::class)->execute($workspace, $reviewer, (int) $ruleSet->getKey());
         $this->assertSame('active', $active->status);
 
         try {
@@ -379,6 +404,54 @@ class PayrollRuleSetLifecycleTest extends TestCase
             'employer_rate' => '0',
             'overtime_exemption' => true,
         ]);
+    }
+
+    public function test_rule_creator_cannot_activate_own_statutory_rules(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('Payroll self approval prevention');
+        app(CurrentTenant::class)->set($tenant);
+
+        $ruleSet = app(CreatePayrollRuleSet::class)->execute($workspace, $owner, [
+            'rule_type' => 'social_insurance',
+            'version' => 'insurance-self-review-denied',
+            'name' => 'قواعد بیمه نیازمند بررسی مستقل',
+            'effective_from' => '2026-03-21',
+            'source_authority' => 'سازمان تأمین اجتماعی',
+            'source_reference' => 'PAYROLL-SELF-REVIEW',
+            'source_document_date' => '2026-03-21',
+            'source_url' => 'https://tamin.ir/official-rule',
+            'rules' => [
+                'base_salary_insurable' => true,
+                'employee_rate' => '0',
+                'employer_rate' => '0',
+            ],
+        ]);
+
+        try {
+            app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $ruleSet->getKey());
+            $this->fail('The rule creator must not activate their own statutory rule set.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('reviewed_by', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('payroll_rule_sets', [
+            'id' => $ruleSet->getKey(),
+            'status' => 'draft',
+            'reviewed_by' => null,
+        ]);
+    }
+
+    private function createIndependentReviewer(Tenant $tenant, Workspace $workspace): User
+    {
+        $reviewer = User::factory()->create();
+        $tenant->users()->attach($reviewer->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($reviewer->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+
+        return $reviewer;
     }
 
     /**
