@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -78,6 +79,7 @@ function formatDate(value: string | null): string {
 }
 
 export default function TaxRegistrationRegistryPage(props: Props) {
+    const [notice, setNotice] = useState('');
     const taxpayerForm = useForm({
         seller_legal_name: '',
         taxpayer_identifier: '',
@@ -104,7 +106,10 @@ export default function TaxRegistrationRegistryPage(props: Props) {
             '/workspaces/' + props.workspace.id + '/tax-invoices/registry/taxpayers',
             {
                 preserveScroll: true,
-                onSuccess: () => taxpayerForm.reset(),
+                onSuccess: () => {
+                    taxpayerForm.reset();
+                    setNotice('پروفایل مؤدی با موفقیت ثبت شد.');
+                },
             },
         );
     }
@@ -115,7 +120,10 @@ export default function TaxRegistrationRegistryPage(props: Props) {
             '/workspaces/' + props.workspace.id + '/tax-invoices/registry/fiscal-memories',
             {
                 preserveScroll: true,
-                onSuccess: () => memoryForm.reset(),
+                onSuccess: () => {
+                    memoryForm.reset();
+                    setNotice('حافظه مالیاتی با موفقیت ثبت شد.');
+                },
             },
         );
     }
@@ -127,6 +135,15 @@ export default function TaxRegistrationRegistryPage(props: Props) {
                 dir="rtl"
                 className="mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
+                {notice ? (
+                    <section
+                        role="status"
+                        aria-live="polite"
+                        className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm"
+                    >
+                        {notice}
+                    </section>
+                ) : null}
                 <header className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <Link
@@ -473,7 +490,10 @@ export default function TaxRegistrationRegistryPage(props: Props) {
                                             '/credentials',
                                         {
                                             preserveScroll: true,
-                                            onSuccess: () => credentialForm.reset(),
+                                            onSuccess: () => {
+                                                credentialForm.reset();
+                                                setNotice('ارجاع اعتبارنامه با موفقیت ثبت شد.');
+                                            },
                                         },
                                     );
                                 }}
