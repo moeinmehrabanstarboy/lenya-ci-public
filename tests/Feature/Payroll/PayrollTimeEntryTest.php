@@ -13,6 +13,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -22,7 +23,7 @@ class PayrollTimeEntryTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_owner_can_record_and_approve_attendance_leave_and_overtime_inputs(): void
+    public function test_owner_can_record_and_approve_attendance_leave_absence_and_overtime_inputs(): void
     {
         [$owner, $tenant, $workspace, $branch, $employee, $period] = $this->createPayrollContext();
         $service = app(PayrollTimeEntryService::class);
@@ -44,6 +45,15 @@ class PayrollTimeEntryTest extends TestCase
             'leave_type' => 'annual',
             'is_paid' => true,
             'idempotency_key' => 'pay-time-leave-00001',
+        ]);
+        $absenceId = $service->create($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'employee_id' => $employee->getKey(),
+            'entry_type' => 'absence',
+            'entry_date' => '2026-01-08',
+            'minutes' => 120,
+            'note' => 'ثبت غیبت',
+            'idempotency_key' => 'pay-time-absence-0001',
         ]);
         $overtimeId = $service->create($workspace, $owner, [
             'period_id' => $period->getKey(),
@@ -71,12 +81,20 @@ class PayrollTimeEntryTest extends TestCase
             'minutes' => 240,
         ]);
         $this->assertDatabaseHas('payroll_time_entries', [
+            'id' => $absenceId,
+            'entry_type' => 'absence',
+            'minutes' => 120,
+            'leave_type' => null,
+            'is_paid' => null,
+        ]);
+        $this->assertDatabaseHas('payroll_time_entries', [
             'id' => $overtimeId,
             'entry_type' => 'overtime',
             'minutes' => 90,
         ]);
 
         $service->approve($workspace, $owner, $attendanceId);
+        $service->approve($workspace, $owner, $absenceId);
         $this->assertDatabaseHas('payroll_time_entries', [
             'id' => $attendanceId,
             'status' => 'approved',
@@ -92,9 +110,22 @@ class PayrollTimeEntryTest extends TestCase
             'subject_type' => 'payroll_time_entry',
             'subject_id' => $attendanceId,
         ]);
+        $this->assertDatabaseHas('audit_events', [
+            'event_key' => 'payroll.time_entry.approved',
+            'subject_type' => 'payroll_time_entry',
+            'subject_id' => $absenceId,
+        ]);
 
         $pageData = $service->pageData($workspace, $owner);
-        $this->assertCount(3, $pageData['entries']);
+        $this->assertCount(4, $pageData['entries']);
+        $this->assertSame('کارمند آزمون', $pageData['entries'][0]['employeeName']);
+        $this->assertSame('کارمند آزمون', $pageData['employees'][0]['name']);
+        $storedEmployeeName = (string) DB::table('payroll_employees')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $employee->getKey())
+            ->value('full_name');
+        $this->assertNotSame($storedEmployeeName, $pageData['entries'][0]['employeeName']);
         $this->assertTrue($pageData['canManage']);
 
         $this->actingAs($owner)
@@ -103,7 +134,7 @@ class PayrollTimeEntryTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('workspaces/payroll/time-entries/index')
                 ->where('canManage', true)
-                ->has('entries', 3)
+                ->has('entries', 4)
                 ->has('employees', 1)
             );
     }
@@ -137,6 +168,178 @@ class PayrollTimeEntryTest extends TestCase
         }
 
         $this->assertDatabaseCount('payroll_time_entries', 1);
+    }
+
+    public function test_rejected_time_entry_can_be_replaced_without_losing_its_audit_history(): void
+    {
+        [$owner, $tenant, $workspace, , $employee, $period] = $this->createPayrollContext('Payroll rejected entry replacement');
+        $service = app(PayrollTimeEntryService::class);
+
+        $firstId = $service->create($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'employee_id' => $employee->getKey(),
+            'entry_type' => 'attendance',
+            'entry_date' => '2026-01-08',
+            'minutes' => 480,
+            'idempotency_key' => 'pay-time-rejected-first-001',
+        ]);
+
+        $service->reject($workspace, $owner, $firstId, 'مقدار حضور ثبت‌شده نیازمند اصلاح است.');
+
+        $replacementId = $service->create($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'employee_id' => $employee->getKey(),
+            'entry_type' => 'attendance',
+            'entry_date' => '2026-01-08',
+            'minutes' => 420,
+            'idempotency_key' => 'pay-time-replacement-001',
+        ]);
+
+        $this->assertNotSame($firstId, $replacementId);
+        $this->assertDatabaseCount('payroll_time_entries', 2);
+        $this->assertDatabaseHas('payroll_time_entries', [
+            'id' => $firstId,
+            'status' => 'rejected',
+            'minutes' => 480,
+            'reviewed_by' => $owner->getKey(),
+            'review_note' => 'مقدار حضور ثبت‌شده نیازمند اصلاح است.',
+        ]);
+        $this->assertDatabaseHas('payroll_time_entries', [
+            'id' => $replacementId,
+            'status' => 'submitted',
+            'minutes' => 420,
+            'reviewed_by' => null,
+            'reviewed_at' => null,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'payroll.time_entry.rejected',
+            'subject_type' => 'payroll_time_entry',
+            'subject_id' => $firstId,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'payroll.time_entry.created',
+            'subject_type' => 'payroll_time_entry',
+            'subject_id' => $replacementId,
+        ]);
+    }
+
+    public function test_database_rejects_duplicate_active_time_entries_without_using_the_service(): void
+    {
+        [$owner, $tenant, $workspace, , $employee, $period] = $this->createPayrollContext('Payroll active time entry database guard');
+        $service = app(PayrollTimeEntryService::class);
+
+        $entryId = $service->create($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'employee_id' => $employee->getKey(),
+            'entry_type' => 'attendance',
+            'entry_date' => '2026-01-08',
+            'minutes' => 480,
+            'idempotency_key' => 'pay-time-database-active-001',
+        ]);
+
+        $existing = get_object_vars(DB::table('payroll_time_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $entryId)
+            ->firstOrFail());
+        unset($existing['id'], $existing['active_duplicate_key']);
+        $existing['idempotency_key'] = 'pay-time-database-active-002';
+        $existing['payload_hash'] = hash('sha256', 'direct-database-duplicate');
+        $existing['created_at'] = now();
+        $existing['updated_at'] = now();
+
+        try {
+            DB::table('payroll_time_entries')->insert($existing);
+            $this->fail('The database must reject a duplicate active employee/date/type entry even when the service is bypassed.');
+        } catch (QueryException) {
+            $this->assertDatabaseCount('payroll_time_entries', 1);
+        }
+    }
+
+    public function test_zero_minute_attendance_is_rejected_and_does_not_count_as_a_working_day(): void
+    {
+        [$owner, , $workspace, , $employee, $period] = $this->createPayrollContext();
+        $service = app(PayrollTimeEntryService::class);
+
+        try {
+            $service->create($workspace, $owner, [
+                'period_id' => $period->getKey(),
+                'employee_id' => $employee->getKey(),
+                'entry_type' => 'attendance',
+                'entry_date' => '2026-01-11',
+                'minutes' => 0,
+                'idempotency_key' => 'pay-time-zero-attendance',
+            ]);
+            $this->fail('Zero-minute attendance must be rejected; absence has its own entry type.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('minutes', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_time_entries', 0);
+    }
+
+    public function test_time_entry_before_employee_hire_date_is_rejected(): void
+    {
+        [$owner, $tenant, $workspace, $branch, , $period] = $this->createPayrollContext('Payroll pre-hire time guard');
+        $employee = app(CreatePayrollEmployee::class)->execute($workspace, $owner, [
+            'employee_code' => 'PAY-PRE-HIRE',
+            'full_name' => 'پرسنل تاریخ استخدام',
+            'hired_at' => '2026-01-08',
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        try {
+            app(PayrollTimeEntryService::class)->create($workspace, $owner, [
+                'period_id' => $period->getKey(),
+                'employee_id' => $employee->getKey(),
+                'entry_type' => 'attendance',
+                'entry_date' => '2026-01-07',
+                'minutes' => 480,
+                'idempotency_key' => 'pay-time-before-hire-001',
+            ]);
+
+            $this->fail('Attendance before the employee hire date must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry_date', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_time_entries', 0);
+        $this->assertSame(
+            (int) $employee->getKey(),
+            (int) DB::table('payroll_employees')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('employee_code', 'PAY-PRE-HIRE')
+                ->value('id'),
+        );
+    }
+
+    public function test_unpaid_leave_cannot_be_submitted_with_paid_flag(): void
+    {
+        [$owner, , $workspace, , $employee, $period] = $this->createPayrollContext('Payroll unpaid leave consistency');
+
+        try {
+            app(PayrollTimeEntryService::class)->create($workspace, $owner, [
+                'period_id' => $period->getKey(),
+                'employee_id' => $employee->getKey(),
+                'entry_type' => 'leave',
+                'entry_date' => '2026-01-09',
+                'minutes' => 240,
+                'leave_type' => 'unpaid',
+                'is_paid' => true,
+                'idempotency_key' => 'pay-time-unpaid-paid-0001',
+            ]);
+
+            $this->fail('Unpaid leave must not be stored with a paid classification.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('is_paid', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_time_entries', 0);
     }
 
     public function test_time_entry_must_belong_to_period_and_branch_access_scope(): void
