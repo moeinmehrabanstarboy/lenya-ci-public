@@ -212,7 +212,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
 
             public function sign(string $keyReference, string $algorithm, string $message): string
             {
-                return 'test-signature';
+                return base64_encode('test-signature');
             }
         });
 
