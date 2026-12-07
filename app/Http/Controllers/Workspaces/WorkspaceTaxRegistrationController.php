@@ -43,6 +43,13 @@ final class WorkspaceTaxRegistrationController extends Controller
             ->first(['role']);
 
         abort_unless($membership, 403);
+
+        $isTenantMember = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $request->user()->getKey())
+            ->exists();
+        abort_unless($isTenantMember, 403);
+
         $role = (string) $membership->role;
         $permissions->assert($role, 'tax_invoices.view', (int) $lockedWorkspace->getKey());
 
