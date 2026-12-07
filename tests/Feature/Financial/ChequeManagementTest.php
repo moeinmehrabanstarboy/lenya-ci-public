@@ -20,7 +20,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -49,33 +48,139 @@ class ChequeManagementTest extends TestCase
             ],
         );
 
-        $salaryPayableId = 0;
-        Schema::withoutForeignKeyConstraints(function () use ($owner, $tenant, $workspace, $branch, &$salaryPayableId): void {
-            $salaryPayableId = (int) DB::table('financial_payables')->insertGetId([
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'branch_id' => $branch->getKey(),
-                'supplier_party_id' => null,
-                'purchase_order_id' => null,
-                'purchase_receipt_id' => null,
-                'payroll_slip_id' => 999999,
-                'journal_entry_id' => null,
-                'document_number' => 'PAYROLL-PRIVATE-001',
-                'issue_date' => '2026-03-01',
-                'due_date' => '2026-03-31',
-                'currency' => 'USD',
-                'exchange_rate' => null,
-                'total_amount' => '500.0000',
-                'base_total' => '500.0000',
-                'paid_amount' => '0.0000',
-                'status' => 'open',
-                'idempotency_key' => 'payroll-private-cheque-001',
-                'payload_hash' => hash('sha256', 'payroll-private-cheque-001'),
-                'created_by' => $owner->getKey(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        });
+        $employeeId = (int) DB::table('payroll_employees')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'cost_center_id' => null,
+            'employee_code' => 'PAYROLL-PRIVATE-SEC',
+            'full_name' => 'پرسنل آزمایشی محرمانه',
+            'national_id' => null,
+            'national_id_fingerprint' => null,
+            'mobile_phone' => null,
+            'work_email' => null,
+            'birth_date' => null,
+            'hired_at' => '2026-01-01',
+            'terminated_at' => null,
+            'employment_status' => 'active',
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $contractId = (int) DB::table('payroll_contracts')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'employee_id' => $employeeId,
+            'branch_id' => $branch->getKey(),
+            'cost_center_id' => null,
+            'contract_number' => 'PAYROLL-PRIVATE-CONT-001',
+            'employment_type' => 'full_time',
+            'job_title' => 'کارمند آزمایشی',
+            'department_name' => null,
+            'starts_on' => '2026-01-01',
+            'ends_on' => null,
+            'pay_frequency' => 'monthly',
+            'base_salary' => '500.0000',
+            'currency' => 'USD',
+            'weekly_working_hours' => 44,
+            'status' => 'active',
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $periodId = (int) DB::table('payroll_periods')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'period_code' => 'PAYROLL-PRIVATE-PERIOD',
+            'title' => 'دوره آزمایشی محرمانه',
+            'starts_on' => '2026-03-01',
+            'ends_on' => '2026-03-31',
+            'payable_on' => '2026-04-05',
+            'pay_frequency' => 'monthly',
+            'status' => 'draft',
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $runId = (int) DB::table('payroll_runs')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'period_id' => $periodId,
+            'tax_rule_set_id' => null,
+            'insurance_rule_set_id' => null,
+            'branch_id' => $branch->getKey(),
+            'run_scope_key' => 'branch:'.$branch->getKey().':USD',
+            'revision' => 1,
+            'status' => 'calculated',
+            'currency' => 'USD',
+            'employee_count' => 1,
+            'gross_total' => '500.0000',
+            'deduction_total' => '0.0000',
+            'tax_total' => '0.0000',
+            'employee_insurance_total' => '0.0000',
+            'employer_insurance_total' => '0.0000',
+            'net_total' => '500.0000',
+            'journal_entry_id' => null,
+            'calculation_hash' => hash('sha256', 'payroll-private-run'),
+            'idempotency_key' => 'payroll-private-run-001',
+            'idempotency_hash' => hash('sha256', 'payroll-private-run-001'),
+            'generated_by' => $owner->getKey(),
+            'approved_by' => null,
+            'approved_at' => null,
+            'locked_by' => null,
+            'locked_at' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $slipId = (int) DB::table('payroll_slips')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'run_id' => $runId,
+            'employee_id' => $employeeId,
+            'contract_id' => $contractId,
+            'branch_id' => $branch->getKey(),
+            'cost_center_id' => null,
+            'currency' => 'USD',
+            'gross_amount' => '500.0000',
+            'deduction_amount' => '0.0000',
+            'tax_amount' => '0.0000',
+            'employee_insurance_amount' => '0.0000',
+            'employer_insurance_amount' => '0.0000',
+            'net_amount' => '500.0000',
+            'status' => 'draft',
+            'issued_at' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $salaryPayableId = (int) DB::table('financial_payables')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'supplier_party_id' => null,
+            'purchase_order_id' => null,
+            'purchase_receipt_id' => null,
+            'payroll_slip_id' => $slipId,
+            'journal_entry_id' => null,
+            'document_number' => 'PAYROLL-PRIVATE-001',
+            'issue_date' => '2026-03-01',
+            'due_date' => '2026-03-31',
+            'currency' => 'USD',
+            'exchange_rate' => null,
+            'total_amount' => '500.0000',
+            'base_total' => '500.0000',
+            'paid_amount' => '0.0000',
+            'status' => 'open',
+            'idempotency_key' => 'payroll-private-cheque-001',
+            'payload_hash' => hash('sha256', 'payroll-private-cheque-001'),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         $operator = User::factory()->create();
         $tenant->users()->attach($operator->getKey(), ['role' => 'member']);
