@@ -1,3 +1,4 @@
+# Dependency audit retry 2 on the final corrected ref.
 name: security-audit
 # Audit security dependencies on development validation pushes.
 # Revalidate security checks for the final commit.
