@@ -1860,7 +1860,7 @@ export default function OperationsLivePage({
                                     }
                                     rows={2}
                                     maxLength={5000}
-                                    className="w-full rounded-md border border-input bg-background px-3 py-2"
+                                    className="w-full rounded-md border border-input bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm md:col-span-3">
@@ -1875,7 +1875,7 @@ export default function OperationsLivePage({
                                     }
                                     rows={3}
                                     placeholder={'رنگ=مشکی\nاندازه=متوسط'}
-                                    className="w-full rounded-md border border-input bg-background px-3 py-2"
+                                    className="w-full rounded-md border border-input bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                                 />
                             </label>
                             <div className="flex flex-wrap gap-2 md:col-span-3">
