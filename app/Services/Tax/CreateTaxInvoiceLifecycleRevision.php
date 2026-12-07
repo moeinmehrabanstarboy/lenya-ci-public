@@ -86,6 +86,7 @@ final class CreateTaxInvoiceLifecycleRevision
                     || (string) $existing->lifecycle_kind !== $kind) {
                     throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتا قبلاً برای سند دیگری استفاده شده است.']);
                 }
+
                 return (int) $existing->id;
             }
 
