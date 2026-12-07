@@ -666,3 +666,15 @@ Continue non-Moadian implementation review of payroll reports/disbursements, ban
 - 4108500: activating an income-tax or social-insurance rule set now requires the reviewer to be an active workspace `owner`, distinct from the creator. Existing payroll permission, official HTTPS source-host, source metadata and effective-date overlap checks remain in place.
 - This closes the gap between a generic independent reviewer and the assignment's explicit owner-approval requirement. No statutory rate was activated.
 - Final tests required: owner allowed, admin/non-owner denied, creator denied, and membership scope isolation.
+
+## Owner directive — workstream boundary and latest validation checkpoint (2026-12-07 UTC)
+
+- The owner has assigned Moadian Self-TSP implementation to a separate assistant. Assistant 1's active responsibility is limited to this branch's non-Moadian scope: payroll/contracts/time entries/corrections/disbursements, statutory payroll-rule governance, cheques, bank import/reconciliation, shared finance access control, queue/scheduler/recovery, backup/restore documentation, and related RTL/accessibility.
+- Do not implement or modify Moadian protocol research, provider transport, taxpayer credential signing/dispatch, official invoice mapping, or the separate Self-TSP workstream. Preserve existing internal-only tax/outbox foundations and keep provider dispatch disabled. This boundary does not authorize deleting files, commits, branches, or PRs owned by another workstream.
+- Current branch checkpoint before this note: `2391565d119d70412b6723c154db25e38b9d7407`.
+- On that SHA, GitHub Actions run `47821576078` (general tests workflow) failed in Tax feature tests: `SalesTaxInvoiceSnapshotTest` reported an `ArgumentCountError`, and `TaxCredentialSigningServiceTest` reported a signing-rejection failure. These are outside the newly assigned Moadian implementation scope and must be routed to its owner; they are not represented as passing.
+- An earlier non-Moadian review run on SHA `0e78a1595f4dbcee83a8edb41c77e1d31a70f370` exposed a missing `Decimal` import in `CalculatePayrollRunTest`. The current branch version of that test includes the import, but the non-Moadian feature matrix still requires a fresh exact-head run.
+- Dependency security audit passed on the earlier SHA `0e78a1595f4dbcee83a8edb41c77e1d31a70f370`; it is not evidence for the current head.
+- PR #70 remains Draft/open/unmerged. The current branch comparison reports 698 commits ahead and 163 behind `development`, and GitHub reports the PR as not mergeable. Do not automatically rebase, reset, force-push, or merge; coordinator-owned drift reconciliation is required before merge readiness can be claimed.
+- `development` and `main` were not modified by this checkpoint. No branch was deleted or rewritten.
+- Next: finish non-Moadian implementation review, rerun the scoped SQLite/MySQL 8.4 validation on a stable exact SHA, resolve all in-scope failures, and prepare the PR for coordinator review. Do not claim 100% or merge readiness until checks and branch reconciliation are complete.
