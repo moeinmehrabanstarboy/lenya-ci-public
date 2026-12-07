@@ -656,3 +656,8 @@ Continue non-Moadian implementation review of payroll reports/disbursements, ban
 - d9b319f adds exact Decimal division rounded directly to a whole integer using quotient and remainder.
 - fc56a9a removes the remaining SQL weighted-average `SUM()` from cheque maturity. Both total amounts and amount×day-offset products are accumulated through a cursor with Decimal; the final whole-day offset uses exact half-up integer division.
 - Final tests still need edge cases for overdue/negative offsets, exact half-day and values immediately below/above half-day, on both SQLite and MySQL. No tests were run in this implementation stage.
+## Bank reconciliation UX and payroll notification isolation — 2026-12-07 UTC
+
+- 632ba4f: bank reconciliation action buttons now have transaction-specific accessible names for screen readers; explicit button types prevent accidental submit behavior.
+- bc4efd3: `SendFinancialDueReminders` excludes payables linked to payroll slips, preventing employee salary obligations from being handled by generic supplier SMS/webhook reminders.
+- No executable validation was run; test suites remain deferred until implementation freeze.
