@@ -7,6 +7,7 @@ use App\Models\TaxFiscalMemory;
 use App\Models\TaxInvoiceOutboxFiscalAssignment;
 use App\Models\Tenant;
 use App\Models\Workspace;
+use App\Services\Tax\Exceptions\TaxMoadianApiException;
 use App\Services\Tax\ClaimTaxInvoiceOutboxDispatch;
 use App\Services\Tax\Credentials\TaxCertificateInspector;
 use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
@@ -305,7 +306,7 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                         ? 'provider_response_ambiguous'
                         : 'worker_pre_dispatch_failed_'.$dispatchStage;
 
-                    if ($exception instanceof \\App\\Services\\Tax\\Exceptions\\TaxMoadianApiException) {
+                    if ($exception instanceof TaxMoadianApiException) {
                         $failureCode .= '_http_'.$exception->httpStatus;
                     }
 
