@@ -96,3 +96,31 @@ Reference leads (not yet validated as current):
 ## NEXT ACTION
 
 On `assistant-1-compliance-operations`, inspect the complete tax schema and route definitions before designing the normalized taxpayer-to-fiscal-memory relationship. Read these exact files: `database/migrations/2026_12_05_220000_create_tax_invoice_profiles.php`, `database/migrations/2026_12_05_210000_create_tax_invoice_outbox.php`, all subsequent `tax_invoice_profiles`/Outbox migrations, and the tax route declarations plus `WorkspaceTaxInvoiceController`. Produce a field-by-field gap matrix for (a) taxpayer identity, (b) multiple fiscal memories per taxpayer/branch, (c) credential metadata and external secret references, and (d) immutable official invoice documents. Do not add protocol-specific fields or code until the issuing authority's current specification and exact meanings are verified. Update this document with the result and the new exact branch HEAD.
+
+
+## Taxpayer / fiscal-memory / credential schema implementation — 2026-12-07 UTC
+
+- Observed source branch before the first schema commit: `e66d611e684a52b36144256fbf0a532a165dbaf3`.
+- Commits created on the authorized branch:
+  - `f37a8600f19e9ec9f12e5e8663a2cce83580e8f1` — add tenant-scoped schema for taxpayer profiles, multiple fiscal memories and credential metadata.
+  - `afa98d528f1ed16dc1032bdf138aee3d762b1451` — add encrypted `TaxpayerProfile` model.
+  - `72298866e4971781d3333a69948be8ebd29d8fde` — add encrypted `TaxFiscalMemory` model.
+  - `5acc7837cf2bfbefd40769d311c8b00e87e6654e` — add `TaxCredential` model using encrypted external secret references.
+  - `2b576e01dbb8bd07f8f791f0bdd108013fb2ce18` — author tests for multiple fiscal memories, encryption, absence of private-key columns and tenant mismatch protection.
+- New schema files:
+  - `database/migrations/2026_12_07_120000_create_taxpayer_tax_fiscal_memory_and_credentials.php`
+  - `app/Models/TaxpayerProfile.php`
+  - `app/Models/TaxFiscalMemory.php`
+  - `app/Models/TaxCredential.php`
+  - `tests/Feature/Tax/TaxpayerFiscalMemoryCredentialTest.php`
+- The taxpayer profile stores the taxpayer identity fields separately. Fiscal memories are one-to-many from a taxpayer and can be assigned to an optional branch. Credentials are separately versionable records associated with one fiscal memory; only an encrypted external secret-manager reference and public-certificate metadata are represented. The schema deliberately contains no private-key bytes or private-key ciphertext column.
+- No legacy data was backfilled. The old `terminal_id` is not silently treated as a fiscal-memory identifier, and old `credential_reference` values are not assumed to be valid Secret Manager references.
+- The encrypted identifiers intentionally have no plaintext database UNIQUE index. Safe duplicate detection still requires a tenant-keyed blind-index design with explicit secret-key rotation and re-indexing; this is not yet implemented. Until then, these new entities are data foundations, not ready-to-register production workflows.
+- A schema-only increment does not complete an official invoice document model. The Outbox remains an internal encrypted snapshot mechanism and is not an authoritative tax invoice, official tax number, or government submission.
+- **Updated Self-TSP completion estimate: 15%.** This is an implementation scope estimate, not a test result. The current mission still lacks the official protocol adapter, credential provider integration, auth, invoice mapper, signing/encryption, API transport, external retry/inquiry lifecycle, official amendment/void/return workflows, import staging and completed UI.
+- Validation: the new feature test is authored but has not been run. No migration execution, PHP test suite, static analysis, formatter or frontend build is claimed for this increment. Current branch CI is not green/verified at the latest feature head. Full validation remains deferred until implementation freeze, as directed.
+- The GitHub Contents API rejected one concurrent write because another actor advanced the same branch. The operation was retried against the latest branch head; no existing commits were reset or overwritten.
+
+### NEXT ACTION
+
+Implement branch-authorized taxpayer, fiscal-memory and credential-metadata management services and screens, using the existing Tenant/Workspace/Branch permission pattern. Before duplicate checks are enabled, design a dedicated keyed blind index with a rotatable key identifier and safe dual-read/re-index migration path; never use an unkeyed hash of taxpayer identifiers. Add profile/memory/credential event history and authorization tests. Keep all external provider dispatch disabled until an authoritative current technical contract and authorized Sandbox are verified.
