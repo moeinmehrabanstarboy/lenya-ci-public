@@ -856,7 +856,9 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
             'seller_legal_name' => 'فروشنده حافظه مالیاتی',
             'taxpayer_identifier' => 'TAXPAYER-INTERNAL-DOC-001',
             'economic_code' => 'ECONOMIC-INTERNAL-DOC-001',
-            'status' => 'draft',
+            'status' => 'active',
+            'verified_by' => $owner->getKey(),
+            'verified_at' => now(),
             'created_by' => $owner->getKey(),
         ]);
         $memory = TaxFiscalMemory::query()->create([
@@ -866,7 +868,9 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
             'branch_id' => null,
             'fiscal_memory_identifier' => 'FISCAL-MEMORY-INTERNAL-DOC-001',
             'label' => 'حافظه آزمایشی فروش',
-            'status' => 'draft',
+            'status' => 'active',
+            'verified_by' => $owner->getKey(),
+            'verified_at' => now(),
             'created_by' => $owner->getKey(),
         ]);
 
@@ -971,7 +975,9 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
             'branch_id' => null,
             'fiscal_memory_identifier' => 'FISCAL-MEMORY-INTERNAL-DOC-002',
             'label' => 'حافظه دوم',
-            'status' => 'draft',
+            'status' => 'active',
+            'verified_by' => $owner->getKey(),
+            'verified_at' => now(),
             'created_by' => $owner->getKey(),
         ]);
 
