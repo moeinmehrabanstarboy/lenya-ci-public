@@ -199,6 +199,104 @@ class BankReconciliationTest extends TestCase
         ]);
     }
 
+    public function test_a_ledger_entry_can_only_be_directly_matched_to_one_bank_transaction(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createBankWorkspace();
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'واریز بانکی یکتا',
+        );
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $occurredAt = now($timezone);
+
+        $entry = app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '9.0000',
+            'currency' => 'USD',
+            'financial_account_id' => $account->getKey(),
+            'destination_account_id' => null,
+            'category_id' => $category->getKey(),
+            'cost_center_id' => null,
+            'branch_id' => $branch->getKey(),
+            'description' => 'واریز متناظر',
+            'idempotency_key' => 'bank-direct-match-0001',
+            'occurred_at' => $occurredAt,
+        ]);
+
+        $csv = implode("\\n", [
+            'date,amount,currency,description,reference',
+            $occurredAt->toDateString().',9.0000,USD,واریز اول,REF-DIRECT-ONE',
+            $occurredAt->toDateString().',9.0000,USD,واریز دوم,REF-DIRECT-TWO',
+        ]);
+        $documents = app(FinancialDocumentService::class);
+        $import = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('bank-direct-match.csv', $csv),
+            (int) $account->getKey(),
+        );
+
+        $bankTransactionIds = DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->orderBy('id')
+            ->pluck('id');
+
+        $this->assertCount(2, $bankTransactionIds);
+
+        $documents->matchBankTransaction(
+            (int) $workspace->getKey(),
+            (int) $bankTransactionIds[0],
+            (int) $entry->getKey(),
+            $owner,
+        );
+
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionIds[0],
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $entry->getKey(),
+        ]);
+
+        try {
+            DB::table('financial_bank_transactions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $bankTransactionIds[1])
+                ->update([
+                    'status' => 'matched',
+                    'matched_ledger_entry_id' => $entry->getKey(),
+                    'matched_by' => $owner->getKey(),
+                    'matched_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            $this->fail('The database must reject linking one ledger entry to multiple bank transactions.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('financial_bank_transactions', [
+                'id' => $bankTransactionIds[1],
+                'status' => 'unmatched',
+                'matched_ledger_entry_id' => null,
+            ]);
+        }
+    }
+
     public function test_ignored_bank_transaction_can_be_restored_with_complete_audit_history(): void
     {
         [$owner, $tenant, $workspace, , $account] = $this->createBankWorkspace();
