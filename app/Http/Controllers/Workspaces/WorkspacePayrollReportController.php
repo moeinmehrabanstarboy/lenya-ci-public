@@ -8,6 +8,7 @@ use App\Models\CostCenter;
 use App\Models\Tenant;
 use App\Models\Workspace;
 use App\Services\Payroll\PayrollAuthorization;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Query\Builder;
@@ -17,7 +18,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use UnexpectedValueException;
 
 final class WorkspacePayrollReportController extends Controller
 {
@@ -75,66 +75,11 @@ final class WorkspacePayrollReportController extends Controller
         }
 
         $groupBy = $filters['group_by'] ?? 'branch';
-        $query = $this->baseQuery($tenant, $workspace, $branchScope, $filters);
-
-        if ($groupBy === 'workspace') {
-            $query
-                ->selectRaw('? as dimension_type', ['workspace'])
-                ->selectRaw('? as dimension_id', [(int) $workspace->getKey()])
-                ->selectRaw('? as dimension_name', [$workspace->name])
-                ->groupBy('slips.currency');
-        } elseif ($groupBy === 'cost_center') {
-            $query->leftJoin('cost_centers as centers', function ($join): void {
-                $join->on('centers.id', '=', 'slips.cost_center_id')
-                    ->on('centers.tenant_id', '=', 'slips.tenant_id')
-                    ->on('centers.workspace_id', '=', 'slips.workspace_id');
-            })
-                ->selectRaw('? as dimension_type', ['cost_center'])
-                ->addSelect('centers.id as dimension_id')
-                ->selectRaw('COALESCE(centers.name, ?) as dimension_name', ['بدون مرکز هزینه'])
-                ->groupBy('centers.id', 'centers.name', 'slips.currency');
-        } else {
-            $query->leftJoin('branches as branches', function ($join): void {
-                $join->on('branches.id', '=', 'slips.branch_id')
-                    ->on('branches.tenant_id', '=', 'slips.tenant_id')
-                    ->on('branches.workspace_id', '=', 'slips.workspace_id');
-            })
-                ->selectRaw('? as dimension_type', ['branch'])
-                ->addSelect('branches.id as dimension_id')
-                ->selectRaw('COALESCE(branches.name, ?) as dimension_name', ['بدون شعبه'])
-                ->groupBy('branches.id', 'branches.name', 'slips.currency');
-        }
-
-        $rows = $query
-            ->addSelect('slips.currency')
-            ->selectRaw('COUNT(*) as slip_count')
-            ->selectRaw('COUNT(DISTINCT slips.employee_id) as employee_count')
-            ->selectRaw('SUM(slips.gross_amount + COALESCE(correction_impacts.gross_delta, 0)) as gross_total')
-            ->selectRaw('SUM(slips.deduction_amount + COALESCE(correction_impacts.deduction_delta, 0)) as deduction_total')
-            ->selectRaw('SUM(slips.tax_amount + COALESCE(correction_impacts.tax_delta, 0)) as tax_total')
-            ->selectRaw('SUM(slips.employee_insurance_amount + COALESCE(correction_impacts.employee_insurance_delta, 0)) as employee_insurance_total')
-            ->selectRaw('SUM(slips.employer_insurance_amount + COALESCE(correction_impacts.employer_insurance_delta, 0)) as employer_insurance_total')
-            ->selectRaw('SUM(slips.net_amount + COALESCE(correction_impacts.net_delta, 0)) as net_total')
-            ->orderBy('slips.currency')
-            ->orderBy('dimension_name')
-            ->get()
-            ->map(fn (object $row): array => [
-                'dimensionType' => (string) $row->dimension_type,
-                'dimensionId' => $row->dimension_id === null ? null : (int) $row->dimension_id,
-                'dimensionName' => (string) $row->dimension_name,
-                'currency' => (string) $row->currency,
-                'slipCount' => (int) $row->slip_count,
-                'employeeCount' => (int) $row->employee_count,
-                'grossTotal' => $this->normalizeAggregateAmount($row->gross_total),
-                'deductionTotal' => $this->normalizeAggregateAmount($row->deduction_total),
-                'taxTotal' => $this->normalizeAggregateAmount($row->tax_total),
-                'employeeInsuranceTotal' => $this->normalizeAggregateAmount($row->employee_insurance_total),
-                'employerInsuranceTotal' => $this->normalizeAggregateAmount($row->employer_insurance_total),
-                'netTotal' => $this->normalizeAggregateAmount($row->net_total),
-            ]);
-
-        $currencyTotals = $this->currencyTotals(
+        [$rows, $currencyTotals] = $this->aggregateReport(
             $this->baseQuery($tenant, $workspace, $branchScope, $filters),
+            $tenant,
+            $workspace,
+            $groupBy,
         );
 
         return Inertia::render('workspaces/payroll/reports/index', [
@@ -203,11 +148,6 @@ final class WorkspacePayrollReportController extends Controller
                     ->on('periods.tenant_id', '=', 'runs.tenant_id')
                     ->on('periods.workspace_id', '=', 'runs.workspace_id');
             })
-            ->leftJoinSub(
-                $this->postedCorrectionImpacts($tenant, $workspace),
-                'correction_impacts',
-                fn ($join) => $join->on('correction_impacts.slip_id', '=', 'slips.id'),
-            )
             ->where('slips.tenant_id', $tenant->getKey())
             ->where('slips.workspace_id', $workspace->getKey())
             ->where('slips.status', 'issued')
@@ -230,80 +170,253 @@ final class WorkspacePayrollReportController extends Controller
     }
 
     /**
-     * Aggregate only posted payroll corrections, with one result row per
-     * original slip so report totals do not multiply their base payslip rows.
+     * Aggregate issued slips and posted correction lines with integer-backed
+     * Decimal arithmetic. SQLite stores DECIMAL-affinity values as floating
+     * point in many cases, so SQL SUM can return binary artifacts such as
+     * 0.30000000000000004. Read in bounded slip batches and calculate exact
+     * four-place totals in PHP instead.
+     *
+     * @return array{list<array<string, int|string|null>>, list<array<string, int|string>>}
      */
-    private function postedCorrectionImpacts(Tenant $tenant, Workspace $workspace): Builder
-    {
-        return DB::table('payroll_run_correction_lines as lines')
-            ->join('payroll_run_corrections as corrections', function ($join): void {
-                $join->on('corrections.id', '=', 'lines.correction_id')
-                    ->on('corrections.tenant_id', '=', 'lines.tenant_id')
-                    ->on('corrections.workspace_id', '=', 'lines.workspace_id');
-            })
-            ->where('corrections.tenant_id', $tenant->getKey())
-            ->where('corrections.workspace_id', $workspace->getKey())
-            ->where('corrections.status', 'posted')
-            ->groupBy('lines.original_slip_id')
-            ->select('lines.original_slip_id as slip_id')
-            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'earning' THEN lines.amount_delta ELSE 0 END) as gross_delta")
-            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'deduction' THEN lines.amount_delta ELSE 0 END) as deduction_delta")
-            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'tax' THEN lines.amount_delta ELSE 0 END) as tax_delta")
-            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'insurance' THEN lines.amount_delta ELSE 0 END) as employee_insurance_delta")
-            ->selectRaw("SUM(CASE WHEN lines.correction_type = 'employer_insurance' THEN lines.amount_delta ELSE 0 END) as employer_insurance_delta")
-            ->selectRaw("
-                SUM(
-                    CASE
-                        WHEN lines.correction_type = 'earning' THEN lines.amount_delta
-                        WHEN lines.correction_type IN ('deduction', 'tax', 'insurance') THEN -lines.amount_delta
-                        ELSE 0
-                    END
-                ) as net_delta
-            ");
-    }
-
-    private function normalizeAggregateAmount(mixed $value): string
-    {
-        $raw = trim((string) ($value ?? '0'));
-
-        if (preg_match('/^(-?)([0-9]+)(?:\\.([0-9]+))?$/D', $raw, $matches) !== 1) {
-            throw new UnexpectedValueException('The payroll aggregate is not a plain decimal value.');
+    private function aggregateReport(
+        Builder $query,
+        Tenant $tenant,
+        Workspace $workspace,
+        string $groupBy,
+    ): array {
+        if ($groupBy === 'cost_center') {
+            $query->leftJoin('cost_centers as centers', function ($join): void {
+                $join->on('centers.id', '=', 'slips.cost_center_id')
+                    ->on('centers.tenant_id', '=', 'slips.tenant_id')
+                    ->on('centers.workspace_id', '=', 'slips.workspace_id');
+            });
+        } elseif ($groupBy === 'branch') {
+            $query->leftJoin('branches as branches', function ($join): void {
+                $join->on('branches.id', '=', 'slips.branch_id')
+                    ->on('branches.tenant_id', '=', 'slips.tenant_id')
+                    ->on('branches.workspace_id', '=', 'slips.workspace_id');
+            });
         }
 
-        $fraction = $matches[3] ?? '';
-        if (strlen($fraction) > 4 && trim(substr($fraction, 4), '0') !== '') {
-            throw new UnexpectedValueException('The payroll aggregate exceeds the stored currency precision.');
+        $query->select([
+            'slips.id as id',
+            'slips.employee_id',
+            'slips.currency',
+            'slips.gross_amount',
+            'slips.deduction_amount',
+            'slips.tax_amount',
+            'slips.employee_insurance_amount',
+            'slips.employer_insurance_amount',
+            'slips.net_amount',
+        ]);
+
+        if ($groupBy === 'workspace') {
+            $query
+                ->selectRaw('? as dimension_type', ['workspace'])
+                ->selectRaw('? as dimension_id', [(int) $workspace->getKey()])
+                ->selectRaw('? as dimension_name', [$workspace->name]);
+        } elseif ($groupBy === 'cost_center') {
+            $query
+                ->selectRaw('? as dimension_type', ['cost_center'])
+                ->addSelect('centers.id as dimension_id')
+                ->selectRaw('COALESCE(centers.name, ?) as dimension_name', ['بدون مرکز هزینه']);
+        } else {
+            $query
+                ->selectRaw('? as dimension_type', ['branch'])
+                ->addSelect('branches.id as dimension_id')
+                ->selectRaw('COALESCE(branches.name, ?) as dimension_name', ['بدون شعبه']);
         }
 
-        return ($matches[1] ?? '').$matches[2].'.'.str_pad(substr($fraction, 0, 4), 4, '0');
+        $groupTotals = [];
+        $currencyTotals = [];
+
+        $query->chunkById(500, function ($slips) use (
+            $tenant,
+            $workspace,
+            &$groupTotals,
+            &$currencyTotals,
+        ): void {
+            $slipIds = $slips->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+            if ($slipIds === []) {
+                return;
+            }
+
+            $correctionImpacts = [];
+            $correctionLines = DB::table('payroll_run_correction_lines as lines')
+                ->join('payroll_run_corrections as corrections', function ($join): void {
+                    $join->on('corrections.id', '=', 'lines.correction_id')
+                        ->on('corrections.tenant_id', '=', 'lines.tenant_id')
+                        ->on('corrections.workspace_id', '=', 'lines.workspace_id');
+                })
+                ->where('corrections.tenant_id', $tenant->getKey())
+                ->where('corrections.workspace_id', $workspace->getKey())
+                ->where('corrections.status', 'posted')
+                ->whereIn('lines.original_slip_id', $slipIds)
+                ->orderBy('lines.id')
+                ->get([
+                    'lines.original_slip_id',
+                    'lines.correction_type',
+                    'lines.amount_delta',
+                ]);
+
+            foreach ($correctionLines as $line) {
+                $slipId = (int) $line->original_slip_id;
+                $impact = $correctionImpacts[$slipId] ?? [
+                    'gross_delta' => '0.0000',
+                    'deduction_delta' => '0.0000',
+                    'tax_delta' => '0.0000',
+                    'employee_insurance_delta' => '0.0000',
+                    'employer_insurance_delta' => '0.0000',
+                    'net_delta' => '0.0000',
+                ];
+                $amount = (string) $line->amount_delta;
+
+                switch ((string) $line->correction_type) {
+                    case 'earning':
+                        $impact['gross_delta'] = Decimal::add($impact['gross_delta'], $amount);
+                        $impact['net_delta'] = Decimal::add($impact['net_delta'], $amount);
+                        break;
+
+                    case 'deduction':
+                        $impact['deduction_delta'] = Decimal::add($impact['deduction_delta'], $amount);
+                        $impact['net_delta'] = Decimal::add(
+                            $impact['net_delta'],
+                            Decimal::multiply($amount, '-1'),
+                        );
+                        break;
+
+                    case 'tax':
+                        $impact['tax_delta'] = Decimal::add($impact['tax_delta'], $amount);
+                        $impact['net_delta'] = Decimal::add(
+                            $impact['net_delta'],
+                            Decimal::multiply($amount, '-1'),
+                        );
+                        break;
+
+                    case 'insurance':
+                        $impact['employee_insurance_delta'] = Decimal::add(
+                            $impact['employee_insurance_delta'],
+                            $amount,
+                        );
+                        $impact['net_delta'] = Decimal::add(
+                            $impact['net_delta'],
+                            Decimal::multiply($amount, '-1'),
+                        );
+                        break;
+
+                    case 'employer_insurance':
+                        $impact['employer_insurance_delta'] = Decimal::add(
+                            $impact['employer_insurance_delta'],
+                            $amount,
+                        );
+                        break;
+                }
+
+                $correctionImpacts[$slipId] = $impact;
+            }
+
+            foreach ($slips as $slip) {
+                $slipId = (int) $slip->id;
+                $currency = strtoupper((string) $slip->currency);
+                $dimensionType = (string) $slip->dimension_type;
+                $dimensionId = $slip->dimension_id === null ? null : (int) $slip->dimension_id;
+                $dimensionName = (string) $slip->dimension_name;
+                $impact = $correctionImpacts[$slipId] ?? [
+                    'gross_delta' => '0.0000',
+                    'deduction_delta' => '0.0000',
+                    'tax_delta' => '0.0000',
+                    'employee_insurance_delta' => '0.0000',
+                    'employer_insurance_delta' => '0.0000',
+                    'net_delta' => '0.0000',
+                ];
+
+                $amounts = [
+                    'grossTotal' => Decimal::add((string) $slip->gross_amount, $impact['gross_delta']),
+                    'deductionTotal' => Decimal::add((string) $slip->deduction_amount, $impact['deduction_delta']),
+                    'taxTotal' => Decimal::add((string) $slip->tax_amount, $impact['tax_delta']),
+                    'employeeInsuranceTotal' => Decimal::add(
+                        (string) $slip->employee_insurance_amount,
+                        $impact['employee_insurance_delta'],
+                    ),
+                    'employerInsuranceTotal' => Decimal::add(
+                        (string) $slip->employer_insurance_amount,
+                        $impact['employer_insurance_delta'],
+                    ),
+                    'netTotal' => Decimal::add((string) $slip->net_amount, $impact['net_delta']),
+                ];
+
+                $groupKey = $dimensionType.':'.($dimensionId === null ? 'none' : (string) $dimensionId).':'.$currency;
+                $groupTotals[$groupKey] ??= [
+                    'dimensionType' => $dimensionType,
+                    'dimensionId' => $dimensionId,
+                    'dimensionName' => $dimensionName,
+                    'currency' => $currency,
+                    'slipCount' => 0,
+                    'employeeIds' => [],
+                    ...array_fill_keys(array_keys($amounts), '0.0000'),
+                ];
+                $groupTotals[$groupKey]['slipCount']++;
+                $groupTotals[$groupKey]['employeeIds'][(string) $slip->employee_id] = true;
+
+                $currencyTotals[$currency] ??= [
+                    'currency' => $currency,
+                    'slipCount' => 0,
+                    'employeeIds' => [],
+                    ...array_fill_keys(array_keys($amounts), '0.0000'),
+                ];
+                $currencyTotals[$currency]['slipCount']++;
+                $currencyTotals[$currency]['employeeIds'][(string) $slip->employee_id] = true;
+
+                foreach ($amounts as $field => $amount) {
+                    $groupTotals[$groupKey][$field] = Decimal::add(
+                        $groupTotals[$groupKey][$field],
+                        $amount,
+                    );
+                    $currencyTotals[$currency][$field] = Decimal::add(
+                        $currencyTotals[$currency][$field],
+                        $amount,
+                    );
+                }
+            }
+        }, 'slips.id', 'id');
+
+        $rows = array_map(static function (array $row): array {
+            unset($row['employeeIds']);
+            $row['employeeCount'] = count($row['employeeIds'] ?? []);
+
+            return $row;
+        }, array_values($groupTotals));
+
+        // Keep employee IDs only for distinct counting, not in the Inertia payload.
+        foreach ($rows as &$row) {
+            $row['employeeCount'] = $groupTotals[
+                $row['dimensionType'].':'.($row['dimensionId'] === null ? 'none' : (string) $row['dimensionId']).':'.$row['currency']
+            ]['employeeIds'] === []
+                ? 0
+                : count($groupTotals[
+                    $row['dimensionType'].':'.($row['dimensionId'] === null ? 'none' : (string) $row['dimensionId']).':'.$row['currency']
+                ]['employeeIds']);
+        }
+        unset($row);
+
+        usort($rows, static fn (array $left, array $right): int => [
+            $left['currency'],
+            $left['dimensionName'],
+        ] <=> [
+            $right['currency'],
+            $right['dimensionName'],
+        ]);
+
+        $currencyRows = array_map(static function (array $row): array {
+            $row['employeeCount'] = count($row['employeeIds']);
+            unset($row['employeeIds']);
+
+            return $row;
+        }, array_values($currencyTotals));
+
+        usort($currencyRows, static fn (array $left, array $right): int => $left['currency'] <=> $right['currency']);
+
+        return [$rows, $currencyRows];
     }
 
-    private function currencyTotals(Builder $query): array
-    {
-        return $query
-            ->select('slips.currency')
-            ->selectRaw('COUNT(*) as slip_count')
-            ->selectRaw('COUNT(DISTINCT slips.employee_id) as employee_count')
-            ->selectRaw('SUM(slips.gross_amount + COALESCE(correction_impacts.gross_delta, 0)) as gross_total')
-            ->selectRaw('SUM(slips.deduction_amount + COALESCE(correction_impacts.deduction_delta, 0)) as deduction_total')
-            ->selectRaw('SUM(slips.tax_amount + COALESCE(correction_impacts.tax_delta, 0)) as tax_total')
-            ->selectRaw('SUM(slips.employee_insurance_amount + COALESCE(correction_impacts.employee_insurance_delta, 0)) as employee_insurance_total')
-            ->selectRaw('SUM(slips.employer_insurance_amount + COALESCE(correction_impacts.employer_insurance_delta, 0)) as employer_insurance_total')
-            ->selectRaw('SUM(slips.net_amount + COALESCE(correction_impacts.net_delta, 0)) as net_total')
-            ->groupBy('slips.currency')
-            ->orderBy('slips.currency')
-            ->get()
-            ->map(fn (object $row): array => [
-                'currency' => (string) $row->currency,
-                'slipCount' => (int) $row->slip_count,
-                'employeeCount' => (int) $row->employee_count,
-                'grossTotal' => $this->normalizeAggregateAmount($row->gross_total),
-                'deductionTotal' => $this->normalizeAggregateAmount($row->deduction_total),
-                'taxTotal' => $this->normalizeAggregateAmount($row->tax_total),
-                'employeeInsuranceTotal' => $this->normalizeAggregateAmount($row->employee_insurance_total),
-                'employerInsuranceTotal' => $this->normalizeAggregateAmount($row->employer_insurance_total),
-                'netTotal' => $this->normalizeAggregateAmount($row->net_total),
-            ])
-            ->all();
-    }
 }
