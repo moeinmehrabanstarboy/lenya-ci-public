@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowRight, CheckCircle2, CreditCard, RefreshCw } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -49,6 +49,8 @@ type Payable = {
     journalEntryId: number | null;
     payments: Payment[];
 };
+type PaymentAttemptMap = Record<number, Record<string, string>>;
+
 type Props = {
     workspace: { id: number; name: string };
     canManage: boolean;
@@ -86,6 +88,7 @@ export default function FinancialPayablesPage() {
     );
     const [notes, setNotes] = useState<Record<number, string>>({});
     const [busy, setBusy] = useState<number | null>(null);
+    const paymentAttempts = useRef<PaymentAttemptMap>({});
     const [notice, setNotice] = useState(props.flash?.success ?? '');
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
 
@@ -118,10 +121,28 @@ export default function FinancialPayablesPage() {
     function pay(item: Payable) {
         const accountId = accounts[item.id] ?? '';
         const amount = amounts[item.id] ?? item.remaining;
+        const exchangeRate = paymentRates[item.id] ?? '';
+        const note = notes[item.id] ?? '';
         if (!accountId || !amount || busy !== null) {
             setNotice('مبلغ و حساب پرداخت را انتخاب کنید.');
             return;
         }
+
+        // Reuse the same key for the same payment payload after an ambiguous
+        // network/response failure. A changed payload gets a distinct key.
+        const payloadSignature = JSON.stringify({
+            amount,
+            financialAccountId: Number(accountId),
+            exchangeRate,
+            note,
+        });
+        const attempts = paymentAttempts.current[item.id] ?? {};
+        const idempotencyKey = attempts[payloadSignature] ?? requestKey();
+        paymentAttempts.current[item.id] = {
+            ...attempts,
+            [payloadSignature]: idempotencyKey,
+        };
+
         setBusy(item.id);
         router.post(
             '/workspaces/' +
@@ -132,14 +153,16 @@ export default function FinancialPayablesPage() {
             {
                 amount,
                 financial_account_id: Number(accountId),
-                exchange_rate: paymentRates[item.id] ?? '',
-                note: notes[item.id] ?? '',
-                idempotency_key: requestKey(),
+                exchange_rate: exchangeRate,
+                note,
+                idempotency_key: idempotencyKey,
             },
             {
                 preserveScroll: true,
-                onSuccess: () =>
-                    setNotice('پرداخت بدهی ' + item.number + ' ثبت شد.'),
+                onSuccess: () => {
+                    delete paymentAttempts.current[item.id];
+                    setNotice('پرداخت بدهی ' + item.number + ' ثبت شد.');
+                },
                 onError: () =>
                     setNotice(
                         'پرداخت ثبت نشد؛ مانده، ارز حساب و نرخ تبدیل را بررسی کنید.',
