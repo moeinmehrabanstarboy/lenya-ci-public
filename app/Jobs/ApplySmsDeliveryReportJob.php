@@ -16,7 +16,7 @@ final class ApplySmsDeliveryReportJob implements ShouldQueue, ShouldBeUnique
 
     public int $tries = 5;
 
-    public int $uniqueFor = 3600;
+    public int $uniqueFor = 4500;
 
     public array $backoff = [5, 15, 30, 60, 120];
 
