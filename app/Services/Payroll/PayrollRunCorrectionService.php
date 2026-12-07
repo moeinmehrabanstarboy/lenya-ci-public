@@ -126,7 +126,7 @@ final class PayrollRunCorrectionService
             $organization = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->first(['currency', 'currency_precision', 'rounding_mode']);
+                ->first(['currency', 'timezone', 'currency_precision', 'rounding_mode']);
 
             if (! $organization
                 || strtoupper((string) $organization->currency) !== strtoupper((string) $entry->currency)
@@ -135,6 +135,10 @@ final class PayrollRunCorrectionService
                     'currency' => 'ارز اجرای حقوق، سند دفترکل و ارز مبنای سازمان یکسان نیست.',
                 ]);
             }
+
+            $workspaceTimezone = filled($organization->timezone)
+                ? (string) $organization->timezone
+                : (string) config('app.timezone', 'UTC');
 
             $slips = DB::table('payroll_slips')
                 ->where('tenant_id', $tenant->getKey())
@@ -892,7 +896,7 @@ final class PayrollRunCorrectionService
             $replacementEntryId = $this->journal->execute($lockedWorkspace, $actor, [
                 'currency' => (string) $entry->currency,
                 'branch_id' => $entry->branch_id === null ? null : (int) $entry->branch_id,
-                'occurred_at' => now()->toDateString(),
+                'occurred_at' => now($workspaceTimezone)->toDateString(),
                 'description' => 'سند جایگزین اصلاحیه حقوق #'.$correction->getKey(),
                 'source_type' => 'payroll_correction',
                 'source_id' => (int) $correction->getKey(),
