@@ -1730,6 +1730,12 @@ export default function WorkspacePayrollIndex(props: Props) {
                             <h2 className="text-lg font-semibold">
                                 نسخه‌های قواعد قانونی
                             </h2>
+                            <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">
+                                هر نسخه ابتدا پیش‌نویس است. سازنده نمی‌تواند نسخه خود را فعال کند؛
+                                فعال‌سازی فقط توسط کاربر مستقل دارای مجوز مدیریت حقوق و دستمزد
+                                و پس از بررسی متن سند رسمی و بازه اعتبار آن انجام می‌شود.
+                                نرخ‌های نمونه یا صفر به‌معنای قاعده قانونی تأییدشده نیستند.
+                            </p>
                             {props.ruleSets.length === 0 ? (
                                 <p className="rounded-xl border p-5 text-sm text-muted-foreground">
                                     قاعده‌ای ثبت نشده است؛ بدون قواعد فعال،
