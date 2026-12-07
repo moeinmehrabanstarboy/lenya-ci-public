@@ -58,7 +58,8 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
         ]);
 
         $this->assertSame('125.50', $invoice['header']['Tax17']);
-        $this->assertNull($invoice['header']['taxid'] === null ? null : $invoice['header']['tax17']);
+        $this->assertSame('A111220E1B9155CB1F18C7', $invoice['header']['taxid']);
+        $this->assertArrayNotHasKey('tax17', $invoice['header']);
         $this->assertSame('17000000000000', $invoice['header']['indatim']);
         $this->assertSame('1234567890123', $invoice['body'][0]['sstid']);
         $this->assertSame('LTR', $invoice['body'][0]['mu']);
