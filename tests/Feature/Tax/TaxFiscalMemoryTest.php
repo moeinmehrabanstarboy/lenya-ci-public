@@ -1,0 +1,246 @@
+<?php
+
+namespace Tests\Feature\Tax;
+
+use App\Models\Plan;
+use App\Models\TaxCredential;
+use App\Models\TaxFiscalMemory;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Tax\CreateTaxFiscalMemory;
+use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
+use App\Services\Tax\Credentials\TaxCredentialProviderUnavailable;
+use App\Services\Tax\RegisterTaxCredential;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\TestCase;
+
+class TaxFiscalMemoryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function business(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $plan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $plan->getKey()]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Tax fiscal memory test'],
+            ['name' => 'Tax fiscal memory test organization', 'business_type' => 'retail'],
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+
+        return [$owner, $tenant, $workspace];
+    }
+
+    private function createProfile(User $owner, int $tenantId, int $workspaceId): int
+    {
+        return (int) DB::table('tax_invoice_profiles')->insertGetId([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'branch_id' => null,
+            'scope_key' => 'workspace',
+            'seller_legal_name' => 'فروشگاه آزمایشی',
+            'taxpayer_identifier' => 'TAX-IDENTIFIER-TEST',
+            'terminal_id' => 'TERMINAL-TEST',
+            'economic_code' => null,
+            'credential_reference' => null,
+            'environment' => 'sandbox',
+            'provider_key' => 'unconfigured',
+            'status' => 'draft',
+            'created_by' => $owner->getKey(),
+            'updated_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function createMemory(User $owner, Workspace $workspace, string $identifier = 'FM-TEST-IDENTIFIER-1234'): int
+    {
+        config(['tax.self_tsp.identifier_hmac_key' => str_repeat('k', 32)]);
+        $profileId = $this->createProfile(
+            $owner,
+            (int) $workspace->tenant_id,
+            (int) $workspace->getKey(),
+        );
+
+        return app(CreateTaxFiscalMemory::class)->execute(
+            $workspace,
+            $owner,
+            $profileId,
+            'حافظه اصلی',
+            $identifier,
+        );
+    }
+
+    public function test_fiscal_memory_identifier_is_encrypted_and_hidden_from_serialization(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        config(['tax.self_tsp.identifier_hmac_key' => str_repeat('k', 32)]);
+        $profileId = $this->createProfile($owner, (int) $tenant->getKey(), (int) $workspace->getKey());
+
+        $memoryId = app(CreateTaxFiscalMemory::class)->execute(
+            $workspace,
+            $owner,
+            $profileId,
+            'حافظه اصلی',
+            'FM-TEST-IDENTIFIER-1234',
+        );
+
+        $memory = TaxFiscalMemory::query()->findOrFail($memoryId);
+        $stored = (string) DB::table('tax_fiscal_memories')
+            ->where('id', $memoryId)
+            ->value('fiscal_memory_identifier');
+
+        $this->assertSame('FM-TEST-IDENTIFIER-1234', $memory->fiscal_memory_identifier);
+        $this->assertNotSame('FM-TEST-IDENTIFIER-1234', $stored);
+        $this->assertStringNotContainsString('FM-TEST-IDENTIFIER-1234', $stored);
+        $this->assertArrayNotHasKey('fiscal_memory_identifier', $memory->toArray());
+        $this->assertArrayNotHasKey('identifier_fingerprint', $memory->toArray());
+        $this->assertDatabaseHas('tax_fiscal_memory_events', [
+            'tax_fiscal_memory_id' => $memoryId,
+            'event_key' => 'created',
+            'to_status' => 'draft',
+        ]);
+    }
+
+    public function test_duplicate_fiscal_memory_identifier_is_rejected_within_the_workspace(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $profileId = $this->createProfile($owner, (int) $tenant->getKey(), (int) $workspace->getKey());
+        $service = app(CreateTaxFiscalMemory::class);
+
+        $service->execute($workspace, $owner, $profileId, 'حافظه اول', 'FM-DUPLICATE-1234');
+
+        try {
+            $service->execute($workspace, $owner, $profileId, 'حافظه دوم', 'FM-DUPLICATE-1234');
+            $this->fail('A duplicate fiscal-memory identifier must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('fiscal_memory_identifier', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('tax_fiscal_memories', 1);
+    }
+
+    public function test_fiscal_memory_registration_fails_closed_without_a_dedicated_hmac_key(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $profileId = $this->createProfile($owner, (int) $tenant->getKey(), (int) $workspace->getKey());
+        config(['tax.self_tsp.identifier_hmac_key' => null]);
+
+        $this->expectException(RuntimeException::class);
+
+        app(CreateTaxFiscalMemory::class)->execute(
+            $workspace,
+            $owner,
+            $profileId,
+            'حافظه اصلی',
+            'FM-TEST-IDENTIFIER-1234',
+        );
+    }
+
+    public function test_foreign_workspace_profile_cannot_be_used_for_fiscal_memory(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $profileId = $this->createProfile($owner, (int) $tenant->getKey(), (int) $workspace->getKey());
+
+        $otherWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Other tax workspace'],
+            ['name' => 'Other tax organization', 'business_type' => 'retail'],
+        );
+
+        $this->expectException(HttpException::class);
+
+        app(CreateTaxFiscalMemory::class)->execute(
+            $otherWorkspace,
+            $owner,
+            $profileId,
+            'Foreign profile',
+            'FM-FOREIGN-1234',
+        );
+    }
+
+    public function test_tax_credential_reference_and_certificate_are_encrypted_and_hidden(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $memoryId = $this->createMemory($owner, $workspace);
+
+        $keyReference = 'hsm-test://taxpayer/key-version-1';
+        $certificatePem = "-----BEGIN CERTIFICATE-----\nTEST-CERTIFICATE-DATA\n-----END CERTIFICATE-----";
+        $credential = TaxCredential::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'tax_fiscal_memory_id' => $memoryId,
+            'version' => 1,
+            'provider_key' => 'test-hsm',
+            'key_reference' => $keyReference,
+            'certificate_pem' => $certificatePem,
+            'certificate_fingerprint' => str_repeat('a', 64),
+            'certificate_serial' => 'TEST-SERIAL',
+            'certificate_valid_from' => now()->subDay(),
+            'certificate_valid_until' => now()->addYear(),
+            'status' => 'pending_review',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $raw = DB::table('tax_credentials')
+            ->where('id', $credential->getKey())
+            ->first(['key_reference', 'certificate_pem']);
+        $reloaded = TaxCredential::query()->findOrFail($credential->getKey());
+
+        $this->assertNotSame($keyReference, $raw->key_reference);
+        $this->assertNotSame($certificatePem, $raw->certificate_pem);
+        $this->assertSame($keyReference, $reloaded->key_reference);
+        $this->assertSame($certificatePem, $reloaded->certificate_pem);
+        $this->assertArrayNotHasKey('key_reference', $reloaded->toArray());
+        $this->assertArrayNotHasKey('certificate_pem', $reloaded->toArray());
+    }
+
+    public function test_default_tax_credential_provider_is_unavailable_and_cannot_sign(): void
+    {
+        $provider = app(TaxCredentialKeyProvider::class);
+
+        $this->assertFalse($provider->isAvailable());
+        $this->expectException(TaxCredentialProviderUnavailable::class);
+
+        $provider->sign('hsm://key/1', 'unverified-algorithm', 'message');
+    }
+
+    public function test_private_key_pem_is_rejected_before_provider_or_database_access(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        app(RegisterTaxCredential::class)->execute(
+            new Workspace,
+            new User,
+            1,
+            'hsm://keys/test-key',
+            "-----BEGIN PRIVATE KEY-----\nnot-a-private-key\n-----END PRIVATE KEY-----",
+        );
+    }
+
+    public function test_fiscal_memory_events_are_append_only(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $memoryId = $this->createMemory($owner, $workspace);
+
+        $this->expectException(QueryException::class);
+
+        DB::table('tax_fiscal_memory_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('tax_fiscal_memory_id', $memoryId)
+            ->update(['summary' => 'tampered']);
+    }
+}
