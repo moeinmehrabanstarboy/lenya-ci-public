@@ -676,6 +676,7 @@ export default function TaxRegistrationRegistryPage(props: Props) {
                                             )
                                         }
                                         maxLength={64}
+                                        required
                                     />
                                     <InputError message={credentialForm.errors.public_certificate_fingerprint} />
                                 </div>
