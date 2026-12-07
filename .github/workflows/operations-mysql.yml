@@ -25,6 +25,7 @@ on:
       - main
       - development
       - assistant-3-customer-data-integrations
+      - assistant-1-moadian-self-tsp
       - 'verify/**'
     paths:
       - 'app/**'
