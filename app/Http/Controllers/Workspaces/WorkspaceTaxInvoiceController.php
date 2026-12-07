@@ -186,7 +186,7 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'id',
                 'branch_id',
                 'source_type',
-                'source_id',
+                'outbox.source_id',
                 'invoice_uid',
                 'status',
                 'provider_key',
