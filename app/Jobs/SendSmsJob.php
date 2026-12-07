@@ -17,7 +17,7 @@ final class SendSmsJob implements ShouldQueue, ShouldBeUnique
 
     public int $tries = 4;
 
-    public int $uniqueFor = 3600;
+    public int $uniqueFor = 4500;
 
     public array $backoff = [60, 180, 600, 1200];
 
