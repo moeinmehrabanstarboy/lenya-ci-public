@@ -11,6 +11,7 @@ This map links Lenya components to the owner-supplied historical technical conne
 | `TaxMoadianV11EndpointRegistry` | Strict route allowlist for Self-TSP/TSP sync/async operations | Pages 16-18 |
 | `TaxMoadianV11TokenResponseParser` / `TaxMoadianV11TokenManager` | Parse token response expiry; encrypted cache scoped by tenant, workspace, fiscal memory, user, key and environment | Pages 9, 30, 59-60 |
 | `TaxMoadianV11InvoicePacketBuilder` | `INVOICE.V01` packet assembly | Pages 19-26 |
+| `TaxMoadianV11InvoiceSchemaNormalizer` | Whitelist the documented header/body/payment fields, emit missing parameters as JSON `null`, validate scalar/numeric values and the documented enum values | Pages 22-26 |
 | `TaxMoadianV11Client` | Signed HTTP sync and async transport | Pages 17-21, 56-70 |
 | `TaxMoadianV11AsyncResponseParser` / `TaxMoadianV11InquiryResponseParser` | Validate enqueue receipt and final inquiry response envelopes | Pages 26-32, 66 |
 | `RecordTaxInvoiceSubmissionReceipt` / `RecordTaxInvoiceSubmissionInquiry` | Tenant-scoped Outbox transitions, idempotent persistence and append-only history | Pages 19-22, 26-32; application design |
