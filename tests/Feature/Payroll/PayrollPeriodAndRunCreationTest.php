@@ -5,16 +5,20 @@ namespace Tests\Feature\Payroll;
 use App\Models\AuditEvent;
 use App\Models\Branch;
 use App\Models\Plan;
+use App\Models\PayrollPeriod;
+use App\Models\PayrollRun;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Payroll\CreatePayrollPeriod;
 use App\Services\Payroll\CreatePayrollRun;
+use App\Services\Audit\RecordAuditEvent;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use InvalidArgumentException;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -196,7 +200,7 @@ class PayrollPeriodAndRunCreationTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: \\App\\Models\\PayrollPeriod, 5: \\App\\Models\\PayrollRun}
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: PayrollPeriod, 5: PayrollRun}
      */
     private function createPayrollRunForAudit(): array
     {
