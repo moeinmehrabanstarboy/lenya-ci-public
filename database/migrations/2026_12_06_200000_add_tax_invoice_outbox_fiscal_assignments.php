@@ -96,6 +96,12 @@ return new class extends Migration
         DB::unprepared('DROP TRIGGER IF EXISTS '.self::UPDATE_TRIGGER);
         DB::unprepared('DROP TRIGGER IF EXISTS '.self::DELETE_TRIGGER);
 
+        if (DB::getDriverName() === 'mysql' && Schema::hasTable('tax_invoice_outbox_fiscal_assignments')) {
+            DB::statement('ALTER TABLE tax_invoice_outbox_fiscal_assignments DROP FOREIGN KEY tax_outbox_assignment_submission_fk');
+            DB::statement('ALTER TABLE tax_invoice_outbox_fiscal_assignments DROP FOREIGN KEY tax_outbox_assignment_memory_fk');
+            DB::statement('ALTER TABLE tax_invoice_outbox_fiscal_assignments DROP FOREIGN KEY tax_outbox_assignment_credential_fk');
+        }
+
         Schema::dropIfExists('tax_invoice_outbox_fiscal_assignments');
 
         Schema::table('tax_credentials', function (Blueprint $table): void {
