@@ -132,6 +132,30 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
         ]);
     }
 
+    public function test_documented_extension_object_is_preserved_and_missing_values_are_null(): void
+    {
+        $invoice = (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize([
+            'header' => [],
+            'body' => [['sstid' => '1234567890123']],
+            'extension' => ['key' => null, 'value' => null],
+        ]);
+
+        $this->assertSame(['key' => null, 'value' => null], $invoice['extension']);
+        $json = (new TaxMoadianV11InvoiceSchemaNormalizer)->encodeNormalized($invoice);
+        $this->assertStringContainsString('"extension":{"key":null,"value":null}', $json);
+    }
+
+    public function test_extension_rejects_undocumented_nested_values(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize([
+            'header' => [],
+            'body' => [['sstid' => '1234567890123']],
+            'extension' => ['key' => ['nested'], 'value' => null],
+        ]);
+    }
+
     public function test_unknown_fields_are_rejected_instead_of_silently_sent(): void
     {
         $this->expectException(InvalidArgumentException::class);

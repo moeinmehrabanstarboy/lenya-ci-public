@@ -81,16 +81,18 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
      * @return array{
      *   header: array<string, mixed>,
      *   body: array<int, array<string, mixed>>,
-     *   payments: array<int, array<string, mixed>>|null
+     *   payments: array<int, array<string, mixed>>|null,
+     *   extension: array{key: string|int|float|bool|null, value: string|int|float|bool|null}|null
      * }
      */
     public function normalize(array $invoice): array
     {
-        $this->assertOnlyKeys($invoice, ['header', 'body', 'payments'], 'invoice');
+        $this->assertOnlyKeys($invoice, ['header', 'body', 'payments', 'extension'], 'invoice');
 
         $header = $invoice['header'] ?? null;
         $body = $invoice['body'] ?? null;
         $payments = $invoice['payments'] ?? null;
+        $extension = $invoice['extension'] ?? null;
 
         if (! is_array($header) || ($header !== [] && array_is_list($header))) {
             throw new InvalidArgumentException('The RC_TICS.IS_V1.1 invoice header must be a JSON object.');
@@ -136,11 +138,43 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
             }
         }
 
+        $normalizedExtension = null;
+
+        if ($extension !== null) {
+            if (! is_array($extension) || array_is_list($extension)) {
+                throw new InvalidArgumentException('Invoice extension must be null or a JSON object.');
+            }
+
+            $this->assertOnlyKeys($extension, ['key', 'value'], 'extension');
+            $normalizedExtension = [
+                'key' => $this->normalizeExtensionValue($extension['key'] ?? null, 'key'),
+                'value' => $this->normalizeExtensionValue($extension['value'] ?? null, 'value'),
+            ];
+        }
+
         return [
             'header' => $this->normalizeObject($header, self::HEADER_FIELDS, 'header'),
             'body' => $normalizedBody,
             'payments' => $normalizedPayments,
+            'extension' => $normalizedExtension,
         ];
+    }
+
+    private function normalizeExtensionValue(mixed $value, string $field): string|int|float|bool|null
+    {
+        if ($value !== null
+            && ! is_string($value)
+            && ! is_int($value)
+            && ! is_float($value)
+            && ! is_bool($value)) {
+            throw new InvalidArgumentException("Invoice extension {$field} must be a JSON scalar or null.");
+        }
+
+        if (is_float($value) && ! is_finite($value)) {
+            throw new InvalidArgumentException("Invoice extension {$field} must be finite.");
+        }
+
+        return $value;
     }
 
     /**
