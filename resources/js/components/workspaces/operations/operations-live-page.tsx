@@ -4426,7 +4426,7 @@ export default function OperationsLivePage({
                         لازم است.
                     </p>
                 )}
-                {panel(
+                {canViewFinancials && panel(
                     'شروع شیفت صندوق',
                     'حساب مالی و شعبه باید متعلق به همین Workspace باشند.',
                     <form
@@ -4472,7 +4472,7 @@ export default function OperationsLivePage({
                         </Button>
                     </form>,
                 )}
-                {panel(
+                {canViewFinancials && panel(
                     'ثبت دریافت / پرداخت',
                     'اثر مالی از سرویس دفترکل موجود عبور می‌کند؛ ثبت تکراری با کلید یکتا رد می‌شود.',
                     <form
@@ -4546,7 +4546,7 @@ export default function OperationsLivePage({
                         </Button>
                     </form>,
                 )}
-                {panel(
+                {canViewFinancials && panel(
                     'شیفت‌ها',
                     'بستن شیفت ثبت تاریخی ایجاد می‌کند و رکوردهای مالی را حذف نمی‌کند.',
                     <DataTable
