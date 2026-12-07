@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin development
-          mapfile -t files < <(git diff --name-only origin/development...HEAD | awk '/[.](js|jsx|ts|tsx|mjs|cjs|json|jsonc|css|html)$/ { print }'
+          mapfile -t files < <(git diff --name-only origin/development...HEAD | awk '/[.](js|jsx|ts|tsx|mjs|cjs|json|jsonc|css|html)$/ { print }')
           if (("${#files[@]}" > 0)); then
             ./node_modules/.bin/vp fmt "${files[@]}"
           fi
