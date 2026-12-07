@@ -111,6 +111,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
     >;
     const lifecycleForm = useForm({
         kind: 'correction',
+        original_tax_id: '',
         invoice_uid: '',
         idempotency_key: '',
         payload_json: '{\n  "header": { "ins": "2", "irtaxid": "" },\n  "body": []\n}',
@@ -127,6 +128,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
         }
         lifecycleForm.transform((data) => ({
             kind: data.kind,
+            original_tax_id: data.original_tax_id,
             invoice_uid: data.invoice_uid,
             idempotency_key: data.idempotency_key,
             payload,
@@ -488,6 +490,10 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                     <option value="cancellation">ابطالی (ins=3)</option>
                                     <option value="return">برگشت (ins=4)</option>
                                 </select>
+                            </label>
+                            <label className="block space-y-1 text-sm">
+                                <span>شناسه مالیاتی صورتحساب اصلی (taxid)</span>
+                                <input required maxLength={64} value={lifecycleForm.data.original_tax_id} onChange={(event) => lifecycleForm.setData('original_tax_id', event.target.value)} className="h-10 w-full rounded-md border bg-background px-3 font-mono" />
                             </label>
                             <label className="block space-y-1 text-sm">
                                 <span>UID جدید صورتحساب</span>
