@@ -951,3 +951,69 @@
 - Branch comparison at previous checkpoint: 295 commits ahead / 163 behind development, 58 changed files. Recheck before any integration action. `main` and `development` remain untouched.
 - Mission implementation estimate remains **62% from the prior checkpoint**; no new requirement-by-requirement inventory has been completed to justify a revised estimate.
 - Next: complete the new exact-source CI runs, fix only Assistant4-owned failures, recheck branch distance and review the five shared files; continue to keep PR Draft and unmerged.
+
+
+## Checkpoint — latest vertical UX/accessibility completion, exact validation and reconciliation plan (2026-12-06)
+
+### Implementation commits on Assistant 4 branch
+
+- `1eefdae0e1b39ed8d33bc21bebfe3c3f0f23724a` — add persisted Gaming service catalog text search, category filter, accessible result count, reset and filtered empty state; retain the existing server-backed create-service form.
+- `63578d08c48b03748bf18005b6e0a74d39071ecb` — visible keyboard-focus treatment for all 13 native controls on Gaming reservations.
+- `4e7fc6aac6fc78b5c1072e607d2be416891f6978` — visible keyboard-focus treatment for all 9 native controls on Gaming waitlist.
+- `1c3efdc9a63ea740df4486f50a91e348073e4ea5` — visible keyboard-focus treatment for all 16 native controls on Restaurant reservations.
+- `997ac19a02e59608869ab83289c4a607ecea7d8d` — visible keyboard-focus treatment for the Restaurant orders reason input.
+- `c9813ef637a12cc66f692c11039a72a6b4f847f3` — regression contract for visible keyboard focus across those four active pages.
+- Formatter-synchronized commits:
+  - `a3e8934d23388f15747a89b3a264e6e3c8c69fcb` — formatted Assistant 4 regression contracts.
+  - `9e1651b9cfca9c1b2a0b667b8d3a08936e3d37b2` — formatted Gaming reservations.
+  - `88942604e0909fa620f6b3aeb345319bd1ef06a7` — formatted Gaming waitlist.
+  - `7d970d0d094e52d31345e6105782e886360068ae` — formatted Restaurant reservations.
+  - `a22d94cc2e33e9b8f3842affdd15d52231112bc0` — formatted Restaurant orders.
+- `434876acf6e8fec1360e2478138e0ccba9379c39` — add `docs/coordination/reconciliation/assistant-4-development-plan.md`, the file-by-file, method-level three-way integration plan. It is documentation only; no merge candidate or merge commit was created.
+
+### Source verification on the latest Assistant 4 feature branch
+
+- Final source audit passed **9/9** checks:
+  - all four retired demo entrypoints still delegate to the persisted/live pages;
+  - all **39/39** native controls across Gaming reservations, Gaming waitlist, Restaurant reservations and Restaurant orders contain visible keyboard focus classes;
+  - Gaming persisted catalog retains search, category filter, live result count, reset and its server-backed create form;
+  - operational report UI and backend keep finance visibility behind `finance.view`/`finance.manage`, tenant/workspace identity checks and restricted branch scope;
+  - regression tests for focus, legacy aliases and report authorization are present.
+- The first lightweight source scanner used an overly broad JSX tag regex and produced false negatives because `=>` within attributes was treated as the tag terminator. A brace-/quote-aware check was rerun and confirmed all 39 controls. This was an inspection-script false negative; no product code change was required.
+
+### Exact Actions validation snapshot
+
+The temporary validation ref `verify/assistant-4-20261206` is separate from the product branch and is kept for auditability. Its latest successful scoped workflow run is **47732246277**, SHA `b412b85cef318866074f926c1da51d866b137e3b`. It validates the same product code as the Assistant 4 branch before the reconciliation-plan documentation commit; the only additional content is validation-workflow metadata.
+
+- `assistant-4-format-validation`: **success**.
+  - Composer dependency audit: success.
+  - npm dependency audit: success.
+  - Changed-PHP selection was corrected to use the explicit fetched development ref and to filter the full diff list; **26 changed PHP files** were selected and `vendor/bin/pint --test` passed.
+  - Wayfinder definitions generated successfully.
+  - Official `vp fmt` passed on the eight relevant frontend/test files.
+  - Scoped Node contracts passed: Assistant 4, BusinessVerticals and WorkstreamThree.
+  - Full `npm run build` passed.
+- Separate current validation run `security-audit` 47731397794 completed successfully on earlier validation SHA `506ba1194d4d24f49a587700a47b89cb420eee42`; current snapshot Composer/npm audits independently passed in run 47732246277.
+- Full `tests` workflow 47731690949 on validation SHA `f7b681e3b613f7cd8da7d6a580c84a8e6dad292f`:
+  - SQLite purchase-receipt integrity tests: success.
+  - SQLite workflow regression tests: success.
+  - SQLite migrations rollback/reapply: success.
+  - Static quality checks: success.
+  - Public OpenAPI lint: success.
+  - Frontend contracts: **188 passed / 1 failed / 189 total**. The only failure is `Personal Finance dashboard uses the shared exact-decimal currency formatter`, outside Assistant 4 ownership. All Assistant 4/Restaurant/Gaming/Hospitality assertions, including the new keyboard-focus contract, passed.
+  - The main workflow skipped its build after the unrelated frontend failure; the separate full frontend build in run 47732246277 succeeded.
+- Full MySQL 8.4 workflow 47731690939 on the same validation SHA:
+  - MySQL 8.4 migrations: success.
+  - Laravel suite: **670 passed / 3 failed / 1 skipped (5,472 assertions)**.
+  - All three failures are `Tests\\Feature\\Loyalty\\LoyaltyLedgerWorkflowTest` ValidationExceptions caused by Loyalty return-reason validation. They are outside Assistant 4 ownership and were not altered.
+  - Final MySQL migration rollback/reapply step was skipped because the feature suite ended with those failures.
+- These results are from GitHub Actions on the validation ref, not local WAMP/browser tests. No local browser acceptance run is claimed.
+
+### Three-way reconciliation and release gate
+
+- Latest comparison snapshot after adding the integration plan: `assistant-4-operations-vertical-ux` is **319 commits ahead / 163 behind** `development`, **60 files changed**, still `diverged`; merge base remains `77be2108a658aa12c58c828d0fa9e76277bc105c`.
+- The same five shared files and method/test-level conflicts are documented in `docs/coordination/reconciliation/assistant-4-development-plan.md`. In particular, three shared `SharedOperationsService` methods were changed on both branches; event maps and two Operations tests also have overlapping edits. No blind merge, rebase or file replacement is safe.
+- Latest ref snapshot: Assistant 4 HEAD `434876acf6e8fec1360e2478138e0ccba9379c39`; development `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`; main `b76c84292493a9a5f5baa17396952be5247ae864`.
+- PR #67 remains open Draft, targets `development`, and GitHub reports `mergeable=false`. `development`, `main`, and other assistant branches remain untouched.
+- Mission implementation estimate remains **62%**, carried forward from the prior checkpoint; it is not a test pass rate or release-readiness claim.
+- Next gates: resolve Personal Finance and Loyalty-owned failures with their owners, perform human-reviewed integration of the five shared files in an isolated candidate based on the then-current `development`, rerun full CI on that candidate, then request owner review. Keep PR #67 Draft/unmerged until those gates are satisfied.
