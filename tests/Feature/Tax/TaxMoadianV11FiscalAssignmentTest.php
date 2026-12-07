@@ -276,7 +276,10 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             public function driverName(): string { return 'test-hsm'; }
             public function isAvailable(): bool { return false; }
             public function assertKeyMatchesCertificate(string $keyReference, string $certificatePem): void {}
-            public function sign(string $keyReference, string $algorithm, string $message): string { return 'unused'; }
+            public function sign(string $keyReference, string $algorithm, string $message): string
+            {
+                return 'unused';
+            }
         });
 
         $job = new ReconcileTaxInvoiceSubmission(
@@ -700,9 +703,9 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
 
         Http::assertSent(fn ($request): bool =>
             $request->url() === 'https://tp.tax.gov.ir/req/api/self-tsp/async/normal-enqueue'
-            && $request->header('requestTraceId')[0] === $attempt->request_trace_id
-            && $request['packets'][0]['uid'] === $invoiceUid
-            && $request['packets'][0]['retry'] === false
+                && $request->header('requestTraceId')[0] === $attempt->request_trace_id
+                && $request['packets'][0]['uid'] === $invoiceUid
+                && $request['packets'][0]['retry'] === false
         );
     }
 
