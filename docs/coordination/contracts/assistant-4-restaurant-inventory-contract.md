@@ -16,7 +16,8 @@ Scope: restaurant menu recipes, order ingredient reservation/consumption, branch
 - The Restaurant menu page exposes branch warehouse selection, available stock, recipe revision selection/editing and ingredient list management. The KDS page refreshes its active queue periodically while the browser tab is visible and preserves scroll during status transitions.
 - The dedicated Feature test file covers recipe snapshot retention after edits, reserve/consume exactly once, cancellation release without physical consumption, insufficient-stock transaction rollback, and immutable history guards. These tests were added and passed in a prior SQLite CI revision; the latest branch head still requires a fresh approved CI run.
 - MySQL 8.4 successfully applied the recipe migrations in a prior CI revision. A full MySQL suite was started but was not observed completing on the latest validated revision.
-- Remaining gaps are explicit: the read-only recipe requirement preview against live availability is not implemented as a separate server operation; consumed quantity and terminal history are not shown in the active KDS queue after completion; and MySQL concurrency coverage for competing reservations, completion-vs-cancellation, and recipe-change-vs-submission is not yet demonstrated.
+- The read-only recipe requirement preview against live branch stock is now implemented through `previewMenuItemRecipeAvailability()` and its throttled GET endpoint. It calculates required quantity, free stock and shortfall using the active immutable recipe and does not create reservations or inventory movements; feature and static contract tests cover this read-only boundary.
+- Remaining gaps are explicit: consumed quantity and terminal history are not shown in the active KDS queue after completion; and MySQL concurrency coverage for competing reservations, completion-vs-cancellation, and recipe-change-vs-submission is not yet demonstrated.
 
 ## Required domain contract
 
