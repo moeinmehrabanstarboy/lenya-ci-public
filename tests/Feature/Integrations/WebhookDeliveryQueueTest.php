@@ -126,8 +126,8 @@ final class WebhookDeliveryQueueTest extends TestCase
 
         $this->assertNotNull($delivery);
         $this->assertSame(
-            json_encode(['encrypted' => true], JSON_THROW_ON_ERROR),
-            $delivery->payload,
+            ['encrypted' => true],
+            json_decode((string) $delivery->payload, true, 512, JSON_THROW_ON_ERROR),
         );
         $this->assertNotNull($delivery->payload_ciphertext);
         $this->assertStringNotContainsString('طرف‌حساب محرمانه', (string) $delivery->payload);
