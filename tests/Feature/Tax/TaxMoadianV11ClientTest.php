@@ -39,6 +39,7 @@ class TaxMoadianV11ClientTest extends TestCase
 
         config([
             'tax.self_tsp.enabled' => true,
+            'tax.self_tsp.protocol_approved' => true,
             'tax.self_tsp.environment' => 'sandbox',
             'tax.self_tsp.sandbox_base_url' => 'https://tp.tax.gov.ir/req',
             'tax.self_tsp.client_type' => 'self-tsp',
@@ -69,12 +70,64 @@ class TaxMoadianV11ClientTest extends TestCase
         });
     }
 
+    public function test_enabled_client_still_refuses_transmission_without_protocol_approval(): void
+    {
+        Http::fake();
+
+        config([
+            'tax.self_tsp.enabled' => true,
+            'tax.self_tsp.protocol_approved' => false,
+            'tax.self_tsp.environment' => 'sandbox',
+            'tax.self_tsp.sandbox_base_url' => 'https://tp.tax.gov.ir/req',
+        ]);
+
+        $this->expectException(RuntimeException::class);
+
+        try {
+            $this->client($this->provider())->sendSynchronous(
+                'GET_SERVER_INFORMATION',
+                null,
+                'kms:tax-key',
+                'key-id',
+            );
+        } finally {
+            Http::assertNothingSent();
+        }
+    }
+
+    public function test_production_transmission_requires_a_separate_explicit_approval(): void
+    {
+        Http::fake();
+
+        config([
+            'tax.self_tsp.enabled' => true,
+            'tax.self_tsp.protocol_approved' => true,
+            'tax.self_tsp.production_approved' => false,
+            'tax.self_tsp.environment' => 'production',
+            'tax.self_tsp.production_base_url' => 'https://tp.tax.gov.ir/req',
+        ]);
+
+        $this->expectException(RuntimeException::class);
+
+        try {
+            $this->client($this->provider())->sendSynchronous(
+                'GET_SERVER_INFORMATION',
+                null,
+                'kms:tax-key',
+                'key-id',
+            );
+        } finally {
+            Http::assertNothingSent();
+        }
+    }
+
     public function test_invalid_environment_is_rejected_before_network_access(): void
     {
         Http::fake();
 
         config([
             'tax.self_tsp.enabled' => true,
+            'tax.self_tsp.protocol_approved' => true,
             'tax.self_tsp.environment' => 'live-ish',
             'tax.self_tsp.sandbox_base_url' => 'https://tp.tax.gov.ir/req',
         ]);
