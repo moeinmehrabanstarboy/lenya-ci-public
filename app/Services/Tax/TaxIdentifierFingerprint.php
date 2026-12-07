@@ -2,7 +2,7 @@
 
 namespace App\Services\Tax;
 
-use RuntimeException;
+use Illuminate\Validation\ValidationException;
 
 final class TaxIdentifierFingerprint
 {
@@ -11,15 +11,17 @@ final class TaxIdentifierFingerprint
         $key = config('tax.self_tsp.identifier_hmac_key');
 
         if (! is_string($key) || strlen($key) < 32) {
-            throw new RuntimeException(
-                'Tax identifier fingerprinting is unavailable. Configure a dedicated TAX_IDENTIFIER_HMAC_KEY of at least 32 bytes.',
-            );
+            throw ValidationException::withMessages([
+                'fiscal_memory_identifier' => 'زیرساخت اثرانگشت امن شناسه مالیاتی آماده نیست؛ تنظیمات امنیتی سرور باید تکمیل شود.',
+            ]);
         }
 
         $normalized = trim($identifier);
 
         if ($normalized === '') {
-            throw new RuntimeException('A non-empty tax identifier is required for fingerprinting.');
+            throw ValidationException::withMessages([
+                'fiscal_memory_identifier' => 'شناسه حافظه مالیاتی الزامی است.',
+            ]);
         }
 
         return hash_hmac('sha256', $normalized, $key);

@@ -40,6 +40,13 @@ final class RegisterTaxCredential
             ]);
         }
 
+        if (strlen($certificatePem) > 1_000_000
+            || str_contains($certificatePem, 'PRIVATE KEY-----')) {
+            throw IlluminateValidationValidationException::withMessages([
+                'certificate_pem' => 'فقط گواهی عمومی PEM مجاز است؛ کلید خصوصی را وارد نکنید.',
+            ]);
+        }
+
         $tenant = $this->currentTenant->require();
 
         // Authorize before making any external key-provider call.

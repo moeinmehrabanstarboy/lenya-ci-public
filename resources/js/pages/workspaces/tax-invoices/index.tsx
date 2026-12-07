@@ -201,6 +201,14 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                         {props.workspace.name} · پروفایل مؤدی، پایانه و وضعیت صف
                         صورتحساب‌ها
                     </p>
+                    <div>
+                        <Link
+                            href={'/workspaces/' + props.workspace.id + '/tax-invoices/fiscal-memories'}
+                            className="text-sm font-medium text-primary hover:underline"
+                        >
+                            مدیریت حافظه‌های مالیاتی و اعتبارنامه‌ها
+                        </Link>
+                    </div>
                 </header>
 
                 <section className="rounded-xl border p-4 text-sm leading-7">

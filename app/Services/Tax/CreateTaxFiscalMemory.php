@@ -41,7 +41,6 @@ final class CreateTaxFiscalMemory
         }
 
         $tenant = $this->currentTenant->require();
-        $fingerprint = $this->fingerprints->make($fiscalMemoryIdentifier);
 
         return DB::transaction(function () use (
             $workspace,
@@ -94,6 +93,8 @@ final class CreateTaxFiscalMemory
 
                 abort_unless($hasBranchAccess, 403);
             }
+
+            $fingerprint = $this->fingerprints->make($fiscalMemoryIdentifier);
 
             $duplicate = DB::table('tax_fiscal_memories')
                 ->where('tenant_id', $tenant->getKey())
