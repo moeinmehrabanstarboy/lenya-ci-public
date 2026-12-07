@@ -427,6 +427,42 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'occurredAt' => $event->occurred_at,
             ]);
 
+        $dispatchAttempts = DB::table('tax_invoice_submission_attempts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('submission_id', $record->id)
+            ->orderBy('attempt_number')
+            ->get([
+                'attempt_uuid',
+                'attempt_number',
+                'status',
+                'request_trace_id',
+                'provider_tracking_id',
+                'response_code',
+                'error_code',
+                'error_message',
+                'claimed_at',
+                'lease_expires_at',
+                'dispatched_at',
+                'completed_at',
+                'next_retry_at',
+            ])
+            ->map(static fn (object $attempt): array => [
+                'attemptUuid' => (string) $attempt->attempt_uuid,
+                'attemptNumber' => (int) $attempt->attempt_number,
+                'status' => (string) $attempt->status,
+                'requestTraceId' => $attempt->request_trace_id,
+                'providerTrackingId' => $attempt->provider_tracking_id,
+                'responseCode' => $attempt->response_code,
+                'errorCode' => $attempt->error_code,
+                'errorMessage' => $attempt->error_message,
+                'claimedAt' => $attempt->claimed_at,
+                'leaseExpiresAt' => $attempt->lease_expires_at,
+                'dispatchedAt' => $attempt->dispatched_at,
+                'completedAt' => $attempt->completed_at,
+                'nextRetryAt' => $attempt->next_retry_at,
+            ]);
+
         $canManage = $permissions->allows(
             $role,
             'tax_invoices.manage',
@@ -529,7 +565,14 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'cancelledAt' => $record->cancelled_at,
                 'cancelledBy' => $record->cancelled_by === null ? null : (int) $record->cancelled_by,
                 'cancelReason' => $record->cancel_reason,
+                'lifecycleKind' => $record->lifecycle_kind ?? 'original',
+                'relatedSubmissionId' => $record->related_submission_id === null ? null : (int) $record->related_submission_id,
+                'officialSubjectCode' => $record->official_subject_code,
+                'nextAttemptAt' => $record->next_attempt_at,
+                'deadLetteredAt' => $record->dead_lettered_at,
+                'maxAttempts' => (int) ($record->max_attempts ?? 5),
             ],
+            'dispatchAttempts' => $dispatchAttempts,
             'canDownloadSnapshot' => $canDownloadSnapshot,
             'canAssignFiscalMemory' => $canAssignFiscalMemory,
             'fiscalAssignment' => $assignment === null ? null : [
