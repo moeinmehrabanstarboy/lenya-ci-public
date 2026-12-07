@@ -18,7 +18,6 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -39,6 +38,7 @@ class TaxFiscalMemoryTest extends TestCase
         );
 
         app(CurrentTenant::class)->set($tenant);
+        config(['tax.self_tsp.identifier_hmac_key' => str_repeat('k', 32)]);
 
         return [$owner, $tenant, $workspace];
     }
@@ -138,7 +138,7 @@ class TaxFiscalMemoryTest extends TestCase
         $profileId = $this->createProfile($owner, (int) $tenant->getKey(), (int) $workspace->getKey());
         config(['tax.self_tsp.identifier_hmac_key' => null]);
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(ValidationException::class);
 
         app(CreateTaxFiscalMemory::class)->execute(
             $workspace,
