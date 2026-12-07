@@ -29,34 +29,31 @@ final class RecordTaxInvoiceDispatchFailure
         return DB::transaction(function () use ($tenant, $workspace, $attemptUuid, $leaseToken, $errorCode, $errorMessage, $retryable): array {
             $lockedWorkspace = Workspace::query()->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())->lockForUpdate()->firstOrFail();
-
             $attempt = DB::table('tax_invoice_submission_attempts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('attempt_uuid', $attemptUuid)
-                ->lockForUpdate()->first();
+                ->where('attempt_uuid', $attemptUuid)->lockForUpdate()->first();
 
             if (!$attempt || !hash_equals((string) $attempt->lease_token, $leaseToken)) {
                 throw new RuntimeException('The dispatch attempt lease is invalid or no longer owned by this worker.');
             }
-
-            if (in_array((string) $attempt->status, ['succeeded', 'failed', 'dead_letter'], true)) {
+            if ($attempt->lease_expires_at === null || now()->greaterThanOrEqualTo($attempt->lease_expires_at)) {
+                throw new RuntimeException('The dispatch attempt lease has expired.');
+            }
+            if (!in_array((string) $attempt->status, ['claimed', 'dispatching'], true)) {
                 throw new RuntimeException('A completed dispatch attempt cannot be changed.');
             }
 
             $submission = DB::table('tax_invoice_outbox')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('id', $attempt->submission_id)
-                ->lockForUpdate()->first();
-
+                ->where('id', $attempt->submission_id)->lockForUpdate()->first();
             if (!$submission || !hash_equals((string) $submission->dispatch_lease_token, $leaseToken)) {
                 throw new RuntimeException('The outbox dispatch lease has expired or been replaced.');
             }
 
             $maxAttempts = (int) $submission->max_attempts;
-            $nextNumber = (int) $attempt->attempt_number + 1;
-            $dead = !$retryable || $nextNumber > $maxAttempts;
+            $dead = !$retryable || (int) $attempt->attempt_number >= $maxAttempts;
             $delay = min(21600, 30 * (2 ** min(10, (int) $attempt->attempt_number - 1)));
             $retryAt = $dead ? null : now()->addSeconds($delay);
             $safeMessage = mb_substr(trim(preg_replace('/[\\x00-\\x1F\\x7F]/u', ' ', $errorMessage) ?? ''), 0, 500);
@@ -69,7 +66,6 @@ final class RecordTaxInvoiceDispatchFailure
                 'next_retry_at' => $retryAt,
                 'updated_at' => now(),
             ]);
-
             DB::table('tax_invoice_outbox')->where('id', $submission->id)->update([
                 'status' => $dead ? 'dead_letter' : 'retry_scheduled',
                 'next_attempt_at' => $retryAt,
@@ -80,7 +76,6 @@ final class RecordTaxInvoiceDispatchFailure
                 'last_error_message' => $safeMessage,
                 'updated_at' => now(),
             ]);
-
             DB::table('tax_invoice_outbox_events')->insert([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
