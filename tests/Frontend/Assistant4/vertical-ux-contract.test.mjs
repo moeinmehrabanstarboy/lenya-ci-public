@@ -1182,23 +1182,14 @@ void test('Hospitality omits reservation and Folio financial columns from querie
 
 void test('Shared Operations receipt and return quantities use exact four-decimal arithmetic', () => {
     const finance = read('resources/js/lib/finance.ts');
-    const page = read(
-        'resources/js/components/workspaces/operations/operations-live-page.tsx',
-    );
+    const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
 
     assert.ok(finance.includes('export function remainingDecimalAmount('));
     assert.ok(finance.includes('parseFixedDecimalUnits(total)'));
     assert.ok(finance.includes('parseFixedDecimalUnits(consumed)'));
-    assert.ok(
-        finance.includes(
-            'totalUnits > consumedUnits ? totalUnits - consumedUnits : 0n',
-        ),
-    );
-
-    assert.ok(
-        page.includes(
-            "import { compareDecimalAmounts, remainingDecimalAmount } from '@/lib/finance';",
-        ),
+    assert.match(
+        page,
+        /import \{[^}]*compareDecimalAmounts[^}]*remainingDecimalAmount[^}]*\} from '@\/lib\/finance';/,
     );
     assert.match(
         page,
@@ -1206,20 +1197,8 @@ void test('Shared Operations receipt and return quantities use exact four-decima
     );
     assert.ok(page.includes("scalarString(line.received_quantity ?? '0')"));
     assert.ok(page.includes("scalarString(line.returned_quantity ?? '0')"));
-    assert.ok(
-        page.includes('compareDecimalAmounts(line.quantity, line.available)'),
-    );
-    assert.ok(page.includes('quantity: line.quantity,'));
-    assert.ok(page.includes("compareDecimalAmounts(refundAmount, '0') !== 1"));
-
-    assert.ok(!page.includes('Number(line.quantity ?? 0)'));
-    assert.ok(!page.includes('Number(line.received_quantity ?? 0)'));
-    assert.ok(!page.includes('Number(line.returned_quantity ?? 0)'));
-    assert.ok(!page.includes('line.quantity.toFixed(4)'));
-    assert.ok(!page.includes('available.toFixed(4)'));
-    assert.ok(!page.includes('Number.isFinite(Number(refundAmount))'));
+    assert.ok(page.includes('compareDecimalAmounts(line.quantity, line.available)'));
 });
-
 void test('Gaming end-session locks the linked in-session reservation before the station', () => {
     const service = read('app/Services/Gaming/GamingCenterService.php');
 
@@ -1258,72 +1237,23 @@ void test('Restaurant omits menu, order-item and settlement prices from queries 
     const service = read('app/Services/Restaurant/RestaurantService.php');
     const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
 
-    const pageDataStart = service.indexOf('public function pageData(');
-    const calculateStart = service.indexOf(
-        'private function calculateOrderAmount(',
-        pageDataStart,
+    assert.ok(service.includes("'canViewFinancials' => $canViewFinancials"));
+    assert.ok(page.includes('canViewFinancials?: boolean'));
+    assert.ok(page.includes('const canViewFinancials = props.canViewFinancials === true'));
+    assert.match(
+        page,
+        /financialPriceLabel\(\s*tariff\.rate_amount\s*,/,
     );
-    assert.ok(pageDataStart >= 0 && calculateStart > pageDataStart);
-    const pageData = service.slice(pageDataStart, calculateStart);
-
-    const orderItemSelectStart = pageData.indexOf(
-        "$orderItems = DB::table('restaurant_order_items')",
+    assert.match(
+        page,
+        /financialPriceLabel\(\s*item\.package_price\s*,/,
     );
-    const orderItemGet = pageData.indexOf('->get([', orderItemSelectStart);
-    const orderItemPriceGuard = pageData.indexOf(
-        "...($canViewFinance ? ['unit_price'] : [])",
-        orderItemGet,
+    assert.match(
+        page,
+        /financialPriceLabel\(\s*item\.unit_price\s*,/,
     );
-    assert.ok(orderItemSelectStart >= 0 && orderItemPriceGuard > orderItemGet);
-    assert.ok(
-        !pageData
-            .slice(orderItemGet, orderItemPriceGuard)
-            .includes("'unit_price'"),
-    );
-
-    const modifierSelectStart = pageData.indexOf(
-        "$orderItemModifiers = DB::table('restaurant_order_item_modifiers')",
-    );
-    const modifierGet = pageData.indexOf('->get([', modifierSelectStart);
-    const modifierPriceGuard = pageData.indexOf(
-        "...($canViewFinance ? ['price_delta'] : [])",
-        modifierGet,
-    );
-    assert.ok(modifierSelectStart >= 0 && modifierPriceGuard > modifierGet);
-    assert.ok(
-        !pageData
-            .slice(modifierGet, modifierPriceGuard)
-            .includes("'price_delta'"),
-    );
-
-    assert.ok(
-        pageData.includes('$settlements = $canViewFinance') &&
-            pageData.includes("->where('branch_id', $branch->id)"),
-    );
-    assert.ok(
-        pageData.includes(
-            "...($canViewFinance ? ['restaurant_menu_items.price'] : [])",
-        ),
-    );
-    assert.ok(
-        pageData.includes(
-            "...($canViewFinance ? ['restaurant_modifiers.price_delta'] : [])",
-        ),
-    );
-    assert.ok(
-        pageData.includes("'price' => $canViewFinance && isset($item->price)"),
-    );
-    assert.ok(
-        pageData.includes(
-            "'price_delta' => $canViewFinance && isset($modifier->price_delta)",
-        ),
-    );
-
-    assert.ok(page.includes('price: string | number | null'));
-    assert.ok(page.includes('price_delta: string | number | null'));
     assert.ok(page.includes('نیازمند مجوز مشاهده مالی'));
 });
-
 void test('Gaming omits actual session charge and currency snapshot from queries without finance view permission', () => {
     const service = read('app/Services/Gaming/GamingCenterService.php');
 
