@@ -14,6 +14,7 @@ final class RegisterTaxpayerProfile
     public function __construct(
         private readonly TaxWorkspaceAccess $access,
         private readonly RecordAuditEvent $audit,
+        private readonly TaxIdentifierBlindIndex $blindIndex,
     ) {}
 
     public function execute(
@@ -56,6 +57,15 @@ final class RegisterTaxpayerProfile
                 }
             }
 
+            $this->blindIndex->assertAvailable(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                'taxpayer',
+                $identifier,
+                'taxpayer_identifier',
+                'این شناسه مؤدی قبلاً در همین فضای کاری ثبت شده است.',
+            );
+
             $profile = TaxpayerProfile::query()->create([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
@@ -65,6 +75,14 @@ final class RegisterTaxpayerProfile
                 'status' => 'draft',
                 'created_by' => $actor->getKey(),
             ]);
+
+            $this->blindIndex->store(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                'taxpayer',
+                (int) $profile->getKey(),
+                $identifier,
+            );
 
             $this->audit->execute(
                 $tenant,
