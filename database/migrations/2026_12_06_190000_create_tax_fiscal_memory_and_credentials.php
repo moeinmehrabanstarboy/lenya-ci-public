@@ -31,6 +31,10 @@ return new class extends Migration
             $table->foreign('updated_by')->references('id')->on('users')->nullOnDelete();
 
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'tax_memory_scope_id_unique');
+            $table->unique(
+                ['tenant_id', 'workspace_id', 'tax_profile_id', 'id'],
+                'tax_memory_assignment_profile_unique',
+            );
             $table->unique(['tenant_id', 'workspace_id', 'identifier_fingerprint'], 'tax_memory_identifier_unique');
             $table->index(['tenant_id', 'workspace_id', 'environment', 'status'], 'tax_memory_status_index');
         });
@@ -77,6 +81,10 @@ return new class extends Migration
 
             $table->unique(['tenant_id', 'workspace_id', 'tax_fiscal_memory_id', 'version'], 'tax_credential_version_unique');
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'tax_credential_scope_id_unique');
+            $table->unique(
+                ['tenant_id', 'workspace_id', 'tax_fiscal_memory_id', 'id'],
+                'tax_credential_assignment_memory_unique',
+            );
             $table->index(['tenant_id', 'workspace_id', 'status', 'certificate_valid_until'], 'tax_credential_status_expiry_index');
         });
 
