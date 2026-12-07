@@ -494,7 +494,7 @@ export default function RestaurantOrders() {
                                                                 'دلیل لغو سفارش ' +
                                                                 order.id
                                                             }
-                                                            className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
+                                                            className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                         />
                                                         <Button
                                                             type="button"
