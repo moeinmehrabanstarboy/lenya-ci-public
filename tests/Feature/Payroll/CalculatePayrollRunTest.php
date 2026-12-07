@@ -23,6 +23,7 @@ use App\Services\Payroll\CreatePayrollRuleSet;
 use App\Services\Payroll\CreatePayrollRun as CreateRun;
 use App\Services\Payroll\LockPayrollPeriod;
 use App\Services\Payroll\PostPayrollRunToLedger;
+use App\Services\Payroll\PayrollTimeEntryService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -362,6 +363,66 @@ class CalculatePayrollRunTest extends TestCase
             $this->fail('A contract that ends inside the payroll period must not be prorated without an approved policy.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('employee_inputs', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('payroll_slips', 0);
+        $this->assertDatabaseCount('payroll_slip_calculation_snapshots', 0);
+        $this->assertDatabaseHas('payroll_runs', [
+            'id' => $run->getKey(),
+            'status' => 'draft',
+        ]);
+    }
+
+    public function test_daily_run_fails_closed_until_a_reviewed_workday_duration_policy_exists(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll daily duration policy gate');
+        app(CurrentTenant::class)->set($tenant);
+
+        $employee = $this->createActiveEmployee(
+            $workspace,
+            $owner,
+            (int) $branch->getKey(),
+            'PAY-DAILY-POLICY-GATE',
+        );
+        $this->createActiveRules($workspace, $owner);
+
+        DB::table('payroll_contracts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('employee_id', $employee->getKey())
+            ->where('status', 'active')
+            ->update(['pay_frequency' => 'daily']);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAY-DAILY-POLICY-GATE',
+            'title' => 'Payroll daily policy gate',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-03-21',
+            'pay_frequency' => 'daily',
+        ]);
+        $run = app(CreateRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-daily-policy-gate',
+        ]);
+
+        $timeEntries = app(PayrollTimeEntryService::class);
+        $entryId = $timeEntries->create($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'employee_id' => $employee->getKey(),
+            'entry_type' => 'attendance',
+            'entry_date' => '2026-03-21',
+            'minutes' => 1,
+            'idempotency_key' => 'payroll-daily-one-minute-attendance',
+        ]);
+        $timeEntries->approve($workspace, $owner, $entryId);
+
+        try {
+            app(CalculatePayrollRun::class)->execute($workspace, $owner, (int) $run->getKey(), []);
+            $this->fail('A daily salary must not treat one minute of attendance as a full payable day without an approved work-time policy.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('pay_frequency', $exception->errors());
         }
 
         $this->assertDatabaseCount('payroll_slips', 0);
