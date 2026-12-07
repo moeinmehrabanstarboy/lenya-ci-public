@@ -966,9 +966,8 @@ void test('business dashboards route vertical entrypoints to persisted live page
             'resources/js/pages/verticals/hospitality/live/index.tsx',
         ],
     ]) {
-        assert.match(
-            read(legacyPath),
-            /export \\{\\s*default\\s*\\} from ['"]\\.\\/live\\/index['"]/,
+        assert.ok(
+            read(legacyPath).includes("export { default } from './live/index';"),
             'Legacy entrypoint must delegate to its active live page: ' + legacyPath,
         );
         const live = read(livePath);
