@@ -53,13 +53,21 @@ final class RecordTaxInvoiceDispatchFailure
             }
 
             $maxAttempts = (int) $submission->max_attempts;
+            $ambiguousOutcome = in_array(strtolower($errorCode), [
+                'network_timeout',
+                'read_timeout',
+                'connection_reset',
+                'connection_lost',
+                'empty_response',
+            ], true);
+            $reconciliationRequired = $attempt->status === 'dispatching' && $ambiguousOutcome;
             $dead = ! $retryable || (int) $attempt->attempt_number >= $maxAttempts;
             $delay = min(21600, 30 * (2 ** min(10, (int) $attempt->attempt_number - 1)));
-            $retryAt = $dead ? null : now()->addSeconds($delay);
-            $safeMessage = mb_substr(trim(preg_replace('/[\x00-\x1F\x7F]/u', ' ', $errorMessage) ?? ''), 0, 500);
+            $retryAt = ($dead || $reconciliationRequired) ? null : now()->addSeconds($delay);
+            $safeMessage = mb_substr(trim(preg_replace('/[\\x00-\\x1F\\x7F]/u', ' ', $errorMessage) ?? ''), 0, 500);
 
             DB::table('tax_invoice_submission_attempts')->where('id', $attempt->id)->update([
-                'status' => $dead ? 'dead_letter' : 'failed',
+                'status' => $reconciliationRequired ? 'reconciliation_required' : ($dead ? 'dead_letter' : 'failed'),
                 'error_code' => $errorCode,
                 'error_message' => $safeMessage,
                 'completed_at' => now(),
@@ -67,7 +75,7 @@ final class RecordTaxInvoiceDispatchFailure
                 'updated_at' => now(),
             ]);
             DB::table('tax_invoice_outbox')->where('id', $submission->id)->update([
-                'status' => $dead ? 'dead_letter' : 'retry_scheduled',
+                'status' => $reconciliationRequired ? 'reconciliation_required' : ($dead ? 'dead_letter' : 'retry_scheduled'),
                 'next_attempt_at' => $retryAt,
                 'dead_lettered_at' => $dead ? now() : null,
                 'dispatch_lease_token' => null,
@@ -80,18 +88,23 @@ final class RecordTaxInvoiceDispatchFailure
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'submission_id' => $submission->id,
-                'event_key' => $dead ? 'dispatch_dead_lettered' : 'dispatch_retry_scheduled',
+                'event_key' => $reconciliationRequired ? 'dispatch_reconciliation_required' : ($dead ? 'dispatch_dead_lettered' : 'dispatch_retry_scheduled'),
                 'from_status' => (string) $submission->status,
-                'to_status' => $dead ? 'dead_letter' : 'retry_scheduled',
+                'to_status' => $reconciliationRequired ? 'reconciliation_required' : ($dead ? 'dead_letter' : 'retry_scheduled'),
                 'response_code' => $errorCode,
-                'response_summary' => $dead ? 'ارسال در صف خطاهای نهایی قرار گرفت.' : 'ارسال برای تلاش مجدد زمان‌بندی شد.',
+                'response_summary' => $reconciliationRequired
+                    ? 'نتیجه ارسال نامشخص است؛ برای جلوگیری از صورتحساب تکراری، ارسال مجدد خودکار مسدود شد.'
+                    : ($dead ? 'ارسال در صف خطاهای نهایی قرار گرفت.' : 'ارسال برای تلاش مجدد زمان‌بندی شد.'),
                 'actor_user_id' => null,
                 'occurred_at' => now(),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
 
-            return ['status' => $dead ? 'dead_letter' : 'retry_scheduled', 'next_attempt_at' => $retryAt?->toIso8601String()];
+            return [
+                'status' => $reconciliationRequired ? 'reconciliation_required' : ($dead ? 'dead_letter' : 'retry_scheduled'),
+                'next_attempt_at' => $retryAt?->toIso8601String(),
+            ];
         }, 3);
     }
 }
