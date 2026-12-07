@@ -562,6 +562,7 @@ export default function GamingReservations() {
                             <div className="relative min-w-[15rem] flex-1">
                                 <Search className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
                                 <input
+                                    aria-label="جست‌وجوی رزروهای گیم‌نت"
                                     value={query}
                                     onChange={(event) =>
                                         setQuery(event.target.value)
@@ -571,6 +572,7 @@ export default function GamingReservations() {
                                 />
                             </div>
                             <select
+                                aria-label="فیلتر وضعیت رزروها"
                                 value={filter}
                                 onChange={(event) =>
                                     setFilter(event.target.value)
@@ -672,6 +674,7 @@ export default function GamingReservations() {
                                             props.canManage && (
                                                 <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
                                                     <select
+                                                        aria-label={`انتخاب ایستگاه رزرو ${reservation.id}`}
                                                         value={
                                                             stationAssignments[
                                                                 reservation.id
@@ -764,6 +767,7 @@ export default function GamingReservations() {
                                                     </Button>
                                                     <div className="flex min-w-[14rem] flex-1 gap-2">
                                                         <input
+                                                            aria-label={`دلیل لغو یا عدم حضور رزرو ${reservation.id}`}
                                                             maxLength={500}
                                                             value={
                                                                 reasons[
@@ -844,6 +848,7 @@ export default function GamingReservations() {
                                             props.canManage && (
                                                 <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
                                                     <select
+                                                        aria-label={`انتخاب تعرفه رزرو ${reservation.id}`}
                                                         value={
                                                             sessionTariffs[
                                                                 reservation.id
