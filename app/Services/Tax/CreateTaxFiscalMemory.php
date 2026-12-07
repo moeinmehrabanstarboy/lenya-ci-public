@@ -95,9 +95,6 @@ final class CreateTaxFiscalMemory
 
             $fingerprint = $this->fingerprints->make($fiscalMemoryIdentifier);
 
-
-            $fingerprint = $this->fingerprints->make($fiscalMemoryIdentifier);
-
             $duplicate = DB::table('tax_fiscal_memories')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
