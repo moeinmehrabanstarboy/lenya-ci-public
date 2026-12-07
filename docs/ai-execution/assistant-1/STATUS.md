@@ -1,21 +1,34 @@
-# وضعیت دستیار اول — هسته و Runtime
+# STATUS — دستیار اول / Core Runtime
 
-- مأموریت: هسته مشترک، Gateway، Orchestrator و Runtime محلی
-- شاخه: `ai-200-assistant-1-core-runtime`
-- مخزن: `moeinmehrabanstarboy/lenya-ci-public`
-- Base SHA: `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`
-- وضعیت اولیه توسعه اجرایی: 0٪
-- وضعیت اولیه ممیزی حوزه: 0٪
-- تست جامع: عمداً به مرحله پایانی موکول شده است.
-- آخرین اقدام تکمیل‌شده: ساخت شاخه و ثبت دستورالعمل مأموریت.
-- موانع شناخته‌شده: کد اجرایی AI هنوز باید با شاخه جاری `development` تطبیق داده شود؛ Checkpoint قدیمی داخل اسناد مرجع وضعیت قطعی امروز نیست.
+- STATE: NOT_STARTED
+- BRANCH: ai-200-assistant-1-core-runtime
+- BASE_SHA: 08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98
+- LAST_CODE_COMMIT: none
+- LAST_STATUS_UPDATE: initial
+- CURRENT_PHASE: شروع
+- COMPLETION: 0٪ (پیاده‌سازی اجرایی؛ ساخت شاخه/مستندات به درصد محصول اضافه نمی‌شود)
 
-## NEXT ACTION
-1. آخرین SHA شاخه و `development` را از GitHub تأیید کن.
-2. اسناد مرجع 00 تا 07 را در `ai-for-lenya` به ترتیب بخوان.
-3. ممیزی فقط‌خواندنی هسته و Integration points را در `development` انجام بده.
-4. قرارداد مشترک را در `docs/ai-execution/contracts/AI-PLATFORM-CONTRACTS.md` منتشر و Commit کن.
-5. سپس پیاده‌سازی هسته را بر اساس قرارداد شروع کن.
+## NEXT_ACTION
+قرارداد v1 و اسناد مرجع را بخوان؛ Auth/Tenant/Queue/Route را یک مرور کوتاه انجام بده؛ سپس Conversation CRUD و endpoint ارسال پیام با Runtime adapter قابل تزریق را پیاده کن.
 
-## قالب به‌روزرسانی
-هر بار این فایل را با زمان UTC، آخرین SHA، درصد واقعی هر Deliverable، Commitها، فایل‌های تغییرکرده، تست‌های اجراشده/موکول‌شده، موانع و NEXT ACTION دقیق به‌روزرسانی کن.
+## Deliverables
+| مورد | وضعیت | درصد |
+|---|---|---:|
+| Conversation API و Persistence | شروع نشده | 0٪ |
+| Gateway و Orchestrator | شروع نشده | 0٪ |
+| Runtime محلی و Health | شروع نشده | 0٪ |
+| SSE و Request Idempotency | شروع نشده | 0٪ |
+| Extension/Route Loader | شروع نشده | 0٪ |
+| Logging/Observability | شروع نشده | 0٪ |
+| مستندات و تست‌های حوزه | شروع نشده | 0٪ |
+
+## Checkpoint log
+| UTC | Code SHA | Status | خلاصه | NEXT_ACTION |
+|---|---|---|---|---|
+| 2026-12-07 | none | آماده‌سازی | مأموریت مستقل و پروتکل بازیابی ثبت شد | اولین Vertical Slice چت |
+
+## الزام به‌روزرسانی
+هر ۱ تا ۳ واحد کاری منطقی: Commit کد، سپس Commit جداگانه STATUS. در STATUS آخرین Code SHA، Deliverableها، فایل‌های بعدی، تست‌های نوشته/اجرا/موکول‌شده و یک NEXT_ACTION دقیق را ثبت کن. قبل از هر توقف اجباری Checkpoint باید روی GitHub باشد.
+
+## بازیابی
+در Resume، این فایل را با HEAD واقعی GitHub تطبیق بده. Commitهای پس از آخرین Code SHA را بررسی کن و اگر STATUS عقب مانده آن را از روی diff ترمیم کن. شروع مجدد از صفر ممنوع است.
