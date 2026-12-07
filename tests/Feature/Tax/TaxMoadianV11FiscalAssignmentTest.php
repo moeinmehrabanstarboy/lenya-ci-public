@@ -12,6 +12,7 @@ use App\Models\Workspace;
 use App\Services\Tax\AssignTaxInvoiceSubmissionFiscalMemory;
 use App\Services\Tax\ClaimTaxInvoiceOutboxDispatch;
 use App\Services\Tax\CreateTaxFiscalMemory;
+use App\Services\Tax\CreateTaxInvoiceLifecycleRevision;
 use App\Services\Tax\Credentials\TaxCertificateInspector;
 use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Services\Tax\MarkTaxInvoiceAttemptDispatched;
@@ -713,6 +714,237 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             && $request['packets'][0]['uid'] === $invoiceUid
             && $request['packets'][0]['retry'] === false
         );
+    }
+
+
+    public function test_correction_cancellation_and_return_revisions_reach_provider_tax_acceptance(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $profileId = $this->createProfile($owner, $workspace);
+        $taxpayerId = 'TAX-ASSIGNMENT-TEST';
+        $originalId = $this->createSubmission($owner, $workspace, $profileId, 'accepted');
+        $originalUid = (string) DB::table('tax_invoice_outbox')->where('id', $originalId)->value('invoice_uid');
+        $originalConfirmation = (string) str()->uuid();
+        $originalSnapshot = [
+            'snapshot_schema' => 'lenya.tax_invoice_provider.v1',
+            'provider_invoice' => [
+                'header' => ['taxid' => $taxpayerId],
+                'body' => [],
+            ],
+            'provenance' => [
+                'official_schema_verified' => true,
+                'external_submission_performed' => true,
+            ],
+        ];
+        $originalJson = json_encode($originalSnapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        DB::table('tax_invoice_outbox')->where('id', $originalId)->update([
+            'payload_ciphertext' => Crypt::encryptString($originalJson),
+            'payload_hash' => hash('sha256', $originalJson),
+            'provider_key' => 'self-tsp-v1.1',
+            'confirmed_at' => now(),
+            'provider_confirmation_reference_id' => $originalConfirmation,
+        ]);
+
+        $this->useAvailableTestProvider();
+        $dispatches = [];
+
+        foreach ([
+            ['correction', '2', 'lifecycle-correction'],
+            ['cancellation', '3', 'lifecycle-cancellation'],
+            ['return', '4', 'lifecycle-return'],
+        ] as [$kind, $subject, $keyPrefix]) {
+            app(CurrentTenant::class)->set($tenant);
+            $invoiceUid = (string) str()->uuid();
+            $providerReference = (string) str()->uuid();
+            $confirmationReference = (string) str()->uuid();
+            $invoiceNumber = strtoupper(substr(str_replace('-', '', $invoiceUid), 0, 10));
+
+            $providerInvoice = [
+                'header' => [
+                    'taxid' => $taxpayerId,
+                    'irtaxid' => $taxpayerId,
+                    'ins' => $subject,
+                    'indatim' => '20261207143000',
+                    'inty' => '1',
+                    'inno' => $invoiceNumber,
+                    'inp' => '1',
+                    'tob' => '2',
+                ],
+                'body' => [[
+                    'sstid' => '1234567890123',
+                    'sstt' => 'Test product',
+                    'am' => '1',
+                    'mu' => 'H87',
+                    'fee' => '1000.00',
+                    'prdis' => '1000.00',
+                    'dis' => '0.00',
+                    'adis' => '1000.00',
+                    'vra' => '0',
+                    'vam' => '0.00',
+                ]],
+            ];
+
+            $revisionId = app(CreateTaxInvoiceLifecycleRevision::class)->execute(
+                $workspace,
+                $owner,
+                $originalId,
+                $kind,
+                $taxpayerId,
+                $invoiceUid,
+                $keyPrefix.'-'.str()->uuid(),
+                $providerInvoice,
+            );
+
+            $memoryId = $this->createVerifiedMemory($owner, $workspace, $profileId);
+            $credentialId = $this->createActiveCredential($owner, $workspace, $memoryId);
+
+            app(AssignTaxInvoiceSubmissionFiscalMemory::class)->execute(
+                $workspace,
+                $owner,
+                $revisionId,
+                $memoryId,
+                $credentialId,
+            );
+
+            $snapshot = [
+                'snapshot_schema' => 'lenya.tax_invoice_provider.v1',
+                'provider_invoice' => $providerInvoice,
+                'provider_schema_version' => 'RC_TICS.IS_V1.1',
+                'provenance' => [
+                    'source' => 'server_reviewed_lifecycle_provider_invoice',
+                    'official_schema_verified' => true,
+                    'external_submission_performed' => false,
+                ],
+            ];
+            $snapshotJson = json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            DB::table('tax_invoice_outbox')->where('id', $revisionId)->update([
+                'payload_ciphertext' => Crypt::encryptString($snapshotJson),
+                'payload_hash' => hash('sha256', $snapshotJson),
+                'provider_schema_verified_at' => now(),
+            ]);
+
+            $dispatches[] = [
+                'id' => $revisionId,
+                'uid' => $invoiceUid,
+                'kind' => $kind,
+                'subject' => $subject,
+                'memory_id' => $memoryId,
+                'provider_reference' => $providerReference,
+                'confirmation_reference' => $confirmationReference,
+                'fiscal_id' => (string) TaxFiscalMemory::query()->whereKey($memoryId)->firstOrFail()->fiscal_memory_identifier,
+            ];
+        }
+
+        $serverPrivateKey = openssl_pkey_new([
+            'private_key_type' => OPENSSL_KEYTYPE_RSA,
+            'private_key_bits' => 4096,
+        ]);
+        $this->assertNotFalse($serverPrivateKey);
+        $serverKeyDetails = openssl_pkey_get_details($serverPrivateKey);
+        $this->assertIsArray($serverKeyDetails);
+        $serverPublicKeyPem = (string) $serverKeyDetails['key'];
+        $serverPublicKeyDer = base64_decode(
+            preg_replace('/-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\\s+/', '', $serverPublicKeyPem) ?? '',
+            true,
+        );
+        $this->assertIsString($serverPublicKeyDer);
+
+        $encryptionKeyId = (string) str()->uuid();
+        $jwtPart = static fn (string $value): string => rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
+        $token = $jwtPart('{"alg":"RS256","typ":"JWT"}').'.'
+            .$jwtPart(json_encode(['exp' => time() + 3600], JSON_THROW_ON_ERROR))
+            .'.signature';
+
+        $sequence = Http::sequence();
+        foreach ($dispatches as $dispatch) {
+            $sequence
+                ->push([
+                    'result' => [
+                        'packetType' => 'SERVER_INFORMATION',
+                        'data' => [
+                            'serverTime' => time(),
+                            'publicKeys' => [[
+                                'id' => $encryptionKeyId,
+                                'algorithm' => 'RSA',
+                                'purpose' => 1,
+                                'key' => base64_encode($serverPublicKeyDer),
+                            ]],
+                        ],
+                    ],
+                ], 200)
+                ->push([
+                    'result' => [
+                        'packetType' => 'TOKEN_RESULT',
+                        'data' => ['token' => $token, 'expiresIn' => time() + 3600],
+                    ],
+                ], 200)
+                ->push([
+                    'result' => [[
+                        'uid' => $dispatch['uid'],
+                        'referenceNumber' => $dispatch['provider_reference'],
+                        'errorCode' => null,
+                        'errorDetail' => null,
+                    ]],
+                ], 200);
+        }
+
+        Http::fake(['tp.tax.gov.ir/*' => $sequence]);
+        config([
+            'tax.self_tsp.enabled' => true,
+            'tax.self_tsp.protocol_approved' => true,
+            'tax.self_tsp.environment' => 'sandbox',
+            'tax.self_tsp.username' => 'sandbox-test-user',
+            'tax.self_tsp.sandbox_base_url' => 'https://tp.tax.gov.ir/req',
+            'tax.self_tsp.client_type' => 'self-tsp',
+            'tax.self_tsp.timeout' => 20,
+        ]);
+
+        foreach ($dispatches as $dispatch) {
+            app(CurrentTenant::class)->set($tenant);
+            app()->call([new DispatchTaxInvoiceSubmission(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $dispatch['id'],
+            ), 'handle']);
+
+            $attempt = DB::table('tax_invoice_submission_attempts')
+                ->where('submission_id', $dispatch['id'])
+                ->first();
+
+            $this->assertNotNull($attempt);
+            $this->assertSame('succeeded', $attempt->status, 'Dispatch did not persist a receipt for '.$dispatch['kind'].'.');
+            $this->assertSame('queued', DB::table('tax_invoice_outbox')->where('id', $dispatch['id'])->value('status'));
+            $this->assertSame($dispatch['provider_reference'], $attempt->provider_tracking_id);
+
+            app(CurrentTenant::class)->set($tenant);
+            $resolved = app(ResolveTaxInvoiceAttemptReconciliation::class)->execute(
+                $workspace,
+                (string) $attempt->attempt_uuid,
+                [
+                    'uid' => $dispatch['uid'],
+                    'referenceNumber' => $dispatch['provider_reference'],
+                    'status' => 'SUCCESS',
+                    'taxResult' => 'SUCCESS',
+                    'confirmationReferenceId' => $dispatch['confirmation_reference'],
+                    'packetType' => 'INVOICE.V01',
+                    'fiscalId' => $dispatch['fiscal_id'],
+                ],
+            );
+
+            $this->assertSame('accepted', $resolved);
+            $revision = DB::table('tax_invoice_outbox')->where('id', $dispatch['id'])->first();
+            $this->assertSame('accepted', $revision->status);
+            $this->assertSame($dispatch['kind'], $revision->lifecycle_kind);
+            $this->assertSame($dispatch['subject'], $revision->official_subject_code);
+            $this->assertSame($originalId, (int) $revision->related_submission_id);
+            $this->assertSame($dispatch['confirmation_reference'], $revision->provider_confirmation_reference_id);
+            $this->assertSame('provider_accepted', DB::table('tax_invoice_submission_attempts')
+                ->where('attempt_uuid', $attempt->attempt_uuid)
+                ->value('status'));
+        }
+
+        $this->assertSame('accepted', DB::table('tax_invoice_outbox')->where('id', $originalId)->value('status'));
+        Http::assertSentCount(9);
     }
 
     public function test_worker_refuses_internal_snapshot_without_server_approved_provider_schema(): void
