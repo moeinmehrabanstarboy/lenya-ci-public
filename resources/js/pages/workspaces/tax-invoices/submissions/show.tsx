@@ -80,6 +80,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
         tax_fiscal_memory_id: '',
         tax_credential_id: '',
     });
+    const assignmentErrors = assignmentForm.errors as Record<string, string | undefined>;
 
     function assignFiscalMemory(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -309,7 +310,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         {assignmentForm.errors.tax_credential_id}
                                     </p>
                                 ) : null}
-                                {assignmentForm.errors.submission ? (
+                                {assignmentErrors.submission ? (
                                     <p className="text-sm text-destructive">
                                         {assignmentForm.errors.submission}
                                     </p>
