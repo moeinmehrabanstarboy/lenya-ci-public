@@ -21,6 +21,7 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -92,8 +93,8 @@ class FinancialBudgetTest extends TestCase
 
     public function test_budget_form_uses_organization_local_date(): void
     {
-        Illuminate\Support\Carbon::setTestNow(
-            Illuminate\Support\Carbon::parse('2026-12-06 21:00:00', 'UTC'),
+        Carbon::setTestNow(
+            Carbon::parse('2026-12-06 21:00:00', 'UTC'),
         );
 
         try {
@@ -112,7 +113,7 @@ class FinancialBudgetTest extends TestCase
                     ->component('workspaces/budgets/index')
                     ->where('today', '2026-12-07'));
         } finally {
-            Illuminate\Support\Carbon::setTestNow();
+            Carbon::setTestNow();
         }
     }
 
