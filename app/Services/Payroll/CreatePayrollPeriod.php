@@ -50,8 +50,8 @@ final class CreatePayrollPeriod
 
             $periodCode = strtoupper(trim($validated['period_code']));
             $payFrequency = $validated['pay_frequency'] ?? 'monthly';
-            $periodDays = (int) (new \\DateTimeImmutable($validated['starts_on']))
-                ->diff(new \\DateTimeImmutable($validated['ends_on']))
+            $periodDays = (int) (new \DateTimeImmutable($validated['starts_on']))
+                ->diff(new \DateTimeImmutable($validated['ends_on']))
                 ->days + 1;
 
             if ($payFrequency === 'monthly' && ($periodDays < 28 || $periodDays > 31)) {
