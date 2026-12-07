@@ -1855,3 +1855,38 @@ void test('POS finalization requires an available and selected receiving account
     );
     assert.ok(page.includes("!val('pos_account')"));
 });
+
+void test('Restaurant live native controls have a visible keyboard focus treatment', () => {
+    const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
+
+    for (const element of ['input', 'select']) {
+        for (const rule of [
+            'outline-none',
+            'ring-2',
+            'ring-ring',
+            'ring-offset-2',
+        ]) {
+            assert.ok(
+                page.includes(`[&_${element}:focus-visible]:${rule}`),
+                `Restaurant live ${element} controls must expose ${rule}`,
+            );
+        }
+    }
+
+    assert.equal((page.match(/<(?:input|select)\\b/g) ?? []).length, 43);
+});
+
+void test('Shared Operations product textareas expose visible keyboard focus', () => {
+    const page = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+    const textareas = [...page.matchAll(/<textarea\\b[^>]*className="([^"]*)"/g)];
+
+    assert.equal(textareas.length, 2);
+    for (const [, className] of textareas) {
+        assert.ok(className.includes('focus-visible:outline-none'));
+        assert.ok(className.includes('focus-visible:ring-2'));
+        assert.ok(className.includes('focus-visible:ring-ring'));
+        assert.ok(className.includes('focus-visible:ring-offset-2'));
+    }
+});
