@@ -265,6 +265,12 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             'dispatch_locked_until' => null,
         ]);
 
+        config([
+            'tax.self_tsp.enabled' => true,
+            'tax.self_tsp.protocol_approved' => true,
+            'tax.self_tsp.username' => 'sandbox-test-user',
+        ]);
+
         app()->instance(TaxCredentialKeyProvider::class, new class implements TaxCredentialKeyProvider
         {
             public function driverName(): string { return 'test-hsm'; }
