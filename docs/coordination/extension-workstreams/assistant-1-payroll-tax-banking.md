@@ -576,3 +576,15 @@ Continue completing the assigned non-Moadian implementation scope, then freeze c
   - `6ac69b441d8616a16cea722e8727629ed8025637` — operations runbook clarification.
 - Current cumulative hardening on this continuation also includes salary payment webhook privacy, retry-key reuse in the payables UI, and recovery fencing for superseded import/export queue failure callbacks (see preceding sections).
 - Validation state remains unchanged: comprehensive tests, migrations, formatter, static checks, TypeScript, build, current-head CI and owner-host restore rehearsal are **not run** in this implementation phase. No current-HEAD success is claimed.
+
+
+## Durable payroll payment retry key and contract coverage — 2026-12-07 UTC
+
+- Extended the payable payment retry guard beyond component memory: the browser session now retains the idempotency key across reloads for the same payable and exactly the same payment payload. A SHA-256 fingerprint is stored alongside the random key; raw amount, exchange rate, note and the serialized payload are not written to session storage.
+- A changed payment payload produces a different fingerprint and key. A confirmed successful response clears the in-memory and session entry. Where Web Crypto or session storage is unavailable, the component falls back to in-memory retry protection and does not fail the payment flow.
+- Added `tests/Frontend/Financial/payables-contract.test.mjs` to assert the cross-reload idempotency contract and the payroll-to-supplier-webhook isolation guard. Added the new test file to `npm run test:frontend:contracts`.
+- Commits:
+  - `fcade05c2856db308f65f2bf53e9350635ef8a27` — persist payment retry key across page reloads.
+  - `5d1a74753b51fbf68d6e4ab733663dd64bdb2978` — add payable frontend contract tests.
+  - `2e1688e5b0c5141cb9c331707fc2deeebf518c6c` — include the contract in the frontend test script.
+- These tests are authored but not executed. TypeScript, frontend contract suite, formatting and production build are still reserved for final validation.
