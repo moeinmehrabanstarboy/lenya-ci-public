@@ -87,10 +87,36 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
         DB::table('tax_invoice_submission_attempts')->where('attempt_uuid', $first['attempt_uuid'])
             ->update(['lease_expires_at' => now()->subSecond()]);
 
-        $second = $service->execute($workspace, $id);
-        $this->assertSame(2, $second['attempt_number']);
+        $recovered = $service->execute($workspace, $id);
+        $this->assertSame('retry_scheduled', $recovered['status']);
         $this->assertSame('lease_expired', DB::table('tax_invoice_submission_attempts')
             ->where('attempt_uuid', $first['attempt_uuid'])->value('status'));
+
+        $this->travel(31)->seconds();
+        $second = $service->execute($workspace, $id);
+        $this->assertSame(2, $second['attempt_number']);
+    }
+
+    public function test_expired_lease_after_dispatch_started_is_quarantined_not_retried(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $id = $this->outbox($workspace, $owner, '11111111-1111-4111-8111-111111111111');
+        config(['tax.self_tsp.enabled' => true, 'tax.self_tsp.protocol_approved' => true]);
+        $service = app(ClaimTaxInvoiceOutboxDispatch::class);
+        $claim = $service->execute($workspace, $id);
+
+        DB::table('tax_invoice_submission_attempts')->where('attempt_uuid', $claim['attempt_uuid'])
+            ->update(['status' => 'dispatching']);
+        DB::table('tax_invoice_outbox')->where('id', $id)->update([
+            'dispatch_locked_until' => now()->subSecond(),
+        ]);
+
+        $result = $service->execute($workspace, $id);
+
+        $this->assertSame('reconciliation_required', $result['status']);
+        $this->assertSame('reconciliation_required', DB::table('tax_invoice_outbox')->where('id', $id)->value('status'));
+        $this->assertSame('reconciliation_required', DB::table('tax_invoice_submission_attempts')
+            ->where('attempt_uuid', $claim['attempt_uuid'])->value('status'));
     }
 
     public function test_dispatch_failure_schedules_exponential_retry_and_releases_lease(): void
