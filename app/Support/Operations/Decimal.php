@@ -209,6 +209,29 @@ final class Decimal
         return self::formatScaled($quotient, $leftSign * $rightSign);
     }
 
+    /**
+     * Divide two exact decimals and round the result to the nearest whole
+     * integer using half-up rounding, without first truncating to 4 places.
+     */
+    public static function divideRoundHalfUpToInteger(string|int|float $a, string|int|float $b): string
+    {
+        [$leftSign, $left] = self::scaled($a);
+        [$rightSign, $right] = self::scaled($b);
+
+        if ($right === '0') {
+            throw new InvalidArgumentException('Division by zero.');
+        }
+
+        [$quotient, $remainder] = self::divideDigits($left, $right);
+        if (self::compareDigits(self::multiplySmallDigits($remainder, 2), $right) >= 0) {
+            $quotient = self::addDigits($quotient, '1');
+        }
+
+        $sign = $leftSign * $rightSign;
+
+        return $sign < 0 && $quotient !== '0' ? '-'.$quotient : $quotient;
+    }
+
     public static function multiply(string|int|float $a, string|int|float $b): string
     {
         [$leftSign, $leftValue] = self::scaled($a);
