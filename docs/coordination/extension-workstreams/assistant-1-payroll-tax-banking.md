@@ -522,3 +522,8 @@ Continue completing the assigned non-Moadian implementation scope, then freeze c
 - fc56a9a9e959675c0cd0d45b44f197dfc3741728 replaces the remaining SQL weighted `SUM(amount * day_offset) / SUM(amount)` calculation with cursor-based Decimal accumulation of both monetary totals and weighted products. The final day offset is derived using exact integer division; rows remain grouped and ordered by direction/currency.
 - Cheque aging now has no SQL monetary `SUM()` dependency in either bucket totals or weighted maturity totals. Cross-driver execution and edge cases (negative offsets, exact half-day, and close-to-half values) remain in the final test stage.
 - No tests were run for these commits.
+## Bank reconciliation accessibility and external reminder privacy — 2026-12-07 UTC
+
+- 632ba4f64a4fe84a00fa77533825ef692d45e375 — repeated bank reconciliation actions now expose transaction-specific accessible names; match and restore controls explicitly declare button type to prevent accidental form submission.
+- bc4efd338e2417ed456eeaf5e4cc9fb9f948c5aa — the scheduled customer-facing financial due-reminder worker now excludes payroll-slip-linked payables. Salary obligations are not eligible for generic supplier SMS/webhook due reminders, preventing payroll-related documents from entering the external notification path.
+- No test, build, lint, migration or workflow was executed for these changes. They remain part of the final validation matrix.
