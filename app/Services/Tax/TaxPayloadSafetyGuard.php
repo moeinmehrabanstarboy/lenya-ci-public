@@ -26,6 +26,25 @@ final class TaxPayloadSafetyGuard
                 $this->reject();
             }
 
+            if (strlen($value) <= 1_000_000 && in_array(substr(ltrim($value), 0, 1), ['{', '['], true)) {
+                $decoded = json_decode($value, true);
+                if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                    $this->inspect($decoded);
+                }
+            }
+
+            return;
+        }
+
+        if ($value instanceof \\JsonSerializable) {
+            $this->inspect($value->jsonSerialize());
+
+            return;
+        }
+
+        if (is_object($value)) {
+            $this->inspect(get_object_vars($value));
+
             return;
         }
 
