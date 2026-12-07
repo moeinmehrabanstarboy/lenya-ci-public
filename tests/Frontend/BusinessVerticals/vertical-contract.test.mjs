@@ -665,8 +665,8 @@ void test('store catalog uses shared tenant-scoped product and variant managemen
     assert.match(controller, /idempotency_key/);
     assert.match(service, /function storeProduct\(/);
     assert.match(service, /operations_products/);
-    assert.match(routes, /Route::post\('\/products'/);
-    assert.match(routes, /Route::patch\('\/products\/\{product\}/);
+    assert.match(routes, /Route::post\('\/catalog\/products'/);
+    assert.match(routes, /Route::patch\('\/catalog\/products\/\{product\}/);
 });
 void test('store inventory uses shared stock movements, transfers and stocktakes', () => {
     const page = read(
