@@ -71,22 +71,84 @@ final class TaxCredentialSigningService
             throw new RuntimeException('The tax credential provider returned an invalid signature size.');
         }
 
-        // Record only metadata needed to audit key use. Never persist the input,
-        // output signature, encrypted secret reference, or private-key material.
-        $this->audit->execute(
+        // Re-check the credential after the external provider call. If a
+        // concurrent revocation or key rotation happened while the HSM was
+        // signing, discard the signature instead of returning it to the caller.
+        DB::transaction(function () use (
+            $persistedCredential,
+            $provider,
             $tenant,
             $workspace,
+            $memory,
             $actor,
-            'tax.credential.signed',
-            (int) $persistedCredential->getKey(),
-            [
-                'fiscal_memory_id' => (int) $memory->getKey(),
-                'secret_provider' => (string) $persistedCredential->secret_provider,
-                'certificate_fingerprint' => (string) $persistedCredential->public_certificate_fingerprint,
-                'message_length' => strlen($message),
-                'signature_length' => strlen($signature),
-            ],
-        );
+            $certificate,
+            $message,
+            $signature,
+        ): void {
+            $context = $this->access->requireManage(
+                $workspace,
+                $actor,
+                $memory->branch_id === null ? null : (int) $memory->branch_id,
+                true,
+            );
+
+            $lockedCredential = TaxCredential::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey($persistedCredential->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedMemory = TaxFiscalMemory::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey($lockedCredential->fiscal_memory_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $taxpayer = TaxpayerProfile::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey($lockedMemory->taxpayer_profile_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedCredential->status !== 'active'
+                || $lockedCredential->revoked_at !== null
+                || ($lockedCredential->valid_from !== null && $lockedCredential->valid_from->isFuture())
+                || ($lockedCredential->valid_until !== null && $lockedCredential->valid_until->isPast())
+                || ! hash_equals((string) $lockedCredential->secret_provider, (string) $persistedCredential->secret_provider)
+                || ! hash_equals((string) $lockedCredential->secret_reference, (string) $persistedCredential->secret_reference)
+                || ! hash_equals(
+                    strtolower((string) $lockedCredential->public_certificate_fingerprint),
+                    strtolower((string) $persistedCredential->public_certificate_fingerprint),
+                )
+                || (int) $lockedCredential->fiscal_memory_id !== (int) $memory->getKey()
+                || $lockedMemory->status !== 'active'
+                || (int) $lockedMemory->taxpayer_profile_id !== (int) $memory->taxpayer_profile_id
+                || $taxpayer->status !== 'active') {
+                throw new AuthorizationException('Tax credential or its fiscal-memory scope changed during signing.');
+            }
+
+            $this->certificateValidator->assertMatches($lockedCredential, $certificate);
+
+            // Record only metadata needed to audit key use. Never persist the
+            // input, output signature, encrypted secret reference or private key.
+            $this->audit->execute(
+                $tenant,
+                $context['workspace'],
+                $actor,
+                'tax.credential.signed',
+                (int) $lockedCredential->getKey(),
+                [
+                    'fiscal_memory_id' => (int) $lockedMemory->getKey(),
+                    'secret_provider' => (string) $lockedCredential->secret_provider,
+                    'certificate_fingerprint' => (string) $lockedCredential->public_certificate_fingerprint,
+                    'message_length' => strlen($message),
+                    'signature_length' => strlen($signature),
+                ],
+            );
+        });
 
         return $signature;
     }
