@@ -378,6 +378,133 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
             );
     }
 
+    public function test_branch_manager_cannot_view_or_download_an_unassigned_branch_submission(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        $assignedBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مجاز مشاهده صورتحساب',
+            'code' => 'TAX-SHOW-A',
+            'is_main' => true,
+        ]);
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه غیرمجاز مشاهده صورتحساب',
+            'code' => 'TAX-SHOW-B',
+            'is_main' => false,
+        ]);
+
+        $manager = User::factory()->create();
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $manager->getKey(),
+            'role' => 'member',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $manager->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $assignedBranch->getKey(),
+            'user_id' => $manager->getKey(),
+            'role' => 'branch_manager',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $now = now();
+        $createProfile = function ($branch, string $suffix) use ($tenant, $workspace, $owner): TaxInvoiceProfile {
+            return TaxInvoiceProfile::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'scope_key' => 'branch:'.$branch->getKey(),
+                'seller_legal_name' => 'فروشنده '.$suffix,
+                'taxpayer_identifier' => 'TAX-SHOW-'.$suffix,
+                'terminal_id' => 'TERM-SHOW-'.$suffix,
+                'economic_code' => null,
+                'credential_reference' => null,
+                'environment' => 'sandbox',
+                'provider_key' => 'unconfigured',
+                'status' => 'draft',
+                'created_by' => $owner->getKey(),
+                'updated_by' => $owner->getKey(),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        };
+
+        $assignedProfile = $createProfile($assignedBranch, 'ASSIGNED');
+        $otherProfile = $createProfile($otherBranch, 'OTHER');
+
+        $createSubmission = function (TaxInvoiceProfile $profile, string $key) use (
+            $tenant,
+            $workspace,
+            $owner,
+            $now,
+        ): int {
+            $payload = json_encode([
+                'snapshot_schema' => 'lenya.tax_invoice_snapshot.v1',
+                'official_provider_schema' => false,
+                'provenance' => ['external_submission_performed' => false],
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+            return (int) DB::table('tax_invoice_outbox')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $profile->branch_id,
+                'tax_profile_id' => $profile->getKey(),
+                'source_type' => 'sale_order',
+                'source_id' => random_int(10_000, 99_999),
+                'invoice_uid' => (string) Str::uuid(),
+                'idempotency_key' => $key,
+                'payload_ciphertext' => Crypt::encryptString($payload),
+                'payload_hash' => hash('sha256', $payload),
+                'status' => 'awaiting_provider',
+                'provider_key' => 'unconfigured',
+                'provider_tracking_id' => null,
+                'attempts' => 0,
+                'created_by' => $owner->getKey(),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        };
+
+        $assignedSubmission = $createSubmission($assignedProfile, 'tax-show-assigned-0001');
+        $otherSubmission = $createSubmission($otherProfile, 'tax-show-other-0001');
+
+        $this->actingAs($manager)
+            ->get(route('workspaces.tax-invoices.submissions.show', [$workspace, $assignedSubmission]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('workspaces/tax-invoices/submissions/show')
+                ->where('submission.branchId', (int) $assignedBranch->getKey())
+            );
+
+        $this->actingAs($manager)
+            ->get(route('workspaces.tax-invoices.submissions.show', [$workspace, $otherSubmission]))
+            ->assertNotFound();
+
+        $this->actingAs($manager)
+            ->get(route('workspaces.tax-invoices.submissions.internal-snapshot', [$workspace, $assignedSubmission]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/json; charset=utf-8');
+
+        $this->actingAs($manager)
+            ->get(route('workspaces.tax-invoices.submissions.internal-snapshot', [$workspace, $otherSubmission]))
+            ->assertNotFound();
+    }
+
     public function test_snapshot_rejects_a_sales_order_linked_to_another_sale_ledger_entry(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
