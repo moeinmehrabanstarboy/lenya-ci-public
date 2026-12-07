@@ -2229,79 +2229,79 @@ class FinancialDocumentService
                 ->groupBy('cheque_number');
 
         $transactions = $transactions->through(function ($transaction) use ($settledCheques, $organization): array {
-                $candidates = filled($transaction->external_reference)
-                    ? $settledCheques->get(trim((string) $transaction->external_reference), collect())
-                    : collect();
-                $bankAmount = (string) $transaction->amount;
-                $bankIsCredit = Decimal::compare($bankAmount, '0') > 0;
-                $absoluteBankAmount = str_starts_with($bankAmount, '-')
-                    ? substr($bankAmount, 1)
-                    : $bankAmount;
-                $matchingCheques = $candidates->filter(function (object $cheque) use (
-                    $transaction,
-                    $organization,
-                    $bankIsCredit,
-                    $absoluteBankAmount,
-                ): bool {
-                    if ((int) $cheque->financial_account_id !== (int) $transaction->financial_account_id
-                        || ($transaction->account_branch_id !== null
-                            && (int) ($cheque->branch_id ?? 0) !== (int) $transaction->account_branch_id)
-                        || !(($cheque->direction === 'incoming' && $bankIsCredit)
-                            || ($cheque->direction === 'outgoing' && ! $bankIsCredit))) {
+            $candidates = filled($transaction->external_reference)
+                ? $settledCheques->get(trim((string) $transaction->external_reference), collect())
+                : collect();
+            $bankAmount = (string) $transaction->amount;
+            $bankIsCredit = Decimal::compare($bankAmount, '0') > 0;
+            $absoluteBankAmount = str_starts_with($bankAmount, '-')
+                ? substr($bankAmount, 1)
+                : $bankAmount;
+            $matchingCheques = $candidates->filter(function (object $cheque) use (
+                $transaction,
+                $organization,
+                $bankIsCredit,
+                $absoluteBankAmount,
+            ): bool {
+                if ((int) $cheque->financial_account_id !== (int) $transaction->financial_account_id
+                    || ($transaction->account_branch_id !== null
+                        && (int) ($cheque->branch_id ?? 0) !== (int) $transaction->account_branch_id)
+                    || ! (($cheque->direction === 'incoming' && $bankIsCredit)
+                        || ($cheque->direction === 'outgoing' && ! $bankIsCredit))) {
+                    return false;
+                }
+
+                $chequeCurrency = strtoupper((string) $cheque->currency);
+                $bankCurrency = strtoupper((string) $transaction->currency);
+                if ($chequeCurrency === $bankCurrency) {
+                    $expectedBankAmount = (string) $cheque->amount;
+                } elseif ($bankCurrency === strtoupper((string) $organization->currency)) {
+                    try {
+                        $expectedBankAmount = $this->baseAmount(
+                            (string) $cheque->amount,
+                            (string) $cheque->exchange_rate,
+                            $organization,
+                        );
+                    } catch (\Throwable) {
                         return false;
                     }
+                } else {
+                    return false;
+                }
 
-                    $chequeCurrency = strtoupper((string) $cheque->currency);
-                    $bankCurrency = strtoupper((string) $transaction->currency);
-                    if ($chequeCurrency === $bankCurrency) {
-                        $expectedBankAmount = (string) $cheque->amount;
-                    } elseif ($bankCurrency === strtoupper((string) $organization->currency)) {
-                        try {
-                            $expectedBankAmount = $this->baseAmount(
-                                (string) $cheque->amount,
-                                (string) $cheque->exchange_rate,
-                                $organization,
-                            );
-                        } catch (\Throwable) {
-                            return false;
-                        }
-                    } else {
-                        return false;
-                    }
-
-                    return Decimal::compare($expectedBankAmount, $absoluteBankAmount) === 0;
-                });
-                $chequeMatchable = $matchingCheques->count() === 1;
-                $currency = strtoupper((string) $transaction->currency);
-                $currencyPrecision = $currency === strtoupper((string) $organization->currency)
-                    ? (int) $organization->currency_precision
-                    : $this->currencyPolicy->precision($currency);
-
-                return [
-                    'id' => (int) $transaction->id,
-                    'accountId' => (int) $transaction->financial_account_id,
-                    'accountName' => $transaction->account_name,
-                    'date' => $transaction->transaction_date,
-                    'amount' => (string) $transaction->amount,
-                    'currency' => $transaction->currency,
-                    'currencyPrecision' => $currencyPrecision,
-                    'description' => $transaction->description,
-                    'reference' => $transaction->external_reference,
-                    'status' => $transaction->status,
-                    'matchedEntryId' => $transaction->matched_ledger_entry_id === null ? null : (int) $transaction->matched_ledger_entry_id,
-                    'matchedChequeNumber' => $transaction->matched_cheque_number,
-                    'matchedChequeAllocationCount' => $transaction->matched_cheque_allocation_count === null
-                        ? null
-                        : (int) $transaction->matched_cheque_allocation_count,
-                    'matchedAllocationCount' => (int) $transaction->matched_allocation_count,
-                    'matchedBy' => $transaction->matched_by,
-                    'lastIgnoredBy' => $transaction->last_ignored_by === null ? null : (int) $transaction->last_ignored_by,
-                    'lastIgnoredAt' => $transaction->last_ignored_at,
-                    'lastIgnoreReason' => $transaction->last_ignore_reason,
-                    'chequeMatchable' => $chequeMatchable,
-                    'chequeMatchAmbiguous' => $matchingCheques->count() > 1,
-                ];
+                return Decimal::compare($expectedBankAmount, $absoluteBankAmount) === 0;
             });
+            $chequeMatchable = $matchingCheques->count() === 1;
+            $currency = strtoupper((string) $transaction->currency);
+            $currencyPrecision = $currency === strtoupper((string) $organization->currency)
+                ? (int) $organization->currency_precision
+                : $this->currencyPolicy->precision($currency);
+
+            return [
+                'id' => (int) $transaction->id,
+                'accountId' => (int) $transaction->financial_account_id,
+                'accountName' => $transaction->account_name,
+                'date' => $transaction->transaction_date,
+                'amount' => (string) $transaction->amount,
+                'currency' => $transaction->currency,
+                'currencyPrecision' => $currencyPrecision,
+                'description' => $transaction->description,
+                'reference' => $transaction->external_reference,
+                'status' => $transaction->status,
+                'matchedEntryId' => $transaction->matched_ledger_entry_id === null ? null : (int) $transaction->matched_ledger_entry_id,
+                'matchedChequeNumber' => $transaction->matched_cheque_number,
+                'matchedChequeAllocationCount' => $transaction->matched_cheque_allocation_count === null
+                    ? null
+                    : (int) $transaction->matched_cheque_allocation_count,
+                'matchedAllocationCount' => (int) $transaction->matched_allocation_count,
+                'matchedBy' => $transaction->matched_by,
+                'lastIgnoredBy' => $transaction->last_ignored_by === null ? null : (int) $transaction->last_ignored_by,
+                'lastIgnoredAt' => $transaction->last_ignored_at,
+                'lastIgnoreReason' => $transaction->last_ignore_reason,
+                'chequeMatchable' => $chequeMatchable,
+                'chequeMatchAmbiguous' => $matchingCheques->count() > 1,
+            ];
+        });
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
