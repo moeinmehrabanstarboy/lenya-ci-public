@@ -246,7 +246,7 @@ class PayrollTimeEntryTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $entryId)
             ->firstOrFail());
-        unset($existing['id']);
+        unset($existing['id'], $existing['active_duplicate_key']);
         $existing['idempotency_key'] = 'pay-time-database-active-002';
         $existing['payload_hash'] = hash('sha256', 'direct-database-duplicate');
         $existing['created_at'] = now();
