@@ -57,6 +57,17 @@ Credential revocation is irreversible through the current UI. Only an owner/admi
 
 A new credential reference may be registered as a separate draft record. It is not automatically activated and does not silently replace an existing credential.
 
+For a controlled key rotation:
+
+1. Register the new Secret Manager reference as a separate draft credential for the same verified fiscal memory.
+2. Confirm the new public-certificate fingerprint and validity metadata with the credential owner.
+3. Activate the new credential only after the configured provider returns a matching, currently valid public certificate.
+4. Keep the prior credential available until the new credential has passed the approved operational checks. Do not claim a signing or Self-TSP transmission test while the protocol/provider remains unconfigured.
+5. Revoke the prior credential with reason `key_rotation`. The UI records this reason in the audit event.
+6. Confirm the old credential can no longer be used for certificate retrieval or signing. Signing rechecks the credential after the provider call and discards a signature if revocation or key rotation occurred while the provider was working.
+
+Never revoke the only working credential before the replacement is registered and activated.
+
 ## External blockers
 
 No actual HSM/KMS/Secret Manager provider adapter or provider credentials are configured in this repository. No actual certificate match, private-key operation, Self-TSP signing, Sandbox transmission or Production transmission is claimed. Those operations remain disabled until a real provider adapter and the verified current official protocol are supplied.
