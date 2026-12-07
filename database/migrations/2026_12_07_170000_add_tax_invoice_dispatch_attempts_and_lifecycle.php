@@ -67,9 +67,9 @@ return new class extends Migration
         Schema::dropIfExists('tax_invoice_submission_attempts');
 
         Schema::table('tax_invoice_outbox', function (Blueprint $table): void {
-            $table->dropForeign('tax_outbox_related_submission_fk');
-            $table->dropUnique('tax_outbox_lease_token_unique');
-            $table->dropIndex('tax_outbox_retry_claim_index');
+            $table->dropForeign(['tenant_id', 'workspace_id', 'related_submission_id']);
+            $table->dropUnique(['dispatch_lease_token']);
+            $table->dropIndex(['status', 'next_attempt_at', 'dispatch_locked_until']);
             $table->dropColumn([
                 'dispatch_lease_token',
                 'dispatch_locked_until',
