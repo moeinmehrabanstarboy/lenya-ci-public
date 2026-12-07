@@ -8,6 +8,7 @@ use App\Models\Workspace;
 use App\Services\Tax\CreateTaxFiscalMemory;
 use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Services\Tax\Credentials\TaxCredentialProviderUnavailable;
+use App\Services\Tax\DisableTaxCredential;
 use App\Services\Tax\RegisterTaxCredential;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
