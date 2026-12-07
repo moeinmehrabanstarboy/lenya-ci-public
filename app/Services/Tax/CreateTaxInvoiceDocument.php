@@ -19,6 +19,7 @@ final class CreateTaxInvoiceDocument
 
     public function __construct(
         private readonly TaxWorkspaceAccess $access,
+        private readonly TaxPayloadSafetyGuard $payloadSafety,
         private readonly RecordAuditEvent $audit,
     ) {}
 
@@ -142,6 +143,8 @@ final class CreateTaxInvoiceDocument
                 'external_submission_performed' => false,
                 'official_tax_invoice_number' => null,
             ];
+
+            $this->payloadSafety->assertSafe($payload);
 
             $json = json_encode(
                 $payload,
