@@ -98,12 +98,43 @@ final class DeliverChequeReminders extends Command
                         return;
                     }
 
-                    $chequeStatus = DB::table('financial_cheques')
+                    $cheque = DB::table('financial_cheques')
                         ->where('tenant_id', $reminder->tenant_id)
                         ->where('workspace_id', $reminder->workspace_id)
                         ->where('id', $reminder->cheque_id)
                         ->lockForUpdate()
-                        ->value('status');
+                        ->first(['status', 'branch_id']);
+
+                    $reminderBranchId = $locked->branch_id === null ? null : (int) $locked->branch_id;
+                    $chequeBranchId = $cheque?->branch_id === null
+                        ? null
+                        : (int) $cheque->branch_id;
+
+                    if (! $cheque || $reminderBranchId !== $chequeBranchId) {
+                        DB::table('financial_cheque_reminders')
+                            ->where('tenant_id', $reminder->tenant_id)
+                            ->where('workspace_id', $reminder->workspace_id)
+                            ->where('id', $reminder->id)
+                            ->update(['status' => 'cancelled', 'updated_at' => now()]);
+
+                        DB::table('financial_cheque_reminder_events')->insert([
+                            'tenant_id' => $reminder->tenant_id,
+                            'workspace_id' => $reminder->workspace_id,
+                            'reminder_id' => $reminder->id,
+                            'event_key' => 'cancelled',
+                            'from_status' => 'pending',
+                            'to_status' => 'cancelled',
+                            'summary' => 'cheque_branch_scope_mismatch',
+                            'actor_user_id' => null,
+                            'occurred_at' => now(),
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+
+                        return;
+                    }
+
+                    $chequeStatus = (string) $cheque->status;
 
                     if (! in_array($chequeStatus, ['registered', 'deposited', 'issued', 'returned'], true)) {
                         DB::table('financial_cheque_reminders')
