@@ -828,6 +828,11 @@ export default function RestaurantLiveOperations() {
     }
 
     function settleOrder(order: RestaurantOrder) {
+        if (!props.canSettle) {
+            setNotice('برای تسویه سفارش، مجوز مدیریت مالی لازم است.');
+            return;
+        }
+
         const accountId = settlementAccounts[order.id] ?? '';
         const categoryId = settlementCategories[order.id] ?? '';
         if (!accountId || !categoryId || submitting) {
@@ -1017,6 +1022,11 @@ export default function RestaurantLiveOperations() {
     }
 
     function payBill(order: RestaurantOrder, bill: RestaurantBill) {
+        if (!props.canSettle) {
+            setNotice('برای ثبت پرداخت فاکتور، مجوز مدیریت مالی لازم است.');
+            return;
+        }
+
         const accountId = billPaymentAccounts[bill.id] ?? '';
         const categoryId = billPaymentCategories[bill.id] ?? '';
         const amount = billPaymentAmounts[bill.id] ?? '';
