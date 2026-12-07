@@ -28,6 +28,7 @@ on:
       - 'tsconfig.json'
       - '.github/workflows/security-audit.yml'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - main
       - development
@@ -60,6 +61,7 @@ permissions:
 
 jobs:
   dependency-audit:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: Dependency vulnerability audit
     runs-on: ubuntu-latest
     timeout-minutes: 15
