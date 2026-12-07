@@ -67,8 +67,21 @@ final class WorkspaceTaxRegistrationController extends Controller
                 ->values()
                 ->all();
 
+        $canManageMemories = $permissions->allows(
+            $role,
+            'tax_invoices.manage',
+            (int) $lockedWorkspace->getKey(),
+        );
+
         $taxpayers = TaxpayerProfile::query()
             ->where('workspace_id', $lockedWorkspace->getKey())
+            ->when(
+                $branchScope !== null && ! $canManageMemories,
+                fn ($query) => $query->whereHas(
+                    'fiscalMemories',
+                    fn ($memories) => $memories->whereIn('branch_id', $branchScope),
+                ),
+            )
             ->withCount([
                 'fiscalMemories as fiscal_memory_count' => fn ($memories) => $memories
                     ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope)),
@@ -165,7 +178,7 @@ final class WorkspaceTaxRegistrationController extends Controller
             'credentials' => $credentials,
             'branches' => $branches,
             'canManageTaxpayers' => $ownerOrAdmin,
-            'canManageMemories' => $permissions->allows($role, 'tax_invoices.manage', (int) $lockedWorkspace->getKey()),
+            'canManageMemories' => $canManageMemories,
             'canManageCredentials' => $canManageCredentials,
         ]);
     }
