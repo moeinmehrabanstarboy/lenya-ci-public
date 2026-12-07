@@ -72,6 +72,13 @@ final class ActivateTaxCredential
                 ->firstOrFail();
 
             if ($credential->status === 'active') {
+                if (! $this->hasRecordedActivation($credential)
+                    || ! $this->hasVerifiedRegistryState($memory, $taxpayer)) {
+                    throw ValidationException::withMessages([
+                        'credential' => 'اعتبارنامه فعال فاقد سابقه کامل تأیید مالک یا والدهای تأییدشده است؛ استفاده از آن متوقف شد.',
+                    ]);
+                }
+
                 return $credential;
             }
 
@@ -169,26 +176,23 @@ final class ActivateTaxCredential
                 ->firstOrFail();
 
             if ($credential->status === 'active') {
+                if (! $this->hasRecordedActivation($credential)
+                    || ! $this->hasVerifiedRegistryState($memory, $taxpayer)
+                    || ! $this->matchesPreflightReference($credential, $preflight)) {
+                    throw ValidationException::withMessages([
+                        'credential' => 'اعتبارنامه یا سابقه تأیید آن هنگام بررسی تغییر کرده است؛ فعال‌سازی دوباره لازم است.',
+                    ]);
+                }
+
                 return $credential;
             }
 
             if ($credential->status !== 'draft'
                 || $credential->revoked_at !== null
-                || $memory->status !== 'active'
-                || $memory->verified_by === null
-                || $memory->verified_at === null
-                || $taxpayer->status !== 'active'
-                || $taxpayer->verified_by === null
-                || $taxpayer->verified_at === null
-                || (int) $credential->fiscal_memory_id !== (int) $preflight->fiscal_memory_id
-                || ! hash_equals((string) $credential->secret_provider, (string) $preflight->secret_provider)
-                || ! hash_equals((string) $credential->secret_reference, (string) $preflight->secret_reference)
-                || $credential->valid_from?->getTimestamp() !== $preflight->valid_from?->getTimestamp()
-                || $credential->valid_until?->getTimestamp() !== $preflight->valid_until?->getTimestamp()
-                || ! hash_equals(
-                    strtolower((string) $credential->public_certificate_fingerprint),
-                    strtolower((string) $preflight->public_certificate_fingerprint),
-                )) {
+                || ! $this->hasVerifiedRegistryState($memory, $taxpayer)
+                || ! filled($credential->secret_reference)
+                || ! filled($credential->public_certificate_fingerprint)
+                || ! $this->matchesPreflightReference($credential, $preflight)) {
                 throw ValidationException::withMessages([
                     'credential' => 'اطلاعات یا وضعیت اعتبارنامه هنگام بررسی تغییر کرده است؛ فعال‌سازی دوباره انجام دهید.',
                 ]);
@@ -221,4 +225,40 @@ final class ActivateTaxCredential
             return $credential->refresh();
         });
     }
+
+    private function hasRecordedActivation(TaxCredential $credential): bool
+    {
+        return $credential->status === 'active'
+            && $credential->activated_at !== null
+            && $credential->activated_by !== null
+            && $credential->revoked_at === null;
+    }
+
+    private function hasVerifiedRegistryState(
+        TaxFiscalMemory $memory,
+        TaxpayerProfile $taxpayer,
+    ): bool {
+        return $memory->status === 'active'
+            && $memory->verified_by !== null
+            && $memory->verified_at !== null
+            && $taxpayer->status === 'active'
+            && $taxpayer->verified_by !== null
+            && $taxpayer->verified_at !== null;
+    }
+
+    private function matchesPreflightReference(
+        TaxCredential $credential,
+        TaxCredential $preflight,
+    ): bool {
+        return (int) $credential->fiscal_memory_id === (int) $preflight->fiscal_memory_id
+            && hash_equals((string) $credential->secret_provider, (string) $preflight->secret_provider)
+            && hash_equals((string) $credential->secret_reference, (string) $preflight->secret_reference)
+            && $credential->valid_from?->getTimestamp() === $preflight->valid_from?->getTimestamp()
+            && $credential->valid_until?->getTimestamp() === $preflight->valid_until?->getTimestamp()
+            && hash_equals(
+                strtolower((string) $credential->public_certificate_fingerprint),
+                strtolower((string) $preflight->public_certificate_fingerprint),
+            );
+    }
+
 }
