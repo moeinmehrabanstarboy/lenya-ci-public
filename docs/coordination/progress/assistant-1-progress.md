@@ -452,3 +452,20 @@ Continue final implementation-only review of payroll rule source/effective-date 
 
 ### NEXT ACTION
 Inspect the full payroll calculation/contract coverage for partial periods, approved leave, absence and overtime. Do not implement guessed wage divisors or special-category treatment. Complete the remaining bank/cheque branch-scope and immutable-history review, then review queue recovery, sensitive download/export access and frontend keyboard/RTL behavior. After implementation freeze, run the full SQLite and MySQL 8.4 test workflows, static analysis, formatting, TypeScript, lint, build and security/dependency audits; fix failures and rerun. Keep PR #70 Draft and do not touch development or main.
+
+## Final CI validation — 2026-12-07 UTC
+
+- Owner explicitly requested the final test run. A temporary verification ref was used so the actual checks could run without changing `development` or `main`.
+- First verification ref: `verify/assistant-1-final-2026-12-07`, based on code HEAD `015754d76a59b20d1672fd5731fea25a8492e697`. It triggered:
+  - SQLite/Frontend workflow run `47756116559`.
+  - MySQL 8.4 workflow run `47756124431`.
+  - Dependency audit run `47756130505`.
+- The first SQLite job stopped before test assertions, because migrations failed during test database bootstrap. Exact cause: `2026_12_06_160000_allow_rejected_payroll_time_entry_replacement.php` ran before `2026_12_07_100000_add_payroll_time_entry_review_and_retries.php`; the former removed `pay_time_employee_date_type_unique`, then the latter attempted to drop that same index.
+- Corrective migration change committed to `assistant-1-compliance-operations`:
+  - Removed the incorrectly ordered `2026_12_06_160000...` migration.
+  - Added `2026_12_07_130000_allow_rejected_payroll_time_entry_replacement.php`, after the review schema migration.
+  - The new migration now adds only the generated conditional key and unique index; it does not drop an index that has already been dropped.
+  - Rollback removes only the conditional index/column; the preceding review migration owns restoration of the original all-status unique index. Rollback refuses to remove replacement history.
+- The MySQL run and dependency audit were still in progress at the time of this checkpoint. No final green CI claim is made.
+- Next: create a fresh `verify/**` branch from the corrected Assistant 1 HEAD; rerun SQLite, MySQL 8.4 and security audit; inspect logs for every failure; patch Assistant 1 branch and repeat until green. Do not start Moadian Self-TSP.
+- The current Assistant 1 branch remains divergent from current `development` (372 commits ahead / 163 behind before the migration correction); do not merge or rebase automatically. PR #70 remains Draft and unmerged.
