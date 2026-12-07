@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Workspaces;
 use App\Http\Controllers\Controller;
 use App\Models\TaxFiscalMemory;
 use App\Models\Workspace;
+use App\Services\Tax\ApproveTaxCredential;
+use App\Services\Tax\ApproveTaxFiscalMemory;
 use App\Services\Tax\CreateTaxFiscalMemory;
+use App\Services\Tax\SubmitTaxFiscalMemoryForReview;
 use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Services\Tax\Credentials\TaxCredentialProviderUnavailable;
 use App\Services\Tax\DisableTaxCredential;
@@ -64,6 +67,7 @@ final class WorkspaceTaxFiscalMemoryController extends Controller
                 ->all();
 
         $canManage = $permissions->allows($role, 'tax_invoices.manage', $workspaceId);
+        $canReview = $canManage && in_array($role, ['owner', 'admin'], true);
 
         $visibleProfiles = DB::table('tax_invoice_profiles as profiles')
             ->leftJoin('branches', function ($join): void {
@@ -185,6 +189,7 @@ final class WorkspaceTaxFiscalMemoryController extends Controller
                 'name' => (string) $lockedWorkspace->name,
             ],
             'canManage' => $canManage,
+            'canReview' => $canReview,
             'keyProviderAvailable' => $keyProvider->isAvailable(),
             'fingerprintingAvailable' => is_string($fingerprintKey) && strlen($fingerprintKey) >= 32,
             'profiles' => $creatableProfiles,
@@ -223,6 +228,59 @@ final class WorkspaceTaxFiscalMemoryController extends Controller
         return redirect()
             ->route('workspaces.tax-invoices.fiscal-memories.index', ['workspace' => $workspace->getKey()])
             ->with('status', 'حافظه مالیاتی با موفقیت ثبت شد.');
+    }
+
+    public function submitMemoryForReview(
+        Workspace $workspace,
+        int $memory,
+        Request $request,
+        SubmitTaxFiscalMemoryForReview $submitTaxFiscalMemoryForReview,
+    ): RedirectResponse {
+        $submitTaxFiscalMemoryForReview->execute(
+            $workspace,
+            $request->user(),
+            $memory,
+        );
+
+        return redirect()
+            ->route('workspaces.tax-invoices.fiscal-memories.index', ['workspace' => $workspace->getKey()])
+            ->with('status', 'حافظه برای بررسی داخلی ارسال شد؛ این وضعیت تأیید سازمان امور مالیاتی نیست.');
+    }
+
+    public function approveMemory(
+        Workspace $workspace,
+        int $memory,
+        Request $request,
+        ApproveTaxFiscalMemory $approveTaxFiscalMemory,
+    ): RedirectResponse {
+        $approveTaxFiscalMemory->execute(
+            $workspace,
+            $request->user(),
+            $memory,
+        );
+
+        return redirect()
+            ->route('workspaces.tax-invoices.fiscal-memories.index', ['workspace' => $workspace->getKey()])
+            ->with('status', 'حافظه در Lenya توسط تأییدکننده مستقل تأیید داخلی شد.');
+    }
+
+    public function approveCredential(
+        Workspace $workspace,
+        int $memory,
+        int $credential,
+        Request $request,
+        ApproveTaxCredential $approveTaxCredential,
+    ): RedirectResponse {
+        $approveTaxCredential->execute(
+            $workspace,
+            $request->user(),
+            $memory,
+            $credential,
+        );
+
+        return redirect()
+            ->route('workspaces.tax-invoices.fiscal-memories.index', ['workspace' => $workspace->getKey()])
+            ->with('status', 'اعتبارنامه برای استفاده داخلی در Lenya فعال شد؛ گواهی در سامانه مرجع تغییر نکرده است.');
     }
 
     public function disableCredential(
