@@ -109,6 +109,8 @@ Scheduled recovery commands requeue stale data exports and SMS, webhook or impor
 
 The recovery commands also cover **orphaned queued work** whose initial after-commit dispatch was lost: SMS messages are eligible after 15 minutes without a worker, and data exports after one hour. Webhook deliveries already use the same 15-minute stale-queued recovery window. A recovery claim is protected by a row lock and status/attempt checks; data exports refresh their queued timestamp so a failed queue dispatch is retried later without emitting a new job on every scheduler tick. Recently queued work is left alone.
 
+SMS recovery deliberately uses different age thresholds by state. Orphaned `queued` messages and stale `sending` claims are considered after 15 minutes. A `retrying` message is not taken away from Laravel's configured backoff; the recovery command waits 80 minutes from its last update, exceeding the longest 1,200-second backoff and the 4,500-second unique-job lock. The queued-message recovery path does not mutate the message timestamp; `ShouldBeUnique` prevents overlapping active jobs while a shared atomic cache lock is held. This prevents the scheduler from bypassing the provider retry schedule or repeatedly postponing recovery.
+
 If a scheduler overlap lock appears stale, first prove that no matching command is still running. Only then consider `php artisan schedule:clear-cache`. Do not clear scheduler locks while a live command may still be executing.
 
 ## Deployment checklist
