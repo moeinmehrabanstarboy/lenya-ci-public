@@ -36,7 +36,7 @@ final class TaxPayloadSafetyGuard
             return;
         }
 
-        if ($value instanceof \\JsonSerializable) {
+        if ($value instanceof \JsonSerializable) {
             $this->inspect($value->jsonSerialize());
 
             return;
