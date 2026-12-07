@@ -1203,8 +1203,14 @@ void test('Shared Operations receipt and return quantities use exact four-decima
         page,
         /remainingDecimalAmount\(\s*scalarString\(\s*line\.quantity,\s*\),\s*scalarString\(\s*line\.received_quantity\s*\?\?\s*'0',\s*\),/,
     );
-    assert.ok(page.includes("scalarString(line.received_quantity ?? '0')"));
-    assert.ok(page.includes("scalarString(line.returned_quantity ?? '0')"));
+    assert.match(
+        page,
+        /scalarString\(\s*line\.received_quantity\s*\?\?\s*'0'\s*,?\s*\)/,
+    );
+    assert.match(
+        page,
+        /scalarString\(\s*line\.returned_quantity\s*\?\?\s*'0'\s*,?\s*\)/,
+    );
     assert.ok(
         page.includes('compareDecimalAmounts(line.quantity, line.available)'),
     );
