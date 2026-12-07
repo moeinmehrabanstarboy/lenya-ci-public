@@ -46,7 +46,26 @@ Run the Laravel scheduler once per minute. Linux cron entry (replace the paths w
 
 On Windows/WAMP, create a Task Scheduler task that runs `php.exe artisan schedule:run` with the project directory as **Start in**, repeating every one minute. Use the PHP executable belonging to the intended WAMP PHP version. The scheduled task is not a substitute for the persistent queue worker.
 
-The repository scheduler includes cheque reminder delivery every 30 minutes, payroll contract-termination finalization daily, financial due reminders hourly, plus data-export and integration recovery jobs every 15 minutes. Some commands interpret dates in each Workspace's configured timezone; do not replace those calculations with the server's timezone.
+The repository scheduler currently declares the following tasks in `routes/console.php`:
+
+| Schedule | Command |
+|---|---|
+| Every 5 minutes | `payments:vandar-reconcile` |
+| Every 15 minutes | `financial:send-due-reminders` |
+| Every 15 minutes | `data-exchange:recover-stuck-exports` |
+| Every 15 minutes | `integrations:recover-stuck-deliveries` |
+| Every 30 minutes | `cheques:deliver-reminders` |
+| Hourly | `subscriptions:expire` |
+| Daily at 01:15 | `payroll:finalize-contract-terminations` |
+| Daily at 02:15 | `loyalty:expire-points` |
+| Daily at 03:30 | `data-exchange:prune-expired-exports` |
+| Daily at 04:15 | `sms:prune-delivery-reports` |
+| Daily at 04:45 | `api:prune-expired-idempotency-keys` |
+| Daily at 05:15 | `data-exchange:prune-expired-imports --days=90` |
+
+Every scheduled task also uses its configured `withoutOverlapping` expiry. Verify the live schedule with `php artisan schedule:list` after deployment rather than assuming this source snapshot proves a host scheduler is running.
+
+Some commands interpret dates in each Workspace's configured timezone; do not replace those calculations with the server's timezone.
 
 The `withoutOverlapping` locks depend on a shared cache store. For multiple application nodes, all scheduler nodes must share the same cache backend and prefix. Avoid independently running separate schedulers with isolated cache stores.
 
