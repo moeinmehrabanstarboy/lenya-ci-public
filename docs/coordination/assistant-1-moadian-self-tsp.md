@@ -4,8 +4,8 @@
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `assistant-1-moadian-self-tsp`  
 **Base:** `development` at `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`  
-**Latest implementation/governance commit at checkpoint creation:** `173a0d85c6458bbb8163f9ebb64303828d3d9903`  
-**Overall progress:** 4% (repository/branch setup and initial architecture reconnaissance only; no direct protocol implementation is yet claimed).
+**Latest checkpoint commit before this update:** `4589ffe42a78c59422340b30c867fb9e5a6d9cb1`  
+**Overall progress:** 5% (branch/governance setup, initial architecture review and migration/controller contract reconnaissance; no direct protocol implementation is yet claimed).
 
 ## Mission
 
@@ -38,7 +38,9 @@ Observed behavior from the current code:
 - The existing outbox stores encrypted snapshot JSON, its SHA-256 hash, an invoice UUID, and an idempotency key.
 - Existing outbox/profile flow explicitly uses `provider_key=unconfigured` and `status=awaiting_provider`; `QueueTaxInvoiceSubmission` documents that it does **not** send to the Tax Administration.
 - The UI displays internal snapshot/submission history, not proof of an externally accepted invoice.
-- `TaxInvoiceProfile` currently contains taxpayer identifier, terminal ID, economic code and a hidden credential reference. The exact encryption-at-rest and credential-storage guarantees still need migration-level verification.
+- `TaxInvoiceProfile` currently contains taxpayer identifier, terminal ID, economic code and a hidden credential reference. In the `development` baseline these columns are `VARCHAR` values and are written/read as plaintext by the current controller/model. The hidden attribute only protects default serialization; it does not encrypt storage.
+- The current `saveProfile` endpoint accepts a path-like `credential_reference` string, persists it directly, and does not upload or validate a private key/certificate. It is not a secure credential store.
+- PR #70 contains an unmerged draft patch proposing Laravel encryption casts plus an encrypt/decrypt data migration for these identifiers. It remains separate work owned by `assistant-1-compliance-operations`; this branch must not assume that PR has merged or modify it.
 - Existing routes/controller and tests must be extended rather than replaced. No application, migration, UI or test files have yet been changed.
 
 ## Official protocol research checkpoint
@@ -55,9 +57,9 @@ Observed behavior from the current code:
 |---|---|
 | Repository / branch inspection | Complete |
 | Branch governance and recovery checkpoint | Complete |
-| Tax architecture reconnaissance | Initial review complete; migration/schema review pending |
+| Tax architecture reconnaissance | Initial review complete; detailed controller and schema review underway |
 | Official Self-TSP protocol verification | Blocked / in progress; current official documents not yet captured |
-| Data model and safe migrations | Not started |
+| Data model and safe migrations | Gap analysis started; multi-fiscal-memory and credential versioning are absent |
 | Credential/KMS provider and security controls | Not started |
 | Authentication, signing and encryption | Not started; requires verified protocol |
 | Official invoice mapper and rule versioning | Not started; requires current invoice schema |
@@ -74,13 +76,13 @@ Observed behavior from the current code:
 - Base / branch creation point: `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`.
 - Governance authorization in `AGENTS.md`: `0a81894996e5b3211ccbf3bb45b9f0e45a9d2d85`.
 - Governance registry update: `173a0d85c6458bbb8163f9ebb64303828d3d9903`.
-- The recovery checkpoint is created immediately after this governance commit.
+- Recovery checkpoint was committed as `4589ffe42a78c59422340b30c867fb9e5a6d9cb1`; this file is now being refreshed with migration/controller findings.
 
 ## Known blockers and risks
 
 1. Official up-to-date Self-TSP connection documentation and SDK/protocol package are not yet verifiably retrievable from the official publication portal.
 2. No authorized sandbox credentials, taxpayer certificate/key or production secrets are available in the repository. Never place credentials or private keys in Git.
-3. Existing profile identifiers and credential references require migration-level review before security claims can be made.
+3. In the current `development` baseline, taxpayer ID, terminal ID and economic code are stored as plaintext; the credential reference is also plaintext and is only a string reference, not a private-key provider. A safe, backward-compatible migration and access redesign are required.
 4. Existing internal outbox is not a direct provider implementation. No real send, acknowledgement, polling or acceptance has occurred.
 5. The separate PR #70 remains Draft and must not be merged, retargeted or edited by this branch.
 
@@ -90,11 +92,20 @@ Observed behavior from the current code:
 - `docs/coordination/branch-governance.md` — registers the separate Self-TSP workstream.
 - `docs/coordination/assistant-1-moadian-self-tsp.md` — this recovery checkpoint.
 
-No migrations, application services, routes, secrets, or tests have been changed.
+No migrations, application services, routes, secrets, or tests have been changed. Only repository governance and coordination documentation have been committed.
+
+## Detailed technical findings
+
+- `tax_invoice_profiles` currently has one row per tenant/workspace/scope key; it does not model multiple fiscal memories separately.
+- `tax_invoice_outbox` has strong tenant/workspace/branch composite foreign keys, tenant-scoped invoice UUID and idempotency uniqueness, encrypted JSON payload storage, and append-only event triggers. However, it has no direct provider attempt/response records, protocol version reference, authorization context for signing, or asynchronous dispatch implementation.
+- `tax_invoice_profile_events` has tenant/workspace/profile composite ownership and append-only triggers. It stores review history and encrypted before/after profile snapshots.
+- `QueueTaxInvoiceSubmission` validates tenant/workspace/branch membership and idempotency but deliberately writes `awaiting_provider` with `provider_key=unconfigured`. It does not dispatch a job or send network requests.
+- `CreateSalesTaxInvoiceSnapshot` currently builds a Lenya-internal snapshot schema, explicitly sets `official_provider_schema=false`, leaves tax totals uncalculated, uses a random UUID as an internal UID, and records `external_submission_performed=false`. It is not an official tax invoice payload.
+- The UI and routes currently provide profile setup/review, internal snapshots, history and cancellation before external submission. They do not prove direct integration, official approval or government acceptance.
 
 ## NEXT ACTION
 
-1. Identify and inspect the migrations that create `tax_invoice_profiles`, `tax_invoice_outbox`, `tax_invoice_outbox_events` and `tax_invoice_profile_events`; verify MySQL/SQLite constraints, current identifier encryption, credential-reference semantics and branch/tenant composite ownership.
-2. Read the complete current tax controller, profile save/approval methods, outbox detail/cancel methods, route definitions and UI contract; write a gap list against the 14 requested phases.
-3. Continue official-document discovery through official portal and official SDK/package sources. Capture file title, document identifier/version, issue date, retrieval URL and SHA-256 before implementing any protocol-specific field, endpoint or cryptographic operation.
-4. Implement only components whose contracts are independently verified; keep external sending disabled until official transport/auth/crypto contracts and an authorized sandbox are available.
+1. Finish the tax controller and route/UI review, including exact cancellation semantics, snapshot download authorization, response/event handling and any existing test coverage.
+2. Verify the current official Self-TSP communication contract through primary Iranian Tax Administration publication sources. Record document identifiers, versions, dates, source URLs and SHA-256 hashes. Do not copy cryptographic details or endpoints from historical 1401 specs or secondary sources.
+3. After the protocol research, implement the independent credential-provider abstraction and multi-fiscal-memory domain model first. Keep external sending disabled until protocol and sandbox contracts are verifiably confirmed.
+4. Preserve current Outbox compatibility and implement migrations additively, with MySQL and SQLite behavior considered before final test stage.
