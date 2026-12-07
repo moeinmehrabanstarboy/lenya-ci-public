@@ -128,6 +128,58 @@ class TaxRegistrationServicesTest extends TestCase
         }
     }
 
+    public function test_identifier_blind_indexes_write_every_configured_key_version_and_detect_duplicates(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        $taxpayer = app(RegisterTaxpayerProfile::class)->execute(
+            $workspace,
+            $owner,
+            'مؤدی چندکلیدی',
+            'TAXPAYER-ROTATION-001',
+        );
+
+        $indexes = DB::table('tax_identifier_blind_indexes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('subject_type', 'taxpayer')
+            ->where('subject_id', $taxpayer->getKey())
+            ->orderBy('key_version')
+            ->pluck('key_version')
+            ->all();
+
+        $this->assertSame(['test-v1', 'test-v2'], $indexes);
+
+        try {
+            app(\App\Services\Tax\TaxIdentifierBlindIndex::class)->assertAvailable(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                'taxpayer',
+                'TAXPAYER-ROTATION-001',
+                'taxpayer_identifier',
+                'شناسه مؤدی تکراری است.',
+            );
+            $this->fail('The keyed blind index must reject a duplicate identifier.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('taxpayer_identifier', $exception->errors());
+        }
+    }
+
+    public function test_identifier_registration_fails_closed_without_a_current_blind_index_key(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        config()->set('tax.identifier_index.keys', []);
+
+        $this->expectException(\RuntimeException::class);
+
+        app(RegisterTaxpayerProfile::class)->execute(
+            $workspace,
+            $owner,
+            'مؤدی بدون کلید',
+            'TAXPAYER-NO-KEY-001',
+        );
+    }
+
     public function test_branch_manager_cannot_register_a_fiscal_memory_for_an_unassigned_branch(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
@@ -202,6 +254,12 @@ class TaxRegistrationServicesTest extends TestCase
      */
     private function business(): array
     {
+        config()->set('tax.identifier_index.current_version', 'test-v2');
+        config()->set('tax.identifier_index.keys', [
+            'test-v1' => str_repeat('v', 64),
+            'test-v2' => str_repeat('w', 64),
+        ]);
+
         $owner = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
         $plan = Plan::query()->where('code', 'growth')->firstOrFail();
