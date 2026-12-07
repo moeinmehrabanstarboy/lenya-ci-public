@@ -12,6 +12,7 @@ use App\Services\Tax\Credentials\TaxCredentialProviderUnavailable;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class RegisterTaxCredential
 {
@@ -42,7 +43,7 @@ final class RegisterTaxCredential
 
         if (strlen($certificatePem) > 1_000_000
             || str_contains($certificatePem, 'PRIVATE KEY-----')) {
-            throw IlluminateValidationValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'certificate_pem' => 'فقط گواهی عمومی PEM مجاز است؛ کلید خصوصی را وارد نکنید.',
             ]);
         }
