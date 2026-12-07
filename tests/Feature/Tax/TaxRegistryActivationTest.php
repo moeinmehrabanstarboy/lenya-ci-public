@@ -325,6 +325,54 @@ class TaxRegistryActivationTest extends TestCase
         ]);
     }
 
+
+    public function test_legacy_active_credential_without_activation_audit_metadata_is_not_accepted_as_verified(): void
+    {
+        [$owner, , $workspace, , $memory] = $this->verifiedMemory();
+        $certificate = $this->createTestCertificate();
+
+        $credential = app(RegisterTaxCredentialReference::class)->execute(
+            $workspace,
+            $owner,
+            (int) $memory->getKey(),
+            [
+                'secret_provider' => 'legacy-vault',
+                'secret_reference' => 'vault://legacy/credential/version-1',
+                'public_certificate_fingerprint' => $certificate['fingerprint'],
+                'valid_from' => $certificate['valid_from'],
+                'valid_until' => $certificate['valid_until'],
+            ],
+        );
+
+        // Simulate a legacy row whose status was set active before the
+        // recorded activation actor/timestamp became mandatory.
+        $credential->forceFill([
+            'status' => 'active',
+            'activated_at' => null,
+            'activated_by' => null,
+        ])->save();
+
+        config()->set('tax.credential_providers', []);
+
+        try {
+            app(ActivateTaxCredential::class)->execute(
+                $workspace,
+                $owner,
+                (int) $credential->getKey(),
+            );
+            self::fail('A legacy active row without an activation audit record must not be accepted.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('credential', $exception->errors());
+        }
+
+        self::assertDatabaseHas('tax_credentials', [
+            'id' => $credential->getKey(),
+            'status' => 'active',
+            'activated_at' => null,
+            'activated_by' => null,
+        ]);
+    }
+
     public function test_branch_manager_cannot_verify_taxpayer_or_fiscal_memory(): void
     {
         [$owner, $tenant, $workspace, $taxpayer, $memory] = $this->verifiedMemory();
