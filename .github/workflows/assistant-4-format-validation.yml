@@ -40,6 +40,12 @@ jobs:
       - name: Format Assistant 4 validation files
         run: ./node_modules/.bin/vp fmt tests/Frontend/Assistant4/vertical-ux-contract.test.mjs tests/Frontend/BusinessVerticals/vertical-contract.test.mjs tests/Frontend/WorkstreamThree/ux-contract.test.mjs resources/js/pages/verticals/gaming/live/index.tsx
 
+      - name: Run Assistant 4 and vertical frontend contracts
+        run: node --test tests/Frontend/Assistant4/vertical-ux-contract.test.mjs tests/Frontend/BusinessVerticals/vertical-contract.test.mjs tests/Frontend/WorkstreamThree/ux-contract.test.mjs
+
+      - name: Build frontend bundle
+        run: npm run build
+
       - name: Commit formatter output
         shell: bash
         run: |
