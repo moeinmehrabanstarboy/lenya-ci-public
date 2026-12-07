@@ -27,6 +27,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: verify/assistant-4-20261206
+          fetch-depth: 0
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
@@ -37,6 +38,19 @@ jobs:
 
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist
+
+      - name: Check formatting of all Assistant 4 PHP changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin development
+          merge_base="$(git merge-base origin/development HEAD)"
+          mapfile -t changed_php < <(git diff --name-only "$merge_base"...HEAD -- '*.php')
+          if [ "${#changed_php[@]}" -gt 0 ]; then
+            vendor/bin/pint --test "${changed_php[@]}"
+          else
+            echo "No changed PHP files require Pint verification."
+          fi
 
       - name: Prepare Laravel environment
         run: |
