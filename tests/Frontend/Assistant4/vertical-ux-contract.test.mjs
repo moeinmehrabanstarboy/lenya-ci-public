@@ -1183,18 +1183,11 @@ void test('Hospitality omits reservation and Folio financial columns from querie
 void test('Shared Operations receipt and return quantities use exact four-decimal arithmetic', () => {
     const finance = read('resources/js/lib/finance.ts');
     const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
-
     assert.ok(finance.includes('export function remainingDecimalAmount('));
     assert.ok(finance.includes('parseFixedDecimalUnits(total)'));
     assert.ok(finance.includes('parseFixedDecimalUnits(consumed)'));
-    assert.match(
-        page,
-        /import \{[^}]*compareDecimalAmounts[^}]*remainingDecimalAmount[^}]*\} from '@\/lib\/finance';/,
-    );
-    assert.match(
-        page,
-        /remainingDecimalAmount\(\s*scalarString\(line\.quantity(?:\s*\?\?\s*'0')?\)\s*,/,
-    );
+    assert.match(page, /import \{[^}]*compareDecimalAmounts[^}]*remainingDecimalAmount[^}]*\} from '@\/lib\/finance';/);
+    assert.match(page, /remainingDecimalAmount\(\s*scalarString\(line\.quantity(?:\s*\?\?\s*'0')?\)\s*,/);
     assert.ok(page.includes("scalarString(line.received_quantity ?? '0')"));
     assert.ok(page.includes("scalarString(line.returned_quantity ?? '0')"));
     assert.ok(page.includes('compareDecimalAmounts(line.quantity, line.available)'));
@@ -1236,22 +1229,12 @@ void test('Gaming end-session locks the linked in-session reservation before the
 void test('Restaurant omits menu, order-item and settlement prices from queries without finance view permission', () => {
     const service = read('app/Services/Restaurant/RestaurantService.php');
     const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
-
     assert.ok(service.includes("'canViewFinancials' => $canViewFinancials"));
     assert.ok(page.includes('canViewFinancials?: boolean'));
     assert.ok(page.includes('const canViewFinancials = props.canViewFinancials === true'));
-    assert.match(
-        page,
-        /financialPriceLabel\(\s*tariff\.rate_amount\s*,/,
-    );
-    assert.match(
-        page,
-        /financialPriceLabel\(\s*item\.package_price\s*,/,
-    );
-    assert.match(
-        page,
-        /financialPriceLabel\(\s*item\.unit_price\s*,/,
-    );
+    assert.match(page, /financialPriceLabel\(\s*tariff\.rate_amount\s*,/);
+    assert.match(page, /financialPriceLabel\(\s*item\.package_price\s*,/);
+    assert.match(page, /financialPriceLabel\(\s*item\.unit_price\s*,/);
     assert.ok(page.includes('نیازمند مجوز مشاهده مالی'));
 });
 void test('Gaming omits actual session charge and currency snapshot from queries without finance view permission', () => {
