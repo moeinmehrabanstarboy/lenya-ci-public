@@ -67,6 +67,9 @@ class RecordAuditEvent
         'tax_invoice.profile.rejected' => 'tax_invoice_profile',
         'tax_invoice.profile.submitted' => 'tax_invoice_profile',
         'tax_invoice.profile.approved_for_sandbox' => 'tax_invoice_profile',
+        'taxpayer.profile.created' => 'taxpayer_profile',
+        'tax.fiscal_memory.created' => 'tax_fiscal_memory',
+        'tax.credential.reference_registered' => 'tax_credential',
         'payroll.period.created' => 'payroll_period',
         'payroll.run.created' => 'payroll_run',
         'payroll.rule_set.created' => 'payroll_rule_set',
@@ -446,6 +449,21 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'tax_invoice_profile' => DB::table('tax_invoice_profiles')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'taxpayer_profile' => DB::table('taxpayer_profiles')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'tax_fiscal_memory' => DB::table('tax_fiscal_memories')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'tax_credential' => DB::table('tax_credentials')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -840,6 +858,36 @@ class RecordAuditEvent
     ): array {
         if (in_array($eventKey, ['tenant.switched', 'workspace.archived', 'workspace.restored'], true)) {
             return [];
+        }
+
+        if ($eventKey === 'taxpayer.profile.created') {
+            return ['status' => 'draft'];
+        }
+
+        if ($eventKey === 'tax.fiscal_memory.created') {
+            return [
+                'taxpayer_profile_id' => $this->positiveIdentifier($metadata['taxpayer_profile_id'] ?? null),
+                'branch_id' => ($metadata['branch_id'] ?? null) === null
+                    ? null
+                    : $this->positiveIdentifier($metadata['branch_id']),
+                'status' => 'draft',
+            ];
+        }
+
+        if ($eventKey === 'tax.credential.reference_registered') {
+            $secretProvider = $metadata['secret_provider'] ?? null;
+
+            if (! is_string($secretProvider)
+                || preg_match('/^[a-z][a-z0-9._-]{1,39}$/i', $secretProvider) !== 1) {
+                throw new InvalidArgumentException('Invalid tax credential provider audit metadata.');
+            }
+
+            return [
+                'fiscal_memory_id' => $this->positiveIdentifier($metadata['fiscal_memory_id'] ?? null),
+                'secret_provider' => $secretProvider,
+                'status' => 'draft',
+                'certificate_fingerprint_present' => $this->boolean($metadata['certificate_fingerprint_present'] ?? null),
+            ];
         }
 
         if (in_array($eventKey, ['workspace.role.created', 'workspace.role.deleted'], true)) {
