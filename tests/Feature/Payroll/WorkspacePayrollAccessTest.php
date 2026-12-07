@@ -476,7 +476,7 @@ class WorkspacePayrollAccessTest extends TestCase
                 ->component('workspaces/payroll/reports/index')
                 ->has('rows', 1)
                 ->where('rows.0.dimensionId', (int) $mainBranch->getKey())
-                ->where('rows.0.grossTotal', $runGross));
+                ->where('rows.0.grossTotal', $correctedGross));
     }
 
     public function test_posted_corrections_adjust_open_salary_payables_and_block_after_payment(): void
