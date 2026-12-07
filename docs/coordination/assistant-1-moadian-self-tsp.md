@@ -382,3 +382,38 @@ Implement branch-authorized taxpayer, fiscal-memory and credential-metadata mana
 4. Continue implementing independent credential lifecycle safeguards, internal invoice history and safe evidence import staging only where behavior can be specified without inventing the official file schema.
 5. After implementation freeze, run the full SQLite and MySQL migration, tax feature, full test, security/dependency, static analysis, formatting and frontend build suite. No current-HEAD test or CI success is claimed.
 
+
+
+## Explicit Self-TSP mission reactivation and registry lifecycle — 2026-12-07 UTC
+
+- The owner re-supplied and explicitly reaffirmed the original Self-TSP mission file `Pasted text(20261207-010701)(1)(2).txt` and instructed continuation until the assigned work is complete. For this continuation, that direct owner instruction supersedes the older non-Moadian priority override recorded near the top of this state file and in the historical assigned-workstreams note. Do not delete or rewrite that historical note; treat it as superseded for the current assignment only.
+- Active scope is now the full Self-TSP mission in the owner-provided assignment. Freeze additional non-Moadian feature work unless it is required to preserve shared code or fix a blocker in this mission. Do not modify `main` or `development`, merge PR #70, retarget PR #70, delete branches, force-push or rewrite history.
+- Branch at the start of this reactivation: `3a6d80c55e13a030ce9dba80779d8cabc3433aae`. The branch has since advanced through the commits listed below; re-read the live HEAD before the next write.
+- Official-source revalidation was attempted against both `https://intamedia.ir` and the official-hosted version-2 Self-TSP PDF referenced by the public BaseMax README. Both the portal and PDF were inaccessible through the current retrieval environment. The README says the version-2 PDF was current as of 2025-05-25 and mentions the v2 API base URL, but it is a secondary source and does not prove the current 2026 contract. A secondary Telegram result describes invoice-schema version 7.9 / Tir 1405; it is not an issuing-authority publication and is not used as a code contract. No endpoint, JWT/JWS claims, signature format, encryption envelope, official invoice field, response status or statutory deadline has been inferred from these sources.
+- The owner-provided assignment requires final tests to remain at implementation freeze. GitHub Actions may run automatically on branch pushes; those automatic runs are not being treated as final validation. No current-HEAD test or CI success is claimed here.
+
+### Registry lifecycle implementation added
+
+- `database/migrations/2026_12_07_150000_add_tax_registry_verification_metadata.php` adds nullable verifier and activation actor/time fields with user foreign keys.
+- `TaxpayerProfile` and `TaxFiscalMemory` now retain internal verifier and timestamp metadata; `TaxCredential` retains its activation actor.
+- `TaxCredentialProviderRegistry` centralizes allow-listed provider resolution. The registry remains empty by default.
+- `VerifyTaxpayerProfile` and `VerifyTaxFiscalMemory` add owner/admin-only, audited transitions from draft to active. These are explicitly **internal owner attestations**, not confirmation from the Tax Administration. A fiscal memory cannot be activated before its parent taxpayer profile.
+- `ActivateTaxCredential` retrieves only the public certificate from the configured provider, validates its fingerprint and validity against the registered metadata, then reacquires the workspace-first lock order and rechecks the credential, parent memory, taxpayer and provider-reference state before activating. It does not retrieve or persist private-key material. Missing provider configuration or certificate mismatch fails closed.
+- `TaxCredentialSigningService` now uses the shared provider registry. The provider registry is still empty, so no signing or external dispatch is enabled.
+- Added throttled routes and registry UI actions for internal taxpayer/memory verification and provider-backed credential activation. The UI distinguishes internal attestation from official authority approval and continues to state that invoice transmission is disabled.
+- Added `tests/Feature/Tax/TaxRegistryActivationTest.php` for owner attestation, parent-state requirements, provider certificate verification, fail-closed provider configuration and role restrictions. Tests are authored, not executed.
+- Updated `docs/tax/credential-security-and-index-rotation.md` with the activation and audit boundaries.
+
+### Progress and validation
+
+- Self-TSP progress estimate: **30% by scope** (up from the prior 28% checkpoint). This is an implementation estimate only, not a test pass rate, Sandbox acceptance, production readiness or end-to-end completion.
+- Remaining major work: authoritative current Self-TSP contract and invoice schema; actual HSM/KMS/Secret Manager adapter; official certificate trust/revocation policy; authentication/nonce/JWS contract; official invoice mapper and validation; signing/encryption adapter; direct API transport; submission/inquiry/retry lifecycle; official response parsing; correction/void/return workflows; periodic official export/import parser; full UI/reporting and deployment runbooks.
+- Final SQLite/MySQL 8.4 migrations, PHPUnit/Pest, PHP static analysis, Pint, TypeScript, ESLint, production build, security/dependency audit and current-HEAD GitHub Actions review remain pending until implementation freeze. No authorized Sandbox credentials are present; real transmission and acceptance cannot be claimed.
+
+### CURRENT NEXT ACTION
+
+1. Re-read the live branch HEAD and inspect the new activation migration, provider registry, audit normalization, activation service, controller routes and UI together for consistency; fix any issues found without running the full suite.
+2. Review the complete migration sequence and all tax model relationships, especially tenant/workspace/branch composite keys, immutable document triggers, nullable actor foreign keys and SQLite/MySQL behavior.
+3. Continue protocol-independent implementation only where the data contract is safe. Do not invent the current official invoice JSON, endpoints, authentication claims, signing parameters, encryption envelope, response statuses or file-import schema.
+4. Continue official-document retrieval through an authoritative source; keep protocol-dependent implementation blocked until the issuing-authority document bytes/version and invoice schema are verified.
+5. Update this state file after each substantial commit. Freeze implementation before the comprehensive final test and CI run.
