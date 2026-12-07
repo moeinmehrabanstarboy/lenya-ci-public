@@ -4,9 +4,14 @@ namespace Tests\Feature\Tax;
 
 use App\Models\Plan;
 use App\Models\TaxCredential;
+use App\Models\TaxFiscalMemory;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Tax\AssignTaxInvoiceSubmissionFiscalMemory;
+use App\Services\Tax\ClaimTaxInvoiceOutboxDispatch;
+use App\Services\Tax\MarkTaxInvoiceAttemptDispatched;
+use App\Services\Tax\RecordTaxInvoiceAttemptReceipt;
+use App\Services\Tax\ResolveTaxInvoiceAttemptReconciliation;
 use App\Services\Tax\CreateTaxFiscalMemory;
 use App\Services\Tax\Credentials\TaxCertificateInspector;
 use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
@@ -208,6 +213,130 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         });
 
         app()->instance(TaxCertificateInspector::class, new TaxCertificateInspector);
+    }
+
+
+    private function assignedDispatchedSubmission(User $owner, Workspace $workspace): array
+    {
+        $profileId = $this->createProfile($owner, $workspace);
+        $memoryId = $this->createVerifiedMemory($owner, $workspace, $profileId);
+        $credentialId = $this->createActiveCredential($owner, $workspace, $memoryId);
+        $submissionId = $this->createSubmission($owner, $workspace, $profileId);
+        $this->useAvailableTestProvider();
+
+        app(AssignTaxInvoiceSubmissionFiscalMemory::class)->execute(
+            $workspace,
+            $owner,
+            $submissionId,
+            $memoryId,
+            $credentialId,
+        );
+
+        config(['tax.self_tsp.enabled' => true, 'tax.self_tsp.protocol_approved' => true]);
+        $claim = app(ClaimTaxInvoiceOutboxDispatch::class)->execute($workspace, $submissionId);
+        app(MarkTaxInvoiceAttemptDispatched::class)->execute(
+            $workspace,
+            $claim['attempt_uuid'],
+            $claim['lease_token'],
+            'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1',
+            hash('sha256', 'reconciliation-test-packet'),
+        );
+
+        $memory = TaxFiscalMemory::query()->whereKey($memoryId)->firstOrFail();
+        $submission = DB::table('tax_invoice_outbox')->where('id', $submissionId)->first();
+
+        return [$submissionId, $claim, (string) $memory->fiscal_memory_identifier, (string) $submission->invoice_uid];
+    }
+
+
+    public function test_ambiguous_attempt_pending_inquiry_stays_quarantined_and_schedules_next_check(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        [$submissionId, $claim, $fiscalId, $uid] = $this->assignedDispatchedSubmission($owner, $workspace);
+
+        DB::table('tax_invoice_submission_attempts')->where('attempt_uuid', $claim['attempt_uuid'])
+            ->update(['status' => 'reconciliation_required']);
+        DB::table('tax_invoice_outbox')->where('id', $submissionId)->update([
+            'status' => 'reconciliation_required',
+            'dispatch_lease_token' => null,
+            'dispatch_locked_until' => null,
+        ]);
+
+        $result = app(ResolveTaxInvoiceAttemptReconciliation::class)->execute($workspace, $claim['attempt_uuid'], [
+            'uid' => $uid,
+            'referenceNumber' => 'b1b1b1b1-b1b1-41b1-81b1-b1b1b1b1b1b1',
+            'status' => 'PENDING',
+            'taxResult' => null,
+            'confirmationReferenceId' => null,
+            'packetType' => 'INVOICE.V01',
+            'fiscalId' => $fiscalId,
+        ]);
+
+        $this->assertSame('pending', $result);
+        $this->assertSame('reconciliation_required', DB::table('tax_invoice_outbox')->where('id', $submissionId)->value('status'));
+        $this->assertNotNull(DB::table('tax_invoice_submission_attempts')->where('attempt_uuid', $claim['attempt_uuid'])->value('next_inquiry_at'));
+    }
+
+    public function test_receipt_attempt_can_be_reconciled_to_final_tax_acceptance(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        [$submissionId, $claim, $fiscalId, $uid] = $this->assignedDispatchedSubmission($owner, $workspace);
+        $providerReference = 'c1c1c1c1-c1c1-41c1-81c1-c1c1c1c1c1c1';
+        $confirmationReference = 'd1d1d1d1-d1d1-41d1-81d1-d1d1d1d1d1d1';
+
+        app(RecordTaxInvoiceAttemptReceipt::class)->execute(
+            $workspace,
+            $claim['attempt_uuid'],
+            $claim['lease_token'],
+            $uid,
+            $providerReference,
+            'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1',
+        );
+
+        $result = app(ResolveTaxInvoiceAttemptReconciliation::class)->execute($workspace, $claim['attempt_uuid'], [
+            'uid' => $uid,
+            'referenceNumber' => $providerReference,
+            'status' => 'SUCCESS',
+            'taxResult' => 'SUCCESS',
+            'confirmationReferenceId' => $confirmationReference,
+            'packetType' => 'INVOICE.V01',
+            'fiscalId' => $fiscalId,
+        ]);
+
+        $this->assertSame('accepted', $result);
+        $this->assertSame('accepted', DB::table('tax_invoice_outbox')->where('id', $submissionId)->value('status'));
+        $this->assertSame($confirmationReference, DB::table('tax_invoice_outbox')->where('id', $submissionId)->value('provider_confirmation_reference_id'));
+        $this->assertSame('provider_accepted', DB::table('tax_invoice_submission_attempts')->where('attempt_uuid', $claim['attempt_uuid'])->value('status'));
+    }
+
+    public function test_receipt_attempt_can_be_reconciled_to_final_provider_rejection(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        [$submissionId, $claim, $fiscalId, $uid] = $this->assignedDispatchedSubmission($owner, $workspace);
+        $providerReference = 'e1e1e1e1-e1e1-41e1-81e1-e1e1e1e1e1e1';
+
+        app(RecordTaxInvoiceAttemptReceipt::class)->execute(
+            $workspace,
+            $claim['attempt_uuid'],
+            $claim['lease_token'],
+            $uid,
+            $providerReference,
+            'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1',
+        );
+
+        $result = app(ResolveTaxInvoiceAttemptReconciliation::class)->execute($workspace, $claim['attempt_uuid'], [
+            'uid' => $uid,
+            'referenceNumber' => $providerReference,
+            'status' => 'FAILED',
+            'taxResult' => 'invoice.validation.failed',
+            'confirmationReferenceId' => null,
+            'packetType' => 'INVOICE.V01',
+            'fiscalId' => $fiscalId,
+        ]);
+
+        $this->assertSame('rejected_by_provider', $result);
+        $this->assertSame('rejected_by_provider', DB::table('tax_invoice_outbox')->where('id', $submissionId)->value('status'));
+        $this->assertSame('invoice.validation.failed', DB::table('tax_invoice_outbox')->where('id', $submissionId)->value('last_error_code'));
     }
 
     public function test_verified_memory_and_active_credential_are_assigned_once_and_audited(): void
