@@ -443,6 +443,238 @@ class HospitalityReservationWorkflowTest extends TestCase
      *     base: array<int, int>
      * }
      */
+    public function test_housekeeping_tasks_enforce_branch_assignment_revision_lifecycle_and_idempotency(): void
+    {
+        $fixture = $this->hospitalityFixture('هتل آزمون گردش خانه‌داری');
+        $owner = $fixture['owner'];
+        $tenant = $fixture['tenant'];
+        $workspace = $fixture['workspace'];
+        $branch = $fixture['branch'];
+        $room = $fixture['rooms']->get('101');
+        $session = $fixture['session'];
+        $base = $fixture['base'];
+
+        $worker = User::factory()->create();
+        $tenant->users()->attach($worker->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($worker->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $branch,
+            $owner,
+            (int) $worker->getKey(),
+            'branch_manager',
+        );
+
+        $taskPayload = [
+            'room_id' => (int) $room->id,
+            'task_type' => 'cleaning',
+            'priority' => 'high',
+            'title' => 'نظافت اتاق ۱۰۱',
+            'description' => 'آماده‌سازی اتاق پس از خروج مهمان',
+            'idempotency_key' => 'hotel-housekeeping-create-0001',
+        ];
+        $storeUrl = route('workspaces.hospitality.housekeeping.store', $base);
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->post($storeUrl, $taskPayload)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $task = DB::table('hospitality_housekeeping_tasks')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('idempotency_key', $taskPayload['idempotency_key'])
+            ->firstOrFail();
+
+        $this->assertSame('pending', $task->status);
+        $this->assertSame(1, (int) $task->revision);
+        $this->assertDatabaseHas('hospitality_rooms', [
+            'id' => $room->id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'operational_status' => 'cleaning',
+        ]);
+        $this->assertDatabaseHas('hospitality_housekeeping_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'task_id' => $task->id,
+            'from_status' => null,
+            'to_status' => 'pending',
+            'idempotency_key' => $taskPayload['idempotency_key'],
+        ]);
+        $this->assertHospitalityAuditBranch(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $branch->getKey(),
+            'hospitality.housekeeping.created',
+            (int) $task->id,
+        );
+
+        // Retrying creation with the same key and payload must not create another task.
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->post($storeUrl, $taskPayload)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('hospitality_housekeeping_tasks', 1);
+        $this->assertDatabaseCount('hospitality_housekeeping_events', 1);
+
+        $assignUrl = route('workspaces.hospitality.housekeeping.assignee', [
+            ...$base,
+            $task->id,
+        ]);
+        $outsideWorker = User::factory()->create();
+        $tenant->users()->attach($outsideWorker->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($outsideWorker->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->patch($assignUrl, [
+                'expected_revision' => 1,
+                'assignee_user_id' => $outsideWorker->getKey(),
+                'idempotency_key' => 'hotel-housekeeping-invalid-assignee-01',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('assignee_user_id');
+
+        $this->assertDatabaseHas('hospitality_housekeeping_tasks', [
+            'id' => $task->id,
+            'assignee_user_id' => null,
+            'revision' => 1,
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->patch($assignUrl, [
+                'expected_revision' => 1,
+                'assignee_user_id' => $worker->getKey(),
+                'idempotency_key' => 'hotel-housekeeping-valid-assignee-01',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $statusUrl = route('workspaces.hospitality.housekeeping.status', [
+            ...$base,
+            $task->id,
+        ]);
+        $transitions = [
+            [
+                'next_status' => 'in_progress',
+                'expected_revision' => 2,
+                'idempotency_key' => 'hotel-housekeeping-progress-0001',
+                'reason' => '',
+            ],
+            [
+                'next_status' => 'inspection',
+                'expected_revision' => 3,
+                'idempotency_key' => 'hotel-housekeeping-inspection-01',
+                'reason' => 'پاک‌سازی اولیه انجام شد.',
+            ],
+            [
+                'next_status' => 'completed',
+                'expected_revision' => 4,
+                'idempotency_key' => 'hotel-housekeeping-complete-001',
+                'reason' => 'نتیجه بازرسی: اتاق آماده پذیرش است.',
+            ],
+        ];
+
+        foreach ($transitions as $transition) {
+            $this->actingAs($owner)
+                ->withSession($session)
+                ->patch($statusUrl, $transition)
+                ->assertRedirect()
+                ->assertSessionHasNoErrors();
+        }
+
+        $this->assertDatabaseHas('hospitality_housekeeping_tasks', [
+            'id' => $task->id,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'assignee_user_id' => $worker->getKey(),
+            'status' => 'completed',
+            'revision' => 5,
+            'completed_by' => $owner->getKey(),
+        ]);
+        $this->assertDatabaseHas('hospitality_rooms', [
+            'id' => $room->id,
+            'operational_status' => 'ready',
+        ]);
+        $this->assertHospitalityAuditBranch(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $branch->getKey(),
+            'hospitality.housekeeping.status_changed',
+            (int) $task->id,
+        );
+
+        $events = DB::table('hospitality_housekeeping_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('task_id', $task->id)
+            ->orderBy('id')
+            ->get();
+
+        $this->assertSame(
+            ['pending', 'pending', 'in_progress', 'inspection', 'completed'],
+            $events->pluck('to_status')->all(),
+        );
+        $this->assertSame(5, $events->count());
+        $this->assertSame(
+            3,
+            DB::table('audit_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('event_key', 'hospitality.housekeeping.status_changed')
+                ->where('subject_id', $task->id)
+                ->count(),
+        );
+
+        // Replaying the successful final transition is safe and creates no second event.
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->patch($statusUrl, $transitions[2])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('hospitality_housekeeping_events', 5);
+        $this->assertDatabaseHas('hospitality_housekeeping_tasks', [
+            'id' => $task->id,
+            'status' => 'completed',
+            'revision' => 5,
+        ]);
+
+        // A new request based on the old revision must be rejected.
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->patch($statusUrl, [
+                'expected_revision' => 4,
+                'next_status' => 'completed',
+                'reason' => 'تغییر با نسخه قدیمی',
+                'idempotency_key' => 'hotel-housekeeping-stale-revision-01',
+            ])
+            ->assertStatus(409);
+
+        $this->assertDatabaseHas('hospitality_housekeeping_tasks', [
+            'id' => $task->id,
+            'status' => 'completed',
+            'revision' => 5,
+        ]);
+    }
+
     private function assertHospitalityAuditBranch(
         int $tenantId,
         int $workspaceId,
