@@ -135,6 +135,7 @@ final class SendFinancialDueReminders extends Command
                     ->where('workspace_id', $workspace->getKey())
                     ->whereDate('due_date', $today)
                     ->whereIn('status', ['open', 'partially_paid'])
+                    ->whereNull('payroll_slip_id')
                     ->whereNotNull('supplier_party_id')
                     ->orderBy('id')
                     ->cursor();
