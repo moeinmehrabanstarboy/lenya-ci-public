@@ -1030,7 +1030,8 @@ The temporary validation ref `verify/assistant-4-20261206` is separate from the 
   - `54886febd399a31e888b70bb02f1bddee6453e6b` — shared Operations textarea focus treatment.
   - `03877d30297487bfd2e1044f050bb63c412112fa` — initial regression contracts.
   - `823b391cbdc26d14fbbebdc370fa62b55cb75e1c` — correct regex word-boundary assertions.
-- Source verification: the Restaurant live page currently contains 43 native `input`/`select` elements; both native product-form textareas carry visible focus classes. The test source contains the intended single-backslash regex boundaries.
-- CI status on exact HEAD `823b391cbdc26d14fbbebdc370fa62b55cb75e1c`: GitHub reports no workflow runs and zero check-runs. No CI, build, Node test, local WAMP, or browser pass is claimed for these four commits.
+- `96bcc96a5d76a65c54acad6a7373f9d4cef1c502` — make the textarea focus regression assertion independent of JSX arrow attributes.
+- Source verification: **5/5** checks pass — all 43 Restaurant native controls are within the page-scoped focus selectors; both product-form textareas carry all four focus classes; exact regex boundaries and control counts are present in the regression test. The textarea assertion uses exact class-string counting rather than parsing JSX tags with arrow-function attributes.
+- CI status on exact HEAD `96bcc96a5d76a65c54acad6a7373f9d4cef1c502`: GitHub reports no workflow runs and zero check-runs. Source-level verification passed 5/5; no CI, build, Node test runner, local WAMP, or browser pass is claimed for these commits.
 - PR #67 remains open Draft and unmerged. `development`, `main`, and other assistant branches were not modified. Keep the existing integration hold until exact-head CI and five-file conflict reconciliation are completed.
 - The overall mission estimate remains **62%**, the latest established estimate; this focused UX checkpoint is not enough to justify a new overall percentage without a full requirement inventory.
