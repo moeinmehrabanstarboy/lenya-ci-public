@@ -312,7 +312,7 @@ final class WorkspaceTaxRegistrationController extends Controller
 
         return back()->with(
             'success',
-            'گواهی عمومی با Secret Manager بررسی و اعتبارنامه فعال شد؛ این وضعیت به معنی تأیید ارسال در سامانه مؤدیان نیست.',
+            'اثر انگشت و بازه اعتبار گواهی عمومی با Secret Manager تطبیق داده شد؛ بررسی زنجیره اعتماد رسمی و ارسال صورتحساب هنوز فعال نیست.',
         );
     }
 
