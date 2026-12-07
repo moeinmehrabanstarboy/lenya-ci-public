@@ -1076,7 +1076,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                 : contractForm.data
                                                         .pay_frequency ===
                                                     'daily'
-                                                  ? 'مبلغ پایه نرخ هر روز است و از تعداد روزهای حضور تأییدشده محاسبه می‌شود.'
+                                                  ? 'نرخ روز ثبت می‌شود، اما محاسبه تا تأیید حداقل زمان روز کاری و ضابطه نیم‌روز/کسرکار متوقف است؛ یک دقیقه حضور، روز کامل محسوب نمی‌شود.'
                                                   : contractForm.data
                                                           .pay_frequency ===
                                                       'weekly'
