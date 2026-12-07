@@ -250,6 +250,50 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         return [$submissionId, $claim, (string) $memory->fiscal_memory_identifier, (string) $submission->invoice_uid];
     }
 
+
+    public function test_reconciliation_failure_keeps_quarantine_and_applies_polling_backoff(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        [$submissionId, $claim] = $this->assignedDispatchedSubmission($owner, $workspace);
+
+        DB::table('tax_invoice_submission_attempts')->where('attempt_uuid', $claim['attempt_uuid'])
+            ->update(['status' => 'reconciliation_required']);
+        DB::table('tax_invoice_outbox')->where('id', $submissionId)->update([
+            'status' => 'reconciliation_required',
+            'dispatch_lease_token' => null,
+            'dispatch_locked_until' => null,
+        ]);
+
+        app()->instance(TaxCredentialKeyProvider::class, new class implements TaxCredentialKeyProvider
+        {
+            public function driverName(): string { return 'test-hsm'; }
+            public function isAvailable(): bool { return false; }
+            public function assertKeyMatchesCertificate(string $keyReference, string $certificatePem): void {}
+            public function sign(string $keyReference, string $algorithm, string $message): string { return 'unused'; }
+        });
+
+        $job = new ReconcileTaxInvoiceSubmission(
+            (int) $workspace->tenant_id,
+            (int) $workspace->getKey(),
+            $submissionId,
+            $claim['attempt_uuid'],
+        );
+
+        app()->call([$job, 'handle']);
+
+        $attempt = DB::table('tax_invoice_submission_attempts')
+            ->where('attempt_uuid', $claim['attempt_uuid'])
+            ->first();
+
+        $this->assertSame('reconciliation_required', $attempt->status);
+        $this->assertTrue(now()->addMinutes(14)->lt($attempt->next_inquiry_at));
+        $this->assertSame('reconciliation_required', DB::table('tax_invoice_outbox')->where('id', $submissionId)->value('status'));
+        $this->assertSame(1, DB::table('tax_invoice_outbox_events')
+            ->where('submission_id', $submissionId)
+            ->where('event_key', 'provider_inquiry_retry_scheduled')
+            ->count());
+    }
+
     public function test_ambiguous_attempt_pending_inquiry_stays_quarantined_and_schedules_next_check(): void
     {
         [$owner, , $workspace] = $this->business();

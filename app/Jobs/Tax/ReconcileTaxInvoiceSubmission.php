@@ -190,6 +190,18 @@ final class ReconcileTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
 
             $resolver->execute($workspace, $this->attemptUuid, $result);
         } catch (Throwable $exception) {
+            try {
+                $this->scheduleNextInquiryAfterFailure();
+            } catch (Throwable $scheduleException) {
+                Log::error('Tax invoice reconciliation retry could not be scheduled.', [
+                    'tenant_id' => $this->tenantId,
+                    'workspace_id' => $this->workspaceId,
+                    'submission_id' => $this->submissionId,
+                    'attempt_uuid' => $this->attemptUuid,
+                    'exception' => $scheduleException::class,
+                ]);
+            }
+
             Log::warning('Tax invoice reconciliation job stopped without changing the quarantined attempt.', [
                 'tenant_id' => $this->tenantId,
                 'workspace_id' => $this->workspaceId,
@@ -201,4 +213,59 @@ final class ReconcileTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
             $currentTenant->set(null);
         }
     }
+
+    private function scheduleNextInquiryAfterFailure(): void
+    {
+        DB::transaction(function (): void {
+            $attempt = DB::table('tax_invoice_submission_attempts')
+                ->where('tenant_id', $this->tenantId)
+                ->where('workspace_id', $this->workspaceId)
+                ->where('submission_id', $this->submissionId)
+                ->where('attempt_uuid', $this->attemptUuid)
+                ->whereIn('status', ['reconciliation_required', 'succeeded'])
+                ->lockForUpdate()
+                ->first();
+
+            if (! $attempt) {
+                return;
+            }
+
+            $submission = DB::table('tax_invoice_outbox')
+                ->where('tenant_id', $this->tenantId)
+                ->where('workspace_id', $this->workspaceId)
+                ->where('id', $this->submissionId)
+                ->whereIn('status', ['reconciliation_required', 'queued', 'submitted'])
+                ->lockForUpdate()
+                ->first();
+
+            if (! $submission) {
+                return;
+            }
+
+            $nextInquiryAt = now()->addMinutes(15);
+
+            DB::table('tax_invoice_submission_attempts')
+                ->where('id', $attempt->id)
+                ->update([
+                    'next_inquiry_at' => $nextInquiryAt,
+                    'updated_at' => now(),
+                ]);
+
+            DB::table('tax_invoice_outbox_events')->insert([
+                'tenant_id' => $this->tenantId,
+                'workspace_id' => $this->workspaceId,
+                'submission_id' => $this->submissionId,
+                'event_key' => 'provider_inquiry_retry_scheduled',
+                'from_status' => (string) $submission->status,
+                'to_status' => (string) $submission->status,
+                'response_code' => 'provider_inquiry_temporarily_unavailable',
+                'response_summary' => 'استعلام وضعیت از سامانه انجام نشد؛ تلاش بعدی پس از فاصله ایمنی برنامه‌ریزی شد.',
+                'actor_user_id' => null,
+                'occurred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }, 3);
+    }
+
 }
