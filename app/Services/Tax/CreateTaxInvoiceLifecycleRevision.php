@@ -67,12 +67,37 @@ final class CreateTaxInvoiceLifecycleRevision
                 throw new RuntimeException('A lifecycle revision requires a tax-accepted original invoice with a confirmation reference.');
             }
 
+            try {
+                $originalJson = Crypt::decryptString((string) $original->payload_ciphertext);
+                if (! hash_equals((string) $original->payload_hash, hash('sha256', $originalJson))) {
+                    throw new RuntimeException('The stored original invoice snapshot hash is invalid.');
+                }
+                $originalPayload = json_decode($originalJson, true, 512, JSON_THROW_ON_ERROR);
+            } catch (\\Throwable $exception) {
+                throw new RuntimeException('The stored original invoice snapshot cannot be verified.', 0, $exception);
+            }
+
+            $storedOriginalTaxId = $originalPayload['provider_invoice']['header']['taxid']
+                ?? $originalPayload['header']['taxid']
+                ?? $originalPayload['seller']['taxpayer_identifier']
+                ?? null;
+
+            if (! is_string($storedOriginalTaxId) || trim($storedOriginalTaxId) === '' || strlen(trim($storedOriginalTaxId)) > 64) {
+                throw new RuntimeException('The accepted original invoice does not contain a verifiable stored taxpayer identifier.');
+            }
+
+            $storedOriginalTaxId = trim($storedOriginalTaxId);
             $subject = self::SUBJECTS[$kind];
-            if ((string) ($payload['header']['ins'] ?? '') !== $subject
-                || ! is_string($payload['header']['irtaxid'] ?? null)
-                || ! hash_equals(trim($originalTaxId), trim($payload['header']['irtaxid']))) {
+            $referencedTaxId = $payload['header']['irtaxid'] ?? null;
+            $childTaxId = $payload['header']['taxid'] ?? null;
+
+            if (! hash_equals($storedOriginalTaxId, trim($originalTaxId))
+                || (string) ($payload['header']['ins'] ?? '') !== $subject
+                || ! is_string($referencedTaxId)
+                || ! hash_equals($storedOriginalTaxId, trim($referencedTaxId))
+                || ($childTaxId !== null && (! is_string($childTaxId) || ! hash_equals($storedOriginalTaxId, trim($childTaxId))))) {
                 throw ValidationException::withMessages([
-                    'payload.header.irtaxid' => 'نوع سند باید با گردش‌کار انتخاب‌شده منطبق باشد و شناسه مالیاتی سند اصلی را ارجاع دهد.',
+                    'payload.header.irtaxid' => 'شناسه مالیاتی سند اصلی باید با مقدار ثبت‌شده در Snapshot پذیرفته‌شده برابر باشد؛ نوع سند و شناسه مؤدی نیز باید سازگار باشند.',
                 ]);
             }
 
