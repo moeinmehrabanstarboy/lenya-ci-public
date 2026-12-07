@@ -381,6 +381,8 @@ class TaxCredentialSigningServiceTest extends TestCase
             'secret_provider' => 'unconfigured-test-provider',
             'secret_reference' => 'vault://not-configured/signing-key/version-1',
             'status' => 'active',
+            'activated_at' => now()->subMinute(),
+            'activated_by' => $owner->getKey(),
             'valid_from' => now()->subDay(),
             'valid_until' => now()->addDay(),
             'created_by' => $owner->getKey(),
