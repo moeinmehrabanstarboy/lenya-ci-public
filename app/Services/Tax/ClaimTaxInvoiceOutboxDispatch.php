@@ -15,8 +15,8 @@ final class ClaimTaxInvoiceOutboxDispatch
     /** Claim one outbox row and create a durable lease; this method never sends HTTP. */
     public function execute(Workspace $workspace, int $submissionId, int $leaseSeconds = 120): array
     {
-        if (!(bool) config('tax.self_tsp.enabled', false)
-            || !(bool) config('tax.self_tsp.protocol_approved', false)) {
+        if (! (bool) config('tax.self_tsp.enabled', false)
+            || ! (bool) config('tax.self_tsp.protocol_approved', false)) {
             throw new RuntimeException('Tax dispatch is disabled until the current protocol is explicitly approved.');
         }
 
