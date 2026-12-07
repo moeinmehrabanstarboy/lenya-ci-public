@@ -834,7 +834,7 @@ class RecordAuditEvent
             throw new AuthorizationException('The transit warehouse does not belong to this workspace.');
         }
 
-        $safeMetadata = $this->normalizeMetadata($eventKey, $metadata, $tenant, $workspace);
+        $safeMetadata = $this->normalizeMetadata($eventKey, $subjectId, $metadata, $tenant, $workspace);
         $encodedMetadata = json_encode(
             $safeMetadata,
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
@@ -866,6 +866,7 @@ class RecordAuditEvent
      */
     private function normalizeMetadata(
         string $eventKey,
+        int $subjectId,
         array $metadata,
         Tenant $tenant,
         Workspace $workspace,
