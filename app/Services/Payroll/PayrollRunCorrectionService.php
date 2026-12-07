@@ -56,6 +56,16 @@ final class PayrollRunCorrectionService
             'lines.*.chart_account_id' => ['required', 'integer', 'min:1'],
         ])->validate();
 
+        foreach ($validated['lines'] as $index => $line) {
+            $rawAmount = $line['amount_delta'] ?? null;
+            if ((! is_string($rawAmount) && ! is_int($rawAmount))
+                || preg_match('/^-?(0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', (string) $rawAmount) !== 1) {
+                throw ValidationException::withMessages([
+                    "lines.{$index}.amount_delta" => 'تغییر مبلغ باید به‌صورت عدد صحیح یا رشته اعشاری دقیق و حداکثر با چهار رقم اعشار ارسال شود؛ مقدار شناور یا نمای علمی مجاز نیست.',
+                ]);
+            }
+        }
+
         $tenant = $this->currentTenant->require();
 
         return DB::transaction(function () use ($workspace, $actor, $validated, $tenant): PayrollRunCorrection {
