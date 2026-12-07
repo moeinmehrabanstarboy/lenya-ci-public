@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\Tax\ReconcileTaxInvoiceSubmission;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -171,6 +172,77 @@ Artisan::command('tax-invoices:dispatch-ready {--limit=50}', function (): void {
 Schedule::command('tax-invoices:dispatch-ready --limit=50')
     ->everyMinute()
     ->withoutOverlapping(2);
+
+
+Artisan::command('tax-invoices:inquire-pending {--limit=50}', function (): void {
+    if (! (bool) config('tax.self_tsp.enabled', false)
+        || ! (bool) config('tax.self_tsp.protocol_approved', false)
+        || ! filled(config('tax.self_tsp.username'))) {
+        $this->comment('Self-TSP inquiry is disabled or not fully configured; no jobs were queued.');
+
+        return;
+    }
+
+    $limit = max(1, min(250, (int) $this->option('limit')));
+    $rows = DB::table('tax_invoice_outbox as outbox')
+        ->join('tax_invoice_submission_attempts as attempts', function ($join): void {
+            $join->on('attempts.tenant_id', '=', 'outbox.tenant_id')
+                ->on('attempts.workspace_id', '=', 'outbox.workspace_id')
+                ->on('attempts.submission_id', '=', 'outbox.id');
+        })
+        ->join('tax_invoice_outbox_fiscal_assignments as assignments', function ($join): void {
+            $join->on('assignments.tenant_id', '=', 'outbox.tenant_id')
+                ->on('assignments.workspace_id', '=', 'outbox.workspace_id')
+                ->on('assignments.submission_id', '=', 'outbox.id');
+        })
+        ->join('tax_fiscal_memories as memories', function ($join): void {
+            $join->on('memories.id', '=', 'assignments.tax_fiscal_memory_id')
+                ->on('memories.tenant_id', '=', 'assignments.tenant_id')
+                ->on('memories.workspace_id', '=', 'assignments.workspace_id');
+        })
+        ->join('tax_credentials as credentials', function ($join): void {
+            $join->on('credentials.id', '=', 'assignments.tax_credential_id')
+                ->on('credentials.tenant_id', '=', 'assignments.tenant_id')
+                ->on('credentials.workspace_id', '=', 'assignments.workspace_id')
+                ->on('credentials.tax_fiscal_memory_id', '=', 'assignments.tax_fiscal_memory_id');
+        })
+        ->whereIn('outbox.status', ['queued', 'submitted'])
+        ->where('attempts.status', 'succeeded')
+        ->whereNotNull('attempts.request_trace_id')
+        ->whereNotNull('attempts.dispatched_at')
+        ->where(function ($query): void {
+            $query->whereNull('attempts.next_inquiry_at')
+                ->orWhere('attempts.next_inquiry_at', '<=', now());
+        })
+        ->where('memories.status', 'verified')
+        ->where('memories.environment', config('tax.self_tsp.environment', 'sandbox'))
+        ->where('credentials.status', 'active')
+        ->where('credentials.certificate_valid_from', '<=', now())
+        ->where('credentials.certificate_valid_until', '>', now())
+        ->orderBy('attempts.updated_at')
+        ->limit($limit)
+        ->get([
+            'outbox.tenant_id',
+            'outbox.workspace_id',
+            'outbox.id as submission_id',
+            'attempts.attempt_uuid',
+        ]);
+
+    foreach ($rows as $row) {
+        ReconcileTaxInvoiceSubmission::dispatch(
+            (int) $row->tenant_id,
+            (int) $row->workspace_id,
+            (int) $row->submission_id,
+            (string) $row->attempt_uuid,
+        )->onQueue('tax-moadian');
+    }
+
+    $this->info('Queued '.count($rows).' provider inquiry job(s).');
+})->purpose('Queue rate-limited provider inquiries for submitted tax invoices');
+
+Schedule::command('tax-invoices:inquire-pending --limit=50')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(4);
 
 Schedule::command('tax-invoices:recover-dispatch-leases')
     ->everyMinute()

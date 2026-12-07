@@ -518,7 +518,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         </p>
                                     ) : null}
                                     {props.canReconcile &&
-                                    attempt.status === 'reconciliation_required' ? (
+                                    ['reconciliation_required', 'succeeded'].includes(attempt.status) ? (
                                         <button
                                             type="button"
                                             onClick={() =>
@@ -534,7 +534,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                             }
                                             className="mt-3 inline-flex h-9 items-center rounded-md border px-3 text-xs font-medium hover:bg-muted"
                                         >
-                                            بررسی مجدد از سامانه
+                                            {attempt.status === 'reconciliation_required' ? 'تطبیق تلاش مبهم' : 'استعلام پذیرش نهایی'}
                                         </button>
                                     ) : null}
                                 </li>

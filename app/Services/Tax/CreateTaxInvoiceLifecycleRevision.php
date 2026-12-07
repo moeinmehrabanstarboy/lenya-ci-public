@@ -47,7 +47,17 @@ final class CreateTaxInvoiceLifecycleRevision
         }
 
         $tenant = $this->currentTenant->require();
-        $json = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $snapshot = [
+            'snapshot_schema' => 'lenya.tax_invoice_lifecycle_revision.v1',
+            'provider_invoice' => $payload,
+            'provider_schema_version' => (string) config('tax.self_tsp.protocol_version', 'RC_TICS.IS_V1.1'),
+            'provenance' => [
+                'source' => 'accepted_original_invoice_lifecycle',
+                'official_schema_verified' => false,
+                'external_submission_performed' => false,
+            ],
+        ];
+        $json = json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if (strlen($json) > 1_000_000) {
             throw ValidationException::withMessages(['payload' => 'حجم صورتحساب از حد مجاز بیشتر است.']);
         }

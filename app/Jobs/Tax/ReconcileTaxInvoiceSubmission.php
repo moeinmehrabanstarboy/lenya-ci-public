@@ -11,7 +11,6 @@ use App\Services\Tax\Credentials\TaxCertificateInspector;
 use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Services\Tax\Protocol\TaxMoadianV11Client;
 use App\Services\Tax\Protocol\TaxMoadianV11InquiryResponseParser;
-use App\Services\Tax\Protocol\TaxMoadianV11ServerInformationParser;
 use App\Services\Tax\ResolveTaxInvoiceAttemptReconciliation;
 use App\Services\Tax\TaxMoadianV11TokenManager;
 use App\Support\Tenancy\CurrentTenant;
@@ -87,7 +86,10 @@ final class ReconcileTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                 ->where('workspace_id', $this->workspaceId)
                 ->where('submission_id', $this->submissionId)
                 ->where('attempt_uuid', $this->attemptUuid)
-                ->where('status', 'reconciliation_required')
+                ->whereIn('status', ['reconciliation_required', 'succeeded'])
+                ->where(function ($query): void {
+                    $query->whereNull('next_inquiry_at')->orWhere('next_inquiry_at', '<=', now());
+                })
                 ->whereNotNull('request_trace_id')
                 ->whereNotNull('dispatched_at')
                 ->first();
@@ -96,7 +98,7 @@ final class ReconcileTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                 ->where('tenant_id', $this->tenantId)
                 ->where('workspace_id', $this->workspaceId)
                 ->where('id', $this->submissionId)
-                ->where('status', 'reconciliation_required')
+                ->whereIn('status', ['reconciliation_required', 'queued', 'submitted'])
                 ->first();
 
             if (! $attempt || ! $submission) {

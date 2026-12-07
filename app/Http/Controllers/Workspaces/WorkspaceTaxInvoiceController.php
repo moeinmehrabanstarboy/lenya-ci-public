@@ -584,7 +584,8 @@ final class WorkspaceTaxInvoiceController extends Controller
             'canAssignFiscalMemory' => $canAssignFiscalMemory,
             'canReconcile' => $canManage
                 && in_array($role, ['owner', 'admin'], true)
-                && $record->status === 'reconciliation_required'
+                && in_array($record->status, ['reconciliation_required', 'queued', 'submitted'], true)
+                && $dispatchAttempts->contains(static fn (array $attempt): bool => in_array($attempt['status'], ['reconciliation_required', 'succeeded'], true))
                 && $assignment !== null
                 && $keyProvider->isAvailable(),
             'fiscalAssignment' => $assignment === null ? null : [
@@ -1547,8 +1548,8 @@ final class WorkspaceTaxInvoiceController extends Controller
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $lockedWorkspace->getKey())
             ->where('id', $submission)
-            ->where('status', 'reconciliation_required')
-            ->first(['id', 'branch_id']);
+            ->whereIn('status', ['reconciliation_required', 'queued', 'submitted'])
+            ->first(['id', 'branch_id', 'status']);
 
         abort_unless($record, 404);
 
@@ -1557,7 +1558,10 @@ final class WorkspaceTaxInvoiceController extends Controller
             ->where('workspace_id', $lockedWorkspace->getKey())
             ->where('submission_id', $record->id)
             ->where('attempt_uuid', $data['attempt_uuid'])
-            ->where('status', 'reconciliation_required')
+            ->whereIn('status', ['reconciliation_required', 'succeeded'])
+            ->where(function ($query): void {
+                $query->whereNull('next_inquiry_at')->orWhere('next_inquiry_at', '<=', now());
+            })
             ->whereNotNull('request_trace_id')
             ->whereNotNull('dispatched_at')
             ->first(['id', 'attempt_uuid']);
@@ -1576,11 +1580,11 @@ final class WorkspaceTaxInvoiceController extends Controller
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $lockedWorkspace->getKey(),
             'submission_id' => $record->id,
-            'event_key' => 'reconciliation_requested',
-            'from_status' => 'reconciliation_required',
-            'to_status' => 'reconciliation_required',
+            'event_key' => $record->status === 'reconciliation_required' ? 'reconciliation_requested' : 'provider_status_inquiry_requested',
+            'from_status' => (string) $record->status,
+            'to_status' => (string) $record->status,
             'response_code' => null,
-            'response_summary' => 'مالک فضای کاری درخواست تطبیق این تلاش مشخص را از سامانه ثبت کرد.',
+            'response_summary' => 'مالک فضای کاری درخواست استعلام وضعیت این تلاش مشخص را از سامانه ثبت کرد.',
             'actor_user_id' => $request->user()->getKey(),
             'occurred_at' => now(),
             'created_at' => now(),
@@ -1591,7 +1595,7 @@ final class WorkspaceTaxInvoiceController extends Controller
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $lockedWorkspace->getKey(),
             'actor_user_id' => $request->user()->getKey(),
-            'event_key' => 'tax_invoice.outbox.reconciliation_requested',
+            'event_key' => 'tax_invoice.outbox.provider_inquiry_requested',
             'subject_type' => 'tax_invoice_submission_attempt',
             'subject_id' => $attempt->id,
             'metadata' => json_encode([
@@ -1610,7 +1614,7 @@ final class WorkspaceTaxInvoiceController extends Controller
             (string) $attempt->attempt_uuid,
         )->onQueue('tax-moadian')->afterCommit();
 
-        return back()->with('success', 'درخواست بررسی مجدد از سامانه برای همین تلاش ثبت شد؛ تا دریافت نتیجه، ارسال مجدد مسدود می‌ماند.');
+        return back()->with('success', 'استعلام سامانه برای همین تلاش ثبت شد؛ تا دریافت نتیجه، ارسال مجدد همان تلاش فعال نمی‌شود.');
     }
 
 }
