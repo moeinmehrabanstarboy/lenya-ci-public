@@ -481,3 +481,9 @@ The internal code and automated CI validation are complete for the tested commit
 ### NEXT ACTION
 
 Continue static implementation review of payroll disbursement and corrections, cheque settlement/reversal/print boundaries, bank reconciliation and cash-flow paths. Keep official statutory rules fail-closed. Defer all test suites and CI until implementation freeze, then execute the complete validation matrix and resolve every failure.
+## Payroll ledger precision continuation — 2026-12-07 UTC
+
+- 28080c4c6c492fc2322ef842a1e8805941c71010 — payroll ledger posting now accumulates deduction-component totals with Decimal over a cursor, replacing a SQLite-sensitive SUM(amount). Required deduction account mappings are derived from exact positive totals.
+- The remaining SQL SUM expressions in the financial cash-account subqueries group payment rows by journal entry/account; each payment is written with its own journal entry and reversal reference. The operational balance output itself is accumulated row-by-row with Decimal. This was reviewed as a distinct case from broad account/report aggregation.
+- Cheque weighted maturity still uses the database's weighted day-offset expression; monetary totals returned by the aging report are now separately accumulated exactly. The weighted-day calculation remains explicitly unvalidated until final cross-driver checks.
+- No tests or executable validation have been run.
