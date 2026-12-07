@@ -7,6 +7,7 @@ use App\Models\Workspace;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
 class BuildFinancialReport
@@ -20,6 +21,13 @@ class BuildFinancialReport
     {
         $tenant = $this->currentTenant->require();
         $this->authorization->assertCanView($workspace, $tenant, $actor, 'reports.view');
+        $branchScope = $this->authorization->branchScope($workspace, $tenant, $actor);
+
+        if (isset($filters['branch_id'])
+            && $branchScope !== null
+            && ! in_array((int) $filters['branch_id'], $branchScope, true)) {
+            throw new AuthorizationException('You are not authorized to view financial information for this branch.');
+        }
 
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
@@ -33,7 +41,15 @@ class BuildFinancialReport
             ? CarbonImmutable::parse($filters['to'], $timezone)->addDay()->startOfDay()->utc()->toDateTimeString()
             : null;
 
-        $applyFilters = static function ($query) use ($filters, $fromUtc, $toExclusiveUtc): void {
+        $applyFilters = static function ($query) use ($filters, $fromUtc, $toExclusiveUtc, $branchScope): void {
+            if ($branchScope !== null) {
+                if ($branchScope === []) {
+                    $query->whereRaw('1 = 0');
+                } else {
+                    $query->whereIn('entries.branch_id', $branchScope);
+                }
+            }
+
             if ($fromUtc !== null) {
                 $query->where('entries.occurred_at', '>=', $fromUtc);
             }
