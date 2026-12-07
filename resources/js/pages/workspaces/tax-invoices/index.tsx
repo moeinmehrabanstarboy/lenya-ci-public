@@ -982,12 +982,14 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                     {order.postedAt ?? '—'}
                                                 </td>
                                                 <td className="min-w-[14rem] space-y-2 p-3">
-                                                    {props.canManage && availableMemories.length === 0 ? (
+                                                    {props.canManage &&
+                                                    availableMemories.length === 0 ? (
                                                         <p className="rounded-md border border-dashed p-2 text-xs leading-5 text-muted-foreground">
                                                             برای تهیه سند، ابتدا یک حافظه مالیاتی فعال و تأییدشده برای این شعبه ثبت کنید.
                                                         </p>
                                                     ) : null}
-                                                    {props.canManage && availableMemories.length > 0 ? (
+                                                    {props.canManage &&
+                                                    availableMemories.length > 0 ? (
                                                         <label className="block space-y-1">
                                                             <span className="text-xs font-medium text-muted-foreground">
                                                                 حافظه مالیاتی برای سند داخلی
@@ -1056,20 +1058,13 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                         >
                                                             {snapshotOrderId === order.id
                                                                 ? 'در حال تهیه…'
-                                                                : !useLegacyProfile && selectedMemory !== ''
-                                                                  ? 'ثبت سند داخلی'
-                                                                  : 'تهیه Snapshot'}
+                                                                : 'ثبت سند داخلی'}
                                                         </Button>
                                                     ) : (
                                                         <span className="text-xs text-muted-foreground">
                                                             فقط مشاهده
                                                         </span>
                                                     )}
-                                                    {availableMemories.length === 0 && !hasApprovedProfile ? (
-                                                        <p className="mt-1 text-xs text-muted-foreground">
-                                                            نیازمند حافظه مالیاتی مجاز یا پروفایل قدیمی آماده Sandbox
-                                                        </p>
-                                                    ) : null}
                                                 </td>
                                             </tr>
                                         );
