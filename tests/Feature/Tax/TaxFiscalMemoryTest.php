@@ -257,19 +257,13 @@ class TaxFiscalMemoryTest extends TestCase
         [$owner, $tenant, $workspace] = $this->business();
         $memoryId = $this->createMemory($owner, $workspace);
 
-        $otherProfileId = $this->createProfile(
-            $owner,
-            (int) $tenant->getKey(),
-            (int) $workspace->getKey(),
-        );
-
         $this->expectException(QueryException::class);
 
         DB::table('tax_fiscal_memories')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $memoryId)
-            ->update(['tax_profile_id' => $otherProfileId]);
+            ->update(['identifier_fingerprint' => str_repeat('g', 64)]);
     }
 
     public function test_default_tax_credential_provider_is_unavailable_and_cannot_sign(): void
