@@ -1317,6 +1317,23 @@ class RecordAuditEvent
             }
         }
 
+        if ($eventKey === 'payroll.disbursement.payables_created') {
+            $employeeCount = $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000);
+            $payableCount = $this->boundedCount($metadata['payable_count'] ?? null, 1, 100000);
+
+            if ($payableCount !== $employeeCount) {
+                throw new InvalidArgumentException('Payroll payable audit counts must match the payslip count.');
+            }
+
+            return [
+                'period_id' => $this->positiveIdentifier($metadata['period_id'] ?? null),
+                'journal_entry_id' => $this->positiveIdentifier($metadata['journal_entry_id'] ?? null),
+                'employee_count' => $employeeCount,
+                'payable_count' => $payableCount,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
+        }
+
         if ($eventKey === 'payroll.period.locked') {
             $periodCode = $metadata['period_code'] ?? null;
             if (! is_string($periodCode)
