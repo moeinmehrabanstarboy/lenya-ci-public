@@ -3669,7 +3669,7 @@ class FinancialDocumentService
 
         $rows = array_values($groups);
         foreach ($rows as &$row) {
-            $row['net'] = Decimal::subtract($row['incoming'], $row['outgoing']);
+            $row['net'] = Decimal::add($row['incoming'], Decimal::multiply($row['outgoing'], '-1'));
         }
         unset($row);
 
