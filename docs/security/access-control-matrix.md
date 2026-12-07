@@ -110,6 +110,8 @@ MySQL 8.4 concurrency coverage starts independent Laravel worker processes and r
 | `payroll.manage` | Create/manage employees, contracts, periods, payroll runs, time-entry review, corrections and statutory-rule drafts/activation | Server-side authorization is performed again for writes, and business Workspace write entitlements are checked. Active membership and Branch access remain mandatory. The permission catalog currently expands this permission to compensation visibility. |
 | `cheques.view` | Read cheque register, cheque-book data, reminders and aging information | `ChequeManagementService` resolves the active Tenant/Workspace and filters Branch-visible records. Branch managers cannot read another Branch's cheque. |
 | `cheques.manage` | Register cheques/books, change permitted states, transfer holder, settle, reverse settlement, configure working calendar and reminders | Service-level permission and branch checks are applied to each mutation. Settlement/reversal and bank-cheque reconciliation use transactions, exact decimal/currency checks, idempotency/sequence controls and append-only history. |
+
+- Custom cheque roles must explicitly include both module and finance permissions: `cheques.view` requires `finance.view`, and `cheques.manage` requires `finance.manage`. Role creation rejects incomplete combinations rather than granting broader finance permissions silently.
 | `finance.view/manage` | View or manage financial accounts, payables/receivables, bank statements, bank reconciliation and cash-flow forecasts | Workspace and Branch filters are applied by the relevant financial services; CSV exports use the same authorized scope as the report. |
 
 ### Payroll confidentiality details
