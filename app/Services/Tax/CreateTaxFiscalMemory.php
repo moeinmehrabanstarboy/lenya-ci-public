@@ -93,7 +93,11 @@ final class CreateTaxFiscalMemory
                 abort_unless($hasBranchAccess, 403);
             }
 
-            $fingerprint = $this->fingerprints->make($fiscalMemoryIdentifier);
+            $fingerprint = $this->fingerprints->make(
+                $fiscalMemoryIdentifier,
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+            );
 
             $duplicate = DB::table('tax_fiscal_memories')
                 ->where('tenant_id', $tenant->getKey())
