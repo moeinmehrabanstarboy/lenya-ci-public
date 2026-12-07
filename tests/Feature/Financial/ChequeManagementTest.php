@@ -1093,6 +1093,90 @@ class ChequeManagementTest extends TestCase
         }
     }
 
+    public function test_adjusted_maturity_uses_following_working_day_and_workspace_holiday_override(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-03-20 12:00:00', 'UTC'));
+
+        try {
+            [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('تقویم تعدیل سررسید');
+
+            DB::table('organizations')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->update(['timezone' => 'Asia/Tehran']);
+
+            $service = app(ChequeManagementService::class);
+            $service->saveWorkingDays((int) $workspace->getKey(), $owner, [1, 2, 3, 4, 5]);
+            $overrideId = $service->saveCalendarOverride(
+                (int) $workspace->getKey(),
+                $owner,
+                [
+                    'calendar_date' => '2026-03-23',
+                    'is_working_day' => false,
+                    'label' => 'تعطیلی سازمانی',
+                ],
+            );
+
+            DB::table('financial_cheques')->insert([
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'branch_id' => $branch->id,
+                'cheque_book_id' => null,
+                'financial_account_id' => $account->id,
+                'payable_id' => null,
+                'receivable_id' => null,
+                'direction' => 'incoming',
+                'cheque_number' => 'MATURITY-FOLLOWING-001',
+                'bank_name' => 'بانک آزمایشی',
+                'party_name' => 'طرف حساب تقویم',
+                'amount' => '125.0000',
+                'currency' => 'USD',
+                'exchange_rate' => null,
+                'issue_date' => '2026-03-01',
+                'due_date' => '2026-03-21',
+                'status' => 'registered',
+                'reference' => null,
+                'note' => null,
+                'idempotency_key' => 'maturity-following-001',
+                'payload_hash' => hash('sha256', 'maturity-following-001'),
+                'created_by' => $owner->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $report = $service->agingData((int) $workspace->getKey(), $owner);
+            $adjusted = $report['adjustedMaturities'];
+
+            $this->assertSame('2026-03-20', $report['asOf']);
+            $this->assertSame('Asia/Tehran', $report['workspace']['timezone']);
+            $this->assertSame('following_working_day', $adjusted['shiftPolicy']);
+            $this->assertFalse($adjusted['truncated']);
+            $this->assertSame(1, $adjusted['totalOpenCheques']);
+            $this->assertSame(1, $adjusted['includedCheques']);
+            $this->assertCount(1, $adjusted['rows']);
+            $this->assertSame([
+                'direction' => 'incoming',
+                'currency' => 'USD',
+                'adjustedDueDate' => '2026-03-24',
+                'businessDayOffset' => 1,
+                'count' => 1,
+                'amount' => '125.0000',
+                'shiftedCount' => 1,
+                'maxCalendarShiftDays' => 3,
+            ], $adjusted['rows'][0]);
+            $this->assertDatabaseHas('financial_working_calendar_overrides', [
+                'id' => $overrideId,
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'calendar_date' => '2026-03-23',
+                'is_working_day' => false,
+                'is_active' => true,
+            ]);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     private function createChequeWorkspace(string $name = 'فضای چک'): array
     {
         $owner = User::factory()->create();
