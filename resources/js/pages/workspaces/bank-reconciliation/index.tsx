@@ -276,6 +276,7 @@ export default function BankReconciliationPage() {
                     className="flex flex-wrap gap-3 rounded-xl border p-4"
                 >
                     <select
+                        aria-label="فیلتر بر اساس حساب بانکی"
                         className="h-10 rounded-md border bg-background px-3"
                         value={String(props.filters.account_id ?? '')}
                         onChange={(e) =>
@@ -299,6 +300,7 @@ export default function BankReconciliationPage() {
                         ))}
                     </select>
                     <select
+                        aria-label="فیلتر بر اساس وضعیت تطبیق"
                         className="h-10 rounded-md border bg-background px-3"
                         value={props.filters.status}
                         onChange={(e) =>
