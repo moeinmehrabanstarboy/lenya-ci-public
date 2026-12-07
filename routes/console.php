@@ -144,6 +144,7 @@ Artisan::command('tax-invoices:dispatch-ready {--limit=50}', function (): void {
         })
         ->whereIn('outbox.status', ['awaiting_provider', 'retry_scheduled'])
         ->where('outbox.provider_key', 'unconfigured')
+        ->whereNotNull('outbox.provider_schema_verified_at')
         ->whereNull('outbox.dispatch_lease_token')
         ->where(function ($query): void {
             $query->whereNull('outbox.next_attempt_at')

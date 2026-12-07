@@ -101,6 +101,7 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                 ->where('workspace_id', $this->workspaceId)
                 ->where('id', $this->submissionId)
                 ->where('provider_key', 'unconfigured')
+                ->whereNotNull('provider_schema_verified_at')
                 ->whereIn('status', ['awaiting_provider', 'retry_scheduled'])
                 ->first();
 
@@ -127,6 +128,25 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                 || ! array_is_list($invoice['body'])
                 || $invoice['body'] === []) {
                 throw new RuntimeException('This internal snapshot has no explicitly verified provider invoice schema; dispatch was blocked.');
+            }
+
+            $profile = DB::table('tax_invoice_profiles')
+                ->where('tenant_id', $this->tenantId)
+                ->where('workspace_id', $this->workspaceId)
+                ->where('id', $submission->tax_profile_id)
+                ->first(['taxpayer_identifier', 'environment', 'provider_key', 'status']);
+
+            $storedTaxpayerId = is_object($profile) ? trim((string) $profile->taxpayer_identifier) : '';
+            $invoiceTaxpayerId = $invoice['header']['taxid'] ?? null;
+
+            if (! $profile
+                || $profile->status !== 'ready_for_sandbox'
+                || $profile->environment !== config('tax.self_tsp.environment', 'sandbox')
+                || $profile->provider_key !== 'unconfigured'
+                || $storedTaxpayerId === ''
+                || ! is_string($invoiceTaxpayerId)
+                || ! hash_equals($storedTaxpayerId, trim($invoiceTaxpayerId))) {
+                throw new RuntimeException('The provider invoice taxpayer ID does not match the stored, reviewed workspace tax profile.');
             }
 
             $assignment = TaxInvoiceOutboxFiscalAssignment::query()
@@ -185,6 +205,13 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
 
             $this->assertLifecycleParent($submission, $snapshot, $invoice);
 
+            // Own the durable lease before any provider round-trip or signing work.
+            $claim = $claimService->execute($workspace, $this->submissionId, 180);
+
+            if (($claim['status'] ?? null) !== 'claimed') {
+                return;
+            }
+
             $serverInformation = $serverInformationParser->parse(
                 $client->getServerInformation($keyReference, $signatureKeyId),
             );
@@ -206,12 +233,6 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                 $serverInformation['encryptionKeyId'],
                 (int) $submission->attempts > 0,
             );
-
-            $claim = $claimService->execute($workspace, $this->submissionId, 180);
-
-            if (($claim['status'] ?? null) !== 'claimed') {
-                return;
-            }
 
             $traceId = (string) Str::uuid();
             $fingerprint = hash('sha256', json_encode([$packet], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
@@ -268,7 +289,7 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                         $dispatched
                             ? 'The provider request was started but its outcome could not be durably correlated.'
                             : 'The invoice could not be prepared for dispatch; no provider invoice request was started.',
-                        $dispatched,
+                        ! $dispatched,
                     );
                 } catch (Throwable) {
                     // Lease recovery will quarantine a dispatched attempt or recover a pre-dispatch claim.

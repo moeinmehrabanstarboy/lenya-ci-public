@@ -347,8 +347,12 @@ final class TaxMoadianV11Client
 
         $clientType = (string) config('tax.self_tsp.client_type', 'self-tsp');
         $url = $this->endpoints->resolve($clientType, $operation, $baseUrl);
-        $requestTraceId = $requestTraceId !== null && trim($requestTraceId) !== ''
-            ? trim($requestTraceId)
+        if ($requestTraceId !== null && ! Str::isUuid($requestTraceId)) {
+            throw new InvalidArgumentException('A supplied request trace identifier must be a UUID.');
+        }
+
+        $requestTraceId = $requestTraceId !== null
+            ? $requestTraceId
             : (string) Str::uuid();
 
         // Only protocol header fields are signed. asJson() supplies the
