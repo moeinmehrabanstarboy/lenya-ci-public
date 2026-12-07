@@ -87,7 +87,11 @@ final class RecordTaxInvoiceSubmissionReceipt
                     throw new RuntimeException('The provider returned a different receipt reference for an already tracked invoice UID.');
                 }
 
-                if (! $failed && in_array((string) $submission->status, ['queued', 'submitted', 'accepted'], true)) {
+                if ($failed) {
+                    throw new RuntimeException('A failed enqueue response cannot replace an already persisted successful provider receipt.');
+                }
+
+                if (in_array((string) $submission->status, ['queued', 'submitted', 'accepted'], true)) {
                     return;
                 }
             }
