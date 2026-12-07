@@ -1782,3 +1782,22 @@ void test('Restaurant settlement handlers fail closed without finance permission
     assert.ok(settleHandler.includes('if (!props.canSettle)'));
     assert.ok(payHandler.includes('if (!props.canSettle)'));
 });
+
+
+void test('POS finalization requires an available and selected receiving account', () => {
+    const page = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+    assert.ok(
+        page.includes('section === \'pos\' && canManageFinancials'),
+    );
+    assert.ok(page.includes('accounts.length > 0'));
+    assert.ok(
+        page.includes(
+            'حساب مالی فعال و مجاز برای دریافت POS در این شعبه موجود نیست.',
+        ),
+    );
+    assert.ok(
+        page.includes("!val('pos_account')"),
+    );
+});
