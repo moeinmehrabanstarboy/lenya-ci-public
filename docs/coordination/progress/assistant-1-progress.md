@@ -368,3 +368,19 @@ Continue implementation-only review of payroll rule lifecycle, payroll run/perio
 
 ### NEXT ACTION
 Continue checking other payroll and cheque date-only validations for server-time assumptions, then complete payroll lifecycle and bank/cheque reconciliation edge-case review. Preserve the final test deferral and do not start Self-TSP implementation.
+
+## Payroll time-entry review lifecycle — 2026-12-07
+
+- Owner priority remains non-Moadian completion; live Self-TSP work is deferred.
+- Latest implementation head before this checkpoint: `292f39f06b86d25311ceccdb8463efec708d440d`.
+- `1a0227559761e01a654d4da3045de228c5d98c1b`: added `review_note` and replaced the global unique employee/date/type key with a searchable attempt index. The rollback explicitly refuses to restore the old unique key if multiple historical attempts exist, preventing destructive loss.
+- `c8c9fd1e3bc2148cc1f4bf31f29269d9cecf5bd7`: added service-level rejection for submitted time entries, with reviewer, timestamp, reason and an audit event. Rejected attempts remain historical records; a fresh submission can be made for the same employee/date/type.
+- `a2be03b586aec1d32bbf6477eed42d8d0837c202` and `d2564115147321450afc228428e964a7399b3bfb`: exposed the rejection action through a validated controller endpoint and throttled route.
+- `7fa982f1d4ba7e908e6f514d8a132e7c2e4f2d8c`: payroll calculation now fails closed while any in-scope time entry in the period is unresolved; only approved or explicitly rejected entries allow the run to proceed.
+- `292f39f06b86d25311ceccdb8463efec708d440d`: added an accessible RTL rejection-reason form and displays the recorded reason on rejected entries.
+- Creation now prevents concurrent duplicate active entries for the same employee/date/type; the employee row lock serializes submissions, while rejected attempts remain available as history.
+- No tests, migrations, formatter, static analysis or frontend build have been executed; all validation remains deferred to feature freeze. Migration rollback is designed to stop safely if the new historical-attempt model has accumulated duplicate date/type attempts.
+- Existing legal gates remain unchanged: do not activate unverified tax/insurance rules or guess leave, absence, overtime or proration calculations.
+
+### NEXT ACTION
+Continue payroll lifecycle/security review, including period-frequency and contract-effective-date boundaries; then review cheque status/settlement/reversal and bank import/reconciliation edge cases. Keep Moadian deferred and final tests unexecuted until non-Moadian implementation is frozen.
