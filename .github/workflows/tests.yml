@@ -1,3 +1,4 @@
+# Final Assistant 1 retry 3: verify payroll, cheque, audit and finance fixes.
 name: tests
 # Validate the merged development head on every development push.
 # Revalidate the exact final commit after IRR payment expectation correction.
