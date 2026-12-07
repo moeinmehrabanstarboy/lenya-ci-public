@@ -565,8 +565,8 @@ export default function PayrollCorrectionsIndex(props: Props) {
 
                                         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                                             <div className="space-y-1">
-                                                <Label>فیش پرسنل</Label>
-                                                <select
+                                                <Label htmlFor="payroll-correction-original-slip">فیش پرسنل</Label>
+                                                <select id="payroll-correction-original-slip"
                                                     required
                                                     value={
                                                         line.original_slip_id
@@ -606,8 +606,8 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                             </div>
 
                                             <div className="space-y-1">
-                                                <Label>نوع اصلاح</Label>
-                                                <select
+                                                <Label htmlFor="payroll-correction-type">نوع اصلاح</Label>
+                                                <select id="payroll-correction-type"
                                                     value={line.correction_type}
                                                     onChange={(event) =>
                                                         updateLine(
@@ -640,8 +640,8 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                             </div>
 
                                             <div className="space-y-1">
-                                                <Label>کد مولفه</Label>
-                                                <Input
+                                                <Label htmlFor="payroll-correction-component-code">کد مولفه</Label>
+                                                <Input id="payroll-correction-component-code"
                                                     required
                                                     maxLength={48}
                                                     value={
@@ -665,10 +665,10 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                             </div>
 
                                             <div className="space-y-1">
-                                                <Label>
+                                                <Label htmlFor="payroll-correction-chart-account">
                                                     حساب معین و سمت آن
                                                 </Label>
-                                                <select
+                                                <select id="payroll-correction-chart-account"
                                                     required
                                                     value={
                                                         line.chart_account_id
@@ -713,7 +713,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                             </div>
 
                                             <div className="space-y-1">
-                                                <Label>
+                                                <Label htmlFor="payroll-correction-amount">
                                                     مبلغ تغییر (
                                                     {props.selectedRun
                                                         ?.currency ??
@@ -722,7 +722,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                         '—'}
                                                     )
                                                 </Label>
-                                                <Input
+                                                <Input id="payroll-correction-amount"
                                                     required
                                                     type="number"
                                                     step={
@@ -759,8 +759,8 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                             </div>
 
                                             <div className="space-y-1">
-                                                <Label>شرح اصلاح</Label>
-                                                <Input
+                                                <Label htmlFor="payroll-correction-description">شرح اصلاح</Label>
+                                                <Input id="payroll-correction-description"
                                                     required
                                                     minLength={2}
                                                     maxLength={180}
@@ -1261,8 +1261,8 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                 }}
                                                 className="space-y-2 rounded-lg border p-3"
                                             >
-                                                <Label>دلیل لغو پیش‌نویس</Label>
-                                                <textarea
+                                                <Label htmlFor="payroll-correction-cancel-reason">دلیل لغو پیش‌نویس</Label>
+                                                <textarea id="payroll-correction-cancel-reason"
                                                     required
                                                     minLength={5}
                                                     maxLength={500}
@@ -1341,8 +1341,8 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                 }}
                                                 className="space-y-2 rounded-lg border border-destructive/30 p-3"
                                             >
-                                                <Label>دلیل رد اصلاحیه</Label>
-                                                <textarea
+                                                <Label htmlFor="payroll-correction-reject-reason">دلیل رد اصلاحیه</Label>
+                                                <textarea id="payroll-correction-reject-reason"
                                                     required
                                                     minLength={5}
                                                     maxLength={500}
