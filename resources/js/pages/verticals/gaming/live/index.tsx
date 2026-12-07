@@ -2763,3 +2763,5 @@ export default function GamingLiveOperations() {
         </>
     );
 }
+
+// CI validation ref only: no runtime behavior changed.
