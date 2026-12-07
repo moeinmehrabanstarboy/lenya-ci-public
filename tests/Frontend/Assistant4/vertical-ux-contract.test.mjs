@@ -245,7 +245,9 @@ void test('Store return financial controls are permission-gated and use the matc
     assert.ok(page.includes('incomeCategories.map'));
     assert.ok(page.includes('expenseCategories.map'));
     assert.ok(
-        /financial_account_id:\s*Number\(\s*financialAccountId\s*,?\s*\)/.test(page),
+        /financial_account_id:\s*Number\(\s*financialAccountId\s*,?\s*\)/.test(
+            page,
+        ),
     );
     assert.ok(page.includes('afterSuccess?: () => void'));
     assert.ok(
@@ -738,7 +740,9 @@ void test('Shared operations omit inventory valuation and order prices without f
         ),
     );
     assert.ok(
-        /\.\.\.\(canViewFinancials\s*\?\s*\[\s*\{\s*key: 'total_amount',\s*label: 'جمع سند',?\s*\}\s*,?\s*\]\s*:\s*\[\s*\]\s*\)/.test(page),
+        /\.\.\.\(canViewFinancials\s*\?\s*\[\s*\{\s*key: 'total_amount',\s*label: 'جمع سند',?\s*\}\s*,?\s*\]\s*:\s*\[\s*\]\s*\)/.test(
+            page,
+        ),
     );
 });
 
@@ -917,7 +921,9 @@ void test('Restaurant and Gaming payment guards compare exact decimal strings', 
     );
 
     assert.ok(
-        /import \{[^}]*compareDecimalAmounts[^}]*\} from '@\/lib\/finance';/.test(restaurant),
+        /import \{[^}]*compareDecimalAmounts[^}]*\} from '@\/lib\/finance';/.test(
+            restaurant,
+        ),
     );
     assert.ok(restaurant.includes("compareDecimalAmounts(amount, '0')"));
     assert.ok(
@@ -1237,7 +1243,9 @@ void test('Gaming end-session locks the linked in-session reservation before the
     );
     assert.ok(endSession.includes("$reservation->status !== 'in_session'"));
     assert.ok(
-        /->where\('id', \$reservation->id\)\s*->update\(\['status' => 'completed'/.test(endSession),
+        /->where\('id', \$reservation->id\)\s*->update\(\['status' => 'completed'/.test(
+            endSession,
+        ),
     );
     assert.ok(
         !endSession.includes(
@@ -1441,9 +1449,7 @@ void test('Gaming omits tariff, package and catalog service prices without finan
     assert.ok(page.includes('unit_price: string | null'));
     assert.ok(page.includes('const financialPriceLabel ='));
     assert.ok(page.includes('نیازمند مجوز مشاهده مالی'));
-    assert.ok(
-        /financialPriceLabel\(\s*tariff\.rate_amount\s*,/.test(page),
-    );
+    assert.ok(/financialPriceLabel\(\s*tariff\.rate_amount\s*,/.test(page));
     assert.ok(
         page.includes(
             'financialPriceLabel(\n                                                                    item.package_price',
@@ -1531,7 +1537,9 @@ void test('Gaming end-session locks a linked in-session waitlist entry before th
         ),
     );
     assert.ok(
-        /->where\('id', \$waitlistEntry->id\)\s*->update\(\[\s*'status' => 'completed'/.test(endSession),
+        /->where\('id', \$waitlistEntry->id\)\s*->update\(\[\s*'status' => 'completed'/.test(
+            endSession,
+        ),
     );
 });
 
