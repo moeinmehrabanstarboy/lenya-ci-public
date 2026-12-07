@@ -187,7 +187,24 @@ Backup storage must be encrypted, access-limited, monitored for successful compl
 
 ## Current evidence and outstanding acceptance
 
-- Repository review found no dedicated database backup/restore command, backup scheduler, or approved retention policy.
-- The commands above are a proposed operator procedure; they have **not** been run against the owner's WAMP installation or a production database.
-- No destructive restore has been performed. The required restore rehearsal must use a disposable database only.
-- Production backup storage, encryption, off-site replication, retention periods, recovery objectives (RPO/RTO), and owner approval remain deployment decisions.
+### Automated isolated CI rehearsal
+
+- Workflow: `.github/workflows/backup-restore-rehearsal.yml`.
+- Script: `scripts/ci/mysql-backup-restore-smoke.sh`.
+- Verified branch commit: `151b59e733078fe984f965c9ab8df513fcba85a6`.
+- GitHub Actions run `47786644757`: **SUCCESS**, MySQL `8.4.13`.
+- The workflow creates two separate, disposable CI databases. It generates a logical dump with `mysqldump --single-transaction --routines --triggers --events`, restores it into the second database, and validates:
+  - Two fixture rows and exact `DECIMAL(20,4)` values.
+  - Trigger-created audit rows and subsequent trigger execution after restore.
+  - Foreign-key metadata and rejection of an invalid parent reference.
+  - Stored-procedure execution and scheduled-event metadata.
+- The dump is temporary to the CI runner and removed when the job exits. The MySQL service container and both disposable databases are destroyed with the job.
+- This test uses synthetic fixtures. It does **not** prove recovery of a real Lenya database, uploaded files, application secrets, or a production backup, and it is not an owner-host rehearsal.
+
+### Remaining owner/deployment acceptance
+
+- Repository review found no dedicated application database-backup command, production backup scheduler, or approved retention policy.
+- The PowerShell operator procedures above have **not** been run against the owner's WAMP installation or a production database.
+- The required owner-host rehearsal must create and restore into a newly named disposable database only. Do not use the live Lenya database as the restore target.
+- No destructive restore has been performed against user or production data.
+- Production backup storage, encryption, off-site replication, retention periods, recovery objectives (RPO/RTO), process supervision, monitoring, and owner approval remain deployment decisions.
