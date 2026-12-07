@@ -533,3 +533,56 @@ Inspect the full payroll calculation/contract coverage for partial periods, appr
 ### NEXT ACTION
 
 Keep PR #70 Draft and do not touch `main` or `development`. Hand the final verification summary to the coordinator. The remaining non-Moadian release gates are authoritative payroll rule approval and owner-controlled WAMP/browser/backup acceptance. Start the Moadian phase only after it is separately assigned.
+
+
+## Non-Moadian continuation and isolated MySQL restore rehearsal — 2026-12-07 UTC
+
+### Scope and branch safety
+
+- The active assignment was re-read. Owner priority remains: finish the non-Moadian Assistant 1 work before starting Self-TSP. The authoritative override is in `docs/coordination/assigned-workstreams/assistant-1-compliance-operations.md`; `docs/coordination/assistant-1-moadian-self-tsp.md` now explicitly supersedes its older implementation NEXT ACTION.
+- Work branch: `assistant-1-compliance-operations`.
+- Application/script code head used for this checkpoint: `151b59e733078fe984f965c9ab8df513fcba85a6`.
+- Checkpoint-only documentation commits follow that code head; they do not alter application behavior.
+- `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`; `development` remains `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`. Neither branch was changed.
+- PR #70 remains Draft/open/unmerged and unmergeable. It still points at the older development base; no merge, rebase or retarget was performed. Source/development divergence is substantial (424 commits ahead, 163 behind from the previously confirmed common base); coordinator reconciliation is still required.
+- No branch was deleted, force-pushed, or rewritten.
+
+### Changes in this continuation
+
+- `4b4c5831c3f1ffcc5f6d7934196f5b18a97c464e`: added `scripts/ci/mysql-backup-restore-smoke.sh`, a synthetic fixture-based MySQL backup/restore rehearsal.
+- `9b184281fc8f83645b770ea601b57c94d7bf4b2d`: added `.github/workflows/backup-restore-rehearsal.yml`, using an isolated MySQL 8.4 service container.
+- `151b59e733078fe984f965c9ab8df513fcba85a6`: hardened the script by using explicit `--database` selection for each fixture operation, separating DDL steps and checking fixture tables before seeding.
+- `760025c586b6f7c5ef6171bc066e963612bbae4a`: updated the backup/restore runbook with the actual CI evidence and the remaining owner-host gates.
+- `d3ef566effdfc9e4d46083c33c7745c8ee7a6a10`: made the non-Moadian owner-priority override explicit in the Self-TSP state document.
+
+### Backup/restore test evidence
+
+- Initial run `47786294828` on commit `9b184281fc8f83645b770ea601b57c94d7bf4b2d` failed during source fixture creation because the expected fixture table was not present when the batch reached it. This failure was not hidden or reported as a pass.
+- The script was hardened and rerun. Workflow `backup-restore-rehearsal`, run `47786644757`, on commit `151b59e733078fe984f965c9ab8df513fcba85a6`: **SUCCESS** using MySQL `8.4.13`.
+- The successful log confirms:
+  - Two separate disposable CI databases were created.
+  - A logical backup was generated and restored into the second database.
+  - The two original rows and exact `DECIMAL(20,4)` values were preserved.
+  - The audit trigger's existing rows and post-restore execution were verified.
+  - The foreign key metadata and rejection of an invalid parent were verified.
+  - The stored procedure executed and the scheduled event metadata was present.
+- The script printed `PASS: MySQL 8.4 backup/restore rehearsal completed using two disposable databases.`
+- Only synthetic fixtures were used. The workflow did not read or modify WAMP, production, or user databases; its dump and service container are ephemeral.
+- This is not a full restore of Lenya's real application database or uploaded storage, and it does not replace the owner's isolated WAMP restore rehearsal.
+
+### Validation status and release gates
+
+- Existing application CI evidence remains tied to code head `36966a0fff9ef05ff934d4f6e2319e46f6d71fb3`: SQLite/frontend checks passed; MySQL 8.4 full suite passed (720 passed, 1 skipped, 5,675 assertions) with latest migration rollback/reapply; dependency security audit passed. The skipped test remains skipped, not passed.
+- New backup/restore CI evidence is tied to `151b59e733078fe984f965c9ab8df513fcba85a6`. The app test matrix was not rerun by this documentation/CI-script-only change.
+- Workstream estimate remains approximately **87%**. This is a scope estimate, not a test percentage. It is not marked 100% because the legal/policy and owner-environment acceptance gates remain open.
+- No WAMP local smoke test, browser acceptance, owner-host disposable restore rehearsal, backup retention approval, RPO/RTO sign-off, production backup storage validation, or production secrets recovery rehearsal is claimed.
+- 1405 income-tax and social-insurance circulars and relevant fixed-wage schedules still require verification from their original issuing authorities; secondary copies remain leads only. Leave, absence, overtime, night work, weekly rest and partial-period calculation policies remain fail-closed pending authoritative evidence and owner approval. No unverified rates are activated.
+- Self-TSP remains deferred. Taxpayer registry/outbox remains internal-only and provider dispatch remains disabled.
+
+### CURRENT NEXT ACTION
+
+1. Continue the remaining non-Moadian implementation review: payroll and cheque UI keyboard/RTL/responsive behavior, sensitive download/export boundaries, queue recovery and branch-scoped report privacy.
+2. Keep uncertain statutory inputs and unsupported attendance policies fail-closed; do not activate rates or infer wage divisors.
+3. At implementation freeze, rerun the complete SQLite/Frontend, MySQL 8.4, static/format, build and dependency/security workflows against the final source SHA; triage every failure and repeat.
+4. Complete the owner's local WAMP/browser acceptance and isolated disposable-database restore rehearsal. Do not touch the live database.
+5. Keep PR #70 Draft and unresolved for coordinator review. Do not modify `development` or `main`; start Self-TSP only after a separate assignment.
