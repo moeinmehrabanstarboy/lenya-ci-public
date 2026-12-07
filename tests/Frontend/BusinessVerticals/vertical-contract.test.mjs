@@ -1,80 +1,80 @@
 // formatter workflow trigger
-import test from "node:test";
-import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const pages = [
-    "resources/js/pages/verticals/store/index.tsx",
-    "resources/js/pages/verticals/store/products/index.tsx",
-    "resources/js/pages/verticals/store/inventory/index.tsx",
-    "resources/js/pages/verticals/store/purchases/index.tsx",
-    "resources/js/pages/verticals/store/sales/index.tsx",
-    "resources/js/pages/verticals/store/returns/index.tsx",
-    "resources/js/pages/verticals/store/customers/index.tsx",
-    "resources/js/pages/verticals/store/suppliers/index.tsx",
-    "resources/js/pages/verticals/store/variants/index.tsx",
-    "resources/js/pages/verticals/restaurant/index.tsx",
-    "resources/js/pages/verticals/restaurant/floor/index.tsx",
-    "resources/js/pages/verticals/restaurant/menu/index.tsx",
-    "resources/js/pages/verticals/restaurant/orders/index.tsx",
-    "resources/js/pages/verticals/restaurant/reservations/index.tsx",
-    "resources/js/pages/verticals/restaurant/billing/index.tsx",
-    "resources/js/pages/verticals/gaming/index.tsx",
-    "resources/js/pages/verticals/gaming/stations/index.tsx",
-    "resources/js/pages/verticals/gaming/sessions/index.tsx",
-    "resources/js/pages/verticals/gaming/reservations/index.tsx",
-    "resources/js/pages/verticals/gaming/tariffs/index.tsx",
-    "resources/js/pages/verticals/gaming/waitlist/index.tsx",
-    "resources/js/pages/verticals/gaming/services/index.tsx",
-    "resources/js/pages/verticals/hospitality/index.tsx",
-    "resources/js/pages/verticals/hospitality/rooms/index.tsx",
-    "resources/js/pages/verticals/hospitality/room-types/index.tsx",
-    "resources/js/pages/verticals/hospitality/reservations/index.tsx",
-    "resources/js/pages/verticals/hospitality/check-in/index.tsx",
-    "resources/js/pages/verticals/hospitality/housekeeping/index.tsx",
-    "resources/js/pages/verticals/hospitality/folio/index.tsx",
-    "resources/js/pages/verticals/hospitality/rates/index.tsx",
+    'resources/js/pages/verticals/store/index.tsx',
+    'resources/js/pages/verticals/store/products/index.tsx',
+    'resources/js/pages/verticals/store/inventory/index.tsx',
+    'resources/js/pages/verticals/store/purchases/index.tsx',
+    'resources/js/pages/verticals/store/sales/index.tsx',
+    'resources/js/pages/verticals/store/returns/index.tsx',
+    'resources/js/pages/verticals/store/customers/index.tsx',
+    'resources/js/pages/verticals/store/suppliers/index.tsx',
+    'resources/js/pages/verticals/store/variants/index.tsx',
+    'resources/js/pages/verticals/restaurant/index.tsx',
+    'resources/js/pages/verticals/restaurant/floor/index.tsx',
+    'resources/js/pages/verticals/restaurant/menu/index.tsx',
+    'resources/js/pages/verticals/restaurant/orders/index.tsx',
+    'resources/js/pages/verticals/restaurant/reservations/index.tsx',
+    'resources/js/pages/verticals/restaurant/billing/index.tsx',
+    'resources/js/pages/verticals/gaming/index.tsx',
+    'resources/js/pages/verticals/gaming/stations/index.tsx',
+    'resources/js/pages/verticals/gaming/sessions/index.tsx',
+    'resources/js/pages/verticals/gaming/reservations/index.tsx',
+    'resources/js/pages/verticals/gaming/tariffs/index.tsx',
+    'resources/js/pages/verticals/gaming/waitlist/index.tsx',
+    'resources/js/pages/verticals/gaming/services/index.tsx',
+    'resources/js/pages/verticals/hospitality/index.tsx',
+    'resources/js/pages/verticals/hospitality/rooms/index.tsx',
+    'resources/js/pages/verticals/hospitality/room-types/index.tsx',
+    'resources/js/pages/verticals/hospitality/reservations/index.tsx',
+    'resources/js/pages/verticals/hospitality/check-in/index.tsx',
+    'resources/js/pages/verticals/hospitality/housekeeping/index.tsx',
+    'resources/js/pages/verticals/hospitality/folio/index.tsx',
+    'resources/js/pages/verticals/hospitality/rates/index.tsx',
 ];
 
 const read = (path) =>
-    readFileSync(resolve(root, path), "utf8").replace(/\s+/g, " ");
+    readFileSync(resolve(root, path), 'utf8').replace(/\s+/g, ' ');
 
-const readRaw = (path) => readFileSync(resolve(root, path), "utf8");
+const readRaw = (path) => readFileSync(resolve(root, path), 'utf8');
 
 function readEffectiveAbsolute(absolutePath, seen = new Set()) {
     if (seen.has(absolutePath))
-        throw new Error("Circular compatibility entry: " + absolutePath);
+        throw new Error('Circular compatibility entry: ' + absolutePath);
     const nextSeen = new Set(seen);
     nextSeen.add(absolutePath);
-    const source = readFileSync(absolutePath, "utf8");
+    const source = readFileSync(absolutePath, 'utf8');
     const reexport = source.match(
         /export\s+\{\s*default\s*\}\s+from\s+['"]([^'"]+)['"]\s*;?/,
     );
-    if (!reexport) return source.replace(/\s+/g, " ");
+    if (!reexport) return source.replace(/\s+/g, ' ');
     const targetBase = resolve(dirname(absolutePath), reexport[1]);
     const candidates = [
-        targetBase + ".tsx",
-        targetBase + ".ts",
-        targetBase + ".jsx",
-        resolve(targetBase, "index.tsx"),
-        resolve(targetBase, "index.ts"),
-        resolve(targetBase, "index.jsx"),
+        targetBase + '.tsx',
+        targetBase + '.ts',
+        targetBase + '.jsx',
+        resolve(targetBase, 'index.tsx'),
+        resolve(targetBase, 'index.ts'),
+        resolve(targetBase, 'index.jsx'),
     ];
     const target = candidates.find((candidate) => existsSync(candidate));
     if (!target)
-        throw new Error("Cannot resolve compatibility entry: " + absolutePath);
+        throw new Error('Cannot resolve compatibility entry: ' + absolutePath);
     return readEffectiveAbsolute(target, nextSeen);
 }
 
 const readEffectivePage = (path) => readEffectiveAbsolute(resolve(root, path));
 
-void test("business vertical entry points resolve to their live or compatibility pages", () => {
+void test('business vertical entry points resolve to their live or compatibility pages', () => {
     for (const path of pages) {
         const absolute = resolve(root, path);
-        assert.ok(existsSync(absolute), "Missing vertical page: " + path);
+        assert.ok(existsSync(absolute), 'Missing vertical page: ' + path);
         const source = readRaw(path);
         const compatibility = source.match(
             /export\s+\{\s*default\s*\}\s+from\s+['"]([^'"]+)['"]/,
@@ -86,32 +86,32 @@ void test("business vertical entry points resolve to their live or compatibility
         if (!/<Head\b/.test(effectiveSource)) {
             assert.ok(
                 delegatesToSharedOperations,
-                "Missing document title or canonical live page: " + path,
+                'Missing document title or canonical live page: ' + path,
             );
             assert.match(
                 read(
-                    "resources/js/components/workspaces/operations/operations-live-page.tsx",
+                    'resources/js/components/workspaces/operations/operations-live-page.tsx',
                 ),
                 /<Head\b/,
-                "Shared Operations page must render its own document title.",
+                'Shared Operations page must render its own document title.',
             );
         }
         assert.ok(
             effectiveSource.length > (delegatesToSharedOperations ? 40 : 200),
-            "Resolved page is unexpectedly empty: " + path,
+            'Resolved page is unexpectedly empty: ' + path,
         );
-        if (effectiveSource.includes("vertical-prototype-notice")) {
+        if (effectiveSource.includes('vertical-prototype-notice')) {
             assert.match(
                 effectiveSource,
                 /aria-describedby="vertical-prototype-notice"/,
             );
         }
         if (compatibility) {
-            assert.notEqual(effectiveSource, source.replace(/\s+/g, " "));
+            assert.notEqual(effectiveSource, source.replace(/\s+/g, ' '));
         }
     }
 });
-void test("vertical pages avoid external APIs and browser persistence", () => {
+void test('vertical pages avoid external APIs and browser persistence', () => {
     const forbidden = [
         /\bfetch\s*\(\s*['"]https?:\/\//i,
         /\baxios\b/i,
@@ -127,20 +127,20 @@ void test("vertical pages avoid external APIs and browser persistence", () => {
             assert.doesNotMatch(
                 source,
                 pattern,
-                "Unexpected external operation in " + path + ": " + pattern,
+                'Unexpected external operation in ' + path + ': ' + pattern,
             );
         }
         assert.doesNotMatch(
             source,
             /fetch\s*\([^)]{0,500}method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/i,
-            "Vertical detail reads must not perform mutations: " + path,
+            'Vertical detail reads must not perform mutations: ' + path,
         );
     }
 });
 
-void test("restaurant order board uses revision-guarded live transitions and reasoned cancellation", () => {
+void test('restaurant order board uses revision-guarded live transitions and reasoned cancellation', () => {
     const source = read(
-        "resources/js/pages/verticals/restaurant/orders/index.tsx",
+        'resources/js/pages/verticals/restaurant/orders/index.tsx',
     );
     assert.match(source, /const nextTransition/);
     assert.match(source, /props\.orders/);
@@ -159,8 +159,8 @@ void test("restaurant order board uses revision-guarded live transitions and rea
     assert.match(source, /aria-live="polite"/);
 });
 
-void test("vertical workflows avoid third-party integrations and browser persistence", () => {
-    const sources = pages.map(read).join("\n");
+void test('vertical workflows avoid third-party integrations and browser persistence', () => {
+    const sources = pages.map(read).join('\n');
     assert.doesNotMatch(sources, /\baxios\b/i);
     assert.doesNotMatch(
         sources,
@@ -172,48 +172,48 @@ void test("vertical workflows avoid third-party integrations and browser persist
     assert.match(sources, /نمونه|نمایشی|داده زنده|داده واقعی/);
 });
 
-void test("gaming session page uses server-timed, revision-aware start and end operations", () => {
-    const page = read("resources/js/pages/verticals/gaming/live/index.tsx");
+void test('gaming session page uses server-timed, revision-aware start and end operations', () => {
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
     const controller = read(
-        "app/Http/Controllers/Workspaces/GamingCenterController.php",
+        'app/Http/Controllers/Workspaces/GamingCenterController.php',
     );
-    const routes = read("routes/gaming.php");
-    assert.ok(page.includes("function startSession("));
-    assert.ok(page.includes("function endSession("));
+    const routes = read('routes/gaming.php');
+    assert.ok(page.includes('function startSession('));
+    assert.ok(page.includes('function endSession('));
     assert.ok(page.includes("base + '/stations/' + station.id + '/sessions'"));
     assert.ok(page.includes("base + '/sessions/' + session.id + '/end'"));
-    assert.ok(page.includes("expected_revision: session.revision"));
-    assert.ok(page.includes("idempotency_key: requestKey()"));
-    assert.ok(page.includes("if (!props.canManage) return"));
-    assert.ok(page.includes("زمان مرجع سرور"));
-    assert.ok(controller.includes("public function startSession("));
-    assert.ok(controller.includes("public function endSession("));
+    assert.ok(page.includes('expected_revision: session.revision'));
+    assert.ok(page.includes('idempotency_key: requestKey()'));
+    assert.ok(page.includes('if (!props.canManage) return'));
+    assert.ok(page.includes('زمان مرجع سرور'));
+    assert.ok(controller.includes('public function startSession('));
+    assert.ok(controller.includes('public function endSession('));
     assert.ok(routes.includes("Route::post('/stations/{station}/sessions'"));
     assert.ok(routes.includes("Route::patch('/sessions/{session}/end'"));
-    assert.ok(page.includes("stationEvents"));
-    assert.ok(page.includes("sessionEvents"));
+    assert.ok(page.includes('stationEvents'));
+    assert.ok(page.includes('sessionEvents'));
 });
 
-void test("hospitality reservations use the server for availability, creation, cancellation and check-in", () => {
+void test('hospitality reservations use the server for availability, creation, cancellation and check-in', () => {
     const page = read(
-        "resources/js/pages/verticals/hospitality/live/index.tsx",
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
     );
     const controller = read(
-        "app/Http/Controllers/Workspaces/HospitalityController.php",
+        'app/Http/Controllers/Workspaces/HospitalityController.php',
     );
-    const routes = read("routes/hospitality.php");
-    assert.ok(page.includes("function createReservation("));
-    assert.ok(page.includes("function updateDates("));
-    assert.ok(page.includes("function cancelReservation("));
-    assert.ok(page.includes("function checkIn("));
-    assert.ok(page.includes("availabilityRooms === null"));
-    assert.ok(page.includes("guest_count: Number(guestCount)"));
-    assert.ok(page.includes("expected_revision: reservation.revision"));
-    assert.ok(page.includes("idempotency_key: requestKey()"));
-    assert.ok(page.includes("برای لغو رزرو، دلیل را وارد کنید"));
-    assert.ok(controller.includes("public function storeReservation("));
-    assert.ok(controller.includes("public function cancelReservation("));
-    assert.ok(controller.includes("public function checkIn("));
+    const routes = read('routes/hospitality.php');
+    assert.ok(page.includes('function createReservation('));
+    assert.ok(page.includes('function updateDates('));
+    assert.ok(page.includes('function cancelReservation('));
+    assert.ok(page.includes('function checkIn('));
+    assert.ok(page.includes('availabilityRooms === null'));
+    assert.ok(page.includes('guest_count: Number(guestCount)'));
+    assert.ok(page.includes('expected_revision: reservation.revision'));
+    assert.ok(page.includes('idempotency_key: requestKey()'));
+    assert.ok(page.includes('برای لغو رزرو، دلیل را وارد کنید'));
+    assert.ok(controller.includes('public function storeReservation('));
+    assert.ok(controller.includes('public function cancelReservation('));
+    assert.ok(controller.includes('public function checkIn('));
     assert.ok(
         controller.includes(
             "'guest_count' => ['required', 'integer', 'min:1', 'max:300']",
@@ -228,18 +228,18 @@ void test("hospitality reservations use the server for availability, creation, c
     );
 });
 
-void test("store purchasing uses shared server-backed orders, receipts and reasoned returns", () => {
+void test('store purchasing uses shared server-backed orders, receipts and reasoned returns', () => {
     const page = read(
-        "resources/js/pages/verticals/store/live/purchases/index.tsx",
+        'resources/js/pages/verticals/store/live/purchases/index.tsx',
     );
     const operationsPage = read(
-        "resources/js/components/workspaces/operations/operations-live-page.tsx",
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
     const controller = read(
-        "app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php",
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
     );
-    const service = read("app/Services/Operations/SharedOperationsService.php");
-    const routes = read("routes/operations.php");
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+    const routes = read('routes/operations.php');
     assert.match(page, /OperationsLivePage section="purchasing"/);
     assert.match(
         operationsPage,
@@ -259,13 +259,13 @@ void test("store purchasing uses shared server-backed orders, receipts and reaso
     assert.match(controller, /'reason' => \['required', 'string'/);
     assert.match(service, /lockForUpdate\(\)/);
 });
-void test("store purchase receipts accept partial quantities and enforce server bounds", () => {
+void test('store purchase receipts accept partial quantities and enforce server bounds', () => {
     const controller = read(
-        "app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php",
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
     );
-    const service = read("app/Services/Operations/SharedOperationsService.php");
+    const service = read('app/Services/Operations/SharedOperationsService.php');
     const operationsPage = read(
-        "resources/js/components/workspaces/operations/operations-live-page.tsx",
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
     assert.match(
         controller,
@@ -280,17 +280,17 @@ void test("store purchase receipts accept partial quantities and enforce server 
     assert.match(operationsPage, /received_quantity/);
     assert.match(operationsPage, /purchase_return_quantity/);
 });
-void test("store purchase orders preserve independently validated item lines", () => {
+void test('store purchase orders preserve independently validated item lines', () => {
     const page = read(
-        "resources/js/pages/verticals/store/live/purchases/index.tsx",
+        'resources/js/pages/verticals/store/live/purchases/index.tsx',
     );
     const operationsPage = read(
-        "resources/js/components/workspaces/operations/operations-live-page.tsx",
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
     const controller = read(
-        "app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php",
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
     );
-    const service = read("app/Services/Operations/SharedOperationsService.php");
+    const service = read('app/Services/Operations/SharedOperationsService.php');
     assert.match(page, /OperationsLivePage section="purchasing"/);
     assert.match(operationsPage, /lineItems\.map/);
     assert.match(operationsPage, /product_id: Number\(line\.product_id\)/);
@@ -299,15 +299,15 @@ void test("store purchase orders preserve independently validated item lines", (
     assert.match(service, /function createPurchase\(/);
     assert.match(service, /operations_purchase_order_items/);
 });
-void test("hospitality check-in and checkout use confirmed revision-guarded server transitions", () => {
+void test('hospitality check-in and checkout use confirmed revision-guarded server transitions', () => {
     const page = readEffectivePage(
-        "resources/js/pages/verticals/hospitality/check-in/index.tsx",
+        'resources/js/pages/verticals/hospitality/check-in/index.tsx',
     );
     const controller = read(
-        "app/Http/Controllers/Workspaces/HospitalityController.php",
+        'app/Http/Controllers/Workspaces/HospitalityController.php',
     );
-    const service = read("app/Services/Hospitality/HospitalityService.php");
-    const routes = read("routes/hospitality.php");
+    const service = read('app/Services/Hospitality/HospitalityService.php');
+    const routes = read('routes/hospitality.php');
     assert.match(page, /function checkIn\(reservation: Reservation\)/);
     assert.match(page, /function checkOut\(stay: Stay\)/);
     assert.match(page, /window\.confirm/);
@@ -326,12 +326,12 @@ void test("hospitality check-in and checkout use confirmed revision-guarded serv
     assert.match(routes, /reservations\/\{reservation\}\/check-in/);
     assert.match(routes, /stays\/\{stay\}\/check-out/);
 });
-void test("restaurant floor uses persisted revision-guarded table lifecycle transitions", () => {
-    const page = read("resources/js/pages/verticals/restaurant/live/index.tsx");
+void test('restaurant floor uses persisted revision-guarded table lifecycle transitions', () => {
+    const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
     const controller = read(
-        "app/Http/Controllers/Workspaces/RestaurantController.php",
+        'app/Http/Controllers/Workspaces/RestaurantController.php',
     );
-    const routes = read("routes/restaurant.php");
+    const routes = read('routes/restaurant.php');
     assert.match(page, /function toggleTableStatus\(table: DiningTable\)/);
     assert.match(page, /expected_revision: table\.revision/);
     assert.match(
@@ -345,34 +345,34 @@ void test("restaurant floor uses persisted revision-guarded table lifecycle tran
     assert.match(routes, /Route::patch\('\/dining\/tables\/\{table\}\/status'/);
     assert.match(page, /tableStatus\s*\[\s*table\.status\s*\]/);
 });
-void test("gaming station maintenance transitions require a reason and preserve server history", () => {
-    const page = read("resources/js/pages/verticals/gaming/live/index.tsx");
+void test('gaming station maintenance transitions require a reason and preserve server history', () => {
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
     const controller = read(
-        "app/Http/Controllers/Workspaces/GamingCenterController.php",
+        'app/Http/Controllers/Workspaces/GamingCenterController.php',
     );
-    const routes = read("routes/gaming.php");
-    assert.ok(page.includes("const allowedTargets"));
-    assert.ok(page.includes("function updateStation("));
-    assert.ok(page.includes("!reason.trim()"));
-    assert.ok(page.includes("expected_revision: station.revision"));
-    assert.ok(page.includes("next_status: nextStatus"));
-    assert.ok(page.includes("stationEvents.map"));
-    assert.ok(page.includes("if (!props.canManage) return"));
-    assert.ok(controller.includes("public function updateStationStatus("));
+    const routes = read('routes/gaming.php');
+    assert.ok(page.includes('const allowedTargets'));
+    assert.ok(page.includes('function updateStation('));
+    assert.ok(page.includes('!reason.trim()'));
+    assert.ok(page.includes('expected_revision: station.revision'));
+    assert.ok(page.includes('next_status: nextStatus'));
+    assert.ok(page.includes('stationEvents.map'));
+    assert.ok(page.includes('if (!props.canManage) return'));
+    assert.ok(controller.includes('public function updateStationStatus('));
     assert.ok(
         controller.includes("'reason' => ['required', 'string', 'min:2'"),
     );
     assert.ok(routes.includes("Route::patch('/stations/{station}/status'"));
 });
 
-void test("restaurant menu subpage uses persisted server-backed menu and modifier configuration", () => {
-    const page = read("resources/js/pages/verticals/restaurant/live/index.tsx");
+void test('restaurant menu subpage uses persisted server-backed menu and modifier configuration', () => {
+    const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
     const controller = read(
-        "app/Http/Controllers/Workspaces/RestaurantController.php",
+        'app/Http/Controllers/Workspaces/RestaurantController.php',
     );
-    const routes = read("routes/restaurant.php");
+    const routes = read('routes/restaurant.php');
     const wrapper = read(
-        "resources/js/pages/verticals/restaurant/menu/index.tsx",
+        'resources/js/pages/verticals/restaurant/menu/index.tsx',
     );
     assert.match(routes, /Route::get\('\/menu'/);
     assert.match(controller, /pageMode' => 'menu'/);
@@ -387,33 +387,33 @@ void test("restaurant menu subpage uses persisted server-backed menu and modifie
     assert.match(page, /idempotency_key: requestKey\(\)/);
     assert.match(wrapper, /export \{ default \} from '\.\.\/live\/index'/);
 });
-void test("restaurant floor subpage uses branch-scoped persisted dining tables", () => {
-    const page = read("resources/js/pages/verticals/restaurant/live/index.tsx");
+void test('restaurant floor subpage uses branch-scoped persisted dining tables', () => {
+    const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
     const controller = read(
-        "app/Http/Controllers/Workspaces/RestaurantController.php",
+        'app/Http/Controllers/Workspaces/RestaurantController.php',
     );
-    const routes = read("routes/restaurant.php");
+    const routes = read('routes/restaurant.php');
     assert.ok(
         routes.includes(
             "Route::get('/floor', [RestaurantController::class, 'floorPage'])",
         ),
     );
     assert.ok(controller.includes("'pageMode' => 'floor'"));
-    assert.ok(controller.includes("verticals/restaurant/floor/index"));
+    assert.ok(controller.includes('verticals/restaurant/floor/index'));
     assert.ok(page.includes("pageMode === 'all' || pageMode === 'floor'"));
-    assert.ok(page.includes("areas.map"));
-    assert.ok(page.includes("tables.map"));
-    assert.ok(page.includes("dining/tables"));
+    assert.ok(page.includes('areas.map'));
+    assert.ok(page.includes('tables.map'));
+    assert.ok(page.includes('dining/tables'));
     assert.ok(
         read(
-            "resources/js/pages/verticals/restaurant/floor/index.tsx",
+            'resources/js/pages/verticals/restaurant/floor/index.tsx',
         ).includes("export { default } from '../live/index'"),
     );
 });
 
-void test("restaurant reservations use server-backed intake, table assignment and reasoned transitions", () => {
+void test('restaurant reservations use server-backed intake, table assignment and reasoned transitions', () => {
     const source = read(
-        "resources/js/pages/verticals/restaurant/reservations/index.tsx",
+        'resources/js/pages/verticals/restaurant/reservations/index.tsx',
     );
     assert.match(source, /function createReservation/);
     assert.match(source, /function confirmReservation/);
@@ -437,15 +437,15 @@ void test("restaurant reservations use server-backed intake, table assignment an
     assert.match(source, /aria-live="polite"/);
 });
 
-void test("hospitality housekeeping uses audited server tasks and revision-guarded transitions", () => {
+void test('hospitality housekeeping uses audited server tasks and revision-guarded transitions', () => {
     const page = read(
-        "resources/js/pages/verticals/hospitality/live/index.tsx",
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
     );
     const controller = read(
-        "app/Http/Controllers/Workspaces/HospitalityController.php",
+        'app/Http/Controllers/Workspaces/HospitalityController.php',
     );
-    const routes = read("routes/hospitality.php");
-    const service = read("app/Services/Hospitality/HospitalityService.php");
+    const routes = read('routes/hospitality.php');
+    const service = read('app/Services/Hospitality/HospitalityService.php');
     assert.match(page, /function createTask\(/);
     assert.match(page, /function assignTask\(/);
     assert.match(page, /function transitionTask\(/);
@@ -470,18 +470,18 @@ void test("hospitality housekeeping uses audited server tasks and revision-guard
     assert.match(service, /public function transitionHousekeepingTask\(/);
 });
 
-void test("store POS uses shared sales, price lists, settlement and reasoned returns", () => {
+void test('store POS uses shared sales, price lists, settlement and reasoned returns', () => {
     const page = read(
-        "resources/js/pages/verticals/store/live/sales/index.tsx",
+        'resources/js/pages/verticals/store/live/sales/index.tsx',
     );
     const operationsPage = read(
-        "resources/js/components/workspaces/operations/operations-live-page.tsx",
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
     const controller = read(
-        "app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php",
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
     );
-    const service = read("app/Services/Operations/SharedOperationsService.php");
-    const routes = read("routes/operations.php");
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+    const routes = read('routes/operations.php');
     assert.match(page, /OperationsLivePage section="pos"/);
     assert.match(operationsPage, /section === 'pos'/);
     assert.match(operationsPage, /items: lineItems\.map/);
@@ -496,9 +496,9 @@ void test("store POS uses shared sales, price lists, settlement and reasoned ret
     assert.match(routes, /Route::post\('\/pos\/sales\/\{order\}\/post'/);
     assert.match(routes, /Route::post\('\/sales\/\{order\}\/returns'/);
 });
-void test("gaming waitlist uses server-backed intake, compatible station assignment and reasoned cancellation", () => {
+void test('gaming waitlist uses server-backed intake, compatible station assignment and reasoned cancellation', () => {
     const source = read(
-        "resources/js/pages/verticals/gaming/waitlist/index.tsx",
+        'resources/js/pages/verticals/gaming/waitlist/index.tsx',
     );
     assert.match(source, /function createEntry/);
     assert.match(source, /function transition\(\s*entry: Entry/);
@@ -518,55 +518,55 @@ void test("gaming waitlist uses server-backed intake, compatible station assignm
     assert.match(source, /props\.canManage/);
     assert.match(source, /aria-live="polite"/);
 });
-void test("gaming reservation and waitlist forms retain guest drafts until the server confirms success", () => {
+void test('gaming reservation and waitlist forms retain guest drafts until the server confirms success', () => {
     const waitlist = read(
-        "resources/js/pages/verticals/gaming/waitlist/index.tsx",
+        'resources/js/pages/verticals/gaming/waitlist/index.tsx',
     );
     const reservations = read(
-        "resources/js/pages/verticals/gaming/reservations/index.tsx",
+        'resources/js/pages/verticals/gaming/reservations/index.tsx',
     );
 
     for (const [source, helper, endpoint] of [
-        [waitlist, "post", "'/waitlist'"],
-        [reservations, "submit", "'/reservations'"],
+        [waitlist, 'post', "'/waitlist'"],
+        [reservations, 'submit', "'/reservations'"],
     ]) {
-        const normalized = source.replace(/\s+/g, " ");
+        const normalized = source.replace(/\s+/g, ' ');
 
-        assert.ok(normalized.includes("function " + helper + "("));
-        assert.ok(normalized.includes("afterSuccess?: () => void"));
+        assert.ok(normalized.includes('function ' + helper + '('));
+        assert.ok(normalized.includes('afterSuccess?: () => void'));
         assert.ok(
             normalized.includes(
-                "onSuccess: () => { setNotice(success); afterSuccess?.(); }",
+                'onSuccess: () => { setNotice(success); afterSuccess?.(); }',
             ),
         );
         assert.ok(normalized.includes(endpoint));
         assert.ok(normalized.includes("setGuest(''); setContact('');"));
-        assert.ok(normalized.includes("onError: () => setNotice("));
+        assert.ok(normalized.includes('onError: () => setNotice('));
         assert.ok(
-            normalized.includes("afterSuccess?.();"),
-            "The submit helper must invoke its reset callback only from onSuccess.",
+            normalized.includes('afterSuccess?.();'),
+            'The submit helper must invoke its reset callback only from onSuccess.',
         );
         assert.ok(
             normalized.indexOf(
-                "onSuccess: () => { setNotice(success); afterSuccess?.(); }",
-            ) > normalized.indexOf("function " + helper + "("),
+                'onSuccess: () => { setNotice(success); afterSuccess?.(); }',
+            ) > normalized.indexOf('function ' + helper + '('),
         );
         assert.ok(
             normalized.includes("() => { setGuest(''); setContact(''); }"),
-            "Guest/contact drafts are cleared together in the success callback.",
+            'Guest/contact drafts are cleared together in the success callback.',
         );
     }
 });
 
-void test("hospitality reservation dates use revision-guarded server updates", () => {
+void test('hospitality reservation dates use revision-guarded server updates', () => {
     const page = read(
-        "resources/js/pages/verticals/hospitality/live/index.tsx",
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
     );
     const controller = read(
-        "app/Http/Controllers/Workspaces/HospitalityController.php",
+        'app/Http/Controllers/Workspaces/HospitalityController.php',
     );
-    const service = read("app/Services/Hospitality/HospitalityService.php");
-    const routes = read("routes/hospitality.php");
+    const service = read('app/Services/Hospitality/HospitalityService.php');
+    const routes = read('routes/hospitality.php');
     assert.match(page, /dateChanges/);
     assert.match(page, /function updateDates\(/);
     assert.match(page, /arrival_date: dates\.arrival/);
@@ -589,15 +589,15 @@ void test("hospitality reservation dates use revision-guarded server updates", (
     );
 });
 
-void test("hospitality room details use live availability and audited housekeeping requests", () => {
+void test('hospitality room details use live availability and audited housekeeping requests', () => {
     const page = readEffectivePage(
-        "resources/js/pages/verticals/hospitality/rooms/index.tsx",
+        'resources/js/pages/verticals/hospitality/rooms/index.tsx',
     );
     const controller = read(
-        "app/Http/Controllers/Workspaces/HospitalityController.php",
+        'app/Http/Controllers/Workspaces/HospitalityController.php',
     );
-    const service = read("app/Services/Hospitality/HospitalityService.php");
-    const routes = read("routes/hospitality.php");
+    const service = read('app/Services/Hospitality/HospitalityService.php');
+    const routes = read('routes/hospitality.php');
     assert.match(page, /function checkAvailability\(/);
     assert.match(page, /function createTask\(/);
     assert.match(page, /function createRoom\(/);
@@ -609,9 +609,9 @@ void test("hospitality room details use live availability and audited housekeepi
     assert.match(routes, /housekeeping\/tasks/);
     assert.match(page, /aria-live="polite"/);
 });
-void test("restaurant preparation queue reads server orders and advances revision-guarded status", () => {
+void test('restaurant preparation queue reads server orders and advances revision-guarded status', () => {
     const source = read(
-        "resources/js/pages/verticals/restaurant/orders/index.tsx",
+        'resources/js/pages/verticals/restaurant/orders/index.tsx',
     );
     assert.match(source, /type Props = \{[\s\S]*?orders: Order\[\]/);
     assert.match(source, /props\.orders\.filter/);
@@ -627,9 +627,9 @@ void test("restaurant preparation queue reads server orders and advances revisio
     assert.match(source, /aria-live="polite"/);
 });
 
-void test("restaurant kitchen queue refreshes automatically without overlapping or hidden-tab polling", () => {
+void test('restaurant kitchen queue refreshes automatically without overlapping or hidden-tab polling', () => {
     const source = read(
-        "resources/js/pages/verticals/restaurant/orders/index.tsx",
+        'resources/js/pages/verticals/restaurant/orders/index.tsx',
     );
     assert.match(source, /useEffect/);
     assert.match(source, /useRef\(false\)/);
@@ -646,18 +646,18 @@ void test("restaurant kitchen queue refreshes automatically without overlapping 
     assert.match(source, /onFinish: \(\) =>/);
 });
 
-void test("store catalog uses shared tenant-scoped product and variant management", () => {
+void test('store catalog uses shared tenant-scoped product and variant management', () => {
     const page = read(
-        "resources/js/pages/verticals/store/live/products/index.tsx",
+        'resources/js/pages/verticals/store/live/products/index.tsx',
     );
     const operationsPage = read(
-        "resources/js/components/workspaces/operations/operations-live-page.tsx",
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
     const controller = read(
-        "app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php",
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
     );
-    const service = read("app/Services/Operations/SharedOperationsService.php");
-    const routes = read("routes/operations.php");
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+    const routes = read('routes/operations.php');
     assert.match(page, /OperationsLivePage section="catalog"/);
     assert.match(operationsPage, /section === 'catalog'/);
     assert.match(controller, /function storeProduct\(/);
@@ -668,18 +668,18 @@ void test("store catalog uses shared tenant-scoped product and variant managemen
     assert.match(routes, /Route::post\('\/products'/);
     assert.match(routes, /Route::patch\('\/products\/\{product\}/);
 });
-void test("store inventory uses shared stock movements, transfers and stocktakes", () => {
+void test('store inventory uses shared stock movements, transfers and stocktakes', () => {
     const page = read(
-        "resources/js/pages/verticals/store/live/inventory/index.tsx",
+        'resources/js/pages/verticals/store/live/inventory/index.tsx',
     );
     const operationsPage = read(
-        "resources/js/components/workspaces/operations/operations-live-page.tsx",
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
     const controller = read(
-        "app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php",
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
     );
-    const service = read("app/Services/Operations/SharedOperationsService.php");
-    const routes = read("routes/operations.php");
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+    const routes = read('routes/operations.php');
     assert.match(page, /OperationsLivePage section="inventory"/);
     assert.match(operationsPage, /section === 'inventory'/);
     assert.match(operationsPage, /inventory\/adjustments/);
@@ -693,16 +693,16 @@ void test("store inventory uses shared stock movements, transfers and stocktakes
     assert.match(routes, /inventory\/adjustments/);
     assert.match(routes, /inventory\/transfers/);
 });
-void test("store returns use the shared purchase and sale return ledgers", () => {
-    const page = read("resources/js/pages/verticals/store/returns/index.tsx");
+void test('store returns use the shared purchase and sale return ledgers', () => {
+    const page = read('resources/js/pages/verticals/store/returns/index.tsx');
     const operationsPage = read(
-        "resources/js/components/workspaces/operations/operations-live-page.tsx",
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
     const controller = read(
-        "app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php",
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
     );
-    const service = read("app/Services/Operations/SharedOperationsService.php");
-    const routes = read("routes/operations.php");
+    const service = read('app/Services/Operations/SharedOperationsService.php');
+    const routes = read('routes/operations.php');
     assert.match(page, /export \{ default \} from '\.\.\/live\/sales'/);
     assert.match(operationsPage, /sale_return_quantity/);
     assert.match(operationsPage, /purchase_return_quantity/);
@@ -715,41 +715,41 @@ void test("store returns use the shared purchase and sale return ledgers", () =>
     assert.match(routes, /purchasing\/\{order\}\/returns/);
     assert.match(routes, /sales\/\{order\}\/returns/);
 });
-void test("restaurant billing subpage uses split bills, partial payments and ledger-backed settlement", () => {
-    const page = read("resources/js/pages/verticals/restaurant/live/index.tsx");
+void test('restaurant billing subpage uses split bills, partial payments and ledger-backed settlement', () => {
+    const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
     const controller = read(
-        "app/Http/Controllers/Workspaces/RestaurantController.php",
+        'app/Http/Controllers/Workspaces/RestaurantController.php',
     );
-    const routes = read("routes/restaurant.php");
+    const routes = read('routes/restaurant.php');
     assert.ok(
         routes.includes(
             "Route::get('/billing', [RestaurantController::class, 'billingPage'])",
         ),
     );
     assert.ok(controller.includes("'pageMode' => 'billing'"));
-    assert.ok(controller.includes("verticals/restaurant/billing/index"));
+    assert.ok(controller.includes('verticals/restaurant/billing/index'));
     assert.ok(page.includes("pageMode === 'all' || pageMode === 'billing'"));
-    assert.ok(page.includes("function createBills"));
-    assert.ok(page.includes("function payBill"));
-    assert.ok(page.includes("billAllocationComplete"));
-    assert.ok(page.includes("billPaymentAccounts"));
-    assert.ok(page.includes("ledgerEntryId"));
-    assert.ok(page.includes("expected_revision"));
-    assert.ok(page.includes("idempotency_key: requestKey()"));
+    assert.ok(page.includes('function createBills'));
+    assert.ok(page.includes('function payBill'));
+    assert.ok(page.includes('billAllocationComplete'));
+    assert.ok(page.includes('billPaymentAccounts'));
+    assert.ok(page.includes('ledgerEntryId'));
+    assert.ok(page.includes('expected_revision'));
+    assert.ok(page.includes('idempotency_key: requestKey()'));
     assert.ok(routes.includes("Route::post('/orders/{order}/bills'"));
     assert.ok(
         routes.includes("Route::post('/orders/{order}/bills/{bill}/payments'"),
     );
     assert.ok(
         read(
-            "resources/js/pages/verticals/restaurant/billing/index.tsx",
+            'resources/js/pages/verticals/restaurant/billing/index.tsx',
         ).includes("export { default } from '../live/index'"),
     );
 });
 
-void test("gaming reservations use server-backed intake, station approval and reasoned transitions", () => {
+void test('gaming reservations use server-backed intake, station approval and reasoned transitions', () => {
     const source = read(
-        "resources/js/pages/verticals/gaming/reservations/index.tsx",
+        'resources/js/pages/verticals/gaming/reservations/index.tsx',
     );
     assert.match(source, /function createReservation/);
     assert.match(source, /function confirm\(\s*reservation: Reservation\)/);
@@ -766,12 +766,12 @@ void test("gaming reservations use server-backed intake, station approval and re
     assert.match(source, /router\.patch/);
     assert.match(source, /aria-live="polite"/);
 });
-void test("gaming tariffs use the workspace currency and server-validated prices", () => {
-    const page = read("resources/js/pages/verticals/gaming/live/index.tsx");
+void test('gaming tariffs use the workspace currency and server-validated prices', () => {
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
     const controller = read(
-        "app/Http/Controllers/Workspaces/GamingCenterController.php",
+        'app/Http/Controllers/Workspaces/GamingCenterController.php',
     );
-    const routes = read("routes/gaming.php");
+    const routes = read('routes/gaming.php');
     assert.match(page, /function createTariff\(/);
     assert.match(page, /base \+ '\/tariffs'/);
     assert.match(page, /rate_amount: tariffRate/);
@@ -785,15 +785,15 @@ void test("gaming tariffs use the workspace currency and server-validated prices
     assert.match(routes, /Route::patch\('\/tariffs\/\{tariff\}\/status'/);
 });
 
-void test("hospitality room types use persisted creation and status lifecycle", () => {
+void test('hospitality room types use persisted creation and status lifecycle', () => {
     const page = readEffectivePage(
-        "resources/js/pages/verticals/hospitality/room-types/index.tsx",
+        'resources/js/pages/verticals/hospitality/room-types/index.tsx',
     );
     const controller = read(
-        "app/Http/Controllers/Workspaces/HospitalityController.php",
+        'app/Http/Controllers/Workspaces/HospitalityController.php',
     );
-    const service = read("app/Services/Hospitality/HospitalityService.php");
-    const routes = read("routes/hospitality.php");
+    const service = read('app/Services/Hospitality/HospitalityService.php');
+    const routes = read('routes/hospitality.php');
     assert.match(page, /function createRoomType\(/);
     assert.match(page, /roomTypes/);
     assert.match(page, /capacity/);
@@ -803,14 +803,14 @@ void test("hospitality room types use persisted creation and status lifecycle", 
     assert.match(service, /hospitality_room_types/);
     assert.match(routes, /Route::post\('\/room-types'/);
 });
-void test("hospitality folio entries and payments post through the financial backend", () => {
+void test('hospitality folio entries and payments post through the financial backend', () => {
     const page = read(
-        "resources/js/pages/verticals/hospitality/live/index.tsx",
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
     );
     const controller = read(
-        "app/Http/Controllers/Workspaces/HospitalityController.php",
+        'app/Http/Controllers/Workspaces/HospitalityController.php',
     );
-    const routes = read("routes/hospitality.php");
+    const routes = read('routes/hospitality.php');
     assert.match(page, /function addFolioItem\(/);
     assert.match(page, /function settleFolio\(/);
     assert.match(page, /\/folio-items/);
@@ -825,13 +825,13 @@ void test("hospitality folio entries and payments post through the financial bac
     assert.match(routes, /Route::post\('\/folios\/\{folio\}\/settlement'/);
 });
 
-void test("gaming session ancillary services and bill payments use server snapshots and ledger entries", () => {
-    const page = read("resources/js/pages/verticals/gaming/live/index.tsx");
+void test('gaming session ancillary services and bill payments use server snapshots and ledger entries', () => {
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
     const controller = read(
-        "app/Http/Controllers/Workspaces/GamingCenterController.php",
+        'app/Http/Controllers/Workspaces/GamingCenterController.php',
     );
-    const service = read("app/Services/Gaming/GamingCenterService.php");
-    const routes = read("routes/gaming.php");
+    const service = read('app/Services/Gaming/GamingCenterService.php');
+    const routes = read('routes/gaming.php');
 
     assert.match(page, /function addSessionService\(/);
     assert.match(page, /\/sessions\/' \+ session\.id \+ '\/services/);
@@ -854,12 +854,12 @@ void test("gaming session ancillary services and bill payments use server snapsh
     );
 });
 
-void test("industry reports use shared database-backed report data and accessible date filters", () => {
+void test('industry reports use shared database-backed report data and accessible date filters', () => {
     const reports = [
-        "resources/js/pages/verticals/store/reports/index.tsx",
-        "resources/js/pages/verticals/restaurant/reports/index.tsx",
-        "resources/js/pages/verticals/gaming/reports/index.tsx",
-        "resources/js/pages/verticals/hospitality/reports/index.tsx",
+        'resources/js/pages/verticals/store/reports/index.tsx',
+        'resources/js/pages/verticals/restaurant/reports/index.tsx',
+        'resources/js/pages/verticals/gaming/reports/index.tsx',
+        'resources/js/pages/verticals/hospitality/reports/index.tsx',
     ];
 
     for (const path of reports) {
@@ -869,16 +869,16 @@ void test("industry reports use shared database-backed report data and accessibl
     }
 
     const shared = read(
-        "resources/js/components/verticals/reports/operational-reports-page.tsx",
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
     );
     assert.match(shared, /router\.get\(\s*props\.reportUrl/);
     assert.match(shared, /type="date"/);
     assert.match(shared, /aria-label="شاخص‌های گزارش"/);
 });
 
-void test("shared operational report filters announce concise updates without live-announcing the full report", () => {
+void test('shared operational report filters announce concise updates without live-announcing the full report', () => {
     const shared = read(
-        "resources/js/components/verticals/reports/operational-reports-page.tsx",
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
     );
     assert.match(
         shared,
@@ -888,14 +888,14 @@ void test("shared operational report filters announce concise updates without li
     assert.doesNotMatch(shared, /<section[^>]*aria-live="polite"/);
 });
 
-void test("hospitality reservation edits and guest counts are validated by the live page and backend", () => {
+void test('hospitality reservation edits and guest counts are validated by the live page and backend', () => {
     const page = read(
-        "resources/js/pages/verticals/hospitality/live/index.tsx",
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
     );
     const controller = read(
-        "app/Http/Controllers/Workspaces/HospitalityController.php",
+        'app/Http/Controllers/Workspaces/HospitalityController.php',
     );
-    const service = read("app/Services/Hospitality/HospitalityService.php");
+    const service = read('app/Services/Hospitality/HospitalityService.php');
     assert.match(page, /guest_count: Number\(guestCount\)/);
     assert.match(page, /departureDate/);
     assert.match(page, /function updateDates\(/);
@@ -916,15 +916,15 @@ void test("hospitality reservation edits and guest counts are validated by the l
     );
 });
 
-void test("selected vertical forms expose controls or delegate to the accessible shared operations form", () => {
+void test('selected vertical forms expose controls or delegate to the accessible shared operations form', () => {
     const paths = [
-        "resources/js/pages/verticals/store/products/index.tsx",
-        "resources/js/pages/verticals/store/inventory/index.tsx",
-        "resources/js/pages/verticals/restaurant/live/index.tsx",
-        "resources/js/pages/verticals/gaming/live/index.tsx",
-        "resources/js/pages/verticals/hospitality/live/index.tsx",
-        "resources/js/pages/verticals/hospitality/rooms/index.tsx",
-        "resources/js/pages/verticals/hospitality/room-types/index.tsx",
+        'resources/js/pages/verticals/store/products/index.tsx',
+        'resources/js/pages/verticals/store/inventory/index.tsx',
+        'resources/js/pages/verticals/restaurant/live/index.tsx',
+        'resources/js/pages/verticals/gaming/live/index.tsx',
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+        'resources/js/pages/verticals/hospitality/rooms/index.tsx',
+        'resources/js/pages/verticals/hospitality/room-types/index.tsx',
     ];
     for (const path of paths) {
         const source = readEffectivePage(path);
@@ -932,29 +932,29 @@ void test("selected vertical forms expose controls or delegate to the accessible
             .length;
         assert.ok(
             controls > 0 || /OperationsLivePage/.test(source),
-            "Expected controls or shared Operations page in " + path,
+            'Expected controls or shared Operations page in ' + path,
         );
     }
     const shared = read(
-        "resources/js/components/workspaces/operations/operations-live-page.tsx",
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
     assert.match(shared, /<Field|<Input|<SelectField|<input/);
-    const styles = read("resources/css/app.css");
+    const styles = read('resources/css/app.css');
     assert.match(styles, /:where\(input, select, textarea\):focus-visible/);
     assert.match(styles, /outline:\s*2px solid var\(--ring\)/);
     assert.match(styles, /outline-offset:\s*2px/);
 });
-void test("business dashboards expose real Store navigation and accessible notices for remaining prototypes", () => {
+void test('business dashboards expose real Store navigation and accessible notices for remaining prototypes', () => {
     const store = readEffectivePage(
-        "resources/js/pages/verticals/store/index.tsx",
+        'resources/js/pages/verticals/store/index.tsx',
     );
     assert.match(store, /<Head\b/);
     assert.match(store, /href|Link/);
     assert.match(store, /store|products|inventory|purchasing|sales/i);
     for (const path of [
-        "resources/js/pages/verticals/restaurant/index.tsx",
-        "resources/js/pages/verticals/gaming/index.tsx",
-        "resources/js/pages/verticals/hospitality/index.tsx",
+        'resources/js/pages/verticals/restaurant/index.tsx',
+        'resources/js/pages/verticals/gaming/index.tsx',
+        'resources/js/pages/verticals/hospitality/index.tsx',
     ]) {
         const source = read(path);
         assert.match(source, /id="vertical-prototype-notice"/);
@@ -962,8 +962,8 @@ void test("business dashboards expose real Store navigation and accessible notic
         assert.match(source, /غیرفعال‌اند|غیرفعال است|غیرفعال می‌شود/);
     }
 });
-void test("restaurant prototype order list is responsive and accessible", () => {
-    const source = read("resources/js/pages/verticals/restaurant/index.tsx");
+void test('restaurant prototype order list is responsive and accessible', () => {
+    const source = read('resources/js/pages/verticals/restaurant/index.tsx');
     assert.match(source, /className="grid gap-3 md:hidden"/);
     assert.match(source, /<article key=\{order\.id\}/);
     assert.match(source, /زمان نمونه: \{order\.elapsed\}/);
@@ -971,14 +971,14 @@ void test("restaurant prototype order list is responsive and accessible", () => 
     assert.match(source, /<th scope="col"/);
 });
 
-void test("hospitality reservation creation validates integer guest counts against room capacity", () => {
+void test('hospitality reservation creation validates integer guest counts against room capacity', () => {
     const page = read(
-        "resources/js/pages/verticals/hospitality/live/index.tsx",
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
     );
     const controller = read(
-        "app/Http/Controllers/Workspaces/HospitalityController.php",
+        'app/Http/Controllers/Workspaces/HospitalityController.php',
     );
-    const service = read("app/Services/Hospitality/HospitalityService.php");
+    const service = read('app/Services/Hospitality/HospitalityService.php');
     assert.match(page, /guest_count: Number\(guestCount\)/);
     assert.match(page, /type="number"/);
     assert.match(page, /max=\{300\}/);
@@ -990,15 +990,15 @@ void test("hospitality reservation creation validates integer guest counts again
     assert.match(service, /\$guestCount > \(int\) \$rate->max_occupancy/);
 });
 
-void test("hospitality reservation edits and cancellation use revision and state guards", () => {
+void test('hospitality reservation edits and cancellation use revision and state guards', () => {
     const page = read(
-        "resources/js/pages/verticals/hospitality/live/index.tsx",
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
     );
     const controller = read(
-        "app/Http/Controllers/Workspaces/HospitalityController.php",
+        'app/Http/Controllers/Workspaces/HospitalityController.php',
     );
-    const service = read("app/Services/Hospitality/HospitalityService.php");
-    const routes = read("routes/hospitality.php");
+    const service = read('app/Services/Hospitality/HospitalityService.php');
+    const routes = read('routes/hospitality.php');
     assert.match(page, /function updateDates\(/);
     assert.match(page, /function cancelReservation\(/);
     assert.match(page, /function checkIn\(/);
@@ -1024,24 +1024,24 @@ void test("hospitality reservation edits and cancellation use revision and state
     );
 });
 
-void test("all native reservation form controls expose visible keyboard focus", () => {
+void test('all native reservation form controls expose visible keyboard focus', () => {
     const page = read(
-        "resources/js/pages/verticals/hospitality/live/index.tsx",
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
     );
-    const styles = read("resources/css/app.css");
+    const styles = read('resources/css/app.css');
     const controls = [...page.matchAll(/<(?:input|select|textarea)\b/g)].length;
-    assert.ok(controls >= 20, "Expected live hospitality form controls.");
+    assert.ok(controls >= 20, 'Expected live hospitality form controls.');
     assert.match(styles, /:where\(input, select, textarea\):focus-visible/);
     assert.match(styles, /outline:\s*2px solid var\(--ring\)/);
     assert.match(page, /aria-label=/);
 });
 
-void test("store, restaurant, gaming and hospitality reports use the shared live database report page", () => {
+void test('store, restaurant, gaming and hospitality reports use the shared live database report page', () => {
     const reportPages = [
-        "resources/js/pages/verticals/store/reports/index.tsx",
-        "resources/js/pages/verticals/restaurant/reports/index.tsx",
-        "resources/js/pages/verticals/gaming/reports/index.tsx",
-        "resources/js/pages/verticals/hospitality/reports/index.tsx",
+        'resources/js/pages/verticals/store/reports/index.tsx',
+        'resources/js/pages/verticals/restaurant/reports/index.tsx',
+        'resources/js/pages/verticals/gaming/reports/index.tsx',
+        'resources/js/pages/verticals/hospitality/reports/index.tsx',
     ];
 
     for (const path of reportPages) {
@@ -1051,7 +1051,7 @@ void test("store, restaurant, gaming and hospitality reports use the shared live
     }
 
     const shared = read(
-        "resources/js/components/verticals/reports/operational-reports-page.tsx",
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
     );
     assert.match(shared, /router\.get\(\s*props\.reportUrl/);
     assert.match(shared, /financialTotals/);
@@ -1061,9 +1061,9 @@ void test("store, restaurant, gaming and hospitality reports use the shared live
     assert.match(shared, /aria-label="شاخص‌های گزارش"/);
 });
 
-void test("live restaurant billing uses server-issued split bills, immutable tax and partial ledger payments", () => {
+void test('live restaurant billing uses server-issued split bills, immutable tax and partial ledger payments', () => {
     const source = read(
-        "resources/js/pages/verticals/restaurant/live/index.tsx",
+        'resources/js/pages/verticals/restaurant/live/index.tsx',
     );
     assert.match(source, /function createBills\(order: RestaurantOrder\)/);
     assert.match(
