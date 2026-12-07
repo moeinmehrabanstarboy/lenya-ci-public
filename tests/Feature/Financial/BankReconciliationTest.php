@@ -180,6 +180,93 @@ class BankReconciliationTest extends TestCase
         }
 
         $this->assertDatabaseCount('financial_bank_transaction_allocations', 2);
+
+        try {
+            $documents->ignoreBankTransaction(
+                (int) $workspace->getKey(),
+                $matchingBankTransactionId,
+                $owner,
+                'تراکنش قبلاً تطبیق داده شده است.',
+            );
+            $this->fail('A matched bank transaction must not be hidden from reconciliation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('transaction', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $matchingBankTransactionId,
+            'status' => 'matched',
+        ]);
+    }
+
+    public function test_ignored_bank_transaction_can_be_restored_with_complete_audit_history(): void
+    {
+        [$owner, $tenant, $workspace, , $account] = $this->createBankWorkspace();
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $date = now($timezone)->toDateString();
+        $csv = implode("\n", [
+            'date,amount,currency,description,reference',
+            $date.',17.0000,USD,تراکنش نیازمند بررسی,REF-IGNORE-RESTORE',
+        ]);
+
+        $documents = app(FinancialDocumentService::class);
+        $import = $documents->importBankCsv(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('bank-ignore-restore.csv', $csv),
+            (int) $account->getKey(),
+        );
+        $bankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->value('id');
+
+        $reason = 'این ردیف نیازمند بررسی دستی است.';
+        $documents->ignoreBankTransaction(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $owner,
+            $reason,
+        );
+
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'ignored',
+            'last_ignored_by' => $owner->getKey(),
+            'last_ignore_reason' => $reason,
+        ]);
+
+        $documents->restoreIgnoredBankTransaction(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $owner,
+        );
+
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'id' => $bankTransactionId,
+            'status' => 'unmatched',
+            'last_ignored_by' => $owner->getKey(),
+            'last_ignore_reason' => $reason,
+        ]);
+
+        $ignoreMetadata = json_decode((string) DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.bank.transaction_ignored')
+            ->value('metadata'), true, 512, JSON_THROW_ON_ERROR);
+        $restoreMetadata = json_decode((string) DB::table('audit_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'financial.bank.transaction_restored')
+            ->value('metadata'), true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame($reason, $ignoreMetadata['reason']);
+        $this->assertSame($reason, $restoreMetadata['previous_ignore_reason']);
+        $this->assertSame($owner->getKey(), (int) $restoreMetadata['previous_ignored_by']);
     }
 
     /**
