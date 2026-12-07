@@ -267,6 +267,56 @@ class TaxRegistryActivationTest extends TestCase
         ]);
     }
 
+    public function test_credential_activation_rejects_provider_output_containing_private_key_material(): void
+    {
+        [$owner, $tenant, $workspace, , $memory] = $this->verifiedMemory();
+        $certificate = $this->createTestCertificate();
+        $provider = new FakeRegistryTaxCredentialProvider(
+            $certificate['pem']."\n-----BEGIN PRIVATE KEY-----\nredacted-test-material\n-----END PRIVATE KEY-----",
+        );
+
+        $credential = app(RegisterTaxCredentialReference::class)->execute(
+            $workspace,
+            $owner,
+            (int) $memory->getKey(),
+            [
+                'secret_provider' => 'test-vault',
+                'secret_reference' => 'vault://taxpayer/private-key-bundle/version-1',
+                'public_certificate_fingerprint' => $certificate['fingerprint'],
+                'valid_from' => $certificate['valid_from'],
+                'valid_until' => $certificate['valid_until'],
+            ],
+        );
+
+        $this->app->instance(FakeRegistryTaxCredentialProvider::class, $provider);
+        config()->set('tax.credential_providers', [
+            'test-vault' => FakeRegistryTaxCredentialProvider::class,
+        ]);
+
+        try {
+            app(ActivateTaxCredential::class)->execute(
+                $workspace,
+                $owner,
+                (int) $credential->getKey(),
+            );
+            self::fail('A provider response containing private-key material must be rejected.');
+        } catch (AuthorizationException $exception) {
+            self::assertStringContainsString('private-key material is forbidden', $exception->getMessage());
+        }
+
+        self::assertDatabaseHas('tax_credentials', [
+            'id' => $credential->getKey(),
+            'status' => 'draft',
+            'activated_by' => null,
+        ]);
+        self::assertDatabaseMissing('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'tax.credential.activated',
+            'subject_id' => $credential->getKey(),
+        ]);
+    }
+
     public function test_credential_activation_rechecks_state_after_provider_certificate_retrieval(): void
     {
         [$owner, $tenant, $workspace, , $memory] = $this->verifiedMemory();
