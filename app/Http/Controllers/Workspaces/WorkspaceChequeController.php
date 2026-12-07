@@ -236,7 +236,7 @@ final class WorkspaceChequeController extends Controller
     {
         $data = $request->validate([
             'cheque_id' => ['required', 'integer', 'min:1'],
-            'remind_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'remind_on' => ['required', 'date_format:Y-m-d'],
             'note' => ['nullable', 'string', 'max:255'],
         ]);
 
