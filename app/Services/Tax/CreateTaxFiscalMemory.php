@@ -49,7 +49,6 @@ final class CreateTaxFiscalMemory
             $label,
             $fiscalMemoryIdentifier,
             $tenant,
-            $fingerprint,
         ): int {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -93,6 +92,9 @@ final class CreateTaxFiscalMemory
 
                 abort_unless($hasBranchAccess, 403);
             }
+
+            $fingerprint = $this->fingerprints->make($fiscalMemoryIdentifier);
+
 
             $fingerprint = $this->fingerprints->make($fiscalMemoryIdentifier);
 
