@@ -905,3 +905,15 @@
 - Current comparison with `development`: diverged, **292 commits ahead / 163 behind**, **58 changed files**; PR reports `mergeable=false`. No synchronization or conflict resolution attempted.
 - Mission implementation estimate remains **62% from the prior checkpoint**; it has not been recalculated from a full requirement-by-requirement inventory and must not be interpreted as test or merge readiness.
 - Next: continue auditing the active vertical operation views and shared responsive/accessibility contracts; preserve the PR as Draft until exact-head CI is green, shared-file conflicts are reconciled safely, and the owner explicitly authorizes integration.
+
+
+## Checkpoint — operational report finance and branch-boundary regression contract (2026-12-06)
+
+- Added commit `b8a0ac8f41cd6ed259ce511e6760f0f070a0ee21`: frontend source contract now checks that the shared reports component hides finance totals unless `canViewFinancials` is true, the report service requires `finance.view` or `finance.manage`, and Store/Restaurant/Gaming/Hospitality finance totals are all gated before calculation.
+- The same contract checks tenant/workspace identity filters, branch identity validation, and restricted-branch filtering in the report service.
+- Source verification after commit: **12/12 assertions passed** (including presence of the new regression test). This is a source-contract check in the connector runtime, not execution of Node's test runner or any Laravel Feature test.
+- Additional review: all four vertical report pages wrap the shared `OperationalReportsPage`; date controls are labelled, min/max constrained, errors are announced, and reset applies server-side query removal. Financial totals are guarded both in the shared UI and in the report data service.
+- Exact HEAD `b8a0ac8f41cd6ed259ce511e6760f0f070a0ee21`: GitHub Actions returned no workflow runs and no combined status. No test/build pass is claimed.
+- Comparison with current `development`: diverged, **294 commits ahead / 163 behind**, **58 changed files**. PR #67 remains Draft and `mergeable=false`; no rebase, merge, or branch synchronization attempted.
+- Mission implementation estimate remains **62% from the prior checkpoint**, not recalculated; it is not a test pass rate or release-readiness measure.
+- Next: continue checking active operational pages for data-backed behavior, accessible form actions, responsive overflow and role-based view/edit boundaries; retain the PR as Draft pending exact-head CI and conflict-safe integration review.
