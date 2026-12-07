@@ -7,8 +7,10 @@ use App\Models\TaxFiscalMemory;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use Illuminate\Support\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 final class RegisterTaxCredentialReference
 {
@@ -76,10 +78,10 @@ final class RegisterTaxCredentialReference
                 ]);
             }
 
-            $validFrom = filled($data['valid_from'] ?? null) ? $data['valid_from'] : null;
-            $validUntil = filled($data['valid_until'] ?? null) ? $data['valid_until'] : null;
+            $validFrom = $this->parseOptionalDate($data['valid_from'] ?? null, 'valid_from');
+            $validUntil = $this->parseOptionalDate($data['valid_until'] ?? null, 'valid_until');
 
-            if ($validFrom !== null && $validUntil !== null && strtotime($validUntil) <= strtotime($validFrom)) {
+            if ($validFrom !== null && $validUntil !== null && ! $validUntil->greaterThan($validFrom)) {
                 throw ValidationException::withMessages([
                     'valid_until' => 'پایان اعتبار گواهی باید بعد از شروع اعتبار باشد.',
                 ]);
@@ -118,4 +120,25 @@ final class RegisterTaxCredentialReference
             return $credential;
         });
     }
+    private function parseOptionalDate(mixed $value, string $field): ?CarbonImmutable
+    {
+        if (! filled($value)) {
+            return null;
+        }
+
+        if (! is_string($value) && ! $value instanceof \DateTimeInterface) {
+            throw ValidationException::withMessages([
+                $field => 'تاریخ اعتبار گواهی معتبر نیست.',
+            ]);
+        }
+
+        try {
+            return CarbonImmutable::parse($value);
+        } catch (Throwable) {
+            throw ValidationException::withMessages([
+                $field => 'تاریخ اعتبار گواهی معتبر نیست.',
+            ]);
+        }
+    }
+
 }
