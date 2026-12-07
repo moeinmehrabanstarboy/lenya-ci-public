@@ -103,7 +103,7 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
             );
     }
 
-    public function test_encrypted_legacy_tax_profile_columns_store_full_ciphertext_on_mysql(): void
+    public function test_encrypted_legacy_tax_profile_columns_store_full_ciphertext_beyond_previous_limits(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
 
