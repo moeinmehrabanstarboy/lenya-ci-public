@@ -1432,9 +1432,9 @@ final class ChequeManagementService
 
     public function register(int $workspaceId, User $actor, array $data): int
     {
-        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
+        [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor, true);
 
-        return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $branchScope): int {
+        return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $branchScope, $payrollBranchScope): int {
             $direction = (string) $data['direction'];
             $dates = $this->validateChequeDates(
                 $data['issue_date'] ?? null,
