@@ -309,6 +309,126 @@ class TaxFiscalMemoryTest extends TestCase
         );
     }
 
+    public function test_outbox_fiscal_assignment_rejects_a_credential_from_another_memory_and_is_immutable(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        config(['tax.self_tsp.identifier_hmac_key' => str_repeat('k', 32)]);
+
+        $profileId = $this->createProfile(
+            $owner,
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+        );
+
+        $memoryService = app(CreateTaxFiscalMemory::class);
+        $firstMemoryId = $memoryService->execute(
+            $workspace,
+            $owner,
+            $profileId,
+            'حافظه اول',
+            'FM-ASSIGNMENT-FIRST-1234',
+        );
+        $secondMemoryId = $memoryService->execute(
+            $workspace,
+            $owner,
+            $profileId,
+            'حافظه دوم',
+            'FM-ASSIGNMENT-SECOND-1234',
+        );
+
+        $firstCredential = TaxCredential::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'tax_fiscal_memory_id' => $firstMemoryId,
+            'version' => 1,
+            'provider_key' => 'test-hsm',
+            'key_reference' => 'hsm-test://assignment/first',
+            'certificate_pem' => 'public-certificate-first',
+            'certificate_fingerprint' => str_repeat('d', 64),
+            'certificate_serial' => 'ASSIGNMENT-FIRST',
+            'certificate_valid_from' => now()->subDay(),
+            'certificate_valid_until' => now()->addYear(),
+            'status' => 'active',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $secondCredential = TaxCredential::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'tax_fiscal_memory_id' => $secondMemoryId,
+            'version' => 1,
+            'provider_key' => 'test-hsm',
+            'key_reference' => 'hsm-test://assignment/second',
+            'certificate_pem' => 'public-certificate-second',
+            'certificate_fingerprint' => str_repeat('e', 64),
+            'certificate_serial' => 'ASSIGNMENT-SECOND',
+            'certificate_valid_from' => now()->subDay(),
+            'certificate_valid_until' => now()->addYear(),
+            'status' => 'active',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $now = now();
+        $submissionId = (int) DB::table('tax_invoice_outbox')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => null,
+            'tax_profile_id' => $profileId,
+            'source_type' => 'sale_order',
+            'source_id' => 123,
+            'invoice_uid' => 'a1111111-1111-4111-8111-111111111111',
+            'idempotency_key' => 'assignment-test-key-0001',
+            'payload_ciphertext' => 'encrypted-test-snapshot',
+            'payload_hash' => hash('sha256', 'test-snapshot'),
+            'status' => 'awaiting_provider',
+            'provider_key' => 'unconfigured',
+            'attempts' => 0,
+            'created_by' => $owner->getKey(),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $assignmentId = DB::table('tax_invoice_outbox_fiscal_assignments')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'submission_id' => $submissionId,
+            'tax_profile_id' => $profileId,
+            'tax_fiscal_memory_id' => $firstMemoryId,
+            'tax_credential_id' => $firstCredential->getKey(),
+            'created_by' => $owner->getKey(),
+            'created_at' => $now,
+        ]);
+
+        $this->assertDatabaseHas('tax_invoice_outbox_fiscal_assignments', [
+            'id' => $assignmentId,
+            'submission_id' => $submissionId,
+            'tax_fiscal_memory_id' => $firstMemoryId,
+            'tax_credential_id' => $firstCredential->getKey(),
+        ]);
+
+        try {
+            DB::table('tax_invoice_outbox_fiscal_assignments')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'submission_id' => $submissionId,
+                'tax_profile_id' => $profileId,
+                'tax_fiscal_memory_id' => $firstMemoryId,
+                'tax_credential_id' => $secondCredential->getKey(),
+                'created_by' => $owner->getKey(),
+                'created_at' => $now,
+            ]);
+            $this->fail('A credential belonging to another fiscal memory must be rejected.');
+        } catch (QueryException) {
+            $this->assertDatabaseCount('tax_invoice_outbox_fiscal_assignments', 1);
+        }
+
+        $this->expectException(QueryException::class);
+
+        DB::table('tax_invoice_outbox_fiscal_assignments')
+            ->where('id', $assignmentId)
+            ->update(['tax_credential_id' => $secondCredential->getKey()]);
+    }
+
     public function test_fiscal_memory_events_are_append_only(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
