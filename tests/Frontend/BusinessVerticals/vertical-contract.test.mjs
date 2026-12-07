@@ -90,7 +90,10 @@ void test('business vertical entry points resolve to their live or compatibility
             'Resolved page is unexpectedly empty: ' + path,
         );
         if (effectiveSource.includes('vertical-prototype-notice')) {
-            assert.match(effectiveSource, /aria-describedby="vertical-prototype-notice"/);
+            assert.match(
+                effectiveSource,
+                /aria-describedby="vertical-prototype-notice"/,
+            );
         }
         if (compatibility) {
             assert.notEqual(effectiveSource, source.replace(/\s+/g, ' '));
@@ -655,9 +658,15 @@ void test('store catalog uses shared tenant-scoped product and variant managemen
     assert.match(routes, /Route::patch\('\/products\/\{product\}/);
 });
 void test('store inventory uses shared stock movements, transfers and stocktakes', () => {
-    const page = read('resources/js/pages/verticals/store/live/inventory/index.tsx');
-    const operationsPage = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
-    const controller = read('app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php');
+    const page = read(
+        'resources/js/pages/verticals/store/live/inventory/index.tsx',
+    );
+    const operationsPage = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+    const controller = read(
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    );
     const service = read('app/Services/Operations/SharedOperationsService.php');
     const routes = read('routes/operations.php');
     assert.match(page, /OperationsLivePage section="inventory"/);
