@@ -191,7 +191,7 @@ class ChequeManagementTest extends TestCase
             'payable_id' => $salaryPayableId,
             'receivable_id' => null,
             'direction' => 'outgoing',
-            'cheque_number' => '700',
+            'cheque_number' => 'PAYROLL-PRIVATE-CHEQUE-700',
             'bank_name' => 'بانک آزمایشی',
             'party_name' => 'پرداخت‌کننده حقوق',
             'amount' => '500.0000',
@@ -261,7 +261,7 @@ class ChequeManagementTest extends TestCase
         $analytics = app(FinancialDocumentService::class)->analytics((int) $workspace->getKey(), $operator);
         $analyticsJson = json_encode($analytics, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         $this->assertStringNotContainsString('PAYROLL-PRIVATE-001', $analyticsJson);
-        $this->assertStringNotContainsString('700', $analyticsJson);
+        $this->assertStringNotContainsString('PAYROLL-PRIVATE-CHEQUE-700', $analyticsJson);
 
         try {
             $service->printData((int) $workspace->getKey(), $salaryChequeId, $operator);
@@ -272,6 +272,12 @@ class ChequeManagementTest extends TestCase
                 'payable_id' => $salaryPayableId,
             ]);
         }
+
+        DB::table('financial_cheque_books')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $bookId)
+            ->update(['next_number' => 701]);
 
         try {
             $service->register((int) $workspace->getKey(), $operator, [
