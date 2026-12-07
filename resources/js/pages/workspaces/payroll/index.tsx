@@ -453,8 +453,10 @@ export default function WorkspacePayrollIndex(props: Props) {
                     ).map(([key, label]) => (
                         <button
                             key={key}
+                            id={'payroll-section-toggle-' + key}
                             type="button"
                             aria-pressed={tab === key}
+                            aria-controls={'payroll-section-' + key}
                             onClick={() => setTab(key)}
                             className={
                                 'rounded-lg px-4 py-2 text-sm font-medium ' +
@@ -469,7 +471,11 @@ export default function WorkspacePayrollIndex(props: Props) {
                 </nav>
 
                 {tab === 'people' ? (
-                    <section className="grid gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(320px,.7fr)]">
+                    <section
+                        id="payroll-section-people"
+                        aria-labelledby="payroll-section-toggle-people"
+                        className="grid gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(320px,.7fr)]"
+                    >
                         <div className="space-y-4">
                             <h2 className="text-lg font-semibold">
                                 فهرست پرسنل
@@ -1148,7 +1154,11 @@ export default function WorkspacePayrollIndex(props: Props) {
                 ) : null}
 
                 {tab === 'periods' ? (
-                    <section className="space-y-6">
+                    <section
+                        id="payroll-section-periods"
+                        aria-labelledby="payroll-section-toggle-periods"
+                        className="space-y-6"
+                    >
                         {canManage ? (
                             <div className="grid gap-6 xl:grid-cols-2">
                                 <form
@@ -1727,7 +1737,11 @@ export default function WorkspacePayrollIndex(props: Props) {
                 ) : null}
 
                 {tab === 'rules' ? (
-                    <section className="grid gap-6 xl:grid-cols-2">
+                    <section
+                        id="payroll-section-rules"
+                        aria-labelledby="payroll-section-toggle-rules"
+                        className="grid gap-6 xl:grid-cols-2"
+                    >
                         <div className="space-y-3">
                             <h2 className="text-lg font-semibold">
                                 نسخه‌های قواعد قانونی
