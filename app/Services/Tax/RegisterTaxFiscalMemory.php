@@ -15,6 +15,7 @@ final class RegisterTaxFiscalMemory
     public function __construct(
         private readonly TaxWorkspaceAccess $access,
         private readonly RecordAuditEvent $audit,
+        private readonly TaxIdentifierBlindIndex $blindIndex,
     ) {}
 
     public function execute(
@@ -66,6 +67,15 @@ final class RegisterTaxFiscalMemory
                 }
             }
 
+            $this->blindIndex->assertAvailable(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                'fiscal_memory',
+                $identifier,
+                'fiscal_memory_identifier',
+                'این شناسه حافظه مالیاتی قبلاً در همین فضای کاری ثبت شده است.',
+            );
+
             $memory = TaxFiscalMemory::query()->create([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
@@ -76,6 +86,14 @@ final class RegisterTaxFiscalMemory
                 'status' => 'draft',
                 'created_by' => $actor->getKey(),
             ]);
+
+            $this->blindIndex->store(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                'fiscal_memory',
+                (int) $memory->getKey(),
+                $identifier,
+            );
 
             $this->audit->execute(
                 $tenant,
