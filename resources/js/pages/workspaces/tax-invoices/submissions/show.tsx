@@ -1,4 +1,4 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 type Event = {
@@ -81,6 +81,7 @@ type Props = {
     dispatchAttempts: DispatchAttempt[];
     canDownloadSnapshot: boolean;
     canAssignFiscalMemory: boolean;
+    canReconcile: boolean;
     fiscalAssignment: FiscalAssignment | null;
     fiscalMemoryOptions: FiscalMemoryOption[];
     credentialOptions: CredentialOption[];
@@ -96,6 +97,7 @@ const labels: Record<string, string> = {
     cancelled: 'لغوشده پیش از ارسال خارجی',
     retry_scheduled: 'در انتظار تلاش مجدد',
     dead_letter: 'صف خطاهای نهایی',
+    reconciliation_required: 'نیازمند تطبیق با سامانه',
 };
 
 export default function TaxInvoiceSubmissionHistoryPage() {
@@ -514,6 +516,26 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             پایان: {attempt.completedAt}
                                         </p>
+                                    ) : null}
+                                    {props.canReconcile &&
+                                    attempt.status === 'reconciliation_required' ? (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                router.post(
+                                                    '/workspaces/' +
+                                                        props.workspace.id +
+                                                        '/tax-invoices/submissions/' +
+                                                        item.id +
+                                                        '/reconcile',
+                                                    { attempt_uuid: attempt.attemptUuid },
+                                                    { preserveScroll: true },
+                                                )
+                                            }
+                                            className="mt-3 inline-flex h-9 items-center rounded-md border px-3 text-xs font-medium hover:bg-muted"
+                                        >
+                                            بررسی مجدد از سامانه
+                                        </button>
                                     ) : null}
                                 </li>
                             ))}

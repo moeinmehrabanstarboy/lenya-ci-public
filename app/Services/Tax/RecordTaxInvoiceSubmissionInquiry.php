@@ -7,6 +7,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use LogicException;
 use RuntimeException;
 
 final class RecordTaxInvoiceSubmissionInquiry
@@ -28,8 +29,13 @@ final class RecordTaxInvoiceSubmissionInquiry
      *   fiscalId: ?string
      * } $result
      */
+    /**
+     * @deprecated Provider inquiry updates must be bound to a concrete attempt UUID.
+     * Use RecordTaxInvoiceAttemptInquiry or ResolveTaxInvoiceAttemptReconciliation.
+     */
     public function execute(Workspace $workspace, array $result): void
     {
+        throw new LogicException('Uncorrelated invoice-UID inquiry persistence is disabled; use an attempt-correlated inquiry service.');
         $tenant = $this->currentTenant->require();
         $uid = $result['uid'] ?? null;
         $referenceNumber = $result['referenceNumber'] ?? null;

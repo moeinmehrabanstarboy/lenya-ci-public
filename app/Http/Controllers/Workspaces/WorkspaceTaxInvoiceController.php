@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\Tax\ReconcileTaxInvoiceSubmission;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Subscriptions\EntitlementService;
@@ -581,6 +582,11 @@ final class WorkspaceTaxInvoiceController extends Controller
             'dispatchAttempts' => $dispatchAttempts,
             'canDownloadSnapshot' => $canDownloadSnapshot,
             'canAssignFiscalMemory' => $canAssignFiscalMemory,
+            'canReconcile' => $canManage
+                && in_array($role, ['owner', 'admin'], true)
+                && $record->status === 'reconciliation_required'
+                && $assignment !== null
+                && $keyProvider->isAvailable(),
             'fiscalAssignment' => $assignment === null ? null : [
                 'id' => (int) $assignment->id,
                 'memoryId' => (int) $assignment->tax_fiscal_memory_id,
@@ -1503,4 +1509,108 @@ final class WorkspaceTaxInvoiceController extends Controller
             ],
         );
     }
+
+    public function reconcileSubmission(
+        Workspace $workspace,
+        int $submission,
+        Request $request,
+        CurrentTenant $currentTenant,
+        WorkspacePermission $permissions,
+        EntitlementService $entitlements,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'attempt_uuid' => ['required', 'uuid'],
+        ]);
+
+        $tenant = $currentTenant->require();
+        $lockedWorkspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspace->getKey())
+            ->firstOrFail();
+
+        abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
+        $entitlements->assertCanWriteBusinessWorkspace($tenant, $lockedWorkspace);
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('user_id', $request->user()->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+
+        abort_unless($membership, 403);
+        $role = (string) $membership->role;
+        $permissions->assert($role, 'tax_invoices.manage', (int) $lockedWorkspace->getKey());
+        abort_unless(in_array($role, ['owner', 'admin'], true), 403);
+
+        $record = DB::table('tax_invoice_outbox')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('id', $submission)
+            ->where('status', 'reconciliation_required')
+            ->first(['id', 'branch_id']);
+
+        abort_unless($record, 404);
+
+        $attempt = DB::table('tax_invoice_submission_attempts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('submission_id', $record->id)
+            ->where('attempt_uuid', $data['attempt_uuid'])
+            ->where('status', 'reconciliation_required')
+            ->whereNotNull('request_trace_id')
+            ->whereNotNull('dispatched_at')
+            ->first(['id', 'attempt_uuid']);
+
+        abort_unless($attempt, 404);
+
+        $assignmentExists = DB::table('tax_invoice_outbox_fiscal_assignments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('submission_id', $record->id)
+            ->exists();
+
+        abort_unless($assignmentExists, 409, 'برای تطبیق باید حافظه مالیاتی و اعتبارنامه ثبت‌شده وجود داشته باشد.');
+
+        DB::table('tax_invoice_outbox_events')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $lockedWorkspace->getKey(),
+            'submission_id' => $record->id,
+            'event_key' => 'reconciliation_requested',
+            'from_status' => 'reconciliation_required',
+            'to_status' => 'reconciliation_required',
+            'response_code' => null,
+            'response_summary' => 'مالک فضای کاری درخواست تطبیق این تلاش مشخص را از سامانه ثبت کرد.',
+            'actor_user_id' => $request->user()->getKey(),
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('audit_events')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $lockedWorkspace->getKey(),
+            'actor_user_id' => $request->user()->getKey(),
+            'event_key' => 'tax_invoice.outbox.reconciliation_requested',
+            'subject_type' => 'tax_invoice_submission_attempt',
+            'subject_id' => $attempt->id,
+            'metadata' => json_encode([
+                'submission_id' => (int) $record->id,
+                'attempt_uuid' => (string) $attempt->attempt_uuid,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        ReconcileTaxInvoiceSubmission::dispatch(
+            (int) $tenant->getKey(),
+            (int) $lockedWorkspace->getKey(),
+            (int) $record->id,
+            (string) $attempt->attempt_uuid,
+        )->onQueue('tax-moadian')->afterCommit();
+
+        return back()->with('success', 'درخواست بررسی مجدد از سامانه برای همین تلاش ثبت شد؛ تا دریافت نتیجه، ارسال مجدد مسدود می‌ماند.');
+    }
+
 }

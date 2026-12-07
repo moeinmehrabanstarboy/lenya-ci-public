@@ -141,6 +141,50 @@ class TaxMoadianV11ClientTest extends TestCase
         }
     }
 
+
+    public function test_async_enqueue_uses_the_pre_persisted_request_trace_id(): void
+    {
+        Http::fake([
+            'tp.tax.gov.ir/*' => Http::response(['result' => ['packetType' => 'ASYNC_RESPONSE', 'data' => []]], 200),
+        ]);
+
+        config([
+            'tax.self_tsp.enabled' => true,
+            'tax.self_tsp.protocol_approved' => true,
+            'tax.self_tsp.environment' => 'sandbox',
+            'tax.self_tsp.sandbox_base_url' => 'https://tp.tax.gov.ir/req',
+            'tax.self_tsp.client_type' => 'self-tsp',
+            'tax.self_tsp.timeout' => 20,
+        ]);
+
+        $traceId = 'c0c0c0c0-c0c0-40c0-80c0-c0c0c0c0c0c0';
+        $packet = [
+            'uid' => 'd1d1d1d1-d1d1-41d1-81d1-d1d1d1d1d1d1',
+            'packetType' => 'INVOICE.V01',
+            'retry' => false,
+            'data' => 'encrypted-payload',
+            'encryptionKeyId' => 'e1e1e1e1-e1e1-41e1-81e1-e1e1e1e1e1e1',
+            'symmetricKey' => 'symmetric-key',
+            'iv' => 'initialization-vector',
+            'fiscalId' => 'fiscal-memory-id',
+            'dataSignature' => 'signature',
+        ];
+
+        $this->client($this->provider())->enqueueInvoices(
+            [$packet],
+            'kms:tax-key',
+            'signing-key-id',
+            'test-token',
+            false,
+            $traceId,
+        );
+
+        Http::assertSent(fn ($request): bool =>
+            $request->header('requestTraceId')[0] === $traceId
+            && $request['packets'][0]['uid'] === $packet['uid']
+        );
+    }
+
     private function provider(): TestTaxCredentialKeyProvider
     {
         return new TestTaxCredentialKeyProvider;
