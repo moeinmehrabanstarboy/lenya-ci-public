@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 
 type Employee = {
     id: number;
@@ -33,6 +33,7 @@ type Entry = {
     source: string;
     note: string | null;
     reviewedAt: string | null;
+    reviewNote: string | null;
 };
 
 type Props = {
@@ -75,6 +76,8 @@ const minutesLabel = (minutes: number) =>
 export default function WorkspacePayrollTimeEntriesPage() {
     const props = usePage().props as unknown as Props;
     const today = props.today;
+    const [rejectingEntryId, setRejectingEntryId] = useState<number | null>(null);
+    const rejectionForm = useForm({ reason: '' });
     const form = useForm({
         period_id: props.periods[0] ? String(props.periods[0].id) : '',
         employee_id: '',
@@ -114,6 +117,23 @@ export default function WorkspacePayrollTimeEntriesPage() {
                 '/approve',
             {},
             { preserveScroll: true },
+        );
+    }
+
+    function reject(entry: Entry) {
+        rejectionForm.post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/payroll/time-entries/' +
+                entry.id +
+                '/reject',
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setRejectingEntryId(null);
+                    rejectionForm.reset();
+                },
+            },
         );
     }
 
@@ -389,16 +409,100 @@ export default function WorkspacePayrollTimeEntriesPage() {
                                     {statusLabels[entry.status] ?? entry.status}
                                     {entry.note ? ' · ' + entry.note : ''}
                                 </p>
+                                {entry.status === 'rejected' && entry.reviewNote ? (
+                                    <p className="text-sm text-destructive">
+                                        دلیل رد: {entry.reviewNote}
+                                    </p>
+                                ) : null}
                             </div>
-                            {props.canManage &&
-                                entry.status === 'submitted' && (
-                                    <button
-                                        onClick={() => approve(entry)}
-                                        className="rounded-md border px-3 py-2 text-sm"
-                                    >
-                                        تأیید ورودی
-                                    </button>
-                                )}
+                            {props.canManage && entry.status === 'submitted' ? (
+                                <div className="w-full space-y-3 md:max-w-sm">
+                                    <div className="flex flex-wrap gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => approve(entry)}
+                                            className="rounded-md border px-3 py-2 text-sm"
+                                        >
+                                            تأیید ورودی
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-expanded={rejectingEntryId === entry.id}
+                                            aria-controls={'time-entry-reject-' + entry.id}
+                                            onClick={() => {
+                                                setRejectingEntryId(entry.id);
+                                                rejectionForm.reset();
+                                            }}
+                                            className="rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive"
+                                        >
+                                            رد ورودی
+                                        </button>
+                                    </div>
+                                    {rejectingEntryId === entry.id ? (
+                                        <form
+                                            id={'time-entry-reject-' + entry.id}
+                                            onSubmit={(event) => {
+                                                event.preventDefault();
+                                                reject(entry);
+                                            }}
+                                            className="space-y-2 rounded-lg border p-3"
+                                        >
+                                            <label
+                                                htmlFor={'time-entry-reason-' + entry.id}
+                                                className="block text-sm font-medium"
+                                            >
+                                                دلیل رد ورودی
+                                            </label>
+                                            <textarea
+                                                id={'time-entry-reason-' + entry.id}
+                                                value={rejectionForm.data.reason}
+                                                onChange={(event) =>
+                                                    rejectionForm.setData('reason', event.target.value)
+                                                }
+                                                maxLength={500}
+                                                minLength={5}
+                                                rows={3}
+                                                required
+                                                aria-invalid={Boolean(rejectionForm.errors.reason)}
+                                                aria-describedby={
+                                                    rejectionForm.errors.reason
+                                                        ? 'time-entry-reason-error-' + entry.id
+                                                        : undefined
+                                                }
+                                                className="w-full rounded-md border bg-background p-2 text-sm"
+                                            />
+                                            {rejectionForm.errors.reason ? (
+                                                <p
+                                                    id={'time-entry-reason-error-' + entry.id}
+                                                    role="alert"
+                                                    className="text-sm text-destructive"
+                                                >
+                                                    {rejectionForm.errors.reason}
+                                                </p>
+                                            ) : null}
+                                            <div className="flex flex-wrap gap-2">
+                                                <button
+                                                    type="submit"
+                                                    disabled={rejectionForm.processing}
+                                                    className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
+                                                >
+                                                    ثبت رد
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setRejectingEntryId(null);
+                                                        rejectionForm.reset();
+                                                    }}
+                                                    className="rounded-md border px-3 py-2 text-sm"
+                                                >
+                                                    انصراف
+                                                </button>
+                                            </div>
+                                        </form>
+                                    ) : null}
+                                </div>
+                            ) : null}
                         </article>
                     ))}
                 </section>
