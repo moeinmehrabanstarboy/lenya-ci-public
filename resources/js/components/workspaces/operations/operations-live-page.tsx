@@ -2775,19 +2775,28 @@ export default function OperationsLivePage({
             return (
                 <>
                     {section === 'pos' && canManageFinancials
-                        ? panel(
-                              'حساب دریافت POS',
-                              'حساب دریافت را انتخاب کنید؛ مبلغ برابر جمع سند خواهد بود و سرفصل درآمد مطابق کدینگ مالی Workspace ثبت می‌شود.',
-                              <div className="grid gap-3">
-                                  <SelectField
-                                      label="حساب دریافت"
-                                      value={val('pos_account')}
-                                      onChange={(v) => set('pos_account', v)}
-                                      options={optionRows(accounts)}
-                                      required
-                                  />
-                              </div>,
-                          )
+                        ? accounts.length > 0
+                            ? panel(
+                                  'حساب دریافت POS',
+                                  'حساب دریافت را انتخاب کنید؛ مبلغ برابر جمع سند خواهد بود و سرفصل درآمد مطابق کدینگ مالی Workspace ثبت می‌شود.',
+                                  <div className="grid gap-3">
+                                      <SelectField
+                                          label="حساب دریافت"
+                                          value={val('pos_account')}
+                                          onChange={(v) => set('pos_account', v)}
+                                          options={optionRows(accounts)}
+                                          required
+                                      />
+                                  </div>,
+                              )
+                            : (
+                                  <p
+                                      role="status"
+                                      className="rounded-lg border bg-muted/40 p-3 text-sm"
+                                  >
+                                      حساب مالی فعال و مجاز برای دریافت POS در این شعبه موجود نیست. پیش از نهایی‌سازی، یک حساب مالی فعال برای این شعبه تعریف کنید.
+                                  </p>
+                              )
                         : section === 'pos' ? (
                               <p
                                   role="status"
@@ -3485,7 +3494,8 @@ export default function OperationsLivePage({
                                                             !canManage ||
                                                             (section ===
                                                                 'pos' &&
-                                                                !canManageFinancials) ||
+                                                                (!canManageFinancials ||
+                                                                    !val('pos_account'))) ||
                                                             processing
                                                         }
                                                         onClick={() =>
