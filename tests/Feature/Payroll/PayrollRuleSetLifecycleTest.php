@@ -336,6 +336,51 @@ class PayrollRuleSetLifecycleTest extends TestCase
         ]);
     }
 
+    public function test_income_tax_rules_reject_unsupported_top_level_fields(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        app(PayrollRuleSetRules::class)->validate('income_tax', [
+            'basis' => 'period',
+            'exemption' => '0',
+            'base_salary_taxable' => true,
+            'brackets' => [
+                ['up_to' => null, 'rate' => '0'],
+            ],
+            'unreviewed_special_rate' => '0.5',
+        ]);
+    }
+
+    public function test_income_tax_brackets_reject_unsupported_fields(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        app(PayrollRuleSetRules::class)->validate('income_tax', [
+            'basis' => 'period',
+            'exemption' => '0',
+            'base_salary_taxable' => true,
+            'brackets' => [
+                [
+                    'up_to' => null,
+                    'rate' => '0',
+                    'employee_category' => 'unverified',
+                ],
+            ],
+        ]);
+    }
+
+    public function test_social_insurance_rules_reject_unsupported_fields(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        app(PayrollRuleSetRules::class)->validate('social_insurance', [
+            'base_salary_insurable' => true,
+            'employee_rate' => '0',
+            'employer_rate' => '0',
+            'overtime_exemption' => true,
+        ]);
+    }
+
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace}
      */
