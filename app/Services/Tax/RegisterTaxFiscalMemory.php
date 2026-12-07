@@ -39,9 +39,15 @@ final class RegisterTaxFiscalMemory
             $lockedWorkspace = $context['workspace'];
             $identifier = trim($fiscalMemoryIdentifier);
 
-            if ($identifier === '') {
+            if (mb_strlen($identifier) < 2 || mb_strlen($identifier) > 512) {
                 throw ValidationException::withMessages([
-                    'fiscal_memory_identifier' => 'شناسه حافظه مالیاتی الزامی است.',
+                    'fiscal_memory_identifier' => 'شناسه حافظه مالیاتی باید بین ۲ تا ۵۱۲ نویسه باشد.',
+                ]);
+            }
+
+            if (filled($label) && mb_strlen(trim((string) $label)) > 120) {
+                throw ValidationException::withMessages([
+                    'label' => 'عنوان حافظه مالیاتی نمی‌تواند بیش از ۱۲۰ نویسه باشد.',
                 ]);
             }
 
