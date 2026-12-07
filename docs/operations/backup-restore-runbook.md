@@ -127,11 +127,12 @@ if ($LASTEXITCODE -ne 0) {
     throw "Could not create disposable restore database (exit $LASTEXITCODE)."
 }
 
-$RestoreRoot = Join-Path $env:SystemDrive 'LenyaRestore'
-New-Item -ItemType Directory -Force -Path $RestoreRoot | Out-Null
-$RestoreFile = Join-Path $RestoreRoot 'restore.sql'
-Copy-Item -LiteralPath $BackupFile -Destination $RestoreFile -Force
-$MysqlSourcePath = $RestoreFile.Replace('\', '/')
+# Stream the original verified backup directly from its encrypted,
+# access-controlled location. Do not create another plaintext dump copy.
+$MysqlSourcePath = $BackupFile.Replace('\\', '/')
+if ($MysqlSourcePath -match '\\s') {
+    throw 'The verified backup path must not contain whitespace for the MySQL source command. Use an encrypted storage location with a whitespace-free path; do not make a plaintext working copy.'
+}
 
 Write-Host "Starting MySQL interactive client for disposable database $RestoreDb."
 Write-Host "At the mysql> prompt, run: source $MysqlSourcePath"
@@ -157,7 +158,7 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "Restore rehearsal is isolated in $RestoreDb. Do not point the live application at it."
 ```
 
-The interactive `source` command imports the SQL file without loading the complete dump into PowerShell memory. Confirm that the MySQL prompt is connected to the generated `lenya_restore_...` database before running it.
+The interactive `source` command reads the original verified backup directly without loading the dump into PowerShell memory or creating a second plaintext copy. Keep the original file in encrypted, access-controlled storage throughout the rehearsal; the restore procedure does not copy, move, rewrite, or delete it. The path is required to contain no whitespace because the MySQL client command is issued interactively without shell interpolation. Confirm that the MySQL prompt is connected to the generated `lenya_restore_...` database before running it.
 
 After this SQL-level rehearsal, verify representative Tenant/Workspace rows, foreign-key constraints, expected payroll/cheque tables, trigger definitions, and uploaded-file checksums against the backup manifest. Do not run `migrate`, application writes, queue workers, or production integrations against the restored copy until its purpose and environment are explicitly set. Record the backup checksum, source commit, database engine/version, restore database name, date, operator, and discrepancies.
 
