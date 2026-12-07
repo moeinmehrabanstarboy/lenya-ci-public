@@ -56,4 +56,19 @@ final class WorkspacePayrollTimeEntryController extends Controller
 
         return back()->with('success', 'ورودی کارکرد تأیید شد.');
     }
+
+    public function reject(
+        Request $request,
+        Workspace $workspace,
+        int $entry,
+        PayrollTimeEntryService $service,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        $service->reject($workspace, $request->user(), $entry, $data['reason']);
+
+        return back()->with('success', 'ورودی کارکرد با ثبت دلیل رد شد؛ امکان ارسال تلاش اصلاح‌شده وجود دارد.');
+    }
 }
