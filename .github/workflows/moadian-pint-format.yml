@@ -1,0 +1,72 @@
+name: moadian-php-format
+
+on:
+  push:
+    branches:
+      - assistant-1-moadian-self-tsp
+    paths:
+      - '.github/workflows/moadian-pint-format.yml'
+      - '**.php'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: moadian-php-format
+  cancel-in-progress: false
+
+jobs:
+  format:
+    if: contains(github.event.head_commit.message, '[moadian-format]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout the dedicated Moadian branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: assistant-1-moadian-self-tsp
+          persist-credentials: false
+
+      - name: Setup PHP and Composer
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install formatter without running application hooks
+        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+
+      - name: Format only PHP files changed against development
+        run: |
+          git fetch origin development
+          mapfile -t php_files < <(git diff --name-only --diff-filter=ACMRT origin/development...HEAD -- '*.php')
+
+          if [ "${#php_files[@]}" -eq 0 ]; then
+            echo "No changed PHP files require formatting."
+            exit 0
+          fi
+
+          vendor/bin/pint "${php_files[@]}"
+          git diff --check -- "${php_files[@]}"
+
+      - name: Commit and push formatter changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin development
+          mapfile -t php_files < <(git diff --name-only --diff-filter=ACMRT origin/development...HEAD -- '*.php')
+
+          if [ "${#php_files[@]}" -eq 0 ] || git diff --quiet -- "${php_files[@]}"; then
+            echo "Changed PHP files already match Pint."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "${php_files[@]}"
+          git commit -m "style(tax): format Self-TSP PHP changes"
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git fetch origin assistant-1-moadian-self-tsp
+          git rebase origin/assistant-1-moadian-self-tsp
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH_HEADER" push origin HEAD:refs/heads/assistant-1-moadian-self-tsp
