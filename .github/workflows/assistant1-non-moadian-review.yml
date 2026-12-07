@@ -14,6 +14,17 @@ on:
       - 'composer.json'
       - 'composer.lock'
       - '.github/workflows/assistant1-non-moadian-review.yml'
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'app/**'
+      - 'database/**'
+      - 'routes/**'
+      - 'tests/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - '.github/workflows/assistant1-non-moadian-review.yml'
   workflow_dispatch:
 
 permissions:
