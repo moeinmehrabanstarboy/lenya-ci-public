@@ -1855,3 +1855,5 @@ void test('POS finalization requires an available and selected receiving account
     );
     assert.ok(page.includes("!val('pos_account')"));
 });
+
+// Re-run full CI against the formatter-synchronized Assistant 4 snapshot.
