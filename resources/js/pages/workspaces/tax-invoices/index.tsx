@@ -85,7 +85,13 @@ type ProfileEvent = {
 };
 
 type Props = {
-    workspace: { id: number; name: string };
+    workspace: { id: number; name: string; timezone: string };
+    submissionFilters: {
+        branchId: string;
+        status: string;
+        from: string;
+        to: string;
+    };
     canManage: boolean;
     canManageWorkspaceProfile: boolean;
     currentUserId: number;
@@ -126,6 +132,12 @@ const statusLabels: Record<string, string> = {
 
 export default function WorkspaceTaxInvoicesPage(props: Props) {
     const [notice, setNotice] = useState('');
+    const submissionFilterForm = useForm({
+        branch_id: props.submissionFilters.branchId,
+        status: props.submissionFilters.status,
+        from: props.submissionFilters.from,
+        to: props.submissionFilters.to,
+    });
     const [selectedProfileId, setSelectedProfileId] = useState<number | null>(
         null,
     );
@@ -153,6 +165,37 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
         economic_code: '',
         credential_reference: '',
     });
+
+    function filterSubmissions(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        submissionFilterForm.get(
+            '/workspaces/' + props.workspace.id + '/tax-invoices',
+            {
+                preserveScroll: true,
+                preserveState: true,
+                replace: true,
+            },
+        );
+    }
+
+    function clearSubmissionFilters() {
+        const emptyFilters = {
+            branch_id: '',
+            status: '',
+            from: '',
+            to: '',
+        };
+        submissionFilterForm.setData(emptyFilters);
+        router.get(
+            '/workspaces/' + props.workspace.id + '/tax-invoices',
+            emptyFilters,
+            {
+                preserveScroll: true,
+                preserveState: true,
+                replace: true,
+            },
+        );
+    }
 
     function selectProfile(profile: TaxProfile) {
         setSelectedProfileId(profile.id);
@@ -1176,9 +1219,91 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                             صف صورتحساب‌ها و وضعیت پیگیری
                         </h2>
                         <span className="text-xs text-muted-foreground">
-                            حداکثر ۱۰۰ مورد اخیر
+                            حداکثر ۱۰۰ نتیجه منطبق با فیلتر
                         </span>
                     </div>
+                    <form
+                        onSubmit={filterSubmissions}
+                        className="grid gap-3 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-5"
+                    >
+                        <label className="space-y-1">
+                            <span className="text-xs font-medium">شعبه</span>
+                            <select
+                                value={submissionFilterForm.data.branch_id}
+                                onChange={(event) =>
+                                    submissionFilterForm.setData(
+                                        'branch_id',
+                                        event.target.value,
+                                    )
+                                }
+                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                            >
+                                <option value="">همه شعب مجاز</option>
+                                {props.branches.map((branch) => (
+                                    <option key={branch.id} value={String(branch.id)}>
+                                        {branch.name}
+                                    </option>
+                                ))}
+                            </select>
+                            <InputError message={submissionFilterForm.errors.branch_id} />
+                        </label>
+                        <label className="space-y-1">
+                            <span className="text-xs font-medium">وضعیت فعلی</span>
+                            <select
+                                value={submissionFilterForm.data.status}
+                                onChange={(event) =>
+                                    submissionFilterForm.setData(
+                                        'status',
+                                        event.target.value,
+                                    )
+                                }
+                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                            >
+                                <option value="">همه وضعیت‌ها</option>
+                                <option value="awaiting_provider">در انتظار اتصال Provider</option>
+                                <option value="cancelled">لغوشده پیش از ارسال خارجی</option>
+                            </select>
+                            <InputError message={submissionFilterForm.errors.status} />
+                        </label>
+                        <label className="space-y-1">
+                            <span className="text-xs font-medium">از تاریخ ثبت (محلی)</span>
+                            <Input
+                                type="date"
+                                value={submissionFilterForm.data.from}
+                                onChange={(event) =>
+                                    submissionFilterForm.setData('from', event.target.value)
+                                }
+                            />
+                            <InputError message={submissionFilterForm.errors.from} />
+                        </label>
+                        <label className="space-y-1">
+                            <span className="text-xs font-medium">تا تاریخ ثبت (محلی)</span>
+                            <Input
+                                type="date"
+                                value={submissionFilterForm.data.to}
+                                onChange={(event) =>
+                                    submissionFilterForm.setData('to', event.target.value)
+                                }
+                            />
+                            <InputError message={submissionFilterForm.errors.to} />
+                        </label>
+                        <div className="flex items-end gap-2">
+                            <Button
+                                type="submit"
+                                disabled={submissionFilterForm.processing}
+                                className="flex-1"
+                            >
+                                {submissionFilterForm.processing ? 'در حال فیلتر…' : 'اعمال فیلتر'}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={clearSubmissionFilters}
+                            >
+                                پاک‌کردن
+                            </Button>
+                        </div>
+                    </form>
                     {props.submissions.length === 0 ? (
                         <p className="rounded-xl border p-6 text-sm text-muted-foreground">
                             صورتحسابی در صف Outbox ثبت نشده است.
