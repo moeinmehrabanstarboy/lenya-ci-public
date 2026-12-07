@@ -1890,7 +1890,7 @@ class FinancialDocumentService
             }
 
             try {
-                $headers = fgetcsv($stream, 0, ',');
+                $headers = fgetcsv($stream, 0, ',', '"', '');
                 if (! is_array($headers)) {
                     throw ValidationException::withMessages(['file' => 'فایل CSV خالی یا نامعتبر است.']);
                 }
@@ -1936,7 +1936,7 @@ class FinancialDocumentService
                     'updated_at' => now(),
                 ]);
 
-                while (($row = fgetcsv($stream, 0, ',')) !== false) {
+                while (($row = fgetcsv($stream, 0, ',', '"', '')) !== false) {
                     if ($row === [null] || $row === []) {
                         continue;
                     }
