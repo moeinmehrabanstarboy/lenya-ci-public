@@ -134,7 +134,11 @@ final class RegisterTaxCredentialReference
         }
 
         try {
-            return CarbonImmutable::parse($value);
+            $date = $value instanceof \\DateTimeInterface
+                ? $value
+                : new \\DateTimeImmutable($value);
+
+            return CarbonImmutable::instance($date);
         } catch (Throwable) {
             throw ValidationException::withMessages([
                 $field => 'تاریخ اعتبار گواهی معتبر نیست.',
