@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Subscriptions\EntitlementService;
+use App\Services\Tax\AssignTaxInvoiceSubmissionFiscalMemory;
 use App\Services\Tax\CreateSalesTaxInvoiceSnapshot;
+use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\RedirectResponse;
@@ -315,6 +317,7 @@ final class WorkspaceTaxInvoiceController extends Controller
         Request $request,
         CurrentTenant $currentTenant,
         WorkspacePermission $permissions,
+        TaxCredentialKeyProvider $keyProvider,
     ): Response {
         $tenant = $currentTenant->require();
         $lockedWorkspace = Workspace::query()
@@ -363,6 +366,8 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'outbox.branch_id',
                 'outbox.tax_profile_id',
                 'profiles.branch_id as tax_profile_branch_id',
+                'profiles.status as tax_profile_status',
+                'profiles.environment as tax_profile_environment',
                 'outbox.source_type',
                 'source_id',
                 'outbox.invoice_uid',
@@ -422,6 +427,85 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'occurredAt' => $event->occurred_at,
             ]);
 
+        $canManage = $permissions->allows(
+            $role,
+            'tax_invoices.manage',
+            (int) $lockedWorkspace->getKey(),
+        );
+
+        $assignment = DB::table('tax_invoice_outbox_fiscal_assignments as assignments')
+            ->join('tax_fiscal_memories as memories', function ($join): void {
+                $join->on('memories.id', '=', 'assignments.tax_fiscal_memory_id')
+                    ->on('memories.tenant_id', '=', 'assignments.tenant_id')
+                    ->on('memories.workspace_id', '=', 'assignments.workspace_id');
+            })
+            ->join('tax_credentials as credentials', function ($join): void {
+                $join->on('credentials.id', '=', 'assignments.tax_credential_id')
+                    ->on('credentials.tenant_id', '=', 'assignments.tenant_id')
+                    ->on('credentials.workspace_id', '=', 'assignments.workspace_id');
+            })
+            ->where('assignments.tenant_id', $tenant->getKey())
+            ->where('assignments.workspace_id', $lockedWorkspace->getKey())
+            ->where('assignments.submission_id', $record->id)
+            ->first([
+                'assignments.id',
+                'assignments.tax_fiscal_memory_id',
+                'assignments.tax_credential_id',
+                'assignments.created_at',
+                'memories.label as memory_label',
+                'credentials.version as credential_version',
+                'credentials.certificate_serial',
+                'credentials.certificate_fingerprint',
+            ]);
+
+        $canAssignFiscalMemory = $canManage
+            && $record->status === 'awaiting_provider'
+            && $assignment === null
+            && $record->tax_profile_status === 'ready_for_sandbox'
+            && $record->tax_profile_environment === 'sandbox'
+            && $keyProvider->isAvailable()
+            && ($branchScope === null || $profileMatchesBranch);
+
+        $memoryOptions = collect();
+        $credentialOptions = collect();
+
+        if ($canAssignFiscalMemory) {
+            $memoryOptions = DB::table('tax_fiscal_memories')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('tax_profile_id', $record->tax_profile_id)
+                ->where('environment', 'sandbox')
+                ->where('status', 'verified')
+                ->orderBy('label')
+                ->get(['id', 'label'])
+                ->map(static fn (object $memory): array => [
+                    'id' => (int) $memory->id,
+                    'label' => (string) $memory->label,
+                ]);
+
+            $credentialOptions = DB::table('tax_credentials')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereIn('tax_fiscal_memory_id', $memoryOptions->pluck('id')->all())
+                ->where('provider_key', $keyProvider->driverName())
+                ->where('status', 'active')
+                ->where('certificate_valid_from', '<=', now())
+                ->where('certificate_valid_until', '>', now())
+                ->orderByDesc('version')
+                ->get([
+                    'id',
+                    'tax_fiscal_memory_id',
+                    'version',
+                    'certificate_serial',
+                ])
+                ->map(static fn (object $credential): array => [
+                    'id' => (int) $credential->id,
+                    'memoryId' => (int) $credential->tax_fiscal_memory_id,
+                    'version' => (int) $credential->version,
+                    'certificateSerial' => $credential->certificate_serial,
+                ]);
+        }
+
         return Inertia::render('workspaces/tax-invoices/submissions/show', [
             'workspace' => [
                 'id' => (int) $lockedWorkspace->getKey(),
@@ -447,8 +531,46 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'cancelReason' => $record->cancel_reason,
             ],
             'canDownloadSnapshot' => $canDownloadSnapshot,
+            'canAssignFiscalMemory' => $canAssignFiscalMemory,
+            'fiscalAssignment' => $assignment === null ? null : [
+                'id' => (int) $assignment->id,
+                'memoryId' => (int) $assignment->tax_fiscal_memory_id,
+                'memoryLabel' => (string) $assignment->memory_label,
+                'credentialId' => (int) $assignment->tax_credential_id,
+                'credentialVersion' => (int) $assignment->credential_version,
+                'certificateSerial' => $assignment->certificate_serial,
+                'certificateFingerprint' => (string) $assignment->certificate_fingerprint,
+                'createdAt' => $assignment->created_at,
+            ],
+            'fiscalMemoryOptions' => $memoryOptions,
+            'credentialOptions' => $credentialOptions,
             'events' => $events,
         ]);
+    }
+
+    public function assignFiscalMemory(
+        Workspace $workspace,
+        int $submission,
+        Request $request,
+        AssignTaxInvoiceSubmissionFiscalMemory $assignments,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'tax_fiscal_memory_id' => ['required', 'integer', 'min:1'],
+            'tax_credential_id' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $assignmentId = $assignments->execute(
+            $workspace,
+            $request->user(),
+            $submission,
+            (int) $validated['tax_fiscal_memory_id'],
+            (int) $validated['tax_credential_id'],
+        );
+
+        return back()->with(
+            'success',
+            'حافظه مالیاتی و نسخه اعتبارنامه به‌صورت غیرقابل‌تغییر به Snapshot متصل شد (#'.$assignmentId.')؛ ارسال خارجی انجام نشده است.',
+        );
     }
 
     public function saveProfile(
