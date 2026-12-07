@@ -12,8 +12,30 @@ type Event = {
     occurredAt: string;
 };
 
+type DispatchAttempt = {
+    attemptUuid: string;
+    attemptNumber: number;
+    status: string;
+    requestTraceId: string | null;
+    providerTrackingId: string | null;
+    responseCode: string | null;
+    errorCode: string | null;
+    errorMessage: string | null;
+    claimedAt: string | null;
+    leaseExpiresAt: string | null;
+    dispatchedAt: string | null;
+    completedAt: string | null;
+    nextRetryAt: string | null;
+};
+
 type Submission = {
     id: number;
+    lifecycleKind: string;
+    relatedSubmissionId: number | null;
+    officialSubjectCode: string | null;
+    nextAttemptAt: string | null;
+    deadLetteredAt: string | null;
+    maxAttempts: number;
     branchId: number | null;
     sourceType: string;
     sourceId: number;
@@ -56,6 +78,7 @@ type Props = {
     workspace: { id: number; name: string };
     submission: Submission;
     events: Event[];
+    dispatchAttempts: DispatchAttempt[];
     canDownloadSnapshot: boolean;
     canAssignFiscalMemory: boolean;
     fiscalAssignment: FiscalAssignment | null;
@@ -71,6 +94,8 @@ const labels: Record<string, string> = {
     rejected_by_provider: 'ردشده توسط سامانه',
     failed: 'ناموفق',
     cancelled: 'لغوشده پیش از ارسال خارجی',
+    retry_scheduled: 'در انتظار تلاش مجدد',
+    dead_letter: 'صف خطاهای نهایی',
 };
 
 export default function TaxInvoiceSubmissionHistoryPage() {
@@ -84,6 +109,33 @@ export default function TaxInvoiceSubmissionHistoryPage() {
         string,
         string | undefined
     >;
+    const lifecycleForm = useForm({
+        kind: 'correction',
+        invoice_uid: '',
+        idempotency_key: '',
+        payload_json: '{\n  "header": { "ins": "2", "irtaxid": "" },\n  "body": []\n}',
+    });
+
+    function createLifecycleRevision(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        let payload: unknown;
+        try {
+            payload = JSON.parse(lifecycleForm.data.payload_json);
+        } catch {
+            lifecycleForm.setError('payload_json', 'ساختار JSON معتبر نیست.');
+            return;
+        }
+        lifecycleForm.transform((data) => ({
+            kind: data.kind,
+            invoice_uid: data.invoice_uid,
+            idempotency_key: data.idempotency_key,
+            payload,
+        }));
+        lifecycleForm.post(
+            '/workspaces/' + props.workspace.id + '/tax-invoices/submissions/' + item.id + '/revisions',
+            { preserveScroll: true, onFinish: () => lifecycleForm.transform((data) => data) },
+        );
+    }
 
     function assignFiscalMemory(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -399,6 +451,63 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                         </section>
                     ) : null}
                 </section>
+
+                <section className="space-y-3 rounded-xl border p-4">
+                    <h2 className="font-semibold">تلاش‌های مستقل ارسال</h2>
+                    <p className="text-sm text-muted-foreground">هر تلاش شناسه، نتیجه و زمان‌بندی مستقل دارد. مالکیت قفل و جزئیات حساس کلید در این صفحه افشا نمی‌شود.</p>
+                    {props.dispatchAttempts.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">هنوز تلاش ارسالی ثبت نشده است.</p>
+                    ) : (
+                        <ol className="space-y-2">
+                            {props.dispatchAttempts.map((attempt) => (
+                                <li key={attempt.attemptUuid} className="rounded-lg border p-3 text-sm">
+                                    <div className="flex flex-wrap justify-between gap-2">
+                                        <strong>تلاش #{attempt.attemptNumber} — {attempt.status}</strong>
+                                        <span className="text-xs text-muted-foreground">{attempt.claimedAt ?? '—'}</span>
+                                    </div>
+                                    {attempt.requestTraceId ? <p className="mt-1 break-all font-mono text-xs">Trace: {attempt.requestTraceId}</p> : null}
+                                    {attempt.providerTrackingId ? <p className="mt-1 break-all font-mono text-xs">Reference: {attempt.providerTrackingId}</p> : null}
+                                    {attempt.errorCode ? <p className="mt-1 text-destructive">خطا: {attempt.errorCode} — {attempt.errorMessage}</p> : null}
+                                    {attempt.nextRetryAt ? <p className="mt-1 text-xs text-muted-foreground">تلاش بعدی: {attempt.nextRetryAt}</p> : null}
+                                    {attempt.completedAt ? <p className="mt-1 text-xs text-muted-foreground">پایان: {attempt.completedAt}</p> : null}
+                                </li>
+                            ))}
+                        </ol>
+                    )}
+                </section>
+
+                {item.status === 'accepted' && item.lifecycleKind === 'original' ? (
+                    <section className="space-y-3 rounded-xl border p-4">
+                        <h2 className="font-semibold">صورتحساب اصلاحی، ابطالی یا برگشت</h2>
+                        <p className="text-sm text-muted-foreground">برای هر نوع، payload کامل صورتحساب جدید را وارد کنید. شناسه مالیاتی سند اصلی باید در irtaxid باشد. این عملیات فقط پیش‌نویس وابسته می‌سازد و ارسال خارجی انجام نمی‌دهد.</p>
+                        <form onSubmit={createLifecycleRevision} className="space-y-3">
+                            <label className="block space-y-1 text-sm">
+                                <span>نوع سند</span>
+                                <select value={lifecycleForm.data.kind} onChange={(event) => lifecycleForm.setData('kind', event.target.value)} className="h-10 w-full rounded-md border bg-background px-3">
+                                    <option value="correction">اصلاحی (ins=2)</option>
+                                    <option value="cancellation">ابطالی (ins=3)</option>
+                                    <option value="return">برگشت (ins=4)</option>
+                                </select>
+                            </label>
+                            <label className="block space-y-1 text-sm">
+                                <span>UID جدید صورتحساب</span>
+                                <input required value={lifecycleForm.data.invoice_uid} onChange={(event) => lifecycleForm.setData('invoice_uid', event.target.value)} className="h-10 w-full rounded-md border bg-background px-3 font-mono" />
+                            </label>
+                            <label className="block space-y-1 text-sm">
+                                <span>Idempotency Key</span>
+                                <input required minLength={16} maxLength={100} value={lifecycleForm.data.idempotency_key} onChange={(event) => lifecycleForm.setData('idempotency_key', event.target.value)} className="h-10 w-full rounded-md border bg-background px-3 font-mono" />
+                            </label>
+                            <label className="block space-y-1 text-sm">
+                                <span>Payload کامل JSON</span>
+                                <textarea required rows={8} value={lifecycleForm.data.payload_json} onChange={(event) => lifecycleForm.setData('payload_json', event.target.value)} className="w-full rounded-md border bg-background p-3 font-mono text-xs" dir="ltr" />
+                            </label>
+                            {lifecycleForm.errors.payload_json ? <p className="text-sm text-destructive">{lifecycleForm.errors.payload_json}</p> : null}
+                            <button type="submit" disabled={lifecycleForm.processing} className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm text-primary-foreground disabled:opacity-50">
+                                {lifecycleForm.processing ? 'در حال ثبت…' : 'ایجاد پیش‌نویس وابسته'}
+                            </button>
+                        </form>
+                    </section>
+                ) : null}
 
                 <section className="space-y-3">
                     <h2 className="text-lg font-semibold">
