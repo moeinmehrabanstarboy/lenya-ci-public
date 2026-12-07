@@ -13,6 +13,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -167,6 +168,96 @@ class PayrollTimeEntryTest extends TestCase
         }
 
         $this->assertDatabaseCount('payroll_time_entries', 1);
+    }
+
+    public function test_rejected_time_entry_can_be_replaced_without_losing_its_audit_history(): void
+    {
+        [$owner, $tenant, $workspace, , $employee, $period] = $this->createPayrollContext('Payroll rejected entry replacement');
+        $service = app(PayrollTimeEntryService::class);
+
+        $firstId = $service->create($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'employee_id' => $employee->getKey(),
+            'entry_type' => 'attendance',
+            'entry_date' => '2026-01-08',
+            'minutes' => 480,
+            'idempotency_key' => 'pay-time-rejected-first-001',
+        ]);
+
+        $service->reject($workspace, $owner, $firstId, 'مقدار حضور ثبت‌شده نیازمند اصلاح است.');
+
+        $replacementId = $service->create($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'employee_id' => $employee->getKey(),
+            'entry_type' => 'attendance',
+            'entry_date' => '2026-01-08',
+            'minutes' => 420,
+            'idempotency_key' => 'pay-time-replacement-001',
+        ]);
+
+        $this->assertNotSame($firstId, $replacementId);
+        $this->assertDatabaseCount('payroll_time_entries', 2);
+        $this->assertDatabaseHas('payroll_time_entries', [
+            'id' => $firstId,
+            'status' => 'rejected',
+            'minutes' => 480,
+            'reviewed_by' => $owner->getKey(),
+            'review_note' => 'مقدار حضور ثبت‌شده نیازمند اصلاح است.',
+        ]);
+        $this->assertDatabaseHas('payroll_time_entries', [
+            'id' => $replacementId,
+            'status' => 'submitted',
+            'minutes' => 420,
+            'reviewed_by' => null,
+            'reviewed_at' => null,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'payroll.time_entry.rejected',
+            'subject_type' => 'payroll_time_entry',
+            'subject_id' => $firstId,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'payroll.time_entry.created',
+            'subject_type' => 'payroll_time_entry',
+            'subject_id' => $replacementId,
+        ]);
+    }
+
+    public function test_database_rejects_duplicate_active_time_entries_without_using_the_service(): void
+    {
+        [$owner, $tenant, $workspace, , $employee, $period] = $this->createPayrollContext('Payroll active time entry database guard');
+        $service = app(PayrollTimeEntryService::class);
+
+        $entryId = $service->create($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'employee_id' => $employee->getKey(),
+            'entry_type' => 'attendance',
+            'entry_date' => '2026-01-08',
+            'minutes' => 480,
+            'idempotency_key' => 'pay-time-database-active-001',
+        ]);
+
+        $existing = get_object_vars(DB::table('payroll_time_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $entryId)
+            ->firstOrFail());
+        unset($existing['id']);
+        $existing['idempotency_key'] = 'pay-time-database-active-002';
+        $existing['payload_hash'] = hash('sha256', 'direct-database-duplicate');
+        $existing['created_at'] = now();
+        $existing['updated_at'] = now();
+
+        try {
+            DB::table('payroll_time_entries')->insert($existing);
+            $this->fail('The database must reject a duplicate active employee/date/type entry even when the service is bypassed.');
+        } catch (QueryException) {
+            $this->assertDatabaseCount('payroll_time_entries', 1);
+        }
     }
 
     public function test_zero_minute_attendance_is_rejected_and_does_not_count_as_a_working_day(): void
