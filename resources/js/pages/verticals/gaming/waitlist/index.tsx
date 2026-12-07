@@ -449,6 +449,7 @@ export default function GamingWaitlist() {
                             <div className="relative min-w-[15rem] flex-1">
                                 <Search className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
                                 <input
+                                    aria-label="جست‌وجو در صف انتظار گیم‌نت"
                                     value={query}
                                     onChange={(event) =>
                                         setQuery(event.target.value)
@@ -458,6 +459,7 @@ export default function GamingWaitlist() {
                                 />
                             </div>
                             <select
+                                aria-label="فیلتر وضعیت صف انتظار"
                                 value={filter}
                                 onChange={(event) =>
                                     setFilter(event.target.value)
@@ -560,6 +562,7 @@ export default function GamingWaitlist() {
                                             props.canManage && (
                                                 <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
                                                     <select
+                                                        aria-label={`انتخاب ایستگاه نوبت ${entry.id}`}
                                                         value={
                                                             stations[
                                                                 entry.id
@@ -629,6 +632,7 @@ export default function GamingWaitlist() {
                                             props.canManage && (
                                                 <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
                                                     <select
+                                                        aria-label={`انتخاب تعرفه نوبت ${entry.id}`}
                                                         value={
                                                             tariffs[entry.id] ??
                                                             ''
@@ -700,6 +704,7 @@ export default function GamingWaitlist() {
                                             props.canManage && (
                                                 <div className="flex gap-2">
                                                     <input
+                                                        aria-label={`دلیل لغو نوبت ${entry.id}`}
                                                         maxLength={500}
                                                         value={
                                                             reasons[entry.id] ??
