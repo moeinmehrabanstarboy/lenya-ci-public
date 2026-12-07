@@ -1613,6 +1613,7 @@ class FinancialDocumentService
                 'cheques.direction',
                 'cheques.amount',
                 'cheques.currency',
+                'cheques.exchange_rate',
                 'cheques.financial_account_id',
                 'cheques.branch_id',
             ])
@@ -1675,14 +1676,40 @@ class FinancialDocumentService
                 $absoluteBankAmount = str_starts_with($bankAmount, '-')
                     ? substr($bankAmount, 1)
                     : $bankAmount;
-                $matchingCheques = $candidates->filter(static fn (object $cheque): bool => (int) $cheque->financial_account_id === (int) $transaction->financial_account_id
-                    && ($transaction->account_branch_id === null
-                        || (int) ($cheque->branch_id ?? 0) === (int) $transaction->account_branch_id)
-                    && strtoupper((string) $cheque->currency) === strtoupper((string) $transaction->currency)
-                    && Decimal::compare((string) $cheque->amount, $absoluteBankAmount) === 0
-                    && (($cheque->direction === 'incoming' && $bankIsCredit)
-                        || ($cheque->direction === 'outgoing' && ! $bankIsCredit))
-                );
+                $matchingCheques = $candidates->filter(function (object $cheque) use (
+                    $transaction,
+                    $organization,
+                    $bankIsCredit,
+                    $absoluteBankAmount,
+                ): bool {
+                    if ((int) $cheque->financial_account_id !== (int) $transaction->financial_account_id
+                        || ($transaction->account_branch_id !== null
+                            && (int) ($cheque->branch_id ?? 0) !== (int) $transaction->account_branch_id)
+                        || !(($cheque->direction === 'incoming' && $bankIsCredit)
+                            || ($cheque->direction === 'outgoing' && ! $bankIsCredit))) {
+                        return false;
+                    }
+
+                    $chequeCurrency = strtoupper((string) $cheque->currency);
+                    $bankCurrency = strtoupper((string) $transaction->currency);
+                    if ($chequeCurrency === $bankCurrency) {
+                        $expectedBankAmount = (string) $cheque->amount;
+                    } elseif ($bankCurrency === strtoupper((string) $organization->currency)) {
+                        try {
+                            $expectedBankAmount = $this->baseAmount(
+                                (string) $cheque->amount,
+                                (string) $cheque->exchange_rate,
+                                $organization,
+                            );
+                        } catch (\\Throwable) {
+                            return false;
+                        }
+                    } else {
+                        return false;
+                    }
+
+                    return Decimal::compare($expectedBankAmount, $absoluteBankAmount) === 0;
+                });
                 $chequeMatchable = $matchingCheques->count() === 1;
                 $currency = strtoupper((string) $transaction->currency);
                 $currencyPrecision = $currency === strtoupper((string) $organization->currency)
