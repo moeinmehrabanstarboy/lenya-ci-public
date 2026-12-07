@@ -118,20 +118,20 @@ jobs:
           fi
           echo "needs_commit=$needs_commit" >> "$GITHUB_OUTPUT"
 
-          mkdir -p .assistant4-format-output/tests/Frontend/Assistant4
-          mkdir -p .assistant4-format-output/tests/Frontend/BusinessVerticals
-          cp "$assistant4_path" .assistant4-format-output/tests/Frontend/Assistant4/
-          cp "$verticals_path" .assistant4-format-output/tests/Frontend/BusinessVerticals/
-          printf '%s\n' "$base_head_sha" > .assistant4-format-output/BASE_HEAD_SHA
-          printf '%s\n' "$base_tree_sha" > .assistant4-format-output/BASE_TREE_SHA
-          printf '%s\n' "$assistant4_blob_sha" > .assistant4-format-output/BASE_ASSISTANT4_BLOB_SHA
-          printf '%s\n' "$verticals_blob_sha" > .assistant4-format-output/BASE_VERTICALS_BLOB_SHA
+          mkdir -p assistant4-format-output/tests/Frontend/Assistant4
+          mkdir -p assistant4-format-output/tests/Frontend/BusinessVerticals
+          cp "$assistant4_path" assistant4-format-output/tests/Frontend/Assistant4/
+          cp "$verticals_path" assistant4-format-output/tests/Frontend/BusinessVerticals/
+          printf '%s\n' "$base_head_sha" > assistant4-format-output/BASE_HEAD_SHA
+          printf '%s\n' "$base_tree_sha" > assistant4-format-output/BASE_TREE_SHA
+          printf '%s\n' "$assistant4_blob_sha" > assistant4-format-output/BASE_ASSISTANT4_BLOB_SHA
+          printf '%s\n' "$verticals_blob_sha" > assistant4-format-output/BASE_VERTICALS_BLOB_SHA
 
       - name: Upload formatted Assistant 4 contract files
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: assistant-4-formatted-contracts-${{ github.run_id }}
-          path: .assistant4-format-output/
+          path: assistant4-format-output/
           if-no-files-found: error
           retention-days: 3
 
@@ -148,7 +148,7 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: assistant-4-formatted-contracts-${{ github.run_id }}
-          path: .assistant4-format-output
+          path: assistant4-format-output
 
       - name: Create one guarded formatting commit and rerun checks
         env:
@@ -160,7 +160,7 @@ jobs:
           set -euo pipefail
           test "$GITHUB_HEAD_REF" = "assistant-4-operations-vertical-ux"
 
-          root=".assistant4-format-output"
+          root="assistant4-format-output"
           assistant4_path="tests/Frontend/Assistant4/vertical-ux-contract.test.mjs"
           verticals_path="tests/Frontend/BusinessVerticals/vertical-contract.test.mjs"
           test -s "$root/$assistant4_path"
