@@ -10,7 +10,6 @@ use App\Services\Subscriptions\EntitlementService;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -29,7 +28,7 @@ final class CreateSalesTaxInvoiceSnapshot
         Workspace $workspace,
         User $actor,
         int $saleOrderId,
-        ?int $fiscalMemoryId = null,
+        int $fiscalMemoryId,
     ): int
     {
         $tenant = $this->currentTenant->require();
@@ -281,85 +280,50 @@ final class CreateSalesTaxInvoiceSnapshot
                 ]);
             }
 
-            $profile = null;
-            $fiscalMemory = null;
-            $taxpayer = null;
+            $fiscalMemory = TaxFiscalMemory::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey($fiscalMemoryId)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            if ($fiscalMemoryId !== null) {
-                $fiscalMemory = TaxFiscalMemory::query()
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $lockedWorkspace->getKey())
-                    ->whereKey($fiscalMemoryId)
-                    ->lockForUpdate()
-                    ->firstOrFail();
+            if ($fiscalMemory->branch_id !== null
+                && (int) $fiscalMemory->branch_id !== (int) ($branchId ?? 0)) {
+                throw ValidationException::withMessages([
+                    'fiscal_memory_id' => 'حافظه مالیاتی انتخاب‌شده متعلق به شعبه این فروش نیست.',
+                ]);
+            }
 
-                if ($fiscalMemory->branch_id !== null
-                    && (int) $fiscalMemory->branch_id !== (int) ($branchId ?? 0)) {
-                    throw ValidationException::withMessages([
-                        'fiscal_memory_id' => 'حافظه مالیاتی انتخاب‌شده متعلق به شعبه این فروش نیست.',
-                    ]);
-                }
+            if ($fiscalMemory->branch_id === null && ! in_array($role, ['owner', 'admin'], true)) {
+                abort(403, 'حافظه مالیاتی در سطح Workspace فقط توسط مالک یا مدیر قابل استفاده است.');
+            }
 
-                if ($fiscalMemory->branch_id === null && ! in_array($role, ['owner', 'admin'], true)) {
-                    abort(403, 'حافظه مالیاتی در سطح Workspace فقط توسط مالک یا مدیر قابل استفاده است.');
-                }
+            if ($fiscalMemory->status !== 'active'
+                || $fiscalMemory->verified_by === null
+                || $fiscalMemory->verified_at === null) {
+                throw ValidationException::withMessages([
+                    'fiscal_memory_id' => 'حافظه مالیاتی باید ابتدا توسط مالک یا مدیر تأیید داخلی شود.',
+                ]);
+            }
 
-                if ($fiscalMemory->status !== 'active'
-                    || $fiscalMemory->verified_by === null
-                    || $fiscalMemory->verified_at === null) {
-                    throw ValidationException::withMessages([
-                        'fiscal_memory_id' => 'حافظه مالیاتی باید ابتدا توسط مالک یا مدیر تأیید داخلی شود.',
-                    ]);
-                }
+            $taxpayer = TaxpayerProfile::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey($fiscalMemory->taxpayer_profile_id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-                $taxpayer = TaxpayerProfile::query()
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $lockedWorkspace->getKey())
-                    ->whereKey($fiscalMemory->taxpayer_profile_id)
-                    ->firstOrFail();
-
-                if ($taxpayer->status !== 'active'
-                    || $taxpayer->verified_by === null
-                    || $taxpayer->verified_at === null) {
-                    throw ValidationException::withMessages([
-                        'taxpayer' => 'پروفایل مؤدی باید ابتدا توسط مالک یا مدیر تأیید داخلی شود.',
-                    ]);
-                }
-            } else {
-                if ($branchId !== null) {
-                    $profile = DB::table('tax_invoice_profiles')
-                        ->where('tenant_id', $tenant->getKey())
-                        ->where('workspace_id', $lockedWorkspace->getKey())
-                        ->where('scope_key', 'branch:'.$branchId)
-                        ->where('environment', 'sandbox')
-                        ->where('status', 'ready_for_sandbox')
-                        ->where('provider_key', 'unconfigured')
-                        ->first();
-                }
-
-                if (! $profile && in_array($role, ['owner', 'admin'], true)) {
-                    $profile = DB::table('tax_invoice_profiles')
-                        ->where('tenant_id', $tenant->getKey())
-                        ->where('workspace_id', $lockedWorkspace->getKey())
-                        ->where('scope_key', 'workspace')
-                        ->where('environment', 'sandbox')
-                        ->where('status', 'ready_for_sandbox')
-                        ->where('provider_key', 'unconfigured')
-                        ->first();
-                }
-
-                if (! $profile) {
-                    throw ValidationException::withMessages([
-                        'tax_profile' => 'برای این شعبه پروفایل مالیاتی تأییدشده داخلی و آماده Sandbox وجود ندارد.',
-                    ]);
-                }
+            if ($taxpayer->status !== 'active'
+                || $taxpayer->verified_by === null
+                || $taxpayer->verified_at === null) {
+                throw ValidationException::withMessages([
+                    'taxpayer' => 'پروفایل مؤدی باید ابتدا توسط مالک یا مدیر تأیید داخلی شود.',
+                ]);
             }
 
             $invoiceUid = (string) Str::uuid();
             $payload = [
-                'snapshot_schema' => $fiscalMemory === null
-                    ? 'lenya.tax_invoice_snapshot.v1'
-                    : 'lenya.tax_invoice_snapshot.v2',
+                'snapshot_schema' => 'lenya.tax_invoice_snapshot.v2',
                 'official_provider_schema' => false,
                 'provider_key' => 'unconfigured',
                 'environment' => 'sandbox',
@@ -373,26 +337,15 @@ final class CreateSalesTaxInvoiceSnapshot
                     'branch_id' => $branchId,
                     'ledger_entry_id' => (int) $order->ledger_entry_id,
                 ],
-                'seller' => $fiscalMemory === null
-                    ? [
-                        'profile_id' => (int) $profile->id,
-                        'legal_name' => (string) $profile->seller_legal_name,
-                        'taxpayer_identifier' => $this->decryptProfileIdentifier((string) $profile->taxpayer_identifier),
-                        'terminal_id' => $this->decryptProfileIdentifier((string) $profile->terminal_id),
-                        'economic_code' => $profile->economic_code === null
-                            ? null
-                            : $this->decryptProfileIdentifier((string) $profile->economic_code),
-                        'environment' => (string) $profile->environment,
-                    ]
-                    : [
-                        'taxpayer_profile_id' => (int) $taxpayer->getKey(),
-                        'legal_name' => (string) $taxpayer->seller_legal_name,
-                        'taxpayer_identifier' => $taxpayer->taxpayer_identifier,
-                        'economic_code' => $taxpayer->economic_code,
-                        'fiscal_memory_id' => (int) $fiscalMemory->getKey(),
-                        'fiscal_memory_identifier' => $fiscalMemory->fiscal_memory_identifier,
-                        'environment' => 'internal_only',
-                    ],
+                'seller' => [
+                    'taxpayer_profile_id' => (int) $taxpayer->getKey(),
+                    'legal_name' => (string) $taxpayer->seller_legal_name,
+                    'taxpayer_identifier' => $taxpayer->taxpayer_identifier,
+                    'economic_code' => $taxpayer->economic_code,
+                    'fiscal_memory_id' => (int) $fiscalMemory->getKey(),
+                    'fiscal_memory_identifier' => $fiscalMemory->fiscal_memory_identifier,
+                    'environment' => 'internal_only',
+                ],
                 'buyer' => [
                     'party_id' => (int) $order->party_id,
                     'display_name' => (string) $order->customer_name,
@@ -414,37 +367,23 @@ final class CreateSalesTaxInvoiceSnapshot
                 ],
             ];
 
-            if ($fiscalMemory !== null) {
-                $document = $this->documents->execute(
-                    $lockedWorkspace,
-                    $actor,
-                    (int) $fiscalMemory->getKey(),
-                    $branchId,
-                    'sale_order',
-                    $saleOrderId,
-                    $snapshotRevision,
-                    $invoiceUid,
-                    $payload,
-                );
-                $documentPayload = json_decode(
-                    (string) $document->payload_ciphertext,
-                    true,
-                    512,
-                    JSON_THROW_ON_ERROR,
-                );
-
-                return $this->queue->execute(
-                    $lockedWorkspace,
-                    $actor,
-                    $branchId,
-                    'sale_order',
-                    $saleOrderId,
-                    $invoiceUid,
-                    $idempotencyKey,
-                    $documentPayload,
-                    (int) $document->getKey(),
-                );
-            }
+            $document = $this->documents->execute(
+                $lockedWorkspace,
+                $actor,
+                (int) $fiscalMemory->getKey(),
+                $branchId,
+                'sale_order',
+                $saleOrderId,
+                $snapshotRevision,
+                $invoiceUid,
+                $payload,
+            );
+            $documentPayload = json_decode(
+                (string) $document->payload_ciphertext,
+                true,
+                512,
+                JSON_THROW_ON_ERROR,
+            );
 
             return $this->queue->execute(
                 $lockedWorkspace,
@@ -454,25 +393,10 @@ final class CreateSalesTaxInvoiceSnapshot
                 $saleOrderId,
                 $invoiceUid,
                 $idempotencyKey,
-                $payload,
+                $documentPayload,
+                (int) $document->getKey(),
             );
         });
     }
 
-    private function decryptProfileIdentifier(string $ciphertext): string
-    {
-        if ($ciphertext === '') {
-            throw ValidationException::withMessages([
-                'tax_profile' => 'شناسه الزامی پروفایل مالیاتی خالی است؛ Snapshot ساخته نشد.',
-            ]);
-        }
-
-        try {
-            return Crypt::decryptString($ciphertext);
-        } catch (\Throwable) {
-            throw ValidationException::withMessages([
-                'tax_profile' => 'شناسه رمزنگاری‌شده پروفایل مالیاتی معتبر نیست؛ Snapshot متوقف شد.',
-            ]);
-        }
-    }
 }
