@@ -953,11 +953,17 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                             );
                                         const selectedMemory =
                                             selectedFiscalMemoryByOrder[order.id] ?? '';
+                                        const selectedFiscalMemoryId =
+                                            selectedMemory === '' ? null : Number(selectedMemory);
                                         const canCreateSnapshot =
-                                            selectedMemory !== '' &&
+                                            selectedFiscalMemoryId !== null &&
                                             availableMemories.some(
-                                                (memory) => String(memory.id) === selectedMemory,
+                                                (memory) => memory.id === selectedFiscalMemoryId,
                                             );
+                                        const showMemoryRequired =
+                                            props.canManage && availableMemories.length === 0;
+                                        const showMemorySelector =
+                                            props.canManage && availableMemories.length > 0;
 
                                         return (
                                             <tr
@@ -982,14 +988,12 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                     {order.postedAt ?? '—'}
                                                 </td>
                                                 <td className="min-w-[14rem] space-y-2 p-3">
-                                                    {props.canManage &&
-                                                    availableMemories.length === 0 ? (
-                                                        <p className="rounded-md border border-dashed p-2 text-xs leading-5 text-muted-foreground">
+                                                    {showMemoryRequired ? (
+                                                        <p className="rounded-md border border-dashed p-2 text-xs leading-5">
                                                             برای تهیه سند، ابتدا یک حافظه مالیاتی فعال و تأییدشده برای این شعبه ثبت کنید.
                                                         </p>
                                                     ) : null}
-                                                    {props.canManage &&
-                                                    availableMemories.length > 0 ? (
+                                                    {showMemorySelector ? (
                                                         <label className="block space-y-1">
                                                             <span className="text-xs font-medium text-muted-foreground">
                                                                 حافظه مالیاتی برای سند داخلی
@@ -1035,10 +1039,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                                         order.id +
                                                                         '/snapshot',
                                                                     {
-                                                                        fiscal_memory_id:
-                                                                            selectedMemory !== ''
-                                                                                ? Number(selectedMemory)
-                                                                                : null,
+                                                                        fiscal_memory_id: selectedFiscalMemoryId,
                                                                     },
                                                                     {
                                                                         preserveScroll: true,
