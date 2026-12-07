@@ -54,13 +54,25 @@ Route::middleware($dashboardMiddleware)
         Route::post('/tax-invoices/registry/taxpayers', [WorkspaceTaxRegistrationController::class, 'storeTaxpayer'])
             ->middleware('throttle:10,1')
             ->name('workspaces.tax-invoices.registry.taxpayers.store');
+        Route::post('/tax-invoices/registry/taxpayers/{taxpayer}/verify', [WorkspaceTaxRegistrationController::class, 'verifyTaxpayer'])
+            ->whereNumber('taxpayer')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.registry.taxpayers.verify');
         Route::post('/tax-invoices/registry/fiscal-memories', [WorkspaceTaxRegistrationController::class, 'storeFiscalMemory'])
             ->middleware('throttle:10,1')
             ->name('workspaces.tax-invoices.registry.memories.store');
+        Route::post('/tax-invoices/registry/fiscal-memories/{memory}/verify', [WorkspaceTaxRegistrationController::class, 'verifyFiscalMemory'])
+            ->whereNumber('memory')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.registry.memories.verify');
         Route::post('/tax-invoices/registry/fiscal-memories/{memory}/credentials', [WorkspaceTaxRegistrationController::class, 'storeCredentialReference'])
             ->whereNumber('memory')
             ->middleware('throttle:5,1')
             ->name('workspaces.tax-invoices.registry.credentials.store');
+        Route::post('/tax-invoices/registry/credentials/{credential}/activate', [WorkspaceTaxRegistrationController::class, 'activateCredential'])
+            ->whereNumber('credential')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.registry.credentials.activate');
         Route::post('/tax-invoices/registry/credentials/{credential}/revoke', [WorkspaceTaxRegistrationController::class, 'revokeCredential'])
             ->whereNumber('credential')
             ->middleware('throttle:5,1')
