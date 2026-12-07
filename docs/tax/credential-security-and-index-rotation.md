@@ -45,8 +45,9 @@ Use overlapping key versions; never replace the only key in one step.
 1. Add the new key version to `TAX_IDENTIFIER_INDEX_KEYS` while retaining the old key.
 2. Set `TAX_IDENTIFIER_INDEX_CURRENT_VERSION` to the new version and deploy the same key map to every application/worker node.
 3. Run `php artisan tax:rebuild-identifier-indexes --batch=100`. The command decrypts existing stored identifiers in memory, adds a digest for every configured key version, and does not output identifiers or secret values.
-4. Confirm the command completed successfully and that application nodes and queue workers have the same key map.
-5. In a separate deployment, remove the old key only after the rebuild has completed for all taxpayer and fiscal-memory records and no old application node remains.
+4. Registration now fails closed if any existing record in the affected Workspace lacks the current key version. Resolve any rebuild failure before creating more taxpayer or fiscal-memory records.
+5. Confirm the command completed successfully and that application nodes and queue workers have the same key map.
+6. In a separate deployment, remove the old key only after the rebuild has completed for all taxpayer and fiscal-memory records and no old application node remains.
 
 If the command fails on a duplicate digest, a decryption error or a missing key, do not remove the old key and do not bypass the uniqueness check. Investigate the affected record using an authorized, private operational process.
 
