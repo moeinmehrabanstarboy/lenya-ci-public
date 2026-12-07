@@ -1,0 +1,204 @@
+<?php
+
+namespace App\Services\Tax;
+
+use App\Models\TaxCredential;
+use App\Models\TaxFiscalMemory;
+use App\Models\TaxpayerProfile;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Throwable;
+
+final class ActivateTaxCredential
+{
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly TaxWorkspaceAccess $access,
+        private readonly TaxCredentialProviderRegistry $providers,
+        private readonly TaxCredentialCertificateValidator $certificateValidator,
+        private readonly RecordAuditEvent $audit,
+    ) {}
+
+    public function execute(
+        Workspace $workspace,
+        User $actor,
+        int $credentialId,
+    ): TaxCredential {
+        $preflight = DB::transaction(function () use ($workspace, $actor, $credentialId): TaxCredential {
+            $tenant = $this->currentTenant->require();
+
+            $candidate = TaxCredential::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey($credentialId)
+                ->firstOrFail();
+
+            $memoryCandidate = TaxFiscalMemory::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey($candidate->fiscal_memory_id)
+                ->firstOrFail();
+
+            $context = $this->access->requireManage(
+                $workspace,
+                $actor,
+                $memoryCandidate->branch_id === null ? null : (int) $memoryCandidate->branch_id,
+                true,
+            );
+
+            $credential = TaxCredential::query()
+                ->where('tenant_id', $context['tenant']->getKey())
+                ->where('workspace_id', $context['workspace']->getKey())
+                ->whereKey($credentialId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $memory = TaxFiscalMemory::query()
+                ->where('tenant_id', $context['tenant']->getKey())
+                ->where('workspace_id', $context['workspace']->getKey())
+                ->whereKey($credential->fiscal_memory_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $taxpayer = TaxpayerProfile::query()
+                ->where('tenant_id', $context['tenant']->getKey())
+                ->where('workspace_id', $context['workspace']->getKey())
+                ->whereKey($memory->taxpayer_profile_id)
+                ->firstOrFail();
+
+            if ($credential->status === 'active') {
+                return $credential;
+            }
+
+            if ($credential->status !== 'draft'
+                || $credential->revoked_at !== null
+                || ! filled($credential->secret_reference)
+                || ! filled($credential->public_certificate_fingerprint)) {
+                throw ValidationException::withMessages([
+                    'credential' => 'اعتبارنامه پیش‌نویس باید دارای ارجاع Secret Manager و اثر انگشت گواهی باشد.',
+                ]);
+            }
+
+            if ($memory->status !== 'active' || $taxpayer->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'credential' => 'پیش از فعال‌سازی اعتبارنامه، مؤدی و حافظه مالیاتی باید تأیید داخلی شده باشند.',
+                ]);
+            }
+
+            return $credential;
+        });
+
+        if ($preflight->status === 'active') {
+            return $preflight;
+        }
+
+        $provider = $this->providers->resolve((string) $preflight->secret_provider);
+
+        try {
+            $certificate = $provider->publicCertificate($preflight);
+        } catch (Throwable) {
+            throw new RuntimeException('The tax credential provider could not retrieve its public certificate.');
+        }
+
+        $this->certificateValidator->assertMatches($preflight, $certificate);
+
+        return DB::transaction(function () use (
+            $workspace,
+            $actor,
+            $credentialId,
+            $preflight,
+            $certificate,
+        ): TaxCredential {
+            $tenant = $this->currentTenant->require();
+
+            $candidate = TaxCredential::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey($credentialId)
+                ->firstOrFail();
+
+            $memoryCandidate = TaxFiscalMemory::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey($candidate->fiscal_memory_id)
+                ->firstOrFail();
+
+            $context = $this->access->requireManage(
+                $workspace,
+                $actor,
+                $memoryCandidate->branch_id === null ? null : (int) $memoryCandidate->branch_id,
+                true,
+            );
+
+            $credential = TaxCredential::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $context['workspace']->getKey())
+                ->whereKey($credentialId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $memory = TaxFiscalMemory::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $context['workspace']->getKey())
+                ->whereKey($credential->fiscal_memory_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $taxpayer = TaxpayerProfile::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $context['workspace']->getKey())
+                ->whereKey($memory->taxpayer_profile_id)
+                ->firstOrFail();
+
+            if ($credential->status === 'active') {
+                return $credential;
+            }
+
+            if ($credential->status !== 'draft'
+                || $credential->revoked_at !== null
+                || $memory->status !== 'active'
+                || $taxpayer->status !== 'active'
+                || ! hash_equals((string) $credential->secret_provider, (string) $preflight->secret_provider)
+                || ! hash_equals((string) $credential->secret_reference, (string) $preflight->secret_reference)
+                || ! hash_equals(
+                    strtolower((string) $credential->public_certificate_fingerprint),
+                    strtolower((string) $preflight->public_certificate_fingerprint),
+                )) {
+                throw ValidationException::withMessages([
+                    'credential' => 'اطلاعات یا وضعیت اعتبارنامه هنگام بررسی تغییر کرده است؛ فعال‌سازی دوباره انجام دهید.',
+                ]);
+            }
+
+            $this->certificateValidator->assertMatches($credential, $certificate);
+
+            $credential->forceFill([
+                'status' => 'active',
+                'activated_at' => now(),
+                'activated_by' => $actor->getKey(),
+                'updated_by' => $actor->getKey(),
+            ])->save();
+
+            $this->audit->execute(
+                $tenant,
+                $context['workspace'],
+                $actor,
+                'tax.credential.activated',
+                (int) $credential->getKey(),
+                [
+                    'fiscal_memory_id' => (int) $memory->getKey(),
+                    'secret_provider' => (string) $credential->secret_provider,
+                    'certificate_fingerprint' => strtolower((string) $credential->public_certificate_fingerprint),
+                    'status' => 'active',
+                    'activation_method' => 'provider_certificate_verified',
+                ],
+            );
+
+            return $credential->refresh();
+        });
+    }
+}
