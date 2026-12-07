@@ -22,6 +22,7 @@ final class TaxCredentialSigningService
         private readonly CurrentTenant $currentTenant,
         private readonly TaxWorkspaceAccess $access,
         private readonly TaxCredentialCertificateValidator $certificateValidator,
+        private readonly TaxCredentialProviderRegistry $providers,
         private readonly RecordAuditEvent $audit,
     ) {}
 
@@ -172,24 +173,7 @@ final class TaxCredentialSigningService
             );
         });
 
-        $providers = config('tax.credential_providers', []);
-        $providerClass = is_array($providers)
-            ? ($providers[$credential->secret_provider] ?? null)
-            : null;
-
-        if (! is_string($providerClass)
-            || ! class_exists($providerClass)
-            || ! is_subclass_of($providerClass, TaxCredentialProvider::class)) {
-            throw new RuntimeException(
-                'The configured tax credential provider is unavailable; signing is disabled.',
-            );
-        }
-
-        $provider = app($providerClass);
-
-        if (! $provider instanceof TaxCredentialProvider) {
-            throw new RuntimeException('The configured tax credential provider is invalid.');
-        }
+        $provider = $this->providers->resolve((string) $credential->secret_provider);
 
         return [$credential, $provider, $tenant, $workspace, $memory];
     }
