@@ -231,7 +231,8 @@ export default function GamingLiveOperations() {
     const [serviceName, setServiceName] = useState('');
     const [serviceCategory, setServiceCategory] = useState('drink');
     const [serviceCatalogSearch, setServiceCatalogSearch] = useState('');
-    const [serviceCatalogCategoryFilter, setServiceCatalogCategoryFilter] = useState('all');
+    const [serviceCatalogCategoryFilter, setServiceCatalogCategoryFilter] =
+        useState('all');
     const [serviceUnitName, setServiceUnitName] = useState('عدد');
     const [servicePrice, setServicePrice] = useState('');
     const [sessionService, setSessionService] = useState<
@@ -268,10 +269,19 @@ export default function GamingLiveOperations() {
     );
     const filteredCatalogServices = catalogServices.filter((service) => {
         const query = serviceCatalogSearch.trim().toLocaleLowerCase();
-        const searchable = [service.code, service.name, service.category, service.unit_name];
+        const searchable = [
+            service.code,
+            service.name,
+            service.category,
+            service.unit_name,
+        ];
         return (
-            (serviceCatalogCategoryFilter === 'all' || service.category === serviceCatalogCategoryFilter) &&
-            (!query || searchable.some((value) => value.toLocaleLowerCase().includes(query)))
+            (serviceCatalogCategoryFilter === 'all' ||
+                service.category === serviceCatalogCategoryFilter) &&
+            (!query ||
+                searchable.some((value) =>
+                    value.toLocaleLowerCase().includes(query),
+                ))
         );
     });
 
@@ -1613,39 +1623,77 @@ export default function GamingLiveOperations() {
                                                 type="search"
                                                 aria-label="جست‌وجوی خدمات جانبی"
                                                 value={serviceCatalogSearch}
-                                                onChange={(event) => setServiceCatalogSearch(event.target.value)}
-                                                className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                onChange={(event) =>
+                                                    setServiceCatalogSearch(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                             />
                                         </label>
                                         <label className="grid gap-1 text-sm">
                                             دسته‌بندی خدمت
                                             <select
                                                 aria-label="فیلتر دسته‌بندی خدمات"
-                                                value={serviceCatalogCategoryFilter}
-                                                onChange={(event) => setServiceCatalogCategoryFilter(event.target.value)}
-                                                className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                value={
+                                                    serviceCatalogCategoryFilter
+                                                }
+                                                onChange={(event) =>
+                                                    setServiceCatalogCategoryFilter(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                             >
-                                                <option value="all">همه دسته‌ها</option>
-                                                <option value="drink">نوشیدنی</option>
-                                                <option value="food">خوراکی</option>
-                                                <option value="accessory">لوازم جانبی</option>
-                                                <option value="rental">اجاره</option>
-                                                <option value="other">سایر</option>
+                                                <option value="all">
+                                                    همه دسته‌ها
+                                                </option>
+                                                <option value="drink">
+                                                    نوشیدنی
+                                                </option>
+                                                <option value="food">
+                                                    خوراکی
+                                                </option>
+                                                <option value="accessory">
+                                                    لوازم جانبی
+                                                </option>
+                                                <option value="rental">
+                                                    اجاره
+                                                </option>
+                                                <option value="other">
+                                                    سایر
+                                                </option>
                                             </select>
                                         </label>
                                     </div>
                                     <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <p role="status" aria-live="polite" aria-atomic="true" className="text-xs text-muted-foreground">
-                                            {filteredCatalogServices.length.toLocaleString('fa-IR')} از {catalogServices.length.toLocaleString('fa-IR')} خدمت
+                                        <p
+                                            role="status"
+                                            aria-live="polite"
+                                            aria-atomic="true"
+                                            className="text-xs text-muted-foreground"
+                                        >
+                                            {filteredCatalogServices.length.toLocaleString(
+                                                'fa-IR',
+                                            )}{' '}
+                                            از{' '}
+                                            {catalogServices.length.toLocaleString(
+                                                'fa-IR',
+                                            )}{' '}
+                                            خدمت
                                         </p>
-                                        {(serviceCatalogSearch || serviceCatalogCategoryFilter !== 'all') && (
+                                        {(serviceCatalogSearch ||
+                                            serviceCatalogCategoryFilter !==
+                                                'all') && (
                                             <Button
                                                 type="button"
                                                 size="sm"
                                                 variant="outline"
                                                 onClick={() => {
                                                     setServiceCatalogSearch('');
-                                                    setServiceCatalogCategoryFilter('all');
+                                                    setServiceCatalogCategoryFilter(
+                                                        'all',
+                                                    );
                                                 }}
                                             >
                                                 پاک‌کردن جست‌وجو و فیلترها
@@ -1654,16 +1702,26 @@ export default function GamingLiveOperations() {
                                     </div>
                                     {filteredCatalogServices.length === 0 ? (
                                         <div className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
-                                            <p>{catalogServices.length === 0 ? 'خدمت جانبی ثبت نشده است.' : 'خدمتی با این جست‌وجو یا دسته‌بندی پیدا نشد.'}</p>
-                                            {(serviceCatalogSearch || serviceCatalogCategoryFilter !== 'all') && (
+                                            <p>
+                                                {catalogServices.length === 0
+                                                    ? 'خدمت جانبی ثبت نشده است.'
+                                                    : 'خدمتی با این جست‌وجو یا دسته‌بندی پیدا نشد.'}
+                                            </p>
+                                            {(serviceCatalogSearch ||
+                                                serviceCatalogCategoryFilter !==
+                                                    'all') && (
                                                 <Button
                                                     type="button"
                                                     size="sm"
                                                     variant="outline"
                                                     className="mt-3"
                                                     onClick={() => {
-                                                        setServiceCatalogSearch('');
-                                                        setServiceCatalogCategoryFilter('all');
+                                                        setServiceCatalogSearch(
+                                                            '',
+                                                        );
+                                                        setServiceCatalogCategoryFilter(
+                                                            'all',
+                                                        );
                                                     }}
                                                 >
                                                     پاک‌کردن جست‌وجو و فیلترها
