@@ -50,13 +50,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git fetch --no-tags origin development
-          merge_base="$(git merge-base origin/development HEAD)"
-          mapfile -t changed_php < <(git diff --name-only "$merge_base"...HEAD -- '*.php')
+          git fetch --no-tags origin refs/heads/development:refs/remotes/origin/development
+          merge_base="$(git merge-base refs/remotes/origin/development HEAD)"
+          mapfile -t changed_files < <(git diff --name-only "$merge_base"...HEAD)
+          changed_php=()
+          for file in "${changed_files[@]}"; do
+            if [[ "$file" == *.php ]]; then
+              changed_php+=("$file")
+            fi
+          done
+          printf 'Changed PHP files selected for Pint: %s\n' "${#changed_php[@]}"
           if [ "${#changed_php[@]}" -gt 0 ]; then
+            printf '%s\n' "${changed_php[@]}"
             vendor/bin/pint --test "${changed_php[@]}"
           else
-            echo "No changed PHP files require Pint verification."
+            echo "No PHP files differ from the development merge base."
           fi
 
       - name: Prepare Laravel environment
