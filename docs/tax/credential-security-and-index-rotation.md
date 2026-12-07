@@ -91,3 +91,13 @@ The migration `2026_12_07_150000_add_tax_registry_verification_metadata.php` add
 ## Protocol execution kill switches
 
 `TAX_PROTOCOL_SIGNING_ENABLED` and `TAX_PROTOCOL_SUBMISSION_ENABLED` default to `false` in both configuration and `.env.example`. The signing service refuses to call a provider while signing is disabled, even if a provider class is configured. Do not enable either flag until the current issuing-authority contract, certificate trust/revocation policy, versioned protocol adapter and authorized Sandbox test plan have been reviewed and approved. Provider certificate retrieval for activation is separate from signing and does not enable invoice transmission.
+
+
+## Additional signing and payload hardening
+
+- A credential reference must include an expected SHA-256 public-certificate fingerprint (64 hexadecimal characters). Registration cannot create a credential that has no expected certificate identity.
+- Certificate retrieval accepts exactly one public X.509 certificate and rejects certificate bundles, private-key PEM blocks and oversized responses. Fingerprint and validity are checked; CA-chain, revocation-list/OCSP and protocol-specific trust checks remain blocked pending the official authority policy.
+- Before signing, the provider certificate is checked. After the provider returns a signature, the public certificate is fetched and checked again. The service then locks the workspace and rechecks the credential, parent fiscal memory, taxpayer attestation, branch scope, actor permission and credential reference before returning the signature. A revocation or provider-side key rotation during the operation causes the signature to be discarded.
+- Signing also requires the explicit `TAX_PROTOCOL_SIGNING_ENABLED` flag. Its default is `false`; tests enable it only for isolated fake-provider cases.
+- `TaxPayloadSafetyGuard` is applied to both immutable internal documents and Outbox payloads. It recursively rejects private-key fields, Secret Manager references, password/API-key/access-token fields and private-key PEM material, including nested objects and JSON-encoded values. Encryption at rest is not treated as permission to persist private-key material.
+- Credential UI displays expired status based on the registered validity end date even before a scheduled status refresh. Revocation supports explicit reasons, including `key_rotation`.
