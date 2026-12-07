@@ -315,6 +315,15 @@ final class TaxMoadianV11Client
             throw new RuntimeException('Direct Moadian transmission is disabled by configuration.');
         }
 
+        if (! (bool) config('tax.self_tsp.protocol_approved', false)) {
+            throw new RuntimeException('The current official Self-TSP protocol has not been approved for transmission.');
+        }
+
+        if (config('tax.self_tsp.environment', 'sandbox') === 'production'
+            && ! (bool) config('tax.self_tsp.production_approved', false)) {
+            throw new RuntimeException('Production Self-TSP transmission requires separate explicit approval.');
+        }
+
         if (! $this->keyProvider->isAvailable()) {
             throw new RuntimeException('The external tax signing-key provider is unavailable; transmission was stopped.');
         }
