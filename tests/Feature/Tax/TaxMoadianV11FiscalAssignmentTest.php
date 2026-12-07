@@ -2,20 +2,20 @@
 
 namespace Tests\Feature\Tax;
 
+use App\Jobs\Tax\DispatchTaxInvoiceSubmission;
 use App\Models\Plan;
 use App\Models\TaxCredential;
 use App\Models\TaxFiscalMemory;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Jobs\Tax\DispatchTaxInvoiceSubmission;
 use App\Services\Tax\AssignTaxInvoiceSubmissionFiscalMemory;
 use App\Services\Tax\ClaimTaxInvoiceOutboxDispatch;
 use App\Services\Tax\CreateTaxFiscalMemory;
+use App\Services\Tax\Credentials\TaxCertificateInspector;
+use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Services\Tax\MarkTaxInvoiceAttemptDispatched;
 use App\Services\Tax\RecordTaxInvoiceAttemptReceipt;
 use App\Services\Tax\ResolveTaxInvoiceAttemptReconciliation;
-use App\Services\Tax\Credentials\TaxCertificateInspector;
-use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -545,5 +545,4 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         $this->assertSame(0, DB::table('tax_invoice_submission_attempts')->where('submission_id', $submissionId)->count());
         Http::assertNothingSent();
     }
-
 }
