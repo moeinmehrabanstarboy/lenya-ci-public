@@ -23,6 +23,10 @@ return new class extends Migration
                 ['tenant_id', 'workspace_id', 'tax_profile_id'],
                 'tax_outbox_profile_scope_index',
             );
+            $table->unique(
+                ['tenant_id', 'workspace_id', 'tax_profile_id', 'id'],
+                'tax_outbox_assignment_profile_unique',
+            );
         });
     }
 
@@ -30,6 +34,7 @@ return new class extends Migration
     {
         Schema::table('tax_invoice_outbox', function (Blueprint $table): void {
             $table->dropForeign('tax_outbox_profile_scope_fk');
+            $table->dropUnique('tax_outbox_assignment_profile_unique');
             $table->dropIndex('tax_outbox_profile_scope_index');
             $table->dropColumn('tax_profile_id');
         });
