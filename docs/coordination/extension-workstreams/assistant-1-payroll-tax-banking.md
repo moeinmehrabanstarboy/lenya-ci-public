@@ -426,3 +426,40 @@ All four GitHub Actions workflows completed successfully on `54f4344`:
 
 The internal code and automated CI validation are complete for the tested commit. This does not certify external Tax Administration connectivity, statutory calculations or local WAMP acceptance. Integration remains coordinator-owned; this workstream does not merge into `development` or modify `main`.
 
+## Non-Moadian implementation continuation — 2026-12-07 (assistant-1)
+
+### Completed implementation changes
+
+- 5036a02cfe117e1cca3b9636d3e560a924c18873 — bank CSV parsing now passes an explicit empty escape argument to fgetcsv, avoiding PHP 8.4's deprecated implicit escape behavior and matching RFC-style doubled-quote parsing.
+- 108c7f676ac87f896bc61aa4e1df2e9d52f535bc — bank statement imports now preserve multiple identical-looking rows inside one CSV. The first occurrence retains the historical fingerprint; later occurrences use deterministic per-file ordinal fingerprints, so identical legitimate rows are not collapsed by the workspace fingerprint unique key.
+- 78280cad2e45aa6599dc8a4b570a7049985a8084 — account and status filters in the bank reconciliation page now have explicit accessible names for assistive technology.
+- 3d676bb07085fe205b861757883282f8c04916f7 and eb4bfb9d5d52e4c663cb0b58fb15170761ed1493 — payroll report grouped totals and per-currency totals now use the integer-backed Decimal helper, with correction lines read per bounded 500-slip batch. This avoids SQLite DECIMAL-affinity floating-point aggregation artifacts while retaining finalized-only reporting and posted-correction treatment.
+
+### Validation policy for this continuation
+
+- Per the user's explicit direction, executable tests, migrations, formatter, static analysis, production build and validation workflows are postponed until the final implementation stage.
+- No test result, lint result, migration result, build result, or CI-green claim is made for these commits.
+- The mission branch was removed from the direct push filters of the tests, operations-mysql and security-audit workflows so subsequent implementation commits do not automatically start validation before the agreed final stage. Earlier runs that were already triggered before the policy change are not evidence for the current HEAD.
+- The current extension-workstreams progress estimate remains 87%. The recent changes are correctness and compatibility hardening, not a basis for claiming the workstream complete.
+
+### External legal evidence remains blocked
+
+- A post-1405 reference was found in the official Tamin Media Telegram channel, linking to news.tamin.ir/News/Item/197732 and the circular download URL https://tamin.ir/news/item/197716. Both issuing-authority URLs were inaccessible from the current research environment.
+- Secondary copies report current 1405 wage and insurance values, but those were not activated or copied into statutory calculation defaults without the actual issuing-authority documents and effective annexes.
+- 1405 income-tax, social-insurance, fixed-wage schedules, and the approved attendance/leave/overtime/partial-period policies remain release gates. The statutory engine must remain fail-closed where approved values are absent.
+
+### Branch and merge boundaries
+
+- All implementation commits remain on assistant-1-compliance-operations.
+- main and development were not changed. No rebase, merge, force-push, PR retargeting or branch deletion was performed.
+- PR #70 remains Draft/open/unmerged. The accumulated branch divergence still requires coordinator review before any integration.
+- Self-TSP remains deferred by the higher-priority Assistant 1 assignment and must not be enabled as part of this non-Moadian continuation.
+
+### CURRENT NEXT ACTION
+
+1. Continue static review of bank import reconciliation, payroll reports/disbursements, cheque reminders/print/export, queue recovery and branch-scoped privacy.
+2. Finish the non-Moadian UI accessibility, RTL, responsive and data-minimization review without changing the existing finance workflows unnecessarily.
+3. Keep statutory values and policies inactive until authoritative source documents and owner approval are available.
+4. Freeze implementation, then run the requested complete SQLite/MySQL, PHPUnit, static-analysis, frontend-build and dependency/security validation as one final phase. Resolve and re-run every failure before reporting completion.
+5. Keep PR #70 Draft and hand the branch diff to the coordinator for explicit reconciliation; do not merge or alter main/development.
+
