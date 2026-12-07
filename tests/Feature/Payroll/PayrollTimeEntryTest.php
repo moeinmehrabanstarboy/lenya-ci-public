@@ -1,6 +1,7 @@
 <?php
 
 // CI verification-only marker; no test behavior change.
+// This ref validates the final payroll label-binding updates.
 
 namespace Tests\Feature\Payroll;
 
