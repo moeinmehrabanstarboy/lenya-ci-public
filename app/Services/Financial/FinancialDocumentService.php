@@ -2034,7 +2034,11 @@ class FinancialDocumentService
                 'financial.bank.transaction_ignored',
                 'financial_bank_transaction',
                 $bankTransactionId,
-                ['reason_length' => mb_strlen($reason)],
+                [
+                    'reason' => $reason,
+                    'reason_length' => mb_strlen($reason),
+                    'previous_ignore_at' => $transaction->last_ignored_at,
+                ],
             );
         });
     }
@@ -2098,8 +2102,9 @@ class FinancialDocumentService
                 'financial_bank_transaction',
                 $bankTransactionId,
                 [
-                    'previous_ignore_reason_length' => mb_strlen((string) $transaction->last_ignore_reason),
+                    'previous_ignore_reason' => $transaction->last_ignore_reason,
                     'ignored_at' => $transaction->last_ignored_at,
+                    'previous_ignored_by' => $transaction->last_ignored_by,
                 ],
             );
         });
