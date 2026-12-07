@@ -494,7 +494,9 @@ class TaxInvoiceDocumentTest extends TestCase
             'seller_legal_name' => 'مؤدی آزمون سند داخلی',
             'taxpayer_identifier' => $identifier,
             'economic_code' => null,
-            'status' => 'draft',
+            'status' => 'active',
+            'verified_by' => $owner->getKey(),
+            'verified_at' => now(),
             'created_by' => $owner->getKey(),
         ]);
     }
@@ -514,7 +516,9 @@ class TaxInvoiceDocumentTest extends TestCase
             'branch_id' => $branchId,
             'fiscal_memory_identifier' => $identifier,
             'label' => 'حافظه آزمایشی',
-            'status' => 'draft',
+            'status' => 'active',
+            'verified_by' => $owner->getKey(),
+            'verified_at' => now(),
             'created_by' => $owner->getKey(),
         ]);
     }
