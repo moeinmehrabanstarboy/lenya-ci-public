@@ -51,6 +51,12 @@ final class ActivatePayrollRuleSet
                 ]);
             }
 
+            if ((int) $ruleSet->created_by === (int) $actor->getKey()) {
+                throw ValidationException::withMessages([
+                    'reviewed_by' => 'سازنده مجموعه قواعد نمی‌تواند همان نسخه را فعال کند؛ تأییدکننده مستقل انتخاب کنید.',
+                ]);
+            }
+
             $this->ruleValidator->validate((string) $ruleSet->rule_type, $ruleSet->rules ?? []);
 
             $authority = trim((string) $ruleSet->source_authority);
