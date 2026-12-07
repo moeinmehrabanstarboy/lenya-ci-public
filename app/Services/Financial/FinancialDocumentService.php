@@ -127,6 +127,87 @@ class FinancialDocumentService
     }
 
     /**
+     * Hide salary payables from finance-only lists and forecasts.
+     *
+     * @param  list<int>|null  $payrollBranchScope
+     */
+    private function constrainPayrollPayableVisibility(
+        $query,
+        ?array $payrollBranchScope,
+        string $payableAlias = 'financial_payables',
+    ): void {
+        if ($payrollBranchScope === null) {
+            return;
+        }
+
+        $query->where(function ($scopeQuery) use ($payrollBranchScope, $payableAlias): void {
+            $scopeQuery->whereNull($payableAlias.'.payroll_slip_id');
+
+            if ($payrollBranchScope !== []) {
+                $scopeQuery->orWhere(function ($payrollQuery) use ($payrollBranchScope, $payableAlias): void {
+                    $payrollQuery->whereNotNull($payableAlias.'.payroll_slip_id')
+                        ->whereIn($payableAlias.'.branch_id', $payrollBranchScope);
+                });
+            }
+        });
+    }
+
+    /**
+     * A cheque can expose salary data through its direct payable or any
+     * historical settlement allocation. Hide it unless each related salary
+     * document is inside the viewer's compensation scope.
+     *
+     * @param  list<int>|null  $payrollBranchScope
+     */
+    private function constrainPayrollChequeVisibility(
+        $query,
+        ?array $payrollBranchScope,
+        string $chequeAlias = 'financial_cheques',
+    ): void {
+        if ($payrollBranchScope === null) {
+            return;
+        }
+
+        $query->whereNotExists(function ($subQuery) use ($payrollBranchScope, $chequeAlias): void {
+            $subQuery->selectRaw('1')
+                ->from('financial_payables as restricted_primary_payables')
+                ->whereColumn('restricted_primary_payables.tenant_id', $chequeAlias.'.tenant_id')
+                ->whereColumn('restricted_primary_payables.workspace_id', $chequeAlias.'.workspace_id')
+                ->whereColumn('restricted_primary_payables.id', $chequeAlias.'.payable_id')
+                ->whereNotNull('restricted_primary_payables.payroll_slip_id');
+
+            if ($payrollBranchScope !== []) {
+                $subQuery->where(function ($scopeQuery) use ($payrollBranchScope): void {
+                    $scopeQuery->whereNull('restricted_primary_payables.branch_id')
+                        ->orWhereNotIn('restricted_primary_payables.branch_id', $payrollBranchScope);
+                });
+            }
+        });
+
+        $query->whereNotExists(function ($subQuery) use ($payrollBranchScope, $chequeAlias): void {
+            $subQuery->selectRaw('1')
+                ->from('financial_cheque_settlement_allocations as restricted_allocations')
+                ->join('financial_payables as restricted_allocation_payables', function ($join): void {
+                    $join->on('restricted_allocation_payables.id', '=', 'restricted_allocations.payable_id')
+                        ->on('restricted_allocation_payables.tenant_id', '=', 'restricted_allocations.tenant_id')
+                        ->on('restricted_allocation_payables.workspace_id', '=', 'restricted_allocations.workspace_id');
+                })
+                ->whereColumn('restricted_allocations.tenant_id', $chequeAlias.'.tenant_id')
+                ->whereColumn('restricted_allocations.workspace_id', $chequeAlias.'.workspace_id')
+                ->whereColumn('restricted_allocations.cheque_id', $chequeAlias.'.id')
+                ->where('restricted_allocations.document_type', 'payable')
+                ->whereNotNull('restricted_allocation_payables.payroll_slip_id');
+
+            if ($payrollBranchScope !== []) {
+                $subQuery->where(function ($scopeQuery) use ($payrollBranchScope): void {
+                    $scopeQuery->whereNull('restricted_allocation_payables.branch_id')
+                        ->orWhereNotIn('restricted_allocation_payables.branch_id', $payrollBranchScope);
+                });
+            }
+        });
+    }
+
+    /**
      * Branch members cannot access workspace-wide bank accounts because those
      * accounts may contain transactions spanning branches.
      *
@@ -1120,6 +1201,11 @@ class FinancialDocumentService
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
         $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+        $payrollBranchScope = $this->payrollCompensationBranchScope(
             (int) $tenant->getKey(),
             (int) $workspace->getKey(),
             $actor,
@@ -3213,11 +3299,13 @@ class FinancialDocumentService
             $balanceSheetByCurrency[] = $totals;
         }
 
-        $agingPayables = DB::table('financial_payables')
+        $agingPayablesQuery = DB::table('financial_payables')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('status', ['open', 'partially_paid'])
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
+        $this->constrainPayrollPayableVisibility($agingPayablesQuery, $payrollBranchScope);
+        $agingPayables = $agingPayablesQuery
             ->orderBy('due_date')
             ->get(['id', 'document_number', 'currency', 'total_amount', 'paid_amount', 'due_date'])
             ->map(fn ($row): array => [
@@ -3395,6 +3483,7 @@ class FinancialDocumentService
                 $tenant,
                 $workspace,
                 $branchScope,
+                $payrollBranchScope,
                 $organization,
                 $bankBalances->all(),
             ),
@@ -3413,6 +3502,7 @@ class FinancialDocumentService
         object $tenant,
         Workspace $workspace,
         ?array $branchScope,
+        ?array $payrollBranchScope,
         object $organization,
         array $bankBalances,
     ): array {
@@ -3503,6 +3593,7 @@ class FinancialDocumentService
             ->whereIn('status', ['open', 'partially_paid'])
             ->whereDate('due_date', '<=', $horizonEnd->toDateString())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
+        $this->constrainPayrollPayableVisibility($payablesQuery, $payrollBranchScope);
 
         $receivablesQuery = DB::table('financial_receivables')
             ->where('tenant_id', $tenant->getKey())
@@ -3562,6 +3653,7 @@ class FinancialDocumentService
             ->whereIn('status', ['registered', 'deposited', 'issued'])
             ->whereDate('due_date', '<=', $horizonEnd->toDateString())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
+        $this->constrainPayrollChequeVisibility($chequesQuery, $payrollBranchScope);
 
         $chequeCount = (clone $chequesQuery)->count();
         $unlinkedChequeCount = (clone $chequesQuery)
@@ -3604,13 +3696,15 @@ class FinancialDocumentService
             'payable' => [],
             'receivable' => [],
         ];
-        $payableCoverage = DB::table('financial_cheques')
+        $payableCoverageQuery = DB::table('financial_cheques')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('direction', 'outgoing')
             ->whereIn('status', ['registered', 'issued'])
             ->whereNotNull('payable_id')
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
+        $this->constrainPayrollChequeVisibility($payableCoverageQuery, $payrollBranchScope);
+        $payableCoverage = $payableCoverageQuery
             ->orderBy('payable_id')
             ->orderBy('id')
             ->cursor();
@@ -3625,13 +3719,15 @@ class FinancialDocumentService
             );
         }
 
-        $receivableCoverage = DB::table('financial_cheques')
+        $receivableCoverageQuery = DB::table('financial_cheques')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('direction', 'incoming')
             ->whereIn('status', ['registered', 'deposited'])
             ->whereNotNull('receivable_id')
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
+        $this->constrainPayrollChequeVisibility($receivableCoverageQuery, $payrollBranchScope);
+        $receivableCoverage = $receivableCoverageQuery
             ->orderBy('receivable_id')
             ->orderBy('id')
             ->cursor();
@@ -3648,7 +3744,7 @@ class FinancialDocumentService
 
         $issues = [];
 
-        $mismatchedPayables = DB::table('financial_cheques as cheques')
+        $mismatchedPayablesQuery = DB::table('financial_cheques as cheques')
             ->join('financial_payables as documents', function ($join): void {
                 $join->on('documents.id', '=', 'cheques.payable_id')
                     ->on('documents.tenant_id', '=', 'cheques.tenant_id')
@@ -3663,7 +3759,9 @@ class FinancialDocumentService
                 $query->whereRaw('UPPER(cheques.currency) <> UPPER(documents.currency)')
                     ->orWhereRaw('COALESCE(cheques.branch_id, 0) <> COALESCE(documents.branch_id, 0)');
             })
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('cheques.branch_id', $branchScope))
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('cheques.branch_id', $branchScope));
+        $this->constrainPayrollChequeVisibility($mismatchedPayablesQuery, $payrollBranchScope, 'cheques');
+        $mismatchedPayables = $mismatchedPayablesQuery
             ->limit(100)
             ->get([
                 'cheques.cheque_number',
@@ -3681,7 +3779,7 @@ class FinancialDocumentService
             ];
         }
 
-        $mismatchedReceivables = DB::table('financial_cheques as cheques')
+        $mismatchedReceivablesQuery = DB::table('financial_cheques as cheques')
             ->join('financial_receivables as documents', function ($join): void {
                 $join->on('documents.id', '=', 'cheques.receivable_id')
                     ->on('documents.tenant_id', '=', 'cheques.tenant_id')
@@ -3696,7 +3794,9 @@ class FinancialDocumentService
                 $query->whereRaw('UPPER(cheques.currency) <> UPPER(documents.currency)')
                     ->orWhereRaw('COALESCE(cheques.branch_id, 0) <> COALESCE(documents.branch_id, 0)');
             })
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('cheques.branch_id', $branchScope))
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('cheques.branch_id', $branchScope));
+        $this->constrainPayrollChequeVisibility($mismatchedReceivablesQuery, $payrollBranchScope, 'cheques');
+        $mismatchedReceivables = $mismatchedReceivablesQuery
             ->limit(100)
             ->get([
                 'cheques.cheque_number',
