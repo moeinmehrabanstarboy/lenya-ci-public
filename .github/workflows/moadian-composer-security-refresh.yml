@@ -35,6 +35,8 @@ jobs:
           tools: composer:v2
           coverage: none
 
+      # Do not execute application lifecycle hooks during a lockfile-only security refresh.
+      # Full application checks run in the regular test and MySQL workflows.
       - name: Update the three affected transitive packages
         run: >
           composer update
