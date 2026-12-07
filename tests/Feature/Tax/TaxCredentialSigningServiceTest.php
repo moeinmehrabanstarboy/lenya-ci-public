@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Tax;
 
+use App\Contracts\Tax\TaxCredentialProvider;
 use App\Models\Plan;
 use App\Models\TaxCredential;
 use App\Models\TaxFiscalMemory;
@@ -54,6 +55,103 @@ class TaxCredentialSigningServiceTest extends TestCase
         );
     }
 
+    public function test_signing_uses_persisted_credential_state_instead_of_mutable_model_attributes(): void
+    {
+        [$owner, , , , $credential] = $this->activeCredential();
+        $certificate = $this->createTestCertificate();
+        $provider = new FakeTaxCredentialProvider($certificate['pem']);
+
+        $this->app->instance(FakeTaxCredentialProvider::class, $provider);
+        config()->set('tax.credential_providers', [
+            'forged-provider' => FakeTaxCredentialProvider::class,
+        ]);
+
+        // These unsaved attributes must never redirect the signing operation.
+        $credential->setAttribute('secret_provider', 'forged-provider');
+        $credential->setAttribute('secret_reference', 'vault://attacker/changed-reference');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('The configured tax credential provider is unavailable; signing is disabled.');
+
+        app(TaxCredentialSigningService::class)->sign(
+            $credential,
+            $owner,
+            'internal-test-payload',
+            'protocol-test-only',
+        );
+
+        self::assertFalse($provider->signCalled);
+    }
+
+    public function test_signing_rejects_a_provider_certificate_with_a_different_registered_fingerprint(): void
+    {
+        [$owner, , , , $credential] = $this->activeCredential();
+        $certificate = $this->createTestCertificate();
+        $provider = new FakeTaxCredentialProvider($certificate['pem']);
+
+        $credential->forceFill([
+            'secret_provider' => 'test-provider',
+            'public_certificate_fingerprint' => str_repeat('0', 64),
+            'valid_from' => $certificate['valid_from'],
+            'valid_until' => $certificate['valid_until'],
+        ])->save();
+
+        $this->app->instance(FakeTaxCredentialProvider::class, $provider);
+        config()->set('tax.credential_providers', [
+            'test-provider' => FakeTaxCredentialProvider::class,
+        ]);
+
+        try {
+            app(TaxCredentialSigningService::class)->sign(
+                $credential->fresh(),
+                $owner,
+                'internal-test-payload',
+                'protocol-test-only',
+            );
+            self::fail('A certificate that does not match the stored fingerprint must not be used.');
+        } catch (AuthorizationException $exception) {
+            self::assertSame(
+                'Tax credential certificate does not match its registered fingerprint.',
+                $exception->getMessage(),
+            );
+        }
+
+        self::assertFalse($provider->signCalled);
+    }
+
+    public function test_signing_checks_the_matching_certificate_then_delegates_to_the_configured_provider(): void
+    {
+        [$owner, , , , $credential] = $this->activeCredential();
+        $certificate = $this->createTestCertificate();
+        $provider = new FakeTaxCredentialProvider($certificate['pem']);
+
+        $credential->forceFill([
+            'secret_provider' => 'test-provider',
+            'public_certificate_fingerprint' => $certificate['fingerprint'],
+            'valid_from' => $certificate['valid_from'],
+            'valid_until' => $certificate['valid_until'],
+        ])->save();
+
+        $persistedReference = $credential->fresh()->secret_reference;
+        $credential->setAttribute('secret_reference', 'vault://attacker/changed-reference');
+
+        $this->app->instance(FakeTaxCredentialProvider::class, $provider);
+        config()->set('tax.credential_providers', [
+            'test-provider' => FakeTaxCredentialProvider::class,
+        ]);
+
+        $signature = app(TaxCredentialSigningService::class)->sign(
+            $credential,
+            $owner,
+            'internal-test-payload',
+            'protocol-test-only',
+        );
+
+        self::assertSame('test-signature', $signature);
+        self::assertTrue($provider->signCalled);
+        self::assertSame($persistedReference, $provider->receivedSecretReference);
+    }
+
     /**
      * @return array{User, \App\Models\Tenant, \App\Models\Workspace, TaxFiscalMemory, TaxCredential}
      */
@@ -101,5 +199,77 @@ class TaxCredentialSigningServiceTest extends TestCase
         ]);
 
         return [$owner, $tenant, $workspace, $memory, $credential];
+    }
+
+    /**
+     * Generate an ephemeral self-signed certificate for isolated unit coverage.
+     * The private key is held only in this test process and is never persisted.
+     *
+     * @return array{pem: string, fingerprint: string, valid_from: string, valid_until: string}
+     */
+    private function createTestCertificate(): array
+    {
+        $privateKey = openssl_pkey_new([
+            'private_key_type' => OPENSSL_KEYTYPE_RSA,
+            'private_key_bits' => 2048,
+        ]);
+        self::assertNotFalse($privateKey);
+
+        $request = openssl_csr_new(
+            ['commonName' => 'tax-credential-test.invalid'],
+            $privateKey,
+            ['digest_alg' => 'sha256'],
+        );
+        self::assertNotFalse($request);
+
+        $signed = openssl_csr_sign(
+            $request,
+            null,
+            $privateKey,
+            2,
+            ['digest_alg' => 'sha256'],
+        );
+        self::assertNotFalse($signed);
+
+        $pem = '';
+        self::assertTrue(openssl_x509_export($signed, $pem));
+        $parsed = openssl_x509_parse($signed, false);
+        self::assertIsArray($parsed);
+
+        $fingerprint = openssl_x509_fingerprint($signed, 'sha256');
+        self::assertIsString($fingerprint);
+
+        return [
+            'pem' => $pem,
+            'fingerprint' => strtolower($fingerprint),
+            'valid_from' => gmdate('Y-m-d H:i:s', (int) $parsed['validFrom_time_t']),
+            'valid_until' => gmdate('Y-m-d H:i:s', (int) $parsed['validTo_time_t']),
+        ];
+    }
+}
+
+final class FakeTaxCredentialProvider implements TaxCredentialProvider
+{
+    public bool $signCalled = false;
+
+    public ?string $receivedSecretReference = null;
+
+    public function __construct(private readonly string $certificate) {}
+
+    public function sign(
+        TaxCredential $credential,
+        string $message,
+        string $algorithm,
+        array $parameters = [],
+    ): string {
+        $this->signCalled = true;
+        $this->receivedSecretReference = $credential->secret_reference;
+
+        return 'test-signature';
+    }
+
+    public function publicCertificate(TaxCredential $credential): string
+    {
+        return $this->certificate;
     }
 }
