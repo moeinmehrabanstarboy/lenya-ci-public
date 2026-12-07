@@ -37,6 +37,9 @@ type Contract = {
     employeeName: string | null;
     number: string;
     jobTitle: string;
+    departmentName: string | null;
+    costCenterName: string | null;
+    weeklyWorkingHours: string | null;
     startsOn: string;
     endsOn: string | null;
     baseSalary: string | null;
@@ -81,6 +84,8 @@ type RuleSet = {
     sourceAuthority: string | null;
     sourceReference: string | null;
     status: string;
+    reviewedBy: string | null;
+    reviewedAt: string | null;
 };
 type ChartAccount = {
     id: number;
@@ -90,6 +95,7 @@ type ChartAccount = {
     normal_side: string;
 };
 type Props = {
+    today: string;
     workspace: { id: number; name: string; currency: string | null };
     canManage: boolean;
     canViewCompensation: boolean;
@@ -103,7 +109,6 @@ type Props = {
     chartAccounts: ChartAccount[];
 };
 
-const today = new Date().toISOString().slice(0, 10);
 const taxDefaults = JSON.stringify(
     {
         basis: 'year_to_date',
@@ -138,6 +143,7 @@ const statusText: Record<string, string> = {
 
 export default function WorkspacePayrollIndex(props: Props) {
     const { workspace, canManage } = props;
+    const today = props.today;
     const [tab, setTab] = useState<'people' | 'periods' | 'rules'>('people');
     const [message, setMessage] = useState('');
     const [calcJson, setCalcJson] = useState('[]');
@@ -154,6 +160,10 @@ export default function WorkspacePayrollIndex(props: Props) {
     const employeeForm = useForm({
         employee_code: '',
         full_name: '',
+        national_id: '',
+        mobile_phone: '',
+        work_email: '',
+        birth_date: '',
         hired_at: today,
         branch_id: '',
         cost_center_id: '',
@@ -163,12 +173,15 @@ export default function WorkspacePayrollIndex(props: Props) {
         contract_number: '',
         employment_type: 'permanent',
         job_title: '',
+        department_name: '',
         starts_on: today,
         ends_on: '',
         pay_frequency: 'monthly',
         base_salary: '',
+        weekly_working_hours: '',
         currency: workspace.currency ?? 'IRR',
         branch_id: '',
+        cost_center_id: '',
     });
     const periodForm = useForm({
         period_code: '',
@@ -440,8 +453,10 @@ export default function WorkspacePayrollIndex(props: Props) {
                     ).map(([key, label]) => (
                         <button
                             key={key}
+                            id={'payroll-section-toggle-' + key}
                             type="button"
                             aria-pressed={tab === key}
+                            aria-controls={'payroll-section-' + key}
                             onClick={() => setTab(key)}
                             className={
                                 'rounded-lg px-4 py-2 text-sm font-medium ' +
@@ -456,7 +471,11 @@ export default function WorkspacePayrollIndex(props: Props) {
                 </nav>
 
                 {tab === 'people' ? (
-                    <section className="grid gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(320px,.7fr)]">
+                    <section
+                        id="payroll-section-people"
+                        aria-labelledby="payroll-section-toggle-people"
+                        className="grid gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(320px,.7fr)]"
+                    >
                         <div className="space-y-4">
                             <h2 className="text-lg font-semibold">
                                 فهرست پرسنل
@@ -534,6 +553,19 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                 {contract.endsOn ??
                                                     'بدون پایان'}
                                             </p>
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                {contract.departmentName ??
+                                                    'بدون واحد سازمانی'}
+                                                {' · '}
+                                                {contract.costCenterName ??
+                                                    'مرکز هزینه پرسنل'}
+                                                {contract.weeklyWorkingHours !==
+                                                null
+                                                    ? ' · ' +
+                                                      contract.weeklyWorkingHours +
+                                                      ' ساعت در هفته'
+                                                    : ''}
+                                            </p>
                                             <p className="mt-1 text-sm">
                                                 {formatCompensation(
                                                     contract.baseSalary,
@@ -584,8 +616,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                 >
                                     <h2 className="font-semibold">ثبت پرسنل</h2>
                                     <div className="space-y-2">
-                                        <Label>کد پرسنلی</Label>
-                                        <Input
+                                        <Label htmlFor="payroll-employee-code">کد پرسنلی</Label>
+                                        <Input id="payroll-employee-code"
                                             required
                                             value={
                                                 employeeForm.data.employee_code
@@ -605,8 +637,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>نام و نام خانوادگی</Label>
-                                        <Input
+                                        <Label htmlFor="payroll-employee-full-name">نام و نام خانوادگی</Label>
+                                        <Input id="payroll-employee-full-name"
                                             required
                                             value={employeeForm.data.full_name}
                                             onChange={(event) =>
@@ -623,8 +655,105 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>تاریخ استخدام</Label>
+                                        <Label htmlFor="employee-national-id">
+                                            کد ملی / شناسه هویتی
+                                        </Label>
                                         <Input
+                                            id="employee-national-id"
+                                            maxLength={64}
+                                            autoComplete="off"
+                                            dir="ltr"
+                                            value={
+                                                employeeForm.data.national_id
+                                            }
+                                            onChange={(event) =>
+                                                employeeForm.setData(
+                                                    'national_id',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                        <InputError
+                                            message={
+                                                employeeForm.errors.national_id
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="employee-mobile-phone">
+                                            شماره تلفن همراه
+                                        </Label>
+                                        <Input
+                                            id="employee-mobile-phone"
+                                            type="tel"
+                                            maxLength={64}
+                                            autoComplete="tel"
+                                            dir="ltr"
+                                            value={
+                                                employeeForm.data.mobile_phone
+                                            }
+                                            onChange={(event) =>
+                                                employeeForm.setData(
+                                                    'mobile_phone',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                        <InputError
+                                            message={
+                                                employeeForm.errors.mobile_phone
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="employee-work-email">
+                                            ایمیل کاری
+                                        </Label>
+                                        <Input
+                                            id="employee-work-email"
+                                            type="email"
+                                            maxLength={180}
+                                            autoComplete="work email"
+                                            dir="ltr"
+                                            value={employeeForm.data.work_email}
+                                            onChange={(event) =>
+                                                employeeForm.setData(
+                                                    'work_email',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                        <InputError
+                                            message={
+                                                employeeForm.errors.work_email
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="employee-birth-date">
+                                            تاریخ تولد
+                                        </Label>
+                                        <Input
+                                            id="employee-birth-date"
+                                            type="date"
+                                            max={employeeForm.data.hired_at}
+                                            value={employeeForm.data.birth_date}
+                                            onChange={(event) =>
+                                                employeeForm.setData(
+                                                    'birth_date',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                        <InputError
+                                            message={
+                                                employeeForm.errors.birth_date
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="payroll-employee-hired-at">تاریخ استخدام</Label>
+                                        <Input id="payroll-employee-hired-at"
                                             type="date"
                                             required
                                             value={employeeForm.data.hired_at}
@@ -637,8 +766,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>شعبه</Label>
-                                        <select
+                                        <Label htmlFor="payroll-employee-branch">شعبه</Label>
+                                        <select id="payroll-employee-branch"
                                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                             value={employeeForm.data.branch_id}
                                             onChange={(event) =>
@@ -662,8 +791,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         </select>
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>مرکز هزینه</Label>
-                                        <select
+                                        <Label htmlFor="payroll-employee-cost-center">مرکز هزینه</Label>
+                                        <select id="payroll-employee-cost-center"
                                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                             value={
                                                 employeeForm.data.cost_center_id
@@ -707,7 +836,10 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                     contractForm.reset(
                                                         'contract_number',
                                                         'job_title',
+                                                        'department_name',
                                                         'base_salary',
+                                                        'weekly_working_hours',
+                                                        'cost_center_id',
                                                     ),
                                             },
                                         );
@@ -718,8 +850,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         ثبت قرارداد کاری
                                     </h2>
                                     <div className="space-y-2">
-                                        <Label>پرسنل</Label>
-                                        <select
+                                        <Label htmlFor="payroll-contract-employee">پرسنل</Label>
+                                        <select id="payroll-contract-employee"
                                             required
                                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                             value={
@@ -751,8 +883,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>شماره قرارداد</Label>
-                                        <Input
+                                        <Label htmlFor="payroll-contract-number">شماره قرارداد</Label>
+                                        <Input id="payroll-contract-number"
                                             required
                                             value={
                                                 contractForm.data
@@ -773,8 +905,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>عنوان شغلی</Label>
-                                        <Input
+                                        <Label htmlFor="payroll-contract-job-title">عنوان شغلی</Label>
+                                        <Input id="payroll-contract-job-title"
                                             required
                                             value={contractForm.data.job_title}
                                             onChange={(event) =>
@@ -785,10 +917,31 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             }
                                         />
                                     </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="payroll-contract-department">دپارتمان</Label>
+                                        <Input id="payroll-contract-department"
+                                            value={
+                                                contractForm.data
+                                                    .department_name
+                                            }
+                                            onChange={(event) =>
+                                                contractForm.setData(
+                                                    'department_name',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                        <InputError
+                                            message={
+                                                contractForm.errors
+                                                    .department_name
+                                            }
+                                        />
+                                    </div>
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="space-y-2">
-                                            <Label>شروع</Label>
-                                            <Input
+                                            <Label htmlFor="payroll-contract-starts-on">شروع</Label>
+                                            <Input id="payroll-contract-starts-on"
                                                 type="date"
                                                 required
                                                 value={
@@ -803,8 +956,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label>پایان</Label>
-                                            <Input
+                                            <Label htmlFor="payroll-contract-ends-on">پایان</Label>
+                                            <Input id="payroll-contract-ends-on"
                                                 type="date"
                                                 value={
                                                     contractForm.data.ends_on
@@ -818,9 +971,79 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             />
                                         </div>
                                     </div>
+                                    <div className="grid gap-3 md:grid-cols-2">
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-contract-cost-center">مرکز هزینه قرارداد</Label>
+                                            <select id="payroll-contract-cost-center"
+                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                value={
+                                                    contractForm.data
+                                                        .cost_center_id
+                                                }
+                                                onChange={(event) =>
+                                                    contractForm.setData(
+                                                        'cost_center_id',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            >
+                                                <option value="">
+                                                    استفاده از مرکز هزینه پرسنل
+                                                </option>
+                                                {props.costCenters.map(
+                                                    (item) => (
+                                                        <option
+                                                            key={item.id}
+                                                            value={item.id}
+                                                        >
+                                                            {item.name}
+                                                            {item.branch_id ===
+                                                            null
+                                                                ? ' · عمومی'
+                                                                : ''}
+                                                        </option>
+                                                    ),
+                                                )}
+                                            </select>
+                                            <InputError
+                                                message={
+                                                    contractForm.errors
+                                                        .cost_center_id
+                                                }
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-contract-weekly-hours">
+                                                ساعات کاری هفتگی (اختیاری)
+                                            </Label>
+                                            <Input id="payroll-contract-weekly-hours"
+                                                type="number"
+                                                inputMode="decimal"
+                                                min="0.01"
+                                                max="168"
+                                                step="0.01"
+                                                value={
+                                                    contractForm.data
+                                                        .weekly_working_hours
+                                                }
+                                                onChange={(event) =>
+                                                    contractForm.setData(
+                                                        'weekly_working_hours',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    contractForm.errors
+                                                        .weekly_working_hours
+                                                }
+                                            />
+                                        </div>
+                                    </div>
                                     <div className="space-y-2">
-                                        <Label>دوره پرداخت قرارداد</Label>
-                                        <select
+                                        <Label htmlFor="payroll-contract-pay-frequency">دوره پرداخت قرارداد</Label>
+                                        <select id="payroll-contract-pay-frequency"
                                             required
                                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                             value={
@@ -859,7 +1082,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                 : contractForm.data
                                                         .pay_frequency ===
                                                     'daily'
-                                                  ? 'مبلغ پایه نرخ هر روز است و از تعداد روزهای حضور تأییدشده محاسبه می‌شود.'
+                                                  ? 'نرخ روز ثبت می‌شود، اما محاسبه تا تأیید حداقل زمان روز کاری و ضابطه نیم‌روز/کسرکار متوقف است؛ یک دقیقه حضور، روز کامل محسوب نمی‌شود.'
                                                   : contractForm.data
                                                           .pay_frequency ===
                                                       'weekly'
@@ -871,7 +1094,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         </p>
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>
+                                        <Label htmlFor="payroll-contract-base-salary">
                                             {contractForm.data.pay_frequency ===
                                             'hourly'
                                                 ? 'نرخ هر ساعت'
@@ -885,7 +1108,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                     ? 'نرخ یک دوره هفتگی'
                                                     : 'حقوق پایه ماهانه'}
                                         </Label>
-                                        <Input
+                                        <Input id="payroll-contract-base-salary"
                                             required
                                             inputMode="decimal"
                                             value={
@@ -905,8 +1128,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>ارز</Label>
-                                        <Input
+                                        <Label htmlFor="payroll-contract-currency">ارز</Label>
+                                        <Input id="payroll-contract-currency"
                                             required
                                             maxLength={3}
                                             value={contractForm.data.currency}
@@ -931,7 +1154,11 @@ export default function WorkspacePayrollIndex(props: Props) {
                 ) : null}
 
                 {tab === 'periods' ? (
-                    <section className="space-y-6">
+                    <section
+                        id="payroll-section-periods"
+                        aria-labelledby="payroll-section-toggle-periods"
+                        className="space-y-6"
+                    >
                         {canManage ? (
                             <div className="grid gap-6 xl:grid-cols-2">
                                 <form
@@ -957,8 +1184,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         تعریف دوره حقوق
                                     </h2>
                                     <div className="space-y-2">
-                                        <Label>کد دوره</Label>
-                                        <Input
+                                        <Label htmlFor="payroll-period-code">کد دوره</Label>
+                                        <Input id="payroll-period-code"
                                             required
                                             value={periodForm.data.period_code}
                                             onChange={(event) =>
@@ -975,8 +1202,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>عنوان</Label>
-                                        <Input
+                                        <Label htmlFor="payroll-period-title">عنوان</Label>
+                                        <Input id="payroll-period-title"
                                             required
                                             value={periodForm.data.title}
                                             onChange={(event) =>
@@ -988,8 +1215,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>دوره پرداخت</Label>
-                                        <select
+                                        <Label htmlFor="payroll-period-pay-frequency">دوره پرداخت</Label>
+                                        <select id="payroll-period-pay-frequency"
                                             required
                                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                             value={
@@ -1043,8 +1270,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                     </div>
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="space-y-2">
-                                            <Label>از</Label>
-                                            <Input
+                                            <Label htmlFor="payroll-period-starts-on">از</Label>
+                                            <Input id="payroll-period-starts-on"
                                                 type="date"
                                                 required
                                                 value={
@@ -1059,8 +1286,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label>تا</Label>
-                                            <Input
+                                            <Label htmlFor="payroll-period-ends-on">تا</Label>
+                                            <Input id="payroll-period-ends-on"
                                                 type="date"
                                                 required
                                                 value={periodForm.data.ends_on}
@@ -1074,8 +1301,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         </div>
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>تاریخ پرداخت</Label>
-                                        <Input
+                                        <Label htmlFor="payroll-period-payable-on">تاریخ پرداخت</Label>
+                                        <Input id="payroll-period-payable-on"
                                             type="date"
                                             value={periodForm.data.payable_on}
                                             onChange={(event) =>
@@ -1115,8 +1342,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         ایجاد اجرای حقوق
                                     </h2>
                                     <div className="space-y-2">
-                                        <Label>دوره</Label>
-                                        <select
+                                        <Label htmlFor="payroll-run-period">دوره</Label>
+                                        <select id="payroll-run-period"
                                             required
                                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                             value={runForm.data.period_id}
@@ -1150,8 +1377,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>شعبه</Label>
-                                        <select
+                                        <Label htmlFor="payroll-run-branch">شعبه</Label>
+                                        <select id="payroll-run-branch"
                                             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                             value={runForm.data.branch_id}
                                             onChange={(event) =>
@@ -1175,8 +1402,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         </select>
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>ارز</Label>
-                                        <Input
+                                        <Label htmlFor="payroll-run-currency">ارز</Label>
+                                        <Input id="payroll-run-currency"
                                             required
                                             maxLength={3}
                                             value={runForm.data.currency}
@@ -1189,8 +1416,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>کلید یکتای اجرا</Label>
-                                        <Input
+                                        <Label htmlFor="payroll-run-idempotency-key">کلید یکتای اجرا</Label>
+                                        <Input id="payroll-run-idempotency-key"
                                             required
                                             minLength={8}
                                             value={runForm.data.idempotency_key}
@@ -1401,8 +1628,13 @@ export default function WorkspacePayrollIndex(props: Props) {
                                     کنید. مبلغ می‌تواند از مبلغ پیش‌فرض مولفه
                                     استفاده کند؛ شمول مالیات و بیمه فقط از
                                     تنظیمات کاتالوگ خوانده می‌شود و مقادیر ارسالی
-                                    مرورگر معتبر نیستند. محاسبه خودکار کارکرد و
-                                    مرخصی هنوز فعال نیست.
+                                    مرورگر معتبر نیستند. در مبنای year_to_date،
+                                    taxable_income_ytd باید درآمد مشمول مالیات
+                                    تجمعی تا پایان همین دوره (با احتساب این دوره)
+                                    و tax_paid_ytd مالیات کسرشده در دوره‌های قبلی
+                                    همان سال باشد؛ صفر را نیز صریح وارد کنید.
+                                    بدون هر دو مقدار محاسبه متوقف می‌شود.
+                                    محاسبه خودکار کارکرد و مرخصی هنوز فعال نیست.
                                 </p>
                                 <textarea
                                     dir="ltr"
@@ -1459,8 +1691,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         key={field}
                                         className="grid gap-2 sm:grid-cols-[220px_1fr] sm:items-center"
                                     >
-                                        <Label>{label}</Label>
-                                        <select
+                                        <Label htmlFor={'payroll-posting-account-' + field}>{label}</Label>
+                                        <select id={'payroll-posting-account-' + field}
                                             className="h-10 rounded-md border bg-background px-3 text-sm"
                                             value={posting[field]}
                                             onChange={(event) =>
@@ -1486,10 +1718,10 @@ export default function WorkspacePayrollIndex(props: Props) {
                                     </div>
                                 ))}
                                 <div className="space-y-2">
-                                    <Label>
+                                    <Label htmlFor="payroll-posting-deductions-json">
                                         نگاشت کسورات (کد قلم ← شناسه حساب)، JSON
                                     </Label>
-                                    <textarea
+                                    <textarea id="payroll-posting-deductions-json"
                                         dir="ltr"
                                         rows={3}
                                         className="w-full rounded-md border bg-background p-3 font-mono text-xs"
@@ -1505,11 +1737,21 @@ export default function WorkspacePayrollIndex(props: Props) {
                 ) : null}
 
                 {tab === 'rules' ? (
-                    <section className="grid gap-6 xl:grid-cols-2">
+                    <section
+                        id="payroll-section-rules"
+                        aria-labelledby="payroll-section-toggle-rules"
+                        className="grid gap-6 xl:grid-cols-2"
+                    >
                         <div className="space-y-3">
                             <h2 className="text-lg font-semibold">
                                 نسخه‌های قواعد قانونی
                             </h2>
+                            <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">
+                                هر نسخه ابتدا پیش‌نویس است. سازنده نمی‌تواند نسخه خود را فعال کند؛
+                                فعال‌سازی فقط توسط کاربر مستقل دارای مجوز مدیریت حقوق و دستمزد
+                                و پس از بررسی متن سند رسمی و بازه اعتبار آن انجام می‌شود.
+                                نرخ‌های نمونه یا صفر به‌معنای قاعده قانونی تأییدشده نیستند.
+                            </p>
                             {props.ruleSets.length === 0 ? (
                                 <p className="rounded-xl border p-5 text-sm text-muted-foreground">
                                     قاعده‌ای ثبت نشده است؛ بدون قواعد فعال،
@@ -1543,6 +1785,16 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             · سند:{' '}
                                             {rule.sourceReference ?? 'ثبت‌نشده'}
                                         </p>
+                                        {rule.status === 'active' ? (
+                                            <p className="text-xs text-muted-foreground">
+                                                تأییدکننده: {rule.reviewedBy ?? 'ثبت‌نشده'}
+                                                {' · '}
+                                                زمان تأیید:{' '}
+                                                {rule.reviewedAt
+                                                    ? new Date(rule.reviewedAt).toLocaleString('fa-IR')
+                                                    : 'ثبت‌نشده'}
+                                            </p>
+                                        ) : null}
                                         {canManage &&
                                         rule.status === 'draft' ? (
                                             <Button
@@ -1573,8 +1825,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                     ثبت نسخه جدید قواعد (پیش‌نویس)
                                 </h2>
                                 <div className="space-y-2">
-                                    <Label>نوع</Label>
-                                    <select
+                                    <Label htmlFor="payroll-rule-type">نوع</Label>
+                                    <select id="payroll-rule-type"
                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                         value={ruleForm.data.rule_type}
                                         onChange={(event) => {
@@ -1597,8 +1849,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                     </select>
                                 </div>
                                 <div className="space-y-2">
-                                    <Label>نسخه</Label>
-                                    <Input
+                                    <Label htmlFor="payroll-rule-version">نسخه</Label>
+                                    <Input id="payroll-rule-version"
                                         required
                                         value={ruleForm.data.version}
                                         onChange={(event) =>
@@ -1613,8 +1865,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label>عنوان</Label>
-                                    <Input
+                                    <Label htmlFor="payroll-rule-name">عنوان</Label>
+                                    <Input id="payroll-rule-name"
                                         required
                                         value={ruleForm.data.name}
                                         onChange={(event) =>
@@ -1627,8 +1879,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                 </div>
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-2">
-                                        <Label>شروع اعتبار</Label>
-                                        <Input
+                                        <Label htmlFor="payroll-rule-effective-from">شروع اعتبار</Label>
+                                        <Input id="payroll-rule-effective-from"
                                             type="date"
                                             required
                                             value={ruleForm.data.effective_from}
@@ -1641,8 +1893,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>پایان اعتبار</Label>
-                                        <Input
+                                        <Label htmlFor="payroll-rule-effective-to">پایان اعتبار</Label>
+                                        <Input id="payroll-rule-effective-to"
                                             type="date"
                                             value={ruleForm.data.effective_to}
                                             onChange={(event) =>
@@ -1655,8 +1907,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                     </div>
                                 </div>
                                 <div className="space-y-2">
-                                    <Label>مرجع صادرکننده</Label>
-                                    <Input
+                                    <Label htmlFor="payroll-rule-source-authority">مرجع صادرکننده</Label>
+                                    <Input id="payroll-rule-source-authority"
                                         value={ruleForm.data.source_authority}
                                         onChange={(event) =>
                                             ruleForm.setData(
@@ -1667,8 +1919,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label>شناسه سند</Label>
-                                    <Input
+                                    <Label htmlFor="payroll-rule-source-reference">شناسه سند</Label>
+                                    <Input id="payroll-rule-source-reference"
                                         value={ruleForm.data.source_reference}
                                         onChange={(event) =>
                                             ruleForm.setData(
@@ -1679,8 +1931,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label>تاریخ سند</Label>
-                                    <Input
+                                    <Label htmlFor="payroll-rule-source-document-date">تاریخ سند</Label>
+                                    <Input id="payroll-rule-source-document-date"
                                         type="date"
                                         value={
                                             ruleForm.data.source_document_date
@@ -1694,8 +1946,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label>نشانی رسمی</Label>
-                                    <Input
+                                    <Label htmlFor="payroll-rule-source-url">نشانی رسمی</Label>
+                                    <Input id="payroll-rule-source-url"
                                         type="url"
                                         value={ruleForm.data.source_url}
                                         onChange={(event) =>
@@ -1707,8 +1959,8 @@ export default function WorkspacePayrollIndex(props: Props) {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label>قواعد (JSON)</Label>
-                                    <textarea
+                                    <Label htmlFor="payroll-rule-rules-json">قواعد (JSON)</Label>
+                                    <textarea id="payroll-rule-rules-json"
                                         dir="ltr"
                                         rows={10}
                                         className="w-full rounded-md border bg-background p-3 font-mono text-xs"
