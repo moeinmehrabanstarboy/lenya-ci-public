@@ -3,7 +3,10 @@
 namespace Tests\Feature\Tax;
 
 use App\Models\Plan;
+use App\Models\TaxFiscalMemory;
+use App\Models\TaxInvoiceDocument;
 use App\Models\TaxInvoiceProfile;
+use App\Models\TaxpayerProfile;
 use App\Models\User;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tax\CreateSalesTaxInvoiceSnapshot;
@@ -507,4 +510,344 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
         $this->assertSame('unconfigured', $snapshot['provider_key']);
         $this->assertFalse($snapshot['provenance']['external_submission_performed']);
     }
+
+    public function test_sale_snapshot_links_an_immutable_internal_document_to_the_selected_fiscal_memory(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'tax-memory-product-0001',
+            'sku' => 'TAX-MEMORY-001',
+            'name' => 'محصول آزمایشی حافظه',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'TAX-MEMORY-WH',
+            'name' => 'انبار حافظه مالیاتی',
+        ]);
+        $partyId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری حافظه مالیاتی',
+            'type' => 'customer',
+        ]);
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'idempotency_key' => 'tax-memory-stock-0001',
+        ]);
+        $saleOrderId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $partyId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'tax-memory-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '12.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleOrderId, $owner, []);
+
+        $taxpayer = TaxpayerProfile::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'seller_legal_name' => 'فروشنده حافظه مالیاتی',
+            'taxpayer_identifier' => 'TAXPAYER-INTERNAL-DOC-001',
+            'economic_code' => 'ECONOMIC-INTERNAL-DOC-001',
+            'status' => 'draft',
+            'created_by' => $owner->getKey(),
+        ]);
+        $memory = TaxFiscalMemory::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'taxpayer_profile_id' => $taxpayer->getKey(),
+            'branch_id' => null,
+            'fiscal_memory_identifier' => 'FISCAL-MEMORY-INTERNAL-DOC-001',
+            'label' => 'حافظه آزمایشی فروش',
+            'status' => 'draft',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $submissionId = app(CreateSalesTaxInvoiceSnapshot::class)->execute(
+            $workspace,
+            $owner,
+            $saleOrderId,
+            (int) $memory->getKey(),
+        );
+
+        $outbox = DB::table('tax_invoice_outbox')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $submissionId)
+            ->first([
+                'tax_profile_id',
+                'tax_invoice_document_id',
+                'invoice_uid',
+                'payload_ciphertext',
+                'payload_hash',
+                'provider_key',
+                'status',
+            ]);
+
+        $this->assertNotNull($outbox);
+        $this->assertNull($outbox->tax_profile_id);
+        $this->assertNotNull($outbox->tax_invoice_document_id);
+        $this->assertSame('unconfigured', $outbox->provider_key);
+        $this->assertSame('awaiting_provider', $outbox->status);
+
+        $document = TaxInvoiceDocument::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey($outbox->tax_invoice_document_id)
+            ->firstOrFail();
+
+        $this->assertSame($document->document_uid, $outbox->invoice_uid);
+        $this->assertSame($document->payload_hash, $outbox->payload_hash);
+        $this->assertSame(
+            $document->getRawOriginal('payload_ciphertext'),
+            $outbox->payload_ciphertext,
+        );
+
+        $storedCiphertext = DB::table('tax_invoice_documents')
+            ->where('id', $document->getKey())
+            ->value('payload_ciphertext');
+        $this->assertNotSame(
+            (string) $document->payload_ciphertext,
+            (string) $storedCiphertext,
+        );
+        $this->assertStringNotContainsString(
+            'TAXPAYER-INTERNAL-DOC-001',
+            (string) $storedCiphertext,
+        );
+
+        $snapshotJson = Crypt::decryptString((string) $outbox->payload_ciphertext);
+        $snapshot = json_decode($snapshotJson, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('lenya.tax_invoice_snapshot.v2', $snapshot['snapshot_schema']);
+        $this->assertSame('TAXPAYER-INTERNAL-DOC-001', $snapshot['seller']['taxpayer_identifier']);
+        $this->assertSame(
+            'FISCAL-MEMORY-INTERNAL-DOC-001',
+            $snapshot['seller']['fiscal_memory_identifier'],
+        );
+        $this->assertSame(
+            (int) $memory->getKey(),
+            $snapshot['internal_document']['fiscal_memory_id'],
+        );
+        $this->assertNull($snapshot['internal_document']['official_schema_version']);
+        $this->assertNull($snapshot['internal_document']['official_tax_invoice_number']);
+        $this->assertFalse($snapshot['provenance']['external_submission_performed']);
+
+        $replayedSubmissionId = app(CreateSalesTaxInvoiceSnapshot::class)->execute(
+            $workspace,
+            $owner,
+            $saleOrderId,
+            (int) $memory->getKey(),
+        );
+
+        $this->assertSame($submissionId, $replayedSubmissionId);
+        $this->assertDatabaseCount('tax_invoice_documents', 1);
+        $this->assertDatabaseCount('tax_invoice_outbox', 1);
+
+        $otherMemory = TaxFiscalMemory::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'taxpayer_profile_id' => $taxpayer->getKey(),
+            'branch_id' => null,
+            'fiscal_memory_identifier' => 'FISCAL-MEMORY-INTERNAL-DOC-002',
+            'label' => 'حافظه دوم',
+            'status' => 'draft',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        try {
+            app(CreateSalesTaxInvoiceSnapshot::class)->execute(
+                $workspace,
+                $owner,
+                $saleOrderId,
+                (int) $otherMemory->getKey(),
+            );
+            $this->fail('A posted sale with an existing immutable document must not switch fiscal memory.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('fiscal_memory_id', $exception->errors());
+        }
+    }
+
+
+    public function test_sale_snapshot_links_an_immutable_internal_document_to_the_selected_fiscal_memory(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'tax-memory-product-0001',
+            'sku' => 'TAX-MEMORY-001',
+            'name' => 'محصول آزمایشی حافظه',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'TAX-MEMORY-WH',
+            'name' => 'انبار حافظه مالیاتی',
+        ]);
+        $partyId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری حافظه مالیاتی',
+            'type' => 'customer',
+        ]);
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '5.0000',
+            'idempotency_key' => 'tax-memory-stock-0001',
+        ]);
+        $saleOrderId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $partyId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'tax-memory-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '12.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleOrderId, $owner, []);
+
+        $taxpayer = TaxpayerProfile::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'seller_legal_name' => 'فروشنده حافظه مالیاتی',
+            'taxpayer_identifier' => 'TAXPAYER-INTERNAL-DOC-001',
+            'economic_code' => 'ECONOMIC-INTERNAL-DOC-001',
+            'status' => 'draft',
+            'created_by' => $owner->getKey(),
+        ]);
+        $memory = TaxFiscalMemory::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'taxpayer_profile_id' => $taxpayer->getKey(),
+            'branch_id' => null,
+            'fiscal_memory_identifier' => 'FISCAL-MEMORY-INTERNAL-DOC-001',
+            'label' => 'حافظه آزمایشی فروش',
+            'status' => 'draft',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $submissionId = app(CreateSalesTaxInvoiceSnapshot::class)->execute(
+            $workspace,
+            $owner,
+            $saleOrderId,
+            (int) $memory->getKey(),
+        );
+
+        $outbox = DB::table('tax_invoice_outbox')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $submissionId)
+            ->first([
+                'tax_profile_id',
+                'tax_invoice_document_id',
+                'invoice_uid',
+                'payload_ciphertext',
+                'payload_hash',
+                'provider_key',
+                'status',
+            ]);
+
+        $this->assertNotNull($outbox);
+        $this->assertNull($outbox->tax_profile_id);
+        $this->assertNotNull($outbox->tax_invoice_document_id);
+        $this->assertSame('unconfigured', $outbox->provider_key);
+        $this->assertSame('awaiting_provider', $outbox->status);
+
+        $document = TaxInvoiceDocument::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey($outbox->tax_invoice_document_id)
+            ->firstOrFail();
+
+        $this->assertSame($document->document_uid, $outbox->invoice_uid);
+        $this->assertSame($document->payload_hash, $outbox->payload_hash);
+        $this->assertSame(
+            $document->getRawOriginal('payload_ciphertext'),
+            $outbox->payload_ciphertext,
+        );
+
+        $storedCiphertext = DB::table('tax_invoice_documents')
+            ->where('id', $document->getKey())
+            ->value('payload_ciphertext');
+        $this->assertNotSame(
+            (string) $document->payload_ciphertext,
+            (string) $storedCiphertext,
+        );
+        $this->assertStringNotContainsString(
+            'TAXPAYER-INTERNAL-DOC-001',
+            (string) $storedCiphertext,
+        );
+
+        $snapshotJson = Crypt::decryptString((string) $outbox->payload_ciphertext);
+        $snapshot = json_decode($snapshotJson, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('lenya.tax_invoice_snapshot.v2', $snapshot['snapshot_schema']);
+        $this->assertSame('TAXPAYER-INTERNAL-DOC-001', $snapshot['seller']['taxpayer_identifier']);
+        $this->assertSame(
+            'FISCAL-MEMORY-INTERNAL-DOC-001',
+            $snapshot['seller']['fiscal_memory_identifier'],
+        );
+        $this->assertSame(
+            (int) $memory->getKey(),
+            $snapshot['internal_document']['fiscal_memory_id'],
+        );
+        $this->assertNull($snapshot['internal_document']['official_schema_version']);
+        $this->assertNull($snapshot['internal_document']['official_tax_invoice_number']);
+        $this->assertFalse($snapshot['provenance']['external_submission_performed']);
+
+        $replayedSubmissionId = app(CreateSalesTaxInvoiceSnapshot::class)->execute(
+            $workspace,
+            $owner,
+            $saleOrderId,
+            (int) $memory->getKey(),
+        );
+
+        $this->assertSame($submissionId, $replayedSubmissionId);
+        $this->assertDatabaseCount('tax_invoice_documents', 1);
+        $this->assertDatabaseCount('tax_invoice_outbox', 1);
+
+        $otherMemory = TaxFiscalMemory::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'taxpayer_profile_id' => $taxpayer->getKey(),
+            'branch_id' => null,
+            'fiscal_memory_identifier' => 'FISCAL-MEMORY-INTERNAL-DOC-002',
+            'label' => 'حافظه دوم',
+            'status' => 'draft',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        try {
+            app(CreateSalesTaxInvoiceSnapshot::class)->execute(
+                $workspace,
+                $owner,
+                $saleOrderId,
+                (int) $otherMemory->getKey(),
+            );
+            $this->fail('A posted sale with an existing immutable document must not switch fiscal memory.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('fiscal_memory_id', $exception->errors());
+        }
+    }
+
 }
