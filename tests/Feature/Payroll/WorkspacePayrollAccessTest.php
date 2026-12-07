@@ -9,6 +9,8 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\ChartOfAccounts;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\FinancialDocumentService;
 use App\Services\Payroll\ActivatePayrollContract;
 use App\Services\Payroll\ActivatePayrollRuleSet;
 use App\Services\Payroll\ApprovePayrollRun;
@@ -28,6 +30,7 @@ use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -836,6 +839,96 @@ class WorkspacePayrollAccessTest extends TestCase
             'to_amount' => Decimal::add((string) $slipBeforeLock->net_amount, '0.3000'),
             'journal_entry_id' => $latestCorrectionJournalId,
         ]);
+    }
+
+    public function test_payroll_payments_do_not_publish_generic_supplier_webhook_events(): void
+    {
+        $scenario = $this->createPayrollScenario('Payroll webhook privacy');
+        $owner = $scenario[0];
+        $tenant = $scenario[1];
+        $workspace = $scenario[2];
+        $mainBranch = $scenario[3];
+        $mainSlip = (int) $scenario[5];
+        $periodId = (int) $scenario[9];
+        $mainRunId = (int) $scenario[10];
+        $secondaryRunId = (int) $scenario[11];
+
+        $chart = collect(app(ChartOfAccounts::class)->ensure($workspace, $owner))->keyBy('code');
+        $postingData = [
+            'chart_accounts' => [
+                'payroll_expense' => (int) $chart['6000']->id,
+                'employer_insurance_expense' => (int) $chart['6000']->id,
+                'net_payable' => (int) $chart['2000']->id,
+                'income_tax_payable' => (int) $chart['2300']->id,
+                'employee_insurance_payable' => (int) $chart['2100']->id,
+                'employer_insurance_payable' => (int) $chart['2100']->id,
+                'deduction_accounts' => [],
+            ],
+        ];
+
+        foreach ([$mainRunId, $secondaryRunId] as $runId) {
+            $approved = app(ApprovePayrollRun::class)->execute($workspace, $owner, $runId);
+            $this->assertSame('approved', $approved->status);
+
+            $posted = app(PostPayrollRunToLedger::class)->execute(
+                $workspace,
+                $owner,
+                $runId,
+                $postingData,
+            );
+            $this->assertSame('posted', $posted->status);
+        }
+
+        $locked = app(LockPayrollPeriod::class)->execute($workspace, $owner, $periodId);
+        $this->assertSame('locked', $locked->status);
+
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('payroll_slip_id', $mainSlip)
+            ->first();
+
+        $this->assertNotNull($payable);
+        $this->assertNull($payable->supplier_party_id);
+        $this->assertSame('open', $payable->status);
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'Payroll disbursement bank',
+            'type' => 'bank',
+            'currency' => 'IRR',
+            'branch_id' => $mainBranch->getKey(),
+        ]);
+
+        DB::table('api_webhook_endpoints')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'Supplier payment subscriber',
+            'url' => 'https://trusted.example.test/events',
+            'signing_secret_encrypted' => Crypt::encryptString('test-webhook-signing-secret'),
+            'events' => json_encode(['financial.payable.payment_recorded'], JSON_THROW_ON_ERROR),
+            'is_active' => true,
+            'max_attempts' => 6,
+            'timeout_seconds' => 10,
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(FinancialDocumentService::class)->payPayable(
+            (int) $workspace->getKey(),
+            (int) $payable->id,
+            $owner,
+            [
+                'amount' => (string) $payable->total_amount,
+                'financial_account_id' => (int) $account->getKey(),
+                'exchange_rate' => '1',
+                'note' => 'Payroll disbursement',
+                'idempotency_key' => 'payroll-webhook-privacy-attempt-01',
+            ],
+        );
+
+        $this->assertDatabaseCount('financial_payable_payments', 1);
+        $this->assertDatabaseCount('api_webhook_deliveries', 0);
     }
 
     public function test_payroll_manager_without_branch_assignment_cannot_create_employee(): void
