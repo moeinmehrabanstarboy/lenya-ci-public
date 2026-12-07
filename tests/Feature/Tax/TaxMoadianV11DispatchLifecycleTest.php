@@ -119,6 +119,51 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
             ->where('attempt_uuid', $claim['attempt_uuid'])->value('status'));
     }
 
+    public function test_receipt_and_final_inquiry_are_bound_to_the_exact_attempt(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $invoiceUid = '13131313-1313-4131-8131-131313131313';
+        $providerReference = '14141414-1414-4141-8141-141414141414';
+        $confirmationReference = '15151515-1515-4151-8151-151515151515';
+        $id = $this->outbox($workspace, $owner, $invoiceUid);
+        config(['tax.self_tsp.enabled' => true, 'tax.self_tsp.protocol_approved' => true]);
+        $claim = app(ClaimTaxInvoiceOutboxDispatch::class)->execute($workspace, $id);
+
+        app(MarkTaxInvoiceAttemptDispatched::class)->execute(
+            $workspace,
+            $claim['attempt_uuid'],
+            $claim['lease_token'],
+            'moadian-test-trace-0001',
+            hash('sha256', 'request-body'),
+        );
+        app(RecordTaxInvoiceAttemptReceipt::class)->execute(
+            $workspace,
+            $claim['attempt_uuid'],
+            $claim['lease_token'],
+            $invoiceUid,
+            $providerReference,
+            'moadian-test-trace-0001',
+        );
+
+        $this->assertSame('queued', DB::table('tax_invoice_outbox')->where('id', $id)->value('status'));
+        $this->assertSame('succeeded', DB::table('tax_invoice_submission_attempts')
+            ->where('attempt_uuid', $claim['attempt_uuid'])->value('status'));
+
+        app(RecordTaxInvoiceAttemptInquiry::class)->execute(
+            $workspace,
+            $claim['attempt_uuid'],
+            $providerReference,
+            'SUCCESS',
+            $confirmationReference,
+        );
+
+        $this->assertSame('accepted', DB::table('tax_invoice_outbox')->where('id', $id)->value('status'));
+        $this->assertSame('provider_accepted', DB::table('tax_invoice_submission_attempts')
+            ->where('attempt_uuid', $claim['attempt_uuid'])->value('status'));
+        $this->assertSame($confirmationReference, DB::table('tax_invoice_submission_attempts')
+            ->where('attempt_uuid', $claim['attempt_uuid'])->value('provider_confirmation_reference_id'));
+    }
+
     public function test_dispatch_failure_schedules_exponential_retry_and_releases_lease(): void
     {
         [$owner, , $workspace] = $this->business();
