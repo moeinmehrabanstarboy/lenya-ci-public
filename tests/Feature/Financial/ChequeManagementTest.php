@@ -182,6 +182,33 @@ class ChequeManagementTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        $salaryChequeId = (int) DB::table('financial_cheques')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'cheque_book_id' => $bookId,
+            'financial_account_id' => $account->getKey(),
+            'payable_id' => $salaryPayableId,
+            'receivable_id' => null,
+            'direction' => 'outgoing',
+            'cheque_number' => '700',
+            'bank_name' => 'بانک آزمایشی',
+            'party_name' => 'پرداخت‌کننده حقوق',
+            'amount' => '500.0000',
+            'currency' => 'USD',
+            'exchange_rate' => '1.0000',
+            'issue_date' => '2026-03-01',
+            'due_date' => '2026-03-31',
+            'status' => 'registered',
+            'reference' => null,
+            'note' => null,
+            'idempotency_key' => 'payroll-private-cheque-insert-001',
+            'payload_hash' => hash('sha256', 'payroll-private-cheque-insert-001'),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $operator = User::factory()->create();
         $tenant->users()->attach($operator->getKey(), ['role' => 'member']);
         $roleKey = (string) Str::uuid();
@@ -196,6 +223,7 @@ class ChequeManagementTest extends TestCase
                 'finance.manage',
                 'cheques.view',
                 'cheques.manage',
+                'reports.view',
             ], JSON_THROW_ON_ERROR),
             'created_by' => $owner->getKey(),
             'created_at' => now(),
@@ -229,13 +257,28 @@ class ChequeManagementTest extends TestCase
 
         $this->assertTrue($pageData['canManage']);
         $this->assertSame([], $pageData['allocatablePayables']);
+        $this->assertSame([], $pageData['cheques']);
+        $analytics = app(FinancialDocumentService::class)->analytics((int) $workspace->getKey(), $operator);
+        $analyticsJson = json_encode($analytics, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $this->assertStringNotContainsString('PAYROLL-PRIVATE-001', $analyticsJson);
+        $this->assertStringNotContainsString('700', $analyticsJson);
+
+        try {
+            $service->printData((int) $workspace->getKey(), $salaryChequeId, $operator);
+            $this->fail('A cheque linked to a salary payable must not be printable without compensation visibility.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('financial_cheques', [
+                'id' => $salaryChequeId,
+                'payable_id' => $salaryPayableId,
+            ]);
+        }
 
         try {
             $service->register((int) $workspace->getKey(), $operator, [
                 'direction' => 'outgoing',
                 'cheque_book_id' => $bookId,
                 'financial_account_id' => $account->getKey(),
-                'cheque_number' => '700',
+                'cheque_number' => '701',
                 'bank_name' => 'بانک آزمایشی',
                 'party_name' => 'پرداخت‌کننده',
                 'amount' => '100.00',
@@ -256,7 +299,7 @@ class ChequeManagementTest extends TestCase
         $this->assertDatabaseMissing('financial_cheques', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'cheque_number' => '700',
+            'cheque_number' => '701',
         ]);
     }
 
