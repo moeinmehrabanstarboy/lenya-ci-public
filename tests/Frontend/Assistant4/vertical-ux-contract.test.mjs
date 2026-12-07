@@ -1838,3 +1838,5 @@ void test('POS finalization requires an available and selected receiving account
     );
     assert.ok(page.includes("!val('pos_account')"));
 });
+
+// Fresh CI validation after applying the repository formatter.
