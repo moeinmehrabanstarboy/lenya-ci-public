@@ -54,10 +54,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(TaxCredentialKeyProvider::class, function ($app): TaxCredentialKeyProvider {
-            $providerClass = config(
-                'tax.self_tsp.credentials.provider_class',
-                UnconfiguredTaxCredentialKeyProvider::class,
-            );
+            $providerClass = config('tax.self_tsp.credentials.provider_class')
+                ?: UnconfiguredTaxCredentialKeyProvider::class;
 
             if (! is_string($providerClass)
                 || ! class_exists($providerClass)
