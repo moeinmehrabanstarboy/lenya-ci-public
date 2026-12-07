@@ -234,6 +234,7 @@ class RecordAuditEvent
         'tax_invoice.profile.approved_for_sandbox' => ['branch_id', 'environment'],
         'taxpayer.profile.created' => ['status'],
         'tax.fiscal_memory.created' => ['taxpayer_profile_id', 'branch_id', 'status'],
+        'tax.credential.revoked' => ['fiscal_memory_id', 'previous_status', 'reason_code'],
         'payroll.period.created' => ['period_code', 'starts_on', 'ends_on', 'has_payable_date'],
         'payroll.run.created' => ['period_id', 'branch_id', 'revision', 'currency'],
         'payroll.rule_set.created' => ['rule_type', 'version', 'effective_from', 'effective_to'],
