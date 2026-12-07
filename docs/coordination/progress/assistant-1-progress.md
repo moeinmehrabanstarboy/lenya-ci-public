@@ -1,13 +1,27 @@
 # Assistant 1 — Progress and Recovery Checkpoint
 
-**Checkpoint date:** 2026-12-06  
+**Checkpoint date:** 2026-12-07 (UTC)  
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Work branch:** `assistant-1-compliance-operations`  
-**Target branch:** `development` (PR only; do not merge until owner approval)  
+**Target branch:** `development` (Draft PR only; do not merge)  
 **Baseline:** `development@d9c1f05c54cc0e32863f85e79b450eac05482c2a`  
-**Latest branch head:** `49147b1be2e41b16036a930b53549027f1ff0ef4`  
-**Latest comparison:** 211 commits ahead and 2 commits behind `development@d9c1f05c54cc0e32863f85e79b450eac05482c2a`, with 81 changed files. The two development-only commits add `AGENTS.md` and `docs/coordination/branch-governance.md`; they remain unmerged.  
-**Main:** untouched.
+**Latest code head:** `c0de7ffdd0ced494bedc03811764f6d49beacf11`  
+**Latest comparison:** 256 commits ahead and 2 commits behind `development`, with 83 changed files. The two development-only commits add `AGENTS.md` and `docs/coordination/branch-governance.md`; they remain unreconciled pending branch-governance review.  
+**Main:** untouched at `b76c84292493a9a5f5baa17396952be5247ae864`.
+
+## Current status
+
+- **Overall workstream estimate: 87%.** This is an implementation/readiness estimate, not a test pass rate. Official statutory-document verification, tax-provider onboarding, and owner-controlled acceptance remain external gates.
+- **Latest code validation:** quality/frontend workflow, dependency security audit, and payment-gateway workflow passed on exact code head `c0de7ffdd0ced494bedc03811764f6d49beacf11`.
+- **MySQL 8.4 validation:** migration to the current schema passed; the full Laravel suite is still running. The migration rollback/reapply step has not yet run. Do not mark the MySQL matrix green until the workflow completes.
+- **SQLite/quality:** targeted purchase-receipt and operations regressions, SQLite migration rollback/reapply, static checks, OpenAPI lint, frontend contract tests, and frontend build passed.
+- **Previous-head MySQL result:** the earlier head `40e1629d60273dd0bb92b7dbb93b8ba463048ba8` had 683 passed, 1 skipped and 13 failed. All identified failures were triaged and addressed in commits leading to current code head `c0de7ff`; current MySQL confirmation is pending.
+- **PR:** Draft #70, `assistant-1-compliance-operations → development`. It remains open and unmerged.
+- **No changes** have been made to `main`, `development`, or another assistant's work branch.
+- **Latest code-fix commits:** `e71fa5e`, `4a60d87`, `603bc21`, `611dbfb`, `5ff81c8`, `8c45375`, `70cb68a`, `649a73f`, `ae520dd`, `0b643c8`, `c0de7ff`.
+- **Local acceptance:** no local WAMP/browser verification or production backup/restore rehearsal is claimed.
+- **Legal/provider gates:** unsupported 1405 rates remain inactive; the official tax-provider contract, signing/certificate requirements and authorized sandbox remain unverified, so provider transmission remains disabled.
+
 
 ## Assignment
 
