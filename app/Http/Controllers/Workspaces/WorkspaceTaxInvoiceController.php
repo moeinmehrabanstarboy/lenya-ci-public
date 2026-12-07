@@ -465,7 +465,6 @@ final class WorkspaceTaxInvoiceController extends Controller
             'taxpayer_identifier' => ['required', 'string', 'min:3', 'max:64'],
             'terminal_id' => ['required', 'string', 'min:2', 'max:64'],
             'economic_code' => ['nullable', 'string', 'max:64'],
-            'credential_reference' => ['nullable', 'string', 'max:160', 'regex:/^[A-Za-z0-9._:\/-]+$/'],
         ]);
 
         $tenant = $currentTenant->require();
@@ -548,9 +547,8 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'taxpayer_identifier' => trim($data['taxpayer_identifier']),
                 'terminal_id' => trim($data['terminal_id']),
                 'economic_code' => filled($data['economic_code'] ?? null) ? trim((string) $data['economic_code']) : null,
-                'credential_reference' => filled($data['credential_reference'] ?? null)
-                    ? trim((string) $data['credential_reference'])
-                    : null,
+                // Keep the legacy column for compatibility; key references now belong in encrypted tax_credentials.
+                'credential_reference' => null,
                 'environment' => 'sandbox',
                 'provider_key' => 'unconfigured',
                 'status' => 'draft',
