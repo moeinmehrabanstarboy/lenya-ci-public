@@ -502,3 +502,9 @@ Continue static implementation review of payroll disbursement and corrections, c
 ### NEXT ACTION
 
 Continue completing the assigned non-Moadian implementation scope, then freeze changes. At freeze, run the full SQLite and MySQL suites, static/format checks, frontend contracts/build, backup rehearsal and all security/dependency workflows. Triage the three earlier failed workflow runs as well as any new failures, repeat until clean, and do not merge/rebase this divergent PR without coordinator review.
+## Explicit test-stage enforcement — 2026-12-07 UTC
+
+- e315d766bd5e08f09dc8eb0fdf787a136ba50732 — removed `assistant-1-compliance-operations` from the automatic Push branches of `assistant1-non-moadian-review`. The non-Moadian SQLite/MySQL feature suite can now run only by explicit `workflow_dispatch` or a separately approved verification branch.
+- One `assistant1-non-moadian-review` run had already started on older SHA `0be2501c0db20a30b37df13a470d1fda1d6851a5` before the trigger was removed. It cannot be stopped through the available GitHub actions controls. It is not validation evidence for the current branch tip and will be reported separately if it completes.
+- All automatic mission-branch test triggers are now removed or gated: tests, MySQL operations, security audit, payment gateway, backup/restore rehearsal and the Assistant 1 non-Moadian suite.
+- No new test command has been manually or directly launched during this continuation.
