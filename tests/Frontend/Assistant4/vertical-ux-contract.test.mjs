@@ -305,6 +305,21 @@ void test('Operational report finance totals remain permission-gated and tenant 
     assert.ok(service.includes("whereIn('id', $restrictedBranchIds)"));
 });
 
+void test('Gaming and Restaurant reservation forms expose visible keyboard focus', () => {
+    const paths = [
+        'resources/js/pages/verticals/gaming/reservations/index.tsx',
+        'resources/js/pages/verticals/gaming/waitlist/index.tsx',
+        'resources/js/pages/verticals/restaurant/reservations/index.tsx',
+        'resources/js/pages/verticals/restaurant/orders/index.tsx',
+    ];
+
+    for (const path of paths) {
+        const page = read(path);
+        assert.ok(page.includes('focus-visible:outline-none'));
+        assert.ok(page.includes('focus-visible:ring-2 focus-visible:ring-ring'));
+    }
+});
+
 void test('Legacy demo vertical entrypoints delegate to server-backed live pages', () => {
     const aliases = [
         [
@@ -1838,5 +1853,3 @@ void test('POS finalization requires an available and selected receiving account
     );
     assert.ok(page.includes("!val('pos_account')"));
 });
-
-// Fresh CI validation after applying the repository formatter.
