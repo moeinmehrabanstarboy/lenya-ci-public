@@ -1488,9 +1488,9 @@ class CalculatePayrollRunTest extends TestCase
             ],
         ]);
 
-        $reviewer = $this->ruleReviewer ?? $owner;
-
-        return app(ActivatePayrollRuleSet::class)->execute($workspace, $reviewer, (int) $rule->getKey());
+        // Statutory rule activation is owner-only. Keep the independent admin
+        // reviewer for the separate payroll-correction maker-checker workflow.
+        return app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $rule->getKey());
     }
 
     private function createInsuranceRule(Workspace $workspace, User $owner, string $version, string $startsOn, ?string $endsOn): PayrollRuleSet
@@ -1512,9 +1512,9 @@ class CalculatePayrollRunTest extends TestCase
             ],
         ]);
 
-        $reviewer = $this->ruleReviewer ?? $owner;
-
-        return app(ActivatePayrollRuleSet::class)->execute($workspace, $reviewer, (int) $rule->getKey());
+        // Statutory rule activation is owner-only. Keep the independent admin
+        // reviewer for the separate payroll-correction maker-checker workflow.
+        return app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $rule->getKey());
     }
 
     /**
