@@ -542,7 +542,7 @@ export default function FinancialPayablesPage() {
                                                 className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 xl:grid-cols-4"
                                                 onSubmit={(event) => {
                                                     event.preventDefault();
-                                                    pay(item).catch(() => {
+                                                    void pay(item).catch(() => {
                                                         setNotice('پرداخت انجام نشد؛ وضعیت اتصال و اطلاعات پرداخت را بررسی کنید.');
                                                         setBusy(null);
                                                     });
