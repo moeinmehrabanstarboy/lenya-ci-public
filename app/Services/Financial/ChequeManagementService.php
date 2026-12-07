@@ -1019,17 +1019,11 @@ final class ChequeManagementService
         ]);
 
         // Weighted maturity follows the calendar-day formula, independently by
-        // direction and currency. Cleared, voided and returned cheques are excluded.
-        // Monetary totals are accumulated with Decimal; only the final weighted
-        // whole-day offset is produced by the database's date arithmetic.
-        $dayOffsetExpression = DB::getDriverName() === 'sqlite'
-            ? 'CAST(julianday(due_date) - julianday(?) AS INTEGER)'
-            : 'DATEDIFF(due_date, ?)';
-        $weightedOffsetExpression = DB::getDriverName() === 'sqlite'
-            ? 'CAST(ROUND(SUM(amount * ('.$dayOffsetExpression.')) / NULLIF(SUM(amount), 0), 0) AS INTEGER)'
-            : 'CAST(ROUND(SUM(amount * ('.$dayOffsetExpression.')) / NULLIF(SUM(amount), 0), 0) AS SIGNED)';
-
+        // direction and currency. All money and weighted products are accumulated
+        // with Decimal; the final quotient is rounded half-up directly to a whole
+        // day, without a lower-precision intermediate or database floating SUM.
         $weightedTotals = [];
+        $asOfDate = Carbon::parse($today, $timezone)->startOfDay();
         $weightedRowsQuery = DB::table('financial_cheques')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -1040,7 +1034,7 @@ final class ChequeManagementService
             ->whereIn('status', ['registered', 'deposited', 'issued'])
             ->where('amount', '>', 0)
             ->orderBy('id')
-            ->select(['id', 'direction', 'currency', 'amount'])
+            ->select(['id', 'direction', 'currency', 'amount', 'due_date'])
             ->cursor() as $cheque) {
             $key = (string) $cheque->direction.'|'.strtoupper((string) $cheque->currency);
             $weightedTotals[$key] ??= [
@@ -1048,42 +1042,39 @@ final class ChequeManagementService
                 'currency' => strtoupper((string) $cheque->currency),
                 'count' => 0,
                 'amount' => '0.0000',
+                'weightedAmount' => '0.0000',
             ];
+
+            $amount = (string) $cheque->amount;
+            $dayOffset = (int) $asOfDate->diffInDays(
+                Carbon::parse((string) $cheque->due_date, $timezone)->startOfDay(),
+                false,
+            );
+
             $weightedTotals[$key]['count']++;
             $weightedTotals[$key]['amount'] = Decimal::add(
                 $weightedTotals[$key]['amount'],
-                (string) $cheque->amount,
+                $amount,
+            );
+            $weightedTotals[$key]['weightedAmount'] = Decimal::add(
+                $weightedTotals[$key]['weightedAmount'],
+                Decimal::multiply($amount, (string) $dayOffset),
             );
         }
 
-        $weightedOffsetQuery = DB::table('financial_cheques')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
-        $this->constrainPayrollChequeVisibility($weightedOffsetQuery, $payrollBranchScope);
-        $weightedOffsets = $weightedOffsetQuery
-            ->whereIn('status', ['registered', 'deposited', 'issued'])
-            ->where('amount', '>', 0)
-            ->select(['direction', 'currency'])
-            ->selectRaw($weightedOffsetExpression.' AS weighted_day_offset', [$today])
-            ->groupBy('direction', 'currency')
-            ->orderBy('direction')
-            ->orderBy('currency')
-            ->get();
-
-        foreach ($weightedOffsets as $row) {
-            $key = (string) $row->direction.'|'.strtoupper((string) $row->currency);
-            if (! isset($weightedTotals[$key])) {
-                continue;
-            }
-
-            $roundedOffset = (int) $row->weighted_day_offset;
-            $weightedTotals[$key]['weightedDayOffset'] = $roundedOffset;
-            $weightedTotals[$key]['weightedDate'] = Carbon::parse($today, $timezone)
-                ->startOfDay()
+        foreach ($weightedTotals as &$weightedTotal) {
+            $roundedOffset = (int) Decimal::divideRoundHalfUpToInteger(
+                $weightedTotal['weightedAmount'],
+                $weightedTotal['amount'],
+            );
+            $weightedTotal['weightedDayOffset'] = $roundedOffset;
+            $weightedTotal['weightedDate'] = $asOfDate
+                ->copy()
                 ->addDays($roundedOffset)
                 ->toDateString();
+            unset($weightedTotal['weightedAmount']);
         }
+        unset($weightedTotal);
 
         $weightedMaturities = array_values(array_filter(
             $weightedTotals,
