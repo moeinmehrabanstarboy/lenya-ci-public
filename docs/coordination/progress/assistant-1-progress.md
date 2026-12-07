@@ -423,3 +423,32 @@ Continue implementation-only review of the financial bank reconciliation paths (
 
 ### NEXT ACTION
 Continue final implementation-only review of payroll rule source/effective-date lifecycle and YTD snapshot provenance, then cheques' print and maturity presentation, reminder lifecycle, bank transaction reversal/ignore audit interactions, and operational backup/restore/worker runbooks. Fix concrete defects and update this checkpoint. Keep the final test matrix deferred and do not start Moadian Self-TSP.
+
+
+## Non-Moadian hardening continuation — 2026-12-07 UTC
+
+- Owner's current priority is explicit: complete every non-Moadian item first. Self-TSP implementation is deferred and must not be started in this phase.
+- Latest branch HEAD: 2ac90c1c1e43ad61367d5278a591b03a7ca1eb0a.
+- main remains b76c84292493a9a5f5baa17396952be5247ae864; development is 08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98. Neither branch was changed.
+- PR #70 remains open, Draft, unmerged, and non-mergeable. It currently targets the older development SHA d9c1f05c54cc0e32863f85e79b450eac05482c2a. Current branch comparison against development reports 316 commits ahead and 163 behind from common base 77be2108a658aa12c58c828d0fa9e76277bc105c. Do not merge/rebase automatically; coordinator decision is required.
+- MySQL CI issue found on prior PR merge commit 3d9eaa9eaf3e2a3981d1eda80e5f67c3f0af1381: 693 tests passed, 1 skipped, 3 failed because payroll disbursement audit metadata lacked a dedicated normalizer. Commit 6eebf1bdc257029c506bfa43b6d8771bd1133ae2 adds an explicit event normalizer and ensures employee/payable counts match. This fix has not yet been rerun in CI.
+- Payroll rule integrity:
+  - 87425d2728b91c5bd7a41ddb4bc32217c0f5a5d2 rejects unsupported or misspelled tax/insurance keys, including unknown progressive-bracket fields.
+  - 5949bab4fa05130df350245814fb086cf6f7b1bf adds regression coverage for unsupported keys.
+  - 7b01d0bd68d7d0f2802b6916862348dac599a932 prevents a rule creator from activating their own statutory set.
+  - c8e4692c73556d9984cc80537ba30c5fcb14ef21 adds MySQL/SQLite database-trigger enforcement against self-approval bypass.
+  - 4800bb346560d87531a7e52bba9eefab780b04a1, ba8a5bf8b5cc46c21c1d59f54f42684b66541159, 67ea82aca7e4a2d48aa9fc3cc295cbd3232ba95b and 687394500824f3cf2f9a5343960ce6659e5b15a2 update lifecycle, resolver, calculation and access test fixtures to use an independent reviewer; 1fd0dfd4a94218009face9e207728cd4b9e42769 explains the rule-review requirement in Persian UI.
+  - 2ac90c1c1e43ad61367d5278a591b03a7ca1eb0a adds the payroll statutory source register and explicitly records legal inputs that are still unverified.
+- Cheques and finance:
+  - 1cd6e4f9f3299023df3121d90646b0d11911b797 adds a timezone-aware working-day maturity regression scenario with a Saturday due date, Mon–Fri calendar and a Monday holiday override. The expected following working day is Tuesday 2026-03-24.
+  - e70d0b808fde4e307dd0bf4e56acd2db911d1b67 adds end-to-end coverage for matching an imported bank row to a multi-allocation cheque settlement and confirms historical reconciliation records remain intact after a later settlement reversal.
+  - 1433afac49a0a8fa4b8630e030ec240b260db43a adds ignore/restore audit-history coverage for bank transactions and verifies that an already-matched row cannot be ignored.
+- Operations:
+  - a19f141fc3ad72e5e0eaab8880124d772ab51e80 rewrites the corrupted MySQL backup/restore runbook. Restore is explicitly limited to a separately named disposable database. It has not been run on the owner's WAMP host.
+  - 8730f2c5877c21c633d381dbf3859f8a9d9b070a corrects scheduler timings in the runbook to match routes/console.php.
+- Legal/source gates remain: primary 1405 Social Security wage circulars and fixed-wage schedules not yet retrieved from the issuing authority; the original 1405 salary-tax circular has not been retrieved from an official host; no rates may be activated from secondary copies. Work-time/leave/overtime/night work/weekly rest/partial-period rules remain blocked pending an explicit reviewed policy with official evidence. The financial cheque calendar must not be reused as an employee work calendar.
+- No tests, migrations, formatter, static analysis or frontend build have been run in this continuation, honoring the requested final-test phase. The latest branch status endpoint has no check runs and is pending; there is no evidence that the commits above passed CI.
+- Local WAMP/browser acceptance and the disposable MySQL backup/restore rehearsal remain external owner-environment gates.
+
+### NEXT ACTION
+Inspect the full payroll calculation/contract coverage for partial periods, approved leave, absence and overtime. Do not implement guessed wage divisors or special-category treatment. Complete the remaining bank/cheque branch-scope and immutable-history review, then review queue recovery, sensitive download/export access and frontend keyboard/RTL behavior. After implementation freeze, run the full SQLite and MySQL 8.4 test workflows, static analysis, formatting, TypeScript, lint, build and security/dependency audits; fix failures and rerun. Keep PR #70 Draft and do not touch development or main.
