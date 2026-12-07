@@ -774,6 +774,10 @@ export default function TaxRegistrationRegistryPage(props: Props) {
                                                 <p className="text-muted-foreground">
                                                     فعال‌سازی: {formatDate(credential.activatedAt)}
                                                 </p>
+                                            ) : credential.status === 'active' ? (
+                                                <p className="text-xs text-destructive sm:col-span-2">
+                                                    اعتبارنامه قدیمی فاقد سابقه فعال‌سازی و تأیید گواهی است؛ استفاده از آن مسدود است. یک اعتبارنامه جدید با اثر انگشت معتبر ثبت کنید.
+                                                </p>
                                             ) : null}
                                             {credential.status === 'draft' &&
                                             props.configuredCredentialProviders.includes(credential.secretProvider) ? (
