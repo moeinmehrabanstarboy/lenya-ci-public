@@ -49,11 +49,13 @@ final class VerifyTaxFiscalMemory
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($memory->status === 'active') {
+            if ($memory->status === 'active'
+                && $memory->verified_by !== null
+                && $memory->verified_at !== null) {
                 return $memory;
             }
 
-            if ($memory->status !== 'draft') {
+            if (! in_array($memory->status, ['draft', 'active'], true)) {
                 throw ValidationException::withMessages([
                     'fiscal_memory' => 'فقط حافظه مالیاتی در وضعیت پیش‌نویس قابل تأیید داخلی است.',
                 ]);
