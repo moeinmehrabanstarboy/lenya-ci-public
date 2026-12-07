@@ -661,3 +661,8 @@ Continue non-Moadian implementation review of payroll reports/disbursements, ban
 - 632ba4f: bank reconciliation action buttons now have transaction-specific accessible names for screen readers; explicit button types prevent accidental submit behavior.
 - bc4efd3: `SendFinancialDueReminders` excludes payables linked to payroll slips, preventing employee salary obligations from being handled by generic supplier SMS/webhook reminders.
 - No executable validation was run; test suites remain deferred until implementation freeze.
+## Statutory rule owner-approval enforcement — 2026-12-07 UTC
+
+- 4108500: activating an income-tax or social-insurance rule set now requires the reviewer to be an active workspace `owner`, distinct from the creator. Existing payroll permission, official HTTPS source-host, source metadata and effective-date overlap checks remain in place.
+- This closes the gap between a generic independent reviewer and the assignment's explicit owner-approval requirement. No statutory rate was activated.
+- Final tests required: owner allowed, admin/non-owner denied, creator denied, and membership scope isolation.
