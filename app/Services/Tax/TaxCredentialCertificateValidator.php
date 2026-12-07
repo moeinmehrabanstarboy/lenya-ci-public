@@ -18,6 +18,23 @@ final class TaxCredentialCertificateValidator
             throw new AuthorizationException('Tax credential public certificate is unavailable or invalid.');
         }
 
+        $certificateBlocks = preg_match_all(
+            '/-----BEGIN CERTIFICATE-----[\\s\\S]+?-----END CERTIFICATE-----/',
+            $pem,
+        );
+        $remainingPem = preg_replace(
+            '/-----BEGIN CERTIFICATE-----[\\s\\S]+?-----END CERTIFICATE-----/',
+            '',
+            $pem,
+        );
+
+        if ($certificateBlocks !== 1
+            || ! is_string($remainingPem)
+            || trim($remainingPem) !== ''
+            || preg_match('/-----BEGIN (?:ENCRYPTED )?(?:(?:RSA|EC) )?PRIVATE KEY-----|-----BEGIN OPENSSH PRIVATE KEY-----/i', $pem) === 1) {
+            throw new AuthorizationException('Only one public X.509 certificate may be provided; private-key material is forbidden.');
+        }
+
         $certificate = @openssl_x509_read($pem);
         if ($certificate === false) {
             throw new AuthorizationException('Tax credential public certificate is invalid.');
