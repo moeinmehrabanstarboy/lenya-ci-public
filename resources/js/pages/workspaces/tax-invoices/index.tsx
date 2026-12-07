@@ -957,9 +957,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                     (memory.branchId === order.branchId ||
                                                         (memory.branchId === null &&
                                                             props.canManageWorkspaceProfile)) &&
-                                                    !['expired', 'revoked', 'inactive'].includes(
-                                                        memory.status,
-                                                    ),
+                                                    memory.status === 'active',
                                             );
                                         const selectedMemory =
                                             selectedFiscalMemoryByOrder[order.id] ?? '';
