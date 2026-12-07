@@ -36,9 +36,22 @@ final class RegisterTaxpayerProfile
             $lockedWorkspace = $context['workspace'];
             $identifier = trim($taxpayerIdentifier);
 
-            if ($identifier === '') {
+            if (mb_strlen(trim($sellerLegalName)) < 2
+                || mb_strlen(trim($sellerLegalName)) > 180) {
                 throw ValidationException::withMessages([
-                    'taxpayer_identifier' => 'شناسه مؤدی الزامی است.',
+                    'seller_legal_name' => 'نام قانونی فروشنده باید بین ۲ تا ۱۸۰ نویسه باشد.',
+                ]);
+            }
+
+            if (mb_strlen($identifier) < 3 || mb_strlen($identifier) > 64) {
+                throw ValidationException::withMessages([
+                    'taxpayer_identifier' => 'شناسه مؤدی باید بین ۳ تا ۶۴ نویسه باشد.',
+                ]);
+            }
+
+            if (filled($economicCode) && mb_strlen(trim((string) $economicCode)) > 64) {
+                throw ValidationException::withMessages([
+                    'economic_code' => 'کد اقتصادی نمی‌تواند بیش از ۶۴ نویسه باشد.',
                 ]);
             }
 
