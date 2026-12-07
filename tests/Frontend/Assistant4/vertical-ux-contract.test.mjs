@@ -1568,8 +1568,9 @@ void test('Cash register controls require finance management and cash movement k
             'برای مشاهده شیفت‌ها و گردش صندوق، مجوز مشاهده امور مالی لازم است.',
         ),
     );
-    assert.ok(
-        page.includes('<Button disabled={!canManageFinancials || processing}>'),
+    assert.match(
+        page,
+        /<Button\b(?=[^>]*disabled=\{\s*!canManageFinancials\s*\|\|\s*processing\s*\})[^>]*>/,
     );
     assert.ok(
         controller.includes(
@@ -1608,7 +1609,7 @@ void test('POS finalization requires finance management permission in the client
     assert.match(page, /section ===\s*'pos'\s*&&\s*canManageFinancials/);
     assert.match(
         page,
-        /!canManageFinancials\s*\|\|\s*!val\(\s*'pos_account'\s*\)/,
+        /!canManageFinancials\s*\|\|\s*!val\(\s*'pos_account'\s*,?\s*\)/,
     );
     assert.ok(controller.includes('public function postPosSale('));
     assert.ok(
@@ -1853,7 +1854,7 @@ void test('POS finalization requires an available and selected receiving account
             'حساب مالی فعال و مجاز برای دریافت POS در این شعبه موجود نیست.',
         ),
     );
-    assert.ok(page.includes("!val('pos_account')"));
+    assert.match(page, /!val\(\s*'pos_account'\s*,?\s*\)/);
 });
 
 void test('Restaurant live native controls have a visible keyboard focus treatment', () => {
@@ -1880,9 +1881,17 @@ void test('Shared Operations product textareas expose visible keyboard focus', (
     const page = read(
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
-    const focusClass =
-        'className="w-full rounded-md border border-input bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"';
+    const textareas = page
+        .split('<textarea')
+        .slice(1)
+        .map((block) => block.slice(0, block.indexOf('/>')));
 
-    assert.equal(page.split('<textarea').length - 1, 2);
-    assert.equal(page.split(focusClass).length - 1, 2);
+    assert.equal(textareas.length, 2);
+    for (const textarea of textareas) {
+        const className = textarea.match(/className="([^"]*)"/)?.[1] ?? '';
+        assert.ok(className.includes('focus-visible:outline-none'));
+        assert.ok(className.includes('focus-visible:ring-2'));
+        assert.ok(className.includes('focus-visible:ring-ring'));
+        assert.ok(className.includes('focus-visible:ring-offset-2'));
+    }
 });
