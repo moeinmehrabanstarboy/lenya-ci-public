@@ -78,9 +78,8 @@ return new class extends Migration
 
         $driver = DB::getDriverName();
 
-        DB::unprepared('DROP INDEX IF EXISTS pay_time_active_entry_unique');
-
         if ($driver === 'mysql') {
+            DB::unprepared('DROP INDEX pay_time_active_entry_unique ON payroll_time_entries');
             DB::unprepared('ALTER TABLE payroll_time_entries DROP COLUMN active_duplicate_key');
             DB::unprepared(
                 'CREATE UNIQUE INDEX pay_time_employee_date_type_unique '
@@ -91,6 +90,7 @@ return new class extends Migration
         }
 
         if ($driver === 'sqlite') {
+            DB::unprepared('DROP INDEX IF EXISTS pay_time_active_entry_unique');
             DB::unprepared('ALTER TABLE payroll_time_entries DROP COLUMN active_duplicate_key');
             DB::unprepared(
                 'CREATE UNIQUE INDEX pay_time_employee_date_type_unique '
