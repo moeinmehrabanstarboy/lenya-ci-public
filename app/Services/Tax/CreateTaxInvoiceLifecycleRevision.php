@@ -83,7 +83,7 @@ final class CreateTaxInvoiceLifecycleRevision
                     throw new RuntimeException('The stored original invoice snapshot hash is invalid.');
                 }
                 $originalPayload = json_decode($originalJson, true, 512, JSON_THROW_ON_ERROR);
-            } catch (\\Throwable $exception) {
+            } catch (\Throwable $exception) {
                 throw new RuntimeException('The stored original invoice snapshot cannot be verified.', 0, $exception);
             }
 

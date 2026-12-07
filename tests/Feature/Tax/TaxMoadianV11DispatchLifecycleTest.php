@@ -276,4 +276,81 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
             ['header' => ['ins' => '4', 'irtaxid' => 'WRONG-TAX-ID'], 'body' => [['sstid' => '123']]],
         );
     }
+
+    public function test_correction_cancellation_and_return_create_verified_parent_linked_revisions(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $originalTaxId = 'ORIGINAL-TAX-ID-REVISION-0001';
+        $originalId = $this->outbox($workspace, $owner, '90909090-9090-4090-8090-909090909090', 'accepted', [
+            'header' => ['taxid' => $originalTaxId],
+            'body' => [['sstid' => '123']],
+        ]);
+        DB::table('tax_invoice_outbox')->where('id', $originalId)->update([
+            'confirmed_at' => now(),
+            'provider_confirmation_reference_id' => '91919191-9191-4191-8191-919191919191',
+        ]);
+
+        foreach ([
+            ['correction', '2', '92929292-9292-4292-8292-929292929292'],
+            ['cancellation', '3', '93939393-9393-4393-8393-939393939393'],
+            ['return', '4', '94949494-9494-4494-8494-949494949494'],
+        ] as [$kind, $subject, $uid]) {
+            $id = app(CreateTaxInvoiceLifecycleRevision::class)->execute(
+                $workspace,
+                $owner,
+                $originalId,
+                $kind,
+                $originalTaxId,
+                $uid,
+                'lifecycle-'.$kind.'-verified-0001',
+                ['header' => [
+                    'ins' => $subject,
+                    'taxid' => $originalTaxId,
+                    'irtaxid' => $originalTaxId,
+                ], 'body' => [['sstid' => '123']]],
+            );
+
+            $revision = DB::table('tax_invoice_outbox')->where('id', $id)->first();
+            $this->assertSame($kind, $revision->lifecycle_kind);
+            $this->assertSame($subject, $revision->official_subject_code);
+            $this->assertSame($originalId, (int) $revision->related_submission_id);
+            $this->assertSame('awaiting_provider', $revision->status);
+            $this->assertNull($revision->provider_schema_verified_at);
+
+            $storedSnapshot = json_decode(Crypt::decryptString($revision->payload_ciphertext), true, 512, JSON_THROW_ON_ERROR);
+            $this->assertSame($originalTaxId, $storedSnapshot['provider_invoice']['header']['irtaxid']);
+            $this->assertFalse($storedSnapshot['provenance']['official_schema_verified']);
+        }
+    }
+
+    public function test_lifecycle_revision_rejects_a_child_taxpayer_id_different_from_the_stored_original(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $originalTaxId = 'ORIGINAL-TAX-ID-REVISION-0002';
+        $originalId = $this->outbox($workspace, $owner, '95959595-9595-4595-8595-959595959595', 'accepted', [
+            'header' => ['taxid' => $originalTaxId],
+            'body' => [['sstid' => '123']],
+        ]);
+        DB::table('tax_invoice_outbox')->where('id', $originalId)->update([
+            'confirmed_at' => now(),
+            'provider_confirmation_reference_id' => '96969696-9696-4696-8696-969696969696',
+        ]);
+
+        $this->expectException(ValidationException::class);
+        app(CreateTaxInvoiceLifecycleRevision::class)->execute(
+            $workspace,
+            $owner,
+            $originalId,
+            'correction',
+            $originalTaxId,
+            '97979797-9797-4797-8797-979797979797',
+            'lifecycle-child-tax-id-mismatch-0001',
+            ['header' => [
+                'ins' => '2',
+                'taxid' => 'DIFFERENT-CHILD-TAX-ID',
+                'irtaxid' => $originalTaxId,
+            ], 'body' => [['sstid' => '123']]],
+        );
+    }
+
 }
