@@ -56,6 +56,7 @@ class TaxMoadianV11TokenManagerTest extends TestCase
 
         config([
             'tax.self_tsp.enabled' => true,
+            'tax.self_tsp.protocol_approved' => true,
             'tax.self_tsp.environment' => 'sandbox',
             'tax.self_tsp.protocol_version' => 'RC_TICS.IS_V1.1',
             'tax.self_tsp.sandbox_base_url' => 'https://tp.tax.gov.ir/req',
