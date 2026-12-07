@@ -81,6 +81,7 @@ class BankReconciliationTest extends TestCase
 
         $csv = implode("\n", [
             'date,amount,currency,description,reference',
+            $occurredAt->toDateString().',13.0000,USD,Combined bank deposit mismatch,REF-BANK-13',
             $occurredAt->toDateString().',12.0000,USD,Combined bank deposit,REF-BANK-12',
         ]);
         $file = UploadedFile::fake()->createWithContent('bank-reconciliation.csv', $csv);
@@ -95,6 +96,7 @@ class BankReconciliationTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('import_id', $import['importId'])
+            ->where('amount', '13.0000')
             ->value('id');
 
         try {
@@ -104,7 +106,7 @@ class BankReconciliationTest extends TestCase
                 $owner,
                 [
                     ['ledger_entry_id' => $firstEntry->getKey(), 'amount' => '5.0000'],
-                    ['ledger_entry_id' => $secondEntry->getKey(), 'amount' => '6.0000'],
+                    ['ledger_entry_id' => $secondEntry->getKey(), 'amount' => '7.0000'],
                 ],
             );
 
@@ -120,9 +122,18 @@ class BankReconciliationTest extends TestCase
             'matched_ledger_entry_id' => null,
         ]);
 
+        $matchingBankTransactionId = (int) DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->where('amount', '12.0000')
+            ->value('id');
+
+        $this->assertGreaterThan(0, $matchingBankTransactionId);
+
         $count = $documents->allocateBankTransaction(
             (int) $workspace->getKey(),
-            $bankTransactionId,
+            $matchingBankTransactionId,
             $owner,
             [
                 ['ledger_entry_id' => $firstEntry->getKey(), 'amount' => '5.0000'],
@@ -133,7 +144,7 @@ class BankReconciliationTest extends TestCase
         $this->assertSame(2, $count);
         $this->assertDatabaseCount('financial_bank_transaction_allocations', 2);
         $this->assertDatabaseHas('financial_bank_transactions', [
-            'id' => $bankTransactionId,
+            'id' => $matchingBankTransactionId,
             'status' => 'matched',
             'matched_ledger_entry_id' => null,
         ]);
@@ -155,7 +166,7 @@ class BankReconciliationTest extends TestCase
         try {
             $documents->allocateBankTransaction(
                 (int) $workspace->getKey(),
-                $bankTransactionId,
+                $matchingBankTransactionId,
                 $owner,
                 [
                     ['ledger_entry_id' => $firstEntry->getKey(), 'amount' => '5.0000'],
