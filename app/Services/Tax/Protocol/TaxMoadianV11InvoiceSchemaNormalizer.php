@@ -45,7 +45,14 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
         'todam', 'tbill', 'setm', 'cap', 'insp', 'tvop', 'tax17',
         'am', 'fee', 'cfee', 'exr', 'prdis', 'dis', 'adis', 'vra', 'vam', 'odr',
         'odam', 'olr', 'olam', 'consfee', 'spro', 'bros', 'tcpbs', 'cop', 'vop',
-        'tsstam', 'iinn', 'acn', 'trmn', 'trn', 'pcn', 'pid', 'pdt',
+        'bsrn', 'tsstam', 'iinn', 'acn', 'trmn', 'trn', 'pcn', 'pid', 'pdt',
+        'bid', 'tins', 'tinb',
+    ];
+
+    private const INTEGER_FIELDS = [
+        'inty', 'inp', 'ins', 'tob', 'bid', 'tins', 'tinb', 'sbc', 'bpc', 'bbc',
+        'ft', 'scln', 'scc', 'crn', 'billid', 'setm', 'sstid', 'am', 'bsrn',
+        'iinn', 'acn', 'trmn', 'trn', 'pcn', 'pid',
     ];
 
     /**
@@ -164,6 +171,16 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
         if (isset(self::ENUM_FIELDS[$field])
             && ! in_array((string) $value, self::ENUM_FIELDS[$field], true)) {
             throw new InvalidArgumentException("Unsupported historical enum value for {$path}.{$field}.");
+        }
+
+        if (in_array($field, self::INTEGER_FIELDS, true)) {
+            $isInteger = is_int($value)
+                || (is_float($value) && floor($value) === $value)
+                || (is_string($value) && preg_match('/^-?[0-9]+$/D', $value) === 1);
+
+            if (! $isInteger) {
+                throw new InvalidArgumentException("An integer value is required for {$path}.{$field}.");
+            }
         }
     }
 
