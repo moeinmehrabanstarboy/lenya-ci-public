@@ -133,7 +133,7 @@ class ChequeManagementTest extends TestCase
                 'cheque_number' => '700',
                 'bank_name' => 'بانک آزمایشی',
                 'party_name' => 'پرداخت‌کننده',
-                'amount' => '100.0000',
+                'amount' => '100.00',
                 'currency' => 'USD',
                 'exchange_rate' => '1.0000',
                 'issue_date' => '2026-03-01',
