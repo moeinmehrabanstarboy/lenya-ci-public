@@ -224,3 +224,24 @@ Implement branch-authorized taxpayer, fiscal-memory and credential-metadata mana
 - Active owner priority remains non-Moadian completion. The Self-TSP work remains deferred and external dispatch is still disabled.
 - The latest internal taxpayer/credential registry remains a foundation only; no actual secret-manager provider, official signing, official invoice mapping, live API delivery, status polling or authorized Sandbox acceptance is claimed.
 - The current work branch also contains an isolated MySQL 8.4 backup/restore CI rehearsal. This operations work does not authorize or activate Moadian transport.
+
+
+## Explicit Self-TSP assignment received — 2026-12-07 UTC
+
+- The project owner has now directly assigned the Self-TSP mission by providing the full mission brief in this conversation. This is the separate owner/coordinator assignment required by the prior non-Moadian priority override.
+- Accordingly, the earlier "CURRENT NEXT ACTION — DEFERRED" is superseded for the current phase only. The non-Moadian work and its history are preserved; no files or commits from that workstream are removed.
+- Current mission branch remains `assistant-1-compliance-operations`. The current branch HEAD at the beginning of this resumed phase was `ca8b41a7cec5e6c7d61c4358d1faa00ff955e576`; subsequent commits must preserve concurrent work on that branch.
+- `main` and `development` remain read-only. PR #70 remains Draft/open/unmerged. Do not merge, rebase or retarget it; branch drift still requires coordinator review.
+- The internal immutable document foundation is now connected to the sale Snapshot/Outbox path through explicit fiscal-memory selection. The document's internal UUID is not an official tax invoice number. The official schema version remains null and external dispatch remains unconfigured.
+- Current Self-TSP progress estimate: 22% (scope estimate, not a test percentage). Taxpayer/fiscal-memory registry, encrypted credential references, keyed indexes, credential revocation/provider boundary, and internal document persistence are implemented. The newly wired selection and immutable Outbox link are not yet CI-validated.
+- Official protocol research remains blocked: the official Intamedia-hosted version-2 PDF could not be retrieved here. A third-party README points to the official PDF and dates the second-edition link 2025-05-25, but that is not proof of the current contract. The accessible RC_TICS.IS_V01 copy is dated Khordad 1401 and is obsolete for choosing current endpoints, schema, auth, signature or encryption.
+- No Self-TSP authentication, current official JSON mapping, signing, encryption envelope, direct HTTP dispatch, polling, government status parser or authorized Sandbox acceptance is claimed. Provider remains `unconfigured`; no live submission is possible.
+- Final comprehensive tests remain deferred until implementation freeze, per the mission brief. No tests were removed or disabled.
+
+### CURRENT NEXT ACTION
+
+1. Re-check the latest branch HEAD before the next write, because concurrent work continues on this branch.
+2. Finish the explicit fiscal-memory selection path and verify that details/download authorization recognizes either a branch-scoped legacy profile or a matching branch-scoped fiscal memory.
+3. Add focused Feature tests for: same-tenant/branch document creation, cross-tenant memory rejection, same-branch access, workspace-memory owner/admin restriction, idempotent retry returning the original ciphertext/hash, different memory on a new revision, Outbox unique document linkage, and legacy profile backward compatibility.
+4. Only after the independent internal-document path is complete, continue official-protocol research. Do not add any official endpoint, schema, auth/signing/encryption parameter until it is verified from the current issuing-authority document and an authorized Sandbox.
+5. Keep all external provider dispatch disabled until those gates are satisfied.

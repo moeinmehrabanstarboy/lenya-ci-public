@@ -34,10 +34,14 @@ final class CreateTaxInvoiceDocument
         ?int $branchId,
         string $sourceType,
         int $sourceId,
+        int $revision,
+        string $documentUid,
         array $payload,
     ): TaxInvoiceDocument {
         if ($fiscalMemoryId < 1
             || $sourceId < 1
+            || $revision < 1
+            || ! Str::isUuid($documentUid)
             || preg_match('/\A[a-z][a-z0-9_]{1,47}\z/', $sourceType) !== 1) {
             throw ValidationException::withMessages([
                 'document' => 'دامنه سند داخلی صورتحساب معتبر نیست.',
@@ -51,6 +55,8 @@ final class CreateTaxInvoiceDocument
             $branchId,
             $sourceType,
             $sourceId,
+            $revision,
+            $documentUid,
             $payload,
         ): TaxInvoiceDocument {
             $context = $this->access->requireManage($workspace, $actor, $branchId);
@@ -77,7 +83,17 @@ final class CreateTaxInvoiceDocument
                 ->whereKey($memory->taxpayer_profile_id)
                 ->firstOrFail();
 
-            $idempotencyKey = 'taxdoc:'.$sourceType.':'.$sourceId.':memory:'.$fiscalMemoryId.':v1';
+            if ($memory->branch_id === null && ! in_array($context['role'], ['owner', 'admin'], true)) {
+                abort(403, 'حافظه مالیاتی در سطح Workspace فقط توسط مالک یا مدیر قابل استفاده است.');
+            }
+
+            if (in_array((string) $memory->status, ['expired', 'revoked', 'inactive'], true)) {
+                throw ValidationException::withMessages([
+                    'fiscal_memory_id' => 'حافظه مالیاتی غیرفعال یا منقضی است و برای سند جدید قابل استفاده نیست.',
+                ]);
+            }
+
+            $idempotencyKey = 'taxdoc:'.$sourceType.':'.$sourceId.':revision:'.$revision;
             $existing = TaxInvoiceDocument::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -85,7 +101,25 @@ final class CreateTaxInvoiceDocument
                 ->lockForUpdate()
                 ->first();
 
-            $documentUid = $existing?->document_uid ?? (string) Str::uuid();
+            if ($existing) {
+                if ((int) $existing->fiscal_memory_id !== (int) $memory->getKey()
+                    || (int) $existing->taxpayer_profile_id !== (int) $taxpayer->getKey()
+                    || (int) $existing->source_id !== $sourceId
+                    || (string) $existing->source_type !== $sourceType
+                    || (int) $existing->revision !== $revision
+                    || (int) ($existing->branch_id ?? 0) !== (int) ($branchId ?? 0)
+                    || ! hash_equals((string) $existing->document_uid, $documentUid)) {
+                    throw ValidationException::withMessages([
+                        'document' => 'نسخه داخلی قبلی به حافظه مالیاتی یا دامنه دیگری متصل است؛ سند تغییر داده نشد.',
+                    ]);
+                }
+
+                // Repeated requests reuse the original immutable bytes and hash.
+                // Mutable catalog labels and generation timestamps must not create
+                // a new document for the same source revision.
+                return $existing;
+            }
+
             $payload['internal_document'] = [
                 'uid' => $documentUid,
                 'schema_version' => self::SCHEMA_VERSION,
@@ -108,20 +142,6 @@ final class CreateTaxInvoiceDocument
             }
 
             $payloadHash = hash('sha256', $json);
-            if ($existing) {
-                if (! hash_equals((string) $existing->payload_hash, $payloadHash)
-                    || (int) $existing->fiscal_memory_id !== (int) $memory->getKey()
-                    || (int) $existing->taxpayer_profile_id !== (int) $taxpayer->getKey()
-                    || (int) $existing->source_id !== $sourceId
-                    || (string) $existing->source_type !== $sourceType
-                    || (int) ($existing->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
-                    throw ValidationException::withMessages([
-                        'document' => 'برای این سند مبدأ قبلاً سند داخلی دیگری با محتوای متفاوت ثبت شده است.',
-                    ]);
-                }
-
-                return $existing;
-            }
 
             return TaxInvoiceDocument::query()->create([
                 'tenant_id' => $tenant->getKey(),
@@ -131,7 +151,7 @@ final class CreateTaxInvoiceDocument
                 'fiscal_memory_id' => $memory->getKey(),
                 'source_type' => $sourceType,
                 'source_id' => $sourceId,
-                'revision' => 1,
+                'revision' => $revision,
                 'document_uid' => $documentUid,
                 'idempotency_key' => $idempotencyKey,
                 'document_schema_version' => self::SCHEMA_VERSION,

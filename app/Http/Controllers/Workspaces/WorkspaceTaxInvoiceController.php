@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
+use App\Models\TaxFiscalMemory;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Subscriptions\EntitlementService;
@@ -58,6 +59,35 @@ final class WorkspaceTaxInvoiceController extends Controller
                 ->unique()
                 ->values()
                 ->all();
+
+        $fiscalMemories = TaxFiscalMemory::query()
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->with([
+                'taxpayerProfile:id,seller_legal_name',
+                'branch:id,name',
+            ])
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get()
+            ->map(static function (TaxFiscalMemory $memory): array {
+                $identifier = (string) $memory->fiscal_memory_identifier;
+                $length = mb_strlen($identifier);
+                $maskedIdentifier = $identifier === ''
+                    ? null
+                    : ($length <= 4 ? str_repeat('•', $length) : '••••'.mb_substr($identifier, -4));
+
+                return [
+                    'id' => (int) $memory->getKey(),
+                    'taxpayerName' => (string) ($memory->taxpayerProfile?->seller_legal_name ?? ''),
+                    'branchId' => $memory->branch_id === null ? null : (int) $memory->branch_id,
+                    'branchName' => $memory->branch?->name,
+                    'identifierMasked' => $maskedIdentifier,
+                    'label' => $memory->label,
+                    'status' => (string) $memory->status,
+                ];
+            })
+            ->values();
 
         $profiles = DB::table('tax_invoice_profiles as profiles')
             ->leftJoin('branches', function ($join): void {
@@ -304,6 +334,7 @@ final class WorkspaceTaxInvoiceController extends Controller
             'canManageWorkspaceProfile' => $canManageWorkspaceProfile,
             'currentUserId' => (int) $request->user()->getKey(),
             'profiles' => $profiles,
+            'fiscalMemories' => $fiscalMemories,
             'submissions' => $submissions,
             'salesOrders' => $salesOrders,
             'profileEvents' => $profileEvents,
@@ -362,6 +393,16 @@ final class WorkspaceTaxInvoiceController extends Controller
                     ->on('profiles.tenant_id', '=', 'outbox.tenant_id')
                     ->on('profiles.workspace_id', '=', 'outbox.workspace_id');
             })
+            ->leftJoin('tax_invoice_documents as tax_documents', function ($join): void {
+                $join->on('tax_documents.id', '=', 'outbox.tax_invoice_document_id')
+                    ->on('tax_documents.tenant_id', '=', 'outbox.tenant_id')
+                    ->on('tax_documents.workspace_id', '=', 'outbox.workspace_id');
+            })
+            ->leftJoin('tax_fiscal_memories as tax_memories', function ($join): void {
+                $join->on('tax_memories.id', '=', 'tax_documents.fiscal_memory_id')
+                    ->on('tax_memories.tenant_id', '=', 'tax_documents.tenant_id')
+                    ->on('tax_memories.workspace_id', '=', 'tax_documents.workspace_id');
+            })
             ->where('outbox.tenant_id', $tenant->getKey())
             ->where('outbox.workspace_id', $lockedWorkspace->getKey())
             ->where('outbox.id', $submission)
@@ -371,6 +412,7 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'outbox.branch_id',
                 'outbox.tax_profile_id',
                 'profiles.branch_id as tax_profile_branch_id',
+                'tax_memories.branch_id as tax_memory_branch_id',
                 'outbox.source_type',
                 'source_id',
                 'outbox.invoice_uid',
@@ -392,16 +434,19 @@ final class WorkspaceTaxInvoiceController extends Controller
 
         $profileMatchesBranch = $record->tax_profile_branch_id !== null
             && (int) $record->tax_profile_branch_id === (int) ($record->branch_id ?? 0);
+        $memoryMatchesBranch = $record->tax_memory_branch_id !== null
+            && (int) $record->tax_memory_branch_id === (int) ($record->branch_id ?? 0);
+        $submissionBranchMatches = $profileMatchesBranch || $memoryMatchesBranch;
 
         if ($branchScope !== null) {
-            abort_unless($profileMatchesBranch, 404);
+            abort_unless($submissionBranchMatches, 404);
         }
 
         $canDownloadSnapshot = $permissions->allows(
             $role,
             'tax_invoices.manage',
             (int) $lockedWorkspace->getKey(),
-        ) && ($branchScope === null || $profileMatchesBranch);
+        ) && ($branchScope === null || $submissionBranchMatches);
 
         $events = DB::table('tax_invoice_outbox_events')
             ->leftJoin('users', 'users.id', '=', 'tax_invoice_outbox_events.actor_user_id')
@@ -875,15 +920,25 @@ final class WorkspaceTaxInvoiceController extends Controller
         Request $request,
         CreateSalesTaxInvoiceSnapshot $snapshots,
     ): RedirectResponse {
+        $data = $request->validate([
+            'fiscal_memory_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $fiscalMemoryId = isset($data['fiscal_memory_id']) && $data['fiscal_memory_id'] !== ''
+            ? (int) $data['fiscal_memory_id']
+            : null;
+
         $submissionId = $snapshots->execute(
             $workspace,
             $request->user(),
             $saleOrder,
+            $fiscalMemoryId,
         );
 
         return back()->with(
             'success',
-            'Snapshot رمزنگاری‌شده صورتحساب در Outbox ثبت شد (#'.$submissionId.')؛ ارسال به سازمان امور مالیاتی انجام نشده است.',
+            $fiscalMemoryId === null
+                ? 'Snapshot داخلی صورتحساب در Outbox ثبت شد (#'.$submissionId.')؛ ارسال خارجی انجام نشده است.'
+                : 'سند داخلی نسخه‌دار با حافظه مالیاتی انتخاب‌شده ثبت شد (#'.$submissionId.')؛ ارسال خارجی انجام نشده است.',
         );
     }
 
@@ -1250,6 +1305,16 @@ final class WorkspaceTaxInvoiceController extends Controller
                     ->on('profiles.tenant_id', '=', 'outbox.tenant_id')
                     ->on('profiles.workspace_id', '=', 'outbox.workspace_id');
             })
+            ->leftJoin('tax_invoice_documents as tax_documents', function ($join): void {
+                $join->on('tax_documents.id', '=', 'outbox.tax_invoice_document_id')
+                    ->on('tax_documents.tenant_id', '=', 'outbox.tenant_id')
+                    ->on('tax_documents.workspace_id', '=', 'outbox.workspace_id');
+            })
+            ->leftJoin('tax_fiscal_memories as tax_memories', function ($join): void {
+                $join->on('tax_memories.id', '=', 'tax_documents.fiscal_memory_id')
+                    ->on('tax_memories.tenant_id', '=', 'tax_documents.tenant_id')
+                    ->on('tax_memories.workspace_id', '=', 'tax_documents.workspace_id');
+            })
             ->where('outbox.tenant_id', $tenant->getKey())
             ->where('outbox.workspace_id', $lockedWorkspace->getKey())
             ->where('outbox.id', $submission)
@@ -1258,6 +1323,7 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'outbox.id',
                 'outbox.branch_id',
                 'profiles.branch_id as tax_profile_branch_id',
+                'tax_memories.branch_id as tax_memory_branch_id',
                 'outbox.invoice_uid',
                 'outbox.payload_ciphertext',
                 'outbox.payload_hash',
@@ -1271,11 +1337,12 @@ final class WorkspaceTaxInvoiceController extends Controller
         abort_unless($record, 404);
 
         if ($branchScope !== null) {
-            abort_unless(
-                $record->tax_profile_branch_id !== null
-                    && (int) $record->tax_profile_branch_id === (int) ($record->branch_id ?? 0),
-                404,
-            );
+            $profileMatchesBranch = $record->tax_profile_branch_id !== null
+                && (int) $record->tax_profile_branch_id === (int) ($record->branch_id ?? 0);
+            $memoryMatchesBranch = $record->tax_memory_branch_id !== null
+                && (int) $record->tax_memory_branch_id === (int) ($record->branch_id ?? 0);
+
+            abort_unless($profileMatchesBranch || $memoryMatchesBranch, 404);
         }
 
         try {
@@ -1291,7 +1358,11 @@ final class WorkspaceTaxInvoiceController extends Controller
 
         abort_unless(
             is_array($payload)
-                && ($payload['snapshot_schema'] ?? null) === 'lenya.tax_invoice_snapshot.v1'
+                && in_array(
+                    ($payload['snapshot_schema'] ?? null),
+                    ['lenya.tax_invoice_snapshot.v1', 'lenya.tax_invoice_snapshot.v2'],
+                    true,
+                )
                 && ($payload['official_provider_schema'] ?? null) === false
                 && ($payload['provenance']['external_submission_performed'] ?? null) === false,
             409,
@@ -1312,7 +1383,9 @@ final class WorkspaceTaxInvoiceController extends Controller
         $payload['export_metadata'] = [
             'exported_at' => $exportedAt->toIso8601String(),
             'exported_by' => (int) $request->user()->getKey(),
-            'export_format' => 'lenya.internal.tax_invoice_snapshot.v1',
+            'export_format' => ($payload['snapshot_schema'] ?? null) === 'lenya.tax_invoice_snapshot.v2'
+                ? 'lenya.internal.tax_invoice_snapshot.v2'
+                : 'lenya.internal.tax_invoice_snapshot.v1',
             'original_payload_hash' => (string) $record->payload_hash,
             'official_invoice_format' => false,
             'external_submission_performed' => false,
@@ -1345,7 +1418,9 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'branch_id' => $record->branch_id === null ? null : (int) $record->branch_id,
                 'payload_hash' => (string) $record->payload_hash,
                 'status' => (string) $record->status,
-                'export_format' => 'lenya.internal.tax_invoice_snapshot.v1',
+                'export_format' => ($payload['snapshot_schema'] ?? null) === 'lenya.tax_invoice_snapshot.v2'
+                    ? 'lenya.internal.tax_invoice_snapshot.v2'
+                    : 'lenya.internal.tax_invoice_snapshot.v1',
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
             'occurred_at' => $exportedAt,
             'created_at' => $exportedAt,

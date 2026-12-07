@@ -9,6 +9,16 @@ import { Label } from '@/components/ui/label';
 
 type Branch = { id: number; name: string };
 
+type FiscalMemory = {
+    id: number;
+    taxpayerName: string;
+    branchId: number | null;
+    branchName: string | null;
+    identifierMasked: string | null;
+    label: string | null;
+    status: string;
+};
+
 type TaxProfile = {
     id: number;
     branchId: number | null;
@@ -80,6 +90,7 @@ type Props = {
     canManageWorkspaceProfile: boolean;
     currentUserId: number;
     profiles: TaxProfile[];
+    fiscalMemories: FiscalMemory[];
     profileEvents: ProfileEvent[];
     submissions: Submission[];
     salesOrders: SalesOrder[];
@@ -122,6 +133,9 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
         number | null
     >(null);
     const [snapshotOrderId, setSnapshotOrderId] = useState<number | null>(null);
+    const [selectedFiscalMemoryByOrder, setSelectedFiscalMemoryByOrder] = useState<
+        Record<number, string>
+    >({});
     const [submissionToCancel, setSubmissionToCancel] = useState('');
     const cancelForm = useForm({ reason: '' });
     const [rejectingProfileId, setRejectingProfileId] = useState<number | null>(
@@ -894,6 +908,31 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                             null &&
                                                             props.canManageWorkspaceProfile)),
                                             );
+                                        const availableMemories =
+                                            props.fiscalMemories.filter(
+                                                (memory) =>
+                                                    (memory.branchId === order.branchId ||
+                                                        (memory.branchId === null &&
+                                                            props.canManageWorkspaceProfile)) &&
+                                                    !['expired', 'revoked', 'inactive'].includes(
+                                                        memory.status,
+                                                    ),
+                                            );
+                                        const selectedMemory =
+                                            selectedFiscalMemoryByOrder[order.id] ?? '';
+                                        const useLegacyProfile =
+                                            availableMemories.length === 0 ||
+                                            selectedMemory === 'legacy';
+                                        const canCreateSnapshot =
+                                            availableMemories.length === 0
+                                                ? hasApprovedProfile
+                                                : selectedMemory !== '' &&
+                                                  (selectedMemory === 'legacy'
+                                                      ? hasApprovedProfile
+                                                      : availableMemories.some(
+                                                            (memory) =>
+                                                                String(memory.id) === selectedMemory,
+                                                        ));
 
                                         return (
                                             <tr
@@ -917,64 +956,95 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                 <td className="p-3 tabular-nums">
                                                     {order.postedAt ?? '—'}
                                                 </td>
-                                                <td className="p-3">
+                                                <td className="min-w-[14rem] space-y-2 p-3">
+                                                    {props.canManage && availableMemories.length > 0 ? (
+                                                        <label className="block space-y-1">
+                                                            <span className="text-xs font-medium text-muted-foreground">
+                                                                حافظه مالیاتی برای سند داخلی
+                                                            </span>
+                                                            <select
+                                                                aria-label={'حافظه مالیاتی فروش ' + order.number}
+                                                                value={selectedMemory}
+                                                                onChange={(event) =>
+                                                                    setSelectedFiscalMemoryByOrder((current) => ({
+                                                                        ...current,
+                                                                        [order.id]: event.target.value,
+                                                                    }))
+                                                                }
+                                                                className="w-full rounded-md border bg-background px-2 py-2 text-xs"
+                                                            >
+                                                                <option value="">انتخاب حافظه مالیاتی</option>
+                                                                {availableMemories.map((memory) => (
+                                                                    <option key={memory.id} value={String(memory.id)}>
+                                                                        {(memory.label || memory.taxpayerName) +
+                                                                            ' · ' +
+                                                                            (memory.identifierMasked ?? 'شناسه محفوظ') +
+                                                                            ' · ' +
+                                                                            (memory.branchName ?? 'کل فضای کاری')}
+                                                                    </option>
+                                                                ))}
+                                                                {hasApprovedProfile ? (
+                                                                    <option value="legacy">
+                                                                        استفاده از پروفایل قدیمی بدون حافظه جدید
+                                                                    </option>
+                                                                ) : null}
+                                                            </select>
+                                                        </label>
+                                                    ) : null}
                                                     {props.canManage ? (
                                                         <Button
                                                             type="button"
                                                             size="sm"
                                                             disabled={
-                                                                !hasApprovedProfile ||
-                                                                snapshotOrderId ===
-                                                                    order.id
+                                                                !canCreateSnapshot ||
+                                                                snapshotOrderId === order.id
                                                             }
                                                             onClick={() => {
-                                                                setSnapshotOrderId(
-                                                                    order.id,
-                                                                );
+                                                                setSnapshotOrderId(order.id);
                                                                 router.post(
                                                                     '/workspaces/' +
-                                                                        props
-                                                                            .workspace
-                                                                            .id +
+                                                                        props.workspace.id +
                                                                         '/tax-invoices/sales-orders/' +
                                                                         order.id +
                                                                         '/snapshot',
-                                                                    {},
+                                                                    {
+                                                                        fiscal_memory_id:
+                                                                            !useLegacyProfile && selectedMemory !== ''
+                                                                                ? Number(selectedMemory)
+                                                                                : null,
+                                                                    },
                                                                     {
                                                                         preserveScroll: true,
-                                                                        onSuccess:
-                                                                            () =>
-                                                                                setNotice(
-                                                                                    'Snapshot داخلی صورتحساب ساخته و رمزنگاری شد؛ ارسال خارجی انجام نشده است.',
-                                                                                ),
-                                                                        onError:
-                                                                            () =>
-                                                                                setNotice(
-                                                                                    'ساخت Snapshot انجام نشد. فروش، پروفایل آماده Sandbox و سطح دسترسی را بررسی کنید.',
-                                                                                ),
-                                                                        onFinish:
-                                                                            () =>
-                                                                                setSnapshotOrderId(
-                                                                                    null,
-                                                                                ),
+                                                                        onSuccess: () =>
+                                                                            setNotice(
+                                                                                !useLegacyProfile && selectedMemory !== ''
+                                                                                    ? 'سند داخلی نسخه‌دار به حافظه مالیاتی انتخاب‌شده متصل شد؛ ارسال خارجی انجام نشده است.'
+                                                                                    : 'Snapshot داخلی صورتحساب ساخته شد؛ ارسال خارجی انجام نشده است.',
+                                                                            ),
+                                                                        onError: () =>
+                                                                            setNotice(
+                                                                                'ساخت سند انجام نشد. حافظه مالیاتی، شعبه فروش و سطح دسترسی را بررسی کنید.',
+                                                                            ),
+                                                                        onFinish: () =>
+                                                                            setSnapshotOrderId(null),
                                                                     },
                                                                 );
                                                             }}
                                                         >
-                                                            {snapshotOrderId ===
-                                                            order.id
+                                                            {snapshotOrderId === order.id
                                                                 ? 'در حال تهیه…'
-                                                                : 'تهیه Snapshot'}
+                                                                : !useLegacyProfile && selectedMemory !== ''
+                                                                  ? 'ثبت سند داخلی'
+                                                                  : 'تهیه Snapshot'}
                                                         </Button>
                                                     ) : (
                                                         <span className="text-xs text-muted-foreground">
                                                             فقط مشاهده
                                                         </span>
                                                     )}
-                                                    {!hasApprovedProfile ? (
+                                                    {availableMemories.length === 0 && !hasApprovedProfile ? (
                                                         <p className="mt-1 text-xs text-muted-foreground">
-                                                            نیازمند پروفایل
-                                                            آماده Sandbox
+                                                            نیازمند حافظه مالیاتی مجاز یا پروفایل قدیمی آماده Sandbox
                                                         </p>
                                                     ) : null}
                                                 </td>

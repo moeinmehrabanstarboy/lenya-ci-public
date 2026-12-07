@@ -39,6 +39,7 @@ final class QueueTaxInvoiceSubmission
         string $invoiceUid,
         string $idempotencyKey,
         array $payload,
+        ?int $taxInvoiceDocumentId = null,
     ): int {
         $tenant = $this->currentTenant->require();
 
@@ -86,6 +87,7 @@ final class QueueTaxInvoiceSubmission
             $idempotencyKey,
             $json,
             $payloadHash,
+            $taxInvoiceDocumentId,
         ): int {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -142,34 +144,74 @@ final class QueueTaxInvoiceSubmission
                 ]);
             }
 
-            $profile = null;
+            $taxDocument = null;
+            $taxProfileId = null;
 
-            if ($branchId !== null) {
-                $profile = DB::table('tax_invoice_profiles')
+            if ($taxInvoiceDocumentId !== null) {
+                if ($taxInvoiceDocumentId < 1) {
+                    throw ValidationException::withMessages([
+                        'tax_invoice_document_id' => 'شناسه سند داخلی صورتحساب معتبر نیست.',
+                    ]);
+                }
+
+                $taxDocument = DB::table('tax_invoice_documents')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $lockedWorkspace->getKey())
-                    ->where('scope_key', 'branch:'.$branchId)
-                    ->where('environment', 'sandbox')
-                    ->where('status', 'ready_for_sandbox')
-                    ->where('provider_key', 'unconfigured')
-                    ->first(['id']);
-            }
+                    ->where('id', $taxInvoiceDocumentId)
+                    ->lockForUpdate()
+                    ->first([
+                        'id',
+                        'source_type',
+                        'source_id',
+                        'branch_id',
+                        'fiscal_memory_id',
+                        'document_uid',
+                        'payload_ciphertext',
+                        'payload_hash',
+                    ]);
 
-            if (! $profile && in_array((string) $membership->role, ['owner', 'admin'], true)) {
-                $profile = DB::table('tax_invoice_profiles')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $lockedWorkspace->getKey())
-                    ->where('scope_key', 'workspace')
-                    ->where('environment', 'sandbox')
-                    ->where('status', 'ready_for_sandbox')
-                    ->where('provider_key', 'unconfigured')
-                    ->first(['id']);
-            }
+                if (! $taxDocument
+                    || (string) $taxDocument->source_type !== $sourceType
+                    || (int) $taxDocument->source_id !== $sourceId
+                    || (int) ($taxDocument->branch_id ?? 0) !== (int) ($branchId ?? 0)
+                    || (string) $taxDocument->document_uid !== $invoiceUid
+                    || ! hash_equals((string) $taxDocument->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'tax_invoice_document_id' => 'سند داخلی با Tenant، شعبه، شناسه و محتوای Outbox تطابق ندارد.',
+                    ]);
+                }
+            } else {
+                $profile = null;
 
-            if (! $profile) {
-                throw ValidationException::withMessages([
-                    'tax_profile' => 'پروفایل پیش‌نویس مؤدی برای این شعبه یا کل فضای کاری ثبت نشده است.',
-                ]);
+                if ($branchId !== null) {
+                    $profile = DB::table('tax_invoice_profiles')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $lockedWorkspace->getKey())
+                        ->where('scope_key', 'branch:'.$branchId)
+                        ->where('environment', 'sandbox')
+                        ->where('status', 'ready_for_sandbox')
+                        ->where('provider_key', 'unconfigured')
+                        ->first(['id']);
+                }
+
+                if (! $profile && in_array((string) $membership->role, ['owner', 'admin'], true)) {
+                    $profile = DB::table('tax_invoice_profiles')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $lockedWorkspace->getKey())
+                        ->where('scope_key', 'workspace')
+                        ->where('environment', 'sandbox')
+                        ->where('status', 'ready_for_sandbox')
+                        ->where('provider_key', 'unconfigured')
+                        ->first(['id']);
+                }
+
+                if (! $profile) {
+                    throw ValidationException::withMessages([
+                        'tax_profile' => 'پروفایل پیش‌نویس مؤدی برای این شعبه یا کل فضای کاری ثبت نشده است.',
+                    ]);
+                }
+
+                $taxProfileId = (int) $profile->id;
             }
 
             $existingByKey = DB::table('tax_invoice_outbox')
@@ -185,7 +227,8 @@ final class QueueTaxInvoiceSubmission
                     || (string) $existingByKey->source_type !== $sourceType
                     || (int) $existingByKey->source_id !== $sourceId
                     || (int) ($existingByKey->branch_id ?? 0) !== (int) ($branchId ?? 0)
-                    || (int) ($existingByKey->tax_profile_id ?? 0) !== (int) $profile->id) {
+                    || (int) ($existingByKey->tax_profile_id ?? 0) !== (int) ($taxProfileId ?? 0)
+                    || (int) ($existingByKey->tax_invoice_document_id ?? 0) !== (int) ($taxInvoiceDocumentId ?? 0)) {
                     throw ValidationException::withMessages([
                         'idempotency_key' => 'این شناسه یکتا قبلاً برای صورتحساب دیگری استفاده شده است.',
                     ]);
@@ -206,7 +249,8 @@ final class QueueTaxInvoiceSubmission
                     || (string) $existingInvoice->source_type !== $sourceType
                     || (int) $existingInvoice->source_id !== $sourceId
                     || (int) ($existingInvoice->branch_id ?? 0) !== (int) ($branchId ?? 0)
-                    || (int) ($existingInvoice->tax_profile_id ?? 0) !== (int) $profile->id) {
+                    || (int) ($existingInvoice->tax_profile_id ?? 0) !== (int) ($taxProfileId ?? 0)
+                    || (int) ($existingInvoice->tax_invoice_document_id ?? 0) !== (int) ($taxInvoiceDocumentId ?? 0)) {
                     throw ValidationException::withMessages([
                         'invoice_uid' => 'این شناسه صورتحساب قبلاً به Snapshot یا سند مبدأ دیگری متصل شده است.',
                     ]);
@@ -219,12 +263,15 @@ final class QueueTaxInvoiceSubmission
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'branch_id' => $branchId,
-                'tax_profile_id' => (int) $profile->id,
+                'tax_profile_id' => $taxProfileId,
+                'tax_invoice_document_id' => $taxInvoiceDocumentId,
                 'source_type' => $sourceType,
                 'source_id' => $sourceId,
                 'invoice_uid' => $invoiceUid,
                 'idempotency_key' => $idempotencyKey,
-                'payload_ciphertext' => Crypt::encryptString($json),
+                'payload_ciphertext' => $taxDocument === null
+                    ? Crypt::encryptString($json)
+                    : (string) $taxDocument->payload_ciphertext,
                 'payload_hash' => $payloadHash,
                 'status' => 'awaiting_provider',
                 'provider_key' => 'unconfigured',
