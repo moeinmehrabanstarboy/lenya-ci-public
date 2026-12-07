@@ -128,6 +128,42 @@ class TaxRegistrationServicesTest extends TestCase
         }
     }
 
+    public function test_credential_reference_requires_a_sha256_certificate_fingerprint(): void
+    {
+        [$owner, , $workspace] = $this->business();
+
+        $taxpayer = app(RegisterTaxpayerProfile::class)->execute(
+            $workspace,
+            $owner,
+            'مؤدی بدون اثر انگشت',
+            'TAXPAYER-CREDENTIAL-FINGERPRINT-001',
+        );
+        $memory = app(RegisterTaxFiscalMemory::class)->execute(
+            $workspace,
+            $owner,
+            (int) $taxpayer->getKey(),
+            null,
+            'FISCAL-MEMORY-CREDENTIAL-FINGERPRINT-001',
+        );
+
+        try {
+            app(RegisterTaxCredentialReference::class)->execute(
+                $workspace,
+                $owner,
+                (int) $memory->getKey(),
+                [
+                    'secret_provider' => 'test-vault',
+                    'secret_reference' => 'vault://taxpayer/credential/version-1',
+                ],
+            );
+            $this->fail('A credential without a registered public-certificate fingerprint must not be stored.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('public_certificate_fingerprint', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('tax_credentials', 0);
+    }
+
     public function test_identifier_blind_indexes_write_every_configured_key_version_and_detect_duplicates(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
