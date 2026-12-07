@@ -91,6 +91,7 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --no-tags origin "$GITHUB_BASE_REF"
+          base_ref_sha="$(git rev-parse FETCH_HEAD)"
           base_head_sha="$(git rev-parse HEAD)"
           base_tree_sha="$(git rev-parse HEAD^{tree})"
           assistant4_path="tests/Frontend/Assistant4/vertical-ux-contract.test.mjs"
@@ -99,7 +100,7 @@ jobs:
           verticals_blob_sha="$(git rev-parse "HEAD:$verticals_path")"
 
           mapfile -t changed_files < <(
-            git diff --name-only --diff-filter=ACMR "$GITHUB_BASE_REF"...HEAD -- \
+            git diff --name-only --diff-filter=ACMR "$base_ref_sha"...HEAD -- \
               "$assistant4_path" \
               "$verticals_path"
           )
