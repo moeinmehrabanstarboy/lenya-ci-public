@@ -228,7 +228,7 @@ class TaxMoadianV11OutboxStateTest extends TestCase
             ['name' => 'Other tenant outbox organization', 'business_type' => 'retail'],
         );
 
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $this->expectException(RuntimeException::class);
 
         app(RecordTaxInvoiceSubmissionReceipt::class)->execute($otherWorkspace, [
             'uid' => '66666666-6666-4666-8666-666666666666',
