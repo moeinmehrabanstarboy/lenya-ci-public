@@ -113,6 +113,8 @@ final class TaxCredentialSigningService
                 ->firstOrFail();
 
             if ($lockedCredential->status !== 'active'
+                || $lockedCredential->activated_at === null
+                || $lockedCredential->activated_by === null
                 || $lockedCredential->revoked_at !== null
                 || ($lockedCredential->valid_from !== null && $lockedCredential->valid_from->isFuture())
                 || ($lockedCredential->valid_until !== null && $lockedCredential->valid_until->isPast())
@@ -192,6 +194,8 @@ final class TaxCredentialSigningService
         }
 
         if ($credential->status !== 'active'
+            || $credential->activated_at === null
+            || $credential->activated_by === null
             || $credential->revoked_at !== null
             || ($credential->valid_from !== null && $credential->valid_from->isFuture())
             || ($credential->valid_until !== null && $credential->valid_until->isPast())
