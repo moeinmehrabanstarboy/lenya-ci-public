@@ -532,5 +532,4 @@ final class DataExchangeWorkflowTest extends TestCase
         $this->artisan('data-exchange:recover-stuck-exports')->assertExitCode(0);
         Bus::assertDispatchedTimes(CreateDataExportJob::class, 1);
     }
-
 }
