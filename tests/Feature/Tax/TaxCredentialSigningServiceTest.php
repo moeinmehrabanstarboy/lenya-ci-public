@@ -196,7 +196,7 @@ class TaxCredentialSigningServiceTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'seller_legal_name' => 'Signing test taxpayer',
             'taxpayer_identifier' => 'SIGNING-TAXPAYER-001',
-            'status' => 'draft',
+            'status' => 'active',
             'created_by' => $owner->getKey(),
         ]);
 
@@ -205,7 +205,7 @@ class TaxCredentialSigningServiceTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'taxpayer_profile_id' => $taxpayer->getKey(),
             'fiscal_memory_identifier' => 'SIGNING-MEMORY-001',
-            'status' => 'draft',
+            'status' => 'active',
             'created_by' => $owner->getKey(),
         ]);
 
