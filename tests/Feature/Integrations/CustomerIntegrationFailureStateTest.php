@@ -184,11 +184,13 @@ final class CustomerIntegrationFailureStateTest extends TestCase
 
         $staleQueuedSmsId = $this->smsMessage($tenantId, $workspaceId, 'queued');
         $freshQueuedSmsId = $this->smsMessage($tenantId, $workspaceId, 'queued');
+        $staleQueuedUpdatedAt = now()->subMinutes(20)->format('Y-m-d H:i:s');
+        $freshQueuedUpdatedAt = now()->subMinutes(5)->format('Y-m-d H:i:s');
         DB::table('sms_messages')->where('id', $staleQueuedSmsId)->update([
-            'updated_at' => now()->subMinutes(20),
+            'updated_at' => $staleQueuedUpdatedAt,
         ]);
         DB::table('sms_messages')->where('id', $freshQueuedSmsId)->update([
-            'updated_at' => now()->subMinutes(5),
+            'updated_at' => $freshQueuedUpdatedAt,
         ]);
 
         $staleRetryingSmsId = $this->smsMessage($tenantId, $workspaceId, 'retrying');
@@ -266,6 +268,14 @@ final class CustomerIntegrationFailureStateTest extends TestCase
             'id' => $freshQueuedSmsId,
             'status' => 'queued',
         ]);
+        $this->assertSame(
+            $staleQueuedUpdatedAt,
+            DB::table('sms_messages')->where('id', $staleQueuedSmsId)->value('updated_at'),
+        );
+        $this->assertSame(
+            $freshQueuedUpdatedAt,
+            DB::table('sms_messages')->where('id', $freshQueuedSmsId)->value('updated_at'),
+        );
         $this->assertDatabaseHas('sms_messages', [
             'id' => $staleRetryingSmsId,
             'status' => 'retrying',
@@ -274,10 +284,6 @@ final class CustomerIntegrationFailureStateTest extends TestCase
         $this->assertDatabaseHas('sms_messages', [
             'id' => $freshRetryingSmsId,
             'status' => 'retrying',
-        ]);
-        $this->assertDatabaseHas('sms_messages', [
-            'id' => $freshQueuedSmsId,
-            'status' => 'queued',
         ]);
         $this->assertDatabaseHas('api_webhook_deliveries', [
             'id' => $staleWebhookId,
