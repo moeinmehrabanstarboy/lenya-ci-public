@@ -1145,7 +1145,7 @@ class CalculatePayrollRunTest extends TestCase
             ->where('payroll_slip_id', $slip->id)
             ->first();
         $this->assertNotNull($payable);
-        $this->assertSame('11500.0000', (string) $payable->total_amount);
+        $this->assertSame(0, Decimal::compare('11500.0000', (string) $payable->total_amount));
         $this->assertSame((int) $posted->journal_entry_id, (int) $payable->journal_entry_id);
         $this->assertDatabaseHas('payroll_payable_events', [
             'tenant_id' => $tenant->getKey(),
