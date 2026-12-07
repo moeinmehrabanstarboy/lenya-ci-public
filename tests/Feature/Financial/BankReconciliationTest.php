@@ -151,14 +151,14 @@ class BankReconciliationTest extends TestCase
         $this->assertDatabaseHas('financial_bank_transaction_allocations', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'bank_transaction_id' => $bankTransactionId,
+            'bank_transaction_id' => $matchingBankTransactionId,
             'journal_entry_id' => $firstEntry->getKey(),
             'amount' => '5.0000',
         ]);
         $this->assertDatabaseHas('financial_bank_transaction_allocations', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'bank_transaction_id' => $bankTransactionId,
+            'bank_transaction_id' => $matchingBankTransactionId,
             'journal_entry_id' => $secondEntry->getKey(),
             'amount' => '7.0000',
         ]);
