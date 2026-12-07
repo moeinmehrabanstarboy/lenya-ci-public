@@ -677,7 +677,7 @@ final class WorkspacePayrollController extends Controller
             'description' => (string) $line->description,
             'amountDelta' => (string) $line->amount_delta,
             'reason' => (string) $line->reason,
-            'postedAt' => Carbon::parse((string) $line->posted_at, $timezone)->toIso8601String(),
+            'postedAt' => Carbon::parse((string) $line->posted_at, (string) config('app.timezone', 'UTC'))->setTimezone($timezone)->toIso8601String(),
         ]);
 
         $effectiveTotals = $correctionRows->isEmpty()
