@@ -60,7 +60,7 @@ final class TaxPayloadSafetyGuard
                 $normalizedKey = strtolower((string) preg_replace('/[^a-z0-9]/i', '', $key));
 
                 if (str_contains($normalizedKey, 'privatekey')
-                    || str_contains($normalizedKey, 'secretreference')
+                    || (str_contains($normalizedKey, 'secret') && ! str_contains($normalizedKey, 'secretprovider'))
                     || in_array($normalizedKey, [
                         'secret',
                         'password',
