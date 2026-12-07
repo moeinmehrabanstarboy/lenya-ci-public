@@ -900,6 +900,32 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
             'created_by' => $owner->getKey(),
         ]);
 
+        $otherMemory = TaxFiscalMemory::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'taxpayer_profile_id' => $taxpayer->getKey(),
+            'branch_id' => null,
+            'fiscal_memory_identifier' => 'FISCAL-MEMORY-INTERNAL-DOC-002',
+            'label' => 'حافظه دوم',
+            'status' => 'active',
+            'verified_by' => $owner->getKey(),
+            'verified_at' => now(),
+            'created_by' => $owner->getKey(),
+        ]);
+
+        try {
+            app(CreateSalesTaxInvoiceSnapshot::class)->execute(
+                $workspace,
+                $owner,
+                $saleOrderId,
+            );
+            $this->fail('Automatic fiscal-memory selection must reject ambiguous workspace-level memories.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('fiscal_memory_id', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('tax_invoice_outbox', 0);
+
         $submissionId = app(CreateSalesTaxInvoiceSnapshot::class)->execute(
             $workspace,
             $owner,
@@ -993,19 +1019,6 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
         $this->assertSame($submissionId, $replayedSubmissionId);
         $this->assertDatabaseCount('tax_invoice_documents', 1);
         $this->assertDatabaseCount('tax_invoice_outbox', 1);
-
-        $otherMemory = TaxFiscalMemory::query()->create([
-            'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $workspace->getKey(),
-            'taxpayer_profile_id' => $taxpayer->getKey(),
-            'branch_id' => null,
-            'fiscal_memory_identifier' => 'FISCAL-MEMORY-INTERNAL-DOC-002',
-            'label' => 'حافظه دوم',
-            'status' => 'active',
-            'verified_by' => $owner->getKey(),
-            'verified_at' => now(),
-            'created_by' => $owner->getKey(),
-        ]);
 
         try {
             app(CreateSalesTaxInvoiceSnapshot::class)->execute(
