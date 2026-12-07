@@ -85,6 +85,7 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
         $workspace = null;
         $claim = null;
         $dispatched = false;
+        $dispatchStage = 'workspace_lookup';
 
         try {
             $workspace = Workspace::query()
@@ -96,6 +97,7 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                 return;
             }
 
+            $dispatchStage = 'outbox_lookup';
             $submission = DB::table('tax_invoice_outbox')
                 ->where('tenant_id', $this->tenantId)
                 ->where('workspace_id', $this->workspaceId)
@@ -110,12 +112,14 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                 return;
             }
 
+            $dispatchStage = 'snapshot_decrypt';
             $snapshotJson = Crypt::decryptString((string) $submission->payload_ciphertext);
 
             if (! hash_equals((string) $submission->payload_hash, hash('sha256', $snapshotJson))) {
                 throw new RuntimeException('The encrypted invoice snapshot failed its integrity check.');
             }
 
+            $dispatchStage = 'snapshot_validation';
             $snapshot = json_decode($snapshotJson, true, 512, JSON_THROW_ON_ERROR);
             $protocolVersion = (string) config('tax.self_tsp.protocol_version', 'RC_TICS.IS_V1.1');
             $invoice = $snapshot['provider_invoice'] ?? null;
@@ -130,6 +134,7 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                 throw new RuntimeException('This internal snapshot has no explicitly verified provider invoice schema; dispatch was blocked.');
             }
 
+            $dispatchStage = 'profile_validation';
             $profile = DB::table('tax_invoice_profiles')
                 ->where('tenant_id', $this->tenantId)
                 ->where('workspace_id', $this->workspaceId)
@@ -149,6 +154,7 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                 throw new RuntimeException('The provider invoice taxpayer ID does not match the stored, reviewed workspace tax profile.');
             }
 
+            $dispatchStage = 'fiscal_assignment_lookup';
             $assignment = TaxInvoiceOutboxFiscalAssignment::query()
                 ->where('tenant_id', $this->tenantId)
                 ->where('workspace_id', $this->workspaceId)
@@ -159,12 +165,14 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                 throw new RuntimeException('A fiscal-memory and credential assignment is required before dispatch.');
             }
 
+            $dispatchStage = 'memory_validation';
             $memory = TaxFiscalMemory::query()
                 ->where('tenant_id', $this->tenantId)
                 ->where('workspace_id', $this->workspaceId)
                 ->whereKey($assignment->tax_fiscal_memory_id)
                 ->first();
 
+            $dispatchStage = 'credential_validation';
             $credential = TaxCredential::query()
                 ->where('tenant_id', $this->tenantId)
                 ->where('workspace_id', $this->workspaceId)
@@ -193,6 +201,7 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                 throw new RuntimeException('The fiscal-memory identifier, key reference and certificate serial are required.');
             }
 
+            $dispatchStage = 'certificate_validation';
             $metadata = $certificateInspector->inspect((string) $credential->certificate_pem);
 
             if (! hash_equals((string) $credential->certificate_fingerprint, $metadata->fingerprint)
@@ -201,21 +210,26 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                 throw new RuntimeException('The assigned signing certificate is expired or has changed since registration.');
             }
 
+            $dispatchStage = 'key_binding';
             $keyProvider->assertKeyMatchesCertificate($keyReference, (string) $credential->certificate_pem);
 
+            $dispatchStage = 'lifecycle_parent_validation';
             $this->assertLifecycleParent($submission, $snapshot, $invoice);
 
             // Own the durable lease before any provider round-trip or signing work.
+            $dispatchStage = 'dispatch_claim';
             $claim = $claimService->execute($workspace, $this->submissionId, 180);
 
             if (($claim['status'] ?? null) !== 'claimed') {
                 return;
             }
 
+            $dispatchStage = 'server_information';
             $serverInformation = $serverInformationParser->parse(
                 $client->getServerInformation($keyReference, $signatureKeyId),
             );
 
+            $dispatchStage = 'token_acquisition';
             $token = $tokenManager->tokenFor(
                 $workspace,
                 $fiscalId,
@@ -224,6 +238,7 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                 $signatureKeyId,
             );
 
+            $dispatchStage = 'packet_build';
             $packet = $packetBuilder->build(
                 $invoice,
                 (string) $submission->invoice_uid,
@@ -237,6 +252,7 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
             $traceId = (string) Str::uuid();
             $fingerprint = hash('sha256', json_encode([$packet], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
 
+            $dispatchStage = 'persist_trace';
             $markDispatched->execute(
                 $workspace,
                 $claim['attempt_uuid'],
@@ -246,6 +262,7 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
             );
 
             $dispatched = true;
+            $dispatchStage = 'provider_enqueue';
             $response = $client->enqueueInvoices(
                 [$packet],
                 $keyReference,
@@ -254,6 +271,7 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                 false,
                 $traceId,
             );
+            $dispatchStage = 'receipt_parse';
             $receipts = $responseParser->parse($response, [(string) $submission->invoice_uid]);
             $receipt = $receipts[0];
 
@@ -270,6 +288,7 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                 return;
             }
 
+            $dispatchStage = 'receipt_persist';
             $recordReceipt->execute(
                 $workspace,
                 $claim['attempt_uuid'],
@@ -283,7 +302,7 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                 try {
                     $failureCode = $dispatched
                         ? 'provider_response_ambiguous'
-                        : 'worker_pre_dispatch_failed_'.Str::afterLast($exception::class, '\\\\');
+                        : 'worker_pre_dispatch_failed_'.$dispatchStage;
                     $failureCode = mb_substr(preg_replace('/[^A-Za-z0-9._-]/', '_', $failureCode) ?: 'worker_dispatch_failed', 0, 80);
 
                     $recordFailure->execute(

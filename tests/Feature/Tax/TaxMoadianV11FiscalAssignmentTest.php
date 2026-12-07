@@ -3,6 +3,7 @@
 namespace Tests\Feature\Tax;
 
 use App\Jobs\Tax\DispatchTaxInvoiceSubmission;
+use App\Jobs\Tax\ReconcileTaxInvoiceSubmission;
 use App\Models\Plan;
 use App\Models\TaxCredential;
 use App\Models\TaxFiscalMemory;
