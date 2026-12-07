@@ -300,3 +300,46 @@ After feature freeze, run and fix failures in this order:
 3. Work only on `assistant-1-compliance-operations`; preserve all other branches and PRs.
 4. Keep test/CI execution deferred until feature freeze unless the owner explicitly changes that instruction.
 5. Resume from: **finish the remaining payroll/tax/financial UI and branch-scope review, then feature-freeze and run final validation**.
+
+## Priority reset — owner instruction (2026-12-07)
+
+The owner has explicitly reprioritized the workstream: **finish all non-Moadian responsibilities first; defer implementation of the Tax Administration / Moadian integration until a later instruction.** This checkpoint supersedes earlier NEXT ACTION entries that treated live Moadian integration as an immediate task.
+
+### Active scope (in priority order)
+1. Payroll, salary tax and social-insurance correctness, including legal-rule evidence and all supported calculation boundaries.
+2. Cheque books, cheque lifecycle, maturity dates, working-calendar behavior, reminders, settlement and reversal.
+3. Bank-statement import, allocations, reconciliation, cash-flow forecasts and approved FX-rate contract.
+4. Tenant/Workspace/Branch authorization, privacy, sensitive-data protection and security review across the above features.
+5. Payroll/cheque/tax-profile UI contract review (excluding live Moadian integration), RTL, accessibility, keyboard navigation, responsive behavior and organization-local date/currency formatting.
+6. Queue, scheduler, retry/recovery, backup/restore, retention and operational runbooks.
+7. Feature freeze followed by final validation, remediation and exact-commit CI.
+
+### Explicitly deferred
+- Do not implement the live Self-TSP API, provider adapter, JWT authentication, official Moadian signing/encryption transport, live submission, or polling during this phase.
+- Preserve the existing encrypted tax-profile, snapshot, Outbox and event-history safeguards. Keep external provider dispatch disabled and do not claim official submission or acceptance.
+- Moadian work may resume only after the owner asks for it.
+
+### Current Git checkpoint
+- Work branch: `assistant-1-compliance-operations`
+- Branch HEAD observed: `3d9eaa9eaf3e2a3981d1eda80e5f67c3f0af1381`
+- `main`: `b76c84292493a9a5f5baa17396952be5247ae864` (unchanged)
+- `development`: `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98` (not modified by this workstream)
+- Current comparison reports the work branch has diverged from `development`; do not merge, rebase or force-push as part of this task. Branch reconciliation remains coordinator-owned.
+- PR #70 remains Draft/open/unmerged. Do not merge it.
+
+### Existing Actions evidence on HEAD 3d9eaa9
+- `security-audit`: success
+- `payment-gateway`: success
+- `tests`: success
+- `operations-mysql`: failure
+These workflows were already triggered by the existing PR/push activity; no new test run is being initiated during the implementation phase. Preserve the MySQL failure for diagnosis during the final validation/remediation stage, unless a concrete implementation finding requires a narrowly scoped non-suite check.
+
+### Implementation discipline
+- Continue code review and implementation on this branch only.
+- Do not activate salary-tax or insurance rates from secondary sources or unreviewed summaries.
+- Do not invent leave, overtime, holiday, proration or FX policies. Keep unsupported calculations fail-closed until authoritative rules and owner-approved interpretation are recorded.
+- Distinguish code implementation, authored tests, executed tests and owner-controlled local acceptance.
+- Update this file after each substantial implementation checkpoint. Each update must include the exact current branch HEAD and a concrete NEXT ACTION.
+
+### NEXT ACTION
+Perform a focused implementation-only review of payroll calculation boundaries and correction flows, then cheque maturity/settlement/reminder and bank-reconciliation edge cases. Fix concrete defects found without running the full test suite. Continue with branch-level privacy/authorization and UI/operations gaps. Only after all non-Moadian implementation work is frozen, run the final full validation matrix and remediate every actionable failure.
