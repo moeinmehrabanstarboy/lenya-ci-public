@@ -940,40 +940,22 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                 </thead>
                                 <tbody>
                                     {props.salesOrders.map((order) => {
-                                        const hasApprovedProfile =
-                                            props.profiles.some(
-                                                (profile) =>
-                                                    profile.status ===
-                                                        'ready_for_sandbox' &&
-                                                    (profile.branchId ===
-                                                        order.branchId ||
-                                                        (profile.branchId ===
-                                                            null &&
-                                                            props.canManageWorkspaceProfile)),
-                                            );
                                         const availableMemories =
                                             props.fiscalMemories.filter(
                                                 (memory) =>
                                                     (memory.branchId === order.branchId ||
                                                         (memory.branchId === null &&
                                                             props.canManageWorkspaceProfile)) &&
-                                                    memory.status === 'active',
+                                                    memory.status === 'active' &&
+                                                    memory.verifiedAt !== null,
                                             );
                                         const selectedMemory =
                                             selectedFiscalMemoryByOrder[order.id] ?? '';
-                                        const useLegacyProfile =
-                                            availableMemories.length === 0 ||
-                                            selectedMemory === 'legacy';
                                         const canCreateSnapshot =
-                                            availableMemories.length === 0
-                                                ? hasApprovedProfile
-                                                : selectedMemory !== '' &&
-                                                  (selectedMemory === 'legacy'
-                                                      ? hasApprovedProfile
-                                                      : availableMemories.some(
-                                                            (memory) =>
-                                                                String(memory.id) === selectedMemory,
-                                                        ));
+                                            selectedMemory !== '' &&
+                                            availableMemories.some(
+                                                (memory) => String(memory.id) === selectedMemory,
+                                            );
 
                                         return (
                                             <tr
@@ -998,6 +980,11 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                     {order.postedAt ?? '—'}
                                                 </td>
                                                 <td className="min-w-[14rem] space-y-2 p-3">
+                                                    {props.canManage && availableMemories.length === 0 ? (
+                                                        <p className="rounded-md border border-dashed p-2 text-xs leading-5 text-muted-foreground">
+                                                            برای تهیه سند، ابتدا یک حافظه مالیاتی فعال و تأییدشده برای این شعبه ثبت کنید.
+                                                        </p>
+                                                    ) : null}
                                                     {props.canManage && availableMemories.length > 0 ? (
                                                         <label className="block space-y-1">
                                                             <span className="text-xs font-medium text-muted-foreground">
@@ -1024,11 +1011,6 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                                             (memory.branchName ?? 'کل فضای کاری')}
                                                                     </option>
                                                                 ))}
-                                                                {hasApprovedProfile ? (
-                                                                    <option value="legacy">
-                                                                        استفاده از پروفایل قدیمی بدون حافظه جدید
-                                                                    </option>
-                                                                ) : null}
                                                             </select>
                                                         </label>
                                                     ) : null}
@@ -1050,7 +1032,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                                         '/snapshot',
                                                                     {
                                                                         fiscal_memory_id:
-                                                                            !useLegacyProfile && selectedMemory !== ''
+                                                                            selectedMemory !== ''
                                                                                 ? Number(selectedMemory)
                                                                                 : null,
                                                                     },
@@ -1058,9 +1040,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                                         preserveScroll: true,
                                                                         onSuccess: () =>
                                                                             setNotice(
-                                                                                !useLegacyProfile && selectedMemory !== ''
-                                                                                    ? 'سند داخلی نسخه‌دار به حافظه مالیاتی انتخاب‌شده متصل شد؛ ارسال خارجی انجام نشده است.'
-                                                                                    : 'Snapshot داخلی صورتحساب ساخته شد؛ ارسال خارجی انجام نشده است.',
+                                                                                'سند داخلی نسخه‌دار به حافظه مالیاتی انتخاب‌شده متصل شد؛ ارسال خارجی انجام نشده است.',
                                                                             ),
                                                                         onError: () =>
                                                                             setNotice(
