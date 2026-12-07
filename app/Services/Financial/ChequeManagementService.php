@@ -1868,6 +1868,7 @@ final class ChequeManagementService
             $toHolderReference,
             $transferType,
             $note,
+            $payrollBranchScope,
         ): int {
             $cheque = DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
