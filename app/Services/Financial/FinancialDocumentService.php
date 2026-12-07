@@ -3728,7 +3728,10 @@ class FinancialDocumentService
 
             $totals[$currency]['incoming'] = Decimal::add($totals[$currency]['incoming'], $row['incoming']);
             $totals[$currency]['outgoing'] = Decimal::add($totals[$currency]['outgoing'], $row['outgoing']);
-            $totals[$currency]['net'] = Decimal::subtract($totals[$currency]['incoming'], $totals[$currency]['outgoing']);
+            $totals[$currency]['net'] = Decimal::add(
+                $totals[$currency]['incoming'],
+                Decimal::multiply($totals[$currency]['outgoing'], '-1'),
+            );
             $totals[$currency]['projectedBankBalance'] = $projectedBalances[$currency] ?? null;
             $totals[$currency]['sourceCount'] += $row['sourceCount'];
         }
