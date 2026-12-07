@@ -26,6 +26,8 @@ class TaxPayloadSafetyGuardTest extends TestCase
             ['private_key' => 'unpersistable-test-material'],
             ['credential' => ['privateKeyPem' => 'unpersistable-test-material']],
             ['secret_reference' => 'vault://taxpayer/key/version-1'],
+            ['description' => 'Imported from support notes: vault://taxpayer/key/version-2'],
+            ['metadata' => ['provider_uri' => 'arn:aws:secretsmanager:eu-central-1:123456789012:secret:tax-key']],
             ['auth' => ['client_secret' => 'unpersistable-test-material']],
             ['material' => "-----BEGIN PRIVATE KEY-----\nredacted-test-material\n-----END PRIVATE KEY-----"],
             ['material' => "-----BEGIN OPENSSH PRIVATE KEY-----\nredacted-test-material\n-----END OPENSSH PRIVATE KEY-----"],
