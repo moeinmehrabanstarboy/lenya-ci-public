@@ -1858,3 +1858,5 @@ void test('POS finalization requires an available and selected receiving account
         page.includes("!val('pos_account')"),
     );
 });
+
+// CI validation ref only: no test behavior changed.
