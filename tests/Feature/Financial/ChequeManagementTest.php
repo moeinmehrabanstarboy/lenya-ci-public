@@ -1285,6 +1285,17 @@ class ChequeManagementTest extends TestCase
                 ->has('weightedMaturities', 0)
             );
 
+        $exportResponse = $this->actingAs($manager)
+            ->get(route('workspaces.cheques.aging.export', $workspace));
+
+        $exportResponse
+            ->assertOk()
+            ->assertDownload()
+            ->assertHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->assertHeader('Cache-Control', 'no-store, private');
+
+        $this->assertStringNotContainsString('10.0000', $exportResponse->streamedContent());
+
         try {
             app(ChequeManagementService::class)->transition(
                 (int) $workspace->getKey(),
