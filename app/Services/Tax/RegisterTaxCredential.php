@@ -36,7 +36,7 @@ final class RegisterTaxCredential
         if ($keyReference === ''
             || mb_strlen($keyReference) > 2048
             || preg_match('/^[A-Za-z][A-Za-z0-9+.-]{0,31}:[^\s]{1,2000}$/', $keyReference) !== 1) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'key_reference' => 'یک URI ارجاع به کلید در زیرساخت امن وارد کنید؛ محتوای کلید خصوصی پذیرفته نمی‌شود.',
             ]);
         }
