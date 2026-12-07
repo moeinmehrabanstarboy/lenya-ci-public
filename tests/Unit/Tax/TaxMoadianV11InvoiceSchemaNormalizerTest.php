@@ -75,6 +75,17 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
         ]);
     }
 
+    public function test_timestamp_fields_must_be_integer_values(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize([
+            'header' => ['indatim' => '1700000000000.5'],
+            'body' => [['sstid' => 1234567890123]],
+            'payments' => [['pdt' => '1700000000000']],
+        ]);
+    }
+
     public function test_non_numeric_amounts_and_nested_values_are_rejected(): void
     {
         $normalizer = new TaxMoadianV11InvoiceSchemaNormalizer;
