@@ -856,3 +856,32 @@
 - Branch compare immediately before this checkpoint commit: `diverged`, 279 commits ahead and 163 behind `development`, 53 changed files. No synchronization/rebase/conflict resolution attempted.
 - Mission implementation estimate remains **62%**. No release or merge readiness is claimed.
 - Next: continue auditing the remaining live vertical forms, responsive behavior and role-based view/edit boundaries; retain PR #67 Draft until Feature Freeze, exact-head CI green, three-way conflict review, and explicit owner approval.
+
+
+## Checkpoint — Store party filters, Hospitality rate filters, and CI failure triage (2026-12-06)
+
+- Working branch: `assistant-4-operations-vertical-ux`; PR #67 remains open Draft into `development`. No merge, rebase, force-push, or branch deletion occurred. `development`, `main`, and other assistant branches were not modified.
+- New implementation commits:
+  - `d18d6907a0b98a883d64d4cdd59cf50189cc7d6b` — Store customer/supplier directories now have a labelled filter group, keyboard-focus styling, a server-result count announcement, and a reset action that clears both local controls and server query parameters. Filtering and pagination remain server-side.
+  - `2435cc4d24d91e7a958c953174b817b3fe86e801` — Hospitality rates list now supports text search over rate/type/currency/date, room-type filtering, live result count, reset, and an empty-result state.
+  - `1f18ee99126dcce99ccdcf822bb5f22f6db25a23` — Workstream Three UX contract follows canonical live pages when Store customer/supplier and Hospitality rates wrappers are aliases.
+  - `ea2fe260e0b22c4b3f3a93100a431c11606ae7a9` — correct regex escaping in canonical-page alias assertions.
+  - `5a27b41b7e3ba12fe5c10dc5b2fc942d8cafb2c1` — format Hospitality rate filter controls.
+  - `01e2242bd0d02c67fa748a957fe46e1c49720447` — format the canonical-page UX contract changes.
+- Verification after these changes:
+  - Fetched the current branch sources for Store, Restaurant, Gaming, Hospitality, Shared Operations, relevant services/routes and frontend contracts.
+  - A focused source-contract audit passed **24/24** checks covering server-side party filtering/pagination, accessible party/rate filters, reset behaviour, Gaming controls, cash-register finance visibility, POS account guards, Restaurant settlement guards, Store catalog/returns routes, Hospitality housekeeping event-key consistency, responsive layout contracts, and exact-decimal usage.
+  - TypeScript's parser accepted isolated TSX snippets representing the newly inserted Store party filter and Hospitality rate filter. This confirms snippet syntax only; it is not a full project typecheck or production build.
+  - No Laravel/PHP Feature suite, full Node frontend contract suite, Vite build, Pint, ESLint, Oxfmt, MySQL, WAMP, or browser acceptance run was executed on the current head.
+- Historical CI failure triage (the last full run was on older SHA `6586bb9817ddca3c0b9be7665bec3b526dd90e4b`, not the current branch head):
+  - Frontend contract job: **177 passed / 4 failed**. The four failures were Assistant4 decimal source assertion (the source already uses shared `scalarString` normalization and the current test uses a whitespace-tolerant regex), Store catalog route assertion (the current contract now checks canonical `/catalog/products` routes), Workstream Three list UX assertion (now resolves Store/Hospitality aliases to their canonical live files), and a Personal Finance exact-decimal formatting assertion outside Assistant4 ownership. The first three are addressed in current source/contracts but remain unverified by a fresh full run; Personal Finance is untouched.
+  - MySQL 8.4 job: **669 passed / 4 failed / 1 skipped (5,441 assertions)**. One Assistant4-owned Hospitality housekeeping event assertion expected the raw idempotency key, while the implementation stores `sha256('hospitality.task.created:'.$idempotencyKey)`; the current Feature test asserts that exact derived key and source was rechecked. The other three failures are Loyalty fixtures rejected by that workstream's return-reason rule and remain outside Assistant4 ownership.
+  - For the same older SHA, SQLite workflow regression tests, static checks, SQLite migration rollback/reapply and OpenAPI lint passed before frontend contract failure stopped the Vite build. `security-audit` and `payment-gateway` passed. MySQL migrations passed before the feature suite failed; MySQL rollback/reapply was skipped.
+- Exact-head CI:
+  - Latest branch source commit at the time of this note is `01e2242bd0d02c67fa748a957fe46e1c49720447` (the subsequent progress-document commit advances the branch again).
+  - GitHub Actions returned **no workflow run and no combined status** for that exact SHA. The latest visible Actions runs still target `6586bb9`; the PR event runs for that SHA were blocked as `action_required`. No current-head CI pass is claimed.
+  - This connector exposes workflow status/log reads and reruns of existing failed jobs, but not a fresh workflow-dispatch action. Rerunning the older SHA would not validate current code, so it was not presented as current-head validation.
+- Branch reconciliation:
+  - Immediately before this checkpoint commit, comparison with `development` was diverged: **286 commits ahead / 163 behind**, **54 changed files**. No rebase or conflict reconciliation was attempted. PR #67 remains Draft and mergeable=false.
+- Implementation estimate remains **62%**. This is scoped implementation progress, not test pass rate or release readiness.
+- Next: trigger a fresh, owner-approved Actions run on the exact current head; triage any new Assistant4 failures; coordinate Personal Finance/Loyalty-owned failures with their owners; then perform a conflict-safe three-way reconciliation plan. Keep PR #67 Draft/unmerged and leave `main` unchanged until full validation, conflict review, and explicit owner approval.
