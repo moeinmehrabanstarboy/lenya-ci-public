@@ -161,10 +161,10 @@ class TaxMoadianV11ClientTest extends TestCase
 
         try {
             $this->client($this->provider())->inquireByUid(
-            [['uid' => '11111111-1111-4111-8111-111111111111', 'fiscalId' => '']],
-            'kms:tax-key',
-            'key-id',
-            'test-token',
+                [['uid' => '11111111-1111-4111-8111-111111111111', 'fiscalId' => '']],
+                'kms:tax-key',
+                'key-id',
+                'test-token',
             );
         } finally {
             Http::assertNothingSent();
