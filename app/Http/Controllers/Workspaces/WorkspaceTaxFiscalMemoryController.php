@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\TaxFiscalMemory;
 use App\Models\Workspace;
 use App\Services\Tax\CreateTaxFiscalMemory;
-use App\Services\Tax\RegisterTaxCredential;
 use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Services\Tax\Credentials\TaxCredentialProviderUnavailable;
+use App\Services\Tax\RegisterTaxCredential;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\RedirectResponse;
@@ -118,7 +118,7 @@ final class WorkspaceTaxFiscalMemoryController extends Controller
                 'label' => (string) $memory->label,
                 'maskedIdentifier' => $identifierLength <= 4
                     ? str_repeat('•', $identifierLength)
-                    : '••••' . mb_substr($identifier, -4),
+                    : '••••'.mb_substr($identifier, -4),
                 'profileId' => (int) $memory->tax_profile_id,
                 'profileLabel' => (string) ($profile->seller_legal_name ?? 'پروفایل مالیاتی'),
                 'branchId' => $profile?->branch_id === null ? null : (int) $profile->branch_id,
@@ -172,7 +172,7 @@ final class WorkspaceTaxFiscalMemoryController extends Controller
             ->map(static fn (object $profile): array => [
                 'id' => (int) $profile->id,
                 'label' => (string) $profile->seller_legal_name
-                    . ($profile->branch_name ? ' — ' . $profile->branch_name : ''),
+                    .($profile->branch_name ? ' — '.$profile->branch_name : ''),
             ])
             ->values();
 
