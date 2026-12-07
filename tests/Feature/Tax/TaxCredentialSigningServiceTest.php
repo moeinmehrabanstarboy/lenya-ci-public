@@ -261,7 +261,7 @@ class TaxCredentialSigningServiceTest extends TestCase
             self::fail('An unparseable provider certificate must never reach the signing operation.');
         } catch (AuthorizationException $exception) {
             self::assertSame(
-                'Tax credential public certificate is invalid.',
+                'Only one public X.509 certificate may be provided; private-key material is forbidden.',
                 $exception->getMessage(),
             );
         }
