@@ -70,6 +70,7 @@ class RecordAuditEvent
         'taxpayer.profile.created' => 'taxpayer_profile',
         'tax.fiscal_memory.created' => 'tax_fiscal_memory',
         'tax.credential.reference_registered' => 'tax_credential',
+        'tax.credential.signed' => 'tax_credential',
         'tax.credential.revoked' => 'tax_credential',
         'tax.invoice_document.created' => 'tax_invoice_document',
         'payroll.period.created' => 'payroll_period',
@@ -235,6 +236,7 @@ class RecordAuditEvent
         'tax_invoice.profile.approved_for_sandbox' => ['branch_id', 'environment'],
         'taxpayer.profile.created' => ['status'],
         'tax.fiscal_memory.created' => ['taxpayer_profile_id', 'branch_id', 'status'],
+        'tax.credential.signed' => ['fiscal_memory_id', 'secret_provider', 'certificate_fingerprint', 'message_length', 'signature_length'],
         'tax.credential.revoked' => ['fiscal_memory_id', 'previous_status', 'reason_code'],
         'tax.credential.reference_registered' => ['fiscal_memory_id', 'secret_provider', 'status', 'certificate_fingerprint_present'],
         'tax.invoice_document.created' => ['taxpayer_profile_id', 'fiscal_memory_id', 'branch_id', 'source_type', 'source_id', 'revision', 'payload_hash', 'document_schema_version'],
@@ -925,6 +927,47 @@ class RecordAuditEvent
                 'secret_provider' => $secretProvider,
                 'status' => 'draft',
                 'certificate_fingerprint_present' => $this->boolean($metadata['certificate_fingerprint_present'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'tax.credential.signed') {
+            $fiscalMemoryId = $this->positiveIdentifier($metadata['fiscal_memory_id'] ?? null);
+            $secretProvider = $metadata['secret_provider'] ?? null;
+            $fingerprint = strtolower((string) ($metadata['certificate_fingerprint'] ?? ''));
+            $messageLength = $this->positiveIdentifier($metadata['message_length'] ?? null);
+            $signatureLength = $this->positiveIdentifier($metadata['signature_length'] ?? null);
+
+            $credential = DB::table('tax_credentials')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['fiscal_memory_id', 'secret_provider', 'public_certificate_fingerprint', 'status']);
+
+            $memoryMatchesWorkspace = DB::table('tax_fiscal_memories')
+                ->where('id', $fiscalMemoryId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists();
+
+            if (! $credential
+                || (int) $credential->fiscal_memory_id !== $fiscalMemoryId
+                || $credential->status !== 'active'
+                || ! is_string($secretProvider)
+                || ! hash_equals((string) $credential->secret_provider, $secretProvider)
+                || ! $memoryMatchesWorkspace
+                || preg_match('/\A[a-f0-9]{64}\z/', $fingerprint) !== 1
+                || ! hash_equals(strtolower((string) $credential->public_certificate_fingerprint), $fingerprint)
+                || $messageLength > 1_000_000
+                || $signatureLength > 65_536) {
+                throw new InvalidArgumentException('Invalid tax credential signing audit metadata.');
+            }
+
+            return [
+                'fiscal_memory_id' => $fiscalMemoryId,
+                'secret_provider' => $secretProvider,
+                'certificate_fingerprint' => $fingerprint,
+                'message_length' => $messageLength,
+                'signature_length' => $signatureLength,
             ];
         }
 
