@@ -19,6 +19,7 @@ final class QueueTaxInvoiceSubmission
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
+        private readonly TaxPayloadSafetyGuard $payloadSafety,
     ) {}
 
     /**
@@ -66,6 +67,8 @@ final class QueueTaxInvoiceSubmission
                 'payload' => 'Snapshot صورتحساب خالی است.',
             ]);
         }
+
+        $this->payloadSafety->assertSafe($payload);
 
         $json = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if (strlen($json) > 1_000_000) {
