@@ -341,9 +341,25 @@ final class DataExchangeWorkflowTest extends TestCase
         [$owner, $tenant, $workspace] = $this->business('Import recovery fencing');
         $workspaceId = (int) $workspace->getKey();
         $importId = $this->uploadPartyImport($owner, $workspaceId, 'party-import-recovery-fencing-0001');
+        $imports = app(DataImportService::class);
+
+        $imports->updateMapping(
+            $workspaceId,
+            $importId,
+            $owner,
+            ['name' => 'name', 'type' => 'type', 'email' => 'email'],
+            'reject',
+        );
+        $imports->prepare($importId);
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'validated',
+            'rows_valid' => 1,
+            'rows_rejected' => 1,
+        ]);
+        $imports->confirm($workspaceId, $importId, $owner);
 
         DB::table('data_imports')->where('id', $importId)->update([
-            'status' => 'processing',
             'processing_at' => now()->subHours(2),
             'processing_token' => 'superseded-worker-token',
         ]);
@@ -373,13 +389,20 @@ final class DataExchangeWorkflowTest extends TestCase
         ]);
 
         // The replacement worker claims a fresh fencing token and can finish.
-        app(DataImportService::class)->process($importId);
+        $imports->process($importId);
 
         $this->assertDatabaseHas('data_imports', [
             'id' => $importId,
-            'status' => 'completed',
+            'status' => 'completed_errors',
+            'rows_imported' => 1,
+            'rows_rejected' => 1,
             'processing_token' => null,
             'error_message' => null,
+        ]);
+        $this->assertDatabaseHas('operations_parties', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'name' => 'Ada Customer',
         ]);
     }
 
