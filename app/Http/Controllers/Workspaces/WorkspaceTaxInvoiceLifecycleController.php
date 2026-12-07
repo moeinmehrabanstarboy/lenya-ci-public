@@ -1,17 +1,17 @@
 <?php
 
-namespace App\\Http\\Controllers\\Workspaces;
+namespace App\Http\Controllers\Workspaces;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\Workspace;
-use App\\Services\\Subscriptions\\EntitlementService;
-use App\\Services\\Tax\\CreateTaxInvoiceLifecycleRevision;
-use App\\Support\\Tenancy\\CurrentTenant;
-use App\\Support\\Workspaces\\WorkspacePermission;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\ValidationException;
+use App\Http\Controllers\Controller;
+use App\Models\Workspace;
+use App\Services\Subscriptions\EntitlementService;
+use App\Services\Tax\CreateTaxInvoiceLifecycleRevision;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class WorkspaceTaxInvoiceLifecycleController extends Controller
 {
