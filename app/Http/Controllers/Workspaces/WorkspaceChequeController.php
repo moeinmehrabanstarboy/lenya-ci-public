@@ -148,7 +148,20 @@ final class WorkspaceChequeController extends Controller
 
             fwrite($output, "\xEF\xBB\xBF");
             $writeRow = static function ($stream, array $fields): void {
-                fputcsv($stream, $fields, ',', '"', '', "\r\n");
+                $safeFields = array_map(static function (mixed $value): mixed {
+                    if (! is_string($value)) {
+                        return $value;
+                    }
+
+                    $trimmed = ltrim($value);
+                    $isNumericLiteral = preg_match('/\A-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?\z/D', $trimmed) === 1;
+                    $startsWithFormulaPrefix = preg_match('/\A[=+@]/u', $trimmed) === 1
+                        || (str_starts_with($trimmed, '-') && ! $isNumericLiteral);
+
+                    return $startsWithFormulaPrefix ? "'".$value : $value;
+                }, $fields);
+
+                fputcsv($stream, $safeFields, ',', '"', '', "\r\n");
             };
 
             $writeRow($output, [
