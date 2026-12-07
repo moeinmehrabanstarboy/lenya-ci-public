@@ -1013,6 +1013,7 @@ class RecordAuditEvent
                     'secret_provider',
                     'public_certificate_fingerprint',
                     'status',
+                    'activated_at',
                     'activated_by',
                 ]);
 
@@ -1033,6 +1034,7 @@ class RecordAuditEvent
             if (! $credential
                 || (int) $credential->fiscal_memory_id !== $fiscalMemoryId
                 || $credential->status !== 'active'
+                || $credential->activated_at === null
                 || $actorId === null
                 || (int) $credential->activated_by !== $actorId
                 || ! is_string($secretProvider)
@@ -1089,7 +1091,7 @@ class RecordAuditEvent
                 || ! $taxpayerIsActive
                 || ! is_string($secretProvider)
                 || ! hash_equals((string) $credential->secret_provider, $secretProvider)
-                || ! $memoryMatchesWorkspace
+                || $memory === null
                 || preg_match('/\A[a-f0-9]{64}\z/', $fingerprint) !== 1
                 || ! hash_equals(strtolower((string) $credential->public_certificate_fingerprint), $fingerprint)
                 || $messageLength > 1_000_000
