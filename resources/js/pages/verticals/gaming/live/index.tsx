@@ -230,6 +230,8 @@ export default function GamingLiveOperations() {
     const [serviceCode, setServiceCode] = useState('');
     const [serviceName, setServiceName] = useState('');
     const [serviceCategory, setServiceCategory] = useState('drink');
+    const [serviceCatalogSearch, setServiceCatalogSearch] = useState('');
+    const [serviceCatalogCategoryFilter, setServiceCatalogCategoryFilter] = useState('all');
     const [serviceUnitName, setServiceUnitName] = useState('عدد');
     const [servicePrice, setServicePrice] = useState('');
     const [sessionService, setSessionService] = useState<
@@ -264,6 +266,15 @@ export default function GamingLiveOperations() {
     const selectedStationRecord = stations.find(
         (station) => String(station.id) === selectedStation,
     );
+    const filteredCatalogServices = catalogServices.filter((service) => {
+        const query = serviceCatalogSearch.trim().toLocaleLowerCase();
+        const searchable = [service.code, service.name, service.category, service.unit_name];
+        return (
+            (serviceCatalogCategoryFilter === 'all' || service.category === serviceCatalogCategoryFilter) &&
+            (!query || searchable.some((value) => value.toLocaleLowerCase().includes(query)))
+        );
+    });
+
     const allowedTargets = selectedStationRecord
         ? ((
               {
@@ -1590,13 +1601,77 @@ export default function GamingLiveOperations() {
                                         ثبت خدمت
                                     </Button>
                                 </form>
-                                <div className="space-y-2">
-                                    {catalogServices.length === 0 ? (
-                                        <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
-                                            خدمت جانبی ثبت نشده است.
+                                <div className="space-y-3">
+                                    <div
+                                        role="group"
+                                        aria-label="فیلترهای کاتالوگ خدمات جانبی"
+                                        className="grid gap-2 sm:grid-cols-2"
+                                    >
+                                        <label className="grid gap-1 text-sm">
+                                            جست‌وجوی خدمات
+                                            <input
+                                                type="search"
+                                                aria-label="جست‌وجوی خدمات جانبی"
+                                                value={serviceCatalogSearch}
+                                                onChange={(event) => setServiceCatalogSearch(event.target.value)}
+                                                className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                            />
+                                        </label>
+                                        <label className="grid gap-1 text-sm">
+                                            دسته‌بندی خدمت
+                                            <select
+                                                aria-label="فیلتر دسته‌بندی خدمات"
+                                                value={serviceCatalogCategoryFilter}
+                                                onChange={(event) => setServiceCatalogCategoryFilter(event.target.value)}
+                                                className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                            >
+                                                <option value="all">همه دسته‌ها</option>
+                                                <option value="drink">نوشیدنی</option>
+                                                <option value="food">خوراکی</option>
+                                                <option value="accessory">لوازم جانبی</option>
+                                                <option value="rental">اجاره</option>
+                                                <option value="other">سایر</option>
+                                            </select>
+                                        </label>
+                                    </div>
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <p role="status" aria-live="polite" aria-atomic="true" className="text-xs text-muted-foreground">
+                                            {filteredCatalogServices.length.toLocaleString('fa-IR')} از {catalogServices.length.toLocaleString('fa-IR')} خدمت
                                         </p>
+                                        {(serviceCatalogSearch || serviceCatalogCategoryFilter !== 'all') && (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => {
+                                                    setServiceCatalogSearch('');
+                                                    setServiceCatalogCategoryFilter('all');
+                                                }}
+                                            >
+                                                پاک‌کردن جست‌وجو و فیلترها
+                                            </Button>
+                                        )}
+                                    </div>
+                                    {filteredCatalogServices.length === 0 ? (
+                                        <div className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
+                                            <p>{catalogServices.length === 0 ? 'خدمت جانبی ثبت نشده است.' : 'خدمتی با این جست‌وجو یا دسته‌بندی پیدا نشد.'}</p>
+                                            {(serviceCatalogSearch || serviceCatalogCategoryFilter !== 'all') && (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="mt-3"
+                                                    onClick={() => {
+                                                        setServiceCatalogSearch('');
+                                                        setServiceCatalogCategoryFilter('all');
+                                                    }}
+                                                >
+                                                    پاک‌کردن جست‌وجو و فیلترها
+                                                </Button>
+                                            )}
+                                        </div>
                                     ) : (
-                                        catalogServices.map((item) => (
+                                        filteredCatalogServices.map((item) => (
                                             <div
                                                 key={item.id}
                                                 className="rounded-lg border p-3 text-sm"
