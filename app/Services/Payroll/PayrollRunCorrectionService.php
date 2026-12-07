@@ -729,6 +729,14 @@ final class PayrollRunCorrectionService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $workspaceTimezone = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->value('timezone');
+            $workspaceTimezone = filled($workspaceTimezone)
+                ? (string) $workspaceTimezone
+                : (string) config('app.timezone', 'UTC');
+
             $this->authorizeCorrection($lockedWorkspace, $actor, $run->branch_id === null ? null : (int) $run->branch_id);
 
             $this->authorization->assertBranchAccess(
