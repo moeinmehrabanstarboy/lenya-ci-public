@@ -147,9 +147,8 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
         number | null
     >(null);
     const [snapshotOrderId, setSnapshotOrderId] = useState<number | null>(null);
-    const [selectedFiscalMemoryByOrder, setSelectedFiscalMemoryByOrder] = useState<
-        Record<number, string>
-    >({});
+    const [selectedFiscalMemoryByOrder, setSelectedFiscalMemoryByOrder] =
+        useState<Record<number, string>>({});
     const [submissionToCancel, setSubmissionToCancel] = useState('');
     const cancelForm = useForm({ reason: '' });
     const [rejectingProfileId, setRejectingProfileId] = useState<number | null>(
@@ -249,13 +248,19 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                 <header className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <Link
-                            href={'/workspaces/' + props.workspace.id + '/ledger'}
+                            href={
+                                '/workspaces/' + props.workspace.id + '/ledger'
+                            }
                             className="text-sm text-muted-foreground hover:underline"
                         >
                             بازگشت به دفترکل
                         </Link>
                         <Link
-                            href={'/workspaces/' + props.workspace.id + '/tax-invoices/registry'}
+                            href={
+                                '/workspaces/' +
+                                props.workspace.id +
+                                '/tax-invoices/registry'
+                            }
                             className="text-sm font-medium text-primary hover:underline"
                         >
                             مدیریت مؤدی و حافظه‌های مالیاتی
@@ -945,25 +950,36 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                         const availableMemories =
                                             props.fiscalMemories.filter(
                                                 (memory) =>
-                                                    (memory.branchId === order.branchId ||
-                                                        (memory.branchId === null &&
+                                                    (memory.branchId ===
+                                                        order.branchId ||
+                                                        (memory.branchId ===
+                                                            null &&
                                                             props.canManageWorkspaceProfile)) &&
-                                                    memory.status === 'active' &&
+                                                    memory.status ===
+                                                        'active' &&
                                                     memory.verifiedAt !== null,
                                             );
                                         const selectedMemory =
-                                            selectedFiscalMemoryByOrder[order.id] ?? '';
+                                            selectedFiscalMemoryByOrder[
+                                                order.id
+                                            ] ?? '';
                                         const selectedFiscalMemoryId =
-                                            selectedMemory === '' ? null : Number(selectedMemory);
+                                            selectedMemory === ''
+                                                ? null
+                                                : Number(selectedMemory);
                                         const canCreateSnapshot =
                                             selectedFiscalMemoryId !== null &&
                                             availableMemories.some(
-                                                (memory) => memory.id === selectedFiscalMemoryId,
+                                                (memory) =>
+                                                    memory.id ===
+                                                    selectedFiscalMemoryId,
                                             );
                                         const showMemoryRequired =
-                                            props.canManage && availableMemories.length === 0;
+                                            props.canManage &&
+                                            availableMemories.length === 0;
                                         const showMemorySelector =
-                                            props.canManage && availableMemories.length > 0;
+                                            props.canManage &&
+                                            availableMemories.length > 0;
 
                                         return (
                                             <tr
@@ -990,35 +1006,70 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                 <td className="min-w-[14rem] space-y-2 p-3">
                                                     {showMemoryRequired ? (
                                                         <p className="rounded-md border border-dashed p-2 text-xs leading-5">
-                                                            برای تهیه سند، ابتدا یک حافظه مالیاتی فعال و تأییدشده در همین شعبه ثبت کنید.
+                                                            برای تهیه سند، ابتدا
+                                                            یک حافظه مالیاتی
+                                                            فعال و تأییدشده در
+                                                            همین شعبه ثبت کنید.
                                                         </p>
                                                     ) : null}
                                                     {showMemorySelector ? (
                                                         <label className="block space-y-1">
                                                             <span className="text-xs font-medium text-muted-foreground">
-                                                                حافظه مالیاتی برای سند داخلی
+                                                                حافظه مالیاتی
+                                                                برای سند داخلی
                                                             </span>
                                                             <select
-                                                                aria-label={'حافظه مالیاتی فروش ' + order.number}
-                                                                value={selectedMemory}
-                                                                onChange={(event) =>
-                                                                    setSelectedFiscalMemoryByOrder((current) => ({
-                                                                        ...current,
-                                                                        [order.id]: event.target.value,
-                                                                    }))
+                                                                aria-label={
+                                                                    'حافظه مالیاتی فروش ' +
+                                                                    order.number
+                                                                }
+                                                                value={
+                                                                    selectedMemory
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setSelectedFiscalMemoryByOrder(
+                                                                        (
+                                                                            current,
+                                                                        ) => ({
+                                                                            ...current,
+                                                                            [order.id]:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        }),
+                                                                    )
                                                                 }
                                                                 className="w-full rounded-md border bg-background px-2 py-2 text-xs"
                                                             >
-                                                                <option value="">انتخاب حافظه مالیاتی</option>
-                                                                {availableMemories.map((memory) => (
-                                                                    <option key={memory.id} value={String(memory.id)}>
-                                                                        {(memory.label || memory.taxpayerName) +
-                                                                            ' · ' +
-                                                                            (memory.identifierMasked ?? 'شناسه محفوظ') +
-                                                                            ' · ' +
-                                                                            (memory.branchName ?? 'کل فضای کاری')}
-                                                                    </option>
-                                                                ))}
+                                                                <option value="">
+                                                                    انتخاب حافظه
+                                                                    مالیاتی
+                                                                </option>
+                                                                {availableMemories.map(
+                                                                    (
+                                                                        memory,
+                                                                    ) => (
+                                                                        <option
+                                                                            key={
+                                                                                memory.id
+                                                                            }
+                                                                            value={String(
+                                                                                memory.id,
+                                                                            )}
+                                                                        >
+                                                                            {(memory.label ||
+                                                                                memory.taxpayerName) +
+                                                                                ' · ' +
+                                                                                (memory.identifierMasked ??
+                                                                                    'شناسه محفوظ') +
+                                                                                ' · ' +
+                                                                                (memory.branchName ??
+                                                                                    'کل فضای کاری')}
+                                                                        </option>
+                                                                    ),
+                                                                )}
                                                             </select>
                                                         </label>
                                                     ) : null}
@@ -1028,36 +1079,48 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                             size="sm"
                                                             disabled={
                                                                 !canCreateSnapshot ||
-                                                                snapshotOrderId === order.id
+                                                                snapshotOrderId ===
+                                                                    order.id
                                                             }
                                                             onClick={() => {
-                                                                setSnapshotOrderId(order.id);
+                                                                setSnapshotOrderId(
+                                                                    order.id,
+                                                                );
                                                                 router.post(
                                                                     '/workspaces/' +
-                                                                        props.workspace.id +
+                                                                        props
+                                                                            .workspace
+                                                                            .id +
                                                                         '/tax-invoices/sales-orders/' +
                                                                         order.id +
                                                                         '/snapshot',
                                                                     {
-                                                                        fiscal_memory_id: selectedFiscalMemoryId,
+                                                                        fiscal_memory_id:
+                                                                            selectedFiscalMemoryId,
                                                                     },
                                                                     {
                                                                         preserveScroll: true,
-                                                                        onSuccess: () =>
-                                                                            setNotice(
-                                                                                'سند داخلی نسخه‌دار به حافظه مالیاتی انتخاب‌شده متصل شد؛ ارسال خارجی انجام نشده است.',
-                                                                            ),
-                                                                        onError: () =>
-                                                                            setNotice(
-                                                                                'ساخت سند انجام نشد. حافظه مالیاتی، شعبه فروش و سطح دسترسی را بررسی کنید.',
-                                                                            ),
-                                                                        onFinish: () =>
-                                                                            setSnapshotOrderId(null),
+                                                                        onSuccess:
+                                                                            () =>
+                                                                                setNotice(
+                                                                                    'سند داخلی نسخه‌دار به حافظه مالیاتی انتخاب‌شده متصل شد؛ ارسال خارجی انجام نشده است.',
+                                                                                ),
+                                                                        onError:
+                                                                            () =>
+                                                                                setNotice(
+                                                                                    'ساخت سند انجام نشد. حافظه مالیاتی، شعبه فروش و سطح دسترسی را بررسی کنید.',
+                                                                                ),
+                                                                        onFinish:
+                                                                            () =>
+                                                                                setSnapshotOrderId(
+                                                                                    null,
+                                                                                ),
                                                                     },
                                                                 );
                                                             }}
                                                         >
-                                                            {snapshotOrderId === order.id
+                                                            {snapshotOrderId ===
+                                                            order.id
                                                                 ? 'در حال تهیه…'
                                                                 : 'ثبت سند داخلی'}
                                                         </Button>
@@ -1216,15 +1279,22 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                             >
                                 <option value="">همه شعب مجاز</option>
                                 {props.branches.map((branch) => (
-                                    <option key={branch.id} value={String(branch.id)}>
+                                    <option
+                                        key={branch.id}
+                                        value={String(branch.id)}
+                                    >
                                         {branch.name}
                                     </option>
                                 ))}
                             </select>
-                            <InputError message={submissionFilterForm.errors.branch_id} />
+                            <InputError
+                                message={submissionFilterForm.errors.branch_id}
+                            />
                         </label>
                         <label className="space-y-1">
-                            <span className="text-xs font-medium">وضعیت فعلی</span>
+                            <span className="text-xs font-medium">
+                                وضعیت فعلی
+                            </span>
                             <select
                                 value={submissionFilterForm.data.status}
                                 onChange={(event) =>
@@ -1236,32 +1306,52 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                 className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                             >
                                 <option value="">همه وضعیت‌ها</option>
-                                <option value="awaiting_provider">در انتظار اتصال Provider</option>
-                                <option value="cancelled">لغوشده پیش از ارسال خارجی</option>
+                                <option value="awaiting_provider">
+                                    در انتظار اتصال Provider
+                                </option>
+                                <option value="cancelled">
+                                    لغوشده پیش از ارسال خارجی
+                                </option>
                             </select>
-                            <InputError message={submissionFilterForm.errors.status} />
+                            <InputError
+                                message={submissionFilterForm.errors.status}
+                            />
                         </label>
                         <label className="space-y-1">
-                            <span className="text-xs font-medium">از تاریخ ثبت (محلی)</span>
+                            <span className="text-xs font-medium">
+                                از تاریخ ثبت (محلی)
+                            </span>
                             <Input
                                 type="date"
                                 value={submissionFilterForm.data.from}
                                 onChange={(event) =>
-                                    submissionFilterForm.setData('from', event.target.value)
+                                    submissionFilterForm.setData(
+                                        'from',
+                                        event.target.value,
+                                    )
                                 }
                             />
-                            <InputError message={submissionFilterForm.errors.from} />
+                            <InputError
+                                message={submissionFilterForm.errors.from}
+                            />
                         </label>
                         <label className="space-y-1">
-                            <span className="text-xs font-medium">تا تاریخ ثبت (محلی)</span>
+                            <span className="text-xs font-medium">
+                                تا تاریخ ثبت (محلی)
+                            </span>
                             <Input
                                 type="date"
                                 value={submissionFilterForm.data.to}
                                 onChange={(event) =>
-                                    submissionFilterForm.setData('to', event.target.value)
+                                    submissionFilterForm.setData(
+                                        'to',
+                                        event.target.value,
+                                    )
                                 }
                             />
-                            <InputError message={submissionFilterForm.errors.to} />
+                            <InputError
+                                message={submissionFilterForm.errors.to}
+                            />
                         </label>
                         <div className="flex items-end gap-2">
                             <Button
@@ -1269,7 +1359,9 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                 disabled={submissionFilterForm.processing}
                                 className="flex-1"
                             >
-                                {submissionFilterForm.processing ? 'در حال فیلتر…' : 'اعمال فیلتر'}
+                                {submissionFilterForm.processing
+                                    ? 'در حال فیلتر…'
+                                    : 'اعمال فیلتر'}
                             </Button>
                             <Button
                                 type="button"
