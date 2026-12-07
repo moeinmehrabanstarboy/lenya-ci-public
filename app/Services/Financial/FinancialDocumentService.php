@@ -1716,7 +1716,7 @@ class FinancialDocumentService
                                 (string) $cheque->exchange_rate,
                                 $organization,
                             );
-                        } catch (\\Throwable) {
+                        } catch (\Throwable) {
                             return false;
                         }
                     } else {
