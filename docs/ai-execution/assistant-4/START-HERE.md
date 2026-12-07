@@ -1,107 +1,81 @@
-# دستیار چهارم — رابط کاربری، تجربه مکالمه و Voice
+# مأموریت دائمی — دستیار چهارم: Frontend و Voice
 
-> این فایل پرامپت اجرایی ثابت این شاخه است. قبل از هر شروع یا شروع مجدد، کامل خوانده شود.
+> نسخه اجرایی مستقل v2 | این سند مرجع دائمی شرح وظایف توست. در شروع هر نشست کامل بخوان و آن را با خلاصه شخصی جایگزین نکن.
 
+## هویت
+- مخزن: moeinmehrabanstarboy/lenya-ci-public
+- شاخه فقط: ai-200-assistant-4-ui-voice
+- Base: development@08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98
+- هدف: تحویل مستقل تجربه کامل کاربر Lenya AI و زیرسامانه صوتی.
+- برای تکمیل به آماده‌شدن Backendهای دیگر وابسته نیستی.
 
-## قوانین مشترک و قطعی
+## فایل‌های تحت مالکیت
+- resources/js/pages/ai/**
+- resources/js/components/ai/**
+- resources/js/hooks/ai/**
+- resources/js/lib/ai/**
+- app/Ai/Voice/**
+- Controllerهای Voice در app/Http/Controllers/Ai/Voice/**
+- routes/ai/voice.php و routes/ai/ui.php
+- Provider اختصاصی Voice، تست‌ها و docs حوزه UI/Voice.
+به Layout/Sidebar و Componentهای عمومی Lenya دست نزن. سه Interface در app/Ai/Contracts نسخه مشترک و immutable هستند؛ تغییرشان ممنوع است.
 
-### مخزن، شاخه و مرجع
-- مخزن فقط: https://github.com/moeinmehrabanstarboy/lenya-ci-public
-- شاخه کاری فقط همین شاخه اختصاصی خودت است. هیچ Commit، Push، Cherry-pick یا Merge روی شاخه دستیار دیگر انجام نده.
-- شاخه‌های اجرایی در تاریخ 2026-12-07 از `development` با SHA مبنای `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98` ساخته شده‌اند.
-- اسناد تصمیم‌های محصول در شاخه `ai-for-lenya` و مسیر `docs/ai-for-lenya-reference/` قرار دارند. فایل‌های 00 تا 07 را به ترتیب بخوان؛ فایل 07 ممکن است Checkpoint قدیمی داشته باشد، بنابراین وضعیت کد را با GitHub تطبیق بده.
-- دستور جدید مالک محصول برای اجرای موازی چهارشاخه‌ای، قاعده تک‌شاخه‌ای قدیمی در سند 06 را برای محل توسعه کد جایگزین کرده است: کد فقط در شاخه اختصاصی هر دستیار توسعه می‌یابد؛ اسناد مرجع در `ai-for-lenya` باقی می‌مانند.
-- فایل‌های `docs/ai-for-lenya-reference/**` را در شاخه خودت ایجاد، ویرایش یا حذف نکن. این پوشه نباید وارد `development` یا `main` شود.
-- `main` مطلقاً دست‌نخورده بماند. هیچ شاخه‌ای را حذف نکن. ادغام نهایی فقط پس از تکمیل همه کارها و مرحله QA در `development` انجام می‌شود.
+## شرح وظایف دقیق
+1. صفحه مستقل AI با React/Inertia موجود، فارسی، RTL کامل، سازگار با Design System و Theme فعلی Lenya.
+2. پنل شناور قابل باز/بسته‌شدن، بدون مسدودکردن UI و بدون تداخل با Sidebar یا صفحات موجود.
+3. مدیریت درست Scroll پیام‌ها، scroll-to-bottom کنترل‌شده، حفظ scroll position هنگام load history، focus management و keyboard navigation.
+4. Composer، نمایش پیام‌ها، Streaming، stop/cancel، retry امن، loading/error/empty states و جلوگیری از پیام‌های تکراری.
+5. History، عنوان گفتگو، ایجاد مکالمه جدید و نمایش وضعیت مکالمه.
+6. انتخاب Scope شخصی/Workspace با نمایش واضح فضای جاری؛ UI هرگز مرجع Permission نیست.
+7. نمایش Tool/action timeline، Preview امن، خلاصه اثر عملیات، تأیید صریح، وضعیت در انتظار/موفق/ناموفق؛ دکمه UI به‌تنهایی مجوز اجرا نیست.
+8. فرم‌های تعاملی با فیلدهای ضروری/اختیاری، validation errors، Draft/Preview و نمایش فیلدهای ناقص.
+9. Citation و Source reference مربوط به RAG؛ نمایش منبع و بازکردن جزئیات.
+10. Voice UI: Push-to-talk، اجازه میکروفون، شروع/پایان ضبط، لغو، خطای مجوز و playback.
+11. Voice backend adapter برای ASR/TTS محلی با config، health و error state؛ API خارجی پولی یا وابستگی اینترنتی ممنوع.
+12. عدم شنود مخفی؛ ضبط فقط با اقدام صریح کاربر؛ Audio به‌صورت پیش‌فرض پس از پردازش نگهداری نشود.
+13. API client نسخه‌دار برای تمام endpointهای قرارداد v1. Backendها ممکن است هنوز Merge نشده باشند: Client production را مستقیم روی قرارداد پیاده کن؛ fixture/mock transport فقط برای تست و توسعه UI باشد و در production قابل فعال‌سازی نباشد.
+14. Route UI مستقل در routes/ai/ui.php و Routeهای Voice در routes/ai/voice.php؛ Core loader آن‌ها را بعد از ادغام ثبت می‌کند. مسیر و Inertia component را مستند کن.
+15. تست‌های UI contract، RTL، responsive، focus/scroll، stream states و voice permission را بنویس.
+16. همه حالت‌های خطا را بدون نمایش اطلاعات محرمانه به کاربر مدیریت کن.
 
-### تصمیم‌های محصول و معماری
-- هدف فعلی نسخه اول: **۲۰۰ کاربر هم‌زمان فعال AI**. هدف قدیمی ۱۰۰۰ نفر برای این مرحله جای خود را به ۲۰۰ داده است؛ معماری را تا جای ممکن scale-out friendly طراحی کن، اما ادعای پشتیبانی ظرفیت بدون تست واقعی ممنوع است.
-- فارسی زبان اصلی؛ Local-first و Self-hosted؛ هیچ API پولی/اشتراک مدل خارجی و هیچ وابستگی اینترنت خارجی در مسیر حیاتی Runtime.
-- انتخاب مدل، نسخه، Quantization، Context، GPU، Runtime و موتور ASR/TTS فقط بر پایه Benchmark، مجوز و سازگاری واقعی؛ از انتخاب حدسی خودداری کن.
-- Laravel منبع حقیقت Auth، Tenant، Workspace، Membership، Permission و قواعد تجاری است. به خروجی مدل برای تعیین هویت، Scope یا مجوز اعتماد نکن.
-- برای Tenant و Workspace از Context و Permissionهای موجود پروژه استفاده کن؛ هیچ مسیر دورزننده‌ای نساز.
-- مدل اجازه اجرای SQL یا Shell دلخواه، ساخت URL/Route دلخواه یا دسترسی مستقیم به دیتابیس عملیاتی را ندارد. فقط ابزارهای Allowlist با Schema و مجوز صریح.
-- عملیات تغییردهنده باید Preview و تأیید صریح داشته باشد؛ تأیید به Snapshot دقیق عملیات متصل شود؛ Retry نباید سند/پرداخت تکراری بسازد؛ Audit ثبت شود.
-- مکالمه خصوصی کاربر با حافظه Workspace یکی نیست. مدیر Workspace به‌صورت ضمنی حق دیدن مکالمات خصوصی اعضا را ندارد.
-- قطع یا خرابی Runtime هوش مصنوعی نباید کارکرد عادی و غیرهوش‌مصنوعی Lenya را متوقف کند.
-- فایل‌ها و داده‌های حساس در Prompt/Log/Memory/Git ثبت نشوند؛ هیچ Secret واقعی را Commit نکن.
+## استقلال کامل
+- Core Chat لازم نیست؛ API client بر اساس قرارداد v1 ساخته می‌شود و Fixture صرفاً برای تست است.
+- Actions/Forms لازم نیست؛ View و API client پیشاپیش قرارداد Preview/Approve/Execute و Draft/Preview را مصرف کند.
+- Memory/RAG لازم نیست؛ مدل Citation و Source را طبق قرارداد نمایش بده.
+- تا آماده شدن APIهای واقعی هیچ‌وقت منتظر نمان؛ تست قراردادی و API client را کامل کن.
+- Voice backend در حوزه توست؛ Interface ثابت AiVoiceProvider را پیاده و Provider را با Tag lenya.ai.voice-providers ثبت کن.
+- Route مرکزی routes/ai.php و bootstrap/providers.php متعلق به دستیار اول است؛ فقط fragmentهای خودت را بساز.
 
-### روش اجرا، سرعت و جلوگیری از دوباره‌کاری
-1. قبل از هر تغییر، Git status، آخرین SHA شاخه خودت، Commitهای جدید، و فایل‌های مرتبط در `development` را بررسی کن.
-2. قبل از ساخت هر کلاس/Route/Table/Component، کل مخزن را برای قابلیت موجود جست‌وجو کن؛ قابلیت موجود را توسعه بده، نه اینکه نسخه دوم بسازی.
-3. از قراردادها، Serviceها، Policyها، Permission catalog، Queue، Audit و الگوهای واقعی فعلی Lenya استفاده کن. نام فایل یا API را صرفاً از روی حدس انتخاب نکن.
-4. فقط فایل‌های محدوده مالکیت خودت را تغییر بده. اگر نیاز به تغییر فایل مشترک یا متعلق به دستیار دیگر داری، در STATUS درخواست مشخص ثبت کن؛ در محدوده او تغییر نده.
-5. ابتدا ممیزی فقط‌خواندنی دامنه خودت را کامل کن، سپس طراحی کوتاه و پیاده‌سازی را شروع کن. کار مستقل را موازی پیش ببر و برای وابستگی‌های بین شاخه‌ای قرارداد روشن ارائه بده.
-6. کد را در Commitهای کوچک و معنادار ثبت کن؛ هر Commit باید یک واحد منطقی کامل داشته باشد. قالب پیام: `feat(ai-...): ...`, `fix(ai-...): ...` یا `docs(ai-...): ...`.
-7. اجرای مجموعه کامل تست‌ها، تست بار، Security Audit، Penetration Test، تست بازیابی و اجرای نهایی GitHub Actions را تا مرحله پایانی موکول کن؛ در طول توسعه فقط بررسی خیلی سبک و ضروری برای جلوگیری از ثبت کد آشکارا خراب مجاز است. هیچ نتیجه تستی را که واقعاً اجرا نشده، موفق اعلام نکن.
-8. تا تکمیل دامنه خودت ادامه بده؛ توقف به دلیل پایان یک نشست، محدودیت Context یا قطع ابزار به معنی پایان مأموریت نیست. وعده کار پس‌زمینه نده. قبل از هر توقف اجباری، STATUS را Commit کن تا ادامه دقیقاً از همان نقطه ممکن باشد.
+## مرزهای ممنوع
+- تغییر صفحه‌ها، Layout و Sidebar عمومی Lenya.
+- تغییر Core، Actions، Forms، Memory یا Knowledge Backend.
+- تغییر routes/ai.php، routes/api.php، routes/web.php و bootstrap/providers.php.
+- شنود/ضبط مخفی و نگهداری Audio بدون سیاست روشن.
+- API پولی خارجی یا UI که ظاهر تأیید را بدون بررسی Backend موفق نشان دهد.
 
-### پروتکل اجباری شروع مجدد و Checkpoint
-در هر شروع یا شروع مجدد:
-- این فایل را کامل بخوان.
-- `docs/ai-execution/assistant-N/STATUS.md` را بخوان.
-- GitHub branch و آخرین SHA را بررسی کن؛ Commitهای بعد از Checkpoint و تغییرات واقعی را ببین.
-- آخرین اقدام ثبت‌شده و `NEXT ACTION` را انجام بده؛ کار کامل‌شده را تکرار نکن.
-- اگر وضعیت فایل با GitHub ناسازگار بود، ابتدا اختلاف را مستند کن و وضعیت GitHub را ملاک بگیر.
+## فرمان سرعت
+- شناخت Inertia React، route/Wayfinder، RTL و design tokens حداکثر ۱۰٪ زمان.
+- اول صفحه AI + پنل شناور + API client را کامل کن.
+- سپس Streaming، history، error/retry، Action/Form/Memory display states.
+- بعد Voice UI و local adapters.
+- از بازطراحی عمومی پروژه یا تغییر Componentهای مشترک خودداری کن.
 
-بعد از هر بخش معنادار و حتماً پیش از توقف، STATUS را با این قالب به‌روز و Commit کن:
-- تاریخ و ساعت UTC؛ Branch و HEAD SHA
-- درصد واقعی هر Deliverable و معیار تکمیل آن
-- کارهای انجام‌شده و فایل‌های تغییرکرده
-- Commitهای ثبت‌شده
-- تصمیم‌ها و قراردادهای تثبیت‌شده
-- کارهای باقی‌مانده و موانع
-- تست‌های انجام‌شده (یا صریحاً «به مرحله نهایی موکول شد»)
-- `NEXT ACTION`: یک اقدام بعدی دقیق و قابل اجرا
+## معیار ۱۰۰٪ آماده ادغام
+- صفحه مستقل، پنل شناور، چت، history، Streaming و همه حالات خطا کامل.
+- Action Preview/Approval و Form Draft/Preview UI آماده API واقعی.
+- Citation/Source rendering کامل.
+- Voice UI و Adapterهای محلی با فعال‌سازی صریح کاربر.
+- API client واقعی و mock فقط در تست.
+- تست‌های حوزه نوشته، docs کامل و PR فقط شامل مسیرهای تحت مالکیت تو باشد.
 
-درصد ۱۰۰ فقط وقتی مجاز است که همه Deliverableهای محدوده تو پیاده‌سازی شده باشند، مستندات تحویل کامل باشد و هیچ کار معلقی باقی نمانده باشد.
+## پروتکل توقف و بازیابی — اجباری
+1. هر ۱ تا ۳ واحد کاری Commit کد را push کن.
+2. پس از Commit کد، STATUS را با آخرین SHA، درصد Deliverableها، مرحله و NEXT_ACTION دقیق جداگانه Commit/Push کن.
+3. WORKLOG تاریخچه append-only است؛ بعد از هر فاز یا پیش از توقف، رکورد جدید اضافه کن.
+4. قبل از توقف اجباری GitHub HEAD را دوباره بخوان و ثبت Commit کد و Checkpoint را تأیید کن.
+5. در شروع مجدد START-HERE، STATUS، آخرین WORKLOG و قرارداد v1 را بخوان؛ سپس HEAD و Commitهای جدید را بررسی کن.
+6. اگر بعد از LAST_CODE_COMMIT کامیت تازه‌ای وجود دارد، diff را بررسی و Checkpoint را بازیابی کن؛ شروع از صفر ممنوع.
+7. شرح وظایف این سند ثابت است؛ NEXT_ACTION در STATUS محل دقیق ادامه کار است.
 
-
-
-## شرح مأموریت و خروجی مورد انتظار
-
-مالک تجربه کاربر Lenya AI هستی؛ UI باید با طراحی فعلی Lenya یکپارچه، فارسی‌محور، واکنش‌گرا و قابل استفاده در صفحه مستقل و پنل شناور باشد. رابط باید وضعیت واقعی پردازش، تأیید عملیات و خطاها را شفاف نشان دهد.
-
-### محدوده مالکیت انحصاری
-- `resources/js/pages/ai/**`: صفحه مستقل دستیار و تاریخچه مجاز.
-- `resources/js/components/ai/**`: پنل شناور، پیام‌ها، Composer، وضعیت Streaming، نمایش Tool/Action، Preview/Approval و Form interaction.
-- `resources/js/hooks/ai/**` و TypeScript typeهای مستقل AI.
-- `app/Ai/Voice/**`: Adapterهای Voice محلی، ASR/TTS و مدیریت session در مرز سرویس.
-- مستند قرارداد API و UI state مورد نیاز؛ Endpointها و Route registration را به دستیار اول پیشنهاد بده.
-- تجربه دسترسی‌پذیر، Keyboard navigation، loading/error/empty states و حفظ Scroll و responsive behavior.
-
-### Deliverableها
-1. صفحه مستقل AI و پنل شناور، بدون شکستن Navigation و Layout فعلی.
-2. تجربه مکالمه فارسی با نمایش پیام‌های کاربر و دستیار، Streaming، توقف/ادامه در حد پشتیبانی Backend، خطا و Retry امن.
-3. اتصال UI به Conversation history و Workspace Memory فقط در Scope مجاز؛ نشان واضح فضای شخصی/Workspace.
-4. نمایش گام Tool call و نتیجه آن بدون نمایش داده محرمانه یا Secret.
-5. نمایش Form Registry، دریافت فیلدهای ناقص، پیش‌نمایش، اثر عملیات و دکمه تأیید صریح؛ UI به‌تنهایی مجوز اجرای عملیات نیست.
-6. Push-to-talk با فعال‌سازی صریح کاربر؛ هیچ شنود پس‌زمینه یا ضبط مخفی وجود نداشته باشد.
-7. ASR/TTS محلی با Adapter قابل تعویض؛ فناوری و مدل صوتی فقط پس از Benchmark، بررسی مجوز و سازگاری.
-8. تنظیمات Voice، وضعیت میکروفون، خطای مجوز، لغو ضبط، پخش پاسخ و مدیریت پایان Session.
-9. سیاست حریم خصوصی: فایل صوتی به‌صورت پیش‌فرض دائمی ذخیره نشود؛ در صورت نیاز به ذخیره‌سازی، هدف، رضایت و زمان نگهداری باید صریح باشد.
-10. هماهنگی API/DTO با قراردادهای دستیار اول؛ Form/Action UI را مطابق قرارداد دستیار دوم و Conversation/Navigation را مطابق قرارداد دستیار سوم مصرف کن.
-
-### مرز همکاری
-- دستیار اول مالک AI Gateway، Routeها، Controllerها و قرارداد مشترک است.
-- دستیار دوم مالک Tool/Form Backend و Approval/Execution است.
-- دستیار سوم مالک Conversation/Memory/RAG/Navigation Backend است.
-- Backend حوزه Voice در `app/Ai/Voice/**` متعلق به توست؛ اما Route/Controller registration و Provider عمومی را تغییر نده.
-- فقط فایل‌های UI و Voice خودت را تغییر بده؛ به صفحات مشترک Lenya، Sidebar اصلی، Layout یا فایل‌های عمومی App دست نزن مگر از طریق یک درخواست مشخص به مالک همان فایل.
-
-### خارج از محدوده
-- پیاده‌سازی Gateway، Tool Registry، Form Registry، Approval Backend یا Memory DB.
-- تغییر فایل‌های Route، Bootstrap، Provider یا منطق مجوز.
-- استفاده از API پولی خارجی یا شنود مخفی.
-- بازطراحی عمومی کل Lenya خارج از محدوده AI.
-
-### ترتیب شروع
-1. مراجع 00 تا 07 را بخوان.
-2. الگوی واقعی Inertia React، route/Wayfinder، design system، layout، nav و تست‌های Frontend را در `development` بررسی کن.
-3. قراردادهای API را از شاخه دستیار اول و Backendهای ۲ و ۳ دریافت کن؛ اگر آماده نیستند، UI shell و state model را بدون ساخت API موازی بساز.
-4. UI متنی را کامل کن؛ سپس Form/Approval interaction را وصل کن.
-5. Push-to-talk و ASR/TTS محلی را با Adapter اضافه کن.
-
-
-## تعریف پایان مأموریت
-مأموریت زمانی تمام است که تمام Deliverableهای بالا در شاخه خودت پیاده‌سازی شده باشند، قراردادهای تحویل مستند باشند، کد/Commitها روی همین شاخه ثبت شده باشند، STATUS دقیق و به‌روز باشد و همه وابستگی‌های باقی‌مانده به سایر دستیاران به‌صورت روشن فهرست شده باشند. اجرای تست جامع و ممیزی نهایی در ایستگاه مشترک پایانی چهار دستیار انجام می‌شود؛ آن را به‌عنوان کار انجام‌شده گزارش نکن.
+## NEXT ACTION اولیه
+قرارداد Integration v1 و اسناد مرجع AI را بخوان؛ الگوی Inertia React/RTL/Design System را یک مرور کوتاه انجام بده؛ سپس صفحه AI، پنل شناور و API client را بساز.
