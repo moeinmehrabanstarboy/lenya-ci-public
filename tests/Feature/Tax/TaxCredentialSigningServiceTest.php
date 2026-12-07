@@ -288,6 +288,61 @@ class TaxCredentialSigningServiceTest extends TestCase
     /**
      * @return array{User, \App\Models\Tenant, \App\Models\Workspace, TaxFiscalMemory, TaxCredential}
      */
+    public function test_signing_discards_signature_when_credential_is_revoked_during_provider_call(): void
+    {
+        [$owner, $tenant, $workspace, $memory, $credential] = $this->activeCredential();
+        $certificate = $this->createTestCertificate();
+        $provider = new FakeTaxCredentialProvider($certificate['pem']);
+
+        $credential->forceFill([
+            'secret_provider' => 'test-provider',
+            'public_certificate_fingerprint' => $certificate['fingerprint'],
+            'valid_from' => $certificate['valid_from'],
+            'valid_until' => $certificate['valid_until'],
+        ])->save();
+
+        $provider->duringSign = static function (TaxCredential $credential): void {
+            TaxCredential::query()
+                ->whereKey($credential->getKey())
+                ->update([
+                    'status' => 'revoked',
+                    'revoked_at' => now(),
+                ]);
+        };
+
+        $this->app->instance(FakeTaxCredentialProvider::class, $provider);
+        config()->set('tax.credential_providers', [
+            'test-provider' => FakeTaxCredentialProvider::class,
+        ]);
+
+        try {
+            app(TaxCredentialSigningService::class)->sign(
+                $credential->fresh(),
+                $owner,
+                'internal-test-payload',
+                'protocol-test-only',
+            );
+            self::fail('A signature produced after revocation must not be returned.');
+        } catch (AuthorizationException $exception) {
+            self::assertSame(
+                'Tax credential or its fiscal-memory scope changed during signing.',
+                $exception->getMessage(),
+            );
+        }
+
+        self::assertTrue($provider->signCalled);
+        self::assertDatabaseHas('tax_credentials', [
+            'id' => $credential->getKey(),
+            'status' => 'revoked',
+        ]);
+        self::assertDatabaseMissing('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'tax.credential.signed',
+            'subject_id' => $credential->getKey(),
+        ]);
+    }
+
     private function activeCredential(): array
     {
         $owner = User::factory()->create();
@@ -387,6 +442,8 @@ final class FakeTaxCredentialProvider implements TaxCredentialProvider
 
     public ?string $receivedSecretReference = null;
 
+    public ?\\Closure $duringSign = null;
+
     public function __construct(private readonly string $certificate) {}
 
     public function sign(
@@ -397,6 +454,9 @@ final class FakeTaxCredentialProvider implements TaxCredentialProvider
     ): string {
         $this->signCalled = true;
         $this->receivedSecretReference = $credential->secret_reference;
+        if ($this->duringSign !== null) {
+            ($this->duringSign)($credential);
+        }
 
         return 'test-signature';
     }
