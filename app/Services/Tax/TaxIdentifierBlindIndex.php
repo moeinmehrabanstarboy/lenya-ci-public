@@ -108,20 +108,21 @@ final class TaxIdentifierBlindIndex
             throw new RuntimeException('The current tax identifier blind-index key version is not configured.');
         }
 
-        $recordCount = DB::table($sourceTable)
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->count();
+        $missingCurrentVersion = DB::table($sourceTable.' as source_records')
+            ->where('source_records.tenant_id', $tenantId)
+            ->where('source_records.workspace_id', $workspaceId)
+            ->whereNotExists(function (Builder $query) use ($subjectType, $currentVersion): void {
+                $query->selectRaw('1')
+                    ->from('tax_identifier_blind_indexes as blind_index_rows')
+                    ->whereColumn('blind_index_rows.tenant_id', 'source_records.tenant_id')
+                    ->whereColumn('blind_index_rows.workspace_id', 'source_records.workspace_id')
+                    ->whereColumn('blind_index_rows.subject_id', 'source_records.id')
+                    ->where('blind_index_rows.subject_type', $subjectType)
+                    ->where('blind_index_rows.key_version', $currentVersion);
+            })
+            ->exists();
 
-        $indexedCount = DB::table('tax_identifier_blind_indexes')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('subject_type', $subjectType)
-            ->where('key_version', $currentVersion)
-            ->distinct()
-            ->count('subject_id');
-
-        if ($indexedCount < $recordCount) {
+        if ($missingCurrentVersion) {
             throw new RuntimeException(
                 'Tax identifier indexes are missing the current key version; complete the index rebuild before registering more identifiers.',
             );
