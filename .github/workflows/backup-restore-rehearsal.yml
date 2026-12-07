@@ -1,0 +1,43 @@
+name: backup-restore-rehearsal
+
+on:
+  push:
+    branches:
+      - 'verify/**'
+      - assistant-1-compliance-operations
+    paths:
+      - 'scripts/ci/mysql-backup-restore-smoke.sh'
+      - '.github/workflows/backup-restore-rehearsal.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-restore-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mysql-backup-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Run isolated MySQL backup and restore rehearsal
+        run: bash scripts/ci/mysql-backup-restore-smoke.sh
