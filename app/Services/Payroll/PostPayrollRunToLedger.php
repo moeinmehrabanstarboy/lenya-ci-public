@@ -254,7 +254,7 @@ final class PostPayrollRunToLedger
                     $lines,
                     $deductionAccounts[$code],
                     'credit',
-                    (string) $deductionLine->total_amount,
+                    (string) $deductionLine->amount,
                 );
             }
 
