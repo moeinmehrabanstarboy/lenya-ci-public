@@ -395,8 +395,9 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         Http::assertSentCount(2);
         Http::assertSent(fn ($request): bool =>
             str_contains($request->url(), '/sync/INQUIRY_BY_UID')
-            && $request['invoices'][0]['uid'] === $uid
-            && $request['invoices'][0]['fiscalId'] === $fiscalId
+            && $request['packet']['packetType'] === 'INQUIRY_BY_UID'
+            && $request['packet']['data'][0]['uid'] === $uid
+            && $request['packet']['data'][0]['fiscalId'] === $fiscalId
         );
     }
 
