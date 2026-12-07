@@ -15,10 +15,10 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class TaxMoadianV11FiscalAssignmentTest extends TestCase
@@ -285,7 +285,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         app(CurrentTenant::class)->set($tenant);
         $this->useAvailableTestProvider();
 
-        $this->expectException(HttpException::class);
+        $this->expectException(AuthorizationException::class);
 
         app(AssignTaxInvoiceSubmissionFiscalMemory::class)->execute(
             $workspace,
