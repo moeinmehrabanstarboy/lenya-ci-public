@@ -47,19 +47,85 @@ final class ClaimTaxInvoiceOutboxDispatch
             }
 
             if ($row->dispatch_lease_token !== null) {
-                DB::table('tax_invoice_submission_attempts')
+                $expiredAttempt = DB::table('tax_invoice_submission_attempts')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $lockedWorkspace->getKey())
                     ->where('submission_id', $submissionId)
                     ->where('lease_token', $row->dispatch_lease_token)
-                    ->whereIn('status', ['claimed', 'dispatching'])
-                    ->update([
-                        'status' => 'lease_expired',
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($expiredAttempt && $expiredAttempt->status === 'dispatching') {
+                    DB::table('tax_invoice_submission_attempts')->where('id', $expiredAttempt->id)->update([
+                        'status' => 'reconciliation_required',
                         'completed_at' => now(),
-                        'error_code' => 'lease_expired',
-                        'error_message' => 'Worker lease expired before the attempt was finalized.',
+                        'error_code' => 'dispatch_outcome_unknown',
+                        'error_message' => 'The worker lease expired after dispatch began; automatic resend is blocked to prevent duplicate invoices.',
                         'updated_at' => now(),
                     ]);
+                    DB::table('tax_invoice_outbox')->where('id', $submissionId)->update([
+                        'status' => 'reconciliation_required',
+                        'dispatch_lease_token' => null,
+                        'dispatch_locked_until' => null,
+                        'last_error_code' => 'dispatch_outcome_unknown',
+                        'last_error_message' => 'ارسال آغاز شده اما نتیجه آن نامشخص است؛ ارسال مجدد خودکار مسدود شد.',
+                        'updated_at' => now(),
+                    ]);
+                    DB::table('tax_invoice_outbox_events')->insert([
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $lockedWorkspace->getKey(),
+                        'submission_id' => $submissionId,
+                        'event_key' => 'dispatch_reconciliation_required',
+                        'from_status' => (string) $row->status,
+                        'to_status' => 'reconciliation_required',
+                        'response_code' => 'dispatch_outcome_unknown',
+                        'response_summary' => 'نتیجه ارسال نامشخص است؛ برای جلوگیری از صورتحساب تکراری، تلاش خودکار متوقف شد.',
+                        'actor_user_id' => null,
+                        'occurred_at' => now(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                    return ['status' => 'reconciliation_required', 'submission_id' => $submissionId];
+                }
+
+                if ($expiredAttempt && $expiredAttempt->status === 'claimed') {
+                    $delay = min(21600, 30 * (2 ** min(10, (int) $expiredAttempt->attempt_number - 1)));
+                    $retryAt = now()->addSeconds($delay);
+                    DB::table('tax_invoice_submission_attempts')->where('id', $expiredAttempt->id)->update([
+                        'status' => 'lease_expired',
+                        'completed_at' => now(),
+                        'next_retry_at' => $retryAt,
+                        'error_code' => 'lease_expired',
+                        'error_message' => 'Worker lease expired before dispatch began.',
+                        'updated_at' => now(),
+                    ]);
+                    DB::table('tax_invoice_outbox')->where('id', $submissionId)->update([
+                        'status' => 'retry_scheduled',
+                        'next_attempt_at' => $retryAt,
+                        'dispatch_lease_token' => null,
+                        'dispatch_locked_until' => null,
+                        'last_error_code' => 'lease_expired',
+                        'last_error_message' => 'Worker lease expired before dispatch began.',
+                        'updated_at' => now(),
+                    ]);
+                    DB::table('tax_invoice_outbox_events')->insert([
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $lockedWorkspace->getKey(),
+                        'submission_id' => $submissionId,
+                        'event_key' => 'dispatch_retry_scheduled',
+                        'from_status' => (string) $row->status,
+                        'to_status' => 'retry_scheduled',
+                        'response_code' => 'lease_expired',
+                        'response_summary' => 'قفل پیش از شروع ارسال منقضی شد؛ تلاش مجدد با تأخیر افزایشی زمان‌بندی شد.',
+                        'actor_user_id' => null,
+                        'occurred_at' => now(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                    return ['status' => 'retry_scheduled', 'submission_id' => $submissionId, 'next_attempt_at' => $retryAt->toIso8601String()];
+                }
             }
 
             $count = (int) DB::table('tax_invoice_submission_attempts')
