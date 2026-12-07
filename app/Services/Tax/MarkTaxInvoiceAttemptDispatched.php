@@ -21,7 +21,7 @@ final class MarkTaxInvoiceAttemptDispatched
         string $requestTraceId,
         string $requestFingerprint,
     ): void {
-        if (!Str::isUuid($attemptUuid) || trim($requestTraceId) === '' || strlen($requestTraceId) > 100
+        if (! Str::isUuid($attemptUuid) || trim($requestTraceId) === '' || strlen($requestTraceId) > 100
             || preg_match('/^[a-f0-9]{64}$/i', $requestFingerprint) !== 1) {
             throw new InvalidArgumentException('Dispatch trace metadata is invalid.');
         }
@@ -34,7 +34,7 @@ final class MarkTaxInvoiceAttemptDispatched
                 ->where('workspace_id', $lockedWorkspace->getKey())->where('attempt_uuid', $attemptUuid)
                 ->lockForUpdate()->first();
 
-            if (!$attempt || !hash_equals((string) $attempt->lease_token, $leaseToken)
+            if (! $attempt || ! hash_equals((string) $attempt->lease_token, $leaseToken)
                 || $attempt->status !== 'claimed' || $attempt->lease_expires_at === null
                 || now()->greaterThanOrEqualTo($attempt->lease_expires_at)) {
                 throw new RuntimeException('The dispatch attempt is not owned by this active worker.');
@@ -43,8 +43,8 @@ final class MarkTaxInvoiceAttemptDispatched
             $submission = DB::table('tax_invoice_outbox')->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())->where('id', $attempt->submission_id)
                 ->lockForUpdate()->first();
-            if (!$submission || !hash_equals((string) $submission->dispatch_lease_token, $leaseToken)
-                || !hash_equals((string) $submission->payload_hash, (string) $attempt->payload_hash)) {
+            if (! $submission || ! hash_equals((string) $submission->dispatch_lease_token, $leaseToken)
+                || ! hash_equals((string) $submission->payload_hash, (string) $attempt->payload_hash)) {
                 throw new RuntimeException('The dispatch lease no longer matches the outbox snapshot.');
             }
 

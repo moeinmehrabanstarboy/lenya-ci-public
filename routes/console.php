@@ -27,10 +27,10 @@ Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
                         ->lockForUpdate()
                         ->first();
 
-                    if (!$submission || $submission->dispatch_lease_token === null
+                    if (! $submission || $submission->dispatch_lease_token === null
                         || $submission->dispatch_locked_until === null
                         || now()->lt($submission->dispatch_locked_until)
-                        || !in_array((string) $submission->status, ['awaiting_provider', 'retry_scheduled'], true)) {
+                        || ! in_array((string) $submission->status, ['awaiting_provider', 'retry_scheduled'], true)) {
                         return;
                     }
 

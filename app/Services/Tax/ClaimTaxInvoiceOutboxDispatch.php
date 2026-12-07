@@ -31,11 +31,11 @@ final class ClaimTaxInvoiceOutboxDispatch
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('id', $submissionId)->lockForUpdate()->first();
 
-            if (!$row) {
+            if (! $row) {
                 throw new RuntimeException('The tax invoice outbox record was not found in the active workspace.');
             }
 
-            if (!in_array((string) $row->status, ['awaiting_provider', 'retry_scheduled'], true)
+            if (! in_array((string) $row->status, ['awaiting_provider', 'retry_scheduled'], true)
                 || (string) $row->provider_key !== 'unconfigured'
                 || $row->dead_lettered_at !== null
                 || ($row->next_attempt_at !== null && now()->lt($row->next_attempt_at))) {

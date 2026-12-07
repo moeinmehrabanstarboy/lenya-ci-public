@@ -34,13 +34,13 @@ final class RecordTaxInvoiceDispatchFailure
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('attempt_uuid', $attemptUuid)->lockForUpdate()->first();
 
-            if (!$attempt || !hash_equals((string) $attempt->lease_token, $leaseToken)) {
+            if (! $attempt || ! hash_equals((string) $attempt->lease_token, $leaseToken)) {
                 throw new RuntimeException('The dispatch attempt lease is invalid or no longer owned by this worker.');
             }
             if ($attempt->lease_expires_at === null || now()->greaterThanOrEqualTo($attempt->lease_expires_at)) {
                 throw new RuntimeException('The dispatch attempt lease has expired.');
             }
-            if (!in_array((string) $attempt->status, ['claimed', 'dispatching'], true)) {
+            if (! in_array((string) $attempt->status, ['claimed', 'dispatching'], true)) {
                 throw new RuntimeException('A completed dispatch attempt cannot be changed.');
             }
 
@@ -48,12 +48,12 @@ final class RecordTaxInvoiceDispatchFailure
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('id', $attempt->submission_id)->lockForUpdate()->first();
-            if (!$submission || !hash_equals((string) $submission->dispatch_lease_token, $leaseToken)) {
+            if (! $submission || ! hash_equals((string) $submission->dispatch_lease_token, $leaseToken)) {
                 throw new RuntimeException('The outbox dispatch lease has expired or been replaced.');
             }
 
             $maxAttempts = (int) $submission->max_attempts;
-            $dead = !$retryable || (int) $attempt->attempt_number >= $maxAttempts;
+            $dead = ! $retryable || (int) $attempt->attempt_number >= $maxAttempts;
             $delay = min(21600, 30 * (2 ** min(10, (int) $attempt->attempt_number - 1)));
             $retryAt = $dead ? null : now()->addSeconds($delay);
             $safeMessage = mb_substr(trim(preg_replace('/[\x00-\x1F\x7F]/u', ' ', $errorMessage) ?? ''), 0, 500);

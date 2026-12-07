@@ -36,13 +36,13 @@ final class CreateTaxInvoiceLifecycleRevision
         string $idempotencyKey,
         array $payload,
     ): int {
-        if (!isset(self::SUBJECTS[$kind]) || trim($originalTaxId) === '' || strlen($originalTaxId) > 64
-            || !Str::isUuid($invoiceUid)
+        if (! isset(self::SUBJECTS[$kind]) || trim($originalTaxId) === '' || strlen($originalTaxId) > 64
+            || ! Str::isUuid($invoiceUid)
             || preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
             throw ValidationException::withMessages(['lifecycle' => 'نوع سند یا شناسه‌های صورتحساب معتبر نیستند.']);
         }
 
-        if (!is_array($payload['header'] ?? null)) {
+        if (! is_array($payload['header'] ?? null)) {
             throw ValidationException::withMessages(['payload' => 'ساختار Header صورتحساب معتبر نیست.']);
         }
 
@@ -61,7 +61,7 @@ final class CreateTaxInvoiceLifecycleRevision
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('id', $originalSubmissionId)->lockForUpdate()->first();
 
-            if (!$original || $original->status !== 'accepted' || $original->confirmed_at === null
+            if (! $original || $original->status !== 'accepted' || $original->confirmed_at === null
                 || ($original->lifecycle_kind ?? 'original') !== 'original'
                 || $original->provider_confirmation_reference_id === null) {
                 throw new RuntimeException('A lifecycle revision requires a tax-accepted original invoice with a confirmation reference.');
@@ -69,8 +69,8 @@ final class CreateTaxInvoiceLifecycleRevision
 
             $subject = self::SUBJECTS[$kind];
             if ((string) ($payload['header']['ins'] ?? '') !== $subject
-                || !is_string($payload['header']['irtaxid'] ?? null)
-                || !hash_equals(trim($originalTaxId), trim($payload['header']['irtaxid']))) {
+                || ! is_string($payload['header']['irtaxid'] ?? null)
+                || ! hash_equals(trim($originalTaxId), trim($payload['header']['irtaxid']))) {
                 throw ValidationException::withMessages([
                     'payload.header.irtaxid' => 'نوع سند باید با گردش‌کار انتخاب‌شده منطبق باشد و شناسه مالیاتی سند اصلی را ارجاع دهد.',
                 ]);
@@ -80,7 +80,7 @@ final class CreateTaxInvoiceLifecycleRevision
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
             if ($existing) {
-                if (!hash_equals((string) $existing->payload_hash, $hash)
+                if (! hash_equals((string) $existing->payload_hash, $hash)
                     || (string) $existing->invoice_uid !== $invoiceUid
                     || (int) ($existing->related_submission_id ?? 0) !== $originalSubmissionId
                     || (string) $existing->lifecycle_kind !== $kind) {

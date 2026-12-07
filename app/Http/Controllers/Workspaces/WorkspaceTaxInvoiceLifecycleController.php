@@ -11,7 +11,6 @@ use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 final class WorkspaceTaxInvoiceLifecycleController extends Controller
 {
@@ -37,7 +36,7 @@ final class WorkspaceTaxInvoiceLifecycleController extends Controller
         $tenant = $currentTenant->require();
         $lockedWorkspace = Workspace::query()->where('tenant_id', $tenant->getKey())
             ->whereKey($workspace->getKey())->firstOrFail();
-        abort_unless($lockedWorkspace->isBusiness() && !$lockedWorkspace->isArchived(), 404);
+        abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
         $entitlements->assertCanWriteBusinessWorkspace($tenant, $lockedWorkspace);
 
         $membership = DB::table('workspace_user')->where('tenant_id', $tenant->getKey())
@@ -51,7 +50,7 @@ final class WorkspaceTaxInvoiceLifecycleController extends Controller
             ->where('workspace_id', $lockedWorkspace->getKey())->where('id', $submission)->first(['branch_id']);
         abort_unless($original, 404);
 
-        if (!in_array($role, ['owner', 'admin'], true)) {
+        if (! in_array($role, ['owner', 'admin'], true)) {
             $allowed = $original->branch_id !== null && DB::table('branch_memberships')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())

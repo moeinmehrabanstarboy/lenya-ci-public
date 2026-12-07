@@ -22,16 +22,16 @@ final class RecordTaxInvoiceAttemptInquiry
         ?string $confirmationReferenceId,
         ?string $errorCode = null,
     ): void {
-        if (!Str::isUuid($attemptUuid) || !Str::isUuid($providerReference)) {
+        if (! Str::isUuid($attemptUuid) || ! Str::isUuid($providerReference)) {
             throw new InvalidArgumentException('The dispatch attempt and provider references must be UUIDs.');
         }
-        if (!in_array($status, ['SUCCESS', 'FAILED'], true)) {
+        if (! in_array($status, ['SUCCESS', 'FAILED'], true)) {
             throw new InvalidArgumentException('Only a final provider inquiry result can be persisted here.');
         }
-        if ($status === 'SUCCESS' && (!is_string($confirmationReferenceId) || !Str::isUuid($confirmationReferenceId))) {
+        if ($status === 'SUCCESS' && (! is_string($confirmationReferenceId) || ! Str::isUuid($confirmationReferenceId))) {
             throw new InvalidArgumentException('A successful tax acceptance requires a confirmation reference UUID.');
         }
-        if ($confirmationReferenceId !== null && !Str::isUuid($confirmationReferenceId)) {
+        if ($confirmationReferenceId !== null && ! Str::isUuid($confirmationReferenceId)) {
             throw new InvalidArgumentException('The confirmation reference is invalid.');
         }
 
@@ -43,16 +43,16 @@ final class RecordTaxInvoiceAttemptInquiry
                 ->where('workspace_id', $lockedWorkspace->getKey())->where('attempt_uuid', $attemptUuid)
                 ->lockForUpdate()->first();
 
-            if (!$attempt || !in_array((string) $attempt->status, ['succeeded', 'provider_accepted', 'provider_rejected'], true)
+            if (! $attempt || ! in_array((string) $attempt->status, ['succeeded', 'provider_accepted', 'provider_rejected'], true)
                 || $attempt->provider_tracking_id === null
-                || !hash_equals((string) $attempt->provider_tracking_id, $providerReference)) {
+                || ! hash_equals((string) $attempt->provider_tracking_id, $providerReference)) {
                 throw new RuntimeException('The inquiry result does not match a receipt from this dispatch attempt.');
             }
 
             $submission = DB::table('tax_invoice_outbox')->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())->where('id', $attempt->submission_id)
                 ->lockForUpdate()->first();
-            if (!$submission || !hash_equals((string) $submission->provider_tracking_id, $providerReference)) {
+            if (! $submission || ! hash_equals((string) $submission->provider_tracking_id, $providerReference)) {
                 throw new RuntimeException('The inquiry provider reference no longer matches the outbox record.');
             }
 
@@ -65,7 +65,7 @@ final class RecordTaxInvoiceAttemptInquiry
                 }
                 throw new RuntimeException('A terminal tax decision cannot be overwritten by another attempt result.');
             }
-            if (!in_array((string) $submission->status, ['queued', 'submitted'], true)) {
+            if (! in_array((string) $submission->status, ['queued', 'submitted'], true)) {
                 throw new RuntimeException('The invoice is not awaiting a final provider inquiry.');
             }
 

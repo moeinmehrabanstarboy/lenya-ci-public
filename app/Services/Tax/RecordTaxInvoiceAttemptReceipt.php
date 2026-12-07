@@ -21,7 +21,7 @@ final class RecordTaxInvoiceAttemptReceipt
         string $providerReference,
         ?string $requestTraceId = null,
     ): void {
-        if (!Str::isUuid($attemptUuid) || !Str::isUuid($invoiceUid) || !Str::isUuid($providerReference)) {
+        if (! Str::isUuid($attemptUuid) || ! Str::isUuid($invoiceUid) || ! Str::isUuid($providerReference)) {
             throw new \InvalidArgumentException('Attempt, invoice and provider references must be UUIDs.');
         }
         if ($requestTraceId !== null && (trim($requestTraceId) === '' || strlen($requestTraceId) > 100)) {
@@ -36,8 +36,8 @@ final class RecordTaxInvoiceAttemptReceipt
                 ->where('workspace_id', $lockedWorkspace->getKey())->where('attempt_uuid', $attemptUuid)
                 ->lockForUpdate()->first();
 
-            if (!$attempt || !hash_equals((string) $attempt->lease_token, $leaseToken)
-                || !in_array((string) $attempt->status, ['claimed', 'dispatching'], true)
+            if (! $attempt || ! hash_equals((string) $attempt->lease_token, $leaseToken)
+                || ! in_array((string) $attempt->status, ['claimed', 'dispatching'], true)
                 || $attempt->lease_expires_at === null
                 || now()->greaterThanOrEqualTo($attempt->lease_expires_at)) {
                 throw new RuntimeException('The receipt does not match an active dispatch attempt lease.');
@@ -46,14 +46,14 @@ final class RecordTaxInvoiceAttemptReceipt
             $submission = DB::table('tax_invoice_outbox')->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())->where('id', $attempt->submission_id)
                 ->lockForUpdate()->first();
-            if (!$submission || !hash_equals((string) $submission->dispatch_lease_token, $leaseToken)
-                || !hash_equals((string) $submission->invoice_uid, $invoiceUid)
-                || !hash_equals((string) $submission->payload_hash, (string) $attempt->payload_hash)) {
+            if (! $submission || ! hash_equals((string) $submission->dispatch_lease_token, $leaseToken)
+                || ! hash_equals((string) $submission->invoice_uid, $invoiceUid)
+                || ! hash_equals((string) $submission->payload_hash, (string) $attempt->payload_hash)) {
                 throw new RuntimeException('The receipt UID or snapshot does not match the leased outbox attempt.');
             }
 
             if ($requestTraceId !== null && $attempt->request_trace_id !== null
-                && !hash_equals((string) $attempt->request_trace_id, $requestTraceId)) {
+                && ! hash_equals((string) $attempt->request_trace_id, $requestTraceId)) {
                 throw new RuntimeException('The receipt request trace does not match the dispatch attempt.');
             }
 

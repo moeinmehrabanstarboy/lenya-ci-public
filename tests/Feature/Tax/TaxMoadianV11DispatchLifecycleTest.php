@@ -14,6 +14,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -164,7 +165,7 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
             'provider_confirmation_reference_id' => '70707070-7070-4070-8070-707070707070',
         ]);
 
-        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $this->expectException(ValidationException::class);
         app(CreateTaxInvoiceLifecycleRevision::class)->execute(
             $workspace,
             $owner,
