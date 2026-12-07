@@ -17,7 +17,7 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
         'taxid', 'indatim', 'Indati2m', 'inty', 'inno', 'irtaxid', 'inp', 'ins',
         'tins', 'tob', 'bid', 'tinb', 'sbc', 'bpc', 'bbc', 'ft', 'bpn', 'scln',
         'scc', 'crn', 'billid', 'tprdis', 'tdis', 'tadis', 'tvam', 'todam',
-        'tbill', 'setm', 'cap', 'insp', 'tvop', 'tax17',
+        'tbill', 'setm', 'cap', 'insp', 'tvop', 'Tax17',
     ];
 
     private const BODY_FIELDS = [
@@ -42,7 +42,7 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
     private const NUMERIC_FIELDS = [
         'indatim', 'Indati2m', 'inty', 'inp', 'ins', 'tob', 'sbc', 'bpc', 'bbc',
         'ft', 'scln', 'scc', 'crn', 'billid', 'tprdis', 'tdis', 'tadis', 'tvam',
-        'todam', 'tbill', 'setm', 'cap', 'insp', 'tvop', 'tax17',
+        'todam', 'tbill', 'setm', 'cap', 'insp', 'tvop', 'Tax17',
         'am', 'fee', 'cfee', 'exr', 'prdis', 'dis', 'adis', 'vra', 'vam', 'odr',
         'odam', 'olr', 'olam', 'consfee', 'spro', 'bros', 'tcpbs', 'cop', 'vop',
         'bsrn', 'tsstam', 'iinn', 'acn', 'trmn', 'trn', 'pcn', 'pid', 'pdt',
@@ -53,6 +53,28 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
         'indatim', 'Indati2m', 'inty', 'inp', 'ins', 'tob', 'bid', 'tins', 'tinb',
         'sbc', 'bpc', 'bbc', 'ft', 'scln', 'scc', 'crn', 'billid', 'setm',
         'sstid', 'am', 'bsrn', 'iinn', 'acn', 'trmn', 'trn', 'pcn', 'pid', 'pdt',
+    ];
+
+    private const STRING_FIELDS = [
+        'taxid', 'inno', 'irtaxid', 'bpn', 'sstt', 'mu', 'cut', 'odt', 'olt',
+    ];
+
+    private const MAX_LENGTH_FIELDS = [
+        'taxid' => 22,
+        'inno' => 10,
+        'irtaxid' => 22,
+        'tins' => 10,
+        'tinb' => 10,
+        'bpc' => 10,
+        'scln' => 14,
+        'sstid' => 13,
+        'mu' => 3,
+    ];
+
+    private const EXACT_LENGTH_FIELDS = [
+        'indatim' => 14,
+        'Indati2m' => 14,
+        'pdt' => 14,
     ];
 
     /**
@@ -158,6 +180,10 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
             throw new InvalidArgumentException("Non-finite numeric value for {$path}.{$field}.");
         }
 
+        if (in_array($field, self::STRING_FIELDS, true) && ! is_string($value)) {
+            throw new InvalidArgumentException("A string value is required for {$path}.{$field}.");
+        }
+
         if (in_array($field, self::NUMERIC_FIELDS, true)) {
             $isNumeric = is_int($value)
                 || (is_float($value) && is_finite($value))
@@ -181,6 +207,18 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
             if (! $isInteger) {
                 throw new InvalidArgumentException("An integer value is required for {$path}.{$field}.");
             }
+        }
+
+        $valueLength = strlen((string) $value);
+
+        if (isset(self::MAX_LENGTH_FIELDS[$field])
+            && $valueLength > self::MAX_LENGTH_FIELDS[$field]) {
+            throw new InvalidArgumentException("The value for {$path}.{$field} exceeds its documented field length.");
+        }
+
+        if (isset(self::EXACT_LENGTH_FIELDS[$field])
+            && $valueLength !== self::EXACT_LENGTH_FIELDS[$field]) {
+            throw new InvalidArgumentException("The value for {$path}.{$field} must have exactly the documented field length.");
         }
     }
 
