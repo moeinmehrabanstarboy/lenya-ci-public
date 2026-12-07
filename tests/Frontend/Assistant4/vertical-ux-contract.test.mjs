@@ -1268,8 +1268,9 @@ void test('Shared Operations receipt and return quantities use exact four-decima
         page,
         /scalarString\(\s*line\.returned_quantity\s*\?\?\s*'0'\s*,?\s*\)/,
     );
-    assert.ok(
-        page.includes('compareDecimalAmounts(line.quantity, line.available)'),
+    assert.match(
+        page,
+        /compareDecimalAmounts\(\s*line\.quantity,\s*line\.available,\s*\)/,
     );
 });
 void test('Gaming end-session locks the linked in-session reservation before the station', () => {
@@ -1587,7 +1588,11 @@ void test('POS finalization requires finance management permission in the client
     );
     const service = read('app/Services/Operations/SharedOperationsService.php');
 
-    assert.ok(page.includes("(section === 'pos' && !canManageFinancials)"));
+    assert.match(page, /section ===\s*'pos'\s*&&\s*canManageFinancials/);
+    assert.match(
+        page,
+        /!canManageFinancials\s*\|\|\s*!val\(\s*'pos_account'\s*\)/,
+    );
     assert.ok(controller.includes('public function postPosSale('));
     assert.ok(
         controller.includes(
