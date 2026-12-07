@@ -756,6 +756,31 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
             ->where('id', $firstOrderId)
             ->update(['ledger_entry_id' => $firstOrder->ledger_entry_id]);
 
+        $taxpayer = TaxpayerProfile::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'seller_legal_name' => 'فروشنده تأییدشده Snapshot',
+            'taxpayer_identifier' => 'TAXPAYER-SNAPSHOT-VERIFIED-001',
+            'economic_code' => 'ECONOMIC-SNAPSHOT-VERIFIED-001',
+            'status' => 'active',
+            'verified_by' => $owner->getKey(),
+            'verified_at' => now(),
+            'created_by' => $owner->getKey(),
+        ]);
+
+        TaxFiscalMemory::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'taxpayer_profile_id' => $taxpayer->getKey(),
+            'branch_id' => null,
+            'fiscal_memory_identifier' => 'FISCAL-MEMORY-SNAPSHOT-VERIFIED-001',
+            'label' => 'حافظه تأییدشده Snapshot',
+            'status' => 'active',
+            'verified_by' => $owner->getKey(),
+            'verified_at' => now(),
+            'created_by' => $owner->getKey(),
+        ]);
+
         DB::table('tax_invoice_profiles')->insert([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -792,9 +817,10 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
         $snapshotJson = Crypt::decryptString((string) $outbox->payload_ciphertext);
         $snapshot = json_decode($snapshotJson, true, 512, JSON_THROW_ON_ERROR);
 
-        $this->assertSame('12345678901234', $snapshot['seller']['taxpayer_identifier']);
-        $this->assertSame('TERM-SNAPSHOT-001', $snapshot['seller']['terminal_id']);
-        $this->assertSame('ECONOMIC-SNAPSHOT-002', $snapshot['seller']['economic_code']);
+        $this->assertSame('TAXPAYER-SNAPSHOT-VERIFIED-001', $snapshot['seller']['taxpayer_identifier']);
+        $this->assertSame('ECONOMIC-SNAPSHOT-VERIFIED-001', $snapshot['seller']['economic_code']);
+        $this->assertSame('FISCAL-MEMORY-SNAPSHOT-VERIFIED-001', $snapshot['seller']['fiscal_memory_identifier']);
+        $this->assertArrayNotHasKey('terminal_id', $snapshot['seller']);
         $this->assertNotSame(
             DB::table('tax_invoice_profiles')->where('scope_key', 'workspace')->value('taxpayer_identifier'),
             $snapshot['seller']['taxpayer_identifier'],
