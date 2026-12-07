@@ -1104,7 +1104,7 @@ class CalculatePayrollRunTest extends TestCase
         $this->assertSame('posted', $posted->status);
         $this->assertNotNull($posted->reversal_journal_entry_id);
         $this->assertNotNull($posted->journal_entry_id);
-        $this->assertNotSame((int) $originalEntry->getKey(), (int) $posted->journal_entry_id);
+        $this->assertNotSame((int) $originalEntry->id, (int) $posted->journal_entry_id);
 
         $this->assertDatabaseHas('ledger_entries', [
             'id' => $posted->reversal_journal_entry_id,
@@ -1171,7 +1171,7 @@ class CalculatePayrollRunTest extends TestCase
     }
 
     /**
-     * @return array{0:User,1:User,2:Tenant,3:Workspace,4:Branch,5:PayrollRun,6:PayrollEmployee,7:object,8:LedgerEntry,9:Collection}
+     * @return array{0:User,1:User,2:Tenant,3:Workspace,4:Branch,5:PayrollRun,6:PayrollEmployee,7:object,8:object,9:Collection}
      */
     private function createPostedLockedPayrollRunForCorrection(string $suffix): array
     {
@@ -1251,6 +1251,13 @@ class CalculatePayrollRunTest extends TestCase
             (int) $period->getKey(),
         );
         $this->assertSame('locked', $lockedPeriod->status);
+
+        $originalEntry = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $posted->journal_entry_id)
+            ->first();
+        $this->assertNotNull($originalEntry);
 
         $slip = DB::table('payroll_slips')
             ->where('tenant_id', $tenant->getKey())
