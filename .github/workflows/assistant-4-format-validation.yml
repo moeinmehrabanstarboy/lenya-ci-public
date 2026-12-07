@@ -11,6 +11,10 @@ on:
       - 'tests/Frontend/WorkstreamThree/ux-contract.test.mjs'
       - '.github/workflows/assistant-4-format-validation.yml'
 
+concurrency:
+  group: assistant-4-format-validation
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
