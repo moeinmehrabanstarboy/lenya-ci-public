@@ -3,7 +3,6 @@ name: assistant1-non-moadian-review
 on:
   push:
     branches:
-      - assistant-1-compliance-operations
       - 'verify/**'
     paths:
       - 'app/**'
