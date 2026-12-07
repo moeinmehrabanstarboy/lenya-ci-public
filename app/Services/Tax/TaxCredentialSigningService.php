@@ -11,20 +11,21 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use Throwable;
 
 final class TaxCredentialSigningService
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly TaxWorkspaceAccess $access,
+        private readonly TaxCredentialCertificateValidator $certificateValidator,
     ) {}
 
     /**
-     * Delegate the signing operation to an external provider without exporting
-     * private-key material into Lenya's general application code.
-     *
-     * The caller must pass the exact algorithm and parameters from an
-     * authoritative, versioned protocol adapter.
+     * Delegate signing without exporting private-key material into Lenya.
+     * The persisted credential and its live public certificate are revalidated
+     * for each operation. Protocol algorithm and parameters remain caller-owned
+     * until the current official protocol is verified.
      *
      * @param array<string, scalar|null> $parameters
      */
@@ -39,28 +40,61 @@ final class TaxCredentialSigningService
             throw new RuntimeException('A verified tax protocol signing algorithm is required.');
         }
 
-        return $this->providerFor($credential, $actor)->sign(
-            $credential,
-            $message,
-            $algorithm,
-            $parameters,
-        );
+        [$persistedCredential, $provider] = $this->resolveProvider($credential, $actor);
+        $certificate = $this->readPublicCertificate($provider, $persistedCredential);
+        $this->certificateValidator->assertMatches($persistedCredential, $certificate);
+
+        try {
+            $signature = $provider->sign(
+                $persistedCredential,
+                $message,
+                $algorithm,
+                $parameters,
+            );
+        } catch (Throwable) {
+            throw new RuntimeException('The tax credential provider could not complete the signing operation.');
+        }
+
+        if ($signature === '') {
+            throw new RuntimeException('The tax credential provider returned an empty signature.');
+        }
+
+        return $signature;
     }
 
     /**
-     * Read the public certificate through the configured provider.
-     * The private key remains inside the provider implementation.
+     * Return a verified matching public certificate only. This method checks
+     * identity and validity metadata, not CA trust or protocol-specific policy.
      */
     public function publicCertificate(TaxCredential $credential, User $actor): string
     {
-        return $this->providerFor($credential, $actor)->publicCertificate($credential);
+        [$persistedCredential, $provider] = $this->resolveProvider($credential, $actor);
+        $certificate = $this->readPublicCertificate($provider, $persistedCredential);
+        $this->certificateValidator->assertMatches($persistedCredential, $certificate);
+
+        return $certificate;
     }
 
-    private function providerFor(TaxCredential $credential, User $actor): TaxCredentialProvider
+    /**
+     * @return array{TaxCredential, TaxCredentialProvider}
+     */
+    private function resolveProvider(TaxCredential $suppliedCredential, User $actor): array
     {
         $tenant = $this->currentTenant->require();
+        $credentialId = filter_var($suppliedCredential->getKey(), FILTER_VALIDATE_INT);
 
-        if ((int) $credential->tenant_id !== (int) $tenant->getKey()
+        if ($credentialId === false || $credentialId < 1) {
+            throw new AuthorizationException('Tax credential does not belong to the active tenant.');
+        }
+
+        // Never authorize from a mutable model object supplied by a caller.
+        // Re-hydrate all security-sensitive state inside the active Tenant.
+        $credential = TaxCredential::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($credentialId)
+            ->first();
+
+        if (! $credential
             || (int) $credential->workspace_id < 1
             || (int) $credential->fiscal_memory_id < 1) {
             throw new AuthorizationException('Tax credential does not belong to the active tenant.');
@@ -80,7 +114,8 @@ final class TaxCredentialSigningService
             ->whereKey($credential->fiscal_memory_id)
             ->first();
 
-        if (! $memory) {
+        if (! $memory
+            || in_array((string) $memory->status, ['expired', 'revoked', 'inactive'], true)) {
             throw new AuthorizationException('Tax credential fiscal-memory scope is invalid.');
         }
 
@@ -90,7 +125,7 @@ final class TaxCredentialSigningService
             ->firstOrFail();
 
         // Check the human actor in a short transaction. Do not hold database
-        // locks open while the external HSM/KMS/Secret Manager performs signing.
+        // locks open while the external HSM/KMS/Secret Manager performs work.
         DB::transaction(function () use ($workspace, $actor, $memory): void {
             $this->access->requireManage(
                 $workspace,
@@ -119,6 +154,23 @@ final class TaxCredentialSigningService
             throw new RuntimeException('The configured tax credential provider is invalid.');
         }
 
-        return $provider;
+        return [$credential, $provider];
+    }
+
+    private function readPublicCertificate(
+        TaxCredentialProvider $provider,
+        TaxCredential $credential,
+    ): string {
+        try {
+            $certificate = $provider->publicCertificate($credential);
+        } catch (Throwable) {
+            throw new RuntimeException('The tax credential provider could not retrieve its public certificate.');
+        }
+
+        if ($certificate === '') {
+            throw new RuntimeException('The tax credential provider returned an empty public certificate.');
+        }
+
+        return $certificate;
     }
 }
