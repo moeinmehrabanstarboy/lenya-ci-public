@@ -380,7 +380,12 @@ export default function HospitalityLiveOperations() {
                     String(rate.room_type_id) === rateRoomTypeFilter)
             );
         });
-    }, [props.rates, props.roomTypes, rateSearch, rateRoomTypeFilter]);
+    }, [
+        props.rates,
+        props.roomTypes,
+        rateSearch,
+        rateRoomTypeFilter,
+    ]);
 
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
     const availableRooms = availabilityRooms ?? [];
@@ -1465,7 +1470,9 @@ export default function HospitalityLiveOperations() {
                                                 aria-label="جست‌وجوی نام یا مشخصات تعرفه"
                                                 value={rateSearch}
                                                 onChange={(event) =>
-                                                    setRateSearch(event.target.value)
+                                                    setRateSearch(
+                                                        event.target.value,
+                                                    )
                                                 }
                                                 placeholder="نام، نوع اتاق، ارز یا تاریخ..."
                                                 className="h-10 min-w-0 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -1477,23 +1484,33 @@ export default function HospitalityLiveOperations() {
                                                 aria-label="فیلتر نوع اتاق تعرفه"
                                                 value={rateRoomTypeFilter}
                                                 onChange={(event) =>
-                                                    setRateRoomTypeFilter(event.target.value)
+                                                    setRateRoomTypeFilter(
+                                                        event.target.value,
+                                                    )
                                                 }
                                                 className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                             >
                                                 <option value="">همه انواع اتاق</option>
-                                                {props.roomTypes.map((type) => (
-                                                    <option key={type.id} value={type.id}>
-                                                        {type.name}
-                                                    </option>
-                                                ))}
+                                                {props.roomTypes.map(
+                                                    (type) => (
+                                                        <option
+                                                            key={type.id}
+                                                            value={type.id}
+                                                        >
+                                                            {type.name}
+                                                        </option>
+                                                    ),
+                                                )}
                                             </select>
                                         </label>
                                         <Button
                                             type="button"
                                             variant="outline"
                                             className="self-end"
-                                            disabled={!rateSearch.trim() && !rateRoomTypeFilter}
+                                            disabled={
+                                                !rateSearch.trim() &&
+                                                !rateRoomTypeFilter
+                                            }
                                             onClick={() => {
                                                 setRateSearch('');
                                                 setRateRoomTypeFilter('');
@@ -1507,7 +1524,8 @@ export default function HospitalityLiveOperations() {
                                         aria-atomic="true"
                                         className="text-xs text-muted-foreground"
                                     >
-                                        نمایش {filteredRates.length} از {props.rates.length} تعرفه
+                                        نمایش {filteredRates.length} از{' '}
+                                        {props.rates.length} تعرفه
                                     </p>
                                     {filteredRates.length === 0 ? (
                                         <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
