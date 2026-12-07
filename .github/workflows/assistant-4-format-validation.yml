@@ -28,6 +28,21 @@ jobs:
         with:
           ref: verify/assistant-4-20261206
 
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare Laravel environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -36,6 +51,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Generate Wayfinder definitions
+        run: php artisan wayfinder:generate --with-form
 
       - name: Format Assistant 4 validation files
         run: ./node_modules/.bin/vp fmt tests/Frontend/Assistant4/vertical-ux-contract.test.mjs tests/Frontend/BusinessVerticals/vertical-contract.test.mjs tests/Frontend/WorkstreamThree/ux-contract.test.mjs resources/js/pages/verticals/gaming/live/index.tsx
