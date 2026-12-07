@@ -1688,3 +1688,67 @@ void test('Restaurant recipes reserve shared branch stock and KDS consumes or re
     );
     assert.ok(triggers.includes('Restaurant inventory history is immutable'));
 });
+
+
+void test('Gaming reservation and waitlist controls expose accessible names', () => {
+    const reservations = read(
+        'resources/js/pages/verticals/gaming/reservations/index.tsx',
+    );
+    const waitlist = read(
+        'resources/js/pages/verticals/gaming/waitlist/index.tsx',
+    );
+
+    for (const label of [
+        'جست‌وجوی رزروهای گیم‌نت',
+        'فیلتر وضعیت رزروها',
+    ]) {
+        assert.ok(reservations.includes(`aria-label="${label}"`));
+    }
+    for (const label of [
+        'جست‌وجو در صف انتظار گیم‌نت',
+        'فیلتر وضعیت صف انتظار',
+    ]) {
+        assert.ok(waitlist.includes(`aria-label="${label}"`));
+    }
+
+    assert.ok(
+        reservations.includes(
+            "aria-label={`انتخاب ایستگاه رزرو ${reservation.id}`}",
+        ),
+    );
+    assert.ok(
+        reservations.includes(
+            "aria-label={`انتخاب تعرفه رزرو ${reservation.id}`}",
+        ),
+    );
+    assert.ok(
+        reservations.includes(
+            "aria-label={`دلیل لغو یا عدم حضور رزرو ${reservation.id}`}",
+        ),
+    );
+    assert.ok(
+        waitlist.includes(
+            "aria-label={`انتخاب ایستگاه نوبت ${entry.id}`}",
+        ),
+    );
+    assert.ok(
+        waitlist.includes(
+            "aria-label={`انتخاب تعرفه نوبت ${entry.id}`}",
+        ),
+    );
+    assert.ok(
+        waitlist.includes(
+            "aria-label={`دلیل لغو نوبت ${entry.id}`}",
+        ),
+    );
+});
+
+void test('Cash register panels require finance view permission', () => {
+    const page = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+    assert.equal(
+        page.split('{canViewFinancials && panel(').length - 1,
+        3,
+    );
+});
