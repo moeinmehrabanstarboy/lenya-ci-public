@@ -865,25 +865,51 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'tax.fiscal_memory.created') {
+            $taxpayerProfileId = $this->positiveIdentifier($metadata['taxpayer_profile_id'] ?? null);
+            $branchId = ($metadata['branch_id'] ?? null) === null
+                ? null
+                : $this->positiveIdentifier($metadata['branch_id']);
+
+            $taxpayerMatchesWorkspace = DB::table('taxpayer_profiles')
+                ->where('id', $taxpayerProfileId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists();
+
+            $branchMatchesWorkspace = $branchId === null || DB::table('branches')
+                ->where('id', $branchId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists();
+
+            if (! $taxpayerMatchesWorkspace || ! $branchMatchesWorkspace) {
+                throw new InvalidArgumentException('Invalid tax fiscal-memory audit references.');
+            }
+
             return [
-                'taxpayer_profile_id' => $this->positiveIdentifier($metadata['taxpayer_profile_id'] ?? null),
-                'branch_id' => ($metadata['branch_id'] ?? null) === null
-                    ? null
-                    : $this->positiveIdentifier($metadata['branch_id']),
+                'taxpayer_profile_id' => $taxpayerProfileId,
+                'branch_id' => $branchId,
                 'status' => 'draft',
             ];
         }
 
         if ($eventKey === 'tax.credential.reference_registered') {
             $secretProvider = $metadata['secret_provider'] ?? null;
+            $fiscalMemoryId = $this->positiveIdentifier($metadata['fiscal_memory_id'] ?? null);
+            $memoryMatchesWorkspace = DB::table('tax_fiscal_memories')
+                ->where('id', $fiscalMemoryId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists();
 
             if (! is_string($secretProvider)
-                || preg_match('/^[a-z][a-z0-9._-]{1,39}$/i', $secretProvider) !== 1) {
-                throw new InvalidArgumentException('Invalid tax credential provider audit metadata.');
+                || preg_match('/^[a-z][a-z0-9._-]{1,39}$/i', $secretProvider) !== 1
+                || ! $memoryMatchesWorkspace) {
+                throw new InvalidArgumentException('Invalid tax credential audit metadata.');
             }
 
             return [
-                'fiscal_memory_id' => $this->positiveIdentifier($metadata['fiscal_memory_id'] ?? null),
+                'fiscal_memory_id' => $fiscalMemoryId,
                 'secret_provider' => $secretProvider,
                 'status' => 'draft',
                 'certificate_fingerprint_present' => $this->boolean($metadata['certificate_fingerprint_present'] ?? null),
