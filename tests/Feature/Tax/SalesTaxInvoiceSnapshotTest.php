@@ -424,7 +424,7 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
         ]);
 
         $now = now();
-        $createProfile = function ($branch, string $suffix) use ($tenant, $workspace, $owner): TaxInvoiceProfile {
+        $createProfile = function ($branch, string $suffix) use ($tenant, $workspace, $owner, $now): TaxInvoiceProfile {
             return TaxInvoiceProfile::query()->create([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
