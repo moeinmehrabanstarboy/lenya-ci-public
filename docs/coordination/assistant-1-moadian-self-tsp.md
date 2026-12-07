@@ -330,3 +330,18 @@ Implement branch-authorized taxpayer, fiscal-memory and credential-metadata mana
 4. Continue implementing independent import staging, internal lifecycle/audit structures and UI where their behavior can be defined without assuming the official file schema. Keep external dispatch disabled.
 5. After implementation freeze, execute the entire test and CI/security/build plan on an explicitly enabled validation path, resolve failures and re-run.
 
+## Official protocol research checkpoint — 2026-12-07 UTC
+
+- A secondary article published 2026-11-28 reports the Self-TSP connection instruction as version 1.6, dated Shahrivar 1404, and describes version 2 of the web service. This is more recent reporting than the older 2025-05 BaseMax README pointer, but the article is not the issuing authority and does not provide verifiable bytes of the official instruction. It cannot authorize implementation.
+- The same secondary article reports three transmission modes per fiscal-memory identifier and describes certificate/JWT behavior; these claims are leads for source verification only. No endpoint, JWT claim, signature canonicalization, certificate trust rule, cryptographic mode, packet format, status mapping or deadline was copied into application code from that article.
+- The accessible third-party copy of RC_TICS.IS_V01 is explicitly dated Khordad 1401. It is retained only as historical context and is not an implementation source.
+- The official Intamedia document URL discovered through the third-party BaseMax README remains inaccessible in this environment. No official issuing-authority publication for version 1.6 was independently confirmed.
+- Research source record: the secondary article page is https://balenj24.ir/گواهی-امضا-سامانه-مودیان/ (published 2026-11-28, page says last legal/news alignment 2026-12-07); official verification remains outstanding.
+
+### CURRENT NEXT ACTION
+
+1. Continue independent source-level review of taxpayer registry, submission detail and internal snapshot download paths; add regression tests only where a concrete access-control gap is found.
+2. Keep the 27% scope estimate until another independently reviewable implementation phase is committed; do not inflate progress from research-only findings.
+3. Obtain the current issuing-authority PDF (actual contents and publication date), invoice schema and approved Sandbox access before implementing the Self-TSP protocol, official invoice mapping, signing/encryption or transport.
+4. After the protocol and all independent features are complete, run the full final test, migration, security, dependency, static-analysis, frontend-build and GitHub Actions plan on the mission branch. Until then, new tests remain authored/unexecuted and no CI-green claim is made.
+
