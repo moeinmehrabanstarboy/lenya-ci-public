@@ -2435,7 +2435,7 @@ final class ChequeManagementService
             );
             $this->assertChequePayrollAccess((int) $tenant->getKey(), (int) $workspace->getKey(), $cheque, $payrollBranchScope);
 
-            if ($cheque->status !== 'cleared')
+            if ($cheque->status !== 'cleared') {
                 throw ValidationException::withMessages([
                     'cheque' => 'فقط چک تسویه‌شده قابل برگشت حسابداری است.',
                 ]);
