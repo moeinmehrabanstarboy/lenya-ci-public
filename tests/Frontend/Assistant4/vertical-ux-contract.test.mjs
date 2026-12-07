@@ -278,6 +278,33 @@ void test('Store return financial controls are permission-gated and use the matc
     assert.ok(service.includes('|| $canManageFinancials;'));
 });
 
+void test('Operational report finance totals remain permission-gated and tenant scoped', () => {
+    const page = read(
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
+    );
+    const service = read(
+        'app/Services/Workspaces/BuildVerticalOperationalReport.php',
+    );
+
+    assert.ok(page.includes('{props.canViewFinancials && ('));
+    assert.ok(
+        service.includes("$this->permissions->allows($role, 'finance.view'"),
+    );
+    assert.ok(
+        service.includes("$this->permissions->allows($role, 'finance.manage'"),
+    );
+    assert.ok(service.includes("$financialTotals = $canViewFinance"));
+    assert.ok(
+        service.includes('$canViewFinance && $settlements !== null'),
+    );
+    assert.ok(service.includes('$canViewFinance && $payments !== null'));
+    assert.ok(service.includes('if ($canViewFinance) {'));
+    assert.ok(service.includes("->where('tenant_id', $tenant->getKey())"));
+    assert.ok(service.includes("->where('workspace_id', $workspace->getKey())"));
+    assert.ok(service.includes("->where('id', $branchId)"));
+    assert.ok(service.includes("whereIn('id', $restrictedBranchIds)"));
+});
+
 void test('Legacy demo vertical entrypoints delegate to server-backed live pages', () => {
     const aliases = [
         [
