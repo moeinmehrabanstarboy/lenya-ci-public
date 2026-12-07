@@ -22,6 +22,7 @@ final class TaxCredential extends Model
         'valid_until',
         'status',
         'activated_at',
+        'activated_by',
         'revoked_at',
         'created_by',
         'updated_by',
@@ -40,6 +41,11 @@ final class TaxCredential extends Model
             'activated_at' => 'datetime',
             'revoked_at' => 'datetime',
         ];
+    }
+
+    public function activator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'activated_by');
     }
 
     public function fiscalMemory(): BelongsTo
