@@ -24,10 +24,23 @@ Route::middleware($dashboardMiddleware)
         Route::post('/tax-invoices/fiscal-memories', [WorkspaceTaxFiscalMemoryController::class, 'store'])
             ->middleware('throttle:10,1')
             ->name('workspaces.tax-invoices.fiscal-memories.store');
+        Route::post('/tax-invoices/fiscal-memories/{memory}/submit-for-review', [WorkspaceTaxFiscalMemoryController::class, 'submitMemoryForReview'])
+            ->whereNumber('memory')
+            ->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.fiscal-memories.submit-for-review');
+        Route::post('/tax-invoices/fiscal-memories/{memory}/approve', [WorkspaceTaxFiscalMemoryController::class, 'approveMemory'])
+            ->whereNumber('memory')
+            ->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.fiscal-memories.approve');
         Route::post('/tax-invoices/fiscal-memories/{memory}/credentials', [WorkspaceTaxFiscalMemoryController::class, 'registerCredential'])
             ->whereNumber('memory')
             ->middleware('throttle:5,1')
             ->name('workspaces.tax-invoices.fiscal-memories.credentials.store');
+        Route::post('/tax-invoices/fiscal-memories/{memory}/credentials/{credential}/approve', [WorkspaceTaxFiscalMemoryController::class, 'approveCredential'])
+            ->whereNumber('memory')
+            ->whereNumber('credential')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.fiscal-memories.credentials.approve');
         Route::post('/tax-invoices/fiscal-memories/{memory}/credentials/{credential}/disable', [WorkspaceTaxFiscalMemoryController::class, 'disableCredential'])
             ->whereNumber('memory')
             ->whereNumber('credential')
