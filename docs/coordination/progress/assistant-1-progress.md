@@ -384,3 +384,24 @@ Continue checking other payroll and cheque date-only validations for server-time
 
 ### NEXT ACTION
 Continue payroll lifecycle/security review, including period-frequency and contract-effective-date boundaries; then review cheque status/settlement/reversal and bank import/reconciliation edge cases. Keep Moadian deferred and final tests unexecuted until non-Moadian implementation is frozen.
+
+## Non-Moadian cheque and bank-reconciliation continuation — 2026-12-07
+
+- Owner priority remains: complete payroll, social insurance/salary-tax infrastructure, cheques, due dates, liquidity, bank reconciliation, security, UI and operations first. Moadian Self-TSP implementation remains explicitly deferred.
+- Latest branch code head at this checkpoint: `88104273cd24c72b5f4489004b2a3393e1ee8e24`.
+- `main` remains `b76c84292493a9a5f5baa17396952be5247ae864`; `development` remains `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`. Neither branch was changed. PR #70 remains Draft/open/unmerged and mergeable status is false; do not reconcile or merge from this workstream.
+- Cheque date validation: `c131720a6e95fe3ac2a19d2606e9b4f1ba9b8aef` adds service-level strict date parsing and rejects a due date before issue date. Validated date-only values are used both in the idempotency hash and persistence; no server timezone conversion is applied.
+- Bank CSV integrity: `912ba2448596a526433debb5624e7d3b1807d335` rejects invalid UTF-8 headers/row cells and row widths that differ from the header, reporting the offending transaction row. This avoids silently discarding surplus CSV columns.
+- Bank transaction ignore lifecycle:
+  - `470c27f0805ba7d01ef7019767cb4ad9259a5888` adds last-ignore actor/time/reason fields with user FK.
+  - `1018dbc3d7d4582237321032719ca377cbfb5bec` adds service operations to ignore only unmatched/unlinked transactions and restore ignored transactions; both use row locks, Workspace/Tenant scope, branch authorization and Audit events.
+  - `61cf9957ff61e8918c5efa717eaacdb2b3ee4303` adds validated controller actions; `beeb3e48e13a195c0352ea12d36e75af09d59919` registers throttled routes.
+  - `88104273cd24c72b5f4489004b2a3393e1ee8e24` adds RTL UI controls, required reason entry, displays the last reason and permits restoration to the unmatched queue.
+- These implementation commits have not been tested or built. No PHPUnit, migration, Pint, PHPStan, TypeScript, lint or frontend build run is claimed; all final validation remains deferred to feature freeze.
+- Tax salary source research: located a copy of the signed Tax Administration circular 200/100/5 dated 1405/01/31, hosted outside the official domain. The copy states an annual Article 84 exemption of 4,800 million IRR and progressive salary-income brackets at 10%, 15%, 20%, 25% and 30%, and a separate 10% line for faculty/judges. The cover carries the official Intamedia address, but the original file was not retrieved from an official host, and applicability/interactions must still be reviewed; do not activate rule sets from this copy alone. Source copy URL: `https://taxiniran.com/wp-content/uploads/2026/09/%D8%A8%D8%AE%D8%B4%D9%86%D8%A7%D9%85%D9%87-%D8%A7%D8%AD%DA%A9%D8%A7%D9%85-%D9%85%D8%A7%D9%84%DB%8C%D8%A7%D8%AA%DB%8C-%D9%82%D8%A7%D9%86%D9%88%D9%86-%D8%A8%D9%88%D8%AF%D8%AC%D9%87-%D8%B3%D8%A7%D9%84-%DB%B1%DB%B4%DB%B0۵-%DA%A9%D9%84-%DA%A9%D8%B4%D9%88%D8%B1.pdf`.
+- Social insurance gate: official Tamin item `https://tamin.ir/news/item/197716` could not be retrieved by the current research tool. Do not activate 1405 insurance tables until the original circular and its tables are actually inspected. No rates are added to code.
+- Other external/owner gates remain: approved leave/absence/overtime/proration policies; approved FX source/provenance; backup retention/RPO/RTO sign-off; actual disposable-MySQL backup/restore rehearsal; local WAMP/browser acceptance.
+- Moadian integration remains deferred and must not be started in this continuation.
+
+### NEXT ACTION
+Continue implementation-only review of the financial bank reconciliation paths (single match, multi-allocation, cheque matching, reversal interaction and branch boundaries), then finish payroll lifecycle/accessibility review and cheque reminder/print/working-calendar edges. Add final regression tests to the test suite but do not execute the test matrix until implementation freeze. Keep Moadian deferred.
