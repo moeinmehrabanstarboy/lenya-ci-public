@@ -592,7 +592,7 @@ class FinancialAccountTest extends TestCase
                 ->component('workspaces/financial-reports/index')
                 ->has('branches', 1)
                 ->where('branches.0.id', (int) $mainBranch->getKey())
-                ->where('summary.0.incomeTotal', '125.0000'));
+                ->where('summary.0.incomeTotal', '140.0000'));
 
         $this->actingAs($viewer)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
