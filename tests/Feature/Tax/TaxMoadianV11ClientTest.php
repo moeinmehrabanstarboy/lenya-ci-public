@@ -1,0 +1,116 @@
+<?php
+
+namespace Tests\Feature\Tax;
+
+use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
+use App\Services\Tax\Protocol\TaxMoadianV11Canonicalizer;
+use App\Services\Tax\Protocol\TaxMoadianV11Client;
+use App\Services\Tax\Protocol\TaxMoadianV11EndpointRegistry;
+use App\Services\Tax\Protocol\TaxMoadianV11RequestSigner;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+use Tests\TestCase;
+
+class TaxMoadianV11ClientTest extends TestCase
+{
+    public function test_direct_transmission_is_disabled_by_default(): void
+    {
+        Http::fake();
+
+        config(['tax.self_tsp.enabled' => false]);
+
+        $provider = $this->provider();
+        $client = $this->client($provider);
+
+        $this->expectException(RuntimeException::class);
+
+        try {
+            $client->sendSynchronous('GET_SERVER_INFORMATION', null, 'kms:tax-key', 'key-id');
+        } finally {
+            Http::assertNothingSent();
+        }
+    }
+
+    public function test_sync_request_uses_documented_route_signed_protocol_headers_and_bearer_token(): void
+    {
+        Http::fake([
+            'tp.tax.gov.ir/*' => Http::response(['result' => ['packetType' => 'SERVER_INFORMATION']], 200),
+        ]);
+
+        config([
+            'tax.self_tsp.enabled' => true,
+            'tax.self_tsp.environment' => 'sandbox',
+            'tax.self_tsp.sandbox_base_url' => 'https://tp.tax.gov.ir/req',
+            'tax.self_tsp.client_type' => 'self-tsp',
+            'tax.self_tsp.timeout' => 20,
+        ]);
+
+        $provider = $this->provider();
+        $client = $this->client($provider);
+        $result = $client->sendSynchronous(
+            'GET_SERVER_INFORMATION',
+            null,
+            'kms:tax-key',
+            'signing-key-id',
+            null,
+            'test-token',
+        );
+
+        $this->assertSame('SERVER_INFORMATION', $result['result']['packetType']);
+        $this->assertStringNotContainsString('Content-Type', $provider->message);
+
+        Http::assertSent(function ($request): bool {
+            return $request->method() === 'POST'
+                && $request->url() === 'https://tp.tax.gov.ir/req/api/self-tsp/sync/GET_SERVER_INFORMATION'
+                && $request->hasHeader('Authorization', 'Bearer test-token')
+                && isset($request['signature'])
+                && $request['packet']['packetType'] === 'GET_SERVER_INFORMATION'
+                && isset($request->header('requestTraceId')[0], $request->header('timestamp')[0]);
+        });
+    }
+
+    public function test_invalid_environment_is_rejected_before_network_access(): void
+    {
+        Http::fake();
+
+        config([
+            'tax.self_tsp.enabled' => true,
+            'tax.self_tsp.environment' => 'live-ish',
+            'tax.self_tsp.sandbox_base_url' => 'https://tp.tax.gov.ir/req',
+        ]);
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        try {
+            $this->client($this->provider())->sendSynchronous('GET_SERVER_INFORMATION', null, 'kms:tax-key', 'key-id');
+        } finally {
+            Http::assertNothingSent();
+        }
+    }
+
+    private function provider(): TaxCredentialKeyProvider
+    {
+        return new class implements TaxCredentialKeyProvider {
+            public string $message = '';
+
+            public function driverName(): string { return 'test-key-provider'; }
+            public function isAvailable(): bool { return true; }
+            public function assertKeyMatchesCertificate(string $keyReference, string $certificatePem): void {}
+            public function sign(string $keyReference, string $algorithm, string $message): string
+            {
+                $this->message = $message;
+
+                return base64_encode(hash('sha256', $message, true));
+            }
+        };
+    }
+
+    private function client(TaxCredentialKeyProvider $provider): TaxMoadianV11Client
+    {
+        return new TaxMoadianV11Client(
+            new TaxMoadianV11EndpointRegistry(),
+            new TaxMoadianV11RequestSigner($provider, new TaxMoadianV11Canonicalizer()),
+            $provider,
+        );
+    }
+}
