@@ -135,6 +135,7 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
             $owner,
             $originalId,
             'correction',
+            $originalTaxId,
             '50505050-5050-4050-8050-505050505050',
             'lifecycle-correction-0001',
             [
@@ -169,6 +170,7 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
             $owner,
             $originalId,
             'return',
+            'ORIGINAL-TAX-ID-0002',
             '80808080-8080-4080-8080-808080808080',
             'lifecycle-return-0001',
             ['header' => ['ins' => '4', 'irtaxid' => 'WRONG-TAX-ID'], 'body' => [['sstid' => '123']]],
