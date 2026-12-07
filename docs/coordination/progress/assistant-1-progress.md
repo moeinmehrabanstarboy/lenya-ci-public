@@ -469,3 +469,13 @@ Inspect the full payroll calculation/contract coverage for partial periods, appr
 - The MySQL run and dependency audit were still in progress at the time of this checkpoint. No final green CI claim is made.
 - Next: create a fresh `verify/**` branch from the corrected Assistant 1 HEAD; rerun SQLite, MySQL 8.4 and security audit; inspect logs for every failure; patch Assistant 1 branch and repeat until green. Do not start Moadian Self-TSP.
 - The current Assistant 1 branch remains divergent from current `development` (372 commits ahead / 163 behind before the migration correction); do not merge or rebase automatically. PR #70 remains Draft and unmerged.
+
+
+### Final CI validation retry 1 — 2026-12-07 UTC
+
+- Verification branch: `verify/assistant-1-final-retry-2026-12-07`, based on Assistant 1 HEAD before this section's fixes.
+- Security audit run `47756366806` passed (Composer and npm audit steps both succeeded).
+- SQLite regression workflow run `47756355991`: initial receipt tests passed; the complete configured SQLite workflow regression group passed; the migration rollback/reapply step failed.
+- MySQL 8.4 workflow run `47756361349`: the full database migration installation passed; the full Laravel suite was still running when recorded.
+- Exact SQLite rollback failure: `2026_12_07_110000_add_bank_transaction_ignore_history.php` used `dropForeign('fin_bank_tx_last_ignored_by_fk')`. Laravel's SQLite grammar rejects name-only FK drops. The migration is now amended to drop `['last_ignored_by']` on SQLite (column-based table rebuild), while retaining the named constraint drop on MySQL.
+- Next: trigger a new full verification run from the amended branch head; inspect the MySQL full-suite outcome from run `47756361349`; continue fixing real failures and rerun. No green/full-release claim yet.
