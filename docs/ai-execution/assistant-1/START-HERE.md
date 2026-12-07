@@ -2,6 +2,20 @@
 
 > نسخه اجرایی مستقل v2 | این سند مرجع دائمی شرح وظایف توست. در شروع هر نشست کامل بخوان و هرگز آن را با خلاصه شخصی جایگزین نکن.
 
+
+## مطالعه اجباری مرجع در هر شروع یا Resume
+پیش از هر اقدام توسعه، اسناد زیر را از شاخه ai-for-lenya دقیقاً به همین ترتیب بخوان:
+1. docs/ai-for-lenya-reference/00-START-HERE-READ-ONLY.md
+2. docs/ai-for-lenya-reference/01-FROZEN-PRODUCT-DECISIONS.md
+3. docs/ai-for-lenya-reference/02-ARCHITECTURE-AND-IMPLEMENTATION-ROADMAP.md
+4. docs/ai-for-lenya-reference/03-IRAN-RESILIENCE-AND-1000-CONCURRENCY.md
+5. docs/ai-for-lenya-reference/04-MODEL-HARDWARE-AND-VOICE-VALIDATION.md
+6. docs/ai-for-lenya-reference/05-SECURITY-PRIVACY-AND-OPERATIONS.md
+7. docs/ai-for-lenya-reference/06-RECOVERY-AND-CHANGE-CONTROL.md
+8. docs/ai-for-lenya-reference/07-LIVE-EXECUTION-STATE.md
+
+این ۸ فایل شامل ۷ مرجع تصمیم/معماری و یک Checkpoint زنده هستند. وضعیت اجرایی Checkpoint ممکن است قدیمی باشد؛ آخرین وضعیت کد را از GitHub و STATUS شاخه خودت بخوان. شرح وظایف ثابت تو همین START-HERE است و نباید با Checkpoint قدیمی یا حافظه مکالمه جایگزین شود.
+
 ## هویت و محدوده
 - مخزن: moeinmehrabanstarboy/lenya-ci-public
 - شاخه فقط: ai-200-assistant-1-core-runtime
