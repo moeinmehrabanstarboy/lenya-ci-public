@@ -278,6 +278,36 @@ void test('Store return financial controls are permission-gated and use the matc
     assert.ok(service.includes('|| $canManageFinancials;'));
 });
 
+void test('Legacy demo vertical entrypoints delegate to server-backed live pages', () => {
+    const aliases = [
+        [
+            'resources/js/pages/verticals/restaurant/index.tsx',
+            "export { default } from './live/index';",
+        ],
+        [
+            'resources/js/pages/verticals/gaming/index.tsx',
+            "export { default } from './live/index';",
+        ],
+        [
+            'resources/js/pages/verticals/hospitality/index.tsx',
+            "export { default } from './live/index';",
+        ],
+        [
+            'resources/js/pages/verticals/gaming/services/index.tsx',
+            "export { default } from '../live/index';",
+        ],
+    ];
+
+    for (const [path, expected] of aliases) {
+        assert.equal(read(path).trim(), expected, path);
+    }
+
+    const gaming = read('resources/js/pages/verticals/gaming/live/index.tsx');
+    assert.ok(gaming.includes('catalogServices: GamingCatalogService[]'));
+    assert.ok(gaming.includes('onSubmit={createCatalogService}'));
+    assert.ok(gaming.includes("base + '/services'"));
+});
+
 void test('Restaurant menu, floor and billing URLs render dedicated live page modes', () => {
     const routes = read('routes/restaurant.php');
     const controller = read(
