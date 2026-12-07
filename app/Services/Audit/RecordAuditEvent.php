@@ -231,6 +231,7 @@ class RecordAuditEvent
         'tax_invoice.profile.rejected' => ['branch_id', 'environment'],
         'tax_invoice.profile.submitted' => ['branch_id', 'environment'],
         'tax_invoice.profile.approved_for_sandbox' => ['branch_id', 'environment'],
+        'taxpayer.profile.created' => ['status'],
         'payroll.period.created' => ['period_code', 'starts_on', 'ends_on', 'has_payable_date'],
         'payroll.run.created' => ['period_id', 'branch_id', 'revision', 'currency'],
         'payroll.rule_set.created' => ['rule_type', 'version', 'effective_from', 'effective_to'],
@@ -245,7 +246,7 @@ class RecordAuditEvent
         'payroll.run.correction.cancelled' => ['original_run_id', 'reason_length'],
         'payroll.run.correction.posted' => ['original_run_id', 'original_journal_entry_id', 'reversal_journal_entry_id', 'replacement_journal_entry_id', 'currency', 'line_count', 'payroll_payable_adjustment_count'],
         'payroll.disbursement.payables_created' => ['period_id', 'journal_entry_id', 'employee_count', 'payable_count', 'currency'],
-        'payroll.period.locked' => ['period_code', 'run_count', 'employee_count'],
+        'payroll.period.locked' => ['period_code', 'run_count', 'employee_count', 'payable_count'],
         'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
         'financial.account.updated' => ['before', 'after', 'changed_fields'],
         'financial.account.status_changed' => ['before', 'after'],
@@ -1419,6 +1420,7 @@ class RecordAuditEvent
                 'period_code' => $periodCode,
                 'run_count' => $this->boundedCount($metadata['run_count'] ?? null, 1, 100000),
                 'employee_count' => $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000),
+                'payable_count' => $this->boundedCount($metadata['payable_count'] ?? null, 0, 100000),
             ];
         }
 
