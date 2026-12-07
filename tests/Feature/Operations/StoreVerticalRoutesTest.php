@@ -569,6 +569,58 @@ class StoreVerticalRoutesTest extends TestCase
                 ->where('records.parties.data.1.type', 'supplier'));
     }
 
+    public function test_store_customer_filter_is_applied_before_pagination_and_search_stays_server_side(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('فیلتر سروری مشتریان');
+        app(CurrentTenant::class)->set($tenant);
+
+        $operations = app(SharedOperationsService::class);
+        for ($index = 1; $index <= 25; $index++) {
+            $operations->storeParty($workspace->id, $owner, [
+                'name' => sprintf('A supplier %02d', $index),
+                'type' => 'supplier',
+            ]);
+        }
+        $operations->storeParty($workspace->id, $owner, [
+            'name' => 'Z customer match',
+            'type' => 'customer',
+        ]);
+        $operations->storeParty($workspace->id, $owner, [
+            'name' => 'ZZ shared match',
+            'type' => 'both',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->get(route('workspaces.store.vertical', [
+                'workspace' => $workspace->id,
+                'page' => 'customers',
+                'search' => 'match',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('partyKind', 'customer')
+                ->where('filters.search', 'match')
+                ->has('records.parties.data', 2)
+                ->where('records.parties.total', 2)
+                ->where('records.parties.data.0.type', 'customer')
+                ->where('records.parties.data.1.type', 'both'));
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->get(route('workspaces.store.vertical', [
+                'workspace' => $workspace->id,
+                'page' => 'suppliers',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('partyKind', 'supplier')
+                ->where('filters.search', '')
+                ->has('records.parties.data', 20)
+                ->where('records.parties.total', 26)
+                ->where('records.parties.current_page', 1));
+    }
+
     public function test_store_party_update_is_workspace_scoped_authorized_and_audited(): void
     {
         [$owner, $tenant, $workspace] = $this->business('فروشگاه ویرایش طرف تجاری');
@@ -592,6 +644,27 @@ class StoreVerticalRoutesTest extends TestCase
                 'type' => 'both',
                 'phone' => '09121111111',
                 'email' => 'new@example.test',
+                'expected_revision' => 1,
+                'idempotency_key' => 'party-update-request-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        // Replaying the same request must not increment the revision or append
+        // a second immutable history event.
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->patch(route('workspaces.operations.parties.update', [
+                'workspace' => $workspace->id,
+                'party' => $partyId,
+            ]), [
+                'name' => 'مشتری به‌روزشده',
+                'code' => 'CUST-002',
+                'type' => 'both',
+                'phone' => '09121111111',
+                'email' => 'new@example.test',
+                'expected_revision' => 1,
+                'idempotency_key' => 'party-update-request-0001',
             ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
@@ -605,7 +678,40 @@ class StoreVerticalRoutesTest extends TestCase
             'type' => 'both',
             'phone' => '09121111111',
             'email' => 'new@example.test',
+            'revision' => 2,
         ]);
+        $this->assertDatabaseCount('operations_party_events', 1);
+        $this->assertDatabaseHas('operations_party_events', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'party_id' => $partyId,
+            'event_key' => 'party_updated',
+            'from_revision' => 1,
+            'to_revision' => 2,
+            'idempotency_key' => 'party-update-request-0001',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->patch(route('workspaces.operations.parties.update', [
+                'workspace' => $workspace->id,
+                'party' => $partyId,
+            ]), [
+                'name' => 'تغییر با نسخه قدیمی',
+                'code' => 'CUST-STALE',
+                'type' => 'customer',
+                'expected_revision' => 1,
+                'idempotency_key' => 'party-stale-request-0001',
+            ])
+            ->assertSessionHasErrors('expected_revision');
+
+        $this->assertDatabaseHas('operations_parties', [
+            'id' => $partyId,
+            'name' => 'مشتری به‌روزشده',
+            'code' => 'CUST-002',
+            'revision' => 2,
+        ]);
+
         $this->assertDatabaseHas('audit_events', [
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,
@@ -629,6 +735,8 @@ class StoreVerticalRoutesTest extends TestCase
             ]), [
                 'name' => 'تغییر غیرمجاز',
                 'type' => 'supplier',
+                'expected_revision' => 2,
+                'idempotency_key' => 'party-denied-request-0001',
             ])
             ->assertForbidden();
 
@@ -647,6 +755,8 @@ class StoreVerticalRoutesTest extends TestCase
             ]), [
                 'name' => 'تغییر بین فضای کاری',
                 'type' => 'supplier',
+                'expected_revision' => 1,
+                'idempotency_key' => 'party-foreign-request-0001',
             ])
             ->assertNotFound();
     }
@@ -696,6 +806,8 @@ class StoreVerticalRoutesTest extends TestCase
             ]), [
                 'name' => 'تغییر غیرمجاز از شعبه',
                 'type' => 'supplier',
+                'expected_revision' => 1,
+                'idempotency_key' => 'party-branch-denied-0001',
             ])
             ->assertForbidden();
     }
