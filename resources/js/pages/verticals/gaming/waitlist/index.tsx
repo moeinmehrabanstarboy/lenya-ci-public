@@ -375,7 +375,7 @@ export default function GamingWaitlist() {
                                     onChange={(event) =>
                                         setGuest(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3"
+                                    className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -386,7 +386,7 @@ export default function GamingWaitlist() {
                                     onChange={(event) =>
                                         setContact(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3"
+                                    className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -396,7 +396,7 @@ export default function GamingWaitlist() {
                                     onChange={(event) =>
                                         setDeviceType(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3"
+                                    className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
                                     {Object.entries(devices).map(
                                         ([value, label]) => (
@@ -418,7 +418,7 @@ export default function GamingWaitlist() {
                                     onChange={(event) =>
                                         setPartySize(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3"
+                                    className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 />
                             </label>
                             <Button
@@ -455,7 +455,7 @@ export default function GamingWaitlist() {
                                         setQuery(event.target.value)
                                     }
                                     placeholder="جست‌وجوی نوبت، مهمان یا ایستگاه"
-                                    className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm"
+                                    className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 />
                             </div>
                             <select
@@ -464,7 +464,7 @@ export default function GamingWaitlist() {
                                 onChange={(event) =>
                                     setFilter(event.target.value)
                                 }
-                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                                 <option value="all">همه وضعیت‌ها</option>
                                 {Object.entries(states).map(
@@ -579,7 +579,7 @@ export default function GamingWaitlist() {
                                                                 }),
                                                             )
                                                         }
-                                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                        className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                     >
                                                         <option value="">
                                                             انتخاب ایستگاه آزاد
@@ -648,7 +648,7 @@ export default function GamingWaitlist() {
                                                                 }),
                                                             )
                                                         }
-                                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                        className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                     >
                                                         <option value="">
                                                             انتخاب تعرفه
@@ -722,7 +722,7 @@ export default function GamingWaitlist() {
                                                             )
                                                         }
                                                         placeholder="دلیل لغو"
-                                                        className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-xs"
+                                                        className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                     />
                                                     <Button
                                                         type="button"
