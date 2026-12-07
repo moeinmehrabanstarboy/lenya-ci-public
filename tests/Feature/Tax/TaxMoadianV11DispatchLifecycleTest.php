@@ -130,8 +130,8 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
             $workspace,
             $claim['attempt_uuid'],
             $claim['lease_token'],
-            'network_timeout',
-            'Temporary provider connection failure',
+            'provider_rate_limited',
+            'Provider returned a retryable rate limit response',
             true,
         );
 
@@ -141,6 +141,31 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
         $this->assertNull(DB::table('tax_invoice_outbox')->where('id', $id)->value('dispatch_lease_token'));
         $this->assertSame('failed', DB::table('tax_invoice_submission_attempts')
             ->where('attempt_uuid', $claim['attempt_uuid'])->value('status'));
+    }
+
+    public function test_ambiguous_network_timeout_after_dispatch_is_quarantined(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $id = $this->outbox($workspace, $owner, '12121212-1212-4121-8121-121212121212');
+        config(['tax.self_tsp.enabled' => true, 'tax.self_tsp.protocol_approved' => true]);
+        $claim = app(ClaimTaxInvoiceOutboxDispatch::class)->execute($workspace, $id);
+        DB::table('tax_invoice_submission_attempts')->where('attempt_uuid', $claim['attempt_uuid'])
+            ->update(['status' => 'dispatching']);
+
+        $result = app(RecordTaxInvoiceDispatchFailure::class)->execute(
+            $workspace,
+            $claim['attempt_uuid'],
+            $claim['lease_token'],
+            'network_timeout',
+            'Connection timed out after request dispatch',
+            true,
+        );
+
+        $this->assertSame('reconciliation_required', $result['status']);
+        $this->assertSame('reconciliation_required', DB::table('tax_invoice_outbox')->where('id', $id)->value('status'));
+        $this->assertSame('reconciliation_required', DB::table('tax_invoice_submission_attempts')
+            ->where('attempt_uuid', $claim['attempt_uuid'])->value('status'));
+        $this->assertNull(DB::table('tax_invoice_outbox')->where('id', $id)->value('next_attempt_at'));
     }
 
     public function test_lifecycle_revision_requires_accepted_original_and_links_tax_id(): void
