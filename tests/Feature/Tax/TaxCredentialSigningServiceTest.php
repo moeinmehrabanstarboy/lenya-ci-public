@@ -41,7 +41,7 @@ class TaxCredentialSigningServiceTest extends TestCase
                 'protocol-test-only',
             );
             self::fail('Protocol signing must remain disabled before official contract verification.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             self::assertSame(
                 'Tax protocol signing is disabled until the official contract and provider adapter are verified.',
                 $exception->getMessage(),
