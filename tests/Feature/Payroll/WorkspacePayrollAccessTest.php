@@ -899,9 +899,17 @@ class WorkspacePayrollAccessTest extends TestCase
 
         app(CurrentTenant::class)->set($tenant);
 
+        $reviewer = User::factory()->create();
+        $tenant->users()->attach($reviewer->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($reviewer->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+
         $mainEmployee = $this->createActiveEmployee($workspace, $owner, (int) $mainBranch->getKey(), 'PAY-MAIN');
         $secondaryEmployee = $this->createActiveEmployee($workspace, $owner, (int) $secondaryBranch->getKey(), 'PAY-SECONDARY');
-        $this->createActiveRules($workspace, $owner);
+        $this->createActiveRules($workspace, $owner, $reviewer);
 
         $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
             'period_code' => 'PAY-ACCESS-'.strtoupper(substr(sha1($name), 0, 8)),
@@ -986,7 +994,7 @@ class WorkspacePayrollAccessTest extends TestCase
         return $employee;
     }
 
-    private function createActiveRules(Workspace $workspace, User $owner): void
+    private function createActiveRules(Workspace $workspace, User $owner, User $reviewer): void
     {
         $taxRule = app(CreatePayrollRuleSet::class)->execute($workspace, $owner, [
             'rule_type' => 'income_tax',
@@ -1004,7 +1012,7 @@ class WorkspacePayrollAccessTest extends TestCase
                 'brackets' => [['up_to' => null, 'rate' => '0']],
             ],
         ]);
-        app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $taxRule->getKey());
+        app(ActivatePayrollRuleSet::class)->execute($workspace, $reviewer, (int) $taxRule->getKey());
 
         $insuranceRule = app(CreatePayrollRuleSet::class)->execute($workspace, $owner, [
             'rule_type' => 'social_insurance',
@@ -1021,7 +1029,7 @@ class WorkspacePayrollAccessTest extends TestCase
                 'employer_rate' => '0',
             ],
         ]);
-        app(ActivatePayrollRuleSet::class)->execute($workspace, $owner, (int) $insuranceRule->getKey());
+        app(ActivatePayrollRuleSet::class)->execute($workspace, $reviewer, (int) $insuranceRule->getKey());
     }
 
     private function addWorkspaceMember(
