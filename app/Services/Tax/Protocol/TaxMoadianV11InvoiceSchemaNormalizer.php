@@ -30,6 +30,24 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
         'iinn', 'acn', 'trmn', 'trn', 'pcn', 'pid', 'pdt',
     ];
 
+    private const ENUM_FIELDS = [
+        'inty' => ['1', '2', '3'],
+        'inp' => ['1', '2', '3', '4', '5', '6'],
+        'ins' => ['1', '2', '3', '4'],
+        'tob' => ['1', '2', '3', '4', '5'],
+        'ft' => ['1', '2'],
+        'setm' => ['1', '2', '3'],
+    ];
+
+    private const NUMERIC_FIELDS = [
+        'indatim', 'Indati2m', 'inty', 'inp', 'ins', 'tob', 'sbc', 'bpc', 'bbc',
+        'ft', 'scln', 'scc', 'crn', 'billid', 'tprdis', 'tdis', 'tadis', 'tvam',
+        'todam', 'tbill', 'setm', 'cap', 'insp', 'tvop', 'tax17',
+        'am', 'fee', 'cfee', 'exr', 'prdis', 'dis', 'adis', 'vra', 'vam', 'odr',
+        'odam', 'olr', 'olam', 'consfee', 'spro', 'bros', 'tcpbs', 'cop', 'vop',
+        'tsstam', 'iinn', 'acn', 'trmn', 'trn', 'pcn', 'pid', 'pdt',
+    ];
+
     /**
      * @return array{
      *   header: array<string, mixed>,
@@ -108,12 +126,45 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
         $normalized = [];
 
         foreach ($allowedFields as $field) {
-            $normalized[$field] = array_key_exists($field, $value)
+            $fieldValue = array_key_exists($field, $value)
                 ? $value[$field]
                 : null;
+
+            $this->assertFieldValue($field, $fieldValue, $path);
+            $normalized[$field] = $fieldValue;
         }
 
         return $normalized;
+    }
+
+    private function assertFieldValue(string $field, mixed $value, string $path): void
+    {
+        if ($value === null) {
+            return;
+        }
+
+        if (! is_string($value) && ! is_int($value) && ! is_float($value)) {
+            throw new InvalidArgumentException("Invalid scalar value for {$path}.{$field}.");
+        }
+
+        if (is_float($value) && ! is_finite($value)) {
+            throw new InvalidArgumentException("Non-finite numeric value for {$path}.{$field}.");
+        }
+
+        if (in_array($field, self::NUMERIC_FIELDS, true)) {
+            $isNumeric = is_int($value)
+                || (is_float($value) && is_finite($value))
+                || (is_string($value) && preg_match('/^-?[0-9]+(?:\\.[0-9]+)?$/D', $value) === 1);
+
+            if (! $isNumeric) {
+                throw new InvalidArgumentException("A numeric value is required for {$path}.{$field}.");
+            }
+        }
+
+        if (isset(self::ENUM_FIELDS[$field])
+            && ! in_array((string) $value, self::ENUM_FIELDS[$field], true)) {
+            throw new InvalidArgumentException("Unsupported historical enum value for {$path}.{$field}.");
+        }
     }
 
     /**
