@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -667,6 +667,41 @@ export default function TaxRegistrationRegistryPage(props: Props) {
                                             <p className="text-muted-foreground">
                                                 وضعیت داخلی: {statusLabels[credential.status] ?? credential.status}
                                             </p>
+                                            {credential.status !== 'revoked' ? (
+                                                <div className="sm:col-span-2">
+                                                    <Button
+                                                        type="button"
+                                                        variant="destructive"
+                                                        onClick={() => {
+                                                            if (
+                                                                !window.confirm(
+                                                                    'با غیرفعال‌سازی این اعتبارنامه، استفاده از آن برای امضا مسدود می‌شود. ادامه می‌دهید؟',
+                                                                )
+                                                            ) {
+                                                                return;
+                                                            }
+
+                                                            router.post(
+                                                                '/workspaces/' +
+                                                                    props.workspace.id +
+                                                                    '/tax-invoices/registry/credentials/' +
+                                                                    credential.id +
+                                                                    '/revoke',
+                                                                { reason_code: 'operator_request' },
+                                                                {
+                                                                    preserveScroll: true,
+                                                                    onSuccess: () =>
+                                                                        setNotice(
+                                                                            'اعتبارنامه غیرفعال شد.',
+                                                                        ),
+                                                                },
+                                                            );
+                                                        }}
+                                                    >
+                                                        غیرفعال‌سازی اعتبارنامه
+                                                    </Button>
+                                                </div>
+                                            ) : null}
                                         </article>
                                     ))}
                                 </div>
