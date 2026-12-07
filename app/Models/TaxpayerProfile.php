@@ -18,6 +18,8 @@ final class TaxpayerProfile extends Model
         'taxpayer_identifier',
         'economic_code',
         'status',
+        'verified_by',
+        'verified_at',
         'created_by',
         'updated_by',
     ];
@@ -32,6 +34,7 @@ final class TaxpayerProfile extends Model
         return [
             'taxpayer_identifier' => 'encrypted',
             'economic_code' => 'encrypted',
+            'verified_at' => 'immutable_datetime',
         ];
     }
 
@@ -43,6 +46,11 @@ final class TaxpayerProfile extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function verifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
     }
 
     public function fiscalMemories(): HasMany
