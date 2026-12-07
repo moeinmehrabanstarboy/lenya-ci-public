@@ -1763,6 +1763,14 @@ class FinancialDocumentService
                     throw ValidationException::withMessages(['file' => 'فایل CSV خالی یا نامعتبر است.']);
                 }
 
+                foreach ($headers as $header) {
+                    if (! mb_check_encoding((string) $header, 'UTF-8')) {
+                        throw ValidationException::withMessages([
+                            'file' => 'عنوان ستون‌های فایل باید با کدگذاری UTF-8 معتبر باشد.',
+                        ]);
+                    }
+                }
+
                 $headers = array_map(static function ($header): string {
                     return strtolower(trim(preg_replace('/^\xEF\xBB\xBF/', '', (string) $header)));
                 }, $headers);
@@ -1804,6 +1812,20 @@ class FinancialDocumentService
                     $rows++;
                     if ($rows > 10000) {
                         throw ValidationException::withMessages(['file' => 'هر فایل حداکثر می‌تواند ده‌هزار تراکنش داشته باشد.']);
+                    }
+
+                    if (count($row) !== count($headers)) {
+                        throw ValidationException::withMessages([
+                            'file' => "تعداد ستون‌های ردیف {$rows} با عنوان‌های فایل یکسان نیست؛ Import لغو شد.",
+                        ]);
+                    }
+
+                    foreach ($row as $cell) {
+                        if (! mb_check_encoding((string) ($cell ?? ''), 'UTF-8')) {
+                            throw ValidationException::withMessages([
+                                'file' => "کدگذاری متن در ردیف {$rows} معتبر نیست؛ فایل را با UTF-8 ذخیره کنید.",
+                            ]);
+                        }
                     }
 
                     $value = static fn (string $key): string => isset($indexes[$key]) ? trim((string) ($row[$indexes[$key]] ?? '')) : '';
