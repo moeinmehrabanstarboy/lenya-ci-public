@@ -543,7 +543,9 @@ export default function FinancialPayablesPage() {
                                                 onSubmit={(event) => {
                                                     event.preventDefault();
                                                     void pay(item).catch(() => {
-                                                        setNotice('پرداخت انجام نشد؛ وضعیت اتصال و اطلاعات پرداخت را بررسی کنید.');
+                                                        setNotice(
+                                                            'پرداخت انجام نشد؛ وضعیت اتصال و اطلاعات پرداخت را بررسی کنید.',
+                                                        );
                                                         setBusy(null);
                                                     });
                                                 }}
