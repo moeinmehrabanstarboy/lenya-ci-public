@@ -527,3 +527,8 @@ Continue completing the assigned non-Moadian implementation scope, then freeze c
 - 632ba4f64a4fe84a00fa77533825ef692d45e375 — repeated bank reconciliation actions now expose transaction-specific accessible names; match and restore controls explicitly declare button type to prevent accidental form submission.
 - bc4efd338e2417ed456eeaf5e4cc9fb9f948c5aa — the scheduled customer-facing financial due-reminder worker now excludes payroll-slip-linked payables. Salary obligations are not eligible for generic supplier SMS/webhook due reminders, preventing payroll-related documents from entering the external notification path.
 - No test, build, lint, migration or workflow was executed for these changes. They remain part of the final validation matrix.
+## Owner approval gate for statutory activation — 2026-12-07 UTC
+
+- 4108500a87a6d39f9967f9b230efa5f4d9f7f4df — statutory payroll rule activation now requires the reviewing actor to be an active `owner` member of the same tenant/workspace, in addition to the existing independent-reviewer check, permission gate, source-authority metadata, HTTPS official-host allowlist and non-overlapping effective dates. The creator cannot approve their own rule set.
+- This makes the configured source metadata an evidence pointer rather than treating a URL or ordinary payroll-manager review as sufficient owner approval. Actual legal interpretation and source inspection remain the owner's responsibility; no 1405 rate has been activated.
+- Tests remain deferred; final validation must cover owner success, non-owner rejection, creator rejection and cross-workspace membership rejection.
