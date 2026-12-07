@@ -53,6 +53,18 @@ class DecimalTest extends TestCase
         $this->assertSame(-1, Decimal::compare('-1', '0'));
     }
 
+    public function test_division_rounds_half_up_to_whole_integer_without_float_arithmetic(): void
+    {
+        $this->assertSame('1', Decimal::divideRoundHalfUpToInteger('1.4999', '1'));
+        $this->assertSame('2', Decimal::divideRoundHalfUpToInteger('1.5000', '1'));
+        $this->assertSame('2', Decimal::divideRoundHalfUpToInteger('1.5001', '1'));
+        $this->assertSame('-1', Decimal::divideRoundHalfUpToInteger('-1.4999', '1'));
+        $this->assertSame('-2', Decimal::divideRoundHalfUpToInteger('-1.5000', '1'));
+        $this->assertSame('-2', Decimal::divideRoundHalfUpToInteger('-1.5001', '1'));
+        $this->assertSame('-2', Decimal::divideRoundHalfUpToInteger('1.5000', '-1'));
+        $this->assertSame('0', Decimal::divideRoundHalfUpToInteger('0.5000', '2'));
+    }
+
     public function test_invalid_precision_is_rejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
