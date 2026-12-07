@@ -36,6 +36,7 @@ jobs:
           coverage: none
 
       # Do not execute application lifecycle hooks during a lockfile-only security refresh.
+      # The root Composer manifest is validated with strict schema checks before the lockfile is committed.
       # Full application checks run in the regular test and MySQL workflows.
       - name: Update the three affected transitive packages
         run: >
