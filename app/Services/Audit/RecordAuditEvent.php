@@ -68,8 +68,11 @@ class RecordAuditEvent
         'tax_invoice.profile.submitted' => 'tax_invoice_profile',
         'tax_invoice.profile.approved_for_sandbox' => 'tax_invoice_profile',
         'taxpayer.profile.created' => 'taxpayer_profile',
+        'taxpayer.profile.verified' => 'taxpayer_profile',
         'tax.fiscal_memory.created' => 'tax_fiscal_memory',
+        'tax.fiscal_memory.verified' => 'tax_fiscal_memory',
         'tax.credential.reference_registered' => 'tax_credential',
+        'tax.credential.activated' => 'tax_credential',
         'tax.credential.signed' => 'tax_credential',
         'tax.credential.revoked' => 'tax_credential',
         'tax.invoice_document.created' => 'tax_invoice_document',
@@ -235,7 +238,10 @@ class RecordAuditEvent
         'tax_invoice.profile.submitted' => ['branch_id', 'environment'],
         'tax_invoice.profile.approved_for_sandbox' => ['branch_id', 'environment'],
         'taxpayer.profile.created' => ['status'],
+        'taxpayer.profile.verified' => ['status', 'verification_method'],
         'tax.fiscal_memory.created' => ['taxpayer_profile_id', 'branch_id', 'status'],
+        'tax.fiscal_memory.verified' => ['taxpayer_profile_id', 'branch_id', 'status', 'verification_method'],
+        'tax.credential.activated' => ['fiscal_memory_id', 'secret_provider', 'certificate_fingerprint', 'status', 'activation_method'],
         'tax.credential.signed' => ['fiscal_memory_id', 'secret_provider', 'certificate_fingerprint', 'message_length', 'signature_length'],
         'tax.credential.revoked' => ['fiscal_memory_id', 'previous_status', 'reason_code'],
         'tax.credential.reference_registered' => ['fiscal_memory_id', 'secret_provider', 'status', 'certificate_fingerprint_present'],
@@ -834,7 +840,7 @@ class RecordAuditEvent
             throw new AuthorizationException('The transit warehouse does not belong to this workspace.');
         }
 
-        $safeMetadata = $this->normalizeMetadata($eventKey, $subjectId, $metadata, $tenant, $workspace);
+        $safeMetadata = $this->normalizeMetadata($eventKey, $subjectId, $metadata, $tenant, $workspace, $actor?->getKey());
         $encodedMetadata = json_encode(
             $safeMetadata,
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
@@ -870,6 +876,7 @@ class RecordAuditEvent
         array $metadata,
         Tenant $tenant,
         Workspace $workspace,
+        ?int $actorId,
     ): array {
         if (in_array($eventKey, ['tenant.switched', 'workspace.archived', 'workspace.restored'], true)) {
             return [];
@@ -877,6 +884,28 @@ class RecordAuditEvent
 
         if ($eventKey === 'taxpayer.profile.created') {
             return ['status' => 'draft'];
+        }
+
+        if ($eventKey === 'taxpayer.profile.verified') {
+            $profile = DB::table('taxpayer_profiles')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['status', 'verified_by']);
+
+            if (! $profile
+                || $profile->status !== 'active'
+                || $actorId === null
+                || (int) $profile->verified_by !== $actorId
+                || ($metadata['status'] ?? null) !== 'active'
+                || ($metadata['verification_method'] ?? null) !== 'owner_attested') {
+                throw new InvalidArgumentException('Invalid taxpayer verification audit metadata.');
+            }
+
+            return [
+                'status' => 'active',
+                'verification_method' => 'owner_attested',
+            ];
         }
 
         if ($eventKey === 'tax.fiscal_memory.created') {
@@ -908,6 +937,45 @@ class RecordAuditEvent
             ];
         }
 
+        if ($eventKey === 'tax.fiscal_memory.verified') {
+            $taxpayerProfileId = $this->positiveIdentifier($metadata['taxpayer_profile_id'] ?? null);
+            $branchId = ($metadata['branch_id'] ?? null) === null
+                ? null
+                : $this->positiveIdentifier($metadata['branch_id']);
+
+            $memory = DB::table('tax_fiscal_memories')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['taxpayer_profile_id', 'branch_id', 'status', 'verified_by']);
+
+            $taxpayerIsActive = DB::table('taxpayer_profiles')
+                ->where('id', $taxpayerProfileId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->exists();
+
+            if (! $memory
+                || (int) $memory->taxpayer_profile_id !== $taxpayerProfileId
+                || (int) ($memory->branch_id ?? 0) !== (int) ($branchId ?? 0)
+                || $memory->status !== 'active'
+                || $actorId === null
+                || (int) $memory->verified_by !== $actorId
+                || ! $taxpayerIsActive
+                || ($metadata['status'] ?? null) !== 'active'
+                || ($metadata['verification_method'] ?? null) !== 'owner_attested') {
+                throw new InvalidArgumentException('Invalid tax fiscal-memory verification audit metadata.');
+            }
+
+            return [
+                'taxpayer_profile_id' => $taxpayerProfileId,
+                'branch_id' => $branchId,
+                'status' => 'active',
+                'verification_method' => 'owner_attested',
+            ];
+        }
+
         if ($eventKey === 'tax.credential.reference_registered') {
             $secretProvider = $metadata['secret_provider'] ?? null;
             $fiscalMemoryId = $this->positiveIdentifier($metadata['fiscal_memory_id'] ?? null);
@@ -928,6 +996,61 @@ class RecordAuditEvent
                 'secret_provider' => $secretProvider,
                 'status' => 'draft',
                 'certificate_fingerprint_present' => $this->boolean($metadata['certificate_fingerprint_present'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'tax.credential.activated') {
+            $fiscalMemoryId = $this->positiveIdentifier($metadata['fiscal_memory_id'] ?? null);
+            $secretProvider = $metadata['secret_provider'] ?? null;
+            $fingerprint = strtolower((string) ($metadata['certificate_fingerprint'] ?? ''));
+
+            $credential = DB::table('tax_credentials')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first([
+                    'fiscal_memory_id',
+                    'secret_provider',
+                    'public_certificate_fingerprint',
+                    'status',
+                    'activated_by',
+                ]);
+
+            $memory = DB::table('tax_fiscal_memories')
+                ->where('id', $fiscalMemoryId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->first(['taxpayer_profile_id']);
+
+            $taxpayerIsActive = $memory !== null && DB::table('taxpayer_profiles')
+                ->where('id', $memory->taxpayer_profile_id)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->exists();
+
+            if (! $credential
+                || (int) $credential->fiscal_memory_id !== $fiscalMemoryId
+                || $credential->status !== 'active'
+                || $actorId === null
+                || (int) $credential->activated_by !== $actorId
+                || ! is_string($secretProvider)
+                || ! hash_equals((string) $credential->secret_provider, $secretProvider)
+                || preg_match('/\\A[a-f0-9]{64}\\z/', $fingerprint) !== 1
+                || ! hash_equals(strtolower((string) $credential->public_certificate_fingerprint), $fingerprint)
+                || ! $taxpayerIsActive
+                || ($metadata['status'] ?? null) !== 'active'
+                || ($metadata['activation_method'] ?? null) !== 'provider_certificate_verified') {
+                throw new InvalidArgumentException('Invalid tax credential activation audit metadata.');
+            }
+
+            return [
+                'fiscal_memory_id' => $fiscalMemoryId,
+                'secret_provider' => $secretProvider,
+                'certificate_fingerprint' => $fingerprint,
+                'status' => 'active',
+                'activation_method' => 'provider_certificate_verified',
             ];
         }
 
