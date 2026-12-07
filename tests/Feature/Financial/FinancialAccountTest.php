@@ -452,8 +452,8 @@ class FinancialAccountTest extends TestCase
                 ->has('branches', 1)
                 ->has('filterBranches', 1)
                 ->has('filterAccounts', 1)
-                ->has('entries.data', 2)
-                ->where('entries.total', 2)
+                ->has('entries.data', 1)
+                ->where('entries.total', 1)
                 ->where('canManageWorkspaceWide', false));
 
         $foreignEntryId = DB::table('ledger_entries')
