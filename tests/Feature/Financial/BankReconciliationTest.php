@@ -240,7 +240,7 @@ class BankReconciliationTest extends TestCase
             'occurred_at' => $occurredAt,
         ]);
 
-        $csv = implode("\\n", [
+        $csv = implode("\n", [
             'date,amount,currency,description,reference',
             $occurredAt->toDateString().',9.0000,USD,واریز اول,REF-DIRECT-ONE',
             $occurredAt->toDateString().',9.0000,USD,واریز دوم,REF-DIRECT-TWO',
