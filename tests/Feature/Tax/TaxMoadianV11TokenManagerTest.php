@@ -122,6 +122,9 @@ class TaxMoadianV11TokenManagerTest extends TestCase
             '=',
         );
 
-        return $encode(['alg' => 'HS512']).'.'.$encode($claims).'.'.base64_encode('test-signature');
+        return $encode(['alg' => 'HS512']).'.'.$encode($claims).'.'.rtrim(
+            strtr(base64_encode('test-signature'), '+/', '-_'),
+            '=',
+        );
     }
 }
