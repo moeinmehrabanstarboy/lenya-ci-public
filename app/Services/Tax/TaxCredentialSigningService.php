@@ -126,9 +126,13 @@ final class TaxCredentialSigningService
                 )
                 || (int) $lockedCredential->fiscal_memory_id !== (int) $memory->getKey()
                 || $lockedMemory->status !== 'active'
+                || $lockedMemory->verified_by === null
+                || $lockedMemory->verified_at === null
                 || (int) $lockedMemory->taxpayer_profile_id !== (int) $memory->taxpayer_profile_id
                 || (int) ($lockedMemory->branch_id ?? 0) !== (int) ($memory->branch_id ?? 0)
-                || $taxpayer->status !== 'active') {
+                || $taxpayer->status !== 'active'
+                || $taxpayer->verified_by === null
+                || $taxpayer->verified_at === null) {
                 throw new AuthorizationException('Tax credential or its fiscal-memory scope changed during signing.');
             }
 
@@ -209,7 +213,10 @@ final class TaxCredentialSigningService
             ->whereKey($credential->fiscal_memory_id)
             ->first();
 
-        if (! $memory || $memory->status !== 'active') {
+        if (! $memory
+            || $memory->status !== 'active'
+            || $memory->verified_by === null
+            || $memory->verified_at === null) {
             throw new AuthorizationException('Tax credential fiscal-memory scope is not verified and active.');
         }
 
@@ -219,7 +226,10 @@ final class TaxCredentialSigningService
             ->whereKey($memory->taxpayer_profile_id)
             ->first();
 
-        if (! $taxpayer || $taxpayer->status !== 'active') {
+        if (! $taxpayer
+            || $taxpayer->status !== 'active'
+            || $taxpayer->verified_by === null
+            || $taxpayer->verified_at === null) {
             throw new AuthorizationException('Taxpayer profile is not verified and active.');
         }
 
