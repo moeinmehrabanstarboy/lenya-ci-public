@@ -1921,6 +1921,7 @@ class FinancialDocumentService
                 $rows = 0;
                 $imported = 0;
                 $duplicates = 0;
+                $fingerprintOccurrences = [];
 
                 $importId = (int) DB::table('financial_bank_imports')->insertGetId([
                     'tenant_id' => $tenant->getKey(),
@@ -2009,7 +2010,7 @@ class FinancialDocumentService
                         throw ValidationException::withMessages(['file' => 'شرح یا شماره مرجع در CSV بیش از حد مجاز است.']);
                     }
 
-                    $fingerprint = hash('sha256', json_encode([
+                    $baseFingerprint = hash('sha256', json_encode([
                         'account_id' => $accountId,
                         'date' => $date,
                         'amount' => $amount,
@@ -2017,6 +2018,16 @@ class FinancialDocumentService
                         'description' => $description,
                         'reference' => $reference,
                     ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+                    // Preserve identical-looking but separate rows inside one
+                    // statement. The first occurrence keeps the historical
+                    // fingerprint for backward compatibility; later occurrences
+                    // receive deterministic per-file ordinal fingerprints.
+                    $fingerprintOccurrences[$baseFingerprint] = ($fingerprintOccurrences[$baseFingerprint] ?? 0) + 1;
+                    $occurrence = $fingerprintOccurrences[$baseFingerprint];
+                    $fingerprint = $occurrence === 1
+                        ? $baseFingerprint
+                        : hash('sha256', $baseFingerprint.'|occurrence:'.$occurrence);
 
                     $inserted = DB::table('financial_bank_transactions')->insertOrIgnore([
                         'tenant_id' => $tenant->getKey(),
