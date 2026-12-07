@@ -4,6 +4,7 @@ namespace Tests\Feature\DataExchange;
 
 use App\Jobs\CreateDataExportJob;
 use App\Jobs\PrepareDataImportJob;
+use App\Jobs\ProcessDataImportJob;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\DataExchange\DataExportService;
@@ -329,6 +330,113 @@ final class DataExchangeWorkflowTest extends TestCase
         $this->assertDatabaseHas('data_exports', [
             'id' => $exportId,
             'error_message' => 'پردازش قبلی متوقف شد؛ سیستم اجرای مجدد را در صف قرار داد.',
+        ]);
+    }
+
+    public function test_recovered_import_is_not_failed_by_the_previous_worker_hook(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Import recovery fencing');
+        $workspaceId = (int) $workspace->getKey();
+        $importId = $this->uploadPartyImport($owner, $workspaceId, 'party-import-recovery-fencing-0001');
+
+        DB::table('data_imports')->where('id', $importId)->update([
+            'status' => 'processing',
+            'processing_at' => now()->subHours(2),
+            'processing_token' => 'superseded-worker-token',
+        ]);
+
+        $this->artisan('integrations:recover-stuck-deliveries')->assertExitCode(0);
+        Bus::assertDispatched(
+            ProcessDataImportJob::class,
+            fn (ProcessDataImportJob $job): bool => $job->importId === $importId,
+        );
+
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'status' => 'processing',
+            'processing_token' => null,
+            'error_message' => DataImportService::RECOVERY_ERROR,
+        ]);
+
+        // Simulate the terminal failed() hook from the old queue generation.
+        app(DataImportService::class)->markFailed($importId);
+
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'processing',
+            'error_message' => DataImportService::RECOVERY_ERROR,
+        ]);
+
+        // The replacement worker claims a fresh fencing token and can finish.
+        app(DataImportService::class)->process($importId);
+
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'completed',
+            'processing_token' => null,
+            'error_message' => null,
+        ]);
+    }
+
+    public function test_recovered_export_is_not_failed_by_the_previous_worker_hook(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Export recovery fencing');
+        $workspaceId = (int) $workspace->getKey();
+        $exportId = app(DataExportService::class)->create(
+            $workspaceId,
+            $owner,
+            'parties',
+            'csv',
+            [],
+            [],
+            'party-export-recovery-fencing-0001',
+        );
+
+        DB::table('data_exports')->where('id', $exportId)->update([
+            'status' => 'processing',
+            'processing_at' => now()->subHours(2),
+            'processing_token' => 'superseded-worker-token',
+        ]);
+
+        $this->artisan('data-exchange:recover-stuck-exports')->assertExitCode(0);
+        Bus::assertDispatched(
+            CreateDataExportJob::class,
+            fn (CreateDataExportJob $job): bool => $job->exportId === $exportId,
+        );
+
+        $this->assertDatabaseHas('data_exports', [
+            'id' => $exportId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'status' => 'queued',
+            'processing_token' => null,
+            'error_message' => 'پردازش قبلی متوقف شد؛ سیستم اجرای مجدد را در صف قرار داد.',
+        ]);
+
+        // Simulate the terminal failed() hook from the old queue generation.
+        app(DataExportService::class)->markFailed($exportId);
+
+        $this->assertDatabaseHas('data_exports', [
+            'id' => $exportId,
+            'status' => 'queued',
+            'error_message' => 'پردازش قبلی متوقف شد؛ سیستم اجرای مجدد را در صف قرار داد.',
+        ]);
+
+        // The replacement worker claims the export and clears the recovery marker.
+        app(DataExportService::class)->build($exportId);
+        $this->assertDatabaseHas('data_exports', [
+            'id' => $exportId,
+            'status' => 'completed',
+            'processing_token' => null,
+            'error_message' => null,
         ]);
     }
 
