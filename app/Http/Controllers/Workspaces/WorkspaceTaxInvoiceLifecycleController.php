@@ -26,6 +26,7 @@ final class WorkspaceTaxInvoiceLifecycleController extends Controller
     ): RedirectResponse {
         $data = $request->validate([
             'kind' => ['required', 'in:correction,cancellation,return'],
+            'original_tax_id' => ['required', 'string', 'min:1', 'max:64'],
             'invoice_uid' => ['required', 'uuid'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
             'payload' => ['required', 'array'],
@@ -65,6 +66,7 @@ final class WorkspaceTaxInvoiceLifecycleController extends Controller
             $request->user(),
             $submission,
             $data['kind'],
+            $data['original_tax_id'],
             $data['invoice_uid'],
             $data['idempotency_key'],
             $data['payload'],
