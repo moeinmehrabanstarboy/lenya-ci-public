@@ -13,27 +13,6 @@ return new class extends Migration
 
     public function up(): void
     {
-        Schema::table('tax_invoice_outbox', function (Blueprint $table): void {
-            $table->unique(
-                ['tenant_id', 'workspace_id', 'tax_profile_id', 'id'],
-                'tax_outbox_assignment_profile_unique',
-            );
-        });
-
-        Schema::table('tax_fiscal_memories', function (Blueprint $table): void {
-            $table->unique(
-                ['tenant_id', 'workspace_id', 'tax_profile_id', 'id'],
-                'tax_memory_assignment_profile_unique',
-            );
-        });
-
-        Schema::table('tax_credentials', function (Blueprint $table): void {
-            $table->unique(
-                ['tenant_id', 'workspace_id', 'tax_fiscal_memory_id', 'id'],
-                'tax_credential_assignment_memory_unique',
-            );
-        });
-
         Schema::create('tax_invoice_outbox_fiscal_assignments', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('tenant_id');
@@ -104,17 +83,6 @@ return new class extends Migration
 
         Schema::dropIfExists('tax_invoice_outbox_fiscal_assignments');
 
-        Schema::table('tax_credentials', function (Blueprint $table): void {
-            $table->dropUnique('tax_credential_assignment_memory_unique');
-        });
-
-        Schema::table('tax_fiscal_memories', function (Blueprint $table): void {
-            $table->dropUnique('tax_memory_assignment_profile_unique');
-        });
-
-        Schema::table('tax_invoice_outbox', function (Blueprint $table): void {
-            $table->dropUnique('tax_outbox_assignment_profile_unique');
-        });
     }
 
     private function createAppendOnlyTriggers(): void
