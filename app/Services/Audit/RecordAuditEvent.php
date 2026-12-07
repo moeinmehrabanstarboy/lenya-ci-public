@@ -891,12 +891,13 @@ class RecordAuditEvent
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->first(['status', 'verified_by']);
+                ->first(['status', 'verified_by', 'verified_at']);
 
             if (! $profile
                 || $profile->status !== 'active'
                 || $actorId === null
                 || (int) $profile->verified_by !== $actorId
+                || $profile->verified_at === null
                 || ($metadata['status'] ?? null) !== 'active'
                 || ($metadata['verification_method'] ?? null) !== 'owner_attested') {
                 throw new InvalidArgumentException('Invalid taxpayer verification audit metadata.');
@@ -947,7 +948,7 @@ class RecordAuditEvent
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->first(['taxpayer_profile_id', 'branch_id', 'status', 'verified_by']);
+                ->first(['taxpayer_profile_id', 'branch_id', 'status', 'verified_by', 'verified_at']);
 
             $taxpayerIsActive = DB::table('taxpayer_profiles')
                 ->where('id', $taxpayerProfileId)
@@ -962,6 +963,9 @@ class RecordAuditEvent
                 || $memory->status !== 'active'
                 || $actorId === null
                 || (int) $memory->verified_by !== $actorId
+                || $memory->verified_at === null
+                || $memory->verified_by === null
+                || $memory->verified_at === null
                 || ! $taxpayerIsActive
                 || ($metadata['status'] ?? null) !== 'active'
                 || ($metadata['verification_method'] ?? null) !== 'owner_attested') {
@@ -1022,14 +1026,18 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('status', 'active')
-                ->first(['taxpayer_profile_id']);
+                ->first(['taxpayer_profile_id', 'verified_by', 'verified_at']);
 
-            $taxpayerIsActive = $memory !== null && DB::table('taxpayer_profiles')
+            $taxpayer = $memory === null ? null : DB::table('taxpayer_profiles')
                 ->where('id', $memory->taxpayer_profile_id)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('status', 'active')
-                ->exists();
+                ->first(['verified_by', 'verified_at']);
+
+            $taxpayerIsActive = $taxpayer !== null
+                && $taxpayer->verified_by !== null
+                && $taxpayer->verified_at !== null;
 
             if (! $credential
                 || (int) $credential->fiscal_memory_id !== $fiscalMemoryId
@@ -1088,6 +1096,8 @@ class RecordAuditEvent
                 || $credential->status !== 'active'
                 || $credential->activated_at === null
                 || $credential->activated_by === null
+                || $memory->verified_by === null
+                || $memory->verified_at === null
                 || ! $taxpayerIsActive
                 || ! is_string($secretProvider)
                 || ! hash_equals((string) $credential->secret_provider, $secretProvider)
