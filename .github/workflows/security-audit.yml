@@ -28,6 +28,7 @@ on:
       - 'vite.config.ts'
       - 'tsconfig.json'
       - '.github/workflows/security-audit.yml'
+      - '.github/workflows/moadian-composer-security-refresh.yml'
   pull_request:
     branches:
       - main
@@ -48,6 +49,7 @@ on:
       - 'vite.config.ts'
       - 'tsconfig.json'
       - '.github/workflows/security-audit.yml'
+      - '.github/workflows/moadian-composer-security-refresh.yml'
   schedule:
     - cron: '17 3 * * 1'
   workflow_dispatch:
