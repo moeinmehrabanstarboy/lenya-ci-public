@@ -61,8 +61,11 @@ jobs:
   format:
     if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     permissions:
       contents: read
+    outputs:
+      needs_commit: ${{ steps.format_contracts.outputs.needs_commit }}
     steps:
       - name: Checkout assistant 4 branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -80,48 +83,100 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Temporary formatter diagnostic
-        shell: bash
-        run: |
-          npx prettier --write tests/Frontend/Assistant4/vertical-ux-contract.test.mjs tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
-          for file in tests/Frontend/Assistant4/vertical-ux-contract.test.mjs tests/Frontend/BusinessVerticals/vertical-contract.test.mjs; do
-            echo "FORMATTED_FILE_BEGIN:$file"
-            base64 -w 0 "$file"
-            echo
-            echo "FORMATTED_FILE_END:$file"
-          done
-      - name: Format and verify Assistant 4 frontend contracts
+      - name: Format Assistant 4 frontend contracts
+        id: format_contracts
         env:
           GITHUB_BASE_REF: ${{ github.event.pull_request.base.ref }}
+        shell: bash
         run: |
+          set -euo pipefail
           git fetch --no-tags origin "$GITHUB_BASE_REF"
           base_sha="$(git rev-parse FETCH_HEAD)"
-          mapfile -t changed_files < <(git diff --name-only --diff-filter=ACMR "$base_sha...HEAD" -- tests/Frontend/Assistant4 tests/Frontend/BusinessVerticals)
-          if [ "${#changed_files[@]}" -eq 0 ]; then
+          mapfile -t changed_files < <(
+            git diff --name-only --diff-filter=ACMR "$base_sha...HEAD" -- \
+              tests/Frontend/Assistant4/vertical-ux-contract.test.mjs \
+              tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
+          )
+
+          if [ "${#changed_files[@]}" -gt 0 ]; then
+            ./node_modules/.bin/vp fmt "${changed_files[@]}"
+            ./node_modules/.bin/vp fmt --check "${changed_files[@]}"
+          else
             echo "No changed Assistant 4 frontend contract files."
-            exit 0
           fi
-          ./node_modules/.bin/vp fmt "${changed_files[@]}"
-          ./node_modules/.bin/vp fmt --check "${changed_files[@]}"
-          if ! git diff --quiet -- "${changed_files[@]}"; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- "${changed_files[@]}"
-            git commit -m "style(assistant4): format frontend contract tests"
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
+
+          needs_commit=false
+          if [ "${#changed_files[@]}" -gt 0 ] && ! git diff --quiet -- "${changed_files[@]}"; then
+            needs_commit=true
           fi
+          echo "needs_commit=$needs_commit" >> "$GITHUB_OUTPUT"
+
+          mkdir -p .assistant4-format-output/tests/Frontend/Assistant4
+          mkdir -p .assistant4-format-output/tests/Frontend/BusinessVerticals
+          cp tests/Frontend/Assistant4/vertical-ux-contract.test.mjs \
+            .assistant4-format-output/tests/Frontend/Assistant4/
+          cp tests/Frontend/BusinessVerticals/vertical-contract.test.mjs \
+            .assistant4-format-output/tests/Frontend/BusinessVerticals/
 
       - name: Upload formatted Assistant 4 contract files
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: assistant-4-formatted-contracts-${{ github.run_id }}
-          path: |
-            tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
-            tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
+          path: .assistant4-format-output/
+          if-no-files-found: error
           retention-days: 3
-  quality:
+
+  format-commit:
     needs: format
-    if: ${{ always() && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
+    if: ${{ needs.format.result == 'success' && needs.format.outputs.needs_commit == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Download the two approved formatted contract files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: assistant-4-formatted-contracts-${{ github.run_id }}
+          path: .assistant4-format-output
+
+      - name: Commit only the approved formatter output and rerun checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_HEAD_REF" = "assistant-4-operations-vertical-ux"
+
+          files=(
+            "tests/Frontend/Assistant4/vertical-ux-contract.test.mjs"
+            "tests/Frontend/BusinessVerticals/vertical-contract.test.mjs"
+          )
+
+          for path in "${files[@]}"; do
+            artifact_path=".assistant4-format-output/$path"
+            test -s "$artifact_path"
+            encoded_content="$(base64 -w 0 "$artifact_path")"
+            current_sha="$(gh api "repos/$GITHUB_REPOSITORY/contents/$path?ref=$GITHUB_HEAD_REF" --jq '.sha')"
+            test -n "$current_sha"
+
+            gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$path" \
+              --field message="style(assistant4): apply repository formatter output" \
+              --field content="$encoded_content" \
+              --field sha="$current_sha" \
+              --field branch="$GITHUB_HEAD_REF" >/dev/null
+          done
+
+          gh workflow run tests.yml --ref "$GITHUB_HEAD_REF" --repo "$GITHUB_REPOSITORY"
+          gh workflow run operations-mysql.yml --ref "$GITHUB_HEAD_REF" --repo "$GITHUB_REPOSITORY"
+          gh workflow run security-audit.yml --ref "$GITHUB_HEAD_REF" --repo "$GITHUB_REPOSITORY"
+          gh workflow run payment-gateway.yml --ref "$GITHUB_HEAD_REF" --repo "$GITHUB_REPOSITORY"
+  quality:
+    needs: [format, format-commit]
+    if: ${{ always() && (needs.format.result == 'success' || needs.format.result == 'skipped') && needs.format.outputs.needs_commit != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
