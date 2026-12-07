@@ -363,3 +363,25 @@ Implement branch-authorized taxpayer, fiscal-memory and credential-metadata mana
 4. Keep external sending, official invoice mapping and import parsing blocked where the official schemas/credentials are absent. Continue independently verifiable implementation work without fabricating a schema.
 5. Freeze implementation before the comprehensive final test and CI run. Current branch push filters exclude this mission branch, and no workflow run is evidence for the latest commits yet.
 
+## Encrypted legacy tax-profile storage migration — 2026-12-07 UTC
+
+- Found a concrete MySQL storage defect: TaxInvoiceProfile uses Laravel encrypted casts for taxpayer identifier, terminal ID, economic code and credential reference, but the original migration sized those fields as VARCHAR(64/160). Ciphertext is longer than plaintext and cannot safely fit those limits.
+- Added an additive migration 2026_12_07_150000_expand_encrypted_tax_invoice_profile_columns.php to change those fields to LONGTEXT; historical migrations were not rewritten.
+- The migration first attempts to decrypt every non-empty existing encrypted field in bounded chunks. If ciphertext is already unreadable (for example, truncated by a non-strict MySQL write), the migration stops with only the record ID and column name. It does not expose the value, and it does not pretend a schema expansion can repair corrupted ciphertext.
+- Rollback refuses to shrink encrypted fields while any profile row exists, preventing ciphertext truncation on rollback.
+- Added a feature regression test creating maximum-length plaintext values, asserting ciphertext exceeds the old VARCHAR limits, and confirming Laravel can read the original values back.
+- Commits:
+  - 500015262df899cd41ce512c2071e1ff88dd5ff2 — initial additive LONGTEXT migration.
+  - b12ff46e9be21b9f1b558538ab852f17e281ddf7 — encrypted storage length regression test.
+  - 8976dc11600d858c6e79f71d6ee7d738718ec8e2 — fail-safe preflight for already-corrupted ciphertext.
+- The new migration and test have not been run. MySQL, SQLite, rollback and old-data preflight behavior remain unverified at runtime.
+- Progress estimate: 29% by scope. This is not a test pass rate or a declaration of production readiness.
+
+### CURRENT NEXT ACTION
+
+1. Recheck the latest branch head and ensure no concurrent update has changed this migration/test before proceeding.
+2. Continue reviewing tax UI read paths and profile/credential lifecycle boundaries. No credential may become active while a real secure Provider is unavailable.
+3. Review all new model encrypted casts against SQL column types and scan tax migrations for any other ciphertext columns with undersized types.
+4. Continue implementing independent security, lifecycle and evidence capture while the current official Self-TSP instruction, invoice schema and approved Sandbox remain unavailable.
+5. At implementation freeze, execute SQLite and MySQL migrations, safe rollback checks, targeted tax tests, complete suites, static analysis, formatting, frontend build and security/dependency audits. No current-HEAD test or CI success is claimed.
+
