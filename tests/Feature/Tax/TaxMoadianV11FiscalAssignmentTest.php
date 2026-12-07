@@ -313,7 +313,6 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             ->count());
     }
 
-
     public function test_ambiguous_attempt_reconciliation_job_inquires_provider_and_applies_final_acceptance(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
@@ -393,8 +392,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         $this->assertNull($attempt->next_inquiry_at);
 
         Http::assertSentCount(2);
-        Http::assertSent(fn ($request): bool =>
-            str_contains($request->url(), '/sync/INQUIRY_BY_UID')
+        Http::assertSent(fn ($request): bool => str_contains($request->url(), '/sync/INQUIRY_BY_UID')
             && $request['packet']['packetType'] === 'INQUIRY_BY_UID'
             && $request['packet']['data'][0]['uid'] === $uid
             && $request['packet']['data'][0]['fiscalId'] === $fiscalId
@@ -803,7 +801,6 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             && $request['packets'][0]['retry'] === false
         );
     }
-
 
     public function test_correction_cancellation_and_return_revisions_reach_provider_tax_acceptance(): void
     {
