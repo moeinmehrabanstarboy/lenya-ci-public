@@ -60,7 +60,7 @@ permissions:
 
 jobs:
   format:
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux' }}
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux' || github.event.pull_request.head.ref == 'assistant-4-merge-candidate') }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -138,7 +138,7 @@ jobs:
 
   format-commit:
     needs: format
-    if: ${{ needs.format.result == 'success' && needs.format.outputs.needs_commit == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux' }}
+    if: ${{ needs.format.result == 'success' && needs.format.outputs.needs_commit == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'assistant-4-operations-vertical-ux' || github.event.pull_request.head.ref == 'assistant-4-merge-candidate') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -159,7 +159,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$GITHUB_HEAD_REF" = "assistant-4-operations-vertical-ux"
+          case "$GITHUB_HEAD_REF" in
+            assistant-4-operations-vertical-ux|assistant-4-merge-candidate) ;;
+            *) echo "Unexpected Assistant 4 head branch: $GITHUB_HEAD_REF" >&2; exit 1 ;;
+          esac
 
           root="assistant4-format-output"
           assistant4_path="tests/Frontend/Assistant4/vertical-ux-contract.test.mjs"
