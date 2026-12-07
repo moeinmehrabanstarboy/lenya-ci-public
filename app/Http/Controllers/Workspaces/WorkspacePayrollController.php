@@ -327,7 +327,7 @@ final class WorkspacePayrollController extends Controller
             ->where('workspace_id', $workspace->getKey())
             ->where('status', 'active')
             ->whereDoesntHave('terminations')
-            ->where(function ($query): void {
+            ->where(function ($query) use ($today): void {
                 $query->whereNull('ends_on')
                     ->orWhereDate('ends_on', '>=', $today);
             })
