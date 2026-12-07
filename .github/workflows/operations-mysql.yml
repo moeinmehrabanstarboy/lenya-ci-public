@@ -1,3 +1,4 @@
+# Retry MySQL 8.4 validation after payroll migration-order correction.
 name: operations-mysql
 # Validate MySQL 8.4 on every development push.
 # Revalidate MySQL 8.4 after IRR payment expectation correction.
