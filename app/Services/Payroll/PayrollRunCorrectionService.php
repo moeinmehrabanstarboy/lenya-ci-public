@@ -901,7 +901,7 @@ final class PayrollRunCorrectionService
                     ->where('workspace_id', $lockedWorkspace->getKey())
                     ->where('direction', 'outgoing')
                     ->whereIn('payable_id', $payableIds)
-                    ->whereIn('status', ['registered', 'issued'])
+                    ->whereIn('status', ['registered', 'issued', 'returned'])
                     ->exists();
 
                 if ($hasOutstandingCheque) {
