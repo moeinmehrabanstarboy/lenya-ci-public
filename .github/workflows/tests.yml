@@ -13,6 +13,7 @@ on:
       - development
       - assistant-3-customer-data-integrations
       - assistant-2-manufacturing-costing
+      - assistant-1-moadian-self-tsp
       - 'verify/**'
     paths:
       - 'app/**'
@@ -99,6 +100,8 @@ jobs:
           php artisan test tests/Feature/Financial/ChequeManagementTest.php --filter=test_aging_report_uses_the_organization_timezone_for_weighted_maturity
           php artisan test tests/Feature/Payroll/PayrollTimeEntryTest.php --filter=test_time_entry_mutations_authorize_workspace_before_looking_up_record_ids
           php artisan test tests/Feature/Tax/SalesTaxInvoiceSnapshotTest.php
+          php artisan test tests/Feature/Tax/TaxFiscalMemoryTest.php
+          php artisan test tests/Unit/Tax
           php artisan test tests/Feature/Restaurant/RestaurantWorkflowTest.php --filter=test_order_can_be_split_into_taxed_discounted_bills_and_paid_in_multiple_ledger_payments
           php artisan test tests/Feature/Gaming/GamingSessionWorkflowTest.php --filter=test_time_package_services_and_partial_payments_produce_an_itemized_bill
           php artisan test tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php --filter=test_hospitality_deposits_cancellation_tax_and_partial_folio_payments_post_balanced_ledger_entries
