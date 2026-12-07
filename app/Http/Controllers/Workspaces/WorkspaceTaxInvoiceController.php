@@ -383,6 +383,12 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'outbox.cancelled_at',
                 'outbox.cancelled_by',
                 'outbox.cancel_reason',
+                'outbox.lifecycle_kind',
+                'outbox.related_submission_id',
+                'outbox.official_subject_code',
+                'outbox.next_attempt_at',
+                'outbox.dead_lettered_at',
+                'outbox.max_attempts',
             ]);
 
         abort_unless($record, 404);
