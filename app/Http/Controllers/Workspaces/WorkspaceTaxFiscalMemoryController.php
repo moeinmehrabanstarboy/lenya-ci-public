@@ -133,7 +133,7 @@ final class WorkspaceTaxFiscalMemoryController extends Controller
 
         $memoryIds = $memories->pluck('id')->all();
 
-        $credentials = $memoryIds === []
+        $credentials = ! $canManage || $memoryIds === []
             ? collect()
             : DB::table('tax_credentials')
                 ->where('tenant_id', $tenant->getKey())
@@ -202,6 +202,14 @@ final class WorkspaceTaxFiscalMemoryController extends Controller
             'label' => ['required', 'string', 'min:1', 'max:100'],
             'fiscal_memory_identifier' => ['required', 'string', 'min:1', 'max:128'],
         ]);
+
+        $fingerprintKey = config('tax.self_tsp.identifier_hmac_key');
+
+        if (! is_string($fingerprintKey) || strlen($fingerprintKey) < 32) {
+            throw ValidationException::withMessages([
+                'fiscal_memory_identifier' => 'ثبت حافظه تا زمان پیکربندی کلید امن HMAC در سرور در دسترس نیست.',
+            ]);
+        }
 
         $createTaxFiscalMemory->execute(
             $workspace,
