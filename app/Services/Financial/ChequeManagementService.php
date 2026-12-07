@@ -3283,9 +3283,9 @@ final class ChequeManagementService
 
     public function markReminderInboxRead(int $workspaceId, int $inboxId, User $actor): void
     {
-        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor);
+        [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor);
 
-        DB::transaction(function () use ($tenant, $workspace, $branchScope, $inboxId, $actor): void {
+        DB::transaction(function () use ($tenant, $workspace, $branchScope, $payrollBranchScope, $inboxId, $actor): void {
             $inbox = DB::table('financial_cheque_reminder_inbox as inbox')
                 ->join('financial_cheque_reminders as reminders', function ($join): void {
                     $join->on('reminders.id', '=', 'inbox.reminder_id')
@@ -3308,7 +3308,9 @@ final class ChequeManagementService
                                 ->whereNull('cheques.branch_id');
                         });
                 })
-                ->when($branchScope !== null, fn ($query) => $query->whereIn('reminders.branch_id', $branchScope))
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('reminders.branch_id', $branchScope));
+            $this->constrainPayrollChequeVisibility($inbox, $payrollBranchScope, 'cheques');
+            $inbox = $inbox
                 ->lockForUpdate()
                 ->first(['inbox.id', 'inbox.read_at']);
 
