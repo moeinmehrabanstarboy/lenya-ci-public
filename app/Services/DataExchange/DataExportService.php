@@ -19,6 +19,11 @@ use Throwable;
 
 final class DataExportService
 {
+    private const RECOVERY_ERROR_MESSAGES = [
+        'پردازش قبلی متوقف شد؛ سیستم اجرای مجدد را در صف قرار داد.',
+        'Job خروجی در صف شروع نشد؛ سیستم ارسال مجدد آن را در صف قرار داد.',
+    ];
+
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
@@ -714,6 +719,13 @@ final class DataExportService
 
         $export = $query->first();
         if (! $export) {
+            return;
+        }
+
+        // A terminal hook from the superseded queue attempt must not fail the
+        // replacement job while it is still waiting to claim the export.
+        if ($processingToken === null
+            && in_array((string) $export->error_message, self::RECOVERY_ERROR_MESSAGES, true)) {
             return;
         }
 
