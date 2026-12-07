@@ -1215,9 +1215,14 @@ export default function OperationsLivePage({
                                                 'party_status',
                                                 props.filters?.status ?? '',
                                             )}
-                                            onChange={(v) => set('party_status', v)}
+                                            onChange={(v) =>
+                                                set('party_status', v)
+                                            }
                                             options={[
-                                                { value: 'active', label: 'فعال' },
+                                                {
+                                                    value: 'active',
+                                                    label: 'فعال',
+                                                },
                                                 {
                                                     value: 'inactive',
                                                     label: 'غیرفعال',
@@ -1860,7 +1865,7 @@ export default function OperationsLivePage({
                                     }
                                     rows={2}
                                     maxLength={5000}
-                                    className="w-full rounded-md border border-input bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                    className="w-full rounded-md border border-input bg-background px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm md:col-span-3">
@@ -1875,7 +1880,7 @@ export default function OperationsLivePage({
                                     }
                                     rows={3}
                                     placeholder={'رنگ=مشکی\nاندازه=متوسط'}
-                                    className="w-full rounded-md border border-input bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                    className="w-full rounded-md border border-input bg-background px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                                 />
                             </label>
                             <div className="flex flex-wrap gap-2 md:col-span-3">
@@ -2830,37 +2835,41 @@ export default function OperationsLivePage({
             const createPath = purchase ? '/purchasing' : '/sales';
             return (
                 <>
-                    {section === 'pos' && canManageFinancials
-                        ? accounts.length > 0
-                            ? panel(
-                                  'حساب دریافت POS',
-                                  'حساب دریافت را انتخاب کنید؛ مبلغ برابر جمع سند خواهد بود و سرفصل درآمد مطابق کدینگ مالی Workspace ثبت می‌شود.',
-                                  <div className="grid gap-3">
-                                      <SelectField
-                                          label="حساب دریافت"
-                                          value={val('pos_account')}
-                                          onChange={(v) => set('pos_account', v)}
-                                          options={optionRows(accounts)}
-                                          required
-                                      />
-                                  </div>,
-                              )
-                            : (
-                                  <p
-                                      role="status"
-                                      className="rounded-lg border bg-muted/40 p-3 text-sm"
-                                  >
-                                      حساب مالی فعال و مجاز برای دریافت POS در این شعبه موجود نیست. پیش از نهایی‌سازی، یک حساب مالی فعال برای این شعبه تعریف کنید.
-                                  </p>
-                              )
-                        : section === 'pos' ? (
-                              <p
-                                  role="status"
-                                  className="rounded-lg border bg-muted/40 p-3 text-sm"
-                              >
-                                  برای نهایی‌سازی فروش POS و دریافت وجه، مجوز مدیریت مالی لازم است. امکان ایجاد پیش‌نویس فروش همچنان به مجوز عملیات وابسته است.
-                              </p>
-                          ) : null}
+                    {section === 'pos' && canManageFinancials ? (
+                        accounts.length > 0 ? (
+                            panel(
+                                'حساب دریافت POS',
+                                'حساب دریافت را انتخاب کنید؛ مبلغ برابر جمع سند خواهد بود و سرفصل درآمد مطابق کدینگ مالی Workspace ثبت می‌شود.',
+                                <div className="grid gap-3">
+                                    <SelectField
+                                        label="حساب دریافت"
+                                        value={val('pos_account')}
+                                        onChange={(v) => set('pos_account', v)}
+                                        options={optionRows(accounts)}
+                                        required
+                                    />
+                                </div>,
+                            )
+                        ) : (
+                            <p
+                                role="status"
+                                className="rounded-lg border bg-muted/40 p-3 text-sm"
+                            >
+                                حساب مالی فعال و مجاز برای دریافت POS در این
+                                شعبه موجود نیست. پیش از نهایی‌سازی، یک حساب مالی
+                                فعال برای این شعبه تعریف کنید.
+                            </p>
+                        )
+                    ) : section === 'pos' ? (
+                        <p
+                            role="status"
+                            className="rounded-lg border bg-muted/40 p-3 text-sm"
+                        >
+                            برای نهایی‌سازی فروش POS و دریافت وجه، مجوز مدیریت
+                            مالی لازم است. امکان ایجاد پیش‌نویس فروش همچنان به
+                            مجوز عملیات وابسته است.
+                        </p>
+                    ) : null}
                     {panel(
                         purchase ? 'پیش‌نویس سفارش خرید' : 'پیش‌نویس سفارش فروش',
                         'چند قلم در یک سند؛ مبالغ و واحد پول فقط با ورودی صریح کاربر ثبت می‌شوند.',
@@ -3551,7 +3560,9 @@ export default function OperationsLivePage({
                                                             (section ===
                                                                 'pos' &&
                                                                 (!canManageFinancials ||
-                                                                    !val('pos_account'))) ||
+                                                                    !val(
+                                                                        'pos_account',
+                                                                    ))) ||
                                                             processing
                                                         }
                                                         onClick={() =>
@@ -4499,188 +4510,209 @@ export default function OperationsLivePage({
                         لازم است.
                     </p>
                 )}
-                {canViewFinancials && panel(
-                    'شروع شیفت صندوق',
-                    'حساب مالی و شعبه باید متعلق به همین Workspace باشند.',
-                    <form
-                        onSubmit={submitConfirmed(
-                            '/cash-register/shifts',
-                            () => ({
-                                financial_account_id: Number(
-                                    val('financial_account_id'),
-                                ),
-                                branch_id: val('branch_id')
-                                    ? Number(val('branch_id'))
-                                    : null,
-                                opening_amount: val('opening_amount'),
-                            }),
-                            'شیفت صندوق با موجودی آغازین واردشده باز شود؟',
-                        )}
-                        className="grid gap-3 md:grid-cols-4"
-                    >
-                        <SelectField
-                            label="حساب صندوق"
-                            value={val('financial_account_id')}
-                            onChange={(v) => set('financial_account_id', v)}
-                            options={optionRows(accounts)}
-                            required
-                        />
-                        <SelectField
-                            label="شعبه"
-                            value={val('branch_id')}
-                            onChange={(v) => set('branch_id', v)}
-                            options={optionRows(branches)}
-                        />
-                        <Field
-                            label="موجودی آغازین (ورودی)"
-                            type="number"
-                            value={val('opening_amount')}
-                            onChange={(v) => set('opening_amount', v)}
-                            min={0}
-                            step={0.0001}
-                            required
-                        />
-                        <Button disabled={!canManageFinancials || processing}>
-                            شروع شیفت
-                        </Button>
-                    </form>,
-                )}
-                {canViewFinancials && panel(
-                    'ثبت دریافت / پرداخت',
-                    'اثر مالی از سرویس دفترکل موجود عبور می‌کند؛ ثبت تکراری با کلید یکتا رد می‌شود.',
-                    <form
-                        onSubmit={submitConfirmed(
-                            `/cash-register/shifts/${val('shift_id')}/movements`,
-                            () => ({
-                                direction: val('direction', 'in'),
-                                amount: val('amount'),
-                                currency: val('currency').toUpperCase(),
-                                category_id: Number(val('category_id')),
-                                reason: val('reason'),
-                                idempotency_key: key(),
-                            }),
-                            val('direction', 'in') === 'in'
-                                ? 'دریافت وجه در این شیفت ثبت شود؟'
-                                : 'پرداخت وجه از این شیفت ثبت شود؟',
-                        )}
-                        className="grid gap-3 md:grid-cols-3"
-                    >
-                        <SelectField
-                            label="شیفت باز"
-                            value={val('shift_id')}
-                            onChange={(v) => set('shift_id', v)}
-                            options={optionRows(
-                                shifts.filter((s) => s.status === 'open'),
-                            )}
-                            required
-                        />
-                        <SelectField
-                            label="نوع"
-                            value={val('direction', 'in')}
-                            onChange={(v) => set('direction', v)}
-                            options={[
-                                { value: 'in', label: 'دریافت' },
-                                { value: 'out', label: 'پرداخت' },
-                            ]}
-                        />
-                        <Field
-                            label="مبلغ"
-                            type="number"
-                            value={val('amount')}
-                            onChange={(v) => set('amount', v)}
-                            min={0.0001}
-                            step={0.0001}
-                            required
-                        />
-                        <Field
-                            label="واحد پول"
-                            value={val('currency')}
-                            onChange={(v) => set('currency', v.toUpperCase())}
-                            required
-                        />
-                        <SelectField
-                            label="دسته مالی"
-                            value={val('category_id')}
-                            onChange={(v) => set('category_id', v)}
-                            options={optionRows(
-                                val('direction', 'in') === 'in'
-                                    ? incomeCategories
-                                    : expenseCategories,
-                            )}
-                            required
-                        />
-                        <Field
-                            label="شرح"
-                            value={val('reason')}
-                            onChange={(v) => set('reason', v)}
-                        />
-                        <Button disabled={!canManageFinancials || processing}>
-                            ثبت گردش صندوق
-                        </Button>
-                    </form>,
-                )}
-                {canViewFinancials && panel(
-                    'شیفت‌ها',
-                    'بستن شیفت ثبت تاریخی ایجاد می‌کند و رکوردهای مالی را حذف نمی‌کند.',
-                    <DataTable
-                        data={shifts}
-                        empty="شیفتی ثبت نشده است."
-                        columns={[
-                            { key: 'id', label: 'شناسه' },
-                            { key: 'financial_account_id', label: 'حساب مالی' },
-                            { key: 'status', label: 'وضعیت' },
-                            { key: 'opening_amount', label: 'موجودی آغازین' },
-                            { key: 'closing_amount', label: 'موجودی پایان' },
-                            {
-                                key: 'actions',
-                                label: 'عملیات',
-                                render: (row) =>
-                                    row.status === 'open' ? (
-                                        <div className="flex items-center gap-2">
-                                            <Input
-                                                aria-label="موجودی پایان شیفت"
-                                                type="number"
-                                                min="0"
-                                                step="0.0001"
-                                                value={val(`close_${row.id}`)}
-                                                onChange={(e) =>
-                                                    set(
-                                                        `close_${row.id}`,
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                placeholder="موجودی پایان"
-                                            />
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                disabled={
-                                                    !canManageFinancials ||
-                                                    processing ||
-                                                    !val(`close_${row.id}`)
-                                                }
-                                                onClick={() =>
-                                                    confirmAndSend(
-                                                        'شیفت صندوق بسته شود؟ شمارش نهایی و اختلاف موجودی به‌عنوان سابقه ثبت می‌شود.',
-                                                        `/cash-register/shifts/${row.id}/close`,
-                                                        {
-                                                            closing_amount: val(
-                                                                `close_${row.id}`,
-                                                            ),
-                                                        },
-                                                    )
-                                                }
-                                            >
-                                                بستن شیفت
-                                            </Button>
-                                        </div>
-                                    ) : (
-                                        '—'
+                {canViewFinancials &&
+                    panel(
+                        'شروع شیفت صندوق',
+                        'حساب مالی و شعبه باید متعلق به همین Workspace باشند.',
+                        <form
+                            onSubmit={submitConfirmed(
+                                '/cash-register/shifts',
+                                () => ({
+                                    financial_account_id: Number(
+                                        val('financial_account_id'),
                                     ),
-                            },
-                        ]}
-                    />,
-                )}
+                                    branch_id: val('branch_id')
+                                        ? Number(val('branch_id'))
+                                        : null,
+                                    opening_amount: val('opening_amount'),
+                                }),
+                                'شیفت صندوق با موجودی آغازین واردشده باز شود؟',
+                            )}
+                            className="grid gap-3 md:grid-cols-4"
+                        >
+                            <SelectField
+                                label="حساب صندوق"
+                                value={val('financial_account_id')}
+                                onChange={(v) => set('financial_account_id', v)}
+                                options={optionRows(accounts)}
+                                required
+                            />
+                            <SelectField
+                                label="شعبه"
+                                value={val('branch_id')}
+                                onChange={(v) => set('branch_id', v)}
+                                options={optionRows(branches)}
+                            />
+                            <Field
+                                label="موجودی آغازین (ورودی)"
+                                type="number"
+                                value={val('opening_amount')}
+                                onChange={(v) => set('opening_amount', v)}
+                                min={0}
+                                step={0.0001}
+                                required
+                            />
+                            <Button
+                                disabled={!canManageFinancials || processing}
+                            >
+                                شروع شیفت
+                            </Button>
+                        </form>,
+                    )}
+                {canViewFinancials &&
+                    panel(
+                        'ثبت دریافت / پرداخت',
+                        'اثر مالی از سرویس دفترکل موجود عبور می‌کند؛ ثبت تکراری با کلید یکتا رد می‌شود.',
+                        <form
+                            onSubmit={submitConfirmed(
+                                `/cash-register/shifts/${val('shift_id')}/movements`,
+                                () => ({
+                                    direction: val('direction', 'in'),
+                                    amount: val('amount'),
+                                    currency: val('currency').toUpperCase(),
+                                    category_id: Number(val('category_id')),
+                                    reason: val('reason'),
+                                    idempotency_key: key(),
+                                }),
+                                val('direction', 'in') === 'in'
+                                    ? 'دریافت وجه در این شیفت ثبت شود؟'
+                                    : 'پرداخت وجه از این شیفت ثبت شود؟',
+                            )}
+                            className="grid gap-3 md:grid-cols-3"
+                        >
+                            <SelectField
+                                label="شیفت باز"
+                                value={val('shift_id')}
+                                onChange={(v) => set('shift_id', v)}
+                                options={optionRows(
+                                    shifts.filter((s) => s.status === 'open'),
+                                )}
+                                required
+                            />
+                            <SelectField
+                                label="نوع"
+                                value={val('direction', 'in')}
+                                onChange={(v) => set('direction', v)}
+                                options={[
+                                    { value: 'in', label: 'دریافت' },
+                                    { value: 'out', label: 'پرداخت' },
+                                ]}
+                            />
+                            <Field
+                                label="مبلغ"
+                                type="number"
+                                value={val('amount')}
+                                onChange={(v) => set('amount', v)}
+                                min={0.0001}
+                                step={0.0001}
+                                required
+                            />
+                            <Field
+                                label="واحد پول"
+                                value={val('currency')}
+                                onChange={(v) =>
+                                    set('currency', v.toUpperCase())
+                                }
+                                required
+                            />
+                            <SelectField
+                                label="دسته مالی"
+                                value={val('category_id')}
+                                onChange={(v) => set('category_id', v)}
+                                options={optionRows(
+                                    val('direction', 'in') === 'in'
+                                        ? incomeCategories
+                                        : expenseCategories,
+                                )}
+                                required
+                            />
+                            <Field
+                                label="شرح"
+                                value={val('reason')}
+                                onChange={(v) => set('reason', v)}
+                            />
+                            <Button
+                                disabled={!canManageFinancials || processing}
+                            >
+                                ثبت گردش صندوق
+                            </Button>
+                        </form>,
+                    )}
+                {canViewFinancials &&
+                    panel(
+                        'شیفت‌ها',
+                        'بستن شیفت ثبت تاریخی ایجاد می‌کند و رکوردهای مالی را حذف نمی‌کند.',
+                        <DataTable
+                            data={shifts}
+                            empty="شیفتی ثبت نشده است."
+                            columns={[
+                                { key: 'id', label: 'شناسه' },
+                                {
+                                    key: 'financial_account_id',
+                                    label: 'حساب مالی',
+                                },
+                                { key: 'status', label: 'وضعیت' },
+                                {
+                                    key: 'opening_amount',
+                                    label: 'موجودی آغازین',
+                                },
+                                {
+                                    key: 'closing_amount',
+                                    label: 'موجودی پایان',
+                                },
+                                {
+                                    key: 'actions',
+                                    label: 'عملیات',
+                                    render: (row) =>
+                                        row.status === 'open' ? (
+                                            <div className="flex items-center gap-2">
+                                                <Input
+                                                    aria-label="موجودی پایان شیفت"
+                                                    type="number"
+                                                    min="0"
+                                                    step="0.0001"
+                                                    value={val(
+                                                        `close_${row.id}`,
+                                                    )}
+                                                    onChange={(e) =>
+                                                        set(
+                                                            `close_${row.id}`,
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    placeholder="موجودی پایان"
+                                                />
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={
+                                                        !canManageFinancials ||
+                                                        processing ||
+                                                        !val(`close_${row.id}`)
+                                                    }
+                                                    onClick={() =>
+                                                        confirmAndSend(
+                                                            'شیفت صندوق بسته شود؟ شمارش نهایی و اختلاف موجودی به‌عنوان سابقه ثبت می‌شود.',
+                                                            `/cash-register/shifts/${row.id}/close`,
+                                                            {
+                                                                closing_amount:
+                                                                    val(
+                                                                        `close_${row.id}`,
+                                                                    ),
+                                                            },
+                                                        )
+                                                    }
+                                                >
+                                                    بستن شیفت
+                                                </Button>
+                                            </div>
+                                        ) : (
+                                            '—'
+                                        ),
+                                },
+                            ]}
+                        />,
+                    )}
             </>
         );
     })();

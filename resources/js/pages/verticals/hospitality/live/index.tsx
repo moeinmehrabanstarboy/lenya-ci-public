@@ -380,12 +380,7 @@ export default function HospitalityLiveOperations() {
                     String(rate.room_type_id) === rateRoomTypeFilter)
             );
         });
-    }, [
-        props.rates,
-        props.roomTypes,
-        rateSearch,
-        rateRoomTypeFilter,
-    ]);
+    }, [props.rates, props.roomTypes, rateSearch, rateRoomTypeFilter]);
 
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
     const availableRooms = availabilityRooms ?? [];
@@ -1490,17 +1485,17 @@ export default function HospitalityLiveOperations() {
                                                 }
                                                 className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                             >
-                                                <option value="">همه انواع اتاق</option>
-                                                {props.roomTypes.map(
-                                                    (type) => (
-                                                        <option
-                                                            key={type.id}
-                                                            value={type.id}
-                                                        >
-                                                            {type.name}
-                                                        </option>
-                                                    ),
-                                                )}
+                                                <option value="">
+                                                    همه انواع اتاق
+                                                </option>
+                                                {props.roomTypes.map((type) => (
+                                                    <option
+                                                        key={type.id}
+                                                        value={type.id}
+                                                    >
+                                                        {type.name}
+                                                    </option>
+                                                ))}
                                             </select>
                                         </label>
                                         <Button
@@ -1529,41 +1524,46 @@ export default function HospitalityLiveOperations() {
                                     </p>
                                     {filteredRates.length === 0 ? (
                                         <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-                                            تعرفه‌ای با این جست‌وجو و فیلتر پیدا نشد.
+                                            تعرفه‌ای با این جست‌وجو و فیلتر پیدا
+                                            نشد.
                                         </p>
-                                    ) : filteredRates.map((rate) => (
-                                        <div
-                                            key={rate.id}
-                                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"
-                                        >
-                                            <div>
-                                                <p className="font-medium">
-                                                    {rate.name}
-                                                </p>
-                                                <p className="text-xs text-muted-foreground">
-                                                    {props.roomTypes.find(
-                                                        (type) =>
-                                                            type.id ===
-                                                            rate.room_type_id,
-                                                    )?.name ?? 'نوع اتاق'}{' '}
-                                                    · {rate.valid_from} تا{' '}
-                                                    {rate.valid_until ??
-                                                        'بدون تاریخ پایان'}
-                                                </p>
+                                    ) : (
+                                        filteredRates.map((rate) => (
+                                            <div
+                                                key={rate.id}
+                                                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"
+                                            >
+                                                <div>
+                                                    <p className="font-medium">
+                                                        {rate.name}
+                                                    </p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {props.roomTypes.find(
+                                                            (type) =>
+                                                                type.id ===
+                                                                rate.room_type_id,
+                                                        )?.name ??
+                                                            'نوع اتاق'}{' '}
+                                                        · {rate.valid_from} تا{' '}
+                                                        {rate.valid_until ??
+                                                            'بدون تاریخ پایان'}
+                                                    </p>
+                                                </div>
+                                                <div className="text-left">
+                                                    <p className="font-semibold tabular-nums">
+                                                        {rate.nightly_rate}{' '}
+                                                        {rate.currency}
+                                                    </p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        حداقل{' '}
+                                                        {rate.minimum_nights} شب
+                                                        · ظرفیت{' '}
+                                                        {rate.max_occupancy}
+                                                    </p>
+                                                </div>
                                             </div>
-                                            <div className="text-left">
-                                                <p className="font-semibold tabular-nums">
-                                                    {rate.nightly_rate}{' '}
-                                                    {rate.currency}
-                                                </p>
-                                                <p className="text-xs text-muted-foreground">
-                                                    حداقل {rate.minimum_nights}{' '}
-                                                    شب · ظرفیت{' '}
-                                                    {rate.max_occupancy}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    ))}
+                                        ))
+                                    )}
                                 </div>
                             </CardContent>
                         </Card>
