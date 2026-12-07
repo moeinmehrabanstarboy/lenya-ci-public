@@ -1,0 +1,129 @@
+name: assistant1-non-moadian-review
+
+on:
+  push:
+    branches:
+      - assistant-1-compliance-operations
+      - 'verify/**'
+    paths:
+      - 'app/**'
+      - 'database/**'
+      - 'routes/**'
+      - 'tests/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - '.github/workflows/assistant1-non-moadian-review.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assistant1-non-moadian-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sqlite:
+    name: Non-Moadian feature suites (SQLite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB_CONNECTION: sqlite
+      DB_DATABASE: database/non-moadian.sqlite
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install application
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          touch database/non-moadian.sqlite
+          php artisan key:generate --force
+
+      - name: Run non-Moadian operations, finance, payroll and access-control suites
+        run: |
+          php artisan test tests/Feature/DataExchange/DataExchangeWorkflowTest.php
+          php artisan test tests/Feature/Financial/ChequeManagementTest.php
+          php artisan test tests/Feature/Financial/BankReconciliationTest.php
+          php artisan test tests/Feature/Financial/FinancialReportTest.php
+          php artisan test tests/Feature/Payroll
+          php artisan test tests/Feature/Workspaces/BranchReportAccessTest.php
+          php artisan test tests/Feature/Security/BranchMembershipIsolationTest.php
+          php artisan test tests/Feature/Security/TenantIsolationTest.php
+
+      - name: Verify SQLite migrations roll back and reapply
+        run: |
+          php artisan migrate:rollback --step=3 --force
+          php artisan migrate --force
+
+  mysql:
+    name: Non-Moadian feature suites (MySQL 8.4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: lenya
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: lenya
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install application
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Run database migrations
+        run: php artisan migrate --force
+
+      - name: Run non-Moadian operations, finance, payroll and access-control suites
+        run: |
+          php artisan test tests/Feature/DataExchange/DataExchangeWorkflowTest.php
+          php artisan test tests/Feature/Financial/ChequeManagementTest.php
+          php artisan test tests/Feature/Financial/BankReconciliationTest.php
+          php artisan test tests/Feature/Financial/FinancialReportTest.php
+          php artisan test tests/Feature/Payroll
+          php artisan test tests/Feature/Workspaces/BranchReportAccessTest.php
+          php artisan test tests/Feature/Security/BranchMembershipIsolationTest.php
+          php artisan test tests/Feature/Security/TenantIsolationTest.php
+
+      - name: Verify MySQL migrations roll back and reapply
+        run: |
+          php artisan migrate:rollback --step=3 --force
+          php artisan migrate --force
