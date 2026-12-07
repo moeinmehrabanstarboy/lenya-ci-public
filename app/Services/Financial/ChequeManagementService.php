@@ -1878,12 +1878,13 @@ final class ChequeManagementService
             ]);
         }
 
-        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
+        [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor, true);
 
         return DB::transaction(function () use (
             $tenant,
             $workspace,
             $branchScope,
+            $payrollBranchScope,
             $chequeId,
             $actor,
             $allocations,
@@ -1992,6 +1993,10 @@ final class ChequeManagementService
                     throw ValidationException::withMessages([
                         "allocations.{$index}.document_id" => 'سند باید باز، متعلق به همین شعبه و هم‌ارز چک باشد.',
                     ]);
+                }
+
+                if ($isOutgoing) {
+                    $this->assertPayrollPayableAccess($document, $payrollBranchScope);
                 }
 
                 $remaining = Decimal::subtract(
@@ -2142,9 +2147,9 @@ final class ChequeManagementService
      */
     public function settle(int $workspaceId, int $chequeId, User $actor, FinancialDocumentService $documents): int
     {
-        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
+        [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor, true);
 
-        return DB::transaction(function () use ($tenant, $workspace, $chequeId, $actor, $documents, $branchScope): int {
+        return DB::transaction(function () use ($tenant, $workspace, $chequeId, $actor, $documents, $branchScope, $payrollBranchScope): int {
             $cheque = DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2196,7 +2201,7 @@ final class ChequeManagementService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('id', $documentId)
                     ->lockForUpdate()
-                    ->first(['branch_id', 'currency'])
+                    ->first(['branch_id', 'currency', 'payroll_slip_id'])
                 : null;
 
             if (! $document
@@ -2205,6 +2210,10 @@ final class ChequeManagementService
                 throw ValidationException::withMessages([
                     'cheque' => 'سند مالی متصل به چک باید هم‌ارز و متعلق به همان شعبه باشد.',
                 ]);
+            }
+
+            if ($isOutgoing) {
+                $this->assertPayrollPayableAccess($document, $payrollBranchScope);
             }
 
             $settlementSequence = ((int) ($cheque->settlement_revision ?? 0)) + 1;
@@ -2291,12 +2300,13 @@ final class ChequeManagementService
             ]);
         }
 
-        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
+        [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor, true);
 
         return DB::transaction(function () use (
             $tenant,
             $workspace,
             $branchScope,
+            $payrollBranchScope,
             $chequeId,
             $actor,
             $reason,
@@ -2360,6 +2370,7 @@ final class ChequeManagementService
                     $settlementSequence,
                     $actor,
                     $reason,
+                    $payrollBranchScope,
                 );
             }
 
@@ -2441,6 +2452,10 @@ final class ChequeManagementService
                 throw ValidationException::withMessages([
                     'document' => 'سند مالی مرتبط با چک در همان محدوده شعبه پیدا نشد.',
                 ]);
+            }
+
+            if ($isOutgoing) {
+                $this->assertPayrollPayableAccess($document, $payrollBranchScope);
             }
 
             $balanceColumn = $isOutgoing ? 'paid_amount' : 'received_amount';
@@ -2568,6 +2583,7 @@ final class ChequeManagementService
         int $settlementSequence,
         User $actor,
         string $reason,
+        ?array $payrollBranchScope,
     ): int {
         $isOutgoing = $cheque->direction === 'outgoing';
         $paymentTable = $isOutgoing ? 'financial_payable_payments' : 'financial_receivable_payments';
@@ -2635,6 +2651,10 @@ final class ChequeManagementService
                 throw ValidationException::withMessages([
                     'document' => 'سند مرتبط با یکی از تخصیص‌ها در همان شعبه پیدا نشد.',
                 ]);
+            }
+
+            if ($isOutgoing) {
+                $this->assertPayrollPayableAccess($document, $payrollBranchScope);
             }
 
             $newBalance = Decimal::subtract(
