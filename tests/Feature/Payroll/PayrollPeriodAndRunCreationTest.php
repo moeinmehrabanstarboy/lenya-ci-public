@@ -130,7 +130,7 @@ class PayrollPeriodAndRunCreationTest extends TestCase
 
     public function test_payroll_disbursement_audit_normalizes_counts_without_requiring_role_metadata(): void
     {
-        [$owner, $tenant, $workspace, $branch, $period, $run] = $this->createPayrollRunForAudit();
+        [$owner, $tenant, $workspace, , $period, $run] = $this->createPayrollRunForAudit();
 
         app(RecordAuditEvent::class)->execute(
             $tenant,
