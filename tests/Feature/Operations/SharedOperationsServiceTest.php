@@ -1001,7 +1001,7 @@ class SharedOperationsServiceTest extends TestCase
         $saleReturn = DB::table('operations_sales_returns')
             ->where('tenant_id', $workspace->tenant_id)
             ->where('workspace_id', $workspace->id)
-            ->where('idempotency_key', 'sale-return-1')
+            ->where('idempotency_key', 'sale-return-0001')
             ->firstOrFail();
         $returnCostLink = DB::table('operations_inventory_cost_journal_links')
             ->where('tenant_id', $workspace->tenant_id)
