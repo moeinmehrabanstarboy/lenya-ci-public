@@ -77,7 +77,7 @@ final class WorkspaceTaxRegistrationController extends Controller
         $taxpayers = TaxpayerProfile::query()
             ->where('workspace_id', $lockedWorkspace->getKey())
             ->when(
-                $branchScope !== null && ! $canManageMemories,
+                $branchScope !== null,
                 fn ($query) => $query->whereHas(
                     'fiscalMemories',
                     fn ($memories) => $memories->whereIn('branch_id', $branchScope),
