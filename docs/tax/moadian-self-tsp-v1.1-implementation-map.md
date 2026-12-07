@@ -15,6 +15,7 @@ This map links Lenya components to the owner-supplied historical technical conne
 | `TaxMoadianV11Client` | Signed HTTP sync and async transport | Pages 17-21, 56-70 |
 | `TaxMoadianV11AsyncResponseParser` / `TaxMoadianV11InquiryResponseParser` | Validate enqueue receipt and final inquiry response envelopes | Pages 26-32, 66 |
 | `RecordTaxInvoiceSubmissionReceipt` / `RecordTaxInvoiceSubmissionInquiry` | Tenant-scoped Outbox transitions, idempotent persistence and append-only history | Pages 19-22, 26-32; application design |
+| `AssignTaxInvoiceSubmissionFiscalMemory` / `TaxInvoiceOutboxFiscalAssignment` | Bind one pending internal snapshot to a verified same-profile fiscal memory and active certificate/key version; verify HSM/KMS key match, enforce tenant/branch scope and preserve an immutable assignment | Application security design; append-only database constraints |
 | `TaxCredentialKeyProvider` | HSM/KMS abstraction; private-key bytes never exported | Security model; application design |
 
 ## Deliberate non-coverage
