@@ -28,9 +28,8 @@ final class CreateSalesTaxInvoiceSnapshot
         Workspace $workspace,
         User $actor,
         int $saleOrderId,
-        int $fiscalMemoryId,
-    ): int
-    {
+        ?int $fiscalMemoryId = null,
+    ): int {
         $tenant = $this->currentTenant->require();
 
         return DB::transaction(function () use ($workspace, $actor, $saleOrderId, $fiscalMemoryId, $tenant): int {
@@ -278,6 +277,57 @@ final class CreateSalesTaxInvoiceSnapshot
                 throw ValidationException::withMessages([
                     'total_amount' => 'جمع اقلام با مبلغ ثبت‌شده سفارش فروش برابر نیست؛ Snapshot ساخته نشد.',
                 ]);
+            }
+
+            if ($fiscalMemoryId === null) {
+                $eligibleMemories = TaxFiscalMemory::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('status', 'active')
+                    ->whereNotNull('verified_by')
+                    ->whereNotNull('verified_at');
+
+                if ($branchId !== null) {
+                    $branchMemories = (clone $eligibleMemories)
+                        ->where('branch_id', $branchId)
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get(['id']);
+
+                    if ($branchMemories->count() > 1) {
+                        throw ValidationException::withMessages([
+                            'fiscal_memory_id' => 'برای این شعبه چند حافظه مالیاتی تأییدشده وجود دارد؛ حافظه موردنظر را صریحاً انتخاب کنید.',
+                        ]);
+                    }
+
+                    if ($branchMemories->count() === 1) {
+                        $fiscalMemoryId = (int) $branchMemories->first()->id;
+                    }
+                }
+
+                if ($fiscalMemoryId === null) {
+                    if (! in_array($role, ['owner', 'admin'], true)) {
+                        throw ValidationException::withMessages([
+                            'fiscal_memory_id' => 'برای این شعبه حافظه مالیاتی تأییدشده‌ای وجود ندارد؛ انتخاب حافظه سطح Workspace فقط برای مالک یا مدیر مجاز است.',
+                        ]);
+                    }
+
+                    $workspaceMemories = (clone $eligibleMemories)
+                        ->whereNull('branch_id')
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get(['id']);
+
+                    if ($workspaceMemories->count() !== 1) {
+                        throw ValidationException::withMessages([
+                            'fiscal_memory_id' => $workspaceMemories->isEmpty()
+                                ? 'هیچ حافظه مالیاتی فعال و تأییدشده‌ای برای این فروش وجود ندارد.'
+                                : 'چند حافظه مالیاتی در سطح Workspace وجود دارد؛ حافظه موردنظر را صریحاً انتخاب کنید.',
+                        ]);
+                    }
+
+                    $fiscalMemoryId = (int) $workspaceMemories->first()->id;
+                }
             }
 
             $fiscalMemory = TaxFiscalMemory::query()
