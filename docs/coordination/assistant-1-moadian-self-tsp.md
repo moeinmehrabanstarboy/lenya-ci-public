@@ -1,116 +1,85 @@
 # Lenya Self-TSP — Durable Recovery Checkpoint
 
-**Updated:** 2026-12-06 (Europe/Berlin)  
+**Updated:** 2026-12-07  
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `assistant-1-moadian-self-tsp`  
 **Base:** `development` at `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`  
-**Head before this checkpoint commit:** `164f98ea211b8eabe40c4bc4600e07734dc97009`  
-**Unique commits ahead of development before this checkpoint commit:** 21  
-**Current development relationship:** 0 commits behind; this branch is isolated and must not be merged.
+**Code head validated by latest CI:** `258f1e60135b3a41f5292ed4e440a040c176272b`  
+**Latest docs-only checkpoint commit may be newer; always inspect branch HEAD before continuing.**  
+**PR:** #71, Draft, open, not merged: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/71
 
 ## Mission and branch isolation
 
-Implement a production-grade direct Self-TSP integration only after current official protocol is verified. Required scope includes taxpayer profiles, multiple fiscal memories, secure credential lifecycle, official invoice mapping/signature/encryption, outbound delivery/status polling, correction/void/return workflows, import/reconciliation, Persian RTL UI, security and operations/testing.
-
-All work is restricted to `assistant-1-moadian-self-tsp`. Do not modify, merge, rebase, force-push, reset, rename or delete `development`, `main`, other assistant branches or historical refs. PR #70 (`assistant-1-compliance-operations` → `development`) remains a separate open Draft. It was inspected read-only and has not been edited or merged by this workstream. No change has been made to `development` or `main`.
-
-## Existing tax behavior confirmed
-
-- `tax_invoice_outbox` records have tenant/workspace/branch ownership constraints, scoped invoice UID/idempotency uniqueness, encrypted internal snapshots, payload hashes and append-only event history.
-- `QueueTaxInvoiceSubmission` deliberately persists `provider_key=unconfigured` and `status=awaiting_provider`; it does not dispatch a job or send to the tax authority.
-- `CreateSalesTaxInvoiceSnapshot` generates Lenya's internal `lenya.tax_invoice_snapshot.v1` schema, marks `official_provider_schema=false`, leaves tax totals uncalculated pending verified tax rules, and records `external_submission_performed=false`.
-- Internal UUIDs are not official tax invoice numbers. Internal review/sandbox-preparation states are not government approvals.
+Complete Lenya's Self-TSP workstream without modifying, merging, rebasing, force-pushing, resetting, renaming or deleting `development`, `main`, or other assistant branches. PR #71 must remain Draft until official protocol and invoice-issuance documents are verified, full CI is green, and the owner approves. Preserve all unmerged branches and unrelated PRs.
 
 ## Implemented foundation
 
-- Created `tax_fiscal_memories`, `tax_fiscal_memory_events`, `tax_credentials`, and `tax_credential_events` with composite Tenant/Workspace/Profile FKs, indexes, and append-only MySQL/SQLite triggers.
-- Fiscal-memory identifiers and external credential references/public certificate PEM use encrypted casts and are hidden from model serialization.
-- Duplicate detection uses dedicated HMAC-SHA256 with a separate `TAX_IDENTIFIER_HMAC_KEY`; creation fails closed without a key of at least 32 bytes. HMAC key rotation/re-fingerprinting remains outstanding.
-- Private signing keys are never uploaded or stored by Lenya. The design accepts only an external HSM/KMS/key-vault URI reference.
-- `TaxCredentialKeyProvider` exposes external key/certificate match verification and signing without exporting private-key bytes. The default `UnconfiguredTaxCredentialKeyProvider` is unavailable and fails closed.
-- X.509 parsing extracts SHA-256 fingerprint, serial and validity dates. Trust-chain, revocation, taxpayer identity binding, key usage and authority-specific certificate profile verification remain incomplete.
-- `CreateTaxFiscalMemory` enforces active workspace membership, business workspace state, entitlement, `tax_invoices.manage`, parent-profile scope and branch membership. HMAC calculation takes place inside the authorized transaction.
-- `RegisterTaxCredential` checks authorization, accepts only external key references, rejects private-key PEM content, inspects public certificate validity, asks the external provider to verify the matching key, then stores versioned `pending_review` metadata and an event. No real HSM/KMS adapter is configured.
-- The fiscal-memory controller scopes Tenant/Workspace/Profile/Branch visibility, masks identifiers and returns credential metadata only to tax managers. It never returns key references or certificate PEM in Inertia props.
-- Added throttled list/create/credential registration endpoints and a Persian RTL management page. The registration form is disabled when no secure external provider is available.
-- Generic legacy tax-profile editing no longer accepts/stores `credential_reference`; historical plaintext values remain a separate migration/cleanup dependency.
-- Local credential disable endpoint, UI operation and append-only audit event are added by the checkpoint commit. This changes only Lenya's local status; it does not revoke a certificate or alter tax-authority records.
+- Tenant/workspace/branch-scoped fiscal-memory and versioned credential persistence, encrypted sensitive fields, HMAC duplicate fingerprints, append-only audit events and immutable credential material.
+- External signing-key provider contract with fail-closed default. Private-key PEM input/storage is rejected; no production HSM/KMS adapter is configured.
+- Fiscal-memory and credential lifecycle routes and Persian RTL management UI.
+- Internal invoice snapshot/outbox, tenant-scoped fiscal-memory/credential assignment, receipt persistence and inquiry-state persistence, with immutable event history and idempotency protections.
+- Historical `RC_TICS.IS_V1.1` adapter components: canonicalizer, request signer, payload encryptor, endpoint registry, HTTP client, token response parser/manager with encrypted scoped cache, invoice packet builder/schema normalizer, asynchronous receipt parser and inquiry parser.
+- Outbox transitions distinguish local queueing, provider enqueue receipt and final tax acceptance. A local queued receipt is not final tax acceptance.
+- Composer lock refreshed after the earlier dependency audit found vulnerable versions of `spomky-labs/cbor-php`, `spomky-labs/pki-framework` and `web-auth/webauthn-lib`.
 
-## Official protocol research
+## Protocol evidence and hard blockers
 
-Evidence register: `docs/tax/self-tsp-protocol-research.md`.
+The project owner supplied a historical 70-page `RC_TICS.IS_V1.1` technical connection guide dated Mehr 1401. It is useful as a versioned historical reference, not proof of the current production contract.
 
-- The official publication portal `https://intamedia.ir/` was not retrievable through the available research path. Targeted searches on the official portal and tax.gov.ir also did not return a current public Self-TSP contract.
-- Secondary material reports technical guide version 1.6 (Shahrivar 1404) and mentions JWT/challenge concepts; a separate secondary post claims invoice issuance guideline 7.9 (Tir 1405). Neither has been verified against the official original files.
-- Technical connection and invoice-issuance specifications are separate documents and must be captured separately.
-- No current official endpoint/base URL, HTTP method, JWT claims, challenge behavior, signing/encryption algorithm/parameters, official invoice schema/field map, unique tax invoice number algorithm, response/status codes, limits, correction/void/return constraints, periodic export format or current statutory deadline has been confirmed.
-- No protocol-specific endpoint, algorithm, field order, encoding, identifier-generation rule, tax rate or legal deadline has been hardcoded.
+The current official technical connection guide and current electronic-invoice issuance guideline have **not** been verified from primary official sources. The connection guide and invoice-issuance guideline are separate specifications. The current schema normalizer is a historical field inventory, not a complete legal invoice validator.
 
-## Test and CI state at checkpoint
+Do not enable outbound transmission until all of the following are independently verified and recorded:
+1. Current official connection guide, exact version/date and official distribution URL.
+2. Current official invoice-issuance guide, exact version/date and official distribution URL.
+3. Official endpoint, authentication/challenge/JWT, signing, encryption, certificate and payload contracts.
+4. Official invoice patterns, mandatory fields, item/service codes, tax/rounding rules, correction/cancellation/return rules and unique tax invoice number algorithm.
+5. Official test vectors, sandbox credentials and successful certification evidence.
 
-- Added `tests/Feature/Tax/TaxFiscalMemoryTest.php` with eight tests covering encrypted identifiers, hidden serialization, duplicate detection, fail-closed missing HMAC key, cross-workspace profile rejection, encrypted credential fields, unconfigured provider signing rejection, private-key PEM rejection and append-only event behavior. The checkpoint commit adds two more tests for local disable/history and cross-workspace disable rejection.
-- Added `tests/Unit/Tax/TaxCertificateInspectorTest.php` with two tests for malformed PEM rejection and valid generated test-certificate parsing.
-- Initial CI revealed an out-of-scope HMAC variable captured by the transaction closure. The HMAC calculation was moved after authorization inside the closure, duplicate calculation removed, and the missing-key test expectation aligned with `ValidationException`.
-- CI run 3311 on code commit `11d0b91ee7385ad2f89b6e64127a2d6abe95a0d5` passed: SQLite workflow tests, eight tax fiscal-memory feature tests, two certificate unit tests, SQLite migration rollback/reapply, static quality checks (zero warnings/lint errors across 198 files), OpenAPI lint, frontend contract tests (145 passing), and frontend build.
-- Dependency security audit run 2948 on the same code commit passed.
-- MySQL 8.4 migration execution and rollback/reapply passed, but the complete Laravel suite on MySQL was cancelled after the subsequent protocol-research documentation commit was pushed. Do not report the full MySQL suite as passed; rerun after implementation changes stabilize and do not push during that run.
-- Local Windows/WAMP tests have not been run from this session.
+Outbound sending remains disabled by default. Production URL/approval flags and external key-provider requirements must remain fail-closed. Never infer current legal rules, tax rates, identifiers, deadlines or cryptographic parameters from secondary sources.
 
-## Legacy profile encryption dependency
+## Known incomplete implementation
 
-The base `tax_invoice_profiles` schema contains plaintext taxpayer identifier, terminal ID, economic code and legacy credential-reference columns. PR #70 on the separate compliance branch proposes encrypting those fields through a data migration and encrypted casts. This branch/PR has not been modified or merged here.
+- Durable outbox dispatch job/worker and operational queue controls.
+- Scheduled status polling, backoff/retry, dead-letter handling and reconciliation.
+- Full correction, cancellation/void and return invoice lifecycle.
+- Current official invoice schema mapping, pattern-specific validation, statutory tax calculation and official tax invoice number generation.
+- Current official tax-record import/export and reconciliation.
+- Production HSM/KMS adapter, certificate chain trust, revocation and taxpayer identity binding.
+- Safe integration of legacy tax-profile encryption from the separate compliance PR #70; do not duplicate or race its migration.
+- Production/sandbox certification and runbook.
 
-Do not assume its migration has run. Do not duplicate or race that migration without an explicit idempotent integration plan; double-encryption or incompatible query-builder access could corrupt existing values. Historical legacy profile rows remain a deployment blocker until owner-controlled integration is complete. New fiscal-memory and credential records use the separate encrypted storage introduced by this workstream.
+Do not implement speculative outbound invoice mapping or dispatch based only on the historical connection guide. First obtain the missing primary documents and test vectors. Continue with safe, protocol-independent work and tests meanwhile.
 
-## Work deliberately not implemented
+## Latest CI evidence
 
-- No live/direct network client, token endpoint or HTTP provider.
-- No official JWT/challenge, signing or encryption implementation.
-- No official invoice payload mapper or statutory tax calculation from unverified rules.
-- No direct send/poll/acknowledgement state machine, official receipt verification, correction/void messages or official-file reconciliation.
-- No real HSM/KMS adapter, real taxpayer credentials or authorized Sandbox access.
-- Direct Self-TSP remains disabled by default; the default provider is unavailable.
+For code commit `258f1e60135b3a41f5292ed4e440a040c176272b`:
+- `tests` workflow: **success**. SQLite workflow regression tests, migration rollback/reapply, static quality checks, OpenAPI lint, frontend contract tests and frontend build all passed.
+- `operations-mysql`: migrations against MySQL 8.4 passed; full Laravel suite was still running at the last checkpoint. Recheck the workflow before reporting final status.
+- `moadian-php-format`: skipped by workflow conditions; changed-file PHP formatting was covered by the static quality step.
+- Earlier security audit at older commit `2853f654425b6036f4047f7ee4cf7feebd5b157f` failed because the lockfile still contained `cbor-php 3.4.2`, `pki-framework 1.6.3`, and `webauthn-lib 5.3.17`. The current lockfile was inspected and contains patched versions `3.4.3`, `1.6.4`, and `5.3.18`; **a fresh security-audit run against the updated lockfile is still required**.
+- A token-fixture failure was observed on an older commit and is no longer failing in the latest successful SQLite workflow.
+- Latest CI style failure in `TaxMoadianV11FiscalAssignmentTest.php` import ordering was corrected in commit `258f1e6`.
 
-## Progress matrix
+Never report MySQL full-suite success or a fresh security-audit pass until the respective workflow reports completed/success.
 
-| Area | Status |
-|---|---|
-| Branch isolation / governance | Complete |
-| Existing tax code reconnaissance | Complete |
-| Fiscal-memory/credential data foundation | Implemented; SQLite and MySQL migrations/rollback validated |
-| Fiscal-memory and credential management routes/UI | Implemented; SQLite tests/frontend quality/build passed |
-| Local credential disable + immutable audit | Implemented in this commit; tests added, execution pending |
-| Tenant/workspace/branch isolation | Core guards implemented; broader security matrix pending |
-| External credential provider | Interface only; no real HSM/KMS adapter |
-| X.509 trust/revocation/profile validation | Incomplete; official criteria required |
-| Legacy profile encryption | Separate PR #70 dependency; not integrated |
-| Official protocol verification | Blocked on current primary-source documents |
-| Auth/token/signature/encryption | Not implemented; protocol dependent |
-| Official invoice mapping/rule versioning | Not implemented; invoice guideline required |
-| Direct HTTP, outbox delivery, polling/retry/recovery | Not implemented |
-| Correction, void and return | Not implemented |
-| Official tax-data import/reconciliation | Not implemented |
-| Full MySQL suite | Not passed yet; rerun after implementation stabilizes |
-| Production runbook | Not completed |
-
-**Estimated overall completion:** approximately 23%. This reflects governance, architecture review, secure fiscal-memory/credential foundation, initial management UI and passing SQLite/quality checks. It does not imply a functioning official connection.
-
-## Security constraints
+## Operational and security invariants
 
 1. Never collect taxpayer private keys, passwords, bearer tokens or production secrets in chat or Git.
-2. Keep private signing keys in an external HSM/KMS/key vault; never fall back to local plaintext private-key storage.
-3. Keep outbound provider integration disabled by default and fail closed when HMAC or secure provider configuration is missing.
-4. Bind every fiscal memory, credential, outbox record and event to Tenant/Workspace ownership; enforce branch membership for non-admin users.
-5. Keep full sensitive identifiers, key references and certificate PEM out of Inertia props, JSON serialization, logs and exception messages. Display masked identifiers only.
+2. Private signing keys must remain in an external HSM/KMS/key vault; no local plaintext fallback.
+3. Missing HMAC or secure provider configuration must fail closed.
+4. Every fiscal memory, credential, outbox record, assignment and event must be tenant/workspace scoped; enforce branch membership for non-admin users.
+5. Keep identifiers, key references, certificates, tokens and raw provider payloads out of Inertia props and logs; redact provider errors.
 6. Only claim external submission/acceptance after a verified official response and persisted authoritative receipt.
-7. Validate MySQL and SQLite migration parity and append-only triggers before integration.
+7. Validate SQLite and MySQL migrations, rollback/reapply, concurrency/idempotency and append-only behavior.
+8. Keep PR #71 Draft and do not merge without explicit owner approval.
 
-## NEXT ACTION
+## Next actions
 
-1. Execute the local credential-disable lifecycle tests added in this checkpoint commit; fix authorization/state/event regressions.
-2. Retrieve the current official technical connection guide and current invoice-issuance guideline separately; record title, version, date, official URL and SHA-256.
-3. Define official protocol adapter contracts only from primary documents; do not infer missing endpoint/crypto/schema data.
-4. Resolve legacy profile encryption safely without editing PR #70 or its source branch; do not make a release claim before this dependency is integrated and validated.
-5. Implement verified invoice mapping, signing/transport, reliable outbox attempts/polling, correction/void/return, official import/reconciliation and remaining RTL/report UI.
-6. After implementation stabilizes, run full SQLite/MySQL suites, migration rollback/reapply, PHP analysis/Pint, TypeScript/ESLint/build, security/dependency audits and GitHub Actions; fix and rerun failures.
-7. Keep this checkpoint updated with the final commit SHA and exact next action.
+1. Recheck completion of the MySQL 8.4 full Laravel suite and migration rollback/reapply for the latest validated code SHA.
+2. Run the security audit against the updated Composer lockfile; resolve any remaining advisories without suppressing the audit.
+3. Continue protocol-independent outbox recovery, audit, authorization and operator UX improvements.
+4. Obtain current official connection and invoice-issuance documents before completing dispatch/polling and correction/return flows.
+5. Expand test coverage for retry concurrency, stale responses, duplicate receipts, terminal-state transitions, tenant/branch isolation and credential rotation.
+6. Update this checkpoint after each meaningful milestone so a resumed assistant can continue without repeating discovery.
+
+**Do not merge this PR. Do not modify `main` or `development`.**
