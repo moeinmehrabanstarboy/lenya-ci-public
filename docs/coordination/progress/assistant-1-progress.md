@@ -609,4 +609,8 @@ Keep PR #70 Draft and do not touch `main` or `development`. Hand the final verif
 ### NEXT ACTION
 
 Continue non-Moadian implementation review of payroll reports/disbursements, bank import/reconciliation, cheque reminder delivery and print/export privacy, queue recovery, and RTL/accessibility. Defer all executable testing until the final implementation freeze, then execute the complete validation matrix and resolve every failure. Do not merge or rebase this branch automatically.
+## Further finance output hardening — 2026-12-07 UTC
 
+- 7ff712a5340d5eb4f27859db1fb7001451bf7f8b: cheque-aging CSV export now neutralizes formula-like text fields before writing the download while retaining strict numeric literals.
+- Static review confirmed the payroll report's Inertia output keys remain aligned with the existing frontend types and tables after exact Decimal aggregation.
+- Tests and all final validation remain deferred until the implementation phase is frozen. No current-HEAD validation result is claimed.
