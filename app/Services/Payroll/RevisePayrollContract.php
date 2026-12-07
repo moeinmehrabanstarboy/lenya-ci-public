@@ -31,7 +31,7 @@ final class RevisePayrollContract
         array $data,
     ): PayrollContractRevision {
         $validated = Validator::make($data, [
-            'effective_on' => ['required', 'date_format:Y-m-d', 'after:today'],
+            'effective_on' => ['required', 'date_format:Y-m-d'],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
             'contract_number' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9._\/-]+$/'],
             'employment_type' => ['required', 'in:permanent,fixed_term,project,hourly,seasonal,internship'],
@@ -53,6 +53,23 @@ final class RevisePayrollContract
                 ->whereKey($workspace->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->first(['timezone']);
+
+            abort_unless($organization, 404);
+            $timezone = filled($organization->timezone)
+                ? (string) $organization->timezone
+                : (string) config('app.timezone', 'UTC');
+            $today = Carbon::now($timezone)->toDateString();
+
+            if ((string) $validated['effective_on'] <= $today) {
+                throw ValidationException::withMessages([
+                    'effective_on' => 'تاریخ اثر اصلاح قرارداد باید بعد از تاریخ امروز سازمان باشد.',
+                ]);
+            }
 
             $previous = PayrollContract::query()
                 ->where('tenant_id', $tenant->getKey())
