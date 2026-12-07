@@ -133,7 +133,7 @@ class ResolveActivePayrollRulesTest extends TestCase
         $tenant->users()->attach($reviewer->getKey(), ['role' => 'member']);
         $workspace->users()->attach($reviewer->getKey(), [
             'tenant_id' => $tenant->getKey(),
-            'role' => 'admin',
+            'role' => 'owner',
             'status' => 'active',
         ]);
 
