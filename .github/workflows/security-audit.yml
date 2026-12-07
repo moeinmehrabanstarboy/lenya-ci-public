@@ -11,6 +11,7 @@ on:
       - development
       - assistant-3-customer-data-integrations
       - assistant-1-compliance-operations
+      - assistant-1-compliance-integration
       - 'verify/**'
       - assistant-1-compliance-operations
     paths:
