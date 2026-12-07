@@ -177,8 +177,9 @@ void test('Store returns support bounded partial quantities and require server-s
     assert.ok(page.includes('sale_return_quantity_${row.id}_${line.id}'));
     assert.match(page, /max=\{\s*available\s*\}/);
     assert.ok(page.includes('flex min-w-[15rem] flex-col gap-2'));
-    assert.ok(page.includes('line.quantity > line.available'));
-    assert.ok(page.includes('line.quantity.toFixed(4)'));
+    assert.ok(page.includes("compareDecimalAmounts( line.quantity, '0', )"));
+    assert.ok(page.includes('compareDecimalAmounts( line.quantity, line.available, )'));
+    assert.ok(page.includes('quantity: line.quantity'));
     assert.ok(
         controller.includes(
             "'reason' => ['required', 'string', 'min:2', 'max:180']",
@@ -255,8 +256,8 @@ void test('Store return financial controls are permission-gated and use the matc
             'send(path, data, method, afterSuccess === undefined, afterSuccess)',
         ),
     );
-    assert.ok(page.includes("set(`purchase_return_reason_${row.id}`, '')"));
-    assert.ok(page.includes("set(`sale_return_reason_${row.id}`, '')"));
+    assert.match(page, /set\( `purchase_return_reason_\$\{row\.id\}`, ''\s*,\s*\)/);
+    assert.match(page, /set\( `sale_return_reason_\$\{row\.id\}`, ''\s*,\s*\)/);
     assert.ok(
         service.includes(
             "'canManageFinancials' => $isWorkspaceWritable && $canManageFinancials",
@@ -926,10 +927,9 @@ void test('Restaurant and Gaming payment guards compare exact decimal strings', 
         ),
     );
     assert.ok(restaurant.includes("compareDecimalAmounts(amount, '0')"));
-    assert.ok(
-        restaurant.includes(
-            'compareDecimalAmounts(\n            amount,\n            bill.remainingAmount,',
-        ),
+    assert.match(
+        restaurant,
+        /compareDecimalAmounts\(\s*amount,\s*bill\.remainingAmount,\s*\)/,
     );
     assert.ok(
         !restaurant.includes('Number(amount) > Number(bill.remainingAmount)'),
@@ -1194,7 +1194,7 @@ void test('Shared Operations receipt and return quantities use exact four-decima
     );
     assert.match(
         page,
-        /remainingDecimalAmount\(\s*scalarString\(line\.quantity(?:\s*\?\?\s*'0')?\)\s*,/,
+        /remainingDecimalAmount\(\s*scalarString\(\s*line\.quantity,\s*\),\s*scalarString\(\s*line\.received_quantity\s*\?\?\s*'0',\s*\),/,
     );
     assert.ok(page.includes("scalarString(line.received_quantity ?? '0')"));
     assert.ok(page.includes("scalarString(line.returned_quantity ?? '0')"));
@@ -1239,16 +1239,14 @@ void test('Gaming end-session locks the linked in-session reservation before the
 void test('Restaurant omits menu, order-item and settlement prices from queries without finance view permission', () => {
     const service = read('app/Services/Restaurant/RestaurantService.php');
     const page = read('resources/js/pages/verticals/restaurant/live/index.tsx');
-    assert.ok(service.includes("'canViewFinancials' => $canViewFinancials"));
-    assert.ok(page.includes('canViewFinancials?: boolean'));
-    assert.ok(
-        page.includes(
-            'const canViewFinancials = props.canViewFinancials === true',
-        ),
-    );
-    assert.match(page, /financialPriceLabel\(\s*tariff\.rate_amount\s*,/);
-    assert.match(page, /financialPriceLabel\(\s*item\.package_price\s*,/);
-    assert.match(page, /financialPriceLabel\(\s*item\.unit_price\s*,/);
+    assert.ok(service.includes("'canViewFinance' => $canViewFinance"));
+    assert.ok(service.includes("...($canViewFinance ? ['unit_price'] : [])"));
+    assert.ok(service.includes("...($canViewFinance ? ['price_delta'] : [])"));
+    assert.ok(service.includes('$settlements = $canViewFinance'));
+    assert.ok(service.includes("'totalAmount' => $canViewFinance"));
+    assert.ok(page.includes('canViewFinance: boolean'));
+    assert.ok(page.includes('props.canViewFinance &&'));
+    assert.ok(page.includes('order.totalAmount !== null'));
     assert.ok(page.includes('نیازمند مجوز مشاهده مالی'));
 });
 void test('Gaming omits actual session charge and currency snapshot from queries without finance view permission', () => {
@@ -1377,16 +1375,8 @@ void test('Gaming omits tariff, package and catalog service prices without finan
     assert.ok(page.includes('const financialPriceLabel ='));
     assert.ok(page.includes('نیازمند مجوز مشاهده مالی'));
     assert.ok(/financialPriceLabel\(\s*tariff\.rate_amount\s*,/.test(page));
-    assert.ok(
-        page.includes(
-            'financialPriceLabel(\n                                                                    item.package_price',
-        ),
-    );
-    assert.ok(
-        page.includes(
-            'financialPriceLabel(\n                                                item.unit_price',
-        ),
-    );
+    assert.match(page, /financialPriceLabel\(\s*item\.package_price,\s*item\.currency,\s*\)/);
+    assert.match(page, /financialPriceLabel\(\s*item\.unit_price,\s*item\.currency,\s*\)/);
 });
 
 void test('Restaurant split-bill allocation sums quantities with exact four-decimal arithmetic', () => {
