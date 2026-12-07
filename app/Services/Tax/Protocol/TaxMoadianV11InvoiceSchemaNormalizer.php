@@ -50,9 +50,9 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
     ];
 
     private const INTEGER_FIELDS = [
-        'inty', 'inp', 'ins', 'tob', 'bid', 'tins', 'tinb', 'sbc', 'bpc', 'bbc',
-        'ft', 'scln', 'scc', 'crn', 'billid', 'setm', 'sstid', 'am', 'bsrn',
-        'iinn', 'acn', 'trmn', 'trn', 'pcn', 'pid',
+        'indatim', 'Indati2m', 'inty', 'inp', 'ins', 'tob', 'bid', 'tins', 'tinb',
+        'sbc', 'bpc', 'bbc', 'ft', 'scln', 'scc', 'crn', 'billid', 'setm',
+        'sstid', 'am', 'bsrn', 'iinn', 'acn', 'trmn', 'trn', 'pcn', 'pid', 'pdt',
     ];
 
     /**
