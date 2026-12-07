@@ -450,6 +450,7 @@ class HospitalityReservationWorkflowTest extends TestCase
         $tenant = $fixture['tenant'];
         $workspace = $fixture['workspace'];
         $branch = $fixture['branch'];
+        app(CurrentTenant::class)->set($tenant);
         $room = $fixture['rooms']->get('101');
         $session = $fixture['session'];
         $base = $fixture['base'];
