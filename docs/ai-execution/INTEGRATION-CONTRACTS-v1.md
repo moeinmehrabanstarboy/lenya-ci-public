@@ -1,11 +1,11 @@
-# LENYA AI — قرارداد یکپارچه‌سازی چهار شاخه (v1)
+# LENYA AI — قرارداد یکپارچه‌سازی مستقل چهار شاخه (v1)
 
 تاریخ: 2026-12-07
 Base: development@08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98
 ظرفیت هدف نسخه جاری: ۲۰۰ کاربر فعال هم‌زمان AI
 
 ## اصل استقلال
-هر دستیار باید تمام Deliverableهای مالکیت خودش را در شاخه خودش به ۱۰۰٪ برساند. هیچ دستیار منتظر Merge یا کد دستیار دیگر نمی‌ماند. اتصال فقط بر اساس API، Schema، Route fragment، Container Tag و قراردادهای همین سند است.
+هر دستیار باید تمام Deliverableهای مالکیت خودش را در شاخه خودش به ۱۰۰٪ برساند. هیچ دستیار منتظر Merge یا کد دستیار دیگر نمی‌ماند. اتصال فقط بر اساس API، Schema، Route fragment، Container Tag و Interfaceهای همین سند است.
 
 ## اصول ثابت
 - Local-first / Self-hosted، زبان اصلی فارسی، بدون API پولی AI یا وابستگی Runtime به اینترنت خارجی.
@@ -71,28 +71,28 @@ Container tags:
 - lenya.ai.tool-providers
 - lenya.ai.voice-providers
 
-Tool preview هرگز نباید Write را اجرا کند. فقط Action module چرخه Approval و Execute را کنترل می‌کند. trustedContext فقط از سرور ساخته می‌شود.
+Tool preview هرگز نباید Write را اجرا کند. فقط Action module چرخه Approval و Execute را کنترل می‌کند. trustedContext فقط از سرور ساخته می‌شود. سه Interface کپی‌شده در شاخه‌ها immutable هستند؛ تغییر آن‌ها فقط با هماهنگی مالک محصول/معمار ادغام مجاز است.
 
 ## Route و Provider
-- دستیار ۱ مالک routes/ai.php، routes/ai/core.php، routes/ai/ui.php، bootstrap/providers.php و Provider مرکزی است.
-- Core loader قطعه‌های core/actions/knowledge/voice را به‌شکل optional زیر API prefix و ui را زیر Web/Auth بارگذاری می‌کند.
-- دستیار ۲ فقط routes/ai/actions.php را می‌سازد.
-- دستیار ۳ فقط routes/ai/knowledge.php را می‌سازد.
-- دستیار ۴ فقط routes/ai/voice.php و routes/ai/ui.php را می‌سازد.
+- دستیار ۱ مالک routes/ai.php، routes/ai/core.php، bootstrap/providers.php و Provider مرکزی است.
+- دستیار ۴ مالک routes/ai/ui.php و routes/ai/voice.php.
+- دستیار ۲ فقط routes/ai/actions.php و Provider خودش را ایجاد می‌کند.
+- دستیار ۳ فقط routes/ai/knowledge.php و Provider خودش را ایجاد می‌کند.
+- Core loader fragmentهای core/actions/knowledge/voice را به‌شکل optional زیر API prefix و Middleware مشترک بارگذاری کند؛ ui.php را جداگانه زیر Web/Auth group بارگذاری کند.
 - Providerهای اختصاصی: App\Ai\Actions\ActionsServiceProvider، App\Ai\Knowledge\KnowledgeServiceProvider، App\Ai\Voice\VoiceServiceProvider.
-- دستیاران ۲ تا ۴ bootstrap/providers.php و routes/ai.php را تغییر نمی‌دهند. Core Provider، Providerهای اختیاری را فقط در صورت موجودبودن ثبت کند.
-- Route fragmentها فقط Route نسبی بسازند؛ Prefix و Middleware مرکزی را تکرار نکنند.
+- دستیاران ۲ تا ۴ bootstrap/providers.php و routes/ai.php را تغییر ندهند. Core Provider، Providerهای اختیاری را فقط در صورت موجودبودن ثبت کند.
+- Route fragmentها فقط Route نسبی تعریف کنند؛ Prefix و Middleware مرکزی را تکرار نکنند.
 
 ## مرز فایل‌ها
-- دستیار ۱: app/Ai/Core/**، app/Ai/Contracts/**، app/Http/Controllers/Ai/Core/**، Models/Migrations مکالمه، app/Providers/AiServiceProvider.php، config/ai.php، routes/ai.php، routes/ai/core.php، routes/ai/ui.php، bootstrap/providers.php.
+- دستیار ۱: app/Ai/Core/**، app/Ai/Contracts/** (نسخه مرجع و ثابت)، app/Http/Controllers/Ai/Core/**، Conversation Models/Migrations، app/Providers/AiServiceProvider.php، config/ai.php، routes/ai.php، routes/ai/core.php، bootstrap/providers.php.
 - دستیار ۲: app/Ai/Actions/**، app/Ai/Forms/**، Controller/Model/Migrationهای همین حوزه، routes/ai/actions.php، Provider خودش.
 - دستیار ۳: app/Ai/Memory/**، app/Ai/Knowledge/**، app/Ai/Navigation/**، Controller/Model/Migrationهای همین حوزه، routes/ai/knowledge.php، Provider خودش.
 - دستیار ۴: resources/js/pages/ai/**، resources/js/components/ai/**، resources/js/hooks/ai/**، resources/js/lib/ai/**، app/Ai/Voice/**، Controllerهای Voice، routes/ai/voice.php، routes/ai/ui.php، Provider خودش.
-- نام جدول‌ها باید مستقل باشند: Core ai_conversations و ai_messages؛ Actions ai_action_* و ai_form_*؛ Knowledge ai_knowledge_*، ai_workspace_memories و ai_private_memories؛ Voice ترجیحاً بدون جدول دائمی.
+- نام جدول‌ها باید مستقل باشند: Core ai_conversations و ai_messages؛ Actions ai_action_* و ai_form_*؛ Knowledge ai_workspace_memories، ai_private_memories و ai_knowledge_*؛ Voice ترجیحاً بدون جدول دائمی.
 - از Foreign Key به جدول‌های حوزه دستیار دیگر در branchهای مستقل اجتناب کن.
 
 ## قانون عدم انتظار
-اگر Endpoint یا Provider شاخه دیگر هنوز موجود نیست، بر اساس قرارداد v1 یک Adapter/API client مستقل و Contract test بساز. Mock فقط در تست مجاز است. آماده‌سازی PR و تکمیل ۱۰۰٪ به آماده‌شدن شاخه دیگر وابسته نیست.
+اگر Endpoint یا Provider شاخه دیگر هنوز موجود نیست، بر اساس قرارداد v1 یک Adapter/API client مستقل و Contract test بساز. Mock فقط در تست مجاز است. تکمیل ۱۰۰٪ و آماده‌سازی PR به آماده‌شدن شاخه دیگر وابسته نیست.
 
 ## ادغام
 پس از QA مشترک: Core، Actions/Forms، Memory/Knowledge، UI/Voice. ترتیب ادغام وابستگی توسعه نیست. اسناد docs/ai-for-lenya-reference/** هرگز وارد محصول نمی‌شوند. main تا تأیید نهایی مالک محصول دست‌نخورده می‌ماند.
