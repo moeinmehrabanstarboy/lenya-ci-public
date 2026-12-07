@@ -1,0 +1,75 @@
+name: moadian-frontend-format
+
+on:
+  push:
+    branches:
+      - assistant-1-moadian-self-tsp
+    paths:
+      - '.github/workflows/moadian-frontend-format.yml'
+      - '**/*.tsx'
+      - '**/*.ts'
+      - '**/*.jsx'
+      - '**/*.js'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: moadian-frontend-format
+  cancel-in-progress: false
+
+jobs:
+  format:
+    if: contains(github.event.head_commit.message, '[moadian-frontend-format]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout the dedicated Moadian branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: assistant-1-moadian-self-tsp
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend formatter
+        run: npm ci
+
+      - name: Format only changed frontend files
+        run: |
+          git fetch origin development
+          mapfile -t frontend_files < <(git diff --name-only --diff-filter=ACMRT origin/development...HEAD -- '*.js' '*.jsx' '*.ts' '*.tsx' '*.mjs' '*.cjs' '*.json' '*.jsonc' '*.css' '*.html')
+
+          if [ "${#frontend_files[@]}" -eq 0 ]; then
+            echo "No changed frontend files require formatting."
+            exit 0
+          fi
+
+          npx vp fmt "${frontend_files[@]}"
+          git diff --check -- "${frontend_files[@]}"
+
+      - name: Commit and push formatter changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin development
+          mapfile -t frontend_files < <(git diff --name-only --diff-filter=ACMRT origin/development...HEAD -- '*.js' '*.jsx' '*.ts' '*.tsx' '*.mjs' '*.cjs' '*.json' '*.jsonc' '*.css' '*.html')
+
+          if [ "${#frontend_files[@]}" -eq 0 ] || git diff --quiet -- "${frontend_files[@]}"; then
+            echo "Changed frontend files already match Oxfmt."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "${frontend_files[@]}"
+          git commit -m "style(tax): format Self-TSP frontend changes"
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git fetch origin assistant-1-moadian-self-tsp
+          git rebase origin/assistant-1-moadian-self-tsp
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH_HEADER" push origin HEAD:refs/heads/assistant-1-moadian-self-tsp
