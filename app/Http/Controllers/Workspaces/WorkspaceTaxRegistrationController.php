@@ -69,10 +69,10 @@ final class WorkspaceTaxRegistrationController extends Controller
 
         $taxpayers = TaxpayerProfile::query()
             ->where('workspace_id', $lockedWorkspace->getKey())
-            ->when($branchScope !== null, fn ($query) => $query->whereHas(
-                'fiscalMemories',
-                fn ($memories) => $memories->whereIn('branch_id', $branchScope),
-            ))
+            ->withCount([
+                'fiscalMemories as fiscal_memory_count' => fn ($memories) => $memories
+                    ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope)),
+            ])
             ->orderBy('seller_legal_name')
             ->get()
             ->map(fn (TaxpayerProfile $profile): array => [
@@ -81,9 +81,7 @@ final class WorkspaceTaxRegistrationController extends Controller
                 'taxpayerIdentifierMasked' => $this->maskIdentifier($profile->taxpayer_identifier),
                 'economicCodeMasked' => $this->maskIdentifier($profile->economic_code),
                 'status' => $profile->status,
-                'fiscalMemoryCount' => $profile->fiscalMemories()
-                    ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
-                    ->count(),
+                'fiscalMemoryCount' => (int) $profile->fiscal_memory_count,
             ])
             ->values();
 
