@@ -468,3 +468,16 @@ The internal code and automated CI validation are complete for the tested commit
 - The exact payroll report aggregation from 3d676bb07085fe205b861757883282f8c04916f7 and eb4bfb9d5d52e4c663cb0b58fb15170761ed1493 was statically re-opened. The output shape remains aligned with the report page contract: dimension type/ID/name, currency, slip count, distinct employee count, and all six monetary totals; currency totals use the same exact aggregation path.
 - Existing bank CSV and cash-flow CSV export code paths were reviewed. The cash-flow export already neutralizes formula-like text; the cheque-aging export now follows the same protection.
 - No executable checks were run. The user's instruction remains to defer tests and all final validation until implementation freeze.
+## Precision, reminder-isolation and CI scheduling continuation — 2026-12-07 UTC
+
+- 97ba6facca0116d0c8c8ef6a49d0e0d5ddcd5d0e — payroll slip detail now reads posted correction lines once and calculates their effective totals with Decimal, matching the payroll report's four-place arithmetic. The displayed correction timestamps use the Workspace timezone.
+- 9784c4362dd82237c06633990ff655672245e29c — trial balance and period account summaries now stream ledger lines in 500-row batches and calculate debit, credit and normal-side balances with Decimal instead of SQLite floating SUM results.
+- 82014d380ab344baa4f54456174e7d8ff4a16954 and 2e3117cff9b1bbcdea3c0df9a0a25e4c5d3a1ca2 — cheque reminder delivery, listing, inbox access and completion/cancellation now fail closed when a reminder's branch no longer matches its cheque. The delivery worker records cancellation history and does not issue cross-branch notifications.
+- 9578ce108e94642c44e1d51d4dece6292c9db7f6 — cheque aging bucket amounts and weighted-maturity monetary totals now use Decimal accumulation over cursors. The weighted day-offset itself continues to use database date/weighted-average arithmetic and remains a final-validation precision checkpoint.
+- d652b805f532fc658273306a3c646f6ee04d26e1, 011caf4bb2ec15d172f90a158a4978c5f77e922c, f2ce9e83b478224fc141a88f5ad2a82c2575f6a5 — tests, MySQL operations and security-audit workflows no longer start on mission-branch pushes; their pull-request jobs skip Draft PRs and include ready_for_review so validation can resume after implementation freeze.
+- No executable tests, migrations, formatter, static analysis or production build have been run for these implementation commits, by explicit request. This is not a passing-validation claim.
+- The latest implementation checkpoint is the branch tip recorded with this documentation commit. main and development remain untouched; PR #70 remains Draft/open/unmerged and coordinator reconciliation is still required.
+
+### NEXT ACTION
+
+Continue static implementation review of payroll disbursement and corrections, cheque settlement/reversal/print boundaries, bank reconciliation and cash-flow paths. Keep official statutory rules fail-closed. Defer all test suites and CI until implementation freeze, then execute the complete validation matrix and resolve every failure.
