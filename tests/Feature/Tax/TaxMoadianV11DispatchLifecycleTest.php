@@ -1,21 +1,21 @@
 <?php
 
-namespace Tests\\Feature\\Tax;
+namespace Tests\Feature\Tax;
 
-use App\\Models\\Plan;
-use App\\Models\\User;
-use App\\Models\\Workspace;
-use App\\Services\\Tax\\ClaimTaxInvoiceOutboxDispatch;
-use App\\Services\\Tax\\CreateTaxInvoiceLifecycleRevision;
-use App\\Services\\Tax\\RecordTaxInvoiceDispatchFailure;
-use App\\Services\\Tenancy\\ProvisionPersonalTenant;
-use App\\Services\\Workspaces\\CreateBusinessWorkspace;
-use App\\Support\\Tenancy\\CurrentTenant;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\Crypt;
-use Illuminate\\Support\\Facades\\DB;
+use App\Models\Plan;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Tax\ClaimTaxInvoiceOutboxDispatch;
+use App\Services\Tax\CreateTaxInvoiceLifecycleRevision;
+use App\Services\Tax\RecordTaxInvoiceDispatchFailure;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
-use Tests\\TestCase;
+use Tests\TestCase;
 
 class TaxMoadianV11DispatchLifecycleTest extends TestCase
 {
@@ -163,7 +163,7 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
             'provider_confirmation_reference_id' => '70707070-7070-4070-8070-707070707070',
         ]);
 
-        $this->expectException(\\Illuminate\\Validation\\ValidationException::class);
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
         app(CreateTaxInvoiceLifecycleRevision::class)->execute(
             $workspace,
             $owner,

@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Services\\Tax;
+namespace App\Services\Tax;
 
-use App\\Models\\Workspace;
-use App\\Support\\Tenancy\\CurrentTenant;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Str;
+use App\Models\Workspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 final class RecordTaxInvoiceAttemptReceipt
@@ -22,10 +22,10 @@ final class RecordTaxInvoiceAttemptReceipt
         ?string $requestTraceId = null,
     ): void {
         if (!Str::isUuid($attemptUuid) || !Str::isUuid($invoiceUid) || !Str::isUuid($providerReference)) {
-            throw new \\InvalidArgumentException('Attempt, invoice and provider references must be UUIDs.');
+            throw new \InvalidArgumentException('Attempt, invoice and provider references must be UUIDs.');
         }
         if ($requestTraceId !== null && (trim($requestTraceId) === '' || strlen($requestTraceId) > 100)) {
-            throw new \\InvalidArgumentException('The request trace identifier is invalid.');
+            throw new \InvalidArgumentException('The request trace identifier is invalid.');
         }
 
         $tenant = $this->currentTenant->require();

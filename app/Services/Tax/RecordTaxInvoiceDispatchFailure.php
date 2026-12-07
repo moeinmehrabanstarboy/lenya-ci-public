@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\Services\\Tax;
+namespace App\Services\Tax;
 
-use App\\Models\\Workspace;
-use App\\Support\\Tenancy\\CurrentTenant;
-use Illuminate\\Support\\Facades\\DB;
+use App\Models\Workspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -56,7 +56,7 @@ final class RecordTaxInvoiceDispatchFailure
             $dead = !$retryable || (int) $attempt->attempt_number >= $maxAttempts;
             $delay = min(21600, 30 * (2 ** min(10, (int) $attempt->attempt_number - 1)));
             $retryAt = $dead ? null : now()->addSeconds($delay);
-            $safeMessage = mb_substr(trim(preg_replace('/[\\x00-\\x1F\\x7F]/u', ' ', $errorMessage) ?? ''), 0, 500);
+            $safeMessage = mb_substr(trim(preg_replace('/[\x00-\x1F\x7F]/u', ' ', $errorMessage) ?? ''), 0, 500);
 
             DB::table('tax_invoice_submission_attempts')->where('id', $attempt->id)->update([
                 'status' => $dead ? 'dead_letter' : 'failed',

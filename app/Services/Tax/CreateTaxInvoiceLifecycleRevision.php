@@ -1,14 +1,14 @@
 <?php
 
-namespace App\\Services\\Tax;
+namespace App\Services\Tax;
 
-use App\\Models\\User;
-use App\\Models\\Workspace;
-use App\\Support\\Tenancy\\CurrentTenant;
-use Illuminate\\Support\\Facades\\Crypt;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Str;
-use Illuminate\\Validation\\ValidationException;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 final class CreateTaxInvoiceLifecycleRevision
@@ -68,7 +68,7 @@ final class CreateTaxInvoiceLifecycleRevision
             try {
                 $originalJson = Crypt::decryptString((string) $original->payload_ciphertext);
                 $originalPayload = json_decode($originalJson, true, 512, JSON_THROW_ON_ERROR);
-            } catch (\\Throwable) {
+            } catch (\Throwable) {
                 throw new RuntimeException('The original invoice snapshot cannot be verified.');
             }
 

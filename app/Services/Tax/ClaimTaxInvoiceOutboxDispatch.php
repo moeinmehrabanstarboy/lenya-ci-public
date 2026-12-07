@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Services\\Tax;
+namespace App\Services\Tax;
 
-use App\\Models\\Workspace;
-use App\\Support\\Tenancy\\CurrentTenant;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Str;
+use App\Models\Workspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 final class ClaimTaxInvoiceOutboxDispatch
