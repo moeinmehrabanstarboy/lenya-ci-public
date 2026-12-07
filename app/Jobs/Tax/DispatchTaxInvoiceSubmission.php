@@ -224,10 +224,11 @@ final class DispatchTaxInvoiceSubmission implements ShouldQueue, ShouldBeUnique
                 return;
             }
 
-            $dispatchStage = 'server_information';
-            $serverInformation = $serverInformationParser->parse(
-                $client->getServerInformation($keyReference, $signatureKeyId),
-            );
+            $dispatchStage = 'server_information_http';
+            $serverInformationResponse = $client->getServerInformation($keyReference, $signatureKeyId);
+
+            $dispatchStage = 'server_information_parse';
+            $serverInformation = $serverInformationParser->parse($serverInformationResponse);
 
             $dispatchStage = 'token_acquisition';
             $token = $tokenManager->tokenFor(

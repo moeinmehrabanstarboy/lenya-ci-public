@@ -626,36 +626,46 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             .$jwtPart(json_encode(['exp' => time() + 3600], JSON_THROW_ON_ERROR))
             .'.signature';
 
-        Http::fake([
-            'https://tp.tax.gov.ir/req/api/self-tsp/sync/GET_SERVER_INFORMATION' => Http::response([
-                'result' => [
-                    'packetType' => 'SERVER_INFORMATION',
-                    'data' => [
-                        'serverTime' => time(),
-                        'publicKeys' => [[
-                            'id' => $encryptionKeyId,
-                            'algorithm' => 'RSA',
-                            'purpose' => 1,
-                            'key' => base64_encode($serverPublicKeyDer),
-                        ]],
+        Http::fake(function ($request) use ($invoiceUid, $encryptionKeyId, $serverPublicKeyDer, $providerReference, $token): \Illuminate\Http\Client\Response {
+            if (str_ends_with($request->url(), '/sync/GET_SERVER_INFORMATION')) {
+                return Http::response([
+                    'result' => [
+                        'packetType' => 'SERVER_INFORMATION',
+                        'data' => [
+                            'serverTime' => time(),
+                            'publicKeys' => [[
+                                'id' => $encryptionKeyId,
+                                'algorithm' => 'RSA',
+                                'purpose' => 1,
+                                'key' => base64_encode($serverPublicKeyDer),
+                            ]],
+                        ],
                     ],
-                ],
-            ], 200),
-            'https://tp.tax.gov.ir/req/api/self-tsp/sync/GET_TOKEN' => Http::response([
-                'result' => [
-                    'packetType' => 'TOKEN_RESULT',
-                    'data' => ['token' => $token, 'expiresIn' => time() + 3600],
-                ],
-            ], 200),
-            'https://tp.tax.gov.ir/req/api/self-tsp/async/normal-enqueue' => Http::response([
-                'result' => [[
-                    'uid' => $invoiceUid,
-                    'referenceNumber' => $providerReference,
-                    'errorCode' => null,
-                    'errorDetail' => null,
-                ]],
-            ], 200),
-        ]);
+                ], 200);
+            }
+
+            if (str_ends_with($request->url(), '/sync/GET_TOKEN')) {
+                return Http::response([
+                    'result' => [
+                        'packetType' => 'TOKEN_RESULT',
+                        'data' => ['token' => $token, 'expiresIn' => time() + 3600],
+                    ],
+                ], 200);
+            }
+
+            if (str_ends_with($request->url(), '/async/normal-enqueue')) {
+                return Http::response([
+                    'result' => [[
+                        'uid' => $invoiceUid,
+                        'referenceNumber' => $providerReference,
+                        'errorCode' => null,
+                        'errorDetail' => null,
+                    ]],
+                ], 200);
+            }
+
+            return Http::response(['message' => 'Unexpected test URL'], 404);
+        });
 
         config([
             'tax.self_tsp.enabled' => true,
