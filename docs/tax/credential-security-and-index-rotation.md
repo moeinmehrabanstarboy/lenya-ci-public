@@ -1,0 +1,61 @@
+# Tax credential boundary and identifier-index operations
+
+## Current implementation boundary
+
+The taxpayer, fiscal-memory and credential-reference registry stores encrypted identifiers and an encrypted reference to an external secret. It never accepts or stores private-key bytes.
+
+The signing boundary is `App\\Contracts\\Tax\\TaxCredentialProvider`. A provider implementation must sign bytes inside its own HSM/KMS/Secret Manager boundary and may return only the signature bytes or the public certificate. It must never return, log or cache private-key material in application code.
+
+Provider classes are registered in `config/tax.php`:
+
+```php
+'credential_providers' => [
+    // 'provider-id' => App\\Services\\Tax\\Providers\\YourProvider::class,
+],
+```
+
+No provider is enabled by default. This is deliberate: a draft credential reference is not proof that the referenced secret exists, is accessible, matches a certificate, or can sign. The signing service rejects missing providers, non-active credentials, revoked credentials, expired credentials and credentials outside the current tenant/workspace. It also requires an active owner/admin workspace actor before delegating the operation.
+
+The Self-TSP algorithm and signing parameters must be supplied by a protocol adapter only after the current official technical specification is verified. The provider interface does not pick or imply an algorithm.
+
+## Blind-index configuration
+
+The database stores taxpayer identifiers and fiscal-memory identifiers using Laravel encrypted casts. Deterministic plaintext or unkeyed hashes must not be used for uniqueness.
+
+Before using the registry in a deployed environment, configure:
+
+- `TAX_IDENTIFIER_INDEX_CURRENT_VERSION`: the version selected for the current key.
+- `TAX_IDENTIFIER_INDEX_KEYS`: a JSON object mapping every retained key version to an independently managed secret value of at least 32 bytes.
+
+Example shape only; the secret value is intentionally omitted:
+
+```dotenv
+TAX_IDENTIFIER_INDEX_CURRENT_VERSION=v1
+TAX_IDENTIFIER_INDEX_KEYS='{"v1":"<secret-from-host-secret-store>"}'
+```
+
+Keep these values in the host's secret store/environment configuration. Never commit actual values, place them in support tickets, or copy them into application logs. If a valid current key is unavailable, taxpayer or fiscal-memory registration fails closed.
+
+Each digest is HMAC-SHA-256 over the tenant ID, workspace ID, identifier type and trimmed identifier. This limits equality correlation to the same Tenant, Workspace and identifier type. It deliberately does not case-fold or otherwise normalize official identifiers without an authoritative normalization rule.
+
+## Safe key rotation
+
+Use overlapping key versions; never replace the only key in one step.
+
+1. Add the new key version to `TAX_IDENTIFIER_INDEX_KEYS` while retaining the old key.
+2. Set `TAX_IDENTIFIER_INDEX_CURRENT_VERSION` to the new version and deploy the same key map to every application/worker node.
+3. Run `php artisan tax:rebuild-identifier-indexes --batch=100`. The command decrypts existing stored identifiers in memory, adds a digest for every configured key version, and does not output identifiers or secret values.
+4. Confirm the command completed successfully and that application nodes and queue workers have the same key map.
+5. In a separate deployment, remove the old key only after the rebuild has completed for all taxpayer and fiscal-memory records and no old application node remains.
+
+If the command fails on a duplicate digest, a decryption error or a missing key, do not remove the old key and do not bypass the uniqueness check. Investigate the affected record using an authorized, private operational process.
+
+## Credential revocation
+
+Credential revocation is irreversible through the current UI. Only an owner/admin can revoke a credential. The action marks it revoked, records a timestamp and actor, and emits an audit event containing only a fiscal-memory reference, prior status and an allow-listed reason code. A second revocation request is idempotent and does not create a duplicate event.
+
+A new credential reference may be registered as a separate draft record. It is not automatically activated and does not silently replace an existing credential.
+
+## External blockers
+
+No actual HSM/KMS/Secret Manager provider adapter or provider credentials are configured in this repository. No actual certificate match, private-key operation, Self-TSP signing, Sandbox transmission or Production transmission is claimed. Those operations remain disabled until a real provider adapter and the verified current official protocol are supplied.
