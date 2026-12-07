@@ -41,6 +41,7 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
         $this->assertSame('16654900614470', $invoice['payments'][0]['pdt']);
     }
 
+    // These are wire-contract assertions for the historical field inventory, not current issuance rules.
     public function test_table_seven_case_and_documented_field_lengths_are_applied(): void
     {
         $invoice = new TaxMoadianV11InvoiceSchemaNormalizer()->normalize([
