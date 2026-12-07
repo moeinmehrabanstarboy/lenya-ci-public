@@ -1,5 +1,7 @@
 <?php
 
+// CI verification-only marker; no test behavior change.
+
 namespace Tests\Feature\Tax;
 
 use App\Models\Plan;
