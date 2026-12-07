@@ -107,13 +107,13 @@ final class TaxIdentifierBlindIndex
             throw new RuntimeException('Tax identifier blind indexes must be stored inside a database transaction.');
         }
 
-        $workspaceExists = DB::table('workspaces')
+        $workspace = DB::table('workspaces')
             ->where('tenant_id', $tenantId)
             ->where('id', $workspaceId)
             ->lockForUpdate()
-            ->exists();
+            ->first(['id']);
 
-        if (! $workspaceExists) {
+        if (! $workspace) {
             throw new RuntimeException('Tax identifier blind-index workspace scope does not exist.');
         }
 
