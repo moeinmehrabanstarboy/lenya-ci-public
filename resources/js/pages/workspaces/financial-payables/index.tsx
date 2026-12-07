@@ -118,7 +118,23 @@ export default function FinancialPayablesPage() {
         );
     }
 
-    function pay(item: Payable) {
+    async function paymentPayloadFingerprint(payload: string): Promise<string | null> {
+        try {
+            if (!globalThis.crypto?.subtle) {
+                return null;
+            }
+
+            const bytes = new TextEncoder().encode(payload);
+            const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+            return Array.from(new Uint8Array(digest), (byte) =>
+                byte.toString(16).padStart(2, '0'),
+            ).join('');
+        } catch {
+            return null;
+        }
+    }
+
+    async function pay(item: Payable) {
         const accountId = accounts[item.id] ?? '';
         const amount = amounts[item.id] ?? item.remaining;
         const exchangeRate = paymentRates[item.id] ?? '';
@@ -128,22 +144,66 @@ export default function FinancialPayablesPage() {
             return;
         }
 
-        // Reuse the same key for the same payment payload after an ambiguous
-        // network/response failure. A changed payload gets a distinct key.
+        setBusy(item.id);
+
         const payloadSignature = JSON.stringify({
             amount,
             financialAccountId: Number(accountId),
             exchangeRate,
             note,
         });
+        const signatureHash = await paymentPayloadFingerprint(payloadSignature);
         const attempts = paymentAttempts.current[item.id] ?? {};
-        const idempotencyKey = attempts[payloadSignature] ?? requestKey();
+        const sessionKey =
+            'lenya:financial-payable-payment:' + props.workspace.id + ':' + item.id;
+
+        let storedAttempt: { signatureHash: string; idempotencyKey: string } | null = null;
+        if (signatureHash !== null && typeof window !== 'undefined') {
+            try {
+                const rawAttempt = window.sessionStorage.getItem(sessionKey);
+                if (rawAttempt) {
+                    const parsed: unknown = JSON.parse(rawAttempt);
+                    if (
+                        typeof parsed === 'object' &&
+                        parsed !== null &&
+                        'signatureHash' in parsed &&
+                        'idempotencyKey' in parsed &&
+                        typeof parsed.signatureHash === 'string' &&
+                        typeof parsed.idempotencyKey === 'string'
+                    ) {
+                        storedAttempt = {
+                            signatureHash: parsed.signatureHash,
+                            idempotencyKey: parsed.idempotencyKey,
+                        };
+                    }
+                }
+            } catch {
+                storedAttempt = null;
+            }
+        }
+
+        const idempotencyKey =
+            signatureHash !== null &&
+            storedAttempt?.signatureHash === signatureHash
+                ? storedAttempt.idempotencyKey
+                : attempts[payloadSignature] ?? requestKey();
+
         paymentAttempts.current[item.id] = {
             ...attempts,
             [payloadSignature]: idempotencyKey,
         };
 
-        setBusy(item.id);
+        if (signatureHash !== null && typeof window !== 'undefined') {
+            try {
+                window.sessionStorage.setItem(
+                    sessionKey,
+                    JSON.stringify({ signatureHash, idempotencyKey }),
+                );
+            } catch {
+                // In-memory retry protection remains available when storage is blocked.
+            }
+        }
+
         router.post(
             '/workspaces/' +
                 props.workspace.id +
@@ -161,6 +221,13 @@ export default function FinancialPayablesPage() {
                 preserveScroll: true,
                 onSuccess: () => {
                     delete paymentAttempts.current[item.id];
+                    if (typeof window !== 'undefined') {
+                        try {
+                            window.sessionStorage.removeItem(sessionKey);
+                        } catch {
+                            // The server accepted the payment; storage cleanup is best-effort.
+                        }
+                    }
                     setNotice('پرداخت بدهی ' + item.number + ' ثبت شد.');
                 },
                 onError: () =>
