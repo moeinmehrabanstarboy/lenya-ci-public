@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     private const UPDATE_TRIGGER = 'tax_outbox_assignments_no_update';
+
     private const DELETE_TRIGGER = 'tax_outbox_assignments_no_delete';
 
     public function up(): void
