@@ -629,3 +629,15 @@ Continue non-Moadian implementation review of payroll reports/disbursements, ban
 - The remaining financial cash movement subqueries aggregate payment rows grouped by journal entry/account; each payment is individually journaled. Displayed cash balances are summed separately with Decimal in PHP.
 - Cheque weighted-day offsets remain SQL date/weighted-average expressions; exact monetary totals are accumulated with Decimal. Final SQLite/MySQL comparison is still pending by request.
 - No tests, static checks or CI validation have been run in this implementation phase.
+## Implementation status — privacy, accessibility and final workflow gating — 2026-12-07 UTC
+
+- 01239aa: cheque reminder inbox reads now enforce payroll compensation visibility and reminder/cheque branch equality.
+- 0be2501: reminder delivery now applies payroll view/compensation permission and salary-linked branch access before creating inbox items.
+- ad318f9: payroll section controls now have accessible control-to-panel relationships.
+- d147d75: weighted maturity row ordering remains deterministic.
+- ae97e27: cheque-aging CSV formula protection handles Unicode whitespace and text prefixes without altering numeric negatives.
+- 0e4fd1c: posted payroll correction timestamps are converted from storage timezone to Workspace timezone.
+- c6c7ba5: payment-gateway workflow skips Draft PR execution until ready_for_review; f3c72cd removes mission-branch auto-trigger from backup/restore rehearsal.
+- Earlier `tests`, `operations-mysql`, and `security-audit` workflow runs failed on older source SHAs before the test-deferral gate was completed. These failures have not been investigated yet and are reserved for the final validation stage.
+- No tests/build/lint/migrations/CI were executed on current HEAD. The deferral remains intentional.
+
