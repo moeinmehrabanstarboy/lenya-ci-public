@@ -1,5 +1,7 @@
 <?php
 
+// CI verification marker only; no runtime behavior change.
+
 namespace App\Services\Tax;
 
 use Illuminate\Database\Query\Builder;
