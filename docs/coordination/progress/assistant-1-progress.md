@@ -645,3 +645,9 @@ Continue non-Moadian implementation review of payroll reports/disbursements, ban
 - e315d76 removes the mission branch from automatic push triggers for `assistant1-non-moadian-review`; that comprehensive SQLite/MySQL suite is now manual-dispatch only.
 - A run on old SHA `0be2501c0db20a30b37df13a470d1fda1d6851a5` started before the trigger was removed and cannot be cancelled through available GitHub controls. It is not evidence for the current branch.
 - All known automatic CI/test triggers for this workstream have now been gated or removed. No test suite was deliberately started by this continuation.
+## Official statutory source update — 2026-12-07 UTC
+
+- Located the Social Security Organization's official 1405 wage/insurance page: `https://tamin.ir/news/item/197716` (published 1405/02/08, updated 1405/02/10; article code 197716).
+- Reviewed the two attachments that are readable from the official Tamin host: the 207-page occupation-specific fixed-wage schedule (`726824`) and the 17-page activity guide (`726823`). They are scoped to listed activities/occupations and cannot be generalized as a universal wage rule.
+- The main circular attachment (`726293`) is listed by the official page but could not be retrieved by the current research tool. The general Ministry of Labour wage circular and 1405 salary-tax circular still need full authoritative review.
+- `docs/payroll/statutory-rules.md` was updated. No statutory figure was activated or written to production rule defaults; attendance/leave/overtime/partial-period assumptions remain blocked pending source evidence and owner approval.
