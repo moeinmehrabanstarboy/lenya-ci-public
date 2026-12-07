@@ -10,16 +10,16 @@ use App\Models\PayrollRun;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Services\Payroll\CreatePayrollPeriod;
 use App\Services\Payroll\CreatePayrollRun;
-use App\Services\Audit\RecordAuditEvent;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use InvalidArgumentException;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Tests\TestCase;
 
 class PayrollPeriodAndRunCreationTest extends TestCase
