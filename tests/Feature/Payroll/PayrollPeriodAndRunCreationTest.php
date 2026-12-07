@@ -4,9 +4,9 @@ namespace Tests\Feature\Payroll;
 
 use App\Models\AuditEvent;
 use App\Models\Branch;
-use App\Models\Plan;
 use App\Models\PayrollPeriod;
 use App\Models\PayrollRun;
+use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
