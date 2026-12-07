@@ -4,9 +4,10 @@ namespace Tests\Feature\Tax;
 
 use App\Models\Plan;
 use App\Models\TaxFiscalMemory;
-use App\Models\TaxInvoiceDocument;
 use App\Models\TaxpayerProfile;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Tax\CreateTaxInvoiceDocument;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -393,7 +394,7 @@ class TaxInvoiceDocumentTest extends TestCase
     }
 
     /**
-     * @return array{User, \App\Models\Tenant, \App\Models\Workspace}
+     * @return array{User, Tenant, Workspace}
      */
     public function test_document_rejects_a_fiscal_memory_owned_by_another_tenant(): void
     {
@@ -462,8 +463,8 @@ class TaxInvoiceDocumentTest extends TestCase
 
     private function createTaxpayer(
         User $owner,
-        \App\Models\Tenant $tenant,
-        \App\Models\Workspace $workspace,
+        Tenant $tenant,
+        Workspace $workspace,
         string $identifier,
     ): TaxpayerProfile {
         return TaxpayerProfile::query()->create([
