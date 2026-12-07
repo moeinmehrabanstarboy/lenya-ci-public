@@ -41,6 +41,12 @@ final class TaxCredentialSigningService
         string $algorithm,
         array $parameters = [],
     ): string {
+        if (! (bool) config('tax.protocol.signing_enabled', false)) {
+            throw new RuntimeException(
+                'Tax protocol signing is disabled until the official contract and provider adapter are verified.',
+            );
+        }
+
         if (trim($algorithm) === '') {
             throw new RuntimeException('A verified tax protocol signing algorithm is required.');
         }
