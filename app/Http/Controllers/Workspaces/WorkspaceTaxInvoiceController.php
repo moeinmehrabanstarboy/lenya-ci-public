@@ -116,6 +116,9 @@ final class WorkspaceTaxInvoiceController extends Controller
 
         $fiscalMemories = TaxFiscalMemory::query()
             ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('status', 'active')
+            ->whereNotNull('verified_by')
+            ->whereNotNull('verified_at')
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
             ->with([
                 'taxpayerProfile:id,seller_legal_name',
