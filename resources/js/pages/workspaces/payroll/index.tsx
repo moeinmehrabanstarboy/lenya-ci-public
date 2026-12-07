@@ -84,6 +84,8 @@ type RuleSet = {
     sourceAuthority: string | null;
     sourceReference: string | null;
     status: string;
+    reviewedBy: string | null;
+    reviewedAt: string | null;
 };
 type ChartAccount = {
     id: number;
@@ -1769,6 +1771,16 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             · سند:{' '}
                                             {rule.sourceReference ?? 'ثبت‌نشده'}
                                         </p>
+                                        {rule.status === 'active' ? (
+                                            <p className="text-xs text-muted-foreground">
+                                                تأییدکننده: {rule.reviewedBy ?? 'ثبت‌نشده'}
+                                                {' · '}
+                                                زمان تأیید:{' '}
+                                                {rule.reviewedAt
+                                                    ? new Date(rule.reviewedAt).toLocaleString('fa-IR')
+                                                    : 'ثبت‌نشده'}
+                                            </p>
+                                        ) : null}
                                         {canManage &&
                                         rule.status === 'draft' ? (
                                             <Button
