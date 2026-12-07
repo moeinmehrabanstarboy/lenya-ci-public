@@ -251,7 +251,6 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         return [$submissionId, $claim, (string) $memory->fiscal_memory_identifier, (string) $submission->invoice_uid];
     }
 
-
     public function test_reconciliation_failure_keeps_quarantine_and_applies_polling_backoff(): void
     {
         [$owner, , $workspace] = $this->business();
@@ -282,7 +281,9 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             {
                 return false;
             }
+
             public function assertKeyMatchesCertificate(string $keyReference, string $certificatePem): void {}
+
             public function sign(string $keyReference, string $algorithm, string $message): string
             {
                 return 'unused';
