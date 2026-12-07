@@ -169,6 +169,104 @@ final class ChequeManagementService
     }
 
     /**
+     * Hide cheque instruments that are linked to salary payables unless the
+     * actor has compensation visibility for every linked salary payable.
+     *
+     * @param  list<int>|null  $payrollBranchScope
+     */
+    private function constrainPayrollChequeVisibility($query, ?array $payrollBranchScope, string $chequeAlias = 'financial_cheques'): void
+    {
+        if ($payrollBranchScope === null) {
+            return;
+        }
+
+        $query->whereNotExists(function ($subQuery) use ($payrollBranchScope, $chequeAlias): void {
+            $subQuery->selectRaw('1')
+                ->from('financial_payables as restricted_primary_payables')
+                ->whereColumn('restricted_primary_payables.tenant_id', $chequeAlias.'.tenant_id')
+                ->whereColumn('restricted_primary_payables.workspace_id', $chequeAlias.'.workspace_id')
+                ->whereColumn('restricted_primary_payables.id', $chequeAlias.'.payable_id')
+                ->whereNotNull('restricted_primary_payables.payroll_slip_id');
+
+            if ($payrollBranchScope !== []) {
+                $subQuery->where(function ($scopeQuery) use ($payrollBranchScope): void {
+                    $scopeQuery->whereNull('restricted_primary_payables.branch_id')
+                        ->orWhereNotIn('restricted_primary_payables.branch_id', $payrollBranchScope);
+                });
+            }
+        });
+
+        $query->whereNotExists(function ($subQuery) use ($payrollBranchScope, $chequeAlias): void {
+            $subQuery->selectRaw('1')
+                ->from('financial_cheque_settlement_allocations as restricted_allocations')
+                ->join('financial_payables as restricted_allocation_payables', function ($join): void {
+                    $join->on('restricted_allocation_payables.id', '=', 'restricted_allocations.payable_id')
+                        ->on('restricted_allocation_payables.tenant_id', '=', 'restricted_allocations.tenant_id')
+                        ->on('restricted_allocation_payables.workspace_id', '=', 'restricted_allocations.workspace_id');
+                })
+                ->whereColumn('restricted_allocations.tenant_id', $chequeAlias.'.tenant_id')
+                ->whereColumn('restricted_allocations.workspace_id', $chequeAlias.'.workspace_id')
+                ->whereColumn('restricted_allocations.cheque_id', $chequeAlias.'.id')
+                ->where('restricted_allocations.document_type', 'payable')
+                ->whereNotNull('restricted_allocation_payables.payroll_slip_id');
+
+            if ($payrollBranchScope !== []) {
+                $subQuery->where(function ($scopeQuery) use ($payrollBranchScope): void {
+                    $scopeQuery->whereNull('restricted_allocation_payables.branch_id')
+                        ->orWhereNotIn('restricted_allocation_payables.branch_id', $payrollBranchScope);
+                });
+            }
+        });
+    }
+
+    /**
+     * Verify the linked salary documents for one cheque before a read or
+     * mutation. This also covers multi-allocation cheques whose legacy
+     * primary document is a supplier payable.
+     *
+     * @param  list<int>|null  $payrollBranchScope
+     */
+    private function assertChequePayrollAccess(
+        int $tenantId,
+        int $workspaceId,
+        object $cheque,
+        ?array $payrollBranchScope,
+    ): void {
+        if ($payrollBranchScope === null) {
+            return;
+        }
+
+        if (($cheque->payable_id ?? null) !== null) {
+            $payable = DB::table('financial_payables')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $cheque->payable_id)
+                ->first(['branch_id', 'payroll_slip_id']);
+
+            if ($payable) {
+                $this->assertPayrollPayableAccess($payable, $payrollBranchScope);
+            }
+        }
+
+        $salaryAllocations = DB::table('financial_cheque_settlement_allocations as allocations')
+            ->join('financial_payables as payables', function ($join): void {
+                $join->on('payables.id', '=', 'allocations.payable_id')
+                    ->on('payables.tenant_id', '=', 'allocations.tenant_id')
+                    ->on('payables.workspace_id', '=', 'allocations.workspace_id');
+            })
+            ->where('allocations.tenant_id', $tenantId)
+            ->where('allocations.workspace_id', $workspaceId)
+            ->where('allocations.cheque_id', $cheque->id)
+            ->where('allocations.document_type', 'payable')
+            ->whereNotNull('payables.payroll_slip_id')
+            ->get(['payables.branch_id', 'payables.payroll_slip_id']);
+
+        foreach ($salaryAllocations as $payable) {
+            $this->assertPayrollPayableAccess($payable, $payrollBranchScope);
+        }
+    }
+
+    /**
      * Cheque documents may be denominated in a foreign currency while the
      * settlement bank account is denominated in either that currency or the
      * workspace base currency. The shared payable/receivable services post the
@@ -232,7 +330,8 @@ final class ChequeManagementService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->when($branchScope !== null, fn ($q) => $q->whereIn('branch_id', $branchScope));
-        if (! empty($filters['search'])) {
+        $this->constrainPayrollChequeVisibility($query, $payrollBranchScope);
+        if (! empty($filters['search']))
             $search = trim((string) $filters['search']);
             $query->where(function ($nested) use ($search): void {
                 $nested->where('cheque_number', 'like', '%'.$search.'%')
@@ -847,7 +946,7 @@ final class ChequeManagementService
 
     public function agingData(int $workspaceId, User $actor): array
     {
-        [$tenant, $workspace, $branchScope, $canManage] = $this->scope($workspaceId, $actor);
+        [$tenant, $workspace, $branchScope, $canManage, $payrollBranchScope] = $this->scope($workspaceId, $actor);
         $workingCalendar = $this->workingCalendarPayload($tenant, $workspace, $branchScope, $canManage);
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
@@ -867,6 +966,7 @@ final class ChequeManagementService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->tap(fn ($query) => $this->constrainPayrollChequeVisibility($query, $payrollBranchScope))
             ->whereIn('status', ['registered', 'deposited', 'issued', 'returned'])
             ->select(['direction', 'currency', 'status'])
             ->selectRaw(
@@ -911,6 +1011,7 @@ final class ChequeManagementService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->tap(fn ($query) => $this->constrainPayrollChequeVisibility($query, $payrollBranchScope))
             ->whereIn('status', ['registered', 'deposited', 'issued'])
             ->where('amount', '>', 0)
             ->select(['direction', 'currency'])
@@ -952,6 +1053,7 @@ final class ChequeManagementService
                 $tenant,
                 $workspace,
                 $branchScope,
+                $payrollBranchScope,
                 $today,
                 $workingCalendar,
             ),
@@ -1122,6 +1224,7 @@ final class ChequeManagementService
         object $tenant,
         Workspace $workspace,
         ?array $branchScope,
+        ?array $payrollBranchScope,
         string $asOf,
         array $calendar,
     ): array {
@@ -1131,6 +1234,7 @@ final class ChequeManagementService
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
             ->whereIn('status', ['registered', 'deposited', 'issued']);
 
+        $this->constrainPayrollChequeVisibility($baseQuery, $payrollBranchScope);
         $totalCount = (clone $baseQuery)->count();
         $cheques = (clone $baseQuery)
             ->orderBy('due_date')
@@ -1704,9 +1808,9 @@ final class ChequeManagementService
 
     public function transition(int $workspaceId, int $chequeId, User $actor, string $nextStatus, ?string $note = null): void
     {
-        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
+        [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor, true);
 
-        DB::transaction(function () use ($tenant, $workspace, $chequeId, $actor, $nextStatus, $note, $branchScope): void {
+        DB::transaction(function () use ($tenant, $workspace, $chequeId, $actor, $nextStatus, $note, $branchScope, $payrollBranchScope): void {
             $cheque = DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1716,6 +1820,7 @@ final class ChequeManagementService
 
             abort_unless($cheque, 404);
             $this->assertBranchScope($cheque->branch_id === null ? null : (int) $cheque->branch_id, $branchScope);
+            $this->assertChequePayrollAccess((int) $tenant->getKey(), (int) $workspace->getKey(), $cheque, $payrollBranchScope);
             $direction = (string) $cheque->direction;
             $allowed = self::TRANSITIONS[$direction][$cheque->status] ?? [];
             if (! in_array($nextStatus, $allowed, true)) {
@@ -1749,7 +1854,7 @@ final class ChequeManagementService
         string $transferType,
         ?string $note = null,
     ): int {
-        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
+        [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor, true);
 
         return DB::transaction(function () use (
             $tenant,
@@ -1771,6 +1876,7 @@ final class ChequeManagementService
 
             abort_unless($cheque, 404);
             $this->assertBranchScope($cheque->branch_id === null ? null : (int) $cheque->branch_id, $branchScope);
+            $this->assertChequePayrollAccess((int) $tenant->getKey(), (int) $workspace->getKey(), $cheque, $payrollBranchScope);
 
             $incomingTransferAllowed = $cheque->direction === 'incoming'
                 && in_array($cheque->status, ['registered', 'deposited'], true);
@@ -1902,6 +2008,7 @@ final class ChequeManagementService
                 $cheque->branch_id === null ? null : (int) $cheque->branch_id,
                 $branchScope,
             );
+            $this->assertChequePayrollAccess((int) $tenant->getKey(), (int) $workspace->getKey(), $cheque, $payrollBranchScope);
 
             $expectedStatus = $cheque->direction === 'incoming' ? 'deposited' : 'issued';
             if ($cheque->status !== $expectedStatus) {
@@ -2159,6 +2266,7 @@ final class ChequeManagementService
 
             abort_unless($cheque, 404);
             $this->assertBranchScope($cheque->branch_id === null ? null : (int) $cheque->branch_id, $branchScope);
+            $this->assertChequePayrollAccess((int) $tenant->getKey(), (int) $workspace->getKey(), $cheque, $payrollBranchScope);
             $expectedStatus = $cheque->direction === 'incoming' ? 'deposited' : 'issued';
             if ($cheque->status === 'cleared') {
                 throw ValidationException::withMessages(['cheque' => 'این چک قبلاً تسویه و در دفترکل ثبت شده است.']);
@@ -2323,8 +2431,9 @@ final class ChequeManagementService
                 $cheque->branch_id === null ? null : (int) $cheque->branch_id,
                 $branchScope,
             );
+            $this->assertChequePayrollAccess((int) $tenant->getKey(), (int) $workspace->getKey(), $cheque, $payrollBranchScope);
 
-            if ($cheque->status !== 'cleared') {
+            if ($cheque->status !== 'cleared')
                 throw ValidationException::withMessages([
                     'cheque' => 'فقط چک تسویه‌شده قابل برگشت حسابداری است.',
                 ]);
@@ -2780,7 +2889,7 @@ final class ChequeManagementService
 
     public function remindersPageData(int $workspaceId, User $actor): array
     {
-        [$tenant, $workspace, $branchScope, $canManage] = $this->scope($workspaceId, $actor);
+        [$tenant, $workspace, $branchScope, $canManage, $payrollBranchScope] = $this->scope($workspaceId, $actor);
 
         $reminders = DB::table('financial_cheque_reminders as reminders')
             ->join('financial_cheques as cheques', function ($join): void {
@@ -2790,8 +2899,9 @@ final class ChequeManagementService
             })
             ->where('reminders.tenant_id', $tenant->getKey())
             ->where('reminders.workspace_id', $workspace->getKey())
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('reminders.branch_id', $branchScope))
-            ->orderBy('reminders.remind_on')
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('reminders.branch_id', $branchScope));
+        $this->constrainPayrollChequeVisibility($reminders, $payrollBranchScope, 'cheques');
+        $reminders->orderBy('reminders.remind_on')
             ->orderBy('reminders.id')
             ->limit(200)
             ->get([
@@ -2836,11 +2946,17 @@ final class ChequeManagementService
                     ->on('reminders.tenant_id', '=', 'inbox.tenant_id')
                     ->on('reminders.workspace_id', '=', 'inbox.workspace_id');
             })
+            ->join('financial_cheques as cheques', function ($join): void {
+                $join->on('cheques.id', '=', 'reminders.cheque_id')
+                    ->on('cheques.tenant_id', '=', 'reminders.tenant_id')
+                    ->on('cheques.workspace_id', '=', 'reminders.workspace_id');
+            })
             ->where('inbox.tenant_id', $tenant->getKey())
             ->where('inbox.workspace_id', $workspace->getKey())
             ->where('inbox.recipient_user_id', $actor->getKey())
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('reminders.branch_id', $branchScope))
-            ->orderByDesc('inbox.created_at')
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('reminders.branch_id', $branchScope));
+        $this->constrainPayrollChequeVisibility($inbox, $payrollBranchScope, 'cheques');
+        $inbox->orderByDesc('inbox.created_at')
             ->limit(100)
             ->get([
                 'inbox.id',
@@ -2862,11 +2978,13 @@ final class ChequeManagementService
             ])
             ->all();
 
-        $openCheques = DB::table('financial_cheques')
+        $openChequesQuery = DB::table('financial_cheques')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('status', ['registered', 'deposited', 'issued', 'returned'])
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
+        $this->constrainPayrollChequeVisibility($openChequesQuery, $payrollBranchScope);
+        $openCheques = $openChequesQuery
             ->orderBy('due_date')
             ->orderBy('cheque_number')
             ->limit(200)
@@ -2913,7 +3031,7 @@ final class ChequeManagementService
         string $remindOn,
         ?string $note = null,
     ): int {
-        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
+        [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor, true);
 
         try {
             $remindDate = Carbon::createFromFormat('!Y-m-d', $remindOn);
@@ -2941,7 +3059,7 @@ final class ChequeManagementService
             ]);
         }
 
-        return DB::transaction(function () use ($tenant, $workspace, $branchScope, $chequeId, $actor, $remindOn, $note): int {
+        return DB::transaction(function () use ($tenant, $workspace, $branchScope, $payrollBranchScope, $chequeId, $actor, $remindOn, $note): int {
             $cheque = DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2951,6 +3069,7 @@ final class ChequeManagementService
 
             abort_unless($cheque, 404);
             $this->assertBranchScope($cheque->branch_id === null ? null : (int) $cheque->branch_id, $branchScope);
+            $this->assertChequePayrollAccess((int) $tenant->getKey(), (int) $workspace->getKey(), $cheque, $payrollBranchScope);
 
             if (! in_array((string) $cheque->status, ['registered', 'deposited', 'issued', 'returned'], true)) {
                 throw ValidationException::withMessages([
@@ -3022,9 +3141,9 @@ final class ChequeManagementService
             ]);
         }
 
-        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor, true);
+        [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor, true);
 
-        DB::transaction(function () use ($tenant, $workspace, $branchScope, $reminderId, $actor, $nextStatus): void {
+        DB::transaction(function () use ($tenant, $workspace, $branchScope, $payrollBranchScope, $reminderId, $actor, $nextStatus): void {
             $reminder = DB::table('financial_cheque_reminders')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -3037,8 +3156,15 @@ final class ChequeManagementService
                 $reminder->branch_id === null ? null : (int) $reminder->branch_id,
                 $branchScope,
             );
+            $cheque = DB::table('financial_cheques')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $reminder->cheque_id)
+                ->first();
+            abort_unless($cheque, 404);
+            $this->assertChequePayrollAccess((int) $tenant->getKey(), (int) $workspace->getKey(), $cheque, $payrollBranchScope);
 
-            if ($reminder->status !== 'pending') {
+            if ($reminder->status !== 'pending')
                 throw ValidationException::withMessages([
                     'status' => 'فقط یادآوری در انتظار قابل تکمیل یا لغو است.',
                 ]);
@@ -3138,7 +3264,7 @@ final class ChequeManagementService
 
     public function printData(int $workspaceId, int $chequeId, User $actor): array
     {
-        [$tenant, $workspace, $branchScope] = $this->scope($workspaceId, $actor);
+        [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor);
 
         $cheque = DB::table('financial_cheques')
             ->where('tenant_id', $tenant->getKey())
@@ -3157,6 +3283,7 @@ final class ChequeManagementService
             $cheque->branch_id === null ? null : (int) $cheque->branch_id,
             $branchScope,
         );
+        $this->assertChequePayrollAccess((int) $tenant->getKey(), (int) $workspace->getKey(), $cheque, $payrollBranchScope);
 
         $branchName = $cheque->branch_id === null
             ? null
