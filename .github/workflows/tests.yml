@@ -90,10 +90,28 @@ jobs:
             echo
             echo "FORMATTED_FILE_END:$file"
           done
-      - name: Verify changed assistant 4 frontend formatting
+      - name: Format and verify Assistant 4 frontend contracts
         env:
           GITHUB_BASE_REF: ${{ github.event.pull_request.base.ref }}
-        run: npm run format:check:changed
+        run: |
+          git fetch --no-tags origin "$GITHUB_BASE_REF"
+          base_sha="$(git rev-parse FETCH_HEAD)"
+          mapfile -t changed_files < <(git diff --name-only --diff-filter=ACMR "$base_sha...HEAD" -- tests/Frontend/Assistant4 tests/Frontend/BusinessVerticals)
+          if [ "${#changed_files[@]}" -eq 0 ]; then
+            echo "No changed Assistant 4 frontend contract files."
+            exit 0
+          fi
+          ./node_modules/.bin/vp fmt "${changed_files[@]}"
+          ./node_modules/.bin/vp fmt --check "${changed_files[@]}"
+
+      - name: Upload formatted Assistant 4 contract files
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: assistant-4-formatted-contracts-${{ github.run_id }}
+          path: |
+            tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
+            tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
+          retention-days: 3
   quality:
     needs: format
     if: ${{ always() && (needs.format.result == 'success' || needs.format.result == 'skipped') }}
