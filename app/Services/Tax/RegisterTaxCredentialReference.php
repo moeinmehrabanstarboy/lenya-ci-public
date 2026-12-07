@@ -25,7 +25,7 @@ final class RegisterTaxCredentialReference
      * @param array{
      *   secret_provider: string,
      *   secret_reference: string,
-     *   public_certificate_fingerprint?: string|null,
+     *   public_certificate_fingerprint: string,
      *   certificate_serial?: string|null,
      *   valid_from?: string|null,
      *   valid_until?: string|null
@@ -71,7 +71,7 @@ final class RegisterTaxCredentialReference
                 ]);
             }
 
-            if ($fingerprint !== null && preg_match('/\A[a-f0-9]{64}\z/', $fingerprint) !== 1) {
+            if ($fingerprint === null || preg_match('/\A[a-f0-9]{64}\z/', $fingerprint) !== 1) {
                 throw ValidationException::withMessages([
                     'public_certificate_fingerprint' => 'اثر انگشت گواهی باید SHA-256 هگزادسیمال ۶۴ کاراکتری باشد.',
                 ]);
