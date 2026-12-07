@@ -407,6 +407,43 @@ class PayrollRuleSetLifecycleTest extends TestCase
         ]);
     }
 
+    public function test_workspace_admin_cannot_activate_statutory_rules_without_owner_approval(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('Payroll owner-only statutory review');
+        app(CurrentTenant::class)->set($tenant);
+
+        $ruleSet = app(CreatePayrollRuleSet::class)->execute($workspace, $owner, [
+            'rule_type' => 'social_insurance',
+            'version' => 'insurance-owner-only-review-denied',
+            'name' => 'قواعد بیمه نیازمند تأیید مالک',
+            'effective_from' => '2026-03-21',
+            'source_authority' => 'سازمان تأمین اجتماعی',
+            'source_reference' => 'PAYROLL-OWNER-ONLY-DENIED',
+            'source_document_date' => '2026-03-21',
+            'source_url' => 'https://tamin.ir/official-rule',
+            'rules' => [
+                'base_salary_insurable' => true,
+                'employee_rate' => '0',
+                'employer_rate' => '0',
+            ],
+        ]);
+
+        $admin = $this->createIndependentReviewer($tenant, $workspace, 'admin');
+
+        try {
+            app(ActivatePayrollRuleSet::class)->execute($workspace, $admin, (int) $ruleSet->getKey());
+            $this->fail('A workspace admin must not activate statutory rules without owner approval.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('reviewed_by', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('payroll_rule_sets', [
+            'id' => $ruleSet->getKey(),
+            'status' => 'draft',
+            'reviewed_by' => null,
+        ]);
+    }
+
     public function test_rule_creator_cannot_activate_own_statutory_rules(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('Payroll self approval prevention');
@@ -442,13 +479,13 @@ class PayrollRuleSetLifecycleTest extends TestCase
         ]);
     }
 
-    private function createIndependentReviewer(Tenant $tenant, Workspace $workspace): User
+    private function createIndependentReviewer(Tenant $tenant, Workspace $workspace, string $role = 'owner'): User
     {
         $reviewer = User::factory()->create();
         $tenant->users()->attach($reviewer->getKey(), ['role' => 'member']);
         $workspace->users()->attach($reviewer->getKey(), [
             'tenant_id' => $tenant->getKey(),
-            'role' => 'admin',
+            'role' => $role,
             'status' => 'active',
         ]);
 
