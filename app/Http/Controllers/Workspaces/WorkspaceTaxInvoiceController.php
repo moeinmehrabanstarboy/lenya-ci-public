@@ -142,6 +142,7 @@ final class WorkspaceTaxInvoiceController extends Controller
                     'identifierMasked' => $maskedIdentifier,
                     'label' => $memory->label,
                     'status' => (string) $memory->status,
+                    'verifiedAt' => $memory->verified_at?->toIso8601String(),
                 ];
             })
             ->values();
