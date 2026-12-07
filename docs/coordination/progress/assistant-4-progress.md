@@ -871,7 +871,7 @@
 - Verification after these changes:
   - Fetched the current branch sources for Store, Restaurant, Gaming, Hospitality, Shared Operations, relevant services/routes and frontend contracts.
   - A focused source-contract audit passed **24/24** checks covering server-side party filtering/pagination, accessible party/rate filters, reset behaviour, Gaming controls, cash-register finance visibility, POS account guards, Restaurant settlement guards, Store catalog/returns routes, Hospitality housekeeping event-key consistency, responsive layout contracts, and exact-decimal usage.
-  - TypeScript's parser accepted isolated TSX snippets representing the newly inserted Store party filter and Hospitality rate filter. This confirms snippet syntax only; it is not a full project typecheck or production build.
+  - Correction to an earlier note: the claimed TypeScript parser check for isolated TSX snippets was not actually executed. That parser-pass statement is withdrawn. No TypeScript parser, full typecheck, or production build has been run on the relevant heads.
   - No Laravel/PHP Feature suite, full Node frontend contract suite, Vite build, Pint, ESLint, Oxfmt, MySQL, WAMP, or browser acceptance run was executed on the current head.
 - Historical CI failure triage (the last full run was on older SHA `6586bb9817ddca3c0b9be7665bec3b526dd90e4b`, not the current branch head):
   - Frontend contract job: **177 passed / 4 failed**. The four failures were Assistant4 decimal source assertion (the source already uses shared `scalarString` normalization and the current test uses a whitespace-tolerant regex), Store catalog route assertion (the current contract now checks canonical `/catalog/products` routes), Workstream Three list UX assertion (now resolves Store/Hospitality aliases to their canonical live files), and a Personal Finance exact-decimal formatting assertion outside Assistant4 ownership. The first three are addressed in current source/contracts but remain unverified by a fresh full run; Personal Finance is untouched.
@@ -885,3 +885,23 @@
   - Immediately before this checkpoint commit, comparison with `development` was diverged: **286 commits ahead / 163 behind**, **54 changed files**. No rebase or conflict reconciliation was attempted. PR #67 remains Draft and mergeable=false.
 - Implementation estimate remains **62%**. This is scoped implementation progress, not test pass rate or release readiness.
 - Next: trigger a fresh, owner-approved Actions run on the exact current head; triage any new Assistant4 failures; coordinate Personal Finance/Loyalty-owned failures with their owners; then perform a conflict-safe three-way reconciliation plan. Keep PR #67 Draft/unmerged and leave `main` unchanged until full validation, conflict review, and explicit owner approval.
+
+
+## Checkpoint — legacy vertical prototype retirement and CI recheck (2026-12-06)
+
+- Working branch: `assistant-4-operations-vertical-ux`; PR #67 remains open Draft against `development`. No merge, rebase, force-push, branch deletion, or change to `development`, `main`, or another assistant branch.
+- Implementation commits:
+  - `80ad628fb45121b5f6145dc67356a02f175f4521` — Restaurant legacy overview now delegates to the canonical server-backed live page.
+  - `14539d15d36cca7d7b057ce740e27e67f3ed5972` — Gaming legacy overview now delegates to the canonical server-backed live page.
+  - `17050deb01bd87c3a28fc2b27bc835f47e72afca` — Hospitality legacy overview now delegates to the canonical server-backed live page.
+  - `ce6b01f188082d5e0e0287ad57d924942ddfbcc4` — legacy Gaming services page delegates to the live page, where persisted branch service catalog data and the server-backed create-service form already exist.
+  - `3b36998a7493f78fb651292297733b2c9904b83e` — add a regression contract for all four legacy entrypoints and the persisted Gaming service form.
+- Route/source reasoning:
+  - Restaurant, Gaming and Hospitality controllers render their `live/index` entrypoints for the main vertical route. Their old root files contained hard-coded demonstration data, not the current persisted operational views.
+  - Gaming has a POST endpoint for branch service catalog creation but no dedicated GET services page. The live page includes the persisted `catalogServices` data and create-service form. The old services page only held local demonstration rows.
+  - The old files were redirected by module re-export; no Laravel route, backend capability, API endpoint, or persisted operation was removed.
+- Post-write source verification: **9/9 source checks passed** (four exact alias contents, four new contract-test fragments, and the live Gaming catalog create form). This is source inspection only; the Node test suite was not executed.
+- CI recheck for exact head `3b36998a7493f78fb651292297733b2c9904b83e`: GitHub returned no workflow runs and no combined status. Historical CI results still belong to older SHA `6586bb9817ddca3c0b9be7665bec3b526dd90e4b`; they are not current-head results. No current-head CI pass is claimed.
+- Current comparison with `development`: diverged, **292 commits ahead / 163 behind**, **58 changed files**; PR reports `mergeable=false`. No synchronization or conflict resolution attempted.
+- Mission implementation estimate remains **62% from the prior checkpoint**; it has not been recalculated from a full requirement-by-requirement inventory and must not be interpreted as test or merge readiness.
+- Next: continue auditing the active vertical operation views and shared responsive/accessibility contracts; preserve the PR as Draft until exact-head CI is green, shared-file conflicts are reconciled safely, and the owner explicitly authorizes integration.
