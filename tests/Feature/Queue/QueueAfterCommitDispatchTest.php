@@ -87,6 +87,43 @@ class QueueAfterCommitDispatchTest extends TestCase
         $this->assertSame(14, $event->expiresAt);
     }
 
+    public function test_recovery_dispatches_do_not_enqueue_duplicate_delivery_jobs_for_the_same_record(): void
+    {
+        config([
+            'queue.default' => 'database',
+            'queue.connections.database.after_commit' => true,
+            'cache.default' => 'array',
+        ]);
+
+        if (! Schema::hasTable('jobs')) {
+            $this->artisan('migrate', ['--force' => true]);
+        }
+
+        DB::table('jobs')->delete();
+
+        try {
+            SendSmsJob::dispatch(701);
+            SendSmsJob::dispatch(701);
+            SendSmsJob::dispatch(702);
+
+            SendWebhookDeliveryJob::dispatch(801);
+            SendWebhookDeliveryJob::dispatch(801);
+            SendWebhookDeliveryJob::dispatch(802);
+
+            ApplySmsDeliveryReportJob::dispatch('provider-message-901');
+            ApplySmsDeliveryReportJob::dispatch('provider-message-901');
+            ApplySmsDeliveryReportJob::dispatch('provider-message-902');
+
+            $this->assertSame(
+                6,
+                DB::table('jobs')->count(),
+                'A duplicate active delivery job must be suppressed while different records remain independently dispatchable.',
+            );
+        } finally {
+            DB::table('jobs')->delete();
+        }
+    }
+
     public function test_all_supported_async_queue_drivers_default_to_after_commit_dispatch(): void
     {
         foreach (['database', 'beanstalkd', 'sqs', 'redis'] as $connection) {
