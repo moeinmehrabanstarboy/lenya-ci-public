@@ -131,17 +131,6 @@ jobs:
       - name: Generate Wayfinder TypeScript definitions
         run: php artisan wayfinder:generate --with-form
 
-      - name: Temporary Self-TSP frontend formatter capture
-        if: github.head_ref == 'assistant-1-moadian-self-tsp' || github.ref_name == 'assistant-1-moadian-self-tsp'
-        run: |
-          npm exec -- vp fmt --write resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx resources/js/pages/workspaces/tax-invoices/index.tsx
-          echo '--- SELF_TSP_FORMATTED_FISCAL_MEMORIES_BASE64 ---'
-          base64 -w 0 resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx
-          echo
-          echo '--- SELF_TSP_FORMATTED_TAX_INVOICES_BASE64 ---'
-          base64 -w 0 resources/js/pages/workspaces/tax-invoices/index.tsx
-          echo
-
       - name: Run static quality checks
         run: composer ci:check:static
 
