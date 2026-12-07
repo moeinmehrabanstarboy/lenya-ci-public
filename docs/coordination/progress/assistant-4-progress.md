@@ -801,3 +801,22 @@
 - Integration readiness remains blocked: comparison with \`development\` is diverged (267 commits ahead, 163 behind; 53 changed files; mergeable state \`dirty\`). Five overlapping paths require deliberate resolution, including \`SharedOperationsService.php\`, the shared audit service, the test workflow and two Operations Feature test files. No synchronization or conflict resolution was attempted; this preserves parallel work.
 - Overall implementation estimate remains **60%**. This is a scope estimate, not a test pass rate or release-readiness claim.
 - Next: run the complete CI matrix on the exact current HEAD; resolve only Assistant 4-owned failures; coordinate the three Loyalty failures with that owner; then prepare a conflict-safe PR reconciliation plan without merging. Keep PR #67 Draft/unmerged and leave \`main\` and \`development\` untouched until authorized.
+
+
+## Checkpoint — Gaming accessibility and finance-view UI gating (2026-12-06)
+
+- Active branch: `assistant-4-operations-vertical-ux`; PR #67 remains Draft against `development`. No merge, rebase, force-push, or branch deletion was performed. `development`, `main`, and other assistant branches were not modified by this checkpoint.
+- Source commits:
+  - `18f64e933d91514039869feb8e5c8df75c9b4e0c`: accessible names for Gaming reservation search/filter, station and tariff selectors, and cancellation/no-show reason.
+  - `c44928a554e5c01524f85ac795df256239648a8b`: equivalent accessible names for Gaming waitlist search/filter, station and tariff selectors, and cancellation reason.
+  - `18b26c8e12c0baeb24a72da7b8b8206e35d6157d`: cash-register panels now render only when `finance.view` is granted. Existing backend read scoping remains authoritative; finance mutation buttons still require `finance.manage`.
+  - `e89dbb8eda0360f7aedc996e3b3d558aaf2ca607`: frontend contract assertions added for all new Gaming accessible names and cash-register visibility gating.
+- Review notes:
+  - The Hospitality housekeeping create-task form, task assignee selector, and inspection-result input already have programmatic labels; no unnecessary UI change was made there.
+  - Shared Operations already returns no shifts, financial accounts, or financial categories for users without `finance.view`. The new UI gate aligns visible panels with this existing fail-closed service contract.
+  - No backend authorization, route, schema, or other assistant-owned code was changed.
+- Source verification: all four updated paths were fetched again from the working branch after commit; the two new contract tests are present. This is source verification only, not a test execution.
+- CI status at source head `e89dbb8eda0360f7aedc996e3b3d558aaf2ca607`: no workflow run or status check was returned at the time of this checkpoint. The prior tracked head `17f975274b06e0867c05e9dda3c01e15aafaada3` had payment-gateway successful, while tests, operations-mysql, and security-audit were cancelled. No fresh suite pass is claimed. Project instruction to hold comprehensive CI until Feature Freeze remains in force.
+- Current comparison with `development`: diverged, 272 commits ahead and 163 behind; integration/conflict reconciliation remains blocked and is not attempted.
+- Updated implementation estimate: **61%**. This is scope completion only, not test pass rate, merge readiness, or production readiness.
+- Next: continue the scoped audit of Store POS/returns, Restaurant billing/payment controls, and remaining vertical UX/security contracts. Keep PR #67 Draft/unmerged until Feature Freeze, exact-head CI is green, shared-file conflicts are reconciled, and the owner authorizes integration.
