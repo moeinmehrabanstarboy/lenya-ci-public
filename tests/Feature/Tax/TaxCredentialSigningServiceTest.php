@@ -442,7 +442,7 @@ final class FakeTaxCredentialProvider implements TaxCredentialProvider
 
     public ?string $receivedSecretReference = null;
 
-    public ?\\Closure $duringSign = null;
+    public ?\Closure $duringSign = null;
 
     public function __construct(private readonly string $certificate) {}
 
