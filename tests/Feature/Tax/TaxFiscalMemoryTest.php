@@ -208,6 +208,70 @@ class TaxFiscalMemoryTest extends TestCase
         $this->assertArrayNotHasKey('certificate_pem', $reloaded->toArray());
     }
 
+    public function test_tax_credential_key_material_is_immutable_after_registration(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $memoryId = $this->createMemory($owner, $workspace);
+
+        $credential = TaxCredential::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'tax_fiscal_memory_id' => $memoryId,
+            'version' => 1,
+            'provider_key' => 'test-hsm',
+            'key_reference' => 'hsm-test://taxpayer/immutable-key',
+            'certificate_pem' => 'public-certificate-immutable',
+            'certificate_fingerprint' => str_repeat('f', 64),
+            'certificate_serial' => 'IMMUTABLE-SERIAL',
+            'certificate_valid_from' => now()->subDay(),
+            'certificate_valid_until' => now()->addYear(),
+            'status' => 'active',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        try {
+            DB::table('tax_credentials')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $credential->getKey())
+                ->update(['certificate_pem' => 'replaced-public-certificate']);
+            $this->fail('A registered credential certificate must be immutable.');
+        } catch (QueryException) {
+            $this->assertSame(
+                'public-certificate-immutable',
+                TaxCredential::query()->findOrFail($credential->getKey())->certificate_pem,
+            );
+        }
+
+        $this->expectException(QueryException::class);
+
+        DB::table('tax_credentials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $credential->getKey())
+            ->update(['key_reference' => 'hsm-test://attacker/replaced-key']);
+    }
+
+    public function test_tax_fiscal_memory_identity_and_profile_binding_are_immutable(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $memoryId = $this->createMemory($owner, $workspace);
+
+        $otherProfileId = $this->createProfile(
+            $owner,
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+        );
+
+        $this->expectException(QueryException::class);
+
+        DB::table('tax_fiscal_memories')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $memoryId)
+            ->update(['tax_profile_id' => $otherProfileId]);
+    }
+
     public function test_default_tax_credential_provider_is_unavailable_and_cannot_sign(): void
     {
         $provider = app(TaxCredentialKeyProvider::class);
