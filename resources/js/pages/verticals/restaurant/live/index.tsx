@@ -1121,7 +1121,7 @@ export default function RestaurantLiveOperations() {
     return (
         <>
             <Head title={pageTitle + ' | ' + workspace.name + ' | لنیا'} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8 [&_input:focus-visible]:outline-none [&_input:focus-visible]:ring-2 [&_input:focus-visible]:ring-ring [&_input:focus-visible]:ring-offset-2 [&_select:focus-visible]:outline-none [&_select:focus-visible]:ring-2 [&_select:focus-visible]:ring-ring [&_select:focus-visible]:ring-offset-2">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
