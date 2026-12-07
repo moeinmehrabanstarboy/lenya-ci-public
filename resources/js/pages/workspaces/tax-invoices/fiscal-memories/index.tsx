@@ -121,7 +121,10 @@ export default function FiscalMemoriesPage(props: Props) {
         );
     }
 
-    function reviewMemory(memoryId: number, action: 'submit-for-review' | 'approve') {
+    function reviewMemory(
+        memoryId: number,
+        action: 'submit-for-review' | 'approve',
+    ) {
         router.post(
             '/workspaces/' +
                 props.workspace.id +
@@ -383,29 +386,45 @@ export default function FiscalMemoriesPage(props: Props) {
                                                 </span>
                                             </div>
                                         </div>
-                                        {(props.canManage && memory.status === 'draft') ||
-                                        (props.canReview && memory.status === 'pending_review') ? (
+                                        {(props.canManage &&
+                                            memory.status === 'draft') ||
+                                        (props.canReview &&
+                                            memory.status ===
+                                                'pending_review') ? (
                                             <div className="flex flex-wrap gap-2">
-                                                {props.canManage && memory.status === 'draft' && (
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        onClick={() =>
-                                                            reviewMemory(memory.id, 'submit-for-review')
-                                                        }
-                                                    >
-                                                        ارسال برای بررسی داخلی
-                                                    </Button>
-                                                )}
-                                                {props.canReview && memory.status === 'pending_review' && (
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        onClick={() => reviewMemory(memory.id, 'approve')}
-                                                    >
-                                                        تأیید داخلی حافظه
-                                                    </Button>
-                                                )}
+                                                {props.canManage &&
+                                                    memory.status ===
+                                                        'draft' && (
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                reviewMemory(
+                                                                    memory.id,
+                                                                    'submit-for-review',
+                                                                )
+                                                            }
+                                                        >
+                                                            ارسال برای بررسی
+                                                            داخلی
+                                                        </Button>
+                                                    )}
+                                                {props.canReview &&
+                                                    memory.status ===
+                                                        'pending_review' && (
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                reviewMemory(
+                                                                    memory.id,
+                                                                    'approve',
+                                                                )
+                                                            }
+                                                        >
+                                                            تأیید داخلی حافظه
+                                                        </Button>
+                                                    )}
                                             </div>
                                         ) : null}
 
@@ -485,18 +504,29 @@ export default function FiscalMemoriesPage(props: Props) {
                                                                                 credential.status}
                                                                         </td>
                                                                         <td className="p-2">
-                                                                            {props.canReview && credential.status === 'pending_review' ? (
+                                                                            {props.canReview &&
+                                                                            credential.status ===
+                                                                                'pending_review' ? (
                                                                                 <Button
                                                                                     type="button"
                                                                                     size="sm"
                                                                                     onClick={() =>
-                                                                                        approveCredential(memory.id, credential.id)
+                                                                                        approveCredential(
+                                                                                            memory.id,
+                                                                                            credential.id,
+                                                                                        )
                                                                                     }
                                                                                 >
-                                                                                    تأیید داخلی اعتبارنامه
+                                                                                    تأیید
+                                                                                    داخلی
+                                                                                    اعتبارنامه
                                                                                 </Button>
                                                                             ) : props.canManage &&
-                                                                              !['disabled', 'revoked', 'superseded'].includes(
+                                                                              ![
+                                                                                  'disabled',
+                                                                                  'revoked',
+                                                                                  'superseded',
+                                                                              ].includes(
                                                                                   credential.status,
                                                                               ) ? (
                                                                                 <Button
@@ -506,18 +536,24 @@ export default function FiscalMemoriesPage(props: Props) {
                                                                                     onClick={() =>
                                                                                         router.post(
                                                                                             '/workspaces/' +
-                                                                                                props.workspace.id +
+                                                                                                props
+                                                                                                    .workspace
+                                                                                                    .id +
                                                                                                 '/tax-invoices/fiscal-memories/' +
                                                                                                 memory.id +
                                                                                                 '/credentials/' +
                                                                                                 credential.id +
                                                                                                 '/disable',
                                                                                             {},
-                                                                                            { preserveScroll: true },
+                                                                                            {
+                                                                                                preserveScroll: true,
+                                                                                            },
                                                                                         )
                                                                                     }
                                                                                 >
-                                                                                    غیرفعال‌سازی در Lenya
+                                                                                    غیرفعال‌سازی
+                                                                                    در
+                                                                                    Lenya
                                                                                 </Button>
                                                                             ) : (
                                                                                 '—'

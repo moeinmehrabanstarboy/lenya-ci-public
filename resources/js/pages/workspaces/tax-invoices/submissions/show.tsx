@@ -80,7 +80,10 @@ export default function TaxInvoiceSubmissionHistoryPage() {
         tax_fiscal_memory_id: '',
         tax_credential_id: '',
     });
-    const assignmentErrors = assignmentForm.errors as Record<string, string | undefined>;
+    const assignmentErrors = assignmentForm.errors as Record<
+        string,
+        string | undefined
+    >;
 
     function assignFiscalMemory(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -209,8 +212,9 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                             تخصیص حافظه مالیاتی و اعتبارنامه
                         </h2>
                         <p className="text-sm text-muted-foreground">
-                            اتصال داخلی، حافظه مالیاتی و نسخه گواهی استفاده‌شده برای این Snapshot را ثبت می‌کند؛
-                            این کار ارسال صورتحساب به سامانه مؤدیان نیست.
+                            اتصال داخلی، حافظه مالیاتی و نسخه گواهی استفاده‌شده
+                            برای این Snapshot را ثبت می‌کند؛ این کار ارسال
+                            صورتحساب به سامانه مؤدیان نیست.
                         </p>
                     </div>
                     {props.fiscalAssignment ? (
@@ -235,8 +239,9 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 <dt className="text-xs text-muted-foreground">
                                     سریال گواهی عمومی
                                 </dt>
-                                <dd className="break-all font-mono text-xs">
-                                    {props.fiscalAssignment.certificateSerial ?? '—'}
+                                <dd className="font-mono text-xs break-all">
+                                    {props.fiscalAssignment.certificateSerial ??
+                                        '—'}
                                 </dd>
                             </div>
                             <div>
@@ -249,13 +254,17 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 <dt className="text-xs text-muted-foreground">
                                     اثر انگشت گواهی
                                 </dt>
-                                <dd className="break-all font-mono text-xs">
-                                    {props.fiscalAssignment.certificateFingerprint}
+                                <dd className="font-mono text-xs break-all">
+                                    {
+                                        props.fiscalAssignment
+                                            .certificateFingerprint
+                                    }
                                 </dd>
                             </div>
-                            <p className="sm:col-span-2 text-xs text-muted-foreground">
-                                اتصال ثبت‌شده تغییرپذیر نیست. برای تغییر گواهی یا حافظه،
-                                Snapshot جدید باید طبق گردش داخلی جداگانه ساخته شود.
+                            <p className="text-xs text-muted-foreground sm:col-span-2">
+                                اتصال ثبت‌شده تغییرپذیر نیست. برای تغییر گواهی یا
+                                حافظه، Snapshot جدید باید طبق گردش داخلی جداگانه
+                                ساخته شود.
                             </p>
                         </dl>
                     ) : props.canAssignFiscalMemory ? (
@@ -270,7 +279,10 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                     </span>
                                     <select
                                         required
-                                        value={assignmentForm.data.tax_credential_id}
+                                        value={
+                                            assignmentForm.data
+                                                .tax_credential_id
+                                        }
                                         onChange={(event) =>
                                             selectCredential(event.target.value)
                                         }
@@ -279,35 +291,48 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         <option value="">
                                             انتخاب حافظه و اعتبارنامه
                                         </option>
-                                        {props.credentialOptions.map((credential) => {
-                                            const memory = props.fiscalMemoryOptions.find(
-                                                (option) => option.id === credential.memoryId,
-                                            );
+                                        {props.credentialOptions.map(
+                                            (credential) => {
+                                                const memory =
+                                                    props.fiscalMemoryOptions.find(
+                                                        (option) =>
+                                                            option.id ===
+                                                            credential.memoryId,
+                                                    );
 
-                                            return (
-                                                <option
-                                                    key={credential.id}
-                                                    value={credential.id}
-                                                >
-                                                    {(memory?.label ?? 'حافظه مالیاتی') +
-                                                        ' — نسخه ' +
-                                                        credential.version +
-                                                        (credential.certificateSerial
-                                                            ? ' — گواهی ' + credential.certificateSerial
-                                                            : '')}
-                                                </option>
-                                            );
-                                        })}
+                                                return (
+                                                    <option
+                                                        key={credential.id}
+                                                        value={credential.id}
+                                                    >
+                                                        {(memory?.label ??
+                                                            'حافظه مالیاتی') +
+                                                            ' — نسخه ' +
+                                                            credential.version +
+                                                            (credential.certificateSerial
+                                                                ? ' — گواهی ' +
+                                                                  credential.certificateSerial
+                                                                : '')}
+                                                    </option>
+                                                );
+                                            },
+                                        )}
                                     </select>
                                 </label>
                                 {assignmentForm.errors.tax_fiscal_memory_id ? (
                                     <p className="text-sm text-destructive">
-                                        {assignmentForm.errors.tax_fiscal_memory_id}
+                                        {
+                                            assignmentForm.errors
+                                                .tax_fiscal_memory_id
+                                        }
                                     </p>
                                 ) : null}
                                 {assignmentForm.errors.tax_credential_id ? (
                                     <p className="text-sm text-destructive">
-                                        {assignmentForm.errors.tax_credential_id}
+                                        {
+                                            assignmentForm.errors
+                                                .tax_credential_id
+                                        }
                                     </p>
                                 ) : null}
                                 {assignmentErrors.submission ? (
@@ -330,13 +355,15 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                             </form>
                         ) : (
                             <p className="text-sm text-muted-foreground">
-                                برای این پروفایل، حافظه تأییدشده و اعتبارنامه فعال و معتبر در دسترس نیست.
+                                برای این پروفایل، حافظه تأییدشده و اعتبارنامه
+                                فعال و معتبر در دسترس نیست.
                             </p>
                         )
                     ) : (
                         <p className="text-sm text-muted-foreground">
-                            اتصال داخلی در دسترس نیست؛ ممکن است Snapshot در وضعیت قابل تخصیص نباشد،
-                            سطح دسترسی کافی نباشد یا ارائه‌دهنده امن کلید پیکربندی نشده باشد.
+                            اتصال داخلی در دسترس نیست؛ ممکن است Snapshot در
+                            وضعیت قابل تخصیص نباشد، سطح دسترسی کافی نباشد یا
+                            ارائه‌دهنده امن کلید پیکربندی نشده باشد.
                         </p>
                     )}
                 </section>
