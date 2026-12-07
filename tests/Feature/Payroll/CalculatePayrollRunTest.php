@@ -387,6 +387,13 @@ class CalculatePayrollRunTest extends TestCase
             (int) $branch->getKey(),
             'PAY-DAILY-POLICY-GATE',
         );
+        // Keep the employee's hire date strictly before the first attendance
+        // day; the work-time policy guard is not a same-day hire test.
+        DB::table('payroll_employees')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $employee->getKey())
+            ->update(['hired_at' => '2026-03-20']);
         $this->createActiveRules($workspace, $owner);
 
         DB::table('payroll_contracts')
