@@ -158,6 +158,16 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
             'payments' => $normalizedPayments,
         ];
 
+        $invoiceSubject = $normalizedInvoice['header']['ins'];
+
+        // RC_TICS.IS_V1.1 error catalogue: correction, void and return invoices
+        // must identify the original invoice through irtaxid.
+        if (in_array((string) $invoiceSubject, ['2', '3', '4'], true)
+            && (! is_string($normalizedInvoice['header']['irtaxid'])
+                || trim($normalizedInvoice['header']['irtaxid']) === '')) {
+            throw new InvalidArgumentException('A reference tax ID is required for correction, void and return invoices.');
+        }
+
         // Keep the historical RC_TICS.IS_V1.1 payload unchanged unless an
         // explicitly versioned caller supplies the optional extension object.
         if (array_key_exists('extension', $invoice)) {

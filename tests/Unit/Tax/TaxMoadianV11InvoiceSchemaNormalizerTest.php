@@ -168,6 +168,44 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
         ]);
     }
 
+    public function test_correction_void_and_return_subjects_require_a_reference_tax_id(): void
+    {
+        foreach ([2, 3, 4] as $subject) {
+            try {
+                (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize([
+                    'header' => ['ins' => $subject],
+                    'body' => [['sstid' => '1234567890123']],
+                ]);
+                $this->fail("Invoice subject {$subject} must require irtaxid.");
+            } catch (InvalidArgumentException $exception) {
+                $this->assertStringContainsString('reference tax ID', $exception->getMessage());
+            }
+        }
+    }
+
+    public function test_original_invoice_subject_does_not_require_a_reference_tax_id(): void
+    {
+        $invoice = (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize([
+            'header' => ['ins' => 1],
+            'body' => [['sstid' => '1234567890123']],
+        ]);
+
+        $this->assertNull($invoice['header']['irtaxid']);
+    }
+
+    public function test_correction_invoice_accepts_a_reference_tax_id_within_the_documented_length(): void
+    {
+        $invoice = (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize([
+            'header' => [
+                'ins' => 2,
+                'irtaxid' => 'A111220E1B9155CB1F18C7',
+            ],
+            'body' => [['sstid' => '1234567890123']],
+        ]);
+
+        $this->assertSame('A111220E1B9155CB1F18C7', $invoice['header']['irtaxid']);
+    }
+
     public function test_unknown_fields_are_rejected_instead_of_silently_sent(): void
     {
         $this->expectException(InvalidArgumentException::class);
