@@ -17,6 +17,8 @@ use App\Services\DataExchange\PurchaseExportAdapter;
 use App\Services\DataExchange\SalesExportAdapter;
 use App\Services\Integrations\HttpSmsProvider;
 use App\Services\Integrations\SmsProvider;
+use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
+use App\Services\Tax\Credentials\UnconfiguredTaxCredentialKeyProvider;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -51,6 +53,21 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(TaxCredentialKeyProvider::class, function ($app): TaxCredentialKeyProvider {
+            $providerClass = config(
+                'tax.self_tsp.credentials.provider_class',
+                UnconfiguredTaxCredentialKeyProvider::class,
+            );
+
+            if (! is_string($providerClass)
+                || ! class_exists($providerClass)
+                || ! is_subclass_of($providerClass, TaxCredentialKeyProvider::class)) {
+                throw new RuntimeException('The configured tax credential provider must implement TaxCredentialKeyProvider.');
+            }
+
+            return $app->make($providerClass);
+        });
+
         $this->app->bind(SmsProvider::class, function ($app): SmsProvider {
             $driver = (string) config('services.sms.provider', 'generic_http');
 

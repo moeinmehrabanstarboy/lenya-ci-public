@@ -57,6 +57,18 @@ Observed behavior from the current code:
 |---|---|
 | Repository / branch inspection | Complete |
 | Branch governance and recovery checkpoint | Complete |
+| Tax architecture reconnaissance | Complete for current tables/services/routes |
+| Fiscal-memory and credential schema | Code drafted; commit pending |
+| External key-provider abstraction | Code drafted with fail-closed unconfigured default |
+| X.509 certificate parser | Code drafted; tests pending |
+| Tenant-scoped fiscal-memory service | Code drafted; tests pending |
+| Credential registration service | Code drafted; requires an external HSM/KMS adapter |
+| Official Self-TSP protocol verification | Blocked; current official guide not yet retrievable |
+
+| Phase | Status |
+|---|---|
+| Repository / branch inspection | Complete |
+| Branch governance and recovery checkpoint | Complete |
 | Tax architecture reconnaissance | Initial review complete; detailed controller and schema review underway |
 | Official Self-TSP protocol verification | Blocked / in progress; current official documents not yet captured |
 | Data model and safe migrations | Gap analysis started; multi-fiscal-memory and credential versioning are absent |
@@ -105,7 +117,8 @@ No migrations, application services, routes, secrets, or tests have been changed
 
 ## NEXT ACTION
 
-1. Finish the tax controller and route/UI review, including exact cancellation semantics, snapshot download authorization, response/event handling and any existing test coverage.
-2. Verify the current official Self-TSP communication contract through primary Iranian Tax Administration publication sources. Record document identifiers, versions, dates, source URLs and SHA-256 hashes. Do not copy cryptographic details or endpoints from historical 1401 specs or secondary sources.
-3. After the protocol research, implement the independent credential-provider abstraction and multi-fiscal-memory domain model first. Keep external sending disabled until protocol and sandbox contracts are verifiably confirmed.
-4. Preserve current Outbox compatibility and implement migrations additively, with MySQL and SQLite behavior considered before final test stage.
+1. Commit and inspect the new fiscal-memory/credential data layer; validate PHP syntax and migration design against MySQL/SQLite conventions.
+2. Add feature tests for tenant, workspace and branch isolation; duplicate HMAC fingerprints; encrypted casts; key-provider fail-closed behavior; certificate mismatch/expiry; and immutable event history.
+3. Add controller endpoints and Persian RTL UI for fiscal memories and credential versions. Never expose private keys or certificate contents in props, logs or API responses.
+4. Continue retrieving the current official Self-TSP technical guide and SDK from primary organization sources, and capture version, publication date, source URL and SHA-256 before implementing protocol-specific code.
+5. Build invoice mapping, signing/encryption adapters and external delivery only after the current official API contract is verifiably confirmed. Keep outbound requests disabled by default.
