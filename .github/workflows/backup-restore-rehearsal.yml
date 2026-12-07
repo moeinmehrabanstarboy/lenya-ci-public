@@ -3,7 +3,6 @@ name: backup-restore-rehearsal
 on:
   push:
     branches:
-      - assistant-1-compliance-operations
       - 'verify/**'
     paths:
       - 'scripts/ci/mysql-backup-restore-smoke.sh'
