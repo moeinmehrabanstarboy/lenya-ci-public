@@ -178,6 +178,70 @@ class TaxInvoiceDocumentTest extends TestCase
         $this->assertDatabaseCount('tax_invoice_documents', 2);
     }
 
+    public function test_internal_document_requires_active_taxpayer_and_fiscal_memory(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه پیش‌نویس مالیاتی',
+            'code' => 'TAX-DOC-DRAFT',
+            'is_main' => true,
+        ]);
+        $taxpayer = $this->createTaxpayer($owner, $tenant, $workspace, 'TAXPAYER-DRAFT-DOC');
+        $memory = $this->createMemory(
+            $owner,
+            $tenant,
+            $workspace,
+            $taxpayer,
+            (int) $branch->getKey(),
+            'FISCAL-DRAFT-DOC',
+        );
+
+        $taxpayer->forceFill(['status' => 'draft', 'verified_by' => null, 'verified_at' => null])->save();
+
+        try {
+            app(CreateTaxInvoiceDocument::class)->execute(
+                $workspace,
+                $owner,
+                (int) $memory->getKey(),
+                (int) $branch->getKey(),
+                'sale_order',
+                7008,
+                1,
+                (string) Str::uuid(),
+                ['internal' => true],
+            );
+            $this->fail('A draft taxpayer profile must not create an internal tax document.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('taxpayer', $exception->errors());
+        }
+
+        $taxpayer->forceFill([
+            'status' => 'active',
+            'verified_by' => $owner->getKey(),
+            'verified_at' => now(),
+        ])->save();
+        $memory->forceFill(['status' => 'draft', 'verified_by' => null, 'verified_at' => null])->save();
+
+        try {
+            app(CreateTaxInvoiceDocument::class)->execute(
+                $workspace,
+                $owner,
+                (int) $memory->getKey(),
+                (int) $branch->getKey(),
+                'sale_order',
+                7008,
+                1,
+                (string) Str::uuid(),
+                ['internal' => true],
+            );
+            $this->fail('A draft fiscal memory must not create an internal tax document.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('fiscal_memory_id', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('tax_invoice_documents', 0);
+    }
+
     public function test_document_rejects_wrong_branch_and_foreign_workspace_memory(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
