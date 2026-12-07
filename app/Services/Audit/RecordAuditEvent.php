@@ -456,22 +456,6 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
-                ->where('id', $subjectId)
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->exists(),
-                ->where('id', $subjectId)
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->exists(),
-                ->where('id', $subjectId)
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->exists(),
-                ->where('id', $subjectId)
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->exists(),
             'payroll_period' => DB::table('payroll_periods')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
@@ -883,14 +867,17 @@ class RecordAuditEvent
                 || (int) $profile->verified_by !== $actorId
                 || $profile->verified_at === null
                 || ($metadata['status'] ?? null) !== 'active'
+                || ($metadata['verification_method'] ?? null) !== 'owner_attested') {
                 throw new InvalidArgumentException('Invalid taxpayer verification audit metadata.');
             }
 
             return [
                 'status' => 'active',
+                'verification_method' => 'owner_attested',
             ];
         }
 
+            $taxpayerProfileId = $this->positiveIdentifier($metadata['taxpayer_profile_id'] ?? null);
             $branchId = ($metadata['branch_id'] ?? null) === null
                 ? null
                 : $this->positiveIdentifier($metadata['branch_id']);
@@ -912,11 +899,13 @@ class RecordAuditEvent
             }
 
             return [
+                'taxpayer_profile_id' => $taxpayerProfileId,
                 'branch_id' => $branchId,
                 'status' => 'draft',
             ];
         }
 
+            $taxpayerProfileId = $this->positiveIdentifier($metadata['taxpayer_profile_id'] ?? null);
             $branchId = ($metadata['branch_id'] ?? null) === null
                 ? null
                 : $this->positiveIdentifier($metadata['branch_id']);
@@ -925,6 +914,7 @@ class RecordAuditEvent
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->first(['taxpayer_profile_id', 'branch_id', 'status', 'verified_by', 'verified_at']);
 
             $taxpayer = DB::table('taxpayer_profiles')
                 ->where('id', $taxpayerProfileId)
@@ -946,15 +936,20 @@ class RecordAuditEvent
                 || $memory->verified_at === null
                 || ! $taxpayerIsActive
                 || ($metadata['status'] ?? null) !== 'active'
+                || ($metadata['verification_method'] ?? null) !== 'owner_attested') {
                 throw new InvalidArgumentException('Invalid tax fiscal-memory verification audit metadata.');
             }
 
             return [
+                'taxpayer_profile_id' => $taxpayerProfileId,
                 'branch_id' => $branchId,
                 'status' => 'active',
+                'verification_method' => 'owner_attested',
             ];
         }
 
+            $secretProvider = $metadata['secret_provider'] ?? null;
+            $fiscalMemoryId = $this->positiveIdentifier($metadata['fiscal_memory_id'] ?? null);
             $memoryMatchesWorkspace = DB::table('tax_fiscal_memories')
                 ->where('id', $fiscalMemoryId)
                 ->where('tenant_id', $tenant->getKey())
@@ -968,16 +963,24 @@ class RecordAuditEvent
             }
 
             return [
+                'fiscal_memory_id' => $fiscalMemoryId,
+                'secret_provider' => $secretProvider,
                 'status' => 'draft',
+                'certificate_fingerprint_present' => $this->boolean($metadata['certificate_fingerprint_present'] ?? null),
             ];
         }
 
+            $fiscalMemoryId = $this->positiveIdentifier($metadata['fiscal_memory_id'] ?? null);
+            $secretProvider = $metadata['secret_provider'] ?? null;
+            $fingerprint = strtolower((string) ($metadata['certificate_fingerprint'] ?? ''));
 
             $credential = DB::table('tax_credentials')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->first([
+                    'fiscal_memory_id',
+                    'secret_provider',
                     'public_certificate_fingerprint',
                     'status',
                     'activated_at',
@@ -989,6 +992,7 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('status', 'active')
+                ->first(['taxpayer_profile_id', 'verified_by', 'verified_at']);
 
             $taxpayer = $memory === null ? null : DB::table('taxpayer_profiles')
                 ->where('id', $memory->taxpayer_profile_id)
@@ -1016,25 +1020,37 @@ class RecordAuditEvent
                 || ! hash_equals(strtolower((string) $credential->public_certificate_fingerprint), $fingerprint)
                 || ! $taxpayerIsActive
                 || ($metadata['status'] ?? null) !== 'active'
+                || ($metadata['activation_method'] ?? null) !== 'provider_certificate_verified') {
                 throw new InvalidArgumentException('Invalid tax credential activation audit metadata.');
             }
 
             return [
+                'fiscal_memory_id' => $fiscalMemoryId,
+                'secret_provider' => $secretProvider,
+                'certificate_fingerprint' => $fingerprint,
                 'status' => 'active',
+                'activation_method' => 'provider_certificate_verified',
             ];
         }
 
+            $fiscalMemoryId = $this->positiveIdentifier($metadata['fiscal_memory_id'] ?? null);
+            $secretProvider = $metadata['secret_provider'] ?? null;
+            $fingerprint = strtolower((string) ($metadata['certificate_fingerprint'] ?? ''));
+            $messageLength = $this->positiveIdentifier($metadata['message_length'] ?? null);
+            $signatureLength = $this->positiveIdentifier($metadata['signature_length'] ?? null);
 
             $credential = DB::table('tax_credentials')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->first(['fiscal_memory_id', 'secret_provider', 'public_certificate_fingerprint', 'status', 'activated_at', 'activated_by']);
 
             $memory = DB::table('tax_fiscal_memories')
                 ->where('id', $fiscalMemoryId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('status', 'active')
+                ->first(['taxpayer_profile_id', 'verified_by', 'verified_at']);
 
             $taxpayer = $memory === null ? null : DB::table('taxpayer_profiles')
                 ->where('id', $memory->taxpayer_profile_id)
@@ -1066,9 +1082,17 @@ class RecordAuditEvent
             }
 
             return [
+                'fiscal_memory_id' => $fiscalMemoryId,
+                'secret_provider' => $secretProvider,
+                'certificate_fingerprint' => $fingerprint,
+                'message_length' => $messageLength,
+                'signature_length' => $signatureLength,
             ];
         }
 
+            $fiscalMemoryId = $this->positiveIdentifier($metadata['fiscal_memory_id'] ?? null);
+            $previousStatus = $metadata['previous_status'] ?? null;
+            $reasonCode = $metadata['reason_code'] ?? null;
             $memoryMatchesWorkspace = DB::table('tax_fiscal_memories')
                 ->where('id', $fiscalMemoryId)
                 ->where('tenant_id', $tenant->getKey())
@@ -1090,19 +1114,29 @@ class RecordAuditEvent
             }
 
             return [
+                'fiscal_memory_id' => $fiscalMemoryId,
+                'previous_status' => $previousStatus,
+                'reason_code' => $reasonCode,
                 'status' => 'revoked',
             ];
         }
 
+            $taxpayerProfileId = $this->positiveIdentifier($metadata['taxpayer_profile_id'] ?? null);
+            $fiscalMemoryId = $this->positiveIdentifier($metadata['fiscal_memory_id'] ?? null);
             $branchId = ($metadata['branch_id'] ?? null) === null
                 ? null
                 : $this->positiveIdentifier($metadata['branch_id']);
+            $sourceId = $this->positiveIdentifier($metadata['source_id'] ?? null);
             $revision = $this->positiveIdentifier($metadata['revision'] ?? null);
+            $sourceType = $metadata['source_type'] ?? null;
+            $payloadHash = $metadata['payload_hash'] ?? null;
+            $schemaVersion = $metadata['document_schema_version'] ?? null;
 
             $memory = DB::table('tax_fiscal_memories')
                 ->where('id', $fiscalMemoryId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->first(['taxpayer_profile_id', 'branch_id']);
 
             $taxpayerMatchesWorkspace = DB::table('taxpayer_profiles')
                 ->where('id', $taxpayerProfileId)
@@ -1132,8 +1166,14 @@ class RecordAuditEvent
             }
 
             return [
+                'taxpayer_profile_id' => $taxpayerProfileId,
+                'fiscal_memory_id' => $fiscalMemoryId,
                 'branch_id' => $branchId,
+                'source_type' => $sourceType,
+                'source_id' => $sourceId,
                 'revision' => $revision,
+                'payload_hash' => strtolower($payloadHash),
+                'document_schema_version' => $schemaVersion,
             ];
         }
 
