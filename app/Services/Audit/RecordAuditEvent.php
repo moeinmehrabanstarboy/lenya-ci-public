@@ -950,12 +950,16 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->first(['taxpayer_profile_id', 'branch_id', 'status', 'verified_by', 'verified_at']);
 
-            $taxpayerIsActive = DB::table('taxpayer_profiles')
+            $taxpayer = DB::table('taxpayer_profiles')
                 ->where('id', $taxpayerProfileId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('status', 'active')
-                ->exists();
+                ->first(['verified_by', 'verified_at']);
+
+            $taxpayerIsActive = $taxpayer !== null
+                && $taxpayer->verified_by !== null
+                && $taxpayer->verified_at !== null;
 
             if (! $memory
                 || (int) $memory->taxpayer_profile_id !== $taxpayerProfileId
@@ -1107,7 +1111,6 @@ class RecordAuditEvent
                 || ! $taxpayerIsActive
                 || ! is_string($secretProvider)
                 || ! hash_equals((string) $credential->secret_provider, $secretProvider)
-                || $memory === null
                 || preg_match('/\A[a-f0-9]{64}\z/', $fingerprint) !== 1
                 || ! hash_equals(strtolower((string) $credential->public_certificate_fingerprint), $fingerprint)
                 || $messageLength > 1_000_000
