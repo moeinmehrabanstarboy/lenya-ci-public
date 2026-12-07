@@ -1,3 +1,4 @@
+# MySQL 8.4 retry 4 after final remaining Laravel test fixes.
 name: operations-mysql
 # Validate MySQL 8.4 on every development push.
 # Revalidate MySQL 8.4 after IRR payment expectation correction.
