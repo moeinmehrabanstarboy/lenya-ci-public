@@ -1880,13 +1880,9 @@ void test('Shared Operations product textareas expose visible keyboard focus', (
     const page = read(
         'resources/js/components/workspaces/operations/operations-live-page.tsx',
     );
-    const textareas = [...page.matchAll(/<textarea\b[^>]*className="([^"]*)"/g)];
+    const focusClass =
+        'className="w-full rounded-md border border-input bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"';
 
-    assert.equal(textareas.length, 2);
-    for (const [, className] of textareas) {
-        assert.ok(className.includes('focus-visible:outline-none'));
-        assert.ok(className.includes('focus-visible:ring-2'));
-        assert.ok(className.includes('focus-visible:ring-ring'));
-        assert.ok(className.includes('focus-visible:ring-offset-2'));
-    }
+    assert.equal(page.split('<textarea').length - 1, 2);
+    assert.equal(page.split(focusClass).length - 1, 2);
 });
