@@ -82,7 +82,7 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
      *   header: array<string, mixed>,
      *   body: array<int, array<string, mixed>>,
      *   payments: array<int, array<string, mixed>>|null,
-     *   extension: array{key: string|int|float|bool|null, value: string|int|float|bool|null}|null
+     *   extension?: array{key: string|int|float|bool|null, value: string|int|float|bool|null}|null
      * }
      */
     public function normalize(array $invoice): array
@@ -152,12 +152,19 @@ final class TaxMoadianV11InvoiceSchemaNormalizer
             ];
         }
 
-        return [
+        $normalizedInvoice = [
             'header' => $this->normalizeObject($header, self::HEADER_FIELDS, 'header'),
             'body' => $normalizedBody,
             'payments' => $normalizedPayments,
-            'extension' => $normalizedExtension,
         ];
+
+        // Keep the historical RC_TICS.IS_V1.1 payload unchanged unless an
+        // explicitly versioned caller supplies the optional extension object.
+        if (array_key_exists('extension', $invoice)) {
+            $normalizedInvoice['extension'] = $normalizedExtension;
+        }
+
+        return $normalizedInvoice;
     }
 
     private function normalizeExtensionValue(mixed $value, string $field): string|int|float|bool|null
