@@ -964,8 +964,6 @@ class RecordAuditEvent
                 || $actorId === null
                 || (int) $memory->verified_by !== $actorId
                 || $memory->verified_at === null
-                || $memory->verified_by === null
-                || $memory->verified_at === null
                 || ! $taxpayerIsActive
                 || ($metadata['status'] ?? null) !== 'active'
                 || ($metadata['verification_method'] ?? null) !== 'owner_attested') {
@@ -1045,6 +1043,9 @@ class RecordAuditEvent
                 || $credential->activated_at === null
                 || $actorId === null
                 || (int) $credential->activated_by !== $actorId
+                || $memory === null
+                || $memory->verified_by === null
+                || $memory->verified_at === null
                 || ! is_string($secretProvider)
                 || ! hash_equals((string) $credential->secret_provider, $secretProvider)
                 || preg_match('/\\A[a-f0-9]{64}\\z/', $fingerprint) !== 1
@@ -1082,20 +1083,25 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('status', 'active')
-                ->first(['taxpayer_profile_id']);
+                ->first(['taxpayer_profile_id', 'verified_by', 'verified_at']);
 
-            $taxpayerIsActive = $memory !== null && DB::table('taxpayer_profiles')
+            $taxpayer = $memory === null ? null : DB::table('taxpayer_profiles')
                 ->where('id', $memory->taxpayer_profile_id)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('status', 'active')
-                ->exists();
+                ->first(['verified_by', 'verified_at']);
+
+            $taxpayerIsActive = $taxpayer !== null
+                && $taxpayer->verified_by !== null
+                && $taxpayer->verified_at !== null;
 
             if (! $credential
                 || (int) $credential->fiscal_memory_id !== $fiscalMemoryId
                 || $credential->status !== 'active'
                 || $credential->activated_at === null
                 || $credential->activated_by === null
+                || $memory === null
                 || $memory->verified_by === null
                 || $memory->verified_at === null
                 || ! $taxpayerIsActive
