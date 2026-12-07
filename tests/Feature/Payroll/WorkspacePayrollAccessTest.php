@@ -593,7 +593,7 @@ class WorkspacePayrollAccessTest extends TestCase
             ->where('payroll_slip_id', $mainSlip)
             ->first();
 
-        $this->assertSame($expectedAdjustedAmount, (string) $adjustedPayable->total_amount);
+        $this->assertSame(0, Decimal::compare($expectedAdjustedAmount, (string) $adjustedPayable->total_amount));
         $this->assertSame((int) $postedCorrection->journal_entry_id, (int) $adjustedPayable->journal_entry_id);
 
         $payrollSlipIdentity = DB::table('payroll_slips')
@@ -816,8 +816,11 @@ class WorkspacePayrollAccessTest extends TestCase
 
         $this->assertNotNull($payable);
         $this->assertSame(
-            Decimal::add((string) $slipBeforeLock->net_amount, '0.3000'),
-            (string) $payable->total_amount,
+            0,
+            Decimal::compare(
+                Decimal::add((string) $slipBeforeLock->net_amount, '0.3000'),
+                (string) $payable->total_amount,
+            ),
         );
 
         $latestCorrectionJournalId = DB::table('payroll_run_corrections')
