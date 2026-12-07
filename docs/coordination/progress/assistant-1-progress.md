@@ -640,4 +640,8 @@ Continue non-Moadian implementation review of payroll reports/disbursements, ban
 - c6c7ba5: payment-gateway workflow skips Draft PR execution until ready_for_review; f3c72cd removes mission-branch auto-trigger from backup/restore rehearsal.
 - Earlier `tests`, `operations-mysql`, and `security-audit` workflow runs failed on older source SHAs before the test-deferral gate was completed. These failures have not been investigated yet and are reserved for the final validation stage.
 - No tests/build/lint/migrations/CI were executed on current HEAD. The deferral remains intentional.
+## Test deferral enforcement — 2026-12-07 UTC
 
+- e315d76 removes the mission branch from automatic push triggers for `assistant1-non-moadian-review`; that comprehensive SQLite/MySQL suite is now manual-dispatch only.
+- A run on old SHA `0be2501c0db20a30b37df13a470d1fda1d6851a5` started before the trigger was removed and cannot be cancelled through available GitHub controls. It is not evidence for the current branch.
+- All known automatic CI/test triggers for this workstream have now been gated or removed. No test suite was deliberately started by this continuation.
