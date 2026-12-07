@@ -88,21 +88,55 @@ class TaxMoadianV11ClientTest extends TestCase
         }
     }
 
-    private function provider(): TaxCredentialKeyProvider
+    private function provider(): TestTaxCredentialKeyProvider
     {
-        return new class implements TaxCredentialKeyProvider {
-            public string $message = '';
+        return new TestTaxCredentialKeyProvider();
+    }
 
-            public function driverName(): string { return 'test-key-provider'; }
-            public function isAvailable(): bool { return true; }
-            public function assertKeyMatchesCertificate(string $keyReference, string $certificatePem): void {}
-            public function sign(string $keyReference, string $algorithm, string $message): string
-            {
-                $this->message = $message;
+    public function test_uid_inquiry_requires_a_fiscal_id_for_every_invoice(): void
+    {
+        Http::fake();
 
-                return base64_encode(hash('sha256', $message, true));
-            }
-        };
+        config([
+            'tax.self_tsp.enabled' => true,
+            'tax.self_tsp.environment' => 'sandbox',
+            'tax.self_tsp.sandbox_base_url' => 'https://tp.tax.gov.ir/req',
+            'tax.self_tsp.client_type' => 'self-tsp',
+        ]);
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->client($this->provider())->inquireByUid(
+            [['uid' => '11111111-1111-4111-8111-111111111111', 'fiscalId' => '']],
+            'kms:tax-key',
+            'key-id',
+            'test-token',
+        );
+    }
+
+    public function test_time_range_inquiry_rejects_reversed_jalali_dates_before_network_access(): void
+    {
+        Http::fake();
+
+        config([
+            'tax.self_tsp.enabled' => true,
+            'tax.self_tsp.environment' => 'sandbox',
+            'tax.self_tsp.sandbox_base_url' => 'https://tp.tax.gov.ir/req',
+        ]);
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        try {
+            $this->client($this->provider())->inquireByTimeRange(
+                '14020102',
+                '14020101',
+                'kms:tax-key',
+                'key-id',
+                'test-token',
+            );
+        } finally {
+            Http::assertNothingSent();
+        }
     }
 
     private function client(TaxCredentialKeyProvider $provider): TaxMoadianV11Client
@@ -112,5 +146,22 @@ class TaxMoadianV11ClientTest extends TestCase
             new TaxMoadianV11RequestSigner($provider, new TaxMoadianV11Canonicalizer()),
             $provider,
         );
+    }
+}
+
+
+final class TestTaxCredentialKeyProvider implements TaxCredentialKeyProvider
+{
+    public string $message = '';
+
+    public function driverName(): string { return 'test-key-provider'; }
+    public function isAvailable(): bool { return true; }
+    public function assertKeyMatchesCertificate(string $keyReference, string $certificatePem): void {}
+
+    public function sign(string $keyReference, string $algorithm, string $message): string
+    {
+        $this->message = $message;
+
+        return base64_encode(hash('sha256', $message, true));
     }
 }

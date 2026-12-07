@@ -96,6 +96,195 @@ final class TaxMoadianV11Client
         );
     }
 
+    public function getServerInformation(string $signingKeyReference, string $signatureKeyId): array
+    {
+        return $this->sendSynchronous('GET_SERVER_INFORMATION', null, $signingKeyReference, $signatureKeyId);
+    }
+
+    public function getFiscalInformation(
+        string $fiscalId,
+        string $signingKeyReference,
+        string $signatureKeyId,
+        string $bearerToken,
+    ): array {
+        if (trim($fiscalId) === '') {
+            throw new InvalidArgumentException('A fiscal-memory identifier is required.');
+        }
+
+        return $this->sendSynchronous(
+            'GET_FISCAL_INFORMATION',
+            null,
+            $signingKeyReference,
+            $signatureKeyId,
+            $fiscalId,
+            $bearerToken,
+        );
+    }
+
+    /**
+     * @param array<int, array{uid: string, fiscalId: string}> $items
+     */
+    public function inquireByUid(
+        array $items,
+        string $signingKeyReference,
+        string $signatureKeyId,
+        string $bearerToken,
+    ): array {
+        if ($items === [] || count($items) > 100 || ! array_is_list($items)) {
+            throw new InvalidArgumentException('A list of 1 to 100 invoice UID/fiscal ID pairs is required.');
+        }
+
+        foreach ($items as $item) {
+            if (! is_array($item)
+                || ! is_string($item['uid'] ?? null)
+                || ! Str::isUuid($item['uid'])
+                || ! is_string($item['fiscalId'] ?? null)
+                || trim($item['fiscalId']) === '') {
+                throw new InvalidArgumentException('Each inquiry item must contain a UUID and its fiscal-memory identifier.');
+            }
+        }
+
+        return $this->sendSynchronous(
+            'INQUIRY_BY_UID',
+            array_values($items),
+            $signingKeyReference,
+            $signatureKeyId,
+            null,
+            $bearerToken,
+        );
+    }
+
+    /**
+     * @param array<int, string> $referenceNumbers
+     */
+    public function inquireByReferenceNumbers(
+        array $referenceNumbers,
+        string $fiscalId,
+        string $signingKeyReference,
+        string $signatureKeyId,
+        string $bearerToken,
+    ): array {
+        if ($referenceNumbers === [] || count($referenceNumbers) > 100 || ! array_is_list($referenceNumbers)) {
+            throw new InvalidArgumentException('A list of 1 to 100 receipt reference numbers is required.');
+        }
+
+        foreach ($referenceNumbers as $referenceNumber) {
+            if (! is_string($referenceNumber) || ! Str::isUuid($referenceNumber)) {
+                throw new InvalidArgumentException('Every receipt reference number must be a UUID.');
+            }
+        }
+
+        if (trim($fiscalId) === '') {
+            throw new InvalidArgumentException('A fiscal-memory identifier is required.');
+        }
+
+        return $this->sendSynchronous(
+            'INQUIRY_BY_REFERENCE_NUMBER',
+            ['referenceNumber' => array_values($referenceNumbers)],
+            $signingKeyReference,
+            $signatureKeyId,
+            $fiscalId,
+            $bearerToken,
+        );
+    }
+
+    public function inquireByTime(
+        string $jalaliDate,
+        string $signingKeyReference,
+        string $signatureKeyId,
+        string $bearerToken,
+    ): array {
+        $this->assertJalaliDate($jalaliDate);
+
+        return $this->sendSynchronous(
+            'INQUIRY_BY_TIME',
+            ['time' => (int) $jalaliDate],
+            $signingKeyReference,
+            $signatureKeyId,
+            null,
+            $bearerToken,
+        );
+    }
+
+    public function inquireByTimeRange(
+        string $startDate,
+        string $endDate,
+        string $signingKeyReference,
+        string $signatureKeyId,
+        string $bearerToken,
+    ): array {
+        $this->assertJalaliDate($startDate);
+        $this->assertJalaliDate($endDate);
+
+        if ((int) $startDate > (int) $endDate) {
+            throw new InvalidArgumentException('The inquiry start date must not be after its end date.');
+        }
+
+        return $this->sendSynchronous(
+            'INQUIRY_BY_TIME_RANGE',
+            ['startDate' => (int) $startDate, 'endDate' => (int) $endDate],
+            $signingKeyReference,
+            $signatureKeyId,
+            null,
+            $bearerToken,
+        );
+    }
+
+    /**
+     * @param array<int, array<string, scalar|null>> $filters
+     * @param array<int, array<string, scalar|null>> $orderBy
+     */
+    public function getServiceStuffList(
+        int $page,
+        int $size,
+        array $filters,
+        array $orderBy,
+        string $signingKeyReference,
+        string $signatureKeyId,
+    ): array {
+        if ($page < 1 || $size < 1 || $size > 500 || ! array_is_list($filters) || ! array_is_list($orderBy)) {
+            throw new InvalidArgumentException('The product/service lookup pagination or filter structure is invalid.');
+        }
+
+        return $this->sendSynchronous(
+            'GET_SERVICE_STUFF_LIST',
+            [
+                'filters' => array_values($filters),
+                'orderBy' => array_values($orderBy),
+                'page' => $page,
+                'size' => $size,
+            ],
+            $signingKeyReference,
+            $signatureKeyId,
+        );
+    }
+
+    public function getEconomicCodeInformation(
+        string $economicCode,
+        string $signingKeyReference,
+        string $signatureKeyId,
+    ): array {
+        $economicCode = trim($economicCode);
+
+        if ($economicCode === '' || strlen($economicCode) > 32) {
+            throw new InvalidArgumentException('A valid economic code is required.');
+        }
+
+        return $this->sendSynchronous(
+            'GET_ECONOMIC_CODE_INFORMATION',
+            ['economicCode' => $economicCode],
+            $signingKeyReference,
+            $signatureKeyId,
+        );
+    }
+
+    private function assertJalaliDate(string $date): void
+    {
+        if (preg_match('/^[0-9]{8}$/', $date) !== 1) {
+            throw new InvalidArgumentException('The historical v1.1 inquiry date must use YYYYMMDD Jalali notation.');
+        }
+    }
+
     public function requestToken(
         string $username,
         string $signingKeyReference,

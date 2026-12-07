@@ -142,6 +142,8 @@ class TaxMoadianV11ProtocolTest extends TestCase
         $this->assertIsString($wrappedKey);
         $this->assertSame(512, strlen($wrappedKey));
         $this->assertTrue(openssl_private_decrypt($wrappedKey, $encodedMessage, $privateKey, OPENSSL_NO_PADDING));
+        // OpenSSL may omit the leading zero octet from a raw RSA result.
+        $encodedMessage = str_pad($encodedMessage, 512, "\0", STR_PAD_LEFT);
 
         $aesKey = $this->decodeOaepSha256($encodedMessage);
         $this->assertSame(32, strlen($aesKey));
