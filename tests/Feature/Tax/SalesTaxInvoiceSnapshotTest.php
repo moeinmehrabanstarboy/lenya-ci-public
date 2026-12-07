@@ -15,6 +15,7 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -502,6 +503,171 @@ class SalesTaxInvoiceSnapshotTest extends TestCase
 
         $this->actingAs($manager)
             ->get(route('workspaces.tax-invoices.submissions.internal-snapshot', [$workspace, $otherSubmission]))
+            ->assertNotFound();
+    }
+
+    public function test_submission_registry_filters_by_branch_status_and_workspace_local_date(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['timezone' => 'Asia/Tehran']);
+
+        $firstBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه فیلتر اول',
+            'code' => 'TAX-FILTER-A',
+            'is_main' => true,
+        ]);
+        $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه فیلتر دوم',
+            'code' => 'TAX-FILTER-B',
+            'is_main' => false,
+        ]);
+
+        $createProfile = function ($branch, string $suffix) use ($tenant, $workspace, $owner): TaxInvoiceProfile {
+            return TaxInvoiceProfile::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'scope_key' => 'branch:'.$branch->getKey(),
+                'seller_legal_name' => 'فروشنده فیلتر '.$suffix,
+                'taxpayer_identifier' => 'TAX-FILTER-'.$suffix,
+                'terminal_id' => 'TERM-FILTER-'.$suffix,
+                'economic_code' => null,
+                'credential_reference' => null,
+                'environment' => 'sandbox',
+                'provider_key' => 'unconfigured',
+                'status' => 'draft',
+                'created_by' => $owner->getKey(),
+                'updated_by' => $owner->getKey(),
+            ]);
+        };
+
+        $firstProfile = $createProfile($firstBranch, 'A');
+        $secondProfile = $createProfile($secondBranch, 'B');
+
+        $localDayEntry = Carbon::parse('2026-12-01 00:30:00', 'Asia/Tehran');
+        $previousLocalDayEntry = Carbon::parse('2026-11-30 23:30:00', 'Asia/Tehran');
+
+        $createSubmission = function (
+            TaxInvoiceProfile $profile,
+            string $status,
+            Carbon $createdAt,
+            int $sequence,
+        ) use ($tenant, $workspace, $owner): int {
+            $payload = json_encode([
+                'snapshot_schema' => 'lenya.tax_invoice_snapshot.v1',
+                'official_provider_schema' => false,
+                'provenance' => ['external_submission_performed' => false],
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+            return (int) DB::table('tax_invoice_outbox')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $profile->branch_id,
+                'tax_profile_id' => $profile->getKey(),
+                'source_type' => 'sale_order',
+                'source_id' => 950_000 + $sequence,
+                'invoice_uid' => (string) Str::uuid(),
+                'idempotency_key' => 'tax-filter-test-key-'.$sequence,
+                'payload_ciphertext' => Crypt::encryptString($payload),
+                'payload_hash' => hash('sha256', $payload),
+                'status' => $status,
+                'provider_key' => 'unconfigured',
+                'provider_tracking_id' => null,
+                'attempts' => 0,
+                'created_by' => $owner->getKey(),
+                'created_at' => $createdAt->copy()->utc(),
+                'updated_at' => $createdAt->copy()->utc(),
+            ]);
+        };
+
+        $expectedSubmission = $createSubmission(
+            $firstProfile,
+            'awaiting_provider',
+            $localDayEntry,
+            1,
+        );
+        $createSubmission($secondProfile, 'awaiting_provider', $localDayEntry, 2);
+        $createSubmission($firstProfile, 'cancelled', $localDayEntry, 3);
+        $createSubmission($firstProfile, 'awaiting_provider', $previousLocalDayEntry, 4);
+
+        $url = route('workspaces.tax-invoices.index', $workspace).'?'.http_build_query([
+            'branch_id' => $firstBranch->getKey(),
+            'status' => 'awaiting_provider',
+            'from' => '2026-12-01',
+            'to' => '2026-12-01',
+        ]);
+
+        $this->actingAs($owner)
+            ->get($url)
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('workspaces/tax-invoices/index')
+                ->has('submissions', 1)
+                ->where('submissions.0.id', $expectedSubmission)
+                ->where('submissions.0.branchId', (int) $firstBranch->getKey())
+                ->where('submissions.0.status', 'awaiting_provider')
+                ->where('submissionFilters.branchId', (string) $firstBranch->getKey())
+                ->where('submissionFilters.status', 'awaiting_provider')
+                ->where('submissionFilters.from', '2026-12-01')
+                ->where('submissionFilters.to', '2026-12-01')
+                ->where('workspace.timezone', 'Asia/Tehran')
+            );
+    }
+
+    public function test_branch_member_cannot_filter_submission_registry_to_an_unassigned_branch(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        $assignedBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه فیلتر مجاز',
+            'code' => 'TAX-FILTER-ALLOWED',
+            'is_main' => true,
+        ]);
+        $unassignedBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه فیلتر غیرمجاز',
+            'code' => 'TAX-FILTER-DENIED',
+            'is_main' => false,
+        ]);
+
+        $manager = User::factory()->create();
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $manager->getKey(),
+            'role' => 'member',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $manager->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $assignedBranch->getKey(),
+            'user_id' => $manager->getKey(),
+            'role' => 'branch_manager',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $url = route('workspaces.tax-invoices.index', $workspace).'?'.http_build_query([
+            'branch_id' => $unassignedBranch->getKey(),
+        ]);
+
+        $this->actingAs($manager)
+            ->get($url)
             ->assertNotFound();
     }
 
