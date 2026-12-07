@@ -17,6 +17,7 @@ type FiscalMemory = {
     identifierMasked: string | null;
     label: string | null;
     status: string;
+    verifiedAt: string | null;
 };
 
 type TaxProfile = {
@@ -119,6 +120,7 @@ const statusLabels: Record<string, string> = {
     draft: 'پیش‌نویس',
     pending_review: 'در انتظار بررسی داخلی',
     ready_for_sandbox: 'آماده آزمون Sandbox',
+    active: 'فعال و تأییدشده',
     rejected: 'ردشده در بررسی داخلی',
     verified: 'تأییدشده',
     awaiting_provider: 'در انتظار اتصال Provider',
