@@ -17,7 +17,7 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
 
         $this->assertSame('A111220E1B9155CB1F18C7', $invoice['header']['taxid']);
         $this->assertNull($invoice['header']['indatim']);
-        $this->assertNull($invoice['header']['tax17']);
+        $this->assertNull($invoice['header']['Tax17']);
         $this->assertSame('1234567890123', $invoice['body'][0]['sstid']);
         $this->assertSame('2400000.00', $invoice['body'][0]['fee']);
         $this->assertNull($invoice['body'][0]['vra']);
@@ -30,7 +30,7 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
         $invoice = (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize([
             'header' => [],
             'body' => [['sstid' => '1234567890123']],
-            'payments' => [['iinn' => 125036, 'pdt' => '1665490061447']],
+            'payments' => [['iinn' => 125036, 'pdt' => '16654900614470']],
         ]);
 
         $this->assertNull($invoice['header']['taxid']);
@@ -38,7 +38,61 @@ class TaxMoadianV11InvoiceSchemaNormalizerTest extends TestCase
         $this->assertSame(7, count($invoice['payments'][0]));
         $this->assertSame(125036, $invoice['payments'][0]['iinn']);
         $this->assertNull($invoice['payments'][0]['acn']);
-        $this->assertSame('1665490061447', $invoice['payments'][0]['pdt']);
+        $this->assertSame('16654900614470', $invoice['payments'][0]['pdt']);
+    }
+
+    public function test_table_seven_case_and_documented_field_lengths_are_applied(): void
+    {
+        $invoice = new TaxMoadianV11InvoiceSchemaNormalizer()->normalize([
+            'header' => [
+                'taxid' => 'A111220E1B9155CB1F18C7',
+                'indatim' => '17000000000000',
+                'inno' => '1234567890',
+                'Tax17' => '125.50',
+            ],
+            'body' => [[
+                'sstid' => '1234567890123',
+                'mu' => 'LTR',
+            ]],
+            'payments' => [['pdt' => '16654900614470']],
+        ]);
+
+        $this->assertSame('125.50', $invoice['header']['Tax17']);
+        $this->assertNull($invoice['header']['taxid'] === null ? null : $invoice['header']['tax17']);
+        $this->assertSame('17000000000000', $invoice['header']['indatim']);
+        $this->assertSame('1234567890123', $invoice['body'][0]['sstid']);
+        $this->assertSame('LTR', $invoice['body'][0]['mu']);
+        $this->assertSame('16654900614470', $invoice['payments'][0]['pdt']);
+    }
+
+    public function test_documented_string_fields_reject_numeric_values(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize([
+            'header' => ['taxid' => 1234567890123456789012],
+            'body' => [['sstid' => 1234567890123]],
+        ]);
+    }
+
+    public function test_documented_field_maximum_lengths_are_enforced(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize([
+            'header' => ['taxid' => 'A111220E1B9155CB1F18C700'],
+            'body' => [['sstid' => '12345678901234']],
+        ]);
+    }
+
+    public function test_lowercase_tax17_alias_is_not_accepted(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new TaxMoadianV11InvoiceSchemaNormalizer)->normalize([
+            'header' => ['tax17' => 125.50],
+            'body' => [['sstid' => '1234567890123']],
+        ]);
     }
 
     public function test_unknown_fields_are_rejected_instead_of_silently_sent(): void
