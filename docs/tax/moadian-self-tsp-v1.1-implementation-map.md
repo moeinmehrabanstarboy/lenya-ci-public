@@ -32,4 +32,4 @@ The connection document is not the full invoice-issuance contract. The following
 - status transition taxonomy and durable polling/reconciliation schedule;
 - current payload, batch, rate and deadline limits.
 
-Direct network submission remains feature-flagged off. The default HSM/KMS provider is unavailable until an approved vendor integration is configured. A successful local unit test or queued request must never be shown as an officially accepted tax invoice.
+Direct network submission remains feature-flagged off. Even when `TAX_SELF_TSP_ENABLED=true`, the client fails closed unless `TAX_SELF_TSP_PROTOCOL_APPROVED=true`; production additionally requires `TAX_SELF_TSP_PRODUCTION_APPROVED=true`. All approval flags default to false. Direct network submission remains feature-flagged off. The default HSM/KMS provider is unavailable until an approved vendor integration is configured. A successful local unit test or queued request must never be shown as an officially accepted tax invoice.
