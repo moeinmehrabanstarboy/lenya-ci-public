@@ -804,6 +804,16 @@ export default function OperationsLivePage({
     const parties = rows(records.parties),
         products = rows(records.products),
         warehouses = rows(records.warehouses);
+    const partyPagination =
+        records.parties &&
+        typeof records.parties === 'object' &&
+        !Array.isArray(records.parties)
+            ? (records.parties as Record<string, unknown>)
+            : {};
+    const partyTotal =
+        typeof partyPagination.total === 'number'
+            ? partyPagination.total
+            : parties.length;
     const balances = rows(records.balances),
         movements = rows(records.movements),
         orders = rows(records.orders),
@@ -1155,58 +1165,104 @@ export default function OperationsLivePage({
                                     می‌شوند.
                                 </p>
                             )}
-                            <form
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    router.get(
-                                        partyListUrl,
-                                        {
-                                            search: query,
-                                            status: val(
+                            <div
+                                role="group"
+                                aria-label={
+                                    partyKind === 'customer'
+                                        ? 'فیلترهای مشتریان'
+                                        : partyKind === 'supplier'
+                                          ? 'فیلترهای تأمین‌کنندگان'
+                                          : 'فیلترهای طرف‌های تجاری'
+                                }
+                                className="space-y-2"
+                            >
+                                <form
+                                    onSubmit={(event) => {
+                                        event.preventDefault();
+                                        router.get(
+                                            partyListUrl,
+                                            {
+                                                search: query,
+                                                status: val(
+                                                    'party_status',
+                                                    props.filters?.status ?? '',
+                                                ),
+                                            },
+                                            {
+                                                preserveState: true,
+                                                preserveScroll: true,
+                                                replace: true,
+                                            },
+                                        );
+                                    }}
+                                    className="flex flex-wrap items-end gap-2"
+                                >
+                                    <div className="min-w-[220px] flex-1">
+                                        <Input
+                                            aria-label="جست‌وجوی طرف تجاری"
+                                            className="focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                            value={query}
+                                            onChange={(e) =>
+                                                setQuery(e.target.value)
+                                            }
+                                            placeholder="جست‌وجوی نام، کد یا تلفن..."
+                                        />
+                                    </div>
+                                    <div className="min-w-[150px]">
+                                        <SelectField
+                                            label="وضعیت"
+                                            value={val(
                                                 'party_status',
                                                 props.filters?.status ?? '',
-                                            ),
-                                        },
-                                        {
-                                            preserveState: true,
-                                            preserveScroll: true,
-                                            replace: true,
-                                        },
-                                    );
-                                }}
-                                className="flex flex-wrap items-end gap-2"
-                            >
-                                <div className="min-w-[220px] flex-1">
-                                    <Input
-                                        aria-label="جست‌وجوی طرف تجاری"
-                                        value={query}
-                                        onChange={(e) =>
-                                            setQuery(e.target.value)
+                                            )}
+                                            onChange={(v) => set('party_status', v)}
+                                            options={[
+                                                { value: 'active', label: 'فعال' },
+                                                {
+                                                    value: 'inactive',
+                                                    label: 'غیرفعال',
+                                                },
+                                            ]}
+                                        />
+                                    </div>
+                                    <Button type="submit" variant="outline">
+                                        جست‌وجو
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={
+                                            !query.trim() &&
+                                            !val(
+                                                'party_status',
+                                                props.filters?.status ?? '',
+                                            )
                                         }
-                                        placeholder="جست‌وجوی نام، کد یا تلفن..."
-                                    />
-                                </div>
-                                <div className="min-w-[150px]">
-                                    <SelectField
-                                        label="وضعیت"
-                                        value={val(
-                                            'party_status',
-                                            props.filters?.status ?? '',
-                                        )}
-                                        onChange={(v) => set('party_status', v)}
-                                        options={[
-                                            { value: 'active', label: 'فعال' },
-                                            {
-                                                value: 'inactive',
-                                                label: 'غیرفعال',
-                                            },
-                                        ]}
-                                    />
-                                </div>
-                                <Button type="submit" variant="outline">
-                                    جست‌وجو
-                                </Button>
-                            </form>
+                                        onClick={() => {
+                                            setQuery('');
+                                            set('party_status', '');
+                                            router.get(
+                                                partyListUrl,
+                                                { search: '', status: '' },
+                                                {
+                                                    preserveState: true,
+                                                    preserveScroll: true,
+                                                    replace: true,
+                                                },
+                                            );
+                                        }}
+                                    >
+                                        پاک‌کردن جست‌وجو و فیلترها
+                                    </Button>
+                                </form>
+                            </div>
+                            <p
+                                aria-live="polite"
+                                aria-atomic="true"
+                                className="text-sm text-muted-foreground"
+                            >
+                                نمایش {parties.length} از {partyTotal} طرف تجاری
+                            </p>
                             {editingPartyId !== null
                                 ? panel(
                                       'ویرایش طرف تجاری',
