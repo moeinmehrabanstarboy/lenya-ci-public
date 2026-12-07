@@ -20,6 +20,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -27,6 +29,131 @@ use Tests\TestCase;
 class ChequeManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_cheque_manager_without_compensation_access_cannot_view_or_attach_salary_payables(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createChequeWorkspace('محرمانگی پرداختنی حقوق');
+        app(CurrentTenant::class)->set($tenant);
+
+        $bookId = app(ChequeManagementService::class)->createBook(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'financial_account_id' => $account->getKey(),
+                'branch_id' => $branch->getKey(),
+                'bank_name' => 'بانک آزمایشی',
+                'account_reference' => 'PAYROLL-CHEQUE-SEC',
+                'series' => 'SEC',
+                'first_number' => 700,
+                'last_number' => 710,
+            ],
+        );
+
+        $salaryPayableId = 0;
+        Schema::withoutForeignKeyConstraints(function () use ($owner, $tenant, $workspace, $branch, &$salaryPayableId): void {
+            $salaryPayableId = (int) DB::table('financial_payables')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'supplier_party_id' => null,
+                'purchase_order_id' => null,
+                'purchase_receipt_id' => null,
+                'payroll_slip_id' => 999999,
+                'journal_entry_id' => null,
+                'document_number' => 'PAYROLL-PRIVATE-001',
+                'issue_date' => '2026-03-01',
+                'due_date' => '2026-03-31',
+                'currency' => 'USD',
+                'exchange_rate' => null,
+                'total_amount' => '500.0000',
+                'base_total' => '500.0000',
+                'paid_amount' => '0.0000',
+                'status' => 'open',
+                'idempotency_key' => 'payroll-private-cheque-001',
+                'payload_hash' => hash('sha256', 'payroll-private-cheque-001'),
+                'created_by' => $owner->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+
+        $operator = User::factory()->create();
+        $tenant->users()->attach($operator->getKey(), ['role' => 'member']);
+        $roleKey = (string) Str::uuid();
+
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'مدیر چک بدون مشاهده حقوق',
+            'permissions' => json_encode([
+                'finance.view',
+                'finance.manage',
+                'cheques.view',
+                'cheques.manage',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $operator->getKey(),
+            'role' => $roleKey,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $operator->getKey(),
+            'role' => 'branch_manager',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $service = app(ChequeManagementService::class);
+        $pageData = $service->pageData((int) $workspace->getKey(), $operator);
+
+        $this->assertTrue($pageData['canManage']);
+        $this->assertSame([], $pageData['allocatablePayables']);
+
+        try {
+            $service->register((int) $workspace->getKey(), $operator, [
+                'direction' => 'outgoing',
+                'cheque_book_id' => $bookId,
+                'financial_account_id' => $account->getKey(),
+                'cheque_number' => '700',
+                'bank_name' => 'بانک آزمایشی',
+                'party_name' => 'پرداخت‌کننده',
+                'amount' => '100.0000',
+                'currency' => 'USD',
+                'exchange_rate' => '1.0000',
+                'issue_date' => '2026-03-01',
+                'due_date' => '2026-03-15',
+                'payable_id' => $salaryPayableId,
+                'receivable_id' => null,
+                'idempotency_key' => 'payroll-private-outgoing-001',
+            ]);
+
+            $this->fail('A cheque manager without payroll compensation access must not attach a salary payable by ID.');
+        } catch (AuthorizationException $exception) {
+            $this->assertStringContainsString('جبران خدمات', $exception->getMessage());
+        }
+
+        $this->assertDatabaseMissing('financial_cheques', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'cheque_number' => '700',
+        ]);
+    }
 
     public function test_owner_can_register_a_scoped_cheque_book_and_view_the_cheque_register(): void
     {
