@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Http\Controllers\Ai\Actions;
+
+use App\Ai\Actions\ActionsContextFactory;
+use App\Ai\Actions\Models\AiActionRun;
+use App\Ai\Forms\FormDraftService;
+use App\Ai\Forms\FormRegistry;
+use App\Ai\Forms\Models\AiFormDraft;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+final class FormController
+{
+    public function index(
+        Request $request,
+        ActionsContextFactory $contextFactory,
+        FormRegistry $forms,
+    ): JsonResponse {
+        $context = $contextFactory->fromRequest($request);
+
+        return response()->json([
+            'data' => $forms->availableTo($context),
+            'meta' => ['request_id' => $context['request_id']],
+            'errors' => [],
+        ]);
+    }
+
+    public function show(
+        Request $request,
+        string $formKey,
+        ActionsContextFactory $contextFactory,
+        FormRegistry $forms,
+    ): JsonResponse {
+        $context = $contextFactory->fromRequest($request);
+        $form = $forms->definition($formKey);
+
+        app(\App\Ai\Actions\ToolRegistry::class)->assertCanUse($form['tool_key'], $context);
+
+        return response()->json([
+            'data' => $form,
+            'meta' => ['request_id' => $context['request_id']],
+            'errors' => [],
+        ]);
+    }
+
+    public function createDraft(
+        Request $request,
+        string $formKey,
+        ActionsContextFactory $contextFactory,
+        FormDraftService $drafts,
+    ): JsonResponse {
+        $validated = $request->validate([
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:128'],
+            'fields' => ['sometimes', 'array'],
+        ]);
+        $context = $contextFactory->fromRequest($request);
+        $draft = $drafts->create(
+            $formKey,
+            $validated['fields'] ?? [],
+            $validated['idempotency_key'],
+            $context,
+        );
+
+        return response()->json([
+            'data' => $this->draftPayload($draft),
+            'meta' => ['request_id' => $context['request_id']],
+            'errors' => [],
+        ], 201);
+    }
+
+    public function updateDraft(
+        Request $request,
+        string $draft,
+        ActionsContextFactory $contextFactory,
+        FormDraftService $drafts,
+    ): JsonResponse {
+        $validated = $request->validate([
+            'fields' => ['required', 'array'],
+        ]);
+        $context = $contextFactory->fromRequest($request);
+        $updated = $drafts->update($draft, $validated['fields'], $context);
+
+        return response()->json([
+            'data' => $this->draftPayload($updated),
+            'meta' => ['request_id' => $context['request_id']],
+            'errors' => [],
+        ]);
+    }
+
+    public function previewDraft(
+        Request $request,
+        string $draft,
+        ActionsContextFactory $contextFactory,
+        FormDraftService $drafts,
+    ): JsonResponse {
+        $context = $contextFactory->fromRequest($request);
+        $result = $drafts->preview($draft, $context);
+
+        return response()->json([
+            'data' => [
+                'draft' => $this->draftPayload($result['draft']),
+                'action' => $this->actionPayload($result['action']),
+            ],
+            'meta' => ['request_id' => $context['request_id']],
+            'errors' => [],
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function draftPayload(AiFormDraft $draft): array
+    {
+        return [
+            'id' => $draft->public_id,
+            'form_key' => $draft->form_key,
+            'form_version' => $draft->form_version,
+            'status' => $draft->status,
+            'fields' => $draft->draft_data,
+            'expires_at' => $draft->expires_at?->toIso8601String(),
+            'action_id' => $draft->action_public_id,
+            'snapshot_hash' => $draft->snapshot_hash,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function actionPayload(AiActionRun $action): array
+    {
+        return [
+            'id' => $action->public_id,
+            'tool_key' => $action->tool_key,
+            'status' => $action->status,
+            'preview' => $action->preview,
+            'snapshot_hash' => $action->snapshot_hash,
+            'expires_at' => $action->expires_at?->toIso8601String(),
+            'approval_expires_at' => $action->approval_expires_at?->toIso8601String(),
+            'result' => $action->result,
+        ];
+    }
+}

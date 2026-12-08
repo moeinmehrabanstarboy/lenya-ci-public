@@ -210,6 +210,8 @@ final class ActionLifecycleService
     ): AiActionRun {
         [$actor, $tenant, $workspace] = $this->trustedScope($trustedContext);
 
+        $executionAttempted = false;
+
         try {
             return DB::transaction(function () use (
                 $publicId,
@@ -218,6 +220,7 @@ final class ActionLifecycleService
                 $tenant,
                 $workspace,
                 $trustedContext,
+                &$executionAttempted,
             ): AiActionRun {
                 $action = $this->actionQuery($actor, $tenant, $workspace)
                     ->where('public_id', $publicId)
@@ -295,6 +298,8 @@ final class ActionLifecycleService
                     'snapshot_hash' => $action->snapshot_hash,
                 ]);
 
+                $executionAttempted = true;
+
                 $result = $this->tools->execute(
                     $action->tool_key,
                     $action->arguments,
@@ -315,7 +320,9 @@ final class ActionLifecycleService
                 return $action;
             }, 3);
         } catch (Throwable $exception) {
-            $this->recordFailure($publicId, $actor, $tenant, $workspace, $exception);
+            if ($executionAttempted) {
+                $this->recordFailure($publicId, $actor, $tenant, $workspace, $exception);
+            }
 
             throw $exception;
         }
@@ -403,7 +410,7 @@ final class ActionLifecycleService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $action || $action->status === 'completed') {
+            if (! $action || ! in_array($action->status, ['approved', 'failed'], true)) {
                 return;
             }
 

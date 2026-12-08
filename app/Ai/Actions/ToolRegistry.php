@@ -44,6 +44,13 @@ final class ToolRegistry
         return $entry['definition'];
     }
 
+    /** @param array<string, mixed> $trustedContext */
+    public function assertCanUse(string $toolKey, array $trustedContext): void
+    {
+        $definition = $this->definition($toolKey);
+        $this->permissionGuard->assertCanUse($definition, $trustedContext);
+    }
+
     /** @param array<string, mixed> $trustedContext
      *  @return list<array<string, mixed>>
      */
