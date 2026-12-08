@@ -53,3 +53,17 @@
 - **Integration audit:** confirmed Core optional provider and route loading, but current Core trusted context omits `user_message`; RAG auto-injection therefore remains inactive in the live ChatGateway. Core also does not emit citation events from extension retrieval results or persist citations into the message/history contract. Exact required mapping and replay behavior are documented in the Core/UI handshake.
 - **Progress:** 89% overall estimate; independent module QA is green, End-to-End integration remains open.
 - **NEXT_ACTION:** receive/verify Core-side trusted query and Citation event/history implementation; verify Assistant 4 UI consumption; run four-assistant integration tests. Keep PR #81 Draft and do not merge any branch.
+
+
+---
+
+## 2026-12-08 13:56 UTC — Corrected Tree continuity and revalidated integration checkpoint
+
+- **Latest branch HEAD:** `93f7440d0efee384320650d130e862be4da91ea1`
+- **Latest code commit:** `bd41658c5ac5cbc0de40f78cfa98cdaa3d960353`
+- Verified the final branch tree contains the user-scoped Private Memory service/model/migration and both new tests after the documentation checkpoint; the follow-up commit restores the exact verified code tree and retains the updated docs.
+- Dedicated assistant3 workflow on `93f7440`: PASS; Memory 11/21, Knowledge 11/28, Navigation 1/92; 23 tests / 141 assertions; syntax/Pint and migration rollback/reapply PASS.
+- Current full SQLite suite: 696 tests, 5370 assertions, 5 errors, 15 failures in Projects/Financial/Manufacturing/Operations outside Assistant 3 ownership.
+- MySQL 8.4 full suite passed on code HEAD `bd41658`; the repeated MySQL run on `93f7440` is still executing and must be checked before closeout.
+- Current Core and UI heads were re-read. Core still omits `user_message` from trustedContext and does not create/persist/replay Citation events from extension retrieval results; UI accepts citation SSE and reads top-level History `citations`. Updated PR #81 handoff comment and contracts reflect these facts.
+- **NEXT_ACTION:** poll MySQL run `48075400734`; continue only Assistant 3-owned work and wait for Core/UI contract completion. No merge or rebase.
