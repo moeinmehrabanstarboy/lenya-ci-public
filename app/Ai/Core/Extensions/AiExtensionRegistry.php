@@ -78,7 +78,7 @@ class AiExtensionRegistry
         $ambiguousKeys = [];
         $definitionBytes = 0;
         $maximumDefinitions = max(1, (int) config('ai.max_tool_definitions', 32));
-        $maximumDefinitionBytes = max(1024, (int) config('ai.max_tool_definitions_chars', 24000));
+        $maximumDefinitionBytes = max(1024, (int) config('ai.max_tool_definitions_bytes', 24000));
 
         foreach ($this->tagged('lenya.ai.tool-providers') as $provider) {
             if (! $provider instanceof AiToolProvider) {
@@ -183,7 +183,7 @@ class AiExtensionRegistry
         );
 
         if (! is_string($argumentsJson)
-            || strlen($argumentsJson) > max(256, (int) config('ai.max_tool_arguments_chars', 12000))) {
+            || strlen($argumentsJson) > max(256, (int) config('ai.max_tool_arguments_bytes', 12000))) {
             throw new RuntimeUnavailableException('tool_arguments_too_large');
         }
 
@@ -203,7 +203,7 @@ class AiExtensionRegistry
                 throw new RuntimeUnavailableException('tool_preview_invalid');
             }
 
-            if (strlen($encoded) > max(256, (int) config('ai.max_tool_preview_chars', 20000))) {
+            if (strlen($encoded) > max(256, (int) config('ai.max_tool_preview_bytes', 20000))) {
                 throw new RuntimeUnavailableException('tool_preview_too_large');
             }
 
