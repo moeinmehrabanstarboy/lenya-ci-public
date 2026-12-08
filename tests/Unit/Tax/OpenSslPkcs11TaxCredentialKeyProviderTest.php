@@ -74,7 +74,7 @@ class OpenSslPkcs11TaxCredentialKeyProviderTest extends TestCase
         $commands = Mockery::mock(OpenSslCommandExecutor::class);
         $commands->shouldReceive('execute')
             ->once()
-            ->withArgs(fn (array $arguments, ?string $input): bool => in_array('list', $arguments, true)
+            ->withArgs(fn (array $arguments, ?string $input = null): bool => in_array('list', $arguments, true)
                 && $input === null)
             ->andReturn("Providers:\n  pkcs11\n    name: PKCS#11 Provider\n    status: active\n");
         $commands->shouldReceive('execute')
