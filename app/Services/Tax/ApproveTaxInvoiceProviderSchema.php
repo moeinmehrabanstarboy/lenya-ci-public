@@ -219,7 +219,7 @@ final class ApproveTaxInvoiceProviderSchema
 
             if ($duplicateTaxId) {
                 throw ValidationException::withMessages([
-                    'provider_invoice.header.taxid' => 'این taxid قبلاً در همین مؤدی رزرو شده است.',
+                    'provider_invoice.header.taxid' => 'این taxid قبلاً در سامانه رزرو شده است.',
                 ]);
             }
 
