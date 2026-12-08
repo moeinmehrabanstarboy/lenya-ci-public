@@ -9,6 +9,7 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -47,7 +48,17 @@ class AiApiErrorEnvelope
                 429,
             );
         } catch (Throwable $exception) {
-            throw $exception;
+            Log::error('ai.api.unhandled_error', [
+                'request_id' => $request->attributes->get('ai_request_id'),
+                'exception' => $exception::class,
+            ]);
+
+            return AiApiResponse::failure(
+                $request,
+                'internal_error',
+                'در پردازش درخواست هوش مصنوعی خطای داخلی رخ داد.',
+                500,
+            );
         }
     }
 }
