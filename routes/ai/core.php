@@ -7,6 +7,7 @@ use App\Http\Controllers\Ai\Core\AiRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/bootstrap', AiBootstrapController::class)->name('ai.core.bootstrap');
+Route::get('/runtime/health', AiRuntimeHealthController::class)->name('ai.core.runtime.health');
 
 Route::get('/conversations', [AiConversationController::class, 'index'])
     ->name('ai.core.conversations.index');
