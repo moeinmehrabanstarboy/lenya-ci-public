@@ -166,6 +166,49 @@ class OllamaChatRuntimeTest extends TestCase
         );
     }
 
+    public function test_stream_without_terminal_done_marker_is_rejected_after_eof(): void
+    {
+        $body = json_encode([
+            'message' => ['content' => 'پاسخ ناقص'],
+            'done' => false,
+        ], JSON_UNESCAPED_UNICODE);
+
+        Http::fake([
+            'http://127.0.0.1:11434/api/chat' => Http::response($body, 200),
+        ]);
+
+        try {
+            iterator_to_array(app(OllamaChatRuntime::class)->stream([
+                ['role' => 'user', 'content' => 'سلام'],
+            ]));
+            $this->fail('An Ollama stream without a terminal done marker must fail.');
+        } catch (RuntimeUnavailableException $exception) {
+            $this->assertSame('runtime_stream_interrupted', $exception->stableCode());
+        }
+    }
+
+    public function test_terminal_done_marker_without_trailing_newline_is_accepted(): void
+    {
+        $body = json_encode([
+            'message' => ['content' => 'پاسخ کامل'],
+            'done' => true,
+        ], JSON_UNESCAPED_UNICODE);
+
+        Http::fake([
+            'http://127.0.0.1:11434/api/chat' => Http::response($body, 200),
+        ]);
+
+        $chunks = iterator_to_array(
+            app(OllamaChatRuntime::class)->stream([
+                ['role' => 'user', 'content' => 'سلام'],
+            ]),
+            false,
+        );
+
+        $this->assertCount(1, $chunks);
+        $this->assertSame('پاسخ کامل', $chunks[0]->text);
+    }
+
     public function test_health_is_ready_only_when_configured_model_is_installed(): void
     {
         Http::fake([
