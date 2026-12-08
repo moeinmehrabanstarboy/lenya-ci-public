@@ -449,3 +449,17 @@ void test('Action preview needs explicit confirmation and form draft stays separ
     assert.ok(form.includes('تکمیل و پیش‌نمایش فرم، ثبت نهایی'));
     assert.ok(!form.includes('aiClient.executeAction'));
 });
+
+
+void test('Unknown action risk is fail-closed and API identifiers accept only safe primitives', () => {
+    const types = read('resources/js/lib/ai/types.ts');
+    const action = read('resources/js/components/ai/action-preview-card.tsx');
+    const chat = read('resources/js/hooks/ai/use-ai-chat.ts');
+
+    assert.ok(types.includes('risk?: string;'));
+    assert.ok(action.includes("risk !== 'low' && risk !== 'medium'"));
+    assert.ok(chat.includes('function asId(value: unknown): string | null'));
+    assert.ok(chat.includes('Number.isSafeInteger(value)'));
+    assert.ok(chat.includes('const id = asId(value.id);'));
+    assert.ok(!chat.includes('id: String(value.id)'));
+});

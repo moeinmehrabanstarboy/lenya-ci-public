@@ -29,15 +29,30 @@ function asString(value: unknown, fallback = ''): string {
     return typeof value === 'string' ? value : fallback;
 }
 
+function asId(value: unknown): string | null {
+    if (typeof value === 'string') {
+        return value.trim() ? value : null;
+    }
+
+    return typeof value === 'number' && Number.isSafeInteger(value)
+        ? String(value)
+        : null;
+}
+
 function normalizeConversation(value: unknown): AiConversation | null {
-    if (!isRecord(value) || value.id === undefined || value.id === null) {
+    if (!isRecord(value)) {
+        return null;
+    }
+
+    const id = asId(value.id);
+    if (!id) {
         return null;
     }
 
     const scope = value.scope === 'workspace' ? 'workspace' : 'private';
 
     return {
-        id: String(value.id),
+        id,
         title: asString(value.title, 'گفتگوی تازه'),
         scope,
         updatedAt: asString(value.updated_at || value.updatedAt),
@@ -45,17 +60,21 @@ function normalizeConversation(value: unknown): AiConversation | null {
 }
 
 function normalizeMessage(value: unknown): AiChatMessage | null {
-    if (!isRecord(value) || value.id === undefined || value.id === null) {
+    if (!isRecord(value)) {
         return null;
     }
 
+    const id = asId(value.id);
     const role = value.role;
-    if (role !== 'user' && role !== 'assistant' && role !== 'system') {
+    if (
+        !id ||
+        (role !== 'user' && role !== 'assistant' && role !== 'system')
+    ) {
         return null;
     }
 
     return {
-        id: String(value.id),
+        id,
         role,
         content: asString(value.content),
         status: 'complete',

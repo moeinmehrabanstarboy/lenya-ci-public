@@ -15,7 +15,8 @@ export default function ActionPreviewCard({
     const [error, setError] = useState<string | null>(null);
 
     const risk = (preview.risk || 'medium').toLowerCase();
-    const requiresStrongerApproval = risk === 'high' || risk === 'critical';
+    const requiresStrongerApproval =
+        risk !== 'low' && risk !== 'medium';
 
     async function approveAndExecute() {
         if (!reviewed || busy || requiresStrongerApproval) {

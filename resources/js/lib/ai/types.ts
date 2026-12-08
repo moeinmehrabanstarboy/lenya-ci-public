@@ -26,7 +26,7 @@ export type AiActionPreview = {
     id: string | number;
     title: string;
     summary?: string;
-    risk?: 'low' | 'medium' | 'high' | 'critical' | string;
+    risk?: string;
     status?: string;
     expiresAt?: string | null;
     impact?: AiActionImpact[];
