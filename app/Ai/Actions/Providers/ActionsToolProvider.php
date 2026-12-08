@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Audit\ListWorkspaceAuditEvents;
 use App\Services\Financial\BuildFinancialReport;
 use App\Services\Workspaces\CreateBranch;
 use App\Support\Tenancy\CurrentTenant;
@@ -23,6 +24,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
 {
     public function __construct(
         private readonly BuildFinancialReport $financialReports,
+        private readonly ListWorkspaceAuditEvents $workspaceAuditEvents,
         private readonly CreateBranch $createBranch,
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
@@ -88,6 +90,56 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                                     'type' => ['type' => 'string', 'enum' => ['income', 'expense']],
                                     'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
                                     'total' => ['type' => 'string', 'maxLength' => 64],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'workspace.audit.read',
+                'version' => '1.0.0',
+                'description' => 'Read the latest workspace audit events visible to the active user. Sensitive event metadata is not exposed.',
+                'operation' => 'read',
+                'permissions' => ['members.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'workspace_audit',
+                'requires_approval' => false,
+                'timeout_ms' => 10_000,
+                'rate_limit_per_minute' => 15,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['events'],
+                    'properties' => [
+                        'events' => [
+                            'type' => 'array',
+                            'maxItems' => 30,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => [
+                                    'id',
+                                    'event_key',
+                                    'subject_type',
+                                    'subject_id',
+                                    'actor_name',
+                                    'occurred_at',
+                                ],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'event_key' => ['type' => 'string', 'maxLength' => 80],
+                                    'subject_type' => ['type' => 'string', 'maxLength' => 50],
+                                    'subject_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'actor_name' => ['type' => 'string', 'maxLength' => 150],
+                                    'occurred_at' => ['type' => 'string', 'maxLength' => 40],
                                 ],
                             ],
                         ],
@@ -199,6 +251,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     {
         return match ($toolKey) {
             'finance.report.read' => $this->previewFinancialReport($arguments, $trustedContext),
+            'workspace.audit.read' => $this->previewWorkspaceAudit($trustedContext),
             'workspace.branch.create' => $this->previewBranchCreation($arguments, $trustedContext),
             default => throw new InvalidArgumentException('Unknown or unavailable tool.'),
         };
@@ -247,6 +300,27 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'code' => (string) $branch->code,
             'status' => (string) $branch->status,
             'is_main' => (bool) $branch->is_main,
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
+     */
+    private function previewWorkspaceAudit(array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+
+        $events = $this->workspaceAuditEvents->execute($workspace, $tenant, $actor);
+
+        return [
+            'events' => $events->map(static fn ($event): array => [
+                'id' => (int) $event->getKey(),
+                'event_key' => (string) $event->event_key,
+                'subject_type' => (string) $event->subject_type,
+                'subject_id' => (int) $event->subject_id,
+                'actor_name' => (string) ($event->actor?->name ?? 'کاربر حذف‌شده'),
+                'occurred_at' => $event->occurred_at->toIso8601String(),
+            ])->values()->all(),
         ];
     }
 
