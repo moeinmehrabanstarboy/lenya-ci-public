@@ -5,6 +5,7 @@ namespace App\Ai\Core\Extensions;
 use App\Ai\Contracts\AiContextProvider;
 use App\Ai\Contracts\AiToolProvider;
 use App\Ai\Contracts\AiVoiceProvider;
+use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -40,15 +41,15 @@ class AiExtensionRegistry
     }
 
     /**
-     * Tool definitions are metadata only. Core never executes a tool preview or a write.
+     * The returned shape is the stable cross-assistant tool definition contract.
      *
      * @param array<string, mixed> $trustedContext
-     * @return array<int, array<string, mixed>>
+     * @return array<int, array{key: string, description: string, parameters: array<string, mixed>, requires_approval: bool}>
      */
     public function toolDefinitions(array $trustedContext): array
     {
         $definitions = [];
-        $seenKeys = [];
+        $ambiguousKeys = [];
 
         foreach ($this->tagged('lenya.ai.tool-providers') as $provider) {
             if (! $provider instanceof AiToolProvider) {
@@ -56,29 +57,123 @@ class AiExtensionRegistry
             }
 
             try {
-                foreach ($provider->definitions($trustedContext) as $definition) {
-                    if (! is_array($definition)) {
+                foreach ($provider->definitions($trustedContext) as $rawDefinition) {
+                    $definition = $this->normalizeToolDefinition($rawDefinition);
+
+                    if ($definition === null) {
                         continue;
                     }
 
-                    $key = $definition['key'] ?? $definition['name'] ?? null;
+                    $key = $definition['key'];
 
-                    if (! is_string($key) || trim($key) === '' || isset($seenKeys[$key])) {
+                    if (isset($ambiguousKeys[$key])) {
                         continue;
                     }
 
-                    $seenKeys[$key] = true;
-                    $definitions[] = $definition;
+                    if (isset($definitions[$key])) {
+                        unset($definitions[$key]);
+                        $ambiguousKeys[$key] = true;
+
+                        Log::warning('ai.tool_definition.ambiguous', [
+                            'tool_key' => $key,
+                            'request_id' => $trustedContext['request_id'] ?? null,
+                        ]);
+
+                        continue;
+                    }
+
+                    $definitions[$key] = $definition;
                 }
-            } catch (Throwable) {
+            } catch (Throwable $exception) {
                 Log::notice('ai.tool_provider.failed', [
                     'provider' => $provider::class,
                     'request_id' => $trustedContext['request_id'] ?? null,
+                    'exception' => $exception::class,
                 ]);
             }
         }
 
-        return $definitions;
+        return array_values($definitions);
+    }
+
+    /**
+     * Invokes exactly one registered provider's read-only preview method.
+     *
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    public function preview(string $toolKey, array $arguments, array $trustedContext): array
+    {
+        $matches = [];
+
+        foreach ($this->tagged('lenya.ai.tool-providers') as $provider) {
+            if (! $provider instanceof AiToolProvider) {
+                continue;
+            }
+
+            try {
+                foreach ($provider->definitions($trustedContext) as $rawDefinition) {
+                    $definition = $this->normalizeToolDefinition($rawDefinition);
+
+                    if ($definition !== null && $definition['key'] === $toolKey) {
+                        $matches[] = [$provider, $definition];
+                    }
+                }
+            } catch (Throwable $exception) {
+                Log::notice('ai.tool_provider.failed', [
+                    'provider' => $provider::class,
+                    'request_id' => $trustedContext['request_id'] ?? null,
+                    'exception' => $exception::class,
+                ]);
+            }
+        }
+
+        if (count($matches) !== 1) {
+            throw new RuntimeUnavailableException(
+                count($matches) === 0 ? 'unknown_tool' : 'ambiguous_tool',
+            );
+        }
+
+        [$provider, $definition] = $matches;
+
+        try {
+            $preview = $provider->preview($toolKey, $arguments, $trustedContext);
+
+            if (! is_array($preview)) {
+                throw new RuntimeUnavailableException('tool_preview_invalid');
+            }
+
+            $encoded = json_encode(
+                $preview,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
+            );
+
+            if (! is_string($encoded)) {
+                throw new RuntimeUnavailableException('tool_preview_invalid');
+            }
+
+            if (strlen($encoded) > max(256, (int) config('ai.max_tool_preview_chars', 20000))) {
+                throw new RuntimeUnavailableException('tool_preview_too_large');
+            }
+
+            return [
+                'tool_key' => $toolKey,
+                'requires_approval' => $definition['requires_approval'],
+                'result' => $preview,
+            ];
+        } catch (RuntimeUnavailableException $exception) {
+            throw $exception;
+        } catch (Throwable $exception) {
+            Log::warning('ai.tool_preview.failed', [
+                'provider' => $provider::class,
+                'tool_key' => $toolKey,
+                'request_id' => $trustedContext['request_id'] ?? null,
+                'exception' => $exception::class,
+            ]);
+
+            throw new RuntimeUnavailableException('tool_preview_failed');
+        }
     }
 
     /** @return array<int, AiVoiceProvider> */
@@ -97,6 +192,47 @@ class AiExtensionRegistry
             'context' => count($this->tagged('lenya.ai.context-providers')),
             'tools' => count($this->tagged('lenya.ai.tool-providers')),
             'voice' => count($this->voiceProviders()),
+        ];
+    }
+
+    /**
+     * @return array{key: string, description: string, parameters: array<string, mixed>, requires_approval: bool}|null
+     */
+    private function normalizeToolDefinition(mixed $definition): ?array
+    {
+        if (! is_array($definition)) {
+            return null;
+        }
+
+        $key = $definition['key'] ?? $definition['name'] ?? null;
+        $description = $definition['description'] ?? null;
+        $parameters = $definition['parameters'] ?? $definition['input_schema'] ?? null;
+
+        if (! is_string($key)
+            || preg_match('/^[A-Za-z][A-Za-z0-9._-]{0,127}$/D', $key) !== 1
+            || ! is_string($description)
+            || trim($description) === ''
+            || ! is_array($parameters)
+            || ($parameters['type'] ?? null) !== 'object'
+            || ! is_array($parameters['properties'] ?? null)) {
+            return null;
+        }
+
+        $required = $parameters['required'] ?? [];
+
+        if (! is_array($required)
+            || array_filter($required, fn ($field): bool => ! is_string($field)) !== []) {
+            return null;
+        }
+
+        $parameters['required'] = array_values(array_unique($required));
+        $parameters['additionalProperties'] = false;
+
+        return [
+            'key' => $key,
+            'description' => mb_substr(trim($description), 0, 500, 'UTF-8'),
+            'parameters' => $parameters,
+            'requires_approval' => (bool) ($definition['requires_approval'] ?? true),
         ];
     }
 
