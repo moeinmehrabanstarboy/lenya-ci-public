@@ -17,6 +17,8 @@ class AiExtensionRegistry
     public function context(array $trustedContext): array
     {
         $contexts = [];
+        $contextBytes = 0;
+        $maxContextBytes = max(1024, (int) config('ai.max_context_chars', 16000));
 
         foreach ($this->tagged('lenya.ai.context-providers') as $provider) {
             if (! $provider instanceof AiContextProvider) {
@@ -26,9 +28,33 @@ class AiExtensionRegistry
             try {
                 $provided = $provider->buildContext($trustedContext);
 
-                if (is_array($provided) && $provided !== []) {
-                    $contexts[$provider::class] = $provided;
+                if (! is_array($provided) || $provided === []) {
+                    continue;
                 }
+
+                $encoded = json_encode(
+                    $provided,
+                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
+                );
+
+                if (! is_string($encoded)) {
+                    continue;
+                }
+
+                $size = strlen($encoded);
+
+                if ($size > max(512, (int) config('ai.max_context_provider_chars', 8000))
+                    || $contextBytes + $size > $maxContextBytes) {
+                    Log::notice('ai.context_provider.output_limited', [
+                        'provider' => $provider::class,
+                        'request_id' => $trustedContext['request_id'] ?? null,
+                    ]);
+
+                    continue;
+                }
+
+                $contexts[$provider::class] = $provided;
+                $contextBytes += $size;
             } catch (Throwable) {
                 Log::notice('ai.context_provider.failed', [
                     'provider' => $provider::class,
@@ -50,6 +76,9 @@ class AiExtensionRegistry
     {
         $definitions = [];
         $ambiguousKeys = [];
+        $definitionBytes = 0;
+        $maximumDefinitions = max(1, (int) config('ai.max_tool_definitions', 32));
+        $maximumDefinitionBytes = max(1024, (int) config('ai.max_tool_definitions_chars', 24000));
 
         foreach ($this->tagged('lenya.ai.tool-providers') as $provider) {
             if (! $provider instanceof AiToolProvider) {
@@ -65,6 +94,16 @@ class AiExtensionRegistry
                     }
 
                     $key = $definition['key'];
+                    $encodedDefinition = json_encode(
+                        $definition,
+                        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
+                    );
+
+                    if (count($definitions) >= $maximumDefinitions
+                        || ! is_string($encodedDefinition)
+                        || $definitionBytes + strlen($encodedDefinition) > $maximumDefinitionBytes) {
+                        continue;
+                    }
 
                     if (isset($ambiguousKeys[$key])) {
                         continue;
@@ -83,6 +122,7 @@ class AiExtensionRegistry
                     }
 
                     $definitions[$key] = $definition;
+                    $definitionBytes += strlen($encodedDefinition);
                 }
             } catch (Throwable $exception) {
                 Log::notice('ai.tool_provider.failed', [
