@@ -34,17 +34,17 @@ final class TaxMoadianV11Canonicalizer
             throw new InvalidArgumentException('The normalized Self-TSP payload cannot be empty.');
         }
 
-        if (! class_exists(\\Collator::class)) {
-            throw new \\LogicException('The PHP intl extension is required for RC_TICS.IS_V1.1 canonicalization.');
+        if (! class_exists(\Collator::class)) {
+            throw new \LogicException('The PHP intl extension is required for RC_TICS.IS_V1.1 canonicalization.');
         }
 
-        $collator = new \\Collator('en');
+        $collator = new \Collator('en');
 
         uksort($flattened, static function (string $left, string $right) use ($collator): int {
             $comparison = $collator->compare($left, $right);
 
             if ($comparison === false) {
-                throw new \\LogicException('The RC_TICS.IS_V1.1 English key collation failed.');
+                throw new \LogicException('The RC_TICS.IS_V1.1 English key collation failed.');
             }
 
             return $comparison;
