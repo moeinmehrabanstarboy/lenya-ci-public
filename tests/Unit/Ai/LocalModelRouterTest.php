@@ -123,6 +123,56 @@ class LocalModelRouterTest extends TestCase
         );
     }
 
+    public function test_router_distributes_new_streams_across_local_replicas(): void
+    {
+        config([
+            'ai.runtime.nodes' => [
+                [
+                    'name' => 'primary',
+                    'base_url' => 'http://ollama-primary:11434',
+                    'model' => 'test-model',
+                ],
+                [
+                    'name' => 'secondary',
+                    'base_url' => 'http://ollama-secondary:11434',
+                    'model' => 'test-model',
+                ],
+            ],
+        ]);
+
+        $primaryResponse = json_encode([
+            'message' => ['content' => 'پاسخ Replica اول'],
+            'done' => true,
+        ], JSON_UNESCAPED_UNICODE);
+        $secondaryResponse = json_encode([
+            'message' => ['content' => 'پاسخ Replica دوم'],
+            'done' => true,
+        ], JSON_UNESCAPED_UNICODE);
+
+        Http::fake([
+            'http://ollama-primary:11434/api/chat' => Http::response($primaryResponse, 200),
+            'http://ollama-secondary:11434/api/chat' => Http::response($secondaryResponse, 200),
+        ]);
+
+        $router = app(LocalModelRouter::class);
+        $first = iterator_to_array($router->stream([
+            ['role' => 'user', 'content' => 'پیام اول'],
+        ]), false);
+        $second = iterator_to_array($router->stream([
+            ['role' => 'user', 'content' => 'پیام دوم'],
+        ]), false);
+
+        $this->assertSame('پاسخ Replica اول', $first[0]->text);
+        $this->assertSame('پاسخ Replica دوم', $second[0]->text);
+        Http::assertSentCount(2);
+        Http::assertSent(static fn (Request $request): bool =>
+            $request->url() === 'http://ollama-primary:11434/api/chat'
+        );
+        Http::assertSent(static fn (Request $request): bool =>
+            $request->url() === 'http://ollama-secondary:11434/api/chat'
+        );
+    }
+
     public function test_router_health_is_ready_when_at_least_one_local_replica_is_ready(): void
     {
         config([
