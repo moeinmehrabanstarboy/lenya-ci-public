@@ -35,7 +35,7 @@ class OllamaChatRuntime implements LocalModelRuntime
             $response = Http::acceptJson()
                 ->connectTimeout((int) config('ai.runtime.connect_timeout', 3))
                 ->timeout((int) config('ai.runtime.timeout', 60))
-                ->withOptions(['stream' => true])
+                ->withOptions(['stream' => true, 'allow_redirects' => false])
                 ->post($this->baseUrl().'/api/chat', $payload);
         } catch (ConnectionException) {
             throw new RuntimeUnavailableException('runtime_unavailable');
@@ -162,6 +162,7 @@ class OllamaChatRuntime implements LocalModelRuntime
             $response = Http::acceptJson()
                 ->connectTimeout((int) config('ai.runtime.health_timeout', 2))
                 ->timeout((int) config('ai.runtime.health_timeout', 2))
+                ->withOptions(['allow_redirects' => false])
                 ->get($baseUrl.'/api/tags');
 
             if ($response->failed()) {
