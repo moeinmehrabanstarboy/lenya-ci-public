@@ -26,14 +26,11 @@ class AiApiResponse
         ], $status);
     }
 
-    /** @param array<string, mixed> $details
-     */
     public static function failure(
         Request $request,
         string $code,
         string $message,
         int $status,
-        array $details = [],
     ): JsonResponse {
         return response()->json([
             'data' => null,
@@ -43,8 +40,6 @@ class AiApiResponse
             'errors' => [[
                 'code' => $code,
                 'message' => $message,
-                'details' => $details,
             ]],
         ], $status);
-    }
-}
+    }}
