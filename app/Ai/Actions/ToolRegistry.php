@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Ai\Actions;
+
+use App\Ai\Contracts\AiToolProvider;
+use Illuminate\Contracts\Foundation\Application;
+use InvalidArgumentException;
+use LogicException;
+
+final class ToolRegistry
+{
+    public const PROVIDER_TAG = 'lenya.ai.tool-providers';
+
+    /** @var array<string, array{definition: array<string, mixed>, provider: AiToolProvider}>|null */
+    private ?array $registered = null;
+
+    public function __construct(
+        private readonly Application $app,
+        private readonly ToolSchemaValidator $validator,
+        private readonly ToolPermissionGuard $permissionGuard,
+    ) {}
+
+    /** @return list<array<string, mixed>> */
+    public function definitions(): array
+    {
+        return array_values(array_map(
+            static fn (array $entry): array => $entry['definition'],
+            $this->registeredTools(),
+        ));
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     *  @return list<array<string, mixed>>
+     */
+    public function availableTo(array $trustedContext): array
+    {
+        $available = [];
+
+        foreach ($this->registeredTools() as $entry) {
+            if ($this->permissionGuard->allows($entry['definition'], $trustedContext)) {
+                $available[] = $entry['definition'];
+            }
+        }
+
+        return $available;
+    }
+
+    /** @param array<string, mixed> $arguments
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
+     */
+    public function preview(string $toolKey, array $arguments, array $trustedContext): array
+    {
+        $entry = $this->registeredTools()[$toolKey] ?? null;
+
+        if ($entry === null) {
+            throw new InvalidArgumentException('Unknown or unavailable tool.');
+        }
+
+        $definition = $entry['definition'];
+        $this->permissionGuard->assertCanUse($definition, $trustedContext);
+        $this->validator->assertValid($definition['input_schema'], $arguments, 'arguments');
+
+        $result = $entry['provider']->preview($toolKey, $arguments, $trustedContext);
+        $this->validator->assertValid($definition['output_schema'], $result, 'output');
+
+        return $result;
+    }
+
+    /**
+     * @return array<string, array{definition: array<string, mixed>, provider: AiToolProvider}>
+     */
+    private function registeredTools(): array
+    {
+        if ($this->registered !== null) {
+            return $this->registered;
+        }
+
+        $registered = [];
+
+        foreach ($this->app->tagged(self::PROVIDER_TAG) as $provider) {
+            if (! $provider instanceof AiToolProvider) {
+                throw new LogicException('Every tagged AI tool provider must implement AiToolProvider.');
+            }
+
+            foreach ($provider->definitions([]) as $definition) {
+                $this->assertDefinition($definition);
+                $key = $definition['key'];
+
+                if (array_key_exists($key, $registered)) {
+                    throw new LogicException("Duplicate AI tool key [{$key}].");
+                }
+
+                $registered[$key] = [
+                    'definition' => $definition,
+                    'provider' => $provider,
+                ];
+            }
+        }
+
+        return $this->registered = $registered;
+    }
+
+    /** @param array<string, mixed> $definition */
+    private function assertDefinition(array $definition): void
+    {
+        $key = $definition['key'] ?? null;
+        $version = $definition['version'] ?? null;
+        $operation = $definition['operation'] ?? null;
+
+        if (! is_string($key)
+            || preg_match('/^[a-z][a-z0-9_.-]{1,79}$/', $key) !== 1
+            || ! is_string($version)
+            || preg_match('/^[0-9]+\.[0-9]+\.[0-9]+$/', $version) !== 1
+            || ! is_string($operation)
+            || ! in_array($operation, ['read', 'write'], true)
+            || ! is_array($definition['input_schema'] ?? null)
+            || ! is_array($definition['output_schema'] ?? null)
+            || ! is_array($definition['permissions'] ?? null)
+            || ! is_bool($definition['requires_approval'] ?? null)
+            || ($operation === 'write' && $definition['requires_approval'] !== true)
+            || ($operation === 'read' && $definition['requires_approval'] !== false)) {
+            throw new LogicException('A registered AI tool has an incomplete or invalid definition.');
+        }
+
+        if (! is_string($definition['description'] ?? null)
+            || trim($definition['description']) === ''
+            || ! is_string($definition['sensitivity'] ?? null)
+            || ! is_int($definition['timeout_ms'] ?? null)
+            || $definition['timeout_ms'] < 100
+            || $definition['timeout_ms'] > 30_000) {
+            throw new LogicException("The AI tool definition [{$key}] has invalid metadata.");
+        }
+    }
+}

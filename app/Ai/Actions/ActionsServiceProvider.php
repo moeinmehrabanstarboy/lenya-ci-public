@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Ai\Actions;
+
+use App\Ai\Actions\Providers\ActionsToolProvider;
+use Illuminate\Support\ServiceProvider;
+
+final class ActionsServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton(ToolSchemaValidator::class);
+        $this->app->singleton(ToolPermissionGuard::class);
+        $this->app->singleton(ToolRegistry::class);
+        $this->app->singleton(ActionsToolProvider::class);
+        $this->app->tag(
+            [ActionsToolProvider::class],
+            ToolRegistry::PROVIDER_TAG,
+        );
+    }
+}
