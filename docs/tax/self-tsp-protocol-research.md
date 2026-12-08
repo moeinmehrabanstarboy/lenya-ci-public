@@ -17,6 +17,17 @@ The project owner supplied the 70-page PDF:
 
 This is materially useful as a **historical, versioned protocol specification**. It is not evidence that v1.1 is still the current production contract.
 
+## Newer official-host distribution lead: second-edition connection guide
+
+A newer document distribution path was identified during the 2026-12-07 research pass:
+
+- Official-host URL: https://www.intamedia.ir/Portals/0/news/Terminals/دستورالعمل%20فنی%20اتصال%20به%20سامانه%20مودیان_2.pdf?ver=yHtC9Lnqny-NoKyYZqUd8w%3D%3D
+- Host: `www.intamedia.ir`, the Tax Administration's publication portal.
+- A public implementation README dated 2025-05-25 describes this asset as the **second edition** and reports the API base path `https://tp.tax.gov.ir/requestsmanager/api/v2/`: https://github.com/BaseMax/moadian-api-example/blob/main/README.md
+- Retrieval outcome: the official PDF URL returned an internal access error in the research browser and direct download also failed. The PDF bytes, document identifier, printed date, version history, endpoint contract, and cryptographic appendices therefore could not be inspected or hashed in this pass.
+
+**Conclusion:** the official-host URL is a high-priority primary-source lead, but its contents and current-in-force status are not verified. The 2025 README is secondary evidence only. Do not equate the candidate v2 API path with the older `/req/api/self-tsp/...` routes implemented by the v1.1 adapter. A separate v2 adapter and test suite are required after the official PDF is retrieved and reviewed. Keep `TAX_SELF_TSP_PROTOCOL_APPROVED=false` and outbound delivery disabled.
+
 ### Sections mapped from the supplied guide
 
 | Area | Guide pages | Implementation status |
