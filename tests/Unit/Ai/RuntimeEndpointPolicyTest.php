@@ -13,13 +13,23 @@ class RuntimeEndpointPolicyTest extends TestCase
     {
         $policy = new RuntimeEndpointPolicy;
 
-        $policy->assertLocal('http://127.0.0.1:11434');
-        $policy->assertLocal('http://10.12.0.9:11434');
         config(['ai.runtime.allowed_hosts' => ['ollama']]);
-        $policy->assertLocal('http://ollama:11434');
-        $policy->assertLocal('https://inference.internal');
-        $policy->assertLocal('http://[::1]:11434');
-        $policy->assertLocal('http://[fd00::10]:11434');
+
+        $accepted = [];
+
+        foreach ([
+            'http://127.0.0.1:11434',
+            'http://10.12.0.9:11434',
+            'http://ollama:11434',
+            'https://inference.internal',
+            'http://[::1]:11434',
+            'http://[fd00::10]:11434',
+        ] as $url) {
+            $policy->assertLocal($url);
+            $accepted[] = $url;
+        }
+
+        $this->assertCount(6, $accepted);
 
     }
 
