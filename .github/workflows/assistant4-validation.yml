@@ -74,17 +74,7 @@ jobs:
           git fetch --no-tags origin development
           mapfile -t files < <(
             git diff --name-only origin/development...HEAD |
-              grep -E '\\.(js|jsx|ts|tsx|mjs|cjs|json|jsonc|css|html)
-
-      - name: Run Assistant 4 frontend contracts
-        run: node --test tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
-
-      - name: Run repository static quality checks
-        run: composer ci:check:static
-
-      - name: Build frontend
-        run: npm run build
- || true
+              grep -E '\.(js|jsx|ts|tsx|mjs|cjs|json|jsonc|css|html)$' || true
           )
 
           if (( ${#files[@]} > 0 )); then
