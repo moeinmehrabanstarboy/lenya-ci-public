@@ -8,6 +8,8 @@ use App\Services\Subscriptions\EntitlementService;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -305,9 +307,18 @@ final class CreateSalesTaxInvoiceSnapshot
                 'seller' => [
                     'profile_id' => (int) $profile->id,
                     'legal_name' => (string) $profile->seller_legal_name,
-                    'taxpayer_identifier' => (string) $profile->taxpayer_identifier,
-                    'terminal_id' => (string) $profile->terminal_id,
-                    'economic_code' => $profile->economic_code,
+                    'taxpayer_identifier' => $this->decryptProfileIdentifier(
+                        $profile->taxpayer_identifier === null ? null : (string) $profile->taxpayer_identifier,
+                        'شناسه مؤدی',
+                    ),
+                    'terminal_id' => $this->decryptProfileIdentifier(
+                        $profile->terminal_id === null ? null : (string) $profile->terminal_id,
+                        'شناسه پایانه',
+                    ),
+                    'economic_code' => $this->decryptProfileIdentifier(
+                        $profile->economic_code === null ? null : (string) $profile->economic_code,
+                        'کد اقتصادی',
+                    ),
                     'environment' => (string) $profile->environment,
                 ],
                 'buyer' => [
@@ -342,5 +353,20 @@ final class CreateSalesTaxInvoiceSnapshot
                 $payload,
             );
         });
+    }
+
+    private function decryptProfileIdentifier(?string $ciphertext, string $label): ?string
+    {
+        if ($ciphertext === null || $ciphertext === '') {
+            return null;
+        }
+
+        try {
+            return Crypt::decryptString($ciphertext);
+        } catch (DecryptException) {
+            throw ValidationException::withMessages([
+                'tax_profile' => 'مقدار رمزنگاری‌شده '.$label.' قابل خواندن نیست؛ ساخت Snapshot متوقف شد.',
+            ]);
+        }
     }
 }
