@@ -36,7 +36,7 @@ class AiRequestController extends Controller
                 ->where('status', 'processing')
                 ->update(['status' => 'expired']);
 
-            $this->cancellations->forget($requestId);
+            $this->cancellations->request($requestId);
         }
 
         $record->refresh();
