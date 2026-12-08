@@ -21,17 +21,70 @@ on:
       - '.github/workflows/assistant4-validation.yml'
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 concurrency:
   group: assistant-4-validation-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
+  format-owned-frontend:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout assistant branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Format only changed Assistant 4 frontend files
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          git fetch --no-tags origin development
+          mapfile -t files < <(
+            git diff --name-only origin/development...HEAD -- \
+              resources/js/app.tsx \
+              resources/js/components/ai \
+              resources/js/hooks/ai \
+              resources/js/lib/ai \
+              resources/js/pages/ai \
+              tests/Frontend/Assistant4
+          )
+          if (( ${#files[@]} == 0 )); then
+            echo "No changed Assistant 4 frontend files require formatting."
+            exit 0
+          fi
+          vp fmt "${files[@]}"
+          if git diff --quiet -- "${files[@]}"; then
+            echo "Assistant 4 frontend files already match the formatter."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "${files[@]}"
+          git commit -m "style(ai-assistant-4): format owned frontend files"
+          git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
+
   ai-ui-voice:
+    needs: format-owned-frontend
+    if: always() && needs.format-owned-frontend.result != 'failure' && needs.format-owned-frontend.result != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout assistant branch
@@ -69,12 +122,10 @@ jobs:
         run: php artisan wayfinder:generate --with-form
 
       - name: Verify owned Assistant 4 frontend formatting
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         shell: bash
         run: |
           set -euo pipefail
           export PATH="$PWD/node_modules/.bin:$PATH"
-
           git fetch --no-tags origin development
           mapfile -t files < <(
             git diff --name-only origin/development...HEAD -- \
@@ -85,7 +136,6 @@ jobs:
               resources/js/pages/ai \
               tests/Frontend/Assistant4
           )
-
           if (( ${#files[@]} > 0 )); then
             vp fmt --check "${files[@]}"
           else
