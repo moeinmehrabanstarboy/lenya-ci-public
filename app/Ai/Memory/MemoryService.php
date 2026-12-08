@@ -75,7 +75,7 @@ final class MemoryService
     }
 
     /** @param array<string, mixed> $data
-     *  @return array<string, mixed>
+     * @return array<string, mixed>
      */
     public function update(User $user, int $memoryId, string $scope, array $data): array
     {
@@ -165,7 +165,7 @@ final class MemoryService
     }
 
     /** @param array<string, mixed> $data
-     *  @return array<string, mixed>
+     * @return array<string, mixed>
      */
     private function sharedAttributes(array $data, string $scope): array
     {
