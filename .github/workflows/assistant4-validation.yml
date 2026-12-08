@@ -23,7 +23,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: read
 
 concurrency:
   group: assistant-4-validation-${{ github.event.pull_request.number || github.ref }}
@@ -40,6 +39,7 @@ jobs:
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          fetch-depth: 0
           persist-credentials: true
 
       - name: Setup PHP
@@ -71,35 +71,19 @@ jobs:
       - name: Format and verify owned Assistant 4 frontend files
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         shell: bash
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
 
-          curl --fail --silent --show-error \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" \
-            > "${RUNNER_TEMP}/assistant4-pr-files.json"
-
-          node -e '
-            const fs = require("node:fs");
-            const files = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-            const owned = (path) =>
-              path === "resources/js/app.tsx" ||
-              path.startsWith("resources/js/components/ai/") ||
-              path.startsWith("resources/js/hooks/ai/") ||
-              path.startsWith("resources/js/lib/ai/") ||
-              path.startsWith("resources/js/pages/ai/") ||
-              path.startsWith("tests/Frontend/Assistant4/");
-            for (const file of files) {
-              if (owned(file.filename)) console.log(file.filename);
-            }
-          ' "${RUNNER_TEMP}/assistant4-pr-files.json" > "${RUNNER_TEMP}/assistant4-owned-files.txt"
-
-          mapfile -t files < "${RUNNER_TEMP}/assistant4-owned-files.txt"
+          git fetch --no-tags origin development
+          mapfile -t files < <(
+            git diff --name-only origin/development...HEAD -- \
+              resources/js/app.tsx \
+              resources/js/components/ai \
+              resources/js/hooks/ai \
+              resources/js/lib/ai \
+              resources/js/pages/ai \
+              tests/Frontend/Assistant4
+          )
 
           if (( ${#files[@]} > 0 )); then
             vp fmt "${files[@]}"
