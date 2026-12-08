@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
+import { Link } from '@inertiajs/react';
 import { Bot, FileText, LoaderCircle, UserRound, Volume2 } from 'lucide-react';
 
 import ActionPreviewCard from '@/components/ai/action-preview-card';
 import FormDraftCard from '@/components/ai/form-draft-card';
 import { aiClient } from '@/lib/ai/client';
-import type { AiChatMessage } from '@/lib/ai/types';
+import type { AiChatMessage, AiNavigationTarget } from '@/lib/ai/types';
 
 export default function AssistantMessage({
     message,
+    navigationTargets = [],
 }: {
     message: AiChatMessage;
+    navigationTargets?: AiNavigationTarget[];
 }) {
     const isUser = message.role === 'user';
     const [speechUrl, setSpeechUrl] = useState<string | null>(null);
@@ -139,15 +142,33 @@ export default function AssistantMessage({
                             منابع
                         </p>
                         <div className="flex flex-wrap gap-2">
-                            {message.citations.map((citation, index) => (
-                                <details key={citation.id || `${citation.title}-${index}`} className="max-w-full rounded-lg border px-3 py-2 text-xs">
-                                    <summary className="cursor-pointer font-medium">{citation.title}</summary>
-                                    {citation.excerpt ? (
-                                        <p className="mt-2 max-w-prose leading-6 text-muted-foreground">{citation.excerpt}</p>
-                                    ) : null}
-                                    {citation.page ? <p className="mt-1 text-muted-foreground">صفحه {citation.page.toLocaleString('fa-IR')}</p> : null}
-                                </details>
-                            ))}
+                            {message.citations.map((citation, index) => {
+                                const targetId = citation.navigationTargetId ??
+                                    citation.navigation_target_id;
+                                const target = targetId === undefined || targetId === null
+                                    ? undefined
+                                    : navigationTargets.find(
+                                          (item) => item.id === String(targetId),
+                                      );
+
+                                return (
+                                    <details key={citation.id || `${citation.title}-${index}`} className="max-w-full rounded-lg border px-3 py-2 text-xs">
+                                        <summary className="cursor-pointer font-medium">{citation.title}</summary>
+                                        {citation.excerpt ? (
+                                            <p className="mt-2 max-w-prose leading-6 text-muted-foreground">{citation.excerpt}</p>
+                                        ) : null}
+                                        {citation.page ? <p className="mt-1 text-muted-foreground">صفحه {citation.page.toLocaleString('fa-IR')}</p> : null}
+                                        {target ? (
+                                            <Link
+                                                href={target.href}
+                                                className="mt-2 inline-flex min-h-8 items-center rounded-md text-primary underline-offset-2 hover:underline"
+                                            >
+                                                {target.label}
+                                            </Link>
+                                        ) : null}
+                                    </details>
+                                );
+                            })}
                         </div>
                     </section>
                 ) : null}

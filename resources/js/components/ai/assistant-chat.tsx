@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Head, usePage } from '@inertiajs/react';
-import { History, MessageCircle, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { FilePlus2, History, MessageCircle, Plus, Sparkles, Trash2 } from 'lucide-react';
 
 import AssistantComposer from '@/components/ai/assistant-composer';
 import AssistantMessage from '@/components/ai/assistant-message';
 import { useAiChat } from '@/hooks/ai/use-ai-chat';
-import type { AiScope } from '@/lib/ai/types';
+import { aiClient } from '@/lib/ai/client';
+import { normalizeNavigationTargets } from '@/lib/ai/navigation';
+import type { AiNavigationTarget, AiScope } from '@/lib/ai/types';
 
 type SharedProps = {
     tenancy?: {
@@ -24,7 +26,31 @@ export default function AssistantChat({
     const scrollRef = useRef<HTMLDivElement>(null);
     const shouldFollowRef = useRef(true);
     const [historyOpen, setHistoryOpen] = useState(false);
+    const [formsOpen, setFormsOpen] = useState(false);
     const [scopeChanged, setScopeChanged] = useState(false);
+    const [navigationTargets, setNavigationTargets] = useState<AiNavigationTarget[]>([]);
+
+    useEffect(() => {
+        let active = true;
+
+        void aiClient
+            .listNavigationTargets<unknown>()
+            .then((result) => {
+                if (active) {
+                    setNavigationTargets(normalizeNavigationTargets(result));
+                }
+            })
+            .catch(() => {
+                // Assistant 3 may not be integrated yet; citations remain readable without links.
+                if (active) {
+                    setNavigationTargets([]);
+                }
+            });
+
+        return () => {
+            active = false;
+        };
+    }, []);
 
     useLayoutEffect(() => {
         const element = scrollRef.current;
@@ -34,19 +60,20 @@ export default function AssistantChat({
     }, [chat.messages]);
 
     useEffect(() => {
-        if (!historyOpen) {
+        if (!historyOpen && !formsOpen) {
             return;
         }
 
         const closeOnEscape = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
                 setHistoryOpen(false);
+                setFormsOpen(false);
             }
         };
 
         window.addEventListener('keydown', closeOnEscape);
         return () => window.removeEventListener('keydown', closeOnEscape);
-    }, [historyOpen]);
+    }, [historyOpen, formsOpen]);
 
     function handleScroll() {
         const element = scrollRef.current;
@@ -62,6 +89,16 @@ export default function AssistantChat({
         chat.newConversation();
         chat.setScope(value);
         setScopeChanged(true);
+    }
+
+    function toggleForms() {
+        const opening = !formsOpen;
+        setFormsOpen(opening);
+        setHistoryOpen(false);
+
+        if (opening && chat.forms.length === 0 && !chat.formsLoading) {
+            void chat.loadForms();
+        }
     }
 
     const shellClass =
@@ -97,10 +134,23 @@ export default function AssistantChat({
                                 فضای کاری جاری
                             </option>
                         </select>
+                        <button
+                            type="button"
+                            onClick={toggleForms}
+                            aria-expanded={formsOpen}
+                            aria-label="نمایش فرم‌های قابل استفاده"
+                            title="فرم‌ها"
+                            className="flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
+                        >
+                            <FilePlus2 aria-hidden="true" className="size-4" />
+                        </button>
                         {variant === 'panel' ? (
                             <button
                                 type="button"
-                                onClick={() => setHistoryOpen((open) => !open)}
+                                onClick={() => {
+                                    setHistoryOpen((open) => !open);
+                                    setFormsOpen(false);
+                                }}
                                 aria-expanded={historyOpen}
                                 aria-label="نمایش گفتگوهای قبلی"
                                 className="flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
@@ -119,6 +169,57 @@ export default function AssistantChat({
                         </button>
                     </div>
                 </header>
+
+                {formsOpen ? (
+                    <section className="shrink-0 border-b bg-muted/20 p-3" aria-label="فهرست فرم‌ها">
+                        <div className="flex items-center justify-between gap-2">
+                            <h2 className="text-sm font-semibold">فرم‌های قابل استفاده</h2>
+                            <button
+                                type="button"
+                                onClick={() => void chat.loadForms()}
+                                disabled={chat.formsLoading}
+                                className="text-xs text-primary underline-offset-2 hover:underline disabled:opacity-50"
+                            >
+                                تازه‌سازی
+                            </button>
+                        </div>
+                        {chat.formsLoading ? (
+                            <p className="mt-2 text-xs text-muted-foreground" role="status">
+                                در حال دریافت فرم‌های مجاز…
+                            </p>
+                        ) : null}
+                        {chat.formsError ? (
+                            <p className="mt-2 text-xs text-destructive" role="alert">
+                                {chat.formsError}
+                            </p>
+                        ) : null}
+                        <div className="mt-2 flex max-h-36 flex-wrap gap-2 overflow-y-auto">
+                            {chat.forms.map((form) => (
+                                <button
+                                    key={form.key}
+                                    type="button"
+                                    onClick={() => {
+                                        void chat.createFormDraft(form.key).then((created) => {
+                                            if (created) {
+                                                setFormsOpen(false);
+                                            }
+                                        });
+                                    }}
+                                    disabled={chat.formsLoading}
+                                    title={form.description}
+                                    className="rounded-lg border bg-background px-3 py-2 text-right text-xs hover:bg-muted disabled:opacity-50"
+                                >
+                                    {form.title}
+                                </button>
+                            ))}
+                            {!chat.formsLoading && !chat.formsError && chat.forms.length === 0 ? (
+                                <p className="py-2 text-xs text-muted-foreground">
+                                    فعلاً فرمی برای این حساب/فضای کاری ارائه نشده است.
+                                </p>
+                            ) : null}
+                        </div>
+                    </section>
+                ) : null}
 
                 {scopeChanged ? (
                     <p className="border-b bg-muted/40 px-4 py-2 text-xs text-muted-foreground" role="status">
@@ -230,7 +331,11 @@ export default function AssistantChat({
                                 </div>
                             ) : (
                                 chat.messages.map((message) => (
-                                    <AssistantMessage key={message.id} message={message} />
+                                    <AssistantMessage
+                                        key={message.id}
+                                        message={message}
+                                        navigationTargets={navigationTargets}
+                                    />
                                 ))
                             )}
                         </div>

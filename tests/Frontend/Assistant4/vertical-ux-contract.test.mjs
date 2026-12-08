@@ -463,3 +463,39 @@ void test('Unknown action risk is fail-closed and API identifiers accept only sa
     assert.ok(chat.includes('const id = asId(value.id);'));
     assert.ok(!chat.includes('id: String(value.id)'));
 });
+
+
+void test('Form catalog, server drafts and preview result are exposed without client-side execution', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+    const chat = read('resources/js/components/ai/assistant-chat.tsx');
+    const form = read('resources/js/components/ai/form-draft-card.tsx');
+
+    assert.ok(client.includes("this.request<T>('/forms')"));
+    assert.ok(client.includes('/forms/${encodeURIComponent(formKey)}'));
+    assert.ok(client.includes('/form-drafts/${encodeURIComponent(id)}/preview'));
+    assert.ok(hook.includes('async function') || hook.includes('const createFormDraft'));
+    assert.ok(hook.includes('aiClient.getFormDefinition'));
+    assert.ok(hook.includes('aiClient.createFormDraft'));
+    assert.ok(chat.includes('chat.loadForms()'));
+    assert.ok(chat.includes('chat.createFormDraft(form.key)'));
+    assert.ok(form.includes('normalizePreview(result)'));
+    assert.ok(form.includes('نتیجه پیش‌نمایش سرور'));
+    assert.ok(!form.includes('aiClient.executeAction'));
+});
+
+void test('Citation navigation is restricted to server-registered same-origin targets', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+    const navigation = read('resources/js/lib/ai/navigation.ts');
+    const message = read('resources/js/components/ai/assistant-message.tsx');
+
+    assert.ok(client.includes("this.request<T>('/navigation/targets')"));
+    assert.ok(navigation.includes('function safeInternalHref(value: unknown)'));
+    assert.ok(navigation.includes("value.startsWith('//')"));
+    assert.ok(navigation.includes('parsed.origin !== origin'));
+    assert.ok(navigation.includes('normalizeNavigationTargets'));
+    assert.ok(message.includes('navigationTargets.find'));
+    assert.ok(message.includes('<Link'));
+    assert.ok(message.includes('href={target.href}'));
+    assert.ok(!message.includes('href={citation.href}'));
+});

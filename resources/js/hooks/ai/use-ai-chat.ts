@@ -6,6 +6,8 @@ import type {
     AiChatMessage,
     AiCitation,
     AiConversation,
+    AiFormCatalogItem,
+    AiFormDefinition,
     AiFormDraft,
     AiScope,
     AiStreamEvent,
@@ -85,6 +87,25 @@ function normalizeMessage(value: unknown): AiChatMessage | null {
     };
 }
 
+function normalizeFormCatalogItem(value: unknown): AiFormCatalogItem | null {
+    if (!isRecord(value)) {
+        return null;
+    }
+
+    const key = asString(value.key ?? value.form_key ?? value.slug);
+    const title = asString(value.title ?? value.label);
+
+    if (!key.trim() || !title.trim()) {
+        return null;
+    }
+
+    return {
+        key,
+        title,
+        description: asString(value.description),
+    };
+}
+
 function newId(): string {
     if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
         return crypto.randomUUID();
@@ -105,6 +126,9 @@ export function useAiChat() {
     const [conversations, setConversations] = useState<AiConversation[]>([]);
     const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
     const [messages, setMessages] = useState<AiChatMessage[]>([]);
+    const [forms, setForms] = useState<AiFormCatalogItem[]>([]);
+    const [formsLoading, setFormsLoading] = useState(false);
+    const [formsError, setFormsError] = useState<string | null>(null);
     const [scope, setScope] = useState<AiScope>('private');
     const [loading, setLoading] = useState(false);
     const [sending, setSending] = useState(false);
@@ -219,6 +243,129 @@ export function useAiChat() {
 
         return conversation.id;
     }, [scope, setActiveId]);
+
+    const loadForms = useCallback(async () => {
+        setFormsLoading(true);
+        setFormsError(null);
+
+        try {
+            const result = await aiClient.listForms<unknown>();
+            const root = isRecord(result) ? result : {};
+            const items = Array.isArray(result)
+                ? result
+                : Array.isArray(root.forms)
+                  ? root.forms
+                  : Array.isArray(root.items)
+                    ? root.items
+                    : [];
+
+            setForms(
+                items
+                    .map(normalizeFormCatalogItem)
+                    .filter((item): item is AiFormCatalogItem => item !== null),
+            );
+        } catch (reason) {
+            setFormsError(
+                reason instanceof Error
+                    ? reason.message
+                    : 'فهرست فرم‌ها در دسترس نیست.',
+            );
+        } finally {
+            setFormsLoading(false);
+        }
+    }, []);
+
+    const createFormDraft = useCallback(async (formKey: string) => {
+        const cleanKey = formKey.trim();
+        if (!cleanKey) {
+            return false;
+        }
+
+        setFormsError(null);
+
+        try {
+            const [definitionResult, draftResult] = await Promise.all([
+                aiClient.getFormDefinition<unknown>(cleanKey),
+                aiClient.createFormDraft<unknown>(cleanKey),
+            ]);
+            const definitionRoot = isRecord(definitionResult)
+                ? definitionResult
+                : {};
+            const definition = isRecord(definitionRoot.form)
+                ? definitionRoot.form
+                : definitionRoot;
+            const draftRoot = isRecord(draftResult) ? draftResult : {};
+            const serverDraft = isRecord(draftRoot.draft)
+                ? draftRoot.draft
+                : draftRoot;
+
+            const id = asId(serverDraft.id);
+            if (!id) {
+                throw new AiApiError('سرور شناسه پیش‌نویس فرم را برنگرداند.');
+            }
+
+            const definitionKey = asString(
+                definition.key ?? definition.form_key,
+                cleanKey,
+            );
+            const title = asString(
+                serverDraft.title ?? definition.title ?? definition.label,
+                'فرم جدید',
+            );
+            const rawFields = Array.isArray(serverDraft.fields)
+                ? serverDraft.fields
+                : Array.isArray(definition.fields)
+                  ? definition.fields
+                  : [];
+            const fields = rawFields.filter(
+                (field): field is AiFormDefinition['fields'][number] =>
+                    isRecord(field) &&
+                    typeof field.key === 'string' &&
+                    typeof field.label === 'string',
+            );
+
+            setMessages((current) => [
+                ...current,
+                {
+                    id: newId(),
+                    role: 'assistant',
+                    content: `فرم «${title}» آماده تکمیل است. پس از بررسی، پیش‌نویس را ذخیره یا پیش‌نمایش کنید.`,
+                    status: 'complete',
+                    formDraft: {
+                        id,
+                        formKey: definitionKey,
+                        title,
+                        description: asString(
+                            serverDraft.description ?? definition.description,
+                        ),
+                        fields,
+                        missingFields: Array.isArray(serverDraft.missing_fields)
+                            ? serverDraft.missing_fields.filter(
+                                  (item): item is string => typeof item === 'string',
+                              )
+                            : [],
+                        validationErrors: isRecord(serverDraft.validation_errors)
+                            ? Object.fromEntries(
+                                  Object.entries(serverDraft.validation_errors).filter(
+                                      (entry): entry is [string, string] =>
+                                          typeof entry[1] === 'string',
+                                  ),
+                              )
+                            : {},
+                    },
+                },
+            ]);
+
+            return true;
+        } catch (reason) {
+            setFormsError(
+                reason instanceof Error
+                    ? reason.message
+                    : 'ایجاد پیش‌نویس فرم انجام نشد.',
+            );
+            return false;
+        }
+    }, []);
 
     const applyEvent = useCallback(
         (assistantId: string, event: AiStreamEvent) => {
@@ -450,6 +597,11 @@ export function useAiChat() {
         conversations,
         activeConversationId,
         messages,
+        forms,
+        formsLoading,
+        formsError,
+        loadForms,
+        createFormDraft,
         scope,
         setScope,
         loading,

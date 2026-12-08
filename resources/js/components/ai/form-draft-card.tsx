@@ -2,9 +2,60 @@ import { useEffect, useMemo, useState } from 'react';
 import { Eye, LoaderCircle, Save } from 'lucide-react';
 
 import { aiClient } from '@/lib/ai/client';
-import type { AiFormDraft } from '@/lib/ai/types';
+import type {
+    AiActionImpact,
+    AiFormDraft,
+    AiFormPreviewResult,
+} from '@/lib/ai/types';
 
 type FormValue = string | number | boolean;
+type UnknownRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is UnknownRecord {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function normalizePreview(value: unknown): AiFormPreviewResult {
+    const root = isRecord(value) ? value : {};
+    const preview = isRecord(root.preview) ? root.preview : root;
+    const rawImpact = Array.isArray(preview.impact)
+        ? preview.impact
+        : Array.isArray(preview.effects)
+          ? preview.effects
+          : [];
+    const impact = rawImpact.flatMap((item): AiActionImpact[] => {
+        if (!isRecord(item) || typeof item.label !== 'string') {
+            return [];
+        }
+
+        const displayValue = item.value ?? item.after ?? item.amount;
+        if (
+            typeof displayValue !== 'string' &&
+            typeof displayValue !== 'number' &&
+            typeof displayValue !== 'boolean'
+        ) {
+            return [];
+        }
+
+        return [{ label: item.label, value: String(displayValue) }];
+    });
+
+    return {
+        summary:
+            typeof preview.summary === 'string'
+                ? preview.summary
+                : typeof preview.message === 'string'
+                  ? preview.message
+                  : undefined,
+        status: typeof preview.status === 'string' ? preview.status : undefined,
+        warnings: Array.isArray(preview.warnings)
+            ? preview.warnings.filter(
+                  (warning): warning is string => typeof warning === 'string',
+              )
+            : [],
+        impact,
+    };
+}
 
 export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
     const initialValues = useMemo(
@@ -21,9 +72,11 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
     const [busy, setBusy] = useState<'save' | 'preview' | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [preview, setPreview] = useState<AiFormPreviewResult | null>(null);
 
     useEffect(() => {
         setValues(initialValues);
+        setPreview(null);
     }, [initialValues]);
 
     const missingFields = useMemo(
@@ -39,21 +92,25 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
         [draft.fields, values],
     );
 
-    async function saveDraft(preview: boolean) {
+    async function saveDraft(showPreview: boolean) {
         if (busy) {
             return;
         }
 
-        setBusy(preview ? 'preview' : 'save');
+        setBusy(showPreview ? 'preview' : 'save');
         setNotice(null);
         setError(null);
 
         try {
             await aiClient.updateFormDraft(String(draft.id), values);
-            if (preview) {
-                await aiClient.previewFormDraft(String(draft.id));
-                setNotice('پیش‌نمایش برای بررسی سمت سرور ارسال شد.');
+            if (showPreview) {
+                const result = await aiClient.previewFormDraft<unknown>(
+                    String(draft.id),
+                );
+                setPreview(normalizePreview(result));
+                setNotice('پیش‌نمایش جدید از سرور دریافت شد؛ آن را بررسی کنید.');
             } else {
+                setPreview(null);
                 setNotice('پیش‌نویس ذخیره شد؛ هنوز هیچ عملیاتی ثبت نشده است.');
             }
         } catch (reason) {
@@ -69,6 +126,8 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
 
     function updateValue(key: string, value: FormValue) {
         setValues((current) => ({ ...current, [key]: value }));
+        setPreview(null);
+        setNotice(null);
     }
 
     return (
@@ -199,6 +258,42 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
 
             {notice ? <p className="mt-3 text-sm text-emerald-700 dark:text-emerald-300" role="status">{notice}</p> : null}
             {error ? <p className="mt-3 text-sm text-destructive" role="alert">{error}</p> : null}
+
+            {preview ? (
+                <section className="mt-4 rounded-xl border border-primary/20 bg-muted/30 p-3" aria-label="نتیجه پیش‌نمایش سرور">
+                    <h4 className="text-sm font-semibold">نتیجه پیش‌نمایش سرور</h4>
+                    {preview.summary ? (
+                        <p className="mt-2 text-sm leading-6">{preview.summary}</p>
+                    ) : (
+                        <p className="mt-2 text-sm text-muted-foreground">
+                            پیش‌نمایش سرور دریافت شد. جزئیات قابل نمایش دیگری در پاسخ وجود ندارد.
+                        </p>
+                    )}
+                    {preview.status ? (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                            وضعیت: {preview.status}
+                        </p>
+                    ) : null}
+                    {preview.impact?.length ? (
+                        <dl className="mt-3 grid gap-2 sm:grid-cols-2">
+                            {preview.impact.map((item, index) => (
+                                <div key={`${item.label}-${index}`} className="rounded-lg bg-background p-2">
+                                    <dt className="text-xs text-muted-foreground">{item.label}</dt>
+                                    <dd className="mt-1 text-sm font-medium">{item.value}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                    ) : null}
+                    {preview.warnings?.length ? (
+                        <ul className="mt-3 list-disc space-y-1 pr-5 text-xs text-amber-700 dark:text-amber-300">
+                            {preview.warnings.map((warning, index) => (
+                                <li key={index}>{warning}</li>
+                            ))}
+                        </ul>
+                    ) : null}
+                </section>
+            ) : null}
+
             <p className="mt-3 text-xs text-muted-foreground">
                 تکمیل و پیش‌نمایش فرم، ثبت نهایی یا اجرای عملیات محسوب نمی‌شود.
             </p>

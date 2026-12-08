@@ -126,6 +126,25 @@ class AiClient {
         });
     }
 
+    listNavigationTargets<T = unknown>(): Promise<T> {
+        return this.request<T>('/navigation/targets');
+    }
+
+    listForms<T = unknown>(): Promise<T> {
+        return this.request<T>('/forms');
+    }
+
+    getFormDefinition<T = unknown>(formKey: string): Promise<T> {
+        return this.request<T>(`/forms/${encodeURIComponent(formKey)}`);
+    }
+
+    createFormDraft<T = unknown>(formKey: string): Promise<T> {
+        return this.request<T>(
+            `/forms/${encodeURIComponent(formKey)}/drafts`,
+            { method: 'POST', body: JSON.stringify({}) },
+        );
+    }
+
     async streamMessage(
         conversationId: string,
         content: string,

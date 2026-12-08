@@ -8,6 +8,14 @@ export type AiCitation = {
     excerpt?: string | null;
     page?: number | null;
     sourceType?: string | null;
+    navigationTargetId?: string | number | null;
+    navigation_target_id?: string | number | null;
+};
+
+export type AiNavigationTarget = {
+    id: string;
+    label: string;
+    href: string;
 };
 
 export type AiTimelineItem = {
@@ -42,6 +50,23 @@ export type AiFormField = {
     value?: string | number | boolean | null;
     options?: Array<{ label: string; value: string }>;
     error?: string | null;
+};
+
+export type AiFormCatalogItem = {
+    key: string;
+    title: string;
+    description?: string;
+};
+
+export type AiFormDefinition = AiFormCatalogItem & {
+    fields: AiFormField[];
+};
+
+export type AiFormPreviewResult = {
+    summary?: string;
+    status?: string;
+    warnings?: string[];
+    impact?: AiActionImpact[];
 };
 
 export type AiFormDraft = {
