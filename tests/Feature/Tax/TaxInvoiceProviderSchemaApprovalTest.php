@@ -73,7 +73,7 @@ class TaxInvoiceProviderSchemaApprovalTest extends TestCase
                 'taxpayer_identifier' => '1234567890',
             ],
             'provenance' => [
-                'official_schema_verified' => false,
+                'operator_schema_review_attested' => false,
                 'external_submission_performed' => false,
             ],
         ];
@@ -141,8 +141,8 @@ class TaxInvoiceProviderSchemaApprovalTest extends TestCase
         $this->assertSame('RC_IITP.IS_V7.9', $snapshot['invoice_schema_version']);
         $this->assertSame('1234567890', $snapshot['provider_invoice']['header']['tins']);
         $this->assertSame('A111220E1B9155CB1F18C7', $snapshot['provider_invoice']['header']['taxid']);
-        $this->assertTrue($snapshot['provenance']['official_schema_verified']);
-        $this->assertTrue($snapshot['provenance']['official_schema_verified_by_operator']);
+        $this->assertTrue($snapshot['provenance']['operator_schema_review_attested']);
+        $this->assertTrue($snapshot['provenance']['operator_schema_review_attested']);
         $this->assertSame((int) $owner->getKey(), $snapshot['provenance']['schema_reviewed_by']);
         $this->assertSame(1, DB::table('tax_invoice_outbox_events')
             ->where('submission_id', $submissionId)
