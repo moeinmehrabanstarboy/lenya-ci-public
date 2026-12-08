@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
 
-type EntryType = 'income' | 'expense' | 'transfer' | 'reversal';
+type EntryType = 'income' | 'expense' | 'transfer' | 'journal' | 'reversal';
 type PostableEntryType = Exclude<EntryType, 'reversal'>;
 
 type LedgerFilters = {
@@ -21,9 +21,25 @@ type LedgerFilters = {
     search: string;
 };
 
-type Account = { id: number; name: string; currency: string; branch_id: number | null };
-type Category = { id: number; name: string; type: 'income' | 'expense'; is_active: boolean };
-type CostCenter = { id: number; name: string; code: string; branch_id: number | null; is_active: boolean };
+type Account = {
+    id: number;
+    name: string;
+    currency: string;
+    branch_id: number | null;
+};
+type Category = {
+    id: number;
+    name: string;
+    type: 'income' | 'expense';
+    is_active: boolean;
+};
+type CostCenter = {
+    id: number;
+    name: string;
+    code: string;
+    branch_id: number | null;
+    is_active: boolean;
+};
 type Branch = { id: number; name: string };
 
 type LedgerLine = {
@@ -31,6 +47,7 @@ type LedgerLine = {
     financialAccount: string | null;
     category: string | null;
     costCenter: string | null;
+    chartAccount: string | null;
 };
 
 type Entry = {
@@ -46,7 +63,15 @@ type Entry = {
 };
 
 type Props = {
-    workspace: { id: number; name: string; defaultCurrency: string | null; timezone: string };
+    canManage: boolean;
+    canManageWorkspaceWide: boolean;
+    canViewReports: boolean;
+    workspace: {
+        id: number;
+        name: string;
+        defaultCurrency: string | null;
+        timezone: string;
+    };
     accounts: Account[];
     categories: Category[];
     costCenters: CostCenter[];
@@ -82,15 +107,39 @@ const typeLabels: Record<EntryType, string> = {
     expense: 'هزینه',
     transfer: 'انتقال وجه',
     reversal: 'ثبت معکوس',
+    journal: 'سند حسابداری',
 };
 
-function localDateTime(): string {
-    const date = new Date();
-    const offset = date.getTimezoneOffset();
-    return new Date(date.getTime() - offset * 60_000).toISOString().slice(0, 16);
+function localDateTime(timeZone: string): string {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(new Date());
+    const values = Object.fromEntries(
+        parts.map(({ type, value }) => [type, value]),
+    );
+    return (
+        values.year +
+        '-' +
+        values.month +
+        '-' +
+        values.day +
+        'T' +
+        values.hour +
+        ':' +
+        values.minute
+    );
 }
 
 export default function WorkspaceLedger({
+    canManage,
+    canManageWorkspaceWide,
+    canViewReports,
     workspace,
     accounts,
     categories,
@@ -101,73 +150,124 @@ export default function WorkspaceLedger({
     filters,
     entries,
 }: Props) {
-    const [categoryType, setCategoryType] = useState<'income' | 'expense'>('expense');
+    const [categoryType, setCategoryType] = useState<'income' | 'expense'>(
+        'expense',
+    );
     const [ledgerFilters, setLedgerFilters] = useState<LedgerFilters>(filters);
     const statusMutationRef = useRef(false);
-    const [pendingStatusKey, setPendingStatusKey] = useState<string | null>(null);
-    const [statusFeedback, setStatusFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
+    const [pendingStatusKey, setPendingStatusKey] = useState<string | null>(
+        null,
+    );
+    const [statusFeedback, setStatusFeedback] = useState<{
+        type: 'status' | 'alert';
+        message: string;
+    } | null>(null);
     const reverseMutationRef = useRef(false);
-    const [pendingReverseId, setPendingReverseId] = useState<number | null>(null);
-    const [reverseFeedback, setReverseFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
+    const [pendingReverseId, setPendingReverseId] = useState<number | null>(
+        null,
+    );
+    const [reverseFeedback, setReverseFeedback] = useState<{
+        type: 'status' | 'alert';
+        message: string;
+    } | null>(null);
 
-    function toggleFinancialSetting(kind: 'category' | 'cost-center', id: number, name: string, isActive: boolean) {
+    function toggleFinancialSetting(
+        kind: 'category' | 'cost-center',
+        id: number,
+        name: string,
+        isActive: boolean,
+    ) {
         if (statusMutationRef.current) return;
 
         const nextActive = !isActive;
         const settingName = kind === 'category' ? 'دسته مالی' : 'مرکز هزینه';
         const confirmation = nextActive
             ? settingName + ' «' + name + '» دوباره فعال شود؟'
-            : settingName + ' «' + name + '» غیرفعال شود؟ سوابق قبلی دفترکل حفظ می‌شوند.';
+            : settingName +
+              ' «' +
+              name +
+              '» غیرفعال شود؟ سوابق قبلی دفترکل حفظ می‌شوند.';
 
         if (!window.confirm(confirmation)) return;
 
         const key = kind + ':' + id;
-        const endpoint = kind === 'category'
-            ? '/workspaces/' + workspace.id + '/financial-categories/' + id
-            : '/workspaces/' + workspace.id + '/cost-centers/' + id;
+        const endpoint =
+            kind === 'category'
+                ? '/workspaces/' + workspace.id + '/financial-categories/' + id
+                : '/workspaces/' + workspace.id + '/cost-centers/' + id;
 
         statusMutationRef.current = true;
         setPendingStatusKey(key);
-        setStatusFeedback({ type: 'status', message: 'در حال تغییر وضعیت ' + settingName + '...' });
-
-        router.patch(endpoint, { is_active: nextActive }, {
-            preserveScroll: true,
-            onSuccess: () => setStatusFeedback({
-                type: 'status',
-                message: settingName + (nextActive ? ' فعال شد.' : ' غیرفعال شد.'),
-            }),
-            onError: () => setStatusFeedback({
-                type: 'alert',
-                message: 'تغییر وضعیت ' + settingName + ' انجام نشد. مجوز و وضعیت فعلی را بررسی کنید.',
-            }),
-            onFinish: () => {
-                statusMutationRef.current = false;
-                setPendingStatusKey(null);
-            },
+        setStatusFeedback({
+            type: 'status',
+            message: 'در حال تغییر وضعیت ' + settingName + '...',
         });
+
+        router.patch(
+            endpoint,
+            { is_active: nextActive },
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    setStatusFeedback({
+                        type: 'status',
+                        message:
+                            settingName +
+                            (nextActive ? ' فعال شد.' : ' غیرفعال شد.'),
+                    }),
+                onError: () =>
+                    setStatusFeedback({
+                        type: 'alert',
+                        message:
+                            'تغییر وضعیت ' +
+                            settingName +
+                            ' انجام نشد. مجوز و وضعیت فعلی را بررسی کنید.',
+                    }),
+                onFinish: () => {
+                    statusMutationRef.current = false;
+                    setPendingStatusKey(null);
+                },
+            },
+        );
     }
 
     function reverseEntry(entry: Entry) {
-        if (reverseMutationRef.current || entry.type === 'reversal' || entry.reversedById) return;
-        if (!window.confirm('این تراکنش با یک ثبت معکوس اصلاح شود؟ سابقه اصلی حذف نخواهد شد.')) return;
+        if (
+            reverseMutationRef.current ||
+            entry.type === 'reversal' ||
+            entry.reversedById
+        )
+            return;
+        if (
+            !window.confirm(
+                'این تراکنش با یک ثبت معکوس اصلاح شود؟ سابقه اصلی حذف نخواهد شد.',
+            )
+        )
+            return;
 
         reverseMutationRef.current = true;
         setPendingReverseId(entry.id);
-        setReverseFeedback({ type: 'status', message: 'در حال ثبت برگشت تراکنش…' });
+        setReverseFeedback({
+            type: 'status',
+            message: 'در حال ثبت برگشت تراکنش…',
+        });
 
         router.post(
             '/workspaces/' + workspace.id + '/ledger/' + entry.id + '/reverse',
             { reason: 'اصلاح ثبت مالی' },
             {
                 preserveScroll: true,
-                onSuccess: () => setReverseFeedback({
-                    type: 'status',
-                    message: 'ثبت معکوس تراکنش با موفقیت انجام شد.',
-                }),
-                onError: () => setReverseFeedback({
-                    type: 'alert',
-                    message: 'برگشت تراکنش انجام نشد. وضعیت ثبت و مجوز دسترسی را بررسی کنید.',
-                }),
+                onSuccess: () =>
+                    setReverseFeedback({
+                        type: 'status',
+                        message: 'ثبت معکوس تراکنش با موفقیت انجام شد.',
+                    }),
+                onError: () =>
+                    setReverseFeedback({
+                        type: 'alert',
+                        message:
+                            'برگشت تراکنش انجام نشد. وضعیت ثبت و مجوز دسترسی را بررسی کنید.',
+                    }),
                 onFinish: () => {
                     reverseMutationRef.current = false;
                     setPendingReverseId(null);
@@ -195,11 +295,15 @@ export default function WorkspaceLedger({
             search: '',
         };
         setLedgerFilters(cleared);
-        router.get('/workspaces/' + workspace.id + '/ledger', {}, {
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        });
+        router.get(
+            '/workspaces/' + workspace.id + '/ledger',
+            {},
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
     }
     const transaction = useForm<TransactionForm>({
         type: 'expense',
@@ -211,17 +315,30 @@ export default function WorkspaceLedger({
         cost_center_id: '',
         branch_id: '',
         description: '',
-        occurred_at: localDateTime(),
+        occurred_at: localDateTime(workspace.timezone),
         idempotency_key: crypto.randomUUID(),
     });
-    const category = useForm({ type: 'expense' as 'income' | 'expense', name: '' });
+    const category = useForm({
+        type: 'expense' as 'income' | 'expense',
+        name: '',
+    });
     const costCenter = useForm({ code: '', name: '', branch_id: '' });
 
-    const visibleCategories = categories.filter((item) => item.is_active && item.type === transaction.data.type);
-    const sourceAccount = accounts.find((account) => String(account.id) === transaction.data.financial_account_id);
-    const currencyAccounts = transaction.data.type === 'transfer'
-        ? accounts.filter((account) => account.currency === sourceAccount?.currency && account.id !== sourceAccount?.id)
-        : accounts;
+    const visibleCategories = categories.filter(
+        (item) => item.is_active && item.type === transaction.data.type,
+    );
+    const sourceAccount = accounts.find(
+        (account) =>
+            String(account.id) === transaction.data.financial_account_id,
+    );
+    const currencyAccounts =
+        transaction.data.type === 'transfer'
+            ? accounts.filter(
+                  (account) =>
+                      account.currency === sourceAccount?.currency &&
+                      account.id !== sourceAccount?.id,
+              )
+            : accounts;
 
     function submitTransaction(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -268,7 +385,11 @@ export default function WorkspaceLedger({
             <main dir="rtl" className="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
                 <header>
                     <Link
-                        href={'/workspaces/' + workspace.id + '/financial-accounts'}
+                        href={
+                            '/workspaces/' +
+                            workspace.id +
+                            '/financial-accounts'
+                        }
                         className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                     >
                         <ArrowRight className="size-4" />
@@ -278,347 +399,741 @@ export default function WorkspaceLedger({
                     <p className="mt-1 text-sm text-muted-foreground">
                         {workspace.name} ـ ثبت دوطرفه درآمد، هزینه و انتقال وجه
                     </p>
-                    <Link
-                        href={'/workspaces/' + workspace.id + '/financial-reports'}
-                        className="mt-3 inline-flex text-sm text-primary hover:underline"
+                    {canViewReports && (
+                        <Link
+                            href={
+                                '/workspaces/' +
+                                workspace.id +
+                                '/financial-reports'
+                            }
+                            className="mt-3 inline-flex text-sm text-primary hover:underline"
+                        >
+                            مشاهده گزارش مالی
+                        </Link>
+                    )}
+                    <nav
+                        aria-label="بخش‌های تکمیلی مالی"
+                        className="mt-4 flex flex-wrap gap-2 text-sm"
                     >
-                        مشاهده گزارش مالی
-                    </Link>
+                        <Link
+                            className="rounded-md border px-3 py-2 hover:bg-muted"
+                            href={
+                                '/workspaces/' +
+                                workspace.id +
+                                '/financial-payables'
+                            }
+                        >
+                            پرداختنی‌ها و تأمین‌کنندگان
+                        </Link>
+                        <Link
+                            className="rounded-md border px-3 py-2 hover:bg-muted"
+                            href={
+                                '/workspaces/' +
+                                workspace.id +
+                                '/financial-receivables'
+                            }
+                        >
+                            دریافتنی‌ها
+                        </Link>
+                        <Link
+                            className="rounded-md border px-3 py-2 hover:bg-muted"
+                            href={
+                                '/workspaces/' +
+                                workspace.id +
+                                '/bank-reconciliation'
+                            }
+                        >
+                            تطبیق بانکی
+                        </Link>
+                        <Link
+                            className="rounded-md border px-3 py-2 hover:bg-muted"
+                            href={
+                                '/workspaces/' + workspace.id + '/tax-invoices'
+                            }
+                        >
+                            صورتحساب الکترونیکی
+                        </Link>
+                        <Link
+                            className="rounded-md border px-3 py-2 hover:bg-muted"
+                            href={
+                                '/workspaces/' +
+                                workspace.id +
+                                '/financial-balances'
+                            }
+                        >
+                            دارایی‌ها و بدهی‌ها
+                        </Link>
+                        {canViewReports && (
+                            <Link
+                                className="rounded-md border px-3 py-2 hover:bg-muted"
+                                href={
+                                    '/workspaces/' +
+                                    workspace.id +
+                                    '/financial-analytics'
+                                }
+                            >
+                                تحلیل مالی
+                            </Link>
+                        )}
+                    </nav>
                 </header>
                 {statusFeedback && (
-                    <p role={statusFeedback.type} aria-live={statusFeedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+                    <p
+                        role={statusFeedback.type}
+                        aria-live={
+                            statusFeedback.type === 'alert'
+                                ? 'assertive'
+                                : 'polite'
+                        }
+                        aria-atomic="true"
+                        className="rounded-lg border bg-muted/40 px-4 py-3 text-sm"
+                    >
                         {statusFeedback.message}
                     </p>
                 )}
 
-                <section className="rounded-xl border p-5">
-                    <h2 className="mb-4 font-semibold">ثبت تراکنش جدید</h2>
-                    <form onSubmit={submitTransaction} className="grid gap-4 md:grid-cols-2">
-                        <div className="space-y-2">
-                            <Label htmlFor="type">نوع تراکنش</Label>
-                            <select
-                                id="type"
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                value={transaction.data.type}
-                                onChange={(event) => {
-                                    const type = event.target.value as PostableEntryType;
-                                    transaction.setData((data) => ({
-                                        ...data,
-                                        type,
-                                        category_id: '',
-                                        destination_account_id: '',
-                                        cost_center_id: '',
-                                    }));
-                                }}
+                {canManage && (
+                    <>
+                        <section className="rounded-xl border p-5">
+                            <h2 className="mb-4 font-semibold">
+                                ثبت تراکنش جدید
+                            </h2>
+                            <form
+                                onSubmit={submitTransaction}
+                                className="grid gap-4 md:grid-cols-2"
                             >
-                                {(['income', 'expense', 'transfer'] as const).map((value) => (
-                                    <option key={value} value={value}>{typeLabels[value]}</option>
-                                ))}
-                            </select>
-                            <InputError message={transaction.errors.type} />
-                        </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="type">نوع تراکنش</Label>
+                                    <select
+                                        id="type"
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        value={transaction.data.type}
+                                        onChange={(event) => {
+                                            const type = event.target
+                                                .value as PostableEntryType;
+                                            transaction.setData((data) => ({
+                                                ...data,
+                                                type,
+                                                category_id: '',
+                                                destination_account_id: '',
+                                                cost_center_id: '',
+                                            }));
+                                        }}
+                                    >
+                                        {(
+                                            [
+                                                'income',
+                                                'expense',
+                                                'transfer',
+                                            ] as const
+                                        ).map((value) => (
+                                            <option key={value} value={value}>
+                                                {typeLabels[value]}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <InputError
+                                        message={transaction.errors.type}
+                                    />
+                                </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="amount">مبلغ</Label>
-                            <Input
-                                id="amount"
-                                inputMode="decimal"
-                                value={transaction.data.amount}
-                                onChange={(event) => transaction.setData('amount', event.target.value)}
-                                placeholder="مثلاً 1250.00"
-                                required
-                            />
-                            <InputError message={transaction.errors.amount} />
-                        </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="amount">مبلغ</Label>
+                                    <Input
+                                        id="amount"
+                                        inputMode="decimal"
+                                        value={transaction.data.amount}
+                                        onChange={(event) =>
+                                            transaction.setData(
+                                                'amount',
+                                                event.target.value,
+                                            )
+                                        }
+                                        placeholder="مثلاً 1250.00"
+                                        required
+                                    />
+                                    <InputError
+                                        message={transaction.errors.amount}
+                                    />
+                                </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="currency">واحد پول (سه حرف انگلیسی)</Label>
-                            <Input
-                                id="currency"
-                                value={transaction.data.currency}
-                                onChange={(event) => transaction.setData(
-                                    'currency',
-                                    event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3),
+                                <div className="space-y-2">
+                                    <Label htmlFor="currency">
+                                        واحد پول (سه حرف انگلیسی)
+                                    </Label>
+                                    <Input
+                                        id="currency"
+                                        value={transaction.data.currency}
+                                        onChange={(event) =>
+                                            transaction.setData(
+                                                'currency',
+                                                event.target.value
+                                                    .toUpperCase()
+                                                    .replace(/[^A-Z]/g, '')
+                                                    .slice(0, 3),
+                                            )
+                                        }
+                                        maxLength={3}
+                                        required
+                                    />
+                                    <InputError
+                                        message={transaction.errors.currency}
+                                    />
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="financial_account_id">
+                                        {transaction.data.type === 'transfer'
+                                            ? 'حساب مبدأ'
+                                            : 'حساب مالی'}
+                                    </Label>
+                                    <select
+                                        id="financial_account_id"
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        value={
+                                            transaction.data
+                                                .financial_account_id
+                                        }
+                                        onChange={(event) => {
+                                            const selected = accounts.find(
+                                                (account) =>
+                                                    String(account.id) ===
+                                                    event.target.value,
+                                            );
+                                            transaction.setData((data) => ({
+                                                ...data,
+                                                financial_account_id:
+                                                    event.target.value,
+                                                currency:
+                                                    selected?.currency ??
+                                                    data.currency,
+                                                destination_account_id: '',
+                                            }));
+                                        }}
+                                        required
+                                    >
+                                        <option value="">انتخاب حساب</option>
+                                        {accounts.map((account) => (
+                                            <option
+                                                key={account.id}
+                                                value={account.id}
+                                            >
+                                                {account.name} ـ{' '}
+                                                {account.currency}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <InputError
+                                        message={
+                                            transaction.errors
+                                                .financial_account_id
+                                        }
+                                    />
+                                </div>
+
+                                {transaction.data.type === 'transfer' ? (
+                                    <div className="space-y-2">
+                                        <Label htmlFor="destination_account_id">
+                                            حساب مقصد
+                                        </Label>
+                                        <select
+                                            id="destination_account_id"
+                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            value={
+                                                transaction.data
+                                                    .destination_account_id
+                                            }
+                                            onChange={(event) =>
+                                                transaction.setData(
+                                                    'destination_account_id',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            required
+                                        >
+                                            <option value="">
+                                                انتخاب حساب مقصد
+                                            </option>
+                                            {currencyAccounts.map((account) => (
+                                                <option
+                                                    key={account.id}
+                                                    value={account.id}
+                                                >
+                                                    {account.name} ـ{' '}
+                                                    {account.currency}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <InputError
+                                            message={
+                                                transaction.errors
+                                                    .destination_account_id
+                                            }
+                                        />
+                                    </div>
+                                ) : (
+                                    <div className="space-y-2">
+                                        <Label htmlFor="category_id">
+                                            دسته‌بندی
+                                        </Label>
+                                        <select
+                                            id="category_id"
+                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            value={transaction.data.category_id}
+                                            onChange={(event) =>
+                                                transaction.setData(
+                                                    'category_id',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            required
+                                        >
+                                            <option value="">
+                                                انتخاب دسته‌بندی
+                                            </option>
+                                            {visibleCategories.map((item) => (
+                                                <option
+                                                    key={item.id}
+                                                    value={item.id}
+                                                >
+                                                    {item.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <InputError
+                                            message={
+                                                transaction.errors.category_id
+                                            }
+                                        />
+                                        {visibleCategories.length === 0 && (
+                                            <p className="text-xs text-muted-foreground">
+                                                ابتدا دسته‌بندی{' '}
+                                                {transaction.data.type ===
+                                                'income'
+                                                    ? 'درآمد'
+                                                    : 'هزینه'}{' '}
+                                                را در بخش پایین بسازید.
+                                            </p>
+                                        )}
+                                    </div>
                                 )}
-                                maxLength={3}
-                                required
-                            />
-                            <InputError message={transaction.errors.currency} />
-                        </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="financial_account_id">
-                                {transaction.data.type === 'transfer' ? 'حساب مبدأ' : 'حساب مالی'}
-                            </Label>
-                            <select
-                                id="financial_account_id"
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                value={transaction.data.financial_account_id}
-                                onChange={(event) => {
-                                    const selected = accounts.find((account) => String(account.id) === event.target.value);
-                                    transaction.setData((data) => ({
-                                        ...data,
-                                        financial_account_id: event.target.value,
-                                        currency: selected?.currency ?? data.currency,
-                                        destination_account_id: '',
-                                    }));
-                                }}
-                                required
-                            >
-                                <option value="">انتخاب حساب</option>
-                                {accounts.map((account) => (
-                                    <option key={account.id} value={account.id}>
-                                        {account.name} ـ {account.currency}
-                                    </option>
-                                ))}
-                            </select>
-                            <InputError message={transaction.errors.financial_account_id} />
-                        </div>
-
-                        {transaction.data.type === 'transfer' ? (
-                            <div className="space-y-2">
-                                <Label htmlFor="destination_account_id">حساب مقصد</Label>
-                                <select
-                                    id="destination_account_id"
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                    value={transaction.data.destination_account_id}
-                                    onChange={(event) => transaction.setData('destination_account_id', event.target.value)}
-                                    required
-                                >
-                                    <option value="">انتخاب حساب مقصد</option>
-                                    {currencyAccounts.map((account) => (
-                                        <option key={account.id} value={account.id}>
-                                            {account.name} ـ {account.currency}
+                                <div className="space-y-2">
+                                    <Label htmlFor="branch_id">شعبه</Label>
+                                    <select
+                                        id="branch_id"
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        value={transaction.data.branch_id}
+                                        onChange={(event) =>
+                                            transaction.setData(
+                                                'branch_id',
+                                                event.target.value,
+                                            )
+                                        }
+                                    >
+                                        <option value="">
+                                            بدون محدودیت شعبه
                                         </option>
-                                    ))}
-                                </select>
-                                <InputError message={transaction.errors.destination_account_id} />
-                            </div>
-                        ) : (
-                            <div className="space-y-2">
-                                <Label htmlFor="category_id">دسته‌بندی</Label>
-                                <select
-                                    id="category_id"
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                    value={transaction.data.category_id}
-                                    onChange={(event) => transaction.setData('category_id', event.target.value)}
-                                    required
-                                >
-                                    <option value="">انتخاب دسته‌بندی</option>
-                                    {visibleCategories.map((item) => (
-                                        <option key={item.id} value={item.id}>{item.name}</option>
-                                    ))}
-                                </select>
-                                <InputError message={transaction.errors.category_id} />
-                                {visibleCategories.length === 0 && (
-                                    <p className="text-xs text-muted-foreground">
-                                        ابتدا دسته‌بندی {transaction.data.type === 'income' ? 'درآمد' : 'هزینه'} را در بخش پایین بسازید.
-                                    </p>
+                                        {branches.map((branch) => (
+                                            <option
+                                                key={branch.id}
+                                                value={branch.id}
+                                            >
+                                                {branch.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <InputError
+                                        message={transaction.errors.branch_id}
+                                    />
+                                </div>
+
+                                {transaction.data.type !== 'transfer' && (
+                                    <div className="space-y-2">
+                                        <Label htmlFor="cost_center_id">
+                                            مرکز هزینه (اختیاری)
+                                        </Label>
+                                        <select
+                                            id="cost_center_id"
+                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            value={
+                                                transaction.data.cost_center_id
+                                            }
+                                            onChange={(event) =>
+                                                transaction.setData(
+                                                    'cost_center_id',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        >
+                                            <option value="">
+                                                بدون مرکز هزینه
+                                            </option>
+                                            {costCenters
+                                                .filter(
+                                                    (center) =>
+                                                        center.is_active,
+                                                )
+                                                .map((center) => (
+                                                    <option
+                                                        key={center.id}
+                                                        value={center.id}
+                                                    >
+                                                        {center.code} ـ{' '}
+                                                        {center.name}
+                                                    </option>
+                                                ))}
+                                        </select>
+                                        <InputError
+                                            message={
+                                                transaction.errors
+                                                    .cost_center_id
+                                            }
+                                        />
+                                    </div>
                                 )}
-                            </div>
-                        )}
 
-                        <div className="space-y-2">
-                            <Label htmlFor="branch_id">شعبه</Label>
-                            <select
-                                id="branch_id"
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                value={transaction.data.branch_id}
-                                onChange={(event) => transaction.setData('branch_id', event.target.value)}
-                            >
-                                <option value="">بدون محدودیت شعبه</option>
-                                {branches.map((branch) => (
-                                    <option key={branch.id} value={branch.id}>{branch.name}</option>
-                                ))}
-                            </select>
-                            <InputError message={transaction.errors.branch_id} />
-                        </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="occurred_at">
+                                        تاریخ و ساعت تراکنش
+                                    </Label>
+                                    <Input
+                                        id="occurred_at"
+                                        type="datetime-local"
+                                        value={transaction.data.occurred_at}
+                                        onChange={(event) =>
+                                            transaction.setData(
+                                                'occurred_at',
+                                                event.target.value,
+                                            )
+                                        }
+                                        required
+                                    />
+                                    <InputError
+                                        message={transaction.errors.occurred_at}
+                                    />
+                                </div>
 
-                        {transaction.data.type !== 'transfer' && (
-                            <div className="space-y-2">
-                                <Label htmlFor="cost_center_id">مرکز هزینه (اختیاری)</Label>
-                                <select
-                                    id="cost_center_id"
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                    value={transaction.data.cost_center_id}
-                                    onChange={(event) => transaction.setData('cost_center_id', event.target.value)}
-                                >
-                                    <option value="">بدون مرکز هزینه</option>
-                                    {costCenters.filter((center) => center.is_active).map((center) => (
-                                        <option key={center.id} value={center.id}>{center.code} ـ {center.name}</option>
-                                    ))}
-                                </select>
-                                <InputError message={transaction.errors.cost_center_id} />
-                            </div>
-                        )}
+                                <div className="space-y-2">
+                                    <Label htmlFor="description">
+                                        شرح (اختیاری)
+                                    </Label>
+                                    <Input
+                                        id="description"
+                                        value={transaction.data.description}
+                                        onChange={(event) =>
+                                            transaction.setData(
+                                                'description',
+                                                event.target.value,
+                                            )
+                                        }
+                                        maxLength={255}
+                                    />
+                                    <InputError
+                                        message={transaction.errors.description}
+                                    />
+                                </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="occurred_at">تاریخ و ساعت تراکنش</Label>
-                            <Input
-                                id="occurred_at"
-                                type="datetime-local"
-                                value={transaction.data.occurred_at}
-                                onChange={(event) => transaction.setData('occurred_at', event.target.value)}
-                                required
-                            />
-                            <InputError message={transaction.errors.occurred_at} />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="description">شرح (اختیاری)</Label>
-                            <Input
-                                id="description"
-                                value={transaction.data.description}
-                                onChange={(event) => transaction.setData('description', event.target.value)}
-                                maxLength={255}
-                            />
-                            <InputError message={transaction.errors.description} />
-                        </div>
-
-                        <div className="md:col-span-2">
-                            <Button type="submit" disabled={transaction.processing || accounts.length === 0}>
-                                <Plus className="ml-2 size-4" />
-                                ثبت و ارسال به دفترکل
-                            </Button>
-                        </div>
-                    </form>
-                </section>
-
-                <section className="grid gap-4 lg:grid-cols-2">
-                    <div className="rounded-xl border p-5">
-                        <h2 className="mb-4 font-semibold">مدیریت دسته‌بندی‌ها</h2>
-                        <form onSubmit={submitCategory} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-                            <div className="space-y-2">
-                                <Label htmlFor="category_type">نوع</Label>
-                                <select
-                                    id="category_type"
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                    value={categoryType}
-                                    onChange={(event) => {
-                                        const value = event.target.value as 'income' | 'expense';
-                                        setCategoryType(value);
-                                        category.setData('type', value);
-                                    }}
-                                >
-                                    <option value="income">درآمد</option>
-                                    <option value="expense">هزینه</option>
-                                </select>
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="category_name">{categoryLabels[categoryType]}</Label>
-                                <Input
-                                    id="category_name"
-                                    value={category.data.name}
-                                    onChange={(event) => category.setData('name', event.target.value)}
-                                    maxLength={120}
-                                    required
-                                />
-                                <InputError message={category.errors.name} />
-                            </div>
-                            <div className="flex items-end">
-                                <Button type="submit" disabled={category.processing}>افزودن</Button>
-                            </div>
-                        </form>
-                        <div className="mt-4 space-y-2">
-                            {categories.map((item) => (
-                                <div key={item.id} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2">
-                                    <span className={item.is_active ? 'text-sm' : 'text-sm text-muted-foreground line-through'}>
-                                        {item.type === 'income' ? 'درآمد' : 'هزینه'}: {item.name}
-                                    </span>
+                                <div className="md:col-span-2">
                                     <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={pendingStatusKey !== null}
-                                        onClick={() => toggleFinancialSetting('category', item.id, item.name, item.is_active)}
+                                        type="submit"
+                                        disabled={
+                                            transaction.processing ||
+                                            accounts.length === 0
+                                        }
                                     >
-                                        {pendingStatusKey === 'category:' + item.id
-                                            ? 'در حال ذخیره...'
-                                            : item.is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
+                                        <Plus className="ml-2 size-4" />
+                                        ثبت و ارسال به دفترکل
                                     </Button>
                                 </div>
-                            ))}
-                        </div>
-                    </div>
+                            </form>
+                        </section>
 
-                    <div className="rounded-xl border p-5">
-                        <h2 className="mb-4 font-semibold">مراکز هزینه</h2>
-                        <form onSubmit={submitCostCenter} className="grid gap-3 sm:grid-cols-2">
-                            <div className="space-y-2">
-                                <Label htmlFor="cost_code">کد</Label>
-                                <Input
-                                    id="cost_code"
-                                    value={costCenter.data.code}
-                                    onChange={(event) => costCenter.setData('code', event.target.value.toUpperCase())}
-                                    maxLength={40}
-                                    required
-                                />
-                                <InputError message={costCenter.errors.code} />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="cost_name">نام مرکز هزینه</Label>
-                                <Input
-                                    id="cost_name"
-                                    value={costCenter.data.name}
-                                    onChange={(event) => costCenter.setData('name', event.target.value)}
-                                    maxLength={120}
-                                    required
-                                />
-                                <InputError message={costCenter.errors.name} />
-                            </div>
-                            <div className="space-y-2 sm:col-span-2">
-                                <Label htmlFor="cost_branch">شعبه (اختیاری)</Label>
-                                <select
-                                    id="cost_branch"
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                    value={costCenter.data.branch_id}
-                                    onChange={(event) => costCenter.setData('branch_id', event.target.value)}
-                                >
-                                    <option value="">مشترک در فضای کاری</option>
-                                    {branches.map((branch) => (
-                                        <option key={branch.id} value={branch.id}>{branch.name}</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div className="sm:col-span-2">
-                                <Button type="submit" variant="outline" disabled={costCenter.processing}>ثبت مرکز هزینه</Button>
-                            </div>
-                        </form>
-                        <div className="mt-4 space-y-2">
-                            {costCenters.map((center) => (
-                                <div key={center.id} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2">
-                                    <span className={center.is_active ? 'text-sm' : 'text-sm text-muted-foreground line-through'}>
-                                        {center.code}: {center.name}
-                                    </span>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={pendingStatusKey !== null}
-                                        onClick={() => toggleFinancialSetting('cost-center', center.id, center.name, center.is_active)}
+                        <section className="grid gap-4 lg:grid-cols-2">
+                            <div className="rounded-xl border p-5">
+                                <h2 className="mb-4 font-semibold">
+                                    مدیریت دسته‌بندی‌ها
+                                </h2>
+                                {canManageWorkspaceWide && (
+                                    <form
+                                        onSubmit={submitCategory}
+                                        className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
                                     >
-                                        {pendingStatusKey === 'cost-center:' + center.id
-                                            ? 'در حال ذخیره...'
-                                            : center.is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
-                                    </Button>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="category_type">
+                                                نوع
+                                            </Label>
+                                            <select
+                                                id="category_type"
+                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                value={categoryType}
+                                                onChange={(event) => {
+                                                    const value = event.target
+                                                        .value as
+                                                        | 'income'
+                                                        | 'expense';
+                                                    setCategoryType(value);
+                                                    category.setData(
+                                                        'type',
+                                                        value,
+                                                    );
+                                                }}
+                                            >
+                                                <option value="income">
+                                                    درآمد
+                                                </option>
+                                                <option value="expense">
+                                                    هزینه
+                                                </option>
+                                            </select>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="category_name">
+                                                {categoryLabels[categoryType]}
+                                            </Label>
+                                            <Input
+                                                id="category_name"
+                                                value={category.data.name}
+                                                onChange={(event) =>
+                                                    category.setData(
+                                                        'name',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                maxLength={120}
+                                                required
+                                            />
+                                            <InputError
+                                                message={category.errors.name}
+                                            />
+                                        </div>
+                                        <div className="flex items-end">
+                                            <Button
+                                                type="submit"
+                                                disabled={category.processing}
+                                            >
+                                                افزودن
+                                            </Button>
+                                        </div>
+                                    </form>
+                                )}
+                                <div className="mt-4 space-y-2">
+                                    {categories.map((item) => (
+                                        <div
+                                            key={item.id}
+                                            className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2"
+                                        >
+                                            <span
+                                                className={
+                                                    item.is_active
+                                                        ? 'text-sm'
+                                                        : 'text-sm text-muted-foreground line-through'
+                                                }
+                                            >
+                                                {item.type === 'income'
+                                                    ? 'درآمد'
+                                                    : 'هزینه'}
+                                                : {item.name}
+                                            </span>
+                                            {canManageWorkspaceWide && (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={
+                                                        pendingStatusKey !==
+                                                        null
+                                                    }
+                                                    onClick={() =>
+                                                        toggleFinancialSetting(
+                                                            'category',
+                                                            item.id,
+                                                            item.name,
+                                                            item.is_active,
+                                                        )
+                                                    }
+                                                >
+                                                    {pendingStatusKey ===
+                                                    'category:' + item.id
+                                                        ? 'در حال ذخیره...'
+                                                        : item.is_active
+                                                          ? 'غیرفعال‌سازی'
+                                                          : 'فعال‌سازی'}
+                                                </Button>
+                                            )}
+                                        </div>
+                                    ))}
                                 </div>
-                            ))}
-                        </div>
-                    </div>
-                </section>
+                            </div>
 
+                            <div className="rounded-xl border p-5">
+                                <h2 className="mb-4 font-semibold">
+                                    مراکز هزینه
+                                </h2>
+                                <form
+                                    onSubmit={submitCostCenter}
+                                    className="grid gap-3 sm:grid-cols-2"
+                                >
+                                    <div className="space-y-2">
+                                        <Label htmlFor="cost_code">کد</Label>
+                                        <Input
+                                            id="cost_code"
+                                            value={costCenter.data.code}
+                                            onChange={(event) =>
+                                                costCenter.setData(
+                                                    'code',
+                                                    event.target.value.toUpperCase(),
+                                                )
+                                            }
+                                            maxLength={40}
+                                            required
+                                        />
+                                        <InputError
+                                            message={costCenter.errors.code}
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="cost_name">
+                                            نام مرکز هزینه
+                                        </Label>
+                                        <Input
+                                            id="cost_name"
+                                            value={costCenter.data.name}
+                                            onChange={(event) =>
+                                                costCenter.setData(
+                                                    'name',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            maxLength={120}
+                                            required
+                                        />
+                                        <InputError
+                                            message={costCenter.errors.name}
+                                        />
+                                    </div>
+                                    <div className="space-y-2 sm:col-span-2">
+                                        <Label htmlFor="cost_branch">
+                                            شعبه (اختیاری)
+                                        </Label>
+                                        <select
+                                            id="cost_branch"
+                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            value={costCenter.data.branch_id}
+                                            onChange={(event) =>
+                                                costCenter.setData(
+                                                    'branch_id',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        >
+                                            {canManageWorkspaceWide && (
+                                                <option value="">
+                                                    مشترک در فضای کاری
+                                                </option>
+                                            )}
+                                            {branches.map((branch) => (
+                                                <option
+                                                    key={branch.id}
+                                                    value={branch.id}
+                                                >
+                                                    {branch.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <div className="sm:col-span-2">
+                                        <Button
+                                            type="submit"
+                                            variant="outline"
+                                            disabled={
+                                                costCenter.processing ||
+                                                (!canManageWorkspaceWide &&
+                                                    branches.length === 0)
+                                            }
+                                        >
+                                            ثبت مرکز هزینه
+                                        </Button>
+                                    </div>
+                                </form>
+                                <div className="mt-4 space-y-2">
+                                    {costCenters.map((center) => (
+                                        <div
+                                            key={center.id}
+                                            className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2"
+                                        >
+                                            <span
+                                                className={
+                                                    center.is_active
+                                                        ? 'text-sm'
+                                                        : 'text-sm text-muted-foreground line-through'
+                                                }
+                                            >
+                                                {center.code}: {center.name}
+                                            </span>
+                                            {(canManageWorkspaceWide ||
+                                                (center.branch_id !== null &&
+                                                    branches.some(
+                                                        (branch) =>
+                                                            branch.id ===
+                                                            center.branch_id,
+                                                    ))) && (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={
+                                                        pendingStatusKey !==
+                                                        null
+                                                    }
+                                                    onClick={() =>
+                                                        toggleFinancialSetting(
+                                                            'cost-center',
+                                                            center.id,
+                                                            center.name,
+                                                            center.is_active,
+                                                        )
+                                                    }
+                                                >
+                                                    {pendingStatusKey ===
+                                                    'cost-center:' + center.id
+                                                        ? 'در حال ذخیره...'
+                                                        : center.is_active
+                                                          ? 'غیرفعال‌سازی'
+                                                          : 'فعال‌سازی'}
+                                                </Button>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </section>
+                    </>
+                )}
                 <section className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
                         <h2 className="font-semibold">گردش دفترکل</h2>
-                        <span className="text-sm text-muted-foreground">{entries.total} تراکنش</span>
+                        <span className="text-sm text-muted-foreground">
+                            {entries.total} تراکنش
+                        </span>
                     </div>
-                    <form onSubmit={submitLedgerFilters} className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <form
+                        onSubmit={submitLedgerFilters}
+                        className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-3"
+                    >
                         <div className="space-y-1">
-                            <Label htmlFor="ledger-search">جست‌وجو در شرح و طرف حساب</Label>
+                            <Label htmlFor="ledger-search">
+                                جست‌وجو در شرح و طرف حساب
+                            </Label>
                             <Input
                                 id="ledger-search"
                                 value={ledgerFilters.search}
-                                onChange={(event) => setLedgerFilters((current) => ({ ...current, search: event.target.value }))}
+                                onChange={(event) =>
+                                    setLedgerFilters((current) => ({
+                                        ...current,
+                                        search: event.target.value,
+                                    }))
+                                }
                                 maxLength={120}
                                 placeholder="عبارت موردنظر"
                             />
@@ -629,7 +1144,12 @@ export default function WorkspaceLedger({
                                 id="ledger-from"
                                 type="date"
                                 value={ledgerFilters.from}
-                                onChange={(event) => setLedgerFilters((current) => ({ ...current, from: event.target.value }))}
+                                onChange={(event) =>
+                                    setLedgerFilters((current) => ({
+                                        ...current,
+                                        from: event.target.value,
+                                    }))
+                                }
                             />
                         </div>
                         <div className="space-y-1">
@@ -638,7 +1158,12 @@ export default function WorkspaceLedger({
                                 id="ledger-to"
                                 type="date"
                                 value={ledgerFilters.to}
-                                onChange={(event) => setLedgerFilters((current) => ({ ...current, to: event.target.value }))}
+                                onChange={(event) =>
+                                    setLedgerFilters((current) => ({
+                                        ...current,
+                                        to: event.target.value,
+                                    }))
+                                }
                             />
                         </div>
                         <div className="space-y-1">
@@ -647,12 +1172,21 @@ export default function WorkspaceLedger({
                                 id="ledger-type"
                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                 value={ledgerFilters.type}
-                                onChange={(event) => setLedgerFilters((current) => ({ ...current, type: event.target.value }))}
+                                onChange={(event) =>
+                                    setLedgerFilters((current) => ({
+                                        ...current,
+                                        type: event.target.value,
+                                    }))
+                                }
                             >
                                 <option value="">همه انواع</option>
-                                {Object.entries(typeLabels).map(([value, label]) => (
-                                    <option key={value} value={value}>{label}</option>
-                                ))}
+                                {Object.entries(typeLabels).map(
+                                    ([value, label]) => (
+                                        <option key={value} value={value}>
+                                            {label}
+                                        </option>
+                                    ),
+                                )}
                             </select>
                         </div>
                         <div className="space-y-1">
@@ -661,11 +1195,18 @@ export default function WorkspaceLedger({
                                 id="ledger-account"
                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                 value={ledgerFilters.account_id}
-                                onChange={(event) => setLedgerFilters((current) => ({ ...current, account_id: event.target.value }))}
+                                onChange={(event) =>
+                                    setLedgerFilters((current) => ({
+                                        ...current,
+                                        account_id: event.target.value,
+                                    }))
+                                }
                             >
                                 <option value="">همه حساب‌ها</option>
                                 {filterAccounts.map((account) => (
-                                    <option key={account.id} value={account.id}>{account.name} ـ {account.currency}</option>
+                                    <option key={account.id} value={account.id}>
+                                        {account.name} ـ {account.currency}
+                                    </option>
                                 ))}
                             </select>
                         </div>
@@ -675,23 +1216,38 @@ export default function WorkspaceLedger({
                                 id="ledger-branch"
                                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                 value={ledgerFilters.branch_id}
-                                onChange={(event) => setLedgerFilters((current) => ({ ...current, branch_id: event.target.value }))}
+                                onChange={(event) =>
+                                    setLedgerFilters((current) => ({
+                                        ...current,
+                                        branch_id: event.target.value,
+                                    }))
+                                }
                             >
                                 <option value="">همه شعبه‌ها</option>
                                 {filterBranches.map((branch) => (
-                                    <option key={branch.id} value={branch.id}>{branch.name}</option>
+                                    <option key={branch.id} value={branch.id}>
+                                        {branch.name}
+                                    </option>
                                 ))}
                             </select>
                         </div>
                         <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-3">
                             <Button type="submit">اعمال فیلترها</Button>
-                            <Button type="button" variant="outline" onClick={clearLedgerFilters}>حذف فیلترها</Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={clearLedgerFilters}
+                            >
+                                حذف فیلترها
+                            </Button>
                         </div>
                     </form>
                     {entries.data.length === 0 ? (
                         <div className="rounded-xl border p-8 text-center">
                             <ReceiptText className="mx-auto mb-3 size-9 text-muted-foreground" />
-                            <p className="font-medium">هنوز تراکنشی ثبت نشده است.</p>
+                            <p className="font-medium">
+                                هنوز تراکنشی ثبت نشده است.
+                            </p>
                             <p className="mt-1 text-sm text-muted-foreground">
                                 اولین درآمد، هزینه یا انتقال وجه را ثبت کنید.
                             </p>
@@ -699,97 +1255,302 @@ export default function WorkspaceLedger({
                     ) : (
                         <>
                             {reverseFeedback && (
-                            <p role={reverseFeedback.type} aria-live={reverseFeedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="mb-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
-                                {reverseFeedback.message}
-                            </p>
-                        )}
-                        <div className="space-y-3 md:hidden">
-                            {entries.data.map((entry) => (
-                                <article key={entry.id} className="rounded-xl border p-4">
-                                    <div className="flex flex-wrap items-start justify-between gap-3">
-                                        <div>
-                                            <p className="text-xs text-muted-foreground">{new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short', timeZone: workspace.timezone }).format(new Date(entry.occurredAt))}</p>
-                                            <p className="mt-1 font-medium">{typeLabels[entry.type]}</p>
-                                        </div>
-                                        <p className="font-semibold tabular-nums" dir="ltr">{formatCurrencyAmount(entry.amount, entry.currency)}</p>
-                                    </div>
-                                    <p className="mt-3 text-sm leading-6">{entry.description || '—'}</p>
-                                    <dl className="mt-3 grid gap-3 border-t pt-3 text-sm sm:grid-cols-2">
-                                        <div><dt className="text-xs text-muted-foreground">بدهکار</dt><dd className="mt-1 break-words">{entry.lines.find((line) => line.side === 'debit')?.financialAccount || entry.lines.find((line) => line.side === 'debit')?.category || '—'}</dd></div>
-                                        <div><dt className="text-xs text-muted-foreground">بستانکار</dt><dd className="mt-1 break-words">{entry.lines.find((line) => line.side === 'credit')?.financialAccount || entry.lines.find((line) => line.side === 'credit')?.category || '—'}</dd></div>
-                                    </dl>
-                                    <div className="mt-3">
-                                        {entry.type !== 'reversal' && !entry.reversedById ? (
-                                            <Button type="button" size="sm" variant="outline" disabled={pendingReverseId !== null} onClick={() => reverseEntry(entry)}>
-                                                {pendingReverseId === entry.id ? 'در حال ثبت…' : 'برگشت ثبت'}
-                                            </Button>
-                                        ) : entry.reversedById ? (
-                                            <span className="text-xs text-muted-foreground">برگشت‌شده</span>
-                                        ) : (
-                                            <span className="text-xs text-muted-foreground">ثبت معکوس</span>
-                                        )}
-                                    </div>
-                                </article>
-                            ))}
-                        </div>
-                        <div className="hidden overflow-x-auto rounded-xl border md:block">
-                            <table className="w-full min-w-[680px] text-right text-sm">
-                                <thead className="bg-muted/50">
-                                    <tr>
-                                        <th scope="col" className="p-3">تاریخ</th>
-                                        <th scope="col" className="p-3">نوع</th>
-                                        <th scope="col" className="p-3">شرح</th>
-                                        <th scope="col" className="p-3">بدهکار</th>
-                                        <th scope="col" className="p-3">بستانکار</th>
-                                        <th scope="col" className="p-3">مبلغ</th>
-                                        <th scope="col" className="p-3">عملیات</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {entries.data.map((entry) => (
-                                        <tr key={entry.id} className="border-t">
-                                            <td className="whitespace-nowrap p-3">{new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short', timeZone: workspace.timezone }).format(new Date(entry.occurredAt))}</td>
-                                            <td className="p-3">{typeLabels[entry.type]}</td>
-                                            <td className="p-3">{entry.description || '—'}</td>
-                                            <td className="p-3">{entry.lines.find((line) => line.side === 'debit')?.financialAccount || entry.lines.find((line) => line.side === 'debit')?.category || '—'}</td>
-                                            <td className="p-3">{entry.lines.find((line) => line.side === 'credit')?.financialAccount || entry.lines.find((line) => line.side === 'credit')?.category || '—'}</td>
-                                            <td className="whitespace-nowrap p-3 font-medium tabular-nums">{formatCurrencyAmount(entry.amount, entry.currency)}</td>
-                                            <td className="whitespace-nowrap p-3">
-                                                {entry.type !== 'reversal' && !entry.reversedById ? (
-                                                    <Button type="button" size="sm" variant="outline" disabled={pendingReverseId !== null} onClick={() => reverseEntry(entry)}>
-                                                        {pendingReverseId === entry.id ? 'در حال ثبت…' : 'برگشت ثبت'}
-                                                    </Button>
-                                                ) : entry.reversedById ? (
-                                                    <span className="text-xs text-muted-foreground">برگشت‌شده</span>
-                                                ) : (
-                                                    <span className="text-xs text-muted-foreground">ثبت معکوس</span>
+                                <p
+                                    role={reverseFeedback.type}
+                                    aria-live={
+                                        reverseFeedback.type === 'alert'
+                                            ? 'assertive'
+                                            : 'polite'
+                                    }
+                                    aria-atomic="true"
+                                    className="mb-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm"
+                                >
+                                    {reverseFeedback.message}
+                                </p>
+                            )}
+                            <div className="space-y-3 md:hidden">
+                                {entries.data.map((entry) => (
+                                    <article
+                                        key={entry.id}
+                                        className="rounded-xl border p-4"
+                                    >
+                                        <div className="flex flex-wrap items-start justify-between gap-3">
+                                            <div>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {new Intl.DateTimeFormat(
+                                                        'fa-IR',
+                                                        {
+                                                            dateStyle: 'medium',
+                                                            timeStyle: 'short',
+                                                            timeZone:
+                                                                workspace.timezone,
+                                                        },
+                                                    ).format(
+                                                        new Date(
+                                                            entry.occurredAt,
+                                                        ),
+                                                    )}
+                                                </p>
+                                                <p className="mt-1 font-medium">
+                                                    {typeLabels[entry.type]}
+                                                </p>
+                                            </div>
+                                            <p
+                                                className="font-semibold tabular-nums"
+                                                dir="ltr"
+                                            >
+                                                {formatCurrencyAmount(
+                                                    entry.amount,
+                                                    entry.currency,
                                                 )}
-                                            </td>
+                                            </p>
+                                        </div>
+                                        <p className="mt-3 text-sm leading-6">
+                                            {entry.description || '—'}
+                                        </p>
+                                        <dl className="mt-3 grid gap-3 border-t pt-3 text-sm sm:grid-cols-2">
+                                            <div>
+                                                <dt className="text-xs text-muted-foreground">
+                                                    بدهکار
+                                                </dt>
+                                                <dd className="mt-1 break-words">
+                                                    {entry.lines.find(
+                                                        (line) =>
+                                                            line.side ===
+                                                            'debit',
+                                                    )?.chartAccount ||
+                                                        entry.lines.find(
+                                                            (line) =>
+                                                                line.side ===
+                                                                'debit',
+                                                        )?.financialAccount ||
+                                                        entry.lines.find(
+                                                            (line) =>
+                                                                line.side ===
+                                                                'debit',
+                                                        )?.category ||
+                                                        '—'}
+                                                </dd>
+                                            </div>
+                                            <div>
+                                                <dt className="text-xs text-muted-foreground">
+                                                    بستانکار
+                                                </dt>
+                                                <dd className="mt-1 break-words">
+                                                    {entry.lines.find(
+                                                        (line) =>
+                                                            line.side ===
+                                                            'credit',
+                                                    )?.chartAccount ||
+                                                        entry.lines.find(
+                                                            (line) =>
+                                                                line.side ===
+                                                                'credit',
+                                                        )?.financialAccount ||
+                                                        entry.lines.find(
+                                                            (line) =>
+                                                                line.side ===
+                                                                'credit',
+                                                        )?.category ||
+                                                        '—'}
+                                                </dd>
+                                            </div>
+                                        </dl>
+                                        <div className="mt-3">
+                                            {canManage &&
+                                            entry.type !== 'reversal' &&
+                                            !entry.reversedById ? (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={
+                                                        pendingReverseId !==
+                                                        null
+                                                    }
+                                                    onClick={() =>
+                                                        reverseEntry(entry)
+                                                    }
+                                                >
+                                                    {pendingReverseId ===
+                                                    entry.id
+                                                        ? 'در حال ثبت…'
+                                                        : 'برگشت ثبت'}
+                                                </Button>
+                                            ) : entry.reversedById ? (
+                                                <span className="text-xs text-muted-foreground">
+                                                    برگشت‌شده
+                                                </span>
+                                            ) : (
+                                                <span className="text-xs text-muted-foreground">
+                                                    ثبت معکوس
+                                                </span>
+                                            )}
+                                        </div>
+                                    </article>
+                                ))}
+                            </div>
+                            <div className="hidden overflow-x-auto rounded-xl border md:block">
+                                <table className="w-full min-w-[680px] text-right text-sm">
+                                    <thead className="bg-muted/50">
+                                        <tr>
+                                            <th scope="col" className="p-3">
+                                                تاریخ
+                                            </th>
+                                            <th scope="col" className="p-3">
+                                                نوع
+                                            </th>
+                                            <th scope="col" className="p-3">
+                                                شرح
+                                            </th>
+                                            <th scope="col" className="p-3">
+                                                بدهکار
+                                            </th>
+                                            <th scope="col" className="p-3">
+                                                بستانکار
+                                            </th>
+                                            <th scope="col" className="p-3">
+                                                مبلغ
+                                            </th>
+                                            <th scope="col" className="p-3">
+                                                عملیات
+                                            </th>
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                                    </thead>
+                                    <tbody>
+                                        {entries.data.map((entry) => (
+                                            <tr
+                                                key={entry.id}
+                                                className="border-t"
+                                            >
+                                                <td className="p-3 whitespace-nowrap">
+                                                    {new Intl.DateTimeFormat(
+                                                        'fa-IR',
+                                                        {
+                                                            dateStyle: 'medium',
+                                                            timeStyle: 'short',
+                                                            timeZone:
+                                                                workspace.timezone,
+                                                        },
+                                                    ).format(
+                                                        new Date(
+                                                            entry.occurredAt,
+                                                        ),
+                                                    )}
+                                                </td>
+                                                <td className="p-3">
+                                                    {typeLabels[entry.type]}
+                                                </td>
+                                                <td className="p-3">
+                                                    {entry.description || '—'}
+                                                </td>
+                                                <td className="p-3">
+                                                    {entry.lines.find(
+                                                        (line) =>
+                                                            line.side ===
+                                                            'debit',
+                                                    )?.chartAccount ||
+                                                        entry.lines.find(
+                                                            (line) =>
+                                                                line.side ===
+                                                                'debit',
+                                                        )?.financialAccount ||
+                                                        entry.lines.find(
+                                                            (line) =>
+                                                                line.side ===
+                                                                'debit',
+                                                        )?.category ||
+                                                        '—'}
+                                                </td>
+                                                <td className="p-3">
+                                                    {entry.lines.find(
+                                                        (line) =>
+                                                            line.side ===
+                                                            'credit',
+                                                    )?.chartAccount ||
+                                                        entry.lines.find(
+                                                            (line) =>
+                                                                line.side ===
+                                                                'credit',
+                                                        )?.financialAccount ||
+                                                        entry.lines.find(
+                                                            (line) =>
+                                                                line.side ===
+                                                                'credit',
+                                                        )?.category ||
+                                                        '—'}
+                                                </td>
+                                                <td className="p-3 font-medium whitespace-nowrap tabular-nums">
+                                                    {formatCurrencyAmount(
+                                                        entry.amount,
+                                                        entry.currency,
+                                                    )}
+                                                </td>
+                                                <td className="p-3 whitespace-nowrap">
+                                                    {canManage &&
+                                                    entry.type !== 'reversal' &&
+                                                    !entry.reversedById ? (
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            disabled={
+                                                                pendingReverseId !==
+                                                                null
+                                                            }
+                                                            onClick={() =>
+                                                                reverseEntry(
+                                                                    entry,
+                                                                )
+                                                            }
+                                                        >
+                                                            {pendingReverseId ===
+                                                            entry.id
+                                                                ? 'در حال ثبت…'
+                                                                : 'برگشت ثبت'}
+                                                        </Button>
+                                                    ) : entry.reversedById ? (
+                                                        <span className="text-xs text-muted-foreground">
+                                                            برگشت‌شده
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-xs text-muted-foreground">
+                                                            ثبت معکوس
+                                                        </span>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
                         </>
                     )}
                     <div className="flex flex-wrap gap-2">
-                        {entries.links.map((link, index) => (
+                        {entries.links.map((link, index) =>
                             link.url ? (
                                 <Link
                                     key={index}
                                     href={link.url}
                                     preserveScroll
-                                    className={link.active
-                                        ? 'rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground'
-                                        : 'rounded-md border px-3 py-2 text-sm'}
-                                    dangerouslySetInnerHTML={{ __html: link.label }}
+                                    className={
+                                        link.active
+                                            ? 'rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground'
+                                            : 'rounded-md border px-3 py-2 text-sm'
+                                    }
+                                    dangerouslySetInnerHTML={{
+                                        __html: link.label,
+                                    }}
                                 />
                             ) : (
-                                <span key={index} className="rounded-md border px-3 py-2 text-sm text-muted-foreground">
+                                <span
+                                    key={index}
+                                    className="rounded-md border px-3 py-2 text-sm text-muted-foreground"
+                                >
                                     {link.label.replace(/&laquo;|&raquo;/g, '')}
                                 </span>
-                            )
-                        ))}
+                            ),
+                        )}
                     </div>
                 </section>
             </main>

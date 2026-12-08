@@ -2,11 +2,13 @@
 
 namespace App\Services\Financial;
 
-use App\Models\Workspace;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
 class BuildFinancialReport
@@ -14,13 +16,19 @@ class BuildFinancialReport
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
-    ) {
-    }
+    ) {}
 
     public function execute(Workspace $workspace, User $actor, array $filters = []): array
     {
         $tenant = $this->currentTenant->require();
-        $this->authorization->assertCanManage($workspace, $tenant, $actor);
+        $this->authorization->assertCanView($workspace, $tenant, $actor, 'reports.view');
+        $branchScope = $this->authorization->branchScope($workspace, $tenant, $actor);
+
+        if (isset($filters['branch_id'])
+            && $branchScope !== null
+            && ! in_array((int) $filters['branch_id'], $branchScope, true)) {
+            throw new AuthorizationException('You are not authorized to view financial information for this branch.');
+        }
 
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
@@ -34,7 +42,15 @@ class BuildFinancialReport
             ? CarbonImmutable::parse($filters['to'], $timezone)->addDay()->startOfDay()->utc()->toDateTimeString()
             : null;
 
-        $applyFilters = static function ($query) use ($filters, $fromUtc, $toExclusiveUtc): void {
+        $applyFilters = static function ($query) use ($filters, $fromUtc, $toExclusiveUtc, $branchScope): void {
+            if ($branchScope !== null) {
+                if ($branchScope === []) {
+                    $query->whereRaw('1 = 0');
+                } else {
+                    $query->whereIn('entries.branch_id', $branchScope);
+                }
+            }
+
             if ($fromUtc !== null) {
                 $query->where('entries.occurred_at', '>=', $fromUtc);
             }
@@ -95,9 +111,9 @@ class BuildFinancialReport
             ->get()
             ->map(fn ($row): array => [
                 'currency' => $row->currency,
-                'incomeTotal' => (string) $row->income_total,
-                'expenseTotal' => (string) $row->expense_total,
-                'netTotal' => (string) $row->net_total,
+                'incomeTotal' => Decimal::add('0.0000', (string) $row->income_total),
+                'expenseTotal' => Decimal::add('0.0000', (string) $row->expense_total),
+                'netTotal' => Decimal::add('0.0000', (string) $row->net_total),
             ])
             ->values()
             ->all();
@@ -161,7 +177,7 @@ class BuildFinancialReport
                 'name' => $row->name,
                 'type' => $row->type,
                 'currency' => $row->currency,
-                'total' => (string) $row->total,
+                'total' => Decimal::add('0.0000', (string) $row->total),
             ])
             ->values()
             ->all();

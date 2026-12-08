@@ -1,8 +1,24 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Boxes, Barcode, Package, ShoppingCart, Truck, Users, Warehouse } from 'lucide-react';
+import {
+    Boxes,
+    Barcode,
+    ChartNoAxesCombined,
+    CreditCard,
+    Package,
+    ShoppingCart,
+    Truck,
+    Users,
+    Warehouse,
+} from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 
 type PageRecord = { total?: number; data?: unknown[] };
 type StorePageProps = {
@@ -16,14 +32,67 @@ type StorePageProps = {
 };
 
 const sections = [
-    { href: 'products', title: 'کالا و خدمات', description: 'کاتالوگ و وضعیت کالاها', icon: Package },
-    { href: 'inventory', title: 'انبار و موجودی', description: 'مانده، گردش و انتقال کالا', icon: Warehouse },
-    { href: 'purchases', title: 'خرید و دریافت', description: 'سفارش خرید و دریافت کالا', icon: Truck },
-    { href: 'sales', title: 'فروش سریع و تسویه', description: 'فروش POS و ثبت درآمد در دفترکل', icon: ShoppingCart },
-    { href: 'orders', title: 'سفارش‌های فروش', description: 'پیش‌نویس، نهایی‌سازی و برگشت', icon: ShoppingCart },
-    { href: 'customers', title: 'مشتریان', description: 'طرف‌های تجاری و مشتریان', icon: Users },
-    { href: 'suppliers', title: 'تأمین‌کنندگان', description: 'مدیریت تأمین‌کنندگان', icon: Boxes },
-    { href: 'catalog-extensions', title: 'تنوع و قیمت‌نامه', description: 'SKU، بارکد، ویژگی‌ها، قیمت‌نامه و رزرو موجودی', icon: Barcode, external: true },
+    {
+        href: 'products',
+        title: 'کالا و خدمات',
+        description: 'کاتالوگ و وضعیت کالاها',
+        icon: Package,
+    },
+    {
+        href: 'inventory',
+        title: 'انبار و موجودی',
+        description: 'مانده، گردش و انتقال کالا',
+        icon: Warehouse,
+    },
+    {
+        href: 'purchases',
+        title: 'خرید و دریافت',
+        description: 'سفارش خرید، دریافت کالا و مرجوعی خرید',
+        icon: Truck,
+    },
+    {
+        href: 'sales',
+        title: 'فروش سریع و تسویه',
+        description: 'فروش POS و ثبت درآمد در دفترکل',
+        icon: ShoppingCart,
+    },
+    {
+        href: 'orders',
+        title: 'سفارش‌های فروش',
+        description: 'پیش‌نویس، نهایی‌سازی و مرجوعی فروش',
+        icon: ShoppingCart,
+    },
+    {
+        href: 'customers',
+        title: 'مشتریان',
+        description: 'طرف‌های تجاری و مشتریان',
+        icon: Users,
+    },
+    {
+        href: 'suppliers',
+        title: 'تأمین‌کنندگان',
+        description: 'مدیریت تأمین‌کنندگان',
+        icon: Boxes,
+    },
+    {
+        href: 'purchase-payments',
+        title: 'پرداخت‌های خرید',
+        description: 'ثبت پرداخت جزئی و پیگیری مانده بدهی در دفترکل',
+        icon: CreditCard,
+    },
+    {
+        href: 'catalog-extensions',
+        title: 'تنوع و قیمت‌نامه',
+        description: 'SKU، بارکد، ویژگی‌ها، قیمت‌نامه و رزرو موجودی',
+        icon: Barcode,
+        external: true,
+    },
+    {
+        href: 'reports',
+        title: 'گزارش‌های فروشگاه',
+        description: 'فروش ناخالص، خرید، گردش و مانده واقعی موجودی',
+        icon: ChartNoAxesCombined,
+    },
 ] as const;
 
 function count(record?: PageRecord): number {
@@ -41,41 +110,84 @@ export default function StoreOperationsOverview() {
                 <header className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-bold tracking-tight">عملیات فروشگاه</h1>
-                            <Badge variant="outline">داده واقعی فضای کاری</Badge>
+                            <h1 className="text-2xl font-bold tracking-tight">
+                                عملیات فروشگاه
+                            </h1>
+                            <Badge variant="outline">
+                                داده واقعی فضای کاری
+                            </Badge>
                         </div>
-                        <p className="mt-2 text-sm text-muted-foreground">{workspace.name} · متصل به عملیات و حسابداری مشترک</p>
+                        <p className="mt-2 text-sm text-muted-foreground">
+                            {workspace.name} · متصل به عملیات و حسابداری مشترک
+                        </p>
                     </div>
                 </header>
 
-                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="خلاصه عملیات فروشگاه">
+                <section
+                    className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                    aria-label="خلاصه عملیات فروشگاه"
+                >
                     {[
-                        { label: 'کالا و خدمات', value: count(records.products) },
-                        { label: 'مانده‌های انبار', value: count(records.balances) },
-                        { label: 'سفارش‌های فروش', value: count(records.orders) },
-                        { label: 'طرف‌های تجاری', value: count(records.parties) },
+                        {
+                            label: 'کالا و خدمات',
+                            value: count(records.products),
+                        },
+                        {
+                            label: 'مانده‌های انبار',
+                            value: count(records.balances),
+                        },
+                        {
+                            label: 'سفارش‌های فروش',
+                            value: count(records.orders),
+                        },
+                        {
+                            label: 'طرف‌های تجاری',
+                            value: count(records.parties),
+                        },
                     ].map((metric) => (
                         <Card key={metric.label}>
                             <CardContent className="p-5">
-                                <p className="text-sm text-muted-foreground">{metric.label}</p>
-                                <p className="mt-2 text-2xl font-bold tabular-nums">{metric.value.toLocaleString('fa-IR')}</p>
+                                <p className="text-sm text-muted-foreground">
+                                    {metric.label}
+                                </p>
+                                <p className="mt-2 text-2xl font-bold tabular-nums">
+                                    {metric.value.toLocaleString('fa-IR')}
+                                </p>
                             </CardContent>
                         </Card>
                     ))}
                 </section>
 
-                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="بخش‌های فروشگاه">
+                <section
+                    className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+                    aria-label="بخش‌های فروشگاه"
+                >
                     {sections.map((section) => {
                         const Icon = section.icon;
+
                         return (
-                            <Link key={section.href} href={section.href === 'catalog-extensions' ? `/workspaces/${workspace.id}/store-catalog` : `${base}/${section.href}`} className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <Link
+                                key={section.href}
+                                href={
+                                    section.href === 'catalog-extensions'
+                                        ? `/workspaces/${workspace.id}/store-catalog`
+                                        : `${base}/${section.href}`
+                                }
+                                className="rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            >
                                 <Card className="h-full transition-colors hover:border-primary/50">
                                     <CardHeader className="flex flex-row items-start justify-between gap-3">
                                         <div className="space-y-1">
-                                            <CardTitle className="text-base">{section.title}</CardTitle>
-                                            <CardDescription>{section.description}</CardDescription>
+                                            <CardTitle className="text-base">
+                                                {section.title}
+                                            </CardTitle>
+                                            <CardDescription>
+                                                {section.description}
+                                            </CardDescription>
                                         </div>
-                                        <span className="rounded-lg bg-primary/10 p-2 text-primary"><Icon className="size-5" /></span>
+                                        <span className="rounded-lg bg-primary/10 p-2 text-primary">
+                                            <Icon className="size-5" />
+                                        </span>
                                     </CardHeader>
                                 </Card>
                             </Link>

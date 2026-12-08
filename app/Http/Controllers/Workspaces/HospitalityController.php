@@ -34,6 +34,30 @@ class HospitalityController extends Controller
         );
     }
 
+    public function reservationsPage(Request $request, int $workspace, int $branch, HospitalityService $hospitality): Response
+    {
+        return Inertia::render('verticals/hospitality/reservations/index', array_merge(
+            $hospitality->pageData($workspace, $branch, $request->user()),
+            ['pageMode' => 'reservations'],
+        ));
+    }
+
+    public function folioPage(Request $request, int $workspace, int $branch, HospitalityService $hospitality): Response
+    {
+        return Inertia::render('verticals/hospitality/folio/index', array_merge(
+            $hospitality->pageData($workspace, $branch, $request->user()),
+            ['pageMode' => 'folio'],
+        ));
+    }
+
+    public function housekeepingPage(Request $request, int $workspace, int $branch, HospitalityService $hospitality): Response
+    {
+        return Inertia::render('verticals/hospitality/housekeeping/index', array_merge(
+            $hospitality->pageData($workspace, $branch, $request->user()),
+            ['pageMode' => 'housekeeping'],
+        ));
+    }
+
     public function data(Request $request, int $workspace, int $branch, HospitalityService $hospitality): JsonResponse
     {
         return response()->json($hospitality->pageData($workspace, $branch, $request->user()));
@@ -118,9 +142,14 @@ class HospitalityController extends Controller
             'guest_name' => ['required', 'string', 'max:180'],
             'guest_email' => ['nullable', 'email', 'max:190'],
             'guest_phone' => ['nullable', 'string', 'max:40'],
+            'tax_rate' => ['sometimes', 'numeric', 'min:0', 'max:100', 'decimal:0,4'],
+            'deposit_amount' => ['sometimes', 'numeric', 'gte:0', 'decimal:0,4'],
+            'deposit_financial_account_id' => ['nullable', 'integer', 'min:1'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
+        $data['tax_rate'] = (string) ($data['tax_rate'] ?? '0.0000');
+        $data['deposit_amount'] = (string) ($data['deposit_amount'] ?? '0.0000');
         $id = $hospitality->createReservation($workspace, $branch, $request->user(), $data);
 
         return back()->with('status', 'hospitality-reservation-created')->with('created_reservation_id', $id);
@@ -154,6 +183,7 @@ class HospitalityController extends Controller
         $data = $request->validate([
             'expected_revision' => ['required', 'integer', 'min:1'],
             'reason' => ['required', 'string', 'min:2', 'max:500'],
+            'penalty_amount' => ['sometimes', 'numeric', 'gte:0', 'decimal:0,4'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
@@ -164,10 +194,39 @@ class HospitalityController extends Controller
             $request->user(),
             (int) $data['expected_revision'],
             $data['reason'],
+            (string) ($data['penalty_amount'] ?? '0.0000'),
             $data['idempotency_key'],
         );
 
         return back()->with('status', 'hospitality-reservation-cancelled');
+    }
+
+    public function refundReservationDeposit(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $reservation,
+        HospitalityService $hospitality,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $ledgerEntryId = $hospitality->refundReservationDeposit(
+            $workspace,
+            $branch,
+            $reservation,
+            $request->user(),
+            (int) $data['financial_account_id'],
+            (string) $data['amount'],
+            $data['idempotency_key'],
+        );
+
+        return back()
+            ->with('status', 'hospitality-reservation-deposit-refunded')
+            ->with('deposit_refund_ledger_entry_id', $ledgerEntryId);
     }
 
     public function checkIn(Request $request, int $workspace, int $branch, int $reservation, HospitalityService $hospitality): RedirectResponse
@@ -214,9 +273,11 @@ class HospitalityController extends Controller
             'description' => ['required', 'string', 'max:180'],
             'quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
             'unit_amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'tax_rate' => ['sometimes', 'numeric', 'min:0', 'max:100', 'decimal:0,4'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
+        $data['tax_rate'] = (string) ($data['tax_rate'] ?? '0.0000');
         $id = $hospitality->addFolioItem($workspace, $branch, $stay, $request->user(), $data);
 
         return back()->with('status', 'hospitality-folio-item-created')->with('created_folio_item_id', $id);
@@ -226,7 +287,7 @@ class HospitalityController extends Controller
     {
         $data = $request->validate([
             'financial_account_id' => ['required', 'integer', 'min:1'],
-            'category_id' => ['required', 'integer', 'min:1'],
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
@@ -236,11 +297,11 @@ class HospitalityController extends Controller
             $folio,
             $request->user(),
             (int) $data['financial_account_id'],
-            (int) $data['category_id'],
+            (string) $data['amount'],
             $data['idempotency_key'],
         );
 
-        return back()->with('status', 'hospitality-folio-settled')->with('ledger_entry_id', $id);
+        return back()->with('status', 'hospitality-folio-payment-recorded')->with('ledger_entry_id', $id);
     }
 
     public function storeHousekeepingTask(Request $request, int $workspace, int $branch, HospitalityService $hospitality): RedirectResponse

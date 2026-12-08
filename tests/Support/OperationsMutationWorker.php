@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Manufacturing\ManufacturingService;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Projects\ProjectAccountingService;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Validation\ValidationException;
+
+[$scenario, $tenantId, $userId, $workspaceId, $payloadJson, $barrierPath, $diagnosticsPath] = array_slice($argv, 1);
+
+$diagnose = static function (string $message) use ($diagnosticsPath): void {
+    file_put_contents(
+        $diagnosticsPath,
+        $message.PHP_EOL,
+        FILE_APPEND | LOCK_EX,
+    );
+};
+
+try {
+    $root = dirname(__DIR__, 2);
+    require $root.'/vendor/autoload.php';
+
+    $app = require $root.'/bootstrap/app.php';
+    $app->make(Kernel::class)->bootstrap();
+
+    $tenant = Tenant::query()->findOrFail((int) $tenantId);
+    app(CurrentTenant::class)->set($tenant);
+
+    $actor = User::query()->findOrFail((int) $userId);
+    $workspace = Workspace::query()->where('tenant_id', $tenant->getKey())
+        ->findOrFail((int) $workspaceId);
+    $payload = json_decode($payloadJson, true, 512, JSON_THROW_ON_ERROR);
+
+    $readyPath = $barrierPath.DIRECTORY_SEPARATOR.getmypid().'.ready';
+
+    if (file_put_contents($readyPath, 'ready', LOCK_EX) === false) {
+        throw new RuntimeException('Could not create the worker readiness marker.');
+    }
+
+    $deadline = microtime(true) + 30;
+
+    do {
+        $readyFiles = glob($barrierPath.DIRECTORY_SEPARATOR.'*.ready');
+        $ready = is_array($readyFiles) ? count($readyFiles) : 0;
+
+        if ($ready >= (int) getenv('LENYA_OPERATIONS_WORKER_COUNT')) {
+            break;
+        }
+
+        usleep(10000);
+    } while (microtime(true) < $deadline);
+
+    if ($ready < (int) getenv('LENYA_OPERATIONS_WORKER_COUNT')) {
+        throw new RuntimeException('Timed out waiting for concurrent workers.');
+    }
+
+    match ($scenario) {
+        'inventory' => app(SharedOperationsService::class)->adjustInventory(
+            (int) $workspaceId,
+            $actor,
+            $payload,
+        ),
+        'cash' => app(SharedOperationsService::class)->cashMovement(
+            (int) $workspaceId,
+            (int) $payload['shift_id'],
+            $actor,
+            $payload['movement'],
+        ),
+        'transaction' => app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $actor,
+            $payload,
+        ),
+        'manufacturing-reserve' => (static function () use ($workspaceId, $payload, $actor) {
+            app(ManufacturingService::class)->reserveMaterials(
+                (int) $workspaceId,
+                (int) $payload['order_id'],
+                $actor,
+                ['idempotency_key' => $payload['idempotency_key']],
+            );
+        })(),
+        'manufacturing-time-log' => app(ManufacturingService::class)->recordOperationTime(
+            (int) $workspaceId,
+            (int) $payload['order_id'],
+            (int) $payload['operation_id'],
+            $actor,
+            [
+                'operator_user_id' => (int) $payload['operator_user_id'],
+                'started_at' => (string) $payload['started_at'],
+                'ended_at' => (string) $payload['ended_at'],
+                'idempotency_key' => (string) $payload['idempotency_key'],
+            ],
+        ),
+        'wbs-revision' => app(ProjectAccountingService::class)->createWbsRevision(
+            (int) $workspaceId,
+            (int) $payload['project_id'],
+            $actor,
+            $payload['data'],
+        ),
+        default => throw new InvalidArgumentException('Unknown operations concurrency scenario.'),
+    };
+
+    $diagnose('SUCCESS');
+} catch (ValidationException $exception) {
+    $diagnose('EXPECTED_CONFLICT: '.get_class($exception).' '.$exception->getMessage());
+} catch (Throwable $exception) {
+    $diagnose(
+        'UNEXPECTED_ERROR: '.get_class($exception).': '.$exception->getMessage().PHP_EOL.
+        $exception->getTraceAsString(),
+    );
+
+    exit(1);
+}

@@ -2,14 +2,17 @@
 
 namespace Tests\Feature\Financial;
 
+use App\Models\Branch;
 use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\BuildFinancialReport;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -101,7 +104,7 @@ class FinancialReportTest extends TestCase
             [
                 ...$this->transactionData('income', $account, $category, $branch),
                 'amount' => '10.0000',
-                'occurred_at' => '2026-01-14 23:30:00',
+                'occurred_at' => '2026-01-15 00:30:00',
             ],
         );
         app(RecordFinancialTransaction::class)->execute(
@@ -110,7 +113,7 @@ class FinancialReportTest extends TestCase
             [
                 ...$this->transactionData('income', $account, $category, $branch),
                 'amount' => '20.0000',
-                'occurred_at' => '2026-01-14 22:30:00',
+                'occurred_at' => '2026-01-14 23:30:00',
             ],
         );
 
@@ -192,8 +195,333 @@ class FinancialReportTest extends TestCase
         $this->assertSame([], $report['categories']);
     }
 
+    public function test_cash_flow_opening_bank_balance_excludes_future_dated_ledger_entries(): void
+    {
+        [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد پیش‌بینی',
+        );
+
+        $pastDate = now()->subDays(2)->setTime(12, 0)->toDateTimeString();
+        $futureDate = now()->addDays(5)->setTime(12, 0)->toDateTimeString();
+
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $account, $category, $branch),
+                'amount' => '100.0000',
+                'occurred_at' => $pastDate,
+            ],
+        );
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $account, $category, $branch),
+                'amount' => '50.0000',
+                'occurred_at' => $futureDate,
+            ],
+        );
+
+        $analytics = app(FinancialDocumentService::class)->analytics(
+            (int) $workspace->getKey(),
+            $owner,
+        );
+
+        $bankAccountBalance = collect($analytics['bankBalances'])
+            ->firstWhere('accountId', (int) $account->getKey());
+        $forecastTotal = collect($analytics['cashFlowForecast']['currencyTotals'])
+            ->firstWhere('currency', 'USD');
+
+        $this->assertNotNull($bankAccountBalance);
+        $this->assertSame('100.0000', $bankAccountBalance['balance']);
+        $this->assertNotNull($forecastTotal);
+        $this->assertSame('100.0000', $forecastTotal['openingBankBalance']);
+        $this->assertSame('no_automatic_fx_conversion', $analytics['cashFlowForecast']['currencyPolicy']);
+    }
+
+    public function test_branch_scoped_cash_flow_forecast_excludes_other_branch_account_balances(): void
+    {
+        [$owner, $tenant, $workspace, $mainBranch, $mainAccount] = $this->createFinancialWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $otherBranch = app(CreateBranch::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'شعبه محرمانه مالی',
+                'code' => 'REPORT-PRIVATE',
+                'is_main' => false,
+            ],
+        );
+        $otherAccount = app(CreateFinancialAccount::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'صندوق شعبه دیگر',
+                'type' => 'cash',
+                'currency' => 'USD',
+                'branch_id' => $otherBranch->getKey(),
+            ],
+        );
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'واریز شعب',
+        );
+
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $mainAccount, $category, $mainBranch),
+                'amount' => '5.0000',
+                'idempotency_key' => 'branch-cashflow-main-0001',
+            ],
+        );
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $otherAccount, $category, $otherBranch),
+                'amount' => '90.0000',
+                'idempotency_key' => 'branch-cashflow-other-0001',
+            ],
+        );
+
+        $branchManager = User::factory()->create();
+        $tenant->users()->attach($branchManager->getKey(), ['role' => 'member']);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $branchManager->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $mainBranch->getKey(),
+            'user_id' => $branchManager->getKey(),
+            'role' => 'branch_manager',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $forecast = app(FinancialDocumentService::class)->analytics(
+            $workspace->getKey(),
+            $branchManager,
+        )['cashFlowForecast'];
+
+        $usdTotal = collect($forecast['currencyTotals'])->firstWhere('currency', 'USD');
+
+        $this->assertNotNull($usdTotal);
+        $this->assertSame('5.0000', $usdTotal['openingBankBalance']);
+        $this->assertSame('5.0000', $usdTotal['projectedBankBalance']);
+    }
+
+    public function test_cash_flow_forecast_counts_linked_cheque_at_maturity_not_again_at_payable_due_date(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createFinancialWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $asOf = now($timezone)->startOfDay();
+        $payableDueDate = $asOf->copy()->addDays(5)->toDateString();
+        $chequeDueDate = $asOf->copy()->addDays(8)->toDateString();
+        $account = app(CreateFinancialAccount::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'حساب چک‌های پیش‌بینی',
+                'type' => 'bank',
+                'currency' => 'USD',
+                'branch_id' => $branch->getKey(),
+            ],
+        );
+
+        $payableId = (int) DB::table('financial_payables')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'supplier_party_id' => null,
+            'purchase_order_id' => null,
+            'purchase_receipt_id' => null,
+            'payroll_slip_id' => null,
+            'journal_entry_id' => null,
+            'document_number' => 'AP-FORECAST-CHEQUE-001',
+            'issue_date' => $asOf->toDateString(),
+            'due_date' => $payableDueDate,
+            'currency' => 'USD',
+            'exchange_rate' => null,
+            'total_amount' => '120.0000',
+            'base_total' => '120.0000',
+            'paid_amount' => '0.0000',
+            'status' => 'open',
+            'idempotency_key' => 'cashflow-payable-cheque-001',
+            'payload_hash' => hash('sha256', 'cashflow-payable-cheque-001'),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('financial_cheques')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'cheque_book_id' => null,
+            'financial_account_id' => $account->getKey(),
+            'payable_id' => $payableId,
+            'receivable_id' => null,
+            'direction' => 'outgoing',
+            'cheque_number' => 'OUT-FORECAST-COVERAGE-001',
+            'bank_name' => 'بانک آزمایشی',
+            'party_name' => 'تأمین‌کننده پیش‌بینی',
+            'amount' => '120.0000',
+            'currency' => 'USD',
+            'exchange_rate' => '1.0000',
+            'issue_date' => $asOf->toDateString(),
+            'due_date' => $chequeDueDate,
+            'status' => 'issued',
+            'reference' => null,
+            'note' => null,
+            'idempotency_key' => 'cashflow-cheque-coverage-001',
+            'payload_hash' => hash('sha256', 'cashflow-cheque-coverage-001'),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $forecast = app(FinancialDocumentService::class)->analytics(
+            (int) $workspace->getKey(),
+            $owner,
+        )['cashFlowForecast'];
+
+        $payableDateRow = collect($forecast['rows'])->firstWhere('date', $payableDueDate);
+        $chequeDateRow = collect($forecast['rows'])->firstWhere('date', $chequeDueDate);
+        $usdTotal = collect($forecast['currencyTotals'])->firstWhere('currency', 'USD');
+
+        $this->assertNull($payableDateRow, 'A fully cheque-covered payable must not be counted again on its invoice due date.');
+        $this->assertNotNull($chequeDateRow);
+        $this->assertSame('120.0000', $chequeDateRow['outgoing']);
+        $this->assertSame(1, $chequeDateRow['chequeCount']);
+        $this->assertNotNull($usdTotal);
+        $this->assertSame('120.0000', $usdTotal['outgoing']);
+        $this->assertSame('no_automatic_fx_conversion', $forecast['currencyPolicy']);
+    }
+
+    public function test_cash_flow_forecast_warns_when_an_open_cheque_makes_projected_bank_balance_negative(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createFinancialWorkspace();
+
+        $bankAccount = app(CreateFinancialAccount::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'حساب بانکی پیش‌بینی کسری',
+                'type' => 'bank',
+                'currency' => 'USD',
+                'branch_id' => $branch->getKey(),
+            ],
+        );
+        $incomeCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'افزایش موجودی بانکی',
+        );
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $bankAccount, $incomeCategory, $branch),
+                'amount' => '5.0000',
+                'idempotency_key' => 'negative-forecast-opening-0001',
+            ],
+        );
+
+        DB::table('financial_cheques')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'cheque_book_id' => null,
+            'financial_account_id' => $bankAccount->getKey(),
+            'payable_id' => null,
+            'receivable_id' => null,
+            'direction' => 'outgoing',
+            'cheque_number' => 'OUT-NEGATIVE-FORECAST-001',
+            'bank_name' => 'بانک آزمایشی',
+            'party_name' => 'ذی‌نفع پرداخت',
+            'amount' => '10.0000',
+            'currency' => 'USD',
+            'exchange_rate' => '1.0000',
+            'issue_date' => now()->toDateString(),
+            'due_date' => now()->addDays(2)->toDateString(),
+            'status' => 'issued',
+            'reference' => null,
+            'note' => null,
+            'idempotency_key' => 'negative-forecast-cheque-0001',
+            'payload_hash' => hash('sha256', 'negative-forecast-cheque-0001'),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $forecast = app(FinancialDocumentService::class)->analytics(
+            $workspace->getKey(),
+            $owner,
+        )['cashFlowForecast'];
+
+        $negativeRow = collect($forecast['rows'])
+            ->first(fn (array $row): bool => $row['currency'] === 'USD'
+                && $row['projectedBankBalance'] !== null
+                && $row['projectedBankBalance'] === '-5.0000');
+
+        $this->assertNotNull($negativeRow);
+        $this->assertTrue(collect($forecast['issues'])
+            ->contains(fn (array $issue): bool => $issue['type'] === 'negative_projected_bank_balance'
+                && $issue['documentNumber'] === $negativeRow['date']
+                && $issue['currency'] === 'USD'));
+        $this->assertTrue(collect($forecast['issues'])
+            ->contains(fn (array $issue): bool => $issue['type'] === 'unlinked_cheque'
+                && $issue['documentNumber'] === 'OUT-NEGATIVE-FORECAST-001'));
+    }
+
+    public function test_cash_flow_forecast_export_is_a_private_utf8_csv(): void
+    {
+        [$owner, , $workspace] = $this->createFinancialWorkspace();
+
+        $response = $this->actingAs($owner)
+            ->get(route('workspaces.financial-analytics.cash-flow.export', $workspace));
+
+        $response->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8')
+            ->assertHeader('cache-control', 'no-store, private')
+            ->assertHeader('x-content-type-options', 'nosniff');
+
+        $csv = $response->streamedContent();
+
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
+        $this->assertStringContainsString('row_type', $csv);
+        $this->assertStringContainsString('opening_bank_balance', $csv);
+        $this->assertStringContainsString('projected_bank_balance', $csv);
+        $this->assertStringContainsString('source_examples_max_10', $csv);
+    }
+
     /**
-     * @return array{0: User, 1: \App\Models\Tenant, 2: Workspace, 3: \App\Models\Branch, 4: FinancialAccount}
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: FinancialAccount}
      */
     private function createFinancialWorkspace(): array
     {
@@ -242,7 +570,7 @@ class FinancialReportTest extends TestCase
         string $type,
         FinancialAccount $account,
         FinancialCategory $category,
-        \App\Models\Branch $branch,
+        Branch $branch,
     ): array {
         return [
             'type' => $type,

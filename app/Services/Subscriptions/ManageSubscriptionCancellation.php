@@ -2,13 +2,16 @@
 
 namespace App\Services\Subscriptions;
 
+use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\Payments\VandarSubscriptionBillingService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 
 class ManageSubscriptionCancellation
@@ -16,8 +19,8 @@ class ManageSubscriptionCancellation
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+        private readonly VandarSubscriptionBillingService $vandarBilling,
+    ) {}
 
     public function schedule(Tenant $tenant, User $actor): Subscription
     {
@@ -44,7 +47,7 @@ class ManageSubscriptionCancellation
                 ->lockForUpdate()
                 ->first();
 
-            if (! $membership || $membership->role !== 'owner') {
+            if ($membership === null || $membership->role !== 'owner') {
                 throw new AuthorizationException(
                     'Only a tenant owner can manage subscription cancellation.'
                 );
@@ -55,7 +58,7 @@ class ManageSubscriptionCancellation
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (! $subscription->isActive()) {
+            if ($subscription->isActive() === false) {
                 throw ValidationException::withMessages([
                     'subscription' => 'برای مدیریت لغو، اشتراک فعال لازم است.',
                 ]);
@@ -71,8 +74,62 @@ class ManageSubscriptionCancellation
                 if ($subscription->cancel_at_period_end) {
                     return $subscription->load('plan');
                 }
-            } elseif (! $subscription->cancel_at_period_end) {
+            } elseif ($subscription->cancel_at_period_end === false) {
                 return $subscription->load('plan');
+            }
+
+            $latestPayment = Payment::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('status', 'paid')
+                ->latest('id')
+                ->first();
+
+            $provider = $subscription->payment_provider ?? $latestPayment?->provider;
+            $providerSubscriptionId = $subscription->provider_subscription_id
+                ?? $latestPayment?->provider_subscription_id;
+
+            if ($provider === 'vandar' && filled($providerSubscriptionId)) {
+                if ($schedule) {
+                    $this->vandarBilling->cancelScheduledRenewal($subscription);
+                } else {
+                    $this->vandarBilling->scheduleNextRenewal($subscription, allowWhenCancellationResumed: true);
+                }
+            } elseif ($provider === 'stripe' && filled($providerSubscriptionId)) {
+                $secret = (string) config('services.stripe.secret');
+
+                if ($secret === '') {
+                    throw ValidationException::withMessages([
+                        'subscription' => 'اتصال درگاه برای مدیریت تمدید در دسترس نیست.',
+                    ]);
+                }
+
+                $providerResponse = Http::asForm()
+                    ->withToken($secret)
+                    ->withHeaders([
+                        'Idempotency-Key' => 'lenya-subscription-'.$subscription->getKey().'-'.($schedule ? 'cancel' : 'resume').'-'.($subscription->ends_at?->timestamp ?? 'period'),
+                    ])
+                    ->timeout(15)
+                    ->post('https://api.stripe.com/v1/subscriptions/'.rawurlencode($providerSubscriptionId), [
+                        'cancel_at_period_end' => $schedule ? 'true' : 'false',
+                    ]);
+
+                $providerSubscription = $providerResponse->json();
+                $providerStateMatches = $providerResponse->successful()
+                    && is_array($providerSubscription)
+                    && ($providerSubscription['id'] ?? null) === $providerSubscriptionId
+                    && is_bool($providerSubscription['cancel_at_period_end'] ?? null)
+                    && $providerSubscription['cancel_at_period_end'] === $schedule;
+
+                if (! $providerStateMatches) {
+                    report(new \RuntimeException(
+                        'Stripe subscription update did not confirm the requested subscription identity and cancellation state: HTTP '
+                            .$providerResponse->status(),
+                    ));
+
+                    throw ValidationException::withMessages([
+                        'subscription' => 'درگاه پرداخت هویت اشتراک یا وضعیت مورد انتظار تمدید را تأیید نکرد؛ وضعیت محلی تغییر نکرد.',
+                    ]);
+                }
             }
 
             $subscription->forceFill([

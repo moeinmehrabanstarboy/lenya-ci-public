@@ -19,8 +19,7 @@ class UpdateFinancialAccount
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function execute(
         Workspace $workspace,
@@ -51,6 +50,13 @@ class UpdateFinancialAccount
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $this->authorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                $lockedAccount->branch_id === null ? null : (int) $lockedAccount->branch_id,
+            );
+
             $hasTransactions = LedgerLine::query()
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('financial_account_id', $lockedAccount->getKey())
@@ -61,6 +67,12 @@ class UpdateFinancialAccount
             $branchId = isset($data['branch_id']) && $data['branch_id'] !== ''
                 ? (int) $data['branch_id']
                 : null;
+            $this->authorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                $branchId,
+            );
             $type = (string) ($data['type'] ?? '');
 
             if ($name === '' || mb_strlen($name) > 120) {

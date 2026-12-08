@@ -4,34 +4,54 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 
 const root = process.cwd();
-const read = (path) => readFileSync(resolve(root, path), 'utf8').replace(/\s+/g, ' ');
+const read = (path) =>
+    readFileSync(resolve(root, path), 'utf8').replace(/\s+/g, ' ');
 const pages = [
     'index.tsx',
     'goals/index.tsx',
     'recurring/index.tsx',
     'calendar/index.tsx',
     'reports/index.tsx',
-].map(path => resolve(root, 'resources/js/pages/verticals/personal-finance', path));
+].map((path) =>
+    resolve(root, 'resources/js/pages/verticals/personal-finance', path),
+);
 
 void test('secondary Personal Finance pages exist and use the shared shell', () => {
     for (const path of pages) {
         assert.ok(existsSync(path), `Missing page: ${path}`);
         const source = readFileSync(path, 'utf8');
         assert.match(source, /FinanceShell/, `Missing FinanceShell: ${path}`);
-        assert.match(source, /personal-finance/, `Missing vertical reference: ${path}`);
+        assert.match(
+            source,
+            /personal-finance/,
+            `Missing vertical reference: ${path}`,
+        );
     }
 });
 
-void test('Personal Finance pages avoid raw HTTP and browser persistence APIs', () => {
-    for (const path of pages) {
+void test('Personal Finance pages avoid raw HTTP and browser persistence APIs outside the preview endpoint', () => {
+    for (const path of pages.filter(
+        (path) => !path.endsWith('/recurring/index.tsx'),
+    )) {
         const source = readFileSync(path, 'utf8');
-        assert.doesNotMatch(source, /\b(fetch|axios|localStorage|sessionStorage)\s*\(/, `Unexpected persistence/network call: ${path}`);
-        assert.doesNotMatch(source, /@\/services\/|@\/api\//, `Unexpected API dependency: ${path}`);
+        assert.doesNotMatch(
+            source,
+            /\b(fetch|axios|localStorage|sessionStorage)\s*\(/,
+            `Unexpected persistence/network call: ${path}`,
+        );
+        assert.doesNotMatch(
+            source,
+            /@\/services\/|@\/api\//,
+            `Unexpected API dependency: ${path}`,
+        );
     }
 });
 
 void test('shared Finance kit separates prototype messaging from route navigation', () => {
-    const kitPath = resolve(root, 'resources/js/components/verticals/personal-finance/finance-kit.tsx');
+    const kitPath = resolve(
+        root,
+        'resources/js/components/verticals/personal-finance/finance-kit.tsx',
+    );
     const source = readFileSync(kitPath, 'utf8');
     assert.match(source, /نمونه نمایشی/);
     assert.match(source, /هیچ تراکنش، پرداخت، انتقال یا تغییری ذخیره نمی‌شود/);
@@ -39,7 +59,10 @@ void test('shared Finance kit separates prototype messaging from route navigatio
 });
 
 void test('Personal Finance accounts page uses real Inertia account routes', () => {
-    const path = resolve(root, 'resources/js/pages/verticals/personal-finance/accounts/index.tsx');
+    const path = resolve(
+        root,
+        'resources/js/pages/verticals/personal-finance/accounts/index.tsx',
+    );
     const source = readFileSync(path, 'utf8');
     assert.ok(source.includes('/personal-finance/accounts'));
     assert.ok(source.includes('/status'));
@@ -50,21 +73,35 @@ void test('Personal Finance accounts page uses real Inertia account routes', () 
 });
 
 void test('Personal Finance transactions page uses the live ledger routes and no sample records', () => {
-    const path = resolve(root, 'resources/js/pages/verticals/personal-finance/transactions/index.tsx');
+    const path = resolve(
+        root,
+        'resources/js/pages/verticals/personal-finance/transactions/index.tsx',
+    );
     const source = readFileSync(path, 'utf8');
     assert.ok(source.includes("'/personal-finance/transactions'"));
     assert.ok(source.includes("'/personal-finance/categories'"));
-    assert.ok(source.includes("'/personal-finance/transactions/' + entryId + '/reverse'"));
+    assert.ok(
+        source.includes(
+            "'/personal-finance/transactions/' + entryId + '/reverse'",
+        ),
+    );
     assert.match(source, /live/);
-    assert.doesNotMatch(source, /sampleTransactions|DisabledAction|نمونه نمایشی/);
+    assert.doesNotMatch(
+        source,
+        /sampleTransactions|DisabledAction|نمونه نمایشی/,
+    );
 });
 
-
 void test('Personal Finance budgets page is connected to real budget and ledger endpoints', () => {
-    const path = resolve(root, 'resources/js/pages/verticals/personal-finance/budgets/index.tsx');
+    const path = resolve(
+        root,
+        'resources/js/pages/verticals/personal-finance/budgets/index.tsx',
+    );
     const source = readFileSync(path, 'utf8');
     assert.ok(source.includes('/personal-finance/budgets'));
-    assert.ok(source.includes("'/personal-finance/budgets/' + budget.id + '/status'"));
+    assert.ok(
+        source.includes("'/personal-finance/budgets/' + budget.id + '/status'"),
+    );
     assert.match(source, /form\.post\(/);
     assert.match(source, /router\.patch\(/);
     assert.match(source, /actualAmount/);
@@ -74,12 +111,16 @@ void test('Personal Finance budgets page is connected to real budget and ledger 
     assert.doesNotMatch(source, /const budgets = \[/);
 });
 
-
 void test('Personal Finance saving goals are connected to real account balances', () => {
-    const path = resolve(root, 'resources/js/pages/verticals/personal-finance/goals/index.tsx');
+    const path = resolve(
+        root,
+        'resources/js/pages/verticals/personal-finance/goals/index.tsx',
+    );
     const source = readFileSync(path, 'utf8');
     assert.ok(source.includes('/personal-finance/goals'));
-    assert.ok(source.includes("'/personal-finance/goals/' + goal.id + '/status'"));
+    assert.ok(
+        source.includes("'/personal-finance/goals/' + goal.id + '/status'"),
+    );
     assert.match(source, /form\.post\(/);
     assert.match(source, /router\.patch\(/);
     assert.match(source, /savedAmount/);
@@ -89,9 +130,10 @@ void test('Personal Finance saving goals are connected to real account balances'
     assert.doesNotMatch(source, /const goals = \[/);
 });
 
-
 void test('Personal Finance navigation uses Inertia links for client-side transitions', () => {
-    const source = read('resources/js/components/verticals/personal-finance/finance-kit.tsx');
+    const source = read(
+        'resources/js/components/verticals/personal-finance/finance-kit.tsx',
+    );
     assert.match(source, /import \{ Head, Link \} from '@inertiajs\/react'/);
     const navigationLink = source.match(/<Link\b[^>]*>/s)?.[0] ?? '';
     assert.match(navigationLink, /key\s*=\s*\{item\.href\}/);
@@ -100,77 +142,160 @@ void test('Personal Finance navigation uses Inertia links for client-side transi
 });
 
 void test('shared Finance components expose accessible table headers and progress names', () => {
-    const source = read('resources/js/components/verticals/personal-finance/finance-kit.tsx');
+    const source = read(
+        'resources/js/components/verticals/personal-finance/finance-kit.tsx',
+    );
     assert.match(source, /<th\b[^>]*scope="col"/s);
     assert.match(source, /role="progressbar"[\s\S]{0,160}aria-label=\{label\}/);
     assert.match(source, /label = 'پیشرفت'/);
 });
 
-
 void test('Personal Finance calendar is marked live and opens on its first event day', () => {
-    const source = read('resources/js/pages/verticals/personal-finance/calendar/index.tsx');
+    const source = read(
+        'resources/js/pages/verticals/personal-finance/calendar/index.tsx',
+    );
     assert.ok(source.includes('active="/personal-finance/calendar"'));
     assert.match(source, /live/);
-    assert.match(source, /router\s*\.\s*get\(\s*['"]\/personal-finance\/calendar['"]/);
-    assert.match(source, /function initialSelectedDate\(month: string, events: CalendarEvent\[\]\)/);
-    assert.match(source, /useState\(\s*\(\)\s*=>\s*initialSelectedDate\(month,\s*events\)\s*,?\s*\)/);
-    assert.match(source, /setSelectedDate\(\s*initialSelectedDate\(month,\s*events\)\s*\)/);
-    assert.match(source, /<div\b(?=[^>]*aria-live="polite")(?=[^>]*aria-atomic="true")[^>]*>/s);
+    assert.match(
+        source,
+        /router\s*\.\s*get\(\s*['"]\/personal-finance\/calendar['"]/,
+    );
+    assert.match(
+        source,
+        /function initialSelectedDate\(month: string, events: CalendarEvent\[\]\)/,
+    );
+    assert.match(
+        source,
+        /useState\(\s*\(\)\s*=>\s*initialSelectedDate\(month,\s*events\)\s*,?\s*\)/,
+    );
+    assert.match(
+        source,
+        /setSelectedDate\(\s*initialSelectedDate\(month,\s*events\)\s*\)/,
+    );
+    assert.match(
+        source,
+        /<div\b(?=[^>]*aria-live="polite")(?=[^>]*aria-atomic="true")[^>]*>/s,
+    );
     assert.doesNotMatch(source, /نمونه نمایشی/);
 });
 
 void test('Personal Finance progress indicators have context-specific accessible names', () => {
-    assert.match(read('resources/js/pages/verticals/personal-finance/budgets/index.tsx'), /label=\{\s*'مصرف بودجه '\s*\+\s*budget\.name\s*\}/);
-    assert.match(read('resources/js/pages/verticals/personal-finance/goals/index.tsx'), /label=\{\s*'پیشرفت هدف '\s*\+\s*goal\.name\s*\}/);
-    assert.match(read('resources/js/pages/verticals/personal-finance/reports/index.tsx'), /label=\{\s*'سهم هزینه '\s*\+\s*item\.name\s*\+\s*' '\s*\+\s*item\.currency\s*\}/);
+    assert.match(
+        read('resources/js/pages/verticals/personal-finance/budgets/index.tsx'),
+        /label=\{\s*'مصرف بودجه '\s*\+\s*budget\.name\s*\}/,
+    );
+    assert.match(
+        read('resources/js/pages/verticals/personal-finance/goals/index.tsx'),
+        /label=\{\s*'پیشرفت هدف '\s*\+\s*goal\.name\s*\}/,
+    );
+    assert.match(
+        read('resources/js/pages/verticals/personal-finance/reports/index.tsx'),
+        /label=\{\s*'سهم هزینه '\s*\+\s*item\.name\s*\+\s*' '\s*\+\s*item\.currency\s*\}/,
+    );
 });
 
-
 void test('Personal Finance empty-state cross-links use Inertia navigation', () => {
-    const budgets = read('resources/js/pages/verticals/personal-finance/budgets/index.tsx');
-    const goals = read('resources/js/pages/verticals/personal-finance/goals/index.tsx');
-    assert.match(budgets, /import \{ Link, router, useForm \} from '@inertiajs\/react'/);
+    const budgets = read(
+        'resources/js/pages/verticals/personal-finance/budgets/index.tsx',
+    );
+    const goals = read(
+        'resources/js/pages/verticals/personal-finance/goals/index.tsx',
+    );
+    assert.match(
+        budgets,
+        /import \{ Link, router, useForm \} from '@inertiajs\/react'/,
+    );
     assert.match(budgets, /<Link[^>]*href="\/personal-finance\/transactions"/);
-    assert.doesNotMatch(budgets, /<a[^>]*href="\/personal-finance\/transactions"/);
-    assert.match(goals, /import \{ Link, router, useForm \} from '@inertiajs\/react'/);
+    assert.doesNotMatch(
+        budgets,
+        /<a[^>]*href="\/personal-finance\/transactions"/,
+    );
+    assert.match(
+        goals,
+        /import \{ Link, router, useForm \} from '@inertiajs\/react'/,
+    );
     assert.match(goals, /<Link[^>]*href="\/personal-finance\/accounts"/);
     assert.doesNotMatch(goals, /<a[^>]*href="\/personal-finance\/accounts"/);
 });
 
-
-void test('Personal Finance recurring rules support reviewed local creation, status transitions, search and reset', () => {
-    const source = read('resources/js/pages/verticals/personal-finance/recurring/index.tsx');
-    assert.match(source, /const prepareCreate/);
-    assert.match(source, /const confirmCreate/);
-    assert.match(source, /const confirmAction/);
-    assert.match(source, /setPendingAction/);
-    assert.match(source, /statusFilter/);
-    assert.match(source, /const resetDemo/);
-    assert.match(source, /formOpen && !pendingRule/);
-    assert.match(source, /aria-live="polite"/);
-    assert.match(source, /هیچ زمان‌بند/);
-    assert.match(source, /هیچ پرداختی را اجرا نمی‌کند/);
-    assert.doesNotMatch(source, /\b(fetch|axios|localStorage|sessionStorage)\s*\(/);
+void test('Personal Finance recurring rules use persisted API and manual reminder reviews', () => {
+    const source = read(
+        'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
+    );
+    assert.match(source, /useForm/);
+    assert.match(source, /form\.post\('\/personal-finance\/recurring'/);
+    assert.match(
+        source,
+        /form\.put\('\/personal-finance\/recurring\/' \+ editing\.id/,
+    );
+    assert.match(
+        source,
+        /fetch\('\/personal-finance\/recurring\/' \+ rule\.id \+ '\/preview'/,
+    );
+    assert.match(
+        source,
+        /router\.patch\('\/personal-finance\/recurring\/' \+ rule\.id \+ '\/status'/,
+    );
+    assert.match(
+        source,
+        /router\.post\('\/personal-finance\/recurring\/' \+ rule\.id \+ '\/occurrences'/,
+    );
+    assert.match(source, /expected_revision/);
+    assert.match(source, /idempotency_key/);
+    assert.match(source, /nextDuePreview/);
+    assert.match(source, /props\.occurrences/);
+    assert.match(source, /active="\/personal-finance\/recurring"/);
+    assert.match(source, /live/);
+    assert.match(
+        source,
+        /هیچ پرداخت، انتقال، ثبت دفترکل یا اجرای خودکاری انجام نمی‌شود/,
+    );
+    assert.doesNotMatch(
+        source,
+        /initialRules|resetDemo|confirmCreate|RR-001|localStorage|sessionStorage/,
+    );
 });
-
 
 void test('Personal Finance transaction validation summaries are announced accessibly', () => {
-    const source = read('resources/js/pages/verticals/personal-finance/transactions/index.tsx');
-    assert.match(source, /Object\.values\(categoryForm\.errors\)[\s\S]{0,240}role="alert"/);
-    assert.match(source, /Object\.values\(form\.errors\)[\s\S]{0,240}role="alert"/);
-    assert.match(source, /Object\.values\(reverseForm\.errors\)[\s\S]{0,320}role="alert"/);
+    const source = read(
+        'resources/js/pages/verticals/personal-finance/transactions/index.tsx',
+    );
+    assert.match(
+        source,
+        /Object\.values\(categoryForm\.errors\)[\s\S]{0,240}role="alert"/,
+    );
+    assert.match(
+        source,
+        /Object\.values\(form\.errors\)[\s\S]{0,240}role="alert"/,
+    );
+    assert.match(
+        source,
+        /Object\.values\(reverseForm\.errors\)[\s\S]{0,320}role="alert"/,
+    );
 });
-
 
 void test('Personal Finance live form errors are announced accessibly', () => {
-    const accounts = read('resources/js/pages/verticals/personal-finance/accounts/index.tsx');
-    const budgets = read('resources/js/pages/verticals/personal-finance/budgets/index.tsx');
-    const goals = read('resources/js/pages/verticals/personal-finance/goals/index.tsx');
-    for (const [page, source] of [['accounts', accounts], ['budgets', budgets], ['goals', goals]]) {
-        assert.match(source, /Object\.values\(form\.errors\)[\s\S]{0,200}role="alert"/, 'Missing accessible form errors in ' + page);
+    const accounts = read(
+        'resources/js/pages/verticals/personal-finance/accounts/index.tsx',
+    );
+    const budgets = read(
+        'resources/js/pages/verticals/personal-finance/budgets/index.tsx',
+    );
+    const goals = read(
+        'resources/js/pages/verticals/personal-finance/goals/index.tsx',
+    );
+    for (const [page, source] of [
+        ['accounts', accounts],
+        ['budgets', budgets],
+        ['goals', goals],
+    ]) {
+        assert.match(
+            source,
+            /Object\.values\(form\.errors\)[\s\S]{0,200}role="alert"/,
+            'Missing accessible form errors in ' + page,
+        );
     }
 });
-
 
 void test('Personal Finance native controls expose visible keyboard focus', () => {
     const paths = [
@@ -183,76 +308,120 @@ void test('Personal Finance native controls expose visible keyboard focus', () =
 
     for (const path of paths) {
         const source = read(path);
-        const controls = [...source.matchAll(/<(?:input|select|textarea)\b/g)].length;
-        const focusIndicators = [...source.matchAll(/focus-visible:ring-2/g)].length;
+        const controls = [...source.matchAll(/<(?:input|select|textarea)\b/g)]
+            .length;
+        const focusIndicators = [...source.matchAll(/focus-visible:ring-2/g)]
+            .length;
         assert.ok(controls > 0, 'Expected native form controls in ' + path);
-        assert.ok(focusIndicators >= controls, 'Every native form control must expose visible keyboard focus: ' + path);
+        assert.ok(
+            focusIndicators >= controls,
+            'Every native form control must expose visible keyboard focus: ' +
+                path,
+        );
     }
 });
 
 void test('Personal Finance dashboard uses the shared exact-decimal currency formatter', () => {
-    const dashboard = read('resources/js/pages/verticals/personal-finance/index.tsx');
+    const dashboard = read(
+        'resources/js/pages/verticals/personal-finance/index.tsx',
+    );
     const finance = read('resources/js/lib/finance.ts');
     assert.match(finance, /const DECIMAL_SCALE = 10000n/);
     assert.match(finance, /const units = decimalUnits\(normalized\)/);
     assert.match(finance, /new Intl\.NumberFormat\('fa-IR'\)\.format\(whole\)/);
     assert.match(finance, /\.replace\(\/0\+\$\/,\s*''\)/);
-    assert.match(finance, /fraction\.replace\(\/\\d\/g/);
-    assert.match(finance, /function formatCurrencyAmount\(value: string, currency: string\)/);
-    assert.match(dashboard, /formatCurrencyAmount\(row\.incomeTotal, row\.currency\)/);
-    assert.match(dashboard, /formatCurrencyAmount\(row\.expenseTotal, row\.currency\)/);
-    assert.match(dashboard, /formatCurrencyAmount\(row\.netTotal, row\.currency\)/);
+    assert.match(finance, /fraction\.replace\(\s*\/\\d\/g/);
+    assert.match(
+        finance,
+        /function formatCurrencyAmount\(value: string, currency: string\)/,
+    );
+    assert.match(
+        dashboard,
+        /formatCurrencyAmount\(row\.incomeTotal, row\.currency\)/,
+    );
+    assert.match(
+        dashboard,
+        /formatCurrencyAmount\(row\.expenseTotal, row\.currency\)/,
+    );
+    assert.match(
+        dashboard,
+        /formatCurrencyAmount\(row\.netTotal, row\.currency\)/,
+    );
     assert.doesNotMatch(finance, /parseFloat|toFixed\(/);
 });
 
 void test('Personal Finance dashboard formats date ranges and budget dates in Persian', () => {
-    const source = read('resources/js/pages/verticals/personal-finance/index.tsx');
+    const source = read(
+        'resources/js/pages/verticals/personal-finance/index.tsx',
+    );
     assert.match(source, /function dateLabel\(value: string\): string/);
     assert.match(source, /new Date\(value \+ 'T12:00:00'\)/);
-    assert.match(source, /hint=\{\s*dateLabel\(period\.from\)\s*\+\s*' تا '\s*\+\s*dateLabel\(period\.to\)\s*\}/);
-    assert.ok(source.includes('dateLabel(budget.startsOn)') && source.includes('dateLabel(budget.endsOn)') && source.includes(' تا '));
+    assert.match(
+        source,
+        /hint=\{\s*dateLabel\(period\.from\)\s*\+\s*' تا '\s*\+\s*dateLabel\(period\.to\)\s*\}/,
+    );
+    assert.ok(
+        source.includes('dateLabel(budget.startsOn)') &&
+            source.includes('dateLabel(budget.endsOn)') &&
+            source.includes(' تا '),
+    );
 });
 
 void test('Personal Finance account status changes require confirmation and expose single-flight state', () => {
-    const source = read('resources/js/pages/verticals/personal-finance/accounts/index.tsx');
+    const source = read(
+        'resources/js/pages/verticals/personal-finance/accounts/index.tsx',
+    );
     assert.match(source, /const toggleStatus = \(account: Account\) =>/);
     assert.match(source, /window\.confirm\(message\)/);
     assert.match(source, /setUpdatingAccountId\(account\.id\)/);
     assert.match(source, /onError:\s*\(\)\s*=>\s*setStatusFeedback\(/);
     assert.match(source, /disabled=\{updatingAccountId !== null\}/);
-    assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
-    assert.match(source, /aria-atomic=\"true\"/);
+    assert.match(
+        source,
+        /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/,
+    );
+    assert.match(source, /aria-atomic="true"/);
 });
 
 void test('Personal Finance budget archive and activation are confirmed and single-flight', () => {
-    const source = read('resources/js/pages/verticals/personal-finance/budgets/index.tsx');
+    const source = read(
+        'resources/js/pages/verticals/personal-finance/budgets/index.tsx',
+    );
     assert.match(source, /statusMutationRef\.current/);
     assert.match(source, /window\.confirm\(message\)/);
     assert.match(source, /disabled=\{updatingBudgetId !== null\}/);
     assert.match(source, /onError:\s*\(\)\s*=>\s*setStatusFeedback\(/);
-    assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
-    assert.match(source, /aria-atomic=\"true\"/);
+    assert.match(
+        source,
+        /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/,
+    );
+    assert.match(source, /aria-atomic="true"/);
 });
 
 void test('Personal Finance goal archive and activation are confirmed and single-flight', () => {
-    const source = read('resources/js/pages/verticals/personal-finance/goals/index.tsx');
+    const source = read(
+        'resources/js/pages/verticals/personal-finance/goals/index.tsx',
+    );
     assert.match(source, /statusMutationRef\.current/);
     assert.match(source, /window\.confirm\(message\)/);
     assert.match(source, /disabled=\{updatingId !== null\}/);
     assert.match(source, /onError:\s*\(\)\s*=>\s*setStatusFeedback\(/);
-    assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
-    assert.match(source, /aria-atomic=\"true\"/);
+    assert.match(
+        source,
+        /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/,
+    );
+    assert.match(source, /aria-atomic="true"/);
 });
 
 void test('Personal Finance account type and currency are locked after ledger activity', () => {
-    const source = read('resources/js/pages/verticals/personal-finance/accounts/index.tsx');
+    const source = read(
+        'resources/js/pages/verticals/personal-finance/accounts/index.tsx',
+    );
     assert.match(source, /disabled=\{Boolean\(editing\?\.hasTransactions\)\}/);
     assert.match(source, /account-locked-fields-help/);
     assert.match(source, /نوع و واحد پول آن قفل شده‌اند/);
     assert.match(source, /نام و اطلاعات نمایشی همچنان قابل ویرایش هستند/);
 });
-
-;
 
 void test('Personal Finance mutation failures use assertive live announcements', () => {
     for (const path of [
@@ -262,7 +431,10 @@ void test('Personal Finance mutation failures use assertive live announcements',
     ]) {
         const source = read(path);
         assert.match(source, /role=\{statusFeedback\.type\}/);
-        assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
+        assert.match(
+            source,
+            /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/,
+        );
         assert.match(source, /aria-atomic="true"/);
     }
 });

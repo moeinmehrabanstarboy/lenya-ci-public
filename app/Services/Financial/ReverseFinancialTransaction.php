@@ -3,11 +3,11 @@
 namespace App\Services\Financial;
 
 use App\Models\LedgerEntry;
-use App\Models\LedgerLine;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,8 +18,7 @@ class ReverseFinancialTransaction
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function execute(
         Workspace $workspace,
@@ -50,6 +49,13 @@ class ReverseFinancialTransaction
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $this->authorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                $original->branch_id === null ? null : (int) $original->branch_id,
+            );
+
             if ($original->type === 'reversal') {
                 throw ValidationException::withMessages([
                     'entry' => 'یک ثبت معکوس را نمی‌توان دوباره معکوس کرد.',
@@ -75,25 +81,31 @@ class ReverseFinancialTransaction
                 ->orderBy('line_number')
                 ->lockForUpdate()
                 ->get();
-            $debit = $lines->firstWhere('side', 'debit');
-            $credit = $lines->firstWhere('side', 'credit');
+            $debitTotal = '0.0000';
+            $creditTotal = '0.0000';
+            foreach ($lines as $line) {
+                if ($line->side === 'debit') {
+                    $debitTotal = Decimal::add($debitTotal, (string) $line->amount);
+                } elseif ($line->side === 'credit') {
+                    $creditTotal = Decimal::add($creditTotal, (string) $line->amount);
+                }
+            }
 
             if (
-                $lines->count() !== 2
-                || ! $debit
-                || ! $credit
-                || $debit->amount !== $credit->amount
+                $lines->count() < 2
+                || Decimal::compare($debitTotal, $creditTotal) !== 0
+                || Decimal::compare($debitTotal, '0') <= 0
             ) {
                 throw ValidationException::withMessages([
                     'entry' => 'ساختار ثبت اصلی متوازن نیست و امکان برگشت امن آن وجود ندارد.',
                 ]);
             }
 
-            $description = 'برگشت ثبت #' . $original->getKey();
+            $description = 'برگشت ثبت #'.$original->getKey();
             $reason = trim((string) $reason);
 
             if ($reason !== '') {
-                $description .= ' — ' . $reason;
+                $description .= ' — '.$reason;
             }
 
             $timestamp = now();
@@ -126,6 +138,7 @@ class ReverseFinancialTransaction
                     'financial_account_id' => $line->financial_account_id,
                     'category_id' => $line->category_id,
                     'cost_center_id' => $line->cost_center_id,
+                    'chart_account_id' => $line->chart_account_id,
                     'line_number' => $index + 1,
                     'side' => $line->side === 'debit' ? 'credit' : 'debit',
                     'amount' => $line->amount,

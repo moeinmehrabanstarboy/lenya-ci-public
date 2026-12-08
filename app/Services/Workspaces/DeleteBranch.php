@@ -18,8 +18,7 @@ class DeleteBranch
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspaceAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function execute(Branch $branch, User $user, ?int $replacementBranchId = null): void
     {
@@ -38,6 +37,7 @@ class DeleteBranch
                 $tenant,
                 $user,
                 true,
+                'branches.manage',
             );
 
             $organization = Organization::query()

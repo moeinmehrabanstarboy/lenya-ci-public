@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\OrganizationBusinessType;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -17,8 +18,7 @@ class UpdateOrganization
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspaceAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function execute(
         Organization $organization,
@@ -43,6 +43,8 @@ class UpdateOrganization
             'postal_code',
             'timezone',
             'currency',
+            'currency_precision',
+            'rounding_mode',
             'status',
         ];
 
@@ -56,6 +58,17 @@ class UpdateOrganization
         foreach (['business_type', 'country_code', 'timezone', 'currency'] as $requiredField) {
             if (array_key_exists($requiredField, $updates) && $updates[$requiredField] === null) {
                 unset($updates[$requiredField]);
+            }
+        }
+
+        if (array_key_exists('business_type', $updates)) {
+            $submittedType = (string) $updates['business_type'];
+
+            if ($submittedType === (string) $organization->business_type
+                && ! in_array($submittedType, OrganizationBusinessType::acceptedValues(), true)) {
+                unset($updates['business_type']);
+            } else {
+                $updates['business_type'] = OrganizationBusinessType::normalize($submittedType);
             }
         }
 
@@ -82,6 +95,20 @@ class UpdateOrganization
                 true,
             );
 
+            if (array_key_exists('currency_precision', $updates)
+                && (! is_int($updates['currency_precision']) || $updates['currency_precision'] < 0 || $updates['currency_precision'] > 4)) {
+                throw ValidationException::withMessages([
+                    'currency_precision' => 'دقت ارز باید بین صفر تا چهار رقم اعشار باشد.',
+                ]);
+            }
+
+            if (array_key_exists('rounding_mode', $updates)
+                && ! in_array($updates['rounding_mode'], ['half_up', 'half_even', 'down', 'up'], true)) {
+                throw ValidationException::withMessages([
+                    'rounding_mode' => 'روش گردکردن انتخاب‌شده معتبر نیست.',
+                ]);
+            }
+
             if (array_key_exists('currency', $updates)
                 && preg_match('/^[A-Z]{3}$/', $updates['currency']) !== 1) {
                 throw ValidationException::withMessages([
@@ -104,12 +131,18 @@ class UpdateOrganization
             // currency while those records exist; conversion requires an
             // explicit, audited product workflow and a defined exchange policy.
             if (array_key_exists('currency', $dirtyAttributes)
-                && DB::table('restaurant_menu_items')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->exists()) {
+                && (
+                    DB::table('restaurant_menu_items')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->exists()
+                    || DB::table('ledger_entries')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->exists()
+                )) {
                 throw ValidationException::withMessages([
-                    'currency' => 'ارز سازمان با وجود آیتم‌های منوی رستوران قابل تغییر نیست؛ ابتدا فرایند رسمی تبدیل ارز و قیمت‌ها باید تعریف شود.',
+                    'currency' => 'ارز مبنای سازمان پس از ثبت تراکنش یا سند عملیاتی قابل تغییر نیست؛ تبدیل ارز به فرایند مهاجرت و بازارزش‌گذاری رسمی نیاز دارد.',
                 ]);
             }
 

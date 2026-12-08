@@ -1,0 +1,66 @@
+name: assistant-2-frontend-format
+
+on:
+  push:
+    branches:
+      - assistant-2-manufacturing-project-accounting
+      - assistant-2-manufacturing-costing
+    paths:
+      - 'resources/js/**'
+      - 'resources/css/**'
+      - 'tests/Frontend/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/assistant2-frontend-format.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: assistant-2-frontend-format-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    if: ${{ !contains(github.event.head_commit.message, '[assistant2-frontend-format]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout assistant branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Format changed frontend files against development
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin development
+          mapfile -t files < <(git diff --name-only origin/development...HEAD | awk '/\.(js|jsx|ts|tsx|mjs|cjs|json|jsonc|css|html)$/ { print }')
+          if (("${#files[@]}" > 0)); then
+            ./node_modules/.bin/vp fmt "${files[@]}"
+          fi
+          git diff --check
+
+      - name: Commit formatting to the assistant branch only
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then
+            echo "No frontend formatting changes required."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git commit -m "style(assistant2): apply Oxfmt [assistant2-frontend-format]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

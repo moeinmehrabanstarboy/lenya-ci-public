@@ -30,6 +30,9 @@ type Props = {
     categories: Option[];
     branches: Option[];
     currencies: string[];
+    canManage: boolean;
+    canManageWorkspaceWide: boolean;
+    today: string;
 };
 
 type BudgetForm = {
@@ -42,25 +45,22 @@ type BudgetForm = {
     branch_id: string;
 };
 
-function localDateString(): string {
-    const date = new Date();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-
-    return `${date.getFullYear()}-${month}-${day}`;
-}
-
 export default function WorkspaceBudgets({
     workspace,
     budgets,
     categories,
     branches,
     currencies,
+    canManage,
+    canManageWorkspaceWide,
+    today,
 }: Props) {
-    const today = localDateString();
     const statusMutationRef = useRef(false);
     const [pendingBudgetId, setPendingBudgetId] = useState<number | null>(null);
-    const [statusFeedback, setStatusFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
+    const [statusFeedback, setStatusFeedback] = useState<{
+        type: 'status' | 'alert';
+        message: string;
+    } | null>(null);
     const form = useForm<BudgetForm>({
         name: '',
         category_id: '',
@@ -77,26 +77,36 @@ export default function WorkspaceBudgets({
         const nextActive = !budget.isActive;
         const confirmation = nextActive
             ? 'بودجه «' + budget.name + '» دوباره فعال شود؟'
-            : 'بودجه «' + budget.name + '» بایگانی شود؟ اطلاعات و سوابق مصرف آن حفظ می‌شوند.';
+            : 'بودجه «' +
+              budget.name +
+              '» بایگانی شود؟ اطلاعات و سوابق مصرف آن حفظ می‌شوند.';
 
         if (!window.confirm(confirmation)) return;
 
         statusMutationRef.current = true;
         setPendingBudgetId(budget.id);
-        setStatusFeedback({ type: 'status', message: 'در حال تغییر وضعیت بودجه...' });
+        setStatusFeedback({
+            type: 'status',
+            message: 'در حال تغییر وضعیت بودجه...',
+        });
         router.patch(
             '/workspaces/' + workspace.id + '/budgets/' + budget.id,
             { is_active: nextActive },
             {
                 preserveScroll: true,
-                onSuccess: () => setStatusFeedback({
-                    type: 'status',
-                    message: nextActive ? 'بودجه با موفقیت فعال شد.' : 'بودجه با موفقیت بایگانی شد.',
-                }),
-                onError: () => setStatusFeedback({
-                    type: 'alert',
-                    message: 'تغییر وضعیت بودجه انجام نشد. وضعیت و مجوز دسترسی را بررسی کنید.',
-                }),
+                onSuccess: () =>
+                    setStatusFeedback({
+                        type: 'status',
+                        message: nextActive
+                            ? 'بودجه با موفقیت فعال شد.'
+                            : 'بودجه با موفقیت بایگانی شد.',
+                    }),
+                onError: () =>
+                    setStatusFeedback({
+                        type: 'alert',
+                        message:
+                            'تغییر وضعیت بودجه انجام نشد. وضعیت و مجوز دسترسی را بررسی کنید.',
+                    }),
                 onFinish: () => {
                     statusMutationRef.current = false;
                     setPendingBudgetId(null);
@@ -109,12 +119,8 @@ export default function WorkspaceBudgets({
         event.preventDefault();
         form.post('/workspaces/' + workspace.id + '/budgets', {
             preserveScroll: true,
-            onSuccess: () => form.reset(
-                'name',
-                'category_id',
-                'target_amount',
-                'branch_id',
-            ),
+            onSuccess: () =>
+                form.reset('name', 'category_id', 'target_amount', 'branch_id'),
         });
     }
 
@@ -124,7 +130,9 @@ export default function WorkspaceBudgets({
             <main dir="rtl" className="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
                 <header>
                     <Link
-                        href={'/workspaces/' + workspace.id + '/financial-reports'}
+                        href={
+                            '/workspaces/' + workspace.id + '/financial-reports'
+                        }
                         className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                     >
                         <ArrowRight className="size-4" />
@@ -132,163 +140,264 @@ export default function WorkspaceBudgets({
                     </Link>
                     <h1 className="text-2xl font-bold">بودجه‌بندی</h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        {workspace.name} ـ تعیین سقف هزینه برای دسته‌بندی‌ها و بازه‌های مشخص
+                        {workspace.name} ـ تعیین سقف هزینه برای دسته‌بندی‌ها و
+                        بازه‌های مشخص
                     </p>
                 </header>
 
                 {statusFeedback && (
-                    <p role={statusFeedback.type} aria-live={statusFeedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+                    <p
+                        role={statusFeedback.type}
+                        aria-live={
+                            statusFeedback.type === 'alert'
+                                ? 'assertive'
+                                : 'polite'
+                        }
+                        aria-atomic="true"
+                        className="rounded-lg border bg-muted/40 px-4 py-3 text-sm"
+                    >
                         {statusFeedback.message}
                     </p>
                 )}
-                <section className="rounded-xl border p-5">
-                    <h2 className="mb-4 font-semibold">تعریف بودجه جدید</h2>
-                    <form onSubmit={submit} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                        <div className="space-y-2">
-                            <Label htmlFor="name">عنوان بودجه</Label>
-                            <Input
-                                id="name"
-                                value={form.data.name}
-                                onChange={(event) => form.setData('name', event.target.value)}
-                                maxLength={120}
-                                required
-                            />
-                            <InputError message={form.errors.name} />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="category_id">دسته‌بندی هزینه</Label>
-                            <select
-                                id="category_id"
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                value={form.data.category_id}
-                                onChange={(event) => form.setData('category_id', event.target.value)}
-                                required
-                            >
-                                <option value="">انتخاب دسته‌بندی</option>
-                                {categories.map((category) => (
-                                    <option key={category.id} value={category.id}>{category.name}</option>
-                                ))}
-                            </select>
-                            <InputError message={form.errors.category_id} />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="target_amount">سقف بودجه</Label>
-                            <Input
-                                id="target_amount"
-                                inputMode="decimal"
-                                value={form.data.target_amount}
-                                onChange={(event) => form.setData('target_amount', event.target.value)}
-                                placeholder="مثلاً 2500.00"
-                                required
-                            />
-                            <InputError message={form.errors.target_amount} />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="currency">واحد پول</Label>
-                            {currencies.length > 0 ? (
-                                <select
-                                    id="currency"
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                    value={form.data.currency}
-                                    onChange={(event) => form.setData('currency', event.target.value)}
-                                    required
-                                >
-                                    {currencies.map((currency) => (
-                                        <option key={currency} value={currency}>{currency}</option>
-                                    ))}
-                                </select>
-                            ) : (
+                {canManage && (
+                    <section className="rounded-xl border p-5">
+                        <h2 className="mb-4 font-semibold">تعریف بودجه جدید</h2>
+                        <form
+                            onSubmit={submit}
+                            className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+                        >
+                            <div className="space-y-2">
+                                <Label htmlFor="name">عنوان بودجه</Label>
                                 <Input
-                                    id="currency"
-                                    value={form.data.currency}
-                                    onChange={(event) => form.setData(
-                                        'currency',
-                                        event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3),
-                                    )}
-                                    maxLength={3}
-                                    placeholder="USD"
+                                    id="name"
+                                    value={form.data.name}
+                                    onChange={(event) =>
+                                        form.setData('name', event.target.value)
+                                    }
+                                    maxLength={120}
                                     required
                                 />
-                            )}
-                            <InputError message={form.errors.currency} />
-                        </div>
+                                <InputError message={form.errors.name} />
+                            </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="starts_on">شروع دوره</Label>
-                            <Input
-                                id="starts_on"
-                                type="date"
-                                value={form.data.starts_on}
-                                onChange={(event) => form.setData('starts_on', event.target.value)}
-                                required
-                            />
-                            <InputError message={form.errors.starts_on} />
-                        </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="category_id">
+                                    دسته‌بندی هزینه
+                                </Label>
+                                <select
+                                    id="category_id"
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    value={form.data.category_id}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'category_id',
+                                            event.target.value,
+                                        )
+                                    }
+                                    required
+                                >
+                                    <option value="">انتخاب دسته‌بندی</option>
+                                    {categories.map((category) => (
+                                        <option
+                                            key={category.id}
+                                            value={category.id}
+                                        >
+                                            {category.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <InputError message={form.errors.category_id} />
+                            </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="ends_on">پایان دوره</Label>
-                            <Input
-                                id="ends_on"
-                                type="date"
-                                value={form.data.ends_on}
-                                onChange={(event) => form.setData('ends_on', event.target.value)}
-                                required
-                            />
-                            <InputError message={form.errors.ends_on} />
-                        </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="target_amount">سقف بودجه</Label>
+                                <Input
+                                    id="target_amount"
+                                    inputMode="decimal"
+                                    value={form.data.target_amount}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'target_amount',
+                                            event.target.value,
+                                        )
+                                    }
+                                    placeholder="مثلاً 2500.00"
+                                    required
+                                />
+                                <InputError
+                                    message={form.errors.target_amount}
+                                />
+                            </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="branch_id">شعبه (اختیاری)</Label>
-                            <select
-                                id="branch_id"
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                value={form.data.branch_id}
-                                onChange={(event) => form.setData('branch_id', event.target.value)}
-                            >
-                                <option value="">کل فضای کاری</option>
-                                {branches.map((branch) => (
-                                    <option key={branch.id} value={branch.id}>{branch.name}</option>
-                                ))}
-                            </select>
-                            <InputError message={form.errors.branch_id} />
-                        </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="currency">واحد پول</Label>
+                                {currencies.length > 0 ? (
+                                    <select
+                                        id="currency"
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        value={form.data.currency}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'currency',
+                                                event.target.value,
+                                            )
+                                        }
+                                        required
+                                    >
+                                        {currencies.map((currency) => (
+                                            <option
+                                                key={currency}
+                                                value={currency}
+                                            >
+                                                {currency}
+                                            </option>
+                                        ))}
+                                    </select>
+                                ) : (
+                                    <Input
+                                        id="currency"
+                                        value={form.data.currency}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'currency',
+                                                event.target.value
+                                                    .toUpperCase()
+                                                    .replace(/[^A-Z]/g, '')
+                                                    .slice(0, 3),
+                                            )
+                                        }
+                                        maxLength={3}
+                                        placeholder="USD"
+                                        required
+                                    />
+                                )}
+                                <InputError message={form.errors.currency} />
+                            </div>
 
-                        <div className="flex items-end">
-                            <Button type="submit" disabled={form.processing || categories.length === 0}>
-                                <Plus className="ml-2 size-4" />
-                                ثبت بودجه
-                            </Button>
-                        </div>
-                    </form>
-                    {categories.length === 0 && (
-                        <p className="mt-3 text-sm text-muted-foreground">
-                            ابتدا در دفترکل یک دسته‌بندی هزینه ایجاد کنید.
-                        </p>
-                    )}
-                </section>
+                            <div className="space-y-2">
+                                <Label htmlFor="starts_on">شروع دوره</Label>
+                                <Input
+                                    id="starts_on"
+                                    type="date"
+                                    value={form.data.starts_on}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'starts_on',
+                                            event.target.value,
+                                        )
+                                    }
+                                    required
+                                />
+                                <InputError message={form.errors.starts_on} />
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="ends_on">پایان دوره</Label>
+                                <Input
+                                    id="ends_on"
+                                    type="date"
+                                    value={form.data.ends_on}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'ends_on',
+                                            event.target.value,
+                                        )
+                                    }
+                                    required
+                                />
+                                <InputError message={form.errors.ends_on} />
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="branch_id">
+                                    شعبه (اختیاری)
+                                </Label>
+                                <select
+                                    id="branch_id"
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    value={form.data.branch_id}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'branch_id',
+                                            event.target.value,
+                                        )
+                                    }
+                                >
+                                    {canManageWorkspaceWide && (
+                                        <option value="">کل فضای کاری</option>
+                                    )}
+                                    {branches.map((branch) => (
+                                        <option
+                                            key={branch.id}
+                                            value={branch.id}
+                                        >
+                                            {branch.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <InputError message={form.errors.branch_id} />
+                            </div>
+
+                            <div className="flex items-end">
+                                <Button
+                                    type="submit"
+                                    disabled={
+                                        form.processing ||
+                                        categories.length === 0 ||
+                                        (!canManageWorkspaceWide &&
+                                            branches.length === 0)
+                                    }
+                                >
+                                    <Plus className="ml-2 size-4" />
+                                    ثبت بودجه
+                                </Button>
+                            </div>
+                        </form>
+                        {categories.length === 0 && (
+                            <p className="mt-3 text-sm text-muted-foreground">
+                                ابتدا در دفترکل یک دسته‌بندی هزینه ایجاد کنید.
+                            </p>
+                        )}
+                    </section>
+                )}
 
                 <section className="space-y-3">
-                    <h2 className="font-semibold">بودجه‌ها ({budgets.length})</h2>
+                    <h2 className="font-semibold">
+                        بودجه‌ها ({budgets.length})
+                    </h2>
                     {budgets.length === 0 ? (
                         <div className="rounded-xl border p-8 text-center">
                             <Target className="mx-auto mb-3 size-9 text-muted-foreground" />
-                            <p className="font-medium">هنوز بودجه‌ای تعریف نشده است.</p>
+                            <p className="font-medium">
+                                هنوز بودجه‌ای تعریف نشده است.
+                            </p>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                با تعیین سقف هزینه، مصرف واقعی هر دسته را در دوره‌ی انتخابی دنبال کنید.
+                                با تعیین سقف هزینه، مصرف واقعی هر دسته را در
+                                دوره‌ی انتخابی دنبال کنید.
                             </p>
                         </div>
                     ) : (
                         <div className="grid gap-3 md:grid-cols-2">
                             {budgets.map((budget) => (
-                                <article key={budget.id} className="rounded-xl border p-4">
+                                <article
+                                    key={budget.id}
+                                    className="rounded-xl border p-4"
+                                >
                                     <div className="flex items-start justify-between gap-3">
                                         <div>
-                                            <h3 className={budget.isActive ? 'font-semibold' : 'font-semibold text-muted-foreground line-through'}>{budget.name}</h3>
+                                            <h3
+                                                className={
+                                                    budget.isActive
+                                                        ? 'font-semibold'
+                                                        : 'font-semibold text-muted-foreground line-through'
+                                                }
+                                            >
+                                                {budget.name}
+                                            </h3>
                                             <p className="mt-1 text-sm text-muted-foreground">
-                                                {budget.categoryName} · {budget.branchName ?? 'کل فضای کاری'}
+                                                {budget.categoryName} ·{' '}
+                                                {budget.branchName ??
+                                                    'کل فضای کاری'}
                                             </p>
                                         </div>
                                         <div className="flex items-center gap-2">
@@ -296,40 +405,60 @@ export default function WorkspaceBudgets({
                                                 {budget.currency}
                                             </span>
                                             <span className="rounded-full bg-muted px-3 py-1 text-xs">
-                                                {budget.isActive ? 'فعال' : 'بایگانی‌شده'}
+                                                {budget.isActive
+                                                    ? 'فعال'
+                                                    : 'بایگانی‌شده'}
                                             </span>
                                         </div>
                                     </div>
                                     <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
                                         <div>
-                                            <p className="text-muted-foreground">مصرف واقعی</p>
+                                            <p className="text-muted-foreground">
+                                                مصرف واقعی
+                                            </p>
                                             <p className="mt-1 font-semibold tabular-nums">
-                                                {formatCurrencyAmount(budget.actualAmount, budget.currency)}
+                                                {formatCurrencyAmount(
+                                                    budget.actualAmount,
+                                                    budget.currency,
+                                                )}
                                             </p>
                                         </div>
                                         <div>
-                                            <p className="text-muted-foreground">سقف بودجه</p>
+                                            <p className="text-muted-foreground">
+                                                سقف بودجه
+                                            </p>
                                             <p className="mt-1 font-semibold tabular-nums">
-                                                {formatCurrencyAmount(budget.targetAmount, budget.currency)}
+                                                {formatCurrencyAmount(
+                                                    budget.targetAmount,
+                                                    budget.currency,
+                                                )}
                                             </p>
                                         </div>
                                     </div>
                                     <p className="mt-3 text-xs text-muted-foreground">
                                         {budget.startsOn} تا {budget.endsOn}
                                     </p>
-                                    <div className="mt-3 flex justify-end">
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            disabled={pendingBudgetId !== null}
-                                            onClick={() => toggleBudgetStatus(budget)}
-                                        >
-                                            {pendingBudgetId === budget.id
-                                                ? 'در حال ذخیره...'
-                                                : budget.isActive ? 'بایگانی بودجه' : 'فعال‌سازی بودجه'}
-                                        </Button>
-                                    </div>
+                                    {canManage && (
+                                        <div className="mt-3 flex justify-end">
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={
+                                                    pendingBudgetId !== null
+                                                }
+                                                onClick={() =>
+                                                    toggleBudgetStatus(budget)
+                                                }
+                                            >
+                                                {pendingBudgetId === budget.id
+                                                    ? 'در حال ذخیره...'
+                                                    : budget.isActive
+                                                      ? 'بایگانی بودجه'
+                                                      : 'فعال‌سازی بودجه'}
+                                            </Button>
+                                        </div>
+                                    )}
                                 </article>
                             ))}
                         </div>
@@ -337,7 +466,8 @@ export default function WorkspaceBudgets({
                 </section>
 
                 <p className="text-xs text-muted-foreground">
-                    مصرف واقعی از هزینه‌های ثبت‌شده در دفترکل محاسبه می‌شود؛ ثبت‌های معکوس از مصرف کسر می‌شوند.
+                    مصرف واقعی از هزینه‌های ثبت‌شده در دفترکل محاسبه می‌شود؛ ثبت‌های
+                    معکوس از مصرف کسر می‌شوند.
                 </p>
             </main>
         </>

@@ -9,16 +9,19 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Support\Operations\Decimal;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -216,7 +219,7 @@ class FinancialAccountTest extends TestCase
                     'branch_id' => $branch->id,
                     'description' => 'تراکنش پس از غیرفعال‌سازی',
                     'idempotency_key' => bin2hex(random_bytes(16)),
-                'occurred_at' => now()->toDateTimeString(),
+                    'occurred_at' => now()->toDateTimeString(),
                 ],
             );
 
@@ -339,6 +342,331 @@ class FinancialAccountTest extends TestCase
         $this->assertStringNotContainsString('7391', $encodedAudit);
     }
 
+    public function test_branch_finance_member_only_sees_and_changes_assigned_branch_financial_data(): void
+    {
+        [$owner, $tenant, $workspace, $mainBranch] = $this->createBusinessWorkspace('جداسازی حساب‌های مالی');
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم مالی',
+            'code' => 'FIN-SECOND',
+            'is_main' => false,
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $mainAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب شعبه اول',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $mainBranch->getKey(),
+        ]);
+        $otherAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب شعبه دوم',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $otherBranch->getKey(),
+        ]);
+        $workspaceAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب مشترک سازمان',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => null,
+        ]);
+
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد شعب',
+        );
+
+        foreach ([[$mainAccount, $mainBranch, '125.0000', 'financial-branch-main-00001'],
+            [$otherAccount, $otherBranch, '900.0000', 'financial-branch-other-00001']] as [$account, $branch, $amount, $key]) {
+            app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+                'type' => 'income',
+                'amount' => $amount,
+                'currency' => 'USD',
+                'financial_account_id' => $account->getKey(),
+                'destination_account_id' => null,
+                'category_id' => $category->getKey(),
+                'cost_center_id' => null,
+                'branch_id' => $branch->getKey(),
+                'description' => 'واریز آزمایشی شعبه',
+                'idempotency_key' => $key,
+                'occurred_at' => now()->toDateTimeString(),
+            ]);
+        }
+
+        $viewer = User::factory()->create();
+        $tenant->users()->attach($viewer->getKey(), ['role' => 'member']);
+
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'branch-finance-manager',
+            'name' => 'Branch finance manager',
+            'permissions' => json_encode(
+                ['finance.view', 'finance.manage', 'reports.view'],
+                JSON_THROW_ON_ERROR,
+            ),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $workspace->users()->attach($viewer->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'branch-finance-manager',
+            'status' => 'active',
+        ]);
+
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $mainBranch->getKey(),
+            'user_id' => $viewer->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.financial-accounts.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/financial-accounts/index')
+                ->has('accounts', 1)
+                ->where('accounts.0.id', (int) $mainAccount->getKey())
+                ->where('accounts.0.balance', '125.0000')
+                ->has('branches', 1)
+                ->where('branches.0.id', (int) $mainBranch->getKey()));
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.ledger.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/ledger/index')
+                ->has('accounts', 1)
+                ->has('branches', 1)
+                ->has('filterBranches', 1)
+                ->has('filterAccounts', 1)
+                ->has('entries.data', 1)
+                ->where('entries.total', 1)
+                ->where('canManageWorkspaceWide', false));
+
+        $foreignEntryId = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $otherBranch->getKey())
+            ->value('id');
+        $this->assertNotNull($foreignEntryId);
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.ledger.reverse', [$workspace, $foreignEntryId]), [
+                'reason' => 'برگشت غیرمجاز از شعبه دیگر',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.financial-categories.store', $workspace), [
+                'type' => 'expense',
+                'name' => 'دسته غیرمجاز مشترک',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.financial-categories.status', [$workspace, $category]), [
+                'is_active' => false,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.cost-centers.store', $workspace), [
+                'code' => 'BRANCH-COST-0001',
+                'name' => 'مرکز هزینه شعبه مجاز',
+                'branch_id' => $mainBranch->getKey(),
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.cost-centers.store', $workspace), [
+                'code' => 'SHARED-COST-0001',
+                'name' => 'مرکز هزینه مشترک غیرمجاز',
+                'branch_id' => null,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.ledger.index', [
+                $workspace,
+                'branch_id' => $otherBranch->getKey(),
+            ]))
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.ledger.index', [
+                $workspace,
+                'account_id' => $otherAccount->getKey(),
+            ]))
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.ledger.store', $workspace), [
+                'type' => 'income',
+                'amount' => '15.0000',
+                'currency' => 'USD',
+                'financial_account_id' => $mainAccount->getKey(),
+                'category_id' => $category->getKey(),
+                'branch_id' => $mainBranch->getKey(),
+                'description' => 'ثبت مجاز در شعبه خود',
+                'occurred_at' => now()->toDateTimeString(),
+                'idempotency_key' => 'ledger-branch-main-00001',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.ledger.store', $workspace), [
+                'type' => 'income',
+                'amount' => '15.0000',
+                'currency' => 'USD',
+                'financial_account_id' => $otherAccount->getKey(),
+                'category_id' => $category->getKey(),
+                'branch_id' => $otherBranch->getKey(),
+                'description' => 'ثبت غیرمجاز در شعبه دیگر',
+                'occurred_at' => now()->toDateTimeString(),
+                'idempotency_key' => 'ledger-branch-other-001',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.ledger.store', $workspace), [
+                'type' => 'income',
+                'amount' => '15.0000',
+                'currency' => 'USD',
+                'financial_account_id' => $workspaceAccount->getKey(),
+                'category_id' => $category->getKey(),
+                'branch_id' => $mainBranch->getKey(),
+                'description' => 'ثبت غیرمجاز در حساب مشترک',
+                'occurred_at' => now()->toDateTimeString(),
+                'idempotency_key' => 'ledger-shared-account-001',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.financial-accounts.store', $workspace), [
+                'name' => 'حساب مجاز شعبه اول',
+                'type' => 'bank',
+                'currency' => 'USD',
+                'branch_id' => $mainBranch->getKey(),
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.financial-accounts.update', [$workspace, $mainAccount]), [
+                'name' => 'حساب شعبه اول ویرایش‌شده',
+                'type' => 'bank',
+                'currency' => 'USD',
+                'branch_id' => $mainBranch->getKey(),
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.financial-reports.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/financial-reports/index')
+                ->has('branches', 1)
+                ->where('branches.0.id', (int) $mainBranch->getKey())
+                ->where('summary.0.incomeTotal', '140.0000'));
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.financial-reports.index', [
+                $workspace,
+                'branch_id' => $otherBranch->getKey(),
+            ]))
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.financial-accounts.store', $workspace), [
+                'name' => 'حساب غیرمجاز شعبه دوم',
+                'type' => 'bank',
+                'currency' => 'USD',
+                'branch_id' => $otherBranch->getKey(),
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.financial-accounts.store', $workspace), [
+                'name' => 'حساب غیرمجاز مشترک',
+                'type' => 'bank',
+                'currency' => 'USD',
+                'branch_id' => null,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.financial-accounts.update', [$workspace, $otherAccount]), [
+                'name' => 'دستکاری حساب شعبه دوم',
+                'type' => 'bank',
+                'currency' => 'USD',
+                'branch_id' => $otherBranch->getKey(),
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.financial-accounts.status', [$workspace, $otherAccount]), [
+                'is_active' => false,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.financial-accounts.update', [$workspace, $workspaceAccount]), [
+                'name' => 'دستکاری حساب مشترک',
+                'type' => 'bank',
+                'currency' => 'USD',
+                'branch_id' => null,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.financial-accounts.status', [$workspace, $workspaceAccount]), [
+                'is_active' => false,
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('financial_accounts', [
+            'id' => $workspaceAccount->getKey(),
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('financial_accounts', [
+            'id' => $otherAccount->getKey(),
+            'is_active' => true,
+            'branch_id' => $otherBranch->getKey(),
+        ]);
+    }
+
     public function test_regular_workspace_member_cannot_manage_financial_accounts(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('فضای اعضا');
@@ -362,6 +690,123 @@ class FinancialAccountTest extends TestCase
                 'currency' => 'USD',
             ],
         );
+    }
+
+    public function test_advanced_foreign_currency_receipts_and_payments_use_bank_account_currency(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('گزارش مانده ارزی');
+
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'EUR',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+
+        $cashAccount = app(CreateFinancialAccount::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'صندوق دلاری',
+                'type' => 'cash',
+                'currency' => 'USD',
+                'branch_id' => $branch->getKey(),
+            ],
+        );
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'fx-bank-balance-product-0001',
+            'sku' => 'FX-BALANCE-001',
+            'name' => 'خدمت آزمایشی ارزی',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'FX-BALANCE-WH',
+            'name' => 'انبار گزارش ارزی',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $saleOrderId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => null,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'fx-bank-balance-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '10.0000',
+            ]],
+        ]);
+
+        $operations->postSale($workspace->getKey(), $saleOrderId, $owner, [
+            'payment_amount' => '10.0000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'exchange_rate' => '0.9000',
+        ]);
+
+        $supplierId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده گزارش ارزی',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrderId = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplierId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'fx-bank-balance-purchase-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $purchaseOrderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrderId, $owner, [
+            'idempotency_key' => 'fx-bank-balance-receipt-0001',
+            'items' => [[
+                'order_item_id' => $purchaseOrderItemId,
+                'quantity' => '1.0000',
+            ]],
+        ]);
+
+        $documents = app(FinancialDocumentService::class);
+        $payableId = (int) DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrderId)
+            ->value('id');
+
+        $this->assertGreaterThan(0, $payableId);
+
+        $documents->postPayable($workspace->getKey(), $payableId, $owner, [
+            'exchange_rate' => '0.9000',
+        ]);
+        $documents->payPayable($workspace->getKey(), $payableId, $owner, [
+            'amount' => '4.0000',
+            'financial_account_id' => $cashAccount->getKey(),
+            'exchange_rate' => '0.9000',
+            'idempotency_key' => 'fx-bank-balance-payment-0001',
+        ]);
+
+        $report = $documents->analytics(
+            $workspace->getKey(),
+            $owner,
+        );
+        $balance = collect($report['bankBalances'])->firstWhere('accountId', $cashAccount->getKey());
+
+        $this->assertNotNull($balance);
+        $this->assertSame('USD', $balance['currency']);
+        $this->assertSame('6.0000', $balance['balance']);
     }
 
     /**

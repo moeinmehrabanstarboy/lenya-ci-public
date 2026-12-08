@@ -125,6 +125,113 @@ final class Decimal
         return $result;
     }
 
+    /**
+     * Divide a decimal by a positive whole number, rounding half-up to 4 places.
+     * This is used for minute-to-hour payroll conversions without floating point.
+     */
+    public static function divideByInteger(string|int|float $value, int $divisor): string
+    {
+        if ($divisor < 1 || $divisor > 1_000_000) {
+            throw new InvalidArgumentException('Decimal divisor must be a positive bounded integer.');
+        }
+
+        [$sign, $digits] = self::scaled($value);
+        $quotient = '';
+        $remainder = 0;
+
+        foreach (str_split($digits) as $digit) {
+            $current = ($remainder * 10) + (int) $digit;
+            $quotient .= (string) intdiv($current, $divisor);
+            $remainder = $current % $divisor;
+        }
+
+        $quotient = ltrim($quotient, '0') ?: '0';
+        if (($remainder * 2) >= $divisor) {
+            $quotient = self::addDigits($quotient, '1');
+        }
+
+        return self::formatScaled($quotient, $sign);
+    }
+
+    private static function multiplySmallDigits(string $value, int $factor): string
+    {
+        if ($factor < 0 || $factor > 9) {
+            throw new InvalidArgumentException('Invalid small multiplier.');
+        }
+        $carry = 0;
+        $output = '';
+        for ($index = strlen($value) - 1; $index >= 0; $index--) {
+            $product = ((int) $value[$index] * $factor) + $carry;
+            $output = (string) ($product % 10).$output;
+            $carry = intdiv($product, 10);
+        }
+        while ($carry > 0) {
+            $output = (string) ($carry % 10).$output;
+            $carry = intdiv($carry, 10);
+        }
+
+        return ltrim($output, '0') ?: '0';
+    }
+
+    /** @return array{string, string} Quotient and remainder. */
+    private static function divideDigits(string $numerator, string $denominator): array
+    {
+        if ($denominator === '0') {
+            throw new InvalidArgumentException('Division by zero.');
+        }
+        $quotient = '';
+        $remainder = '0';
+        foreach (str_split($numerator) as $digit) {
+            $remainder = ltrim(($remainder === '0' ? '' : $remainder).$digit, '0') ?: '0';
+            $quotientDigit = 0;
+            while (self::compareDigits($remainder, $denominator) >= 0) {
+                $remainder = self::subtractDigits($remainder, $denominator);
+                $quotientDigit++;
+            }
+            $quotient .= (string) $quotientDigit;
+        }
+
+        return [ltrim($quotient, '0') ?: '0', $remainder];
+    }
+
+    public static function divide(string|int|float $a, string|int|float $b): string
+    {
+        [$leftSign, $left] = self::scaled($a);
+        [$rightSign, $right] = self::scaled($b);
+        if ($right === '0') {
+            throw new InvalidArgumentException('Division by zero.');
+        }
+        [$quotient, $remainder] = self::divideDigits($left.'0000', $right);
+        if (self::compareDigits(self::multiplySmallDigits($remainder, 2), $right) >= 0) {
+            $quotient = self::addDigits($quotient, '1');
+        }
+
+        return self::formatScaled($quotient, $leftSign * $rightSign);
+    }
+
+    /**
+     * Divide two exact decimals and round the result to the nearest whole
+     * integer using half-up rounding, without first truncating to 4 places.
+     */
+    public static function divideRoundHalfUpToInteger(string|int|float $a, string|int|float $b): string
+    {
+        [$leftSign, $left] = self::scaled($a);
+        [$rightSign, $right] = self::scaled($b);
+
+        if ($right === '0') {
+            throw new InvalidArgumentException('Division by zero.');
+        }
+
+        [$quotient, $remainder] = self::divideDigits($left, $right);
+        if (self::compareDigits(self::multiplySmallDigits($remainder, 2), $right) >= 0) {
+            $quotient = self::addDigits($quotient, '1');
+        }
+
+        $sign = $leftSign * $rightSign;
+
+        return $sign < 0 && $quotient !== '0' ? '-'.$quotient : $quotient;
+    }
+
     public static function multiply(string|int|float $a, string|int|float $b): string
     {
         [$leftSign, $leftValue] = self::scaled($a);

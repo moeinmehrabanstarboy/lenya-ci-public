@@ -6,9 +6,9 @@ use App\Models\CostCenter;
 use App\Models\FinancialCategory;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
-use App\Services\Audit\RecordAuditEvent;
 use Illuminate\Support\Facades\DB;
 
 class SetFinancialReferenceStatus
@@ -17,8 +17,7 @@ class SetFinancialReferenceStatus
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function setCategoryStatus(
         Workspace $workspace,
@@ -42,6 +41,7 @@ class SetFinancialReferenceStatus
                 ->firstOrFail();
 
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $this->authorization->assertCanManageWorkspaceWide($lockedWorkspace, $tenant, $actor);
 
             $lockedCategory = FinancialCategory::query()
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -95,6 +95,13 @@ class SetFinancialReferenceStatus
                 ->whereKey($costCenter->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $this->authorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                $lockedCostCenter->branch_id === null ? null : (int) $lockedCostCenter->branch_id,
+            );
 
             if ($lockedCostCenter->is_active !== $isActive) {
                 $before = $lockedCostCenter->is_active;

@@ -1,0 +1,212 @@
+<?php
+
+use App\Http\Controllers\Workspaces\AdvancedFinancialController;
+use App\Http\Controllers\Workspaces\WorkspaceChequeController;
+use App\Http\Controllers\Workspaces\WorkspaceTaxFiscalMemoryController;
+use App\Http\Controllers\Workspaces\WorkspaceTaxInvoiceController;
+use App\Http\Controllers\Workspaces\WorkspaceTaxInvoiceLifecycleController;
+use App\Http\Controllers\Workspaces\WorkspaceTaxRegistrationController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware($dashboardMiddleware)
+    ->prefix('/workspaces/{workspace}')
+    ->group(function (): void {
+        Route::get('/cheques', [WorkspaceChequeController::class, 'index'])
+            ->name('workspaces.cheques.index');
+        Route::get('/cheques/{cheque}/print', [WorkspaceChequeController::class, 'print'])
+            ->whereNumber('cheque')
+            ->name('workspaces.cheques.print');
+        Route::post('/cheques/print-layout', [WorkspaceChequeController::class, 'savePrintLayout'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.cheques.print-layout.update');
+        Route::get('/tax-invoices', [WorkspaceTaxInvoiceController::class, 'index'])
+            ->name('workspaces.tax-invoices.index');
+        Route::get('/tax-invoices/fiscal-memories', [WorkspaceTaxFiscalMemoryController::class, 'index'])
+            ->name('workspaces.tax-invoices.fiscal-memories.index');
+        Route::post('/tax-invoices/fiscal-memories', [WorkspaceTaxFiscalMemoryController::class, 'store'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.fiscal-memories.store');
+        Route::post('/tax-invoices/fiscal-memories/{memory}/submit-for-review', [WorkspaceTaxFiscalMemoryController::class, 'submitMemoryForReview'])
+            ->whereNumber('memory')->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.fiscal-memories.submit-for-review');
+        Route::post('/tax-invoices/fiscal-memories/{memory}/approve', [WorkspaceTaxFiscalMemoryController::class, 'approveMemory'])
+            ->whereNumber('memory')->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.fiscal-memories.approve');
+        Route::post('/tax-invoices/fiscal-memories/{memory}/credentials', [WorkspaceTaxFiscalMemoryController::class, 'registerCredential'])
+            ->whereNumber('memory')->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.fiscal-memories.credentials.store');
+        Route::post('/tax-invoices/fiscal-memories/{memory}/credentials/{credential}/approve', [WorkspaceTaxFiscalMemoryController::class, 'approveCredential'])
+            ->whereNumber('memory')->whereNumber('credential')->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.fiscal-memories.credentials.approve');
+        Route::post('/tax-invoices/fiscal-memories/{memory}/credentials/{credential}/disable', [WorkspaceTaxFiscalMemoryController::class, 'disableCredential'])
+            ->whereNumber('memory')->whereNumber('credential')->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.fiscal-memories.credentials.disable');
+        Route::get('/tax-invoices/submissions/{submission}', [WorkspaceTaxInvoiceController::class, 'showSubmission'])
+            ->whereNumber('submission')
+            ->name('workspaces.tax-invoices.submissions.show');
+        Route::post('/tax-invoices/submissions/{submission}/fiscal-assignment', [WorkspaceTaxInvoiceController::class, 'assignFiscalMemory'])
+            ->whereNumber('submission')->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.submissions.fiscal-assignment');
+        Route::post('/tax-invoices/submissions/{submission}/schema-approval', [WorkspaceTaxInvoiceController::class, 'approveProviderSchema'])
+            ->whereNumber('submission')->middleware('throttle:3,1')
+            ->name('workspaces.tax-invoices.submissions.schema-approval');
+        Route::post('/tax-invoices/submissions/{submission}/revisions', [WorkspaceTaxInvoiceLifecycleController::class, 'store'])
+            ->whereNumber('submission')->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.submissions.revisions.store');
+        Route::post('/tax-invoices/submissions/{submission}/reconcile', [WorkspaceTaxInvoiceController::class, 'reconcileSubmission'])
+            ->whereNumber('submission')->middleware('throttle:3,1')
+            ->name('workspaces.tax-invoices.submissions.reconcile');
+        Route::get('/tax-invoices/submissions/{submission}/internal-snapshot', [WorkspaceTaxInvoiceController::class, 'downloadInternalSnapshot'])
+            ->whereNumber('submission')
+            ->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.submissions.internal-snapshot');
+        Route::post('/tax-invoices/submissions/{submission}/cancel', [WorkspaceTaxInvoiceController::class, 'cancelSubmission'])
+            ->whereNumber('submission')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.submissions.cancel');
+        Route::post('/tax-invoices/sales-orders/{saleOrder}/snapshot', [WorkspaceTaxInvoiceController::class, 'createSaleSnapshot'])
+            ->whereNumber('saleOrder')
+            ->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.sales-orders.snapshot');
+        Route::post('/tax-invoices/profiles', [WorkspaceTaxInvoiceController::class, 'saveProfile'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.profiles.store');
+        Route::post('/tax-invoices/profiles/{profile}/submit', [WorkspaceTaxInvoiceController::class, 'submitProfile'])
+            ->whereNumber('profile')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.profiles.submit');
+        Route::post('/tax-invoices/profiles/{profile}/approve-sandbox', [WorkspaceTaxInvoiceController::class, 'approveProfileForSandbox'])
+            ->whereNumber('profile')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.profiles.approve-sandbox');
+        Route::post('/tax-invoices/profiles/{profile}/reject', [WorkspaceTaxInvoiceController::class, 'rejectProfile'])
+            ->whereNumber('profile')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.profiles.reject');
+        Route::get('/tax-invoices/registry', [WorkspaceTaxRegistrationController::class, 'index'])
+            ->name('workspaces.tax-invoices.registry');
+        Route::post('/tax-invoices/registry/taxpayers', [WorkspaceTaxRegistrationController::class, 'storeTaxpayer'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.registry.taxpayers.store');
+        Route::post('/tax-invoices/registry/taxpayers/{taxpayer}/verify', [WorkspaceTaxRegistrationController::class, 'verifyTaxpayer'])
+            ->whereNumber('taxpayer')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.registry.taxpayers.verify');
+        Route::post('/tax-invoices/registry/fiscal-memories', [WorkspaceTaxRegistrationController::class, 'storeFiscalMemory'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.registry.memories.store');
+        Route::post('/tax-invoices/registry/fiscal-memories/{memory}/verify', [WorkspaceTaxRegistrationController::class, 'verifyFiscalMemory'])
+            ->whereNumber('memory')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.registry.memories.verify');
+        Route::post('/tax-invoices/registry/fiscal-memories/{memory}/credentials', [WorkspaceTaxRegistrationController::class, 'storeCredentialReference'])
+            ->whereNumber('memory')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.registry.credentials.store');
+        Route::post('/tax-invoices/registry/credentials/{credential}/activate', [WorkspaceTaxRegistrationController::class, 'activateCredential'])
+            ->whereNumber('credential')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.registry.credentials.activate');
+        Route::post('/tax-invoices/registry/credentials/{credential}/revoke', [WorkspaceTaxRegistrationController::class, 'revokeCredential'])
+            ->whereNumber('credential')
+            ->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.registry.credentials.revoke');
+        Route::get('/cheques/aging', [WorkspaceChequeController::class, 'aging'])
+            ->name('workspaces.cheques.aging');
+        Route::post('/cheques/working-calendar', [WorkspaceChequeController::class, 'saveWorkingCalendar'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.cheques.working-calendar.update');
+        Route::post('/cheques/working-calendar/overrides', [WorkspaceChequeController::class, 'saveWorkingCalendarOverride'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.cheques.working-calendar.overrides.store');
+        Route::post('/cheques/working-calendar/overrides/{override}/disable', [WorkspaceChequeController::class, 'disableWorkingCalendarOverride'])
+            ->whereNumber('override')
+            ->middleware('throttle:20,1')
+            ->name('workspaces.cheques.working-calendar.overrides.disable');
+        Route::get('/cheque-reminders', [WorkspaceChequeController::class, 'reminders'])
+            ->name('workspaces.cheque-reminders.index');
+        Route::post('/cheque-reminders', [WorkspaceChequeController::class, 'storeReminder'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.cheque-reminders.store');
+        Route::post('/cheque-reminders/{reminder}/complete', [WorkspaceChequeController::class, 'completeReminder'])
+            ->whereNumber('reminder')->middleware('throttle:20,1')
+            ->name('workspaces.cheque-reminders.complete');
+        Route::post('/cheque-reminders/{reminder}/cancel', [WorkspaceChequeController::class, 'cancelReminder'])
+            ->whereNumber('reminder')->middleware('throttle:20,1')
+            ->name('workspaces.cheque-reminders.cancel');
+        Route::post('/cheque-reminder-inbox/{inbox}/read', [WorkspaceChequeController::class, 'markReminderRead'])
+            ->whereNumber('inbox')->middleware('throttle:30,1')
+            ->name('workspaces.cheque-reminder-inbox.read');
+        Route::get('/cheques/aging/export', [WorkspaceChequeController::class, 'exportAging'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.cheques.aging.export');
+        Route::post('/cheque-books', [WorkspaceChequeController::class, 'storeBook'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.cheque-books.store');
+        Route::post('/cheques', [WorkspaceChequeController::class, 'store'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.cheques.store');
+        Route::post('/cheques/{cheque}/transition', [WorkspaceChequeController::class, 'transition'])
+            ->whereNumber('cheque')->middleware('throttle:20,1')
+            ->name('workspaces.cheques.transition');
+        Route::post('/cheques/{cheque}/settle', [WorkspaceChequeController::class, 'settle'])
+            ->whereNumber('cheque')->middleware('throttle:10,1')
+            ->name('workspaces.cheques.settle');
+        Route::post('/cheques/{cheque}/settle-allocations', [WorkspaceChequeController::class, 'settleAllocations'])
+            ->whereNumber('cheque')->middleware('throttle:10,1')
+            ->name('workspaces.cheques.settle-allocations');
+        Route::post('/cheques/{cheque}/reverse-settlement', [WorkspaceChequeController::class, 'reverseSettlement'])
+            ->whereNumber('cheque')->middleware('throttle:5,1')
+            ->name('workspaces.cheques.reverse-settlement');
+        Route::post('/cheques/{cheque}/holder', [WorkspaceChequeController::class, 'transferHolder'])
+            ->whereNumber('cheque')->middleware('throttle:10,1')
+            ->name('workspaces.cheques.holder');
+        Route::get('/financial-payables', [AdvancedFinancialController::class, 'payables'])
+            ->name('workspaces.financial-payables.index');
+        Route::post('/financial-payables/{payable}/post', [AdvancedFinancialController::class, 'postPayable'])
+            ->whereNumber('payable')->middleware('throttle:20,1')
+            ->name('workspaces.financial-payables.post');
+        Route::post('/financial-payables/{payable}/payments', [AdvancedFinancialController::class, 'payPayable'])
+            ->whereNumber('payable')->middleware('throttle:20,1')
+            ->name('workspaces.financial-payables.payments.store');
+
+        Route::get('/financial-receivables', [AdvancedFinancialController::class, 'receivables'])
+            ->name('workspaces.financial-receivables.index');
+        Route::post('/financial-receivables/{receivable}/payments', [AdvancedFinancialController::class, 'receiveReceivable'])
+            ->whereNumber('receivable')->middleware('throttle:20,1')
+            ->name('workspaces.financial-receivables.payments.store');
+
+        Route::get('/bank-reconciliation', [AdvancedFinancialController::class, 'bankReconciliation'])
+            ->name('workspaces.bank-reconciliation.index');
+        Route::post('/bank-reconciliation/import', [AdvancedFinancialController::class, 'importBankTransactions'])
+            ->middleware('throttle:5,1')
+            ->name('workspaces.bank-reconciliation.import');
+        Route::post('/bank-reconciliation/{transaction}/match', [AdvancedFinancialController::class, 'matchBankTransaction'])
+            ->whereNumber('transaction')->middleware('throttle:30,1')
+            ->name('workspaces.bank-reconciliation.match');
+        Route::post('/bank-reconciliation/{transaction}/allocate', [AdvancedFinancialController::class, 'allocateBankTransaction'])
+            ->whereNumber('transaction')->middleware('throttle:15,1')
+            ->name('workspaces.bank-reconciliation.allocate');
+        Route::post('/bank-reconciliation/{transaction}/match-cheque', [AdvancedFinancialController::class, 'matchBankCheque'])
+            ->whereNumber('transaction')->middleware('throttle:20,1')
+            ->name('workspaces.bank-reconciliation.match-cheque');
+        Route::post('/bank-reconciliation/{transaction}/ignore', [AdvancedFinancialController::class, 'ignoreBankTransaction'])
+            ->whereNumber('transaction')->middleware('throttle:20,1')
+            ->name('workspaces.bank-reconciliation.ignore');
+        Route::post('/bank-reconciliation/{transaction}/restore', [AdvancedFinancialController::class, 'restoreIgnoredBankTransaction'])
+            ->whereNumber('transaction')->middleware('throttle:20,1')
+            ->name('workspaces.bank-reconciliation.restore');
+
+        Route::get('/financial-balances', [AdvancedFinancialController::class, 'balances'])
+            ->name('workspaces.financial-balances.index');
+        Route::post('/financial-balances', [AdvancedFinancialController::class, 'storeBalance'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.financial-balances.store');
+
+        Route::get('/financial-analytics/cash-flow/export', [AdvancedFinancialController::class, 'exportCashFlowForecast'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.financial-analytics.cash-flow.export');
+
+        Route::get('/financial-analytics', [AdvancedFinancialController::class, 'analytics'])
+            ->name('workspaces.financial-analytics.index');
+    });

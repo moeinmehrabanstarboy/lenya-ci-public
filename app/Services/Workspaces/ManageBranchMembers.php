@@ -14,7 +14,6 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -34,7 +33,73 @@ class ManageBranchMembers
         private readonly WorkspacePermission $workspacePermissions,
         private readonly EntitlementService $entitlements,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
+    ) {}
+
+    /**
+     * Resolve branch-staff capabilities without turning a read-only request
+     * into a failed page render.
+     *
+     * @return array{canManage: bool, canAssignElevatedRoles: bool, canTransferAcrossBranches: bool, manageableBranchIds: list<int>}
+     */
+    public function managementCapabilities(Branch $branch, User $actor): array
+    {
+        [$tenant, $workspace, $organization, $lockedBranch] = $this->context($branch);
+
+        if (! $organization->isActive() || ! $lockedBranch->isActive()) {
+            return [
+                'canManage' => false,
+                'canAssignElevatedRoles' => false,
+                'canTransferAcrossBranches' => false,
+                'manageableBranchIds' => [],
+            ];
+        }
+
+        try {
+            $authority = $this->assertCanManage(
+                $lockedBranch,
+                $tenant,
+                $workspace,
+                $organization,
+                $actor,
+            );
+        } catch (AuthorizationException) {
+            return [
+                'canManage' => false,
+                'canAssignElevatedRoles' => false,
+                'canTransferAcrossBranches' => false,
+                'manageableBranchIds' => [],
+            ];
+        }
+
+        $canTransferAcrossBranches = in_array(
+            $authority,
+            ['workspace_admin', 'workspace_custom_manager', 'organization_manager'],
+            true,
+        );
+
+        $manageableBranchIds = $canTransferAcrossBranches
+            ? []
+            : DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('role', 'branch_manager')
+                ->where('status', 'active')
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->values()
+                ->all();
+
+        return [
+            'canManage' => true,
+            'canAssignElevatedRoles' => in_array(
+                $authority,
+                ['workspace_admin', 'organization_manager'],
+                true,
+            ),
+            'canTransferAcrossBranches' => $canTransferAcrossBranches,
+            'manageableBranchIds' => $manageableBranchIds,
+        ];
     }
 
     public function listing(Branch $branch, User $actor, array $filters = [])
@@ -347,7 +412,7 @@ class ManageBranchMembers
                 ]);
             }
 
-            $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
+            $actorAuthority = $this->assertCanManage($targetBranch, $tenant, $workspace, $organization, $actor);
 
             $activeMember = $this->activeWorkspaceMembership($tenant, $workspace, $member);
 
@@ -363,6 +428,13 @@ class ManageBranchMembers
                 throw ValidationException::withMessages([
                     'member' => 'برای تعیین شعبه پیش‌فرض، عضویت فعال کاربر در این شعبه لازم است.',
                 ]);
+            }
+
+            if (
+                in_array($membership->role, ['organization_manager', 'branch_manager'], true)
+                && ! in_array($actorAuthority, ['workspace_admin', 'organization_manager'], true)
+            ) {
+                throw new AuthorizationException('مدیر شعبه اجازه تغییر شعبه پیش‌فرض مدیران را ندارد.');
             }
 
             if ($membership->is_default) {
@@ -435,8 +507,8 @@ class ManageBranchMembers
                 ]);
             }
 
-            $this->assertCanManage($source, $tenant, $workspace, $organization, $actor);
-            $this->assertCanManage($destination, $tenant, $workspace, $organization, $actor);
+            $sourceAuthority = $this->assertCanManage($source, $tenant, $workspace, $organization, $actor);
+            $destinationAuthority = $this->assertCanManage($destination, $tenant, $workspace, $organization, $actor);
 
             $sourceMembership = $this->membership($source, $tenant, $workspace, $member);
 
@@ -470,6 +542,18 @@ class ManageBranchMembers
                 throw ValidationException::withMessages([
                     'destination_branch_id' => 'کاربر از قبل عضو فعال شعبه مقصد است.',
                 ]);
+            }
+
+            if (
+                in_array($sourceMembership->role, ['organization_manager', 'branch_manager'], true)
+                && (
+                    ! in_array($sourceAuthority, ['workspace_admin', 'organization_manager'], true)
+                    || ! in_array($destinationAuthority, ['workspace_admin', 'organization_manager'], true)
+                )
+            ) {
+                throw new AuthorizationException(
+                    'Only a Workspace administrator or organization manager may transfer elevated branch staff.'
+                );
             }
 
             $wasDefault = $sourceMembership->is_default;
@@ -613,7 +697,10 @@ class ManageBranchMembers
             );
         }
 
-        if ($this->workspacePermissions->allows($workspaceMembership->role, 'branches.view')) {
+        if (
+            $this->workspacePermissions->allows($workspaceMembership->role, 'members.view', (int) $workspace->getKey())
+            || $this->workspacePermissions->allows($workspaceMembership->role, 'branches.manage', (int) $workspace->getKey())
+        ) {
             return;
         }
 
@@ -656,9 +743,14 @@ class ManageBranchMembers
                 $tenant,
                 $actor,
                 true,
+                'branches.manage',
             );
 
-            return 'workspace_admin';
+            $membership = $this->activeWorkspaceMembership($tenant, $workspace, $actor);
+
+            return in_array($membership?->role, ['owner', 'admin'], true)
+                ? 'workspace_admin'
+                : 'workspace_custom_manager';
         } catch (AuthorizationException) {
             // Branch-scoped managers receive staff-management rights only in
             // their authorized branch; they never become Workspace owners.

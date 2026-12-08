@@ -4,13 +4,18 @@ namespace Tests\Feature\Operations;
 
 use App\Models\Plan;
 use App\Models\User;
-use App\Models\Workspace;
+use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\FinancialDocumentService;
+use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
-use App\Support\Tenancy\CurrentTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageBranchMembers;
+use App\Support\Operations\Decimal;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -35,9 +40,208 @@ class StoreVerticalRoutesTest extends TestCase
         return [$owner, $tenant, $workspace];
     }
 
+    public function test_workspace_operations_dashboard_uses_live_workspace_scoped_data(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('نمای کلی عملیات زنده');
+        app(CurrentTenant::class)->set($tenant);
+
+        $operations = app(SharedOperationsService::class);
+        $operations->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'operations-dashboard-product-0001',
+            'sku' => 'DASH-001',
+            'name' => 'کالای داشبورد',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $operations->storeWarehouse($workspace->id, $owner, [
+            'code' => 'DASH-WH',
+            'name' => 'انبار داشبورد',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->get(route('workspaces.operations.dashboard', [
+                'workspace' => $workspace->id,
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/operations/index')
+                ->where('workspace.id', $workspace->id)
+                ->where('canManageCustomerModules', true)
+                ->where('canViewApiTokens', true)
+                ->where('metrics.products', 1)
+                ->where('metrics.warehouses', 1)
+                ->has('recentSales')
+                ->has('recentPurchases')
+                ->has('recentMovements'));
+    }
+
+    public function test_workspace_operations_dashboard_cannot_cross_tenant_boundary(): void
+    {
+        [, , $workspace] = $this->business('فضای کاری محرمانه');
+        [$otherOwner, $otherTenant] = $this->business('مستأجر دیگر');
+
+        $this->actingAs($otherOwner)
+            ->withSession(['current_tenant_id' => $otherTenant->id])
+            ->get(route('workspaces.operations.dashboard', [
+                'workspace' => $workspace->id,
+            ]))
+            ->assertNotFound();
+    }
+
+    public function test_received_inventory_purchase_creates_supplier_payable_and_posts_inventory_value_to_ledger(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('فروشگاه بهای تمام‌شده');
+        app(CurrentTenant::class)->set($tenant);
+
+        $operations = app(SharedOperationsService::class);
+        $currency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->value('currency');
+
+        $supplierId = $operations->storeParty($workspace->id, $owner, [
+            'name' => 'تأمین‌کننده آزمون حسابداری',
+            'type' => 'supplier',
+        ]);
+        $productId = $operations->storeProduct($workspace->id, $owner, [
+            'idempotency_key' => 'store-cost-product-0001',
+            'sku' => 'COST-001',
+            'name' => 'کالای دارای بهای تمام‌شده',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->id, $owner, [
+            'code' => 'COST-WH',
+            'name' => 'انبار بهای تمام‌شده',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.operations.purchases.store', ['workspace' => $workspace->id]), [
+                'party_id' => $supplierId,
+                'warehouse_id' => $warehouseId,
+                'currency' => $currency,
+                'idempotency_key' => 'store-cost-purchase-order',
+                'items' => [[
+                    'product_id' => $productId,
+                    'quantity' => '4.0000',
+                    'unit_price' => '3.2500',
+                ]],
+            ])
+            ->assertRedirect();
+
+        $order = DB::table('operations_purchase_orders')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('idempotency_key', 'store-cost-purchase-order')
+            ->firstOrFail();
+        $orderItemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('purchase_order_id', $order->id)
+            ->value('id');
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.operations.purchases.receive', [
+                'workspace' => $workspace->id,
+                'order' => $order->id,
+            ]), [
+                'idempotency_key' => 'store-cost-purchase-receipt',
+                'items' => [['order_item_id' => $orderItemId, 'quantity' => '4.0000']],
+            ])
+            ->assertRedirect();
+
+        $receiptId = (int) DB::table('operations_purchase_receipts')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('idempotency_key', 'store-cost-purchase-receipt')
+            ->value('id');
+
+        $payable = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('purchase_receipt_id', $receiptId)
+            ->first();
+
+        $this->assertNotNull($payable);
+        $this->assertSame('draft', $payable->status);
+        $this->assertSame('13.0000', Decimal::add('0.0000', (string) $payable->total_amount));
+        $this->assertSame((string) $supplierId, (string) $payable->supplier_party_id);
+        $this->assertDatabaseHas('financial_payable_items', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'payable_id' => $payable->id,
+            'product_id' => $productId,
+            'quantity' => '4.0000',
+            'unit_price' => '3.2500',
+            'total_amount' => '13.0000',
+            'is_inventory' => true,
+        ]);
+
+        // Request middleware clears the tenant context after every HTTP request.
+        app(CurrentTenant::class)->set($tenant);
+        $documents = app(FinancialDocumentService::class);
+        $journalEntryId = $documents->postPayable($workspace->id, (int) $payable->id, $owner, []);
+        $replayedJournalEntryId = $documents->postPayable($workspace->id, (int) $payable->id, $owner, []);
+
+        $this->assertSame($journalEntryId, $replayedJournalEntryId);
+        $this->assertDatabaseHas('financial_payables', [
+            'id' => $payable->id,
+            'status' => 'open',
+            'journal_entry_id' => $journalEntryId,
+            'base_total' => '13.0000',
+        ]);
+
+        $inventoryAccountId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('code', '1200')
+            ->value('id');
+        $payablesAccountId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('code', '2000')
+            ->value('id');
+
+        $this->assertGreaterThan(0, $inventoryAccountId);
+        $this->assertGreaterThan(0, $payablesAccountId);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'ledger_entry_id' => $journalEntryId,
+            'chart_account_id' => $inventoryAccountId,
+            'side' => 'debit',
+            'amount' => '13.0000',
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'ledger_entry_id' => $journalEntryId,
+            'chart_account_id' => $payablesAccountId,
+            'side' => 'credit',
+            'amount' => '13.0000',
+        ]);
+        $this->assertSame(
+            1,
+            DB::table('ledger_entries')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('id', $journalEntryId)
+                ->count(),
+        );
+    }
+
     public function test_store_purchase_receipt_route_increases_workspace_stock(): void
     {
         [$owner, $tenant, $workspace] = $this->business();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->update(['currency' => 'USD']);
         app(CurrentTenant::class)->set($tenant);
 
         $operations = app(SharedOperationsService::class);
@@ -107,6 +311,31 @@ class StoreVerticalRoutesTest extends TestCase
         [$owner, $tenant, $workspace] = $this->business();
         app(CurrentTenant::class)->set($tenant);
 
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
+        $chartAccounts = collect(app(ChartOfAccounts::class)->ensure($workspace, $owner))
+            ->keyBy('code');
+        $mappingService = app(ManufacturingLedgerAccountMappingService::class);
+        foreach ([
+            ['inventory_asset', '1200', 'store-pos-inventory-map-0001'],
+            ['cost_of_goods_sold_expense', '5000', 'store-pos-cogs-map-000001'],
+        ] as [$role, $code, $idempotencyKey]) {
+            $account = $chartAccounts->get($code);
+            if (! $account) {
+                throw new \RuntimeException('Required POS chart account '.$code.' is missing.');
+            }
+
+            $mappingService->createRevision($workspace->getKey(), $owner, [
+                'mapping_role' => $role,
+                'chart_account_id' => (int) $account->id,
+                'reason' => 'Explicit POS inventory costing test mapping',
+                'idempotency_key' => $idempotencyKey,
+            ]);
+        }
+
         $operations = app(SharedOperationsService::class);
         $productId = $operations->storeProduct($workspace->id, $owner, [
             'idempotency_key' => 'store-pos-product-0001',
@@ -125,6 +354,8 @@ class StoreVerticalRoutesTest extends TestCase
             'warehouse_id' => $warehouseId,
             'direction' => 'in',
             'quantity' => '5.0000',
+            'unit_cost' => '2.0000',
+            'currency' => 'USD',
             'idempotency_key' => 'store-pos-opening-stock',
         ]);
 
@@ -165,6 +396,7 @@ class StoreVerticalRoutesTest extends TestCase
                 'payment_amount' => '20.0000',
                 'financial_account_id' => $account->id,
                 'category_id' => $incomeCategory->id,
+                'exchange_rate' => '1.0000',
             ])
             ->assertRedirect();
 
@@ -176,9 +408,12 @@ class StoreVerticalRoutesTest extends TestCase
             'id' => $postedOrder->ledger_entry_id,
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,
-            'type' => 'income',
+            'type' => 'journal',
             'amount' => '20.0000',
-            'currency' => 'USD',
+            'currency' => (string) DB::table('organizations')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->value('currency'),
         ]);
         $this->assertDatabaseHas('operations_stock_balances', [
             'tenant_id' => $tenant->id,
@@ -300,5 +535,327 @@ class StoreVerticalRoutesTest extends TestCase
                 ->where('workspace.id', $workspace->id)
                 ->where('section', 'catalog')
             );
+    }
+
+    public function test_store_customer_and_supplier_pages_filter_shared_parties_and_include_both_type(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('فهرست تفکیک‌شده طرف‌های تجاری');
+        app(CurrentTenant::class)->set($tenant);
+
+        $operations = app(SharedOperationsService::class);
+        $operations->storeParty($workspace->id, $owner, ['name' => 'A customer', 'type' => 'customer']);
+        $operations->storeParty($workspace->id, $owner, ['name' => 'B shared', 'type' => 'both']);
+        $operations->storeParty($workspace->id, $owner, ['name' => 'C supplier', 'type' => 'supplier']);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->get(route('workspaces.store.vertical', ['workspace' => $workspace->id, 'page' => 'customers']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('verticals/store/live/customers/index')
+                ->where('partyKind', 'customer')
+                ->has('records.parties.data', 2)
+                ->where('records.parties.data.0.type', 'customer')
+                ->where('records.parties.data.1.type', 'both'));
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->get(route('workspaces.store.vertical', ['workspace' => $workspace->id, 'page' => 'suppliers']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('verticals/store/live/suppliers/index')
+                ->where('partyKind', 'supplier')
+                ->has('records.parties.data', 2)
+                ->where('records.parties.data.0.type', 'both')
+                ->where('records.parties.data.1.type', 'supplier'));
+    }
+
+    public function test_store_customer_filter_is_applied_before_pagination_and_search_stays_server_side(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('فیلتر سروری مشتریان');
+        app(CurrentTenant::class)->set($tenant);
+
+        $operations = app(SharedOperationsService::class);
+        for ($index = 1; $index <= 25; $index++) {
+            $operations->storeParty($workspace->id, $owner, [
+                'name' => sprintf('A supplier %02d', $index),
+                'type' => 'supplier',
+            ]);
+        }
+        $operations->storeParty($workspace->id, $owner, [
+            'name' => 'Z customer match',
+            'type' => 'customer',
+        ]);
+        $operations->storeParty($workspace->id, $owner, [
+            'name' => 'ZZ shared match',
+            'type' => 'both',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->get(route('workspaces.store.vertical', [
+                'workspace' => $workspace->id,
+                'page' => 'customers',
+                'search' => 'match',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('partyKind', 'customer')
+                ->where('filters.search', 'match')
+                ->has('records.parties.data', 2)
+                ->where('records.parties.total', 2)
+                ->where('records.parties.data.0.type', 'customer')
+                ->where('records.parties.data.1.type', 'both'));
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->get(route('workspaces.store.vertical', [
+                'workspace' => $workspace->id,
+                'page' => 'suppliers',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('partyKind', 'supplier')
+                ->where('filters.search', '')
+                ->has('records.parties.data', 20)
+                ->where('records.parties.total', 26)
+                ->where('records.parties.current_page', 1));
+    }
+
+    public function test_store_party_update_is_workspace_scoped_authorized_and_audited(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('فروشگاه ویرایش طرف تجاری');
+        app(CurrentTenant::class)->set($tenant);
+        $partyId = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
+            'name' => 'مشتری اولیه',
+            'code' => 'CUST-001',
+            'type' => 'customer',
+            'phone' => '09120000000',
+            'email' => 'old@example.test',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->patch(route('workspaces.operations.parties.update', [
+                'workspace' => $workspace->id,
+                'party' => $partyId,
+            ]), [
+                'name' => 'مشتری به‌روزشده',
+                'code' => 'CUST-002',
+                'type' => 'both',
+                'phone' => '09121111111',
+                'email' => 'new@example.test',
+                'expected_revision' => 1,
+                'idempotency_key' => 'party-update-request-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        // Replaying the same request must not increment the revision or append
+        // a second immutable history event.
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->patch(route('workspaces.operations.parties.update', [
+                'workspace' => $workspace->id,
+                'party' => $partyId,
+            ]), [
+                'name' => 'مشتری به‌روزشده',
+                'code' => 'CUST-002',
+                'type' => 'both',
+                'phone' => '09121111111',
+                'email' => 'new@example.test',
+                'expected_revision' => 1,
+                'idempotency_key' => 'party-update-request-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('operations_parties', [
+            'id' => $partyId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'name' => 'مشتری به‌روزشده',
+            'code' => 'CUST-002',
+            'type' => 'both',
+            'phone' => '09121111111',
+            'email' => 'new@example.test',
+            'revision' => 2,
+        ]);
+        $this->assertDatabaseCount('operations_party_events', 1);
+        $this->assertDatabaseHas('operations_party_events', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'party_id' => $partyId,
+            'event_key' => 'party_updated',
+            'from_revision' => 1,
+            'to_revision' => 2,
+            'idempotency_key' => 'party-update-request-0001',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->patch(route('workspaces.operations.parties.update', [
+                'workspace' => $workspace->id,
+                'party' => $partyId,
+            ]), [
+                'name' => 'تغییر با نسخه قدیمی',
+                'code' => 'CUST-STALE',
+                'type' => 'customer',
+                'expected_revision' => 1,
+                'idempotency_key' => 'party-stale-request-0001',
+            ])
+            ->assertSessionHasErrors('expected_revision');
+
+        $this->assertDatabaseHas('operations_parties', [
+            'id' => $partyId,
+            'name' => 'مشتری به‌روزشده',
+            'code' => 'CUST-002',
+            'revision' => 2,
+        ]);
+
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'event_key' => 'operations.party.updated',
+            'subject_type' => 'operations_party',
+            'subject_id' => $partyId,
+        ]);
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->id, ['role' => 'member']);
+        $workspace->users()->attach($member->id, [
+            'tenant_id' => $tenant->id,
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $this->actingAs($member)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->patch(route('workspaces.operations.parties.update', [
+                'workspace' => $workspace->id,
+                'party' => $partyId,
+            ]), [
+                'name' => 'تغییر غیرمجاز',
+                'type' => 'supplier',
+                'expected_revision' => 2,
+                'idempotency_key' => 'party-denied-request-0001',
+            ])
+            ->assertForbidden();
+
+        [$foreignOwner, $foreignTenant, $foreignWorkspace] = $this->business('فروشگاه خارجی');
+        app(CurrentTenant::class)->set($foreignTenant);
+        $foreignPartyId = app(SharedOperationsService::class)->storeParty($foreignWorkspace->id, $foreignOwner, [
+            'name' => 'طرف فضای کاری خارجی',
+            'type' => 'supplier',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->patch(route('workspaces.operations.parties.update', [
+                'workspace' => $workspace->id,
+                'party' => $foreignPartyId,
+            ]), [
+                'name' => 'تغییر بین فضای کاری',
+                'type' => 'supplier',
+                'expected_revision' => 1,
+                'idempotency_key' => 'party-foreign-request-0001',
+            ])
+            ->assertNotFound();
+    }
+
+    public function test_branch_scoped_store_member_cannot_read_or_update_workspace_party_directory(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('فروشگاه محدود به شعبه');
+        app(CurrentTenant::class)->set($tenant);
+
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه محدود',
+            'code' => 'LIMITED',
+            'is_main' => true,
+            'status' => 'active',
+        ]);
+        $partyId = app(SharedOperationsService::class)->storeParty($workspace->id, $owner, [
+            'name' => 'مشتری محرمانه Workspace',
+            'type' => 'customer',
+        ]);
+
+        $branchMember = User::factory()->create();
+        $tenant->users()->attach($branchMember->id, ['role' => 'member']);
+        $workspace->users()->attach($branchMember->id, [
+            'tenant_id' => $tenant->id,
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add($branch, $owner, (int) $branchMember->id, 'branch_manager');
+
+        $this->actingAs($branchMember)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->get(route('workspaces.store.vertical', [
+                'workspace' => $workspace->id,
+                'page' => 'customers',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('partyKind', 'customer')
+                ->has('records.parties.data', 0)
+                ->where('records.parties.total', 0));
+
+        $this->actingAs($branchMember)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->patch(route('workspaces.operations.parties.update', [
+                'workspace' => $workspace->id,
+                'party' => $partyId,
+            ]), [
+                'name' => 'تغییر غیرمجاز از شعبه',
+                'type' => 'supplier',
+                'expected_revision' => 1,
+                'idempotency_key' => 'party-branch-denied-0001',
+            ])
+            ->assertForbidden();
+    }
+
+    public function test_first_store_product_can_register_with_a_new_unit_without_prior_unit_setup(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('فروشگاه بدون واحد اولیه');
+
+        $this->assertDatabaseCount('operations_units', 0);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->id])
+            ->post(route('workspaces.operations.products.store', [
+                'workspace' => $workspace->id,
+            ]), [
+                'sku' => 'FIRST-UNIT-001',
+                'name' => 'اولین کالای فروشگاه',
+                'type' => 'product',
+                'unit' => 'عدد',
+                'track_inventory' => true,
+                'idempotency_key' => 'first-product-with-unit-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $unit = DB::table('operations_units')
+            ->where('tenant_id', $tenant->id)
+            ->where('workspace_id', $workspace->id)
+            ->where('name', 'عدد')
+            ->firstOrFail();
+
+        $this->assertSame('active', $unit->status);
+        $this->assertStringStartsWith('legacy-', $unit->code);
+        $this->assertDatabaseHas('operations_products', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'sku' => 'FIRST-UNIT-001',
+            'name' => 'اولین کالای فروشگاه',
+            'unit_id' => $unit->id,
+            'type' => 'product',
+            'track_inventory' => true,
+        ]);
+        $this->assertDatabaseHas('operations_product_catalog_events', [
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'event_key' => 'product_created',
+            'idempotency_key' => 'first-product-with-unit-0001',
+        ]);
     }
 }

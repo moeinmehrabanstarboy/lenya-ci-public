@@ -45,6 +45,26 @@ Same resolution as `allows`, but throws an authorization exception when the feat
 
 The Workspace quota counts all business Workspaces, including archived Workspaces. Downgrades never delete or transfer data. Workspaces beyond the quota remain visible but become read-only; a later upgrade can restore write access according to the deterministic ordering.
 
+### Per-Workspace member and branch quotas
+
+The approved plan limits are stored separately in \`plan_quotas\`; they are not inferred from frontend labels or editable JSON supplied by a request.
+
+| Plan code | Active Workspace members | Branches |
+|---|---:|---:|
+| \`personal\` (A) | 3 | 1 |
+| \`business\` (B) | 10 | 3 |
+| \`growth\` (C) | 1,000 | 10 |
+
+Both limits are per Business Workspace, not shared across every Workspace in a Tenant.
+
+- The member count includes the Workspace owner and all active \`workspace_user\` memberships. Inactive memberships do not consume a seat. Pending invitations do not reserve seats; invitation acceptance re-checks the quota under the Workspace and Subscription locks.
+- All Branch rows count toward the branch quota, including inactive Branches. Deactivating a Branch cannot be used to bypass the limit.
+- Member additions, invitation acceptance and Branch creation run inside a transaction after locking the target Workspace and active Subscription. Concurrent requests therefore serialize their quota checks.
+- Lowering a plan does not delete members, branches or business data. New additions are blocked when the Workspace is outside the plan's writable set or its applicable quota is full. Owners can still reduce access and revoke pending invitations.
+- Direct quota-row insert/update/delete operations are protected while a plan has an active subscriber. Changing quotas for an active plan requires an explicit, reviewed plan-change process rather than an ordinary application write.
+
+**Plan A compatibility note:** the existing \`personal\` plan still has \`business_workspaces.limit = 0\` and is personal-finance-only. Its 3-member/1-Branch quota values are configured, but they do not enable a Business Workspace. If Plan A is intended to include one Business Workspace, that is a separate product entitlement change and must be approved explicitly; the quotas alone must not silently change the plan's product scope.
+
 ## Plan definition integrity
 
 - Plans with active subscribers cannot have their semantic definition changed.

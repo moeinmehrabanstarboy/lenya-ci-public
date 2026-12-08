@@ -1,37 +1,37 @@
 <?php
 
-use App\Http\Controllers\LandingController;
-use App\Http\Controllers\PersonalFinance\ShowPersonalFinanceDashboardController;
-use App\Http\Controllers\PersonalFinance\PersonalFinanceAccountController;
-use App\Http\Controllers\PersonalFinance\PersonalFinanceTransactionController;
-use App\Http\Controllers\PersonalFinance\PersonalFinanceBudgetController;
-use App\Http\Controllers\PersonalFinance\PersonalFinanceSavingGoalController;
-use App\Http\Controllers\PersonalFinance\PersonalFinanceReportController;
-use App\Http\Controllers\PersonalFinance\PersonalFinanceCalendarController;
 use App\Http\Controllers\Invitations\WorkspaceInvitationController;
+use App\Http\Controllers\LandingController;
+use App\Http\Controllers\PersonalFinance\PersonalFinanceAccountController;
+use App\Http\Controllers\PersonalFinance\PersonalFinanceBudgetController;
+use App\Http\Controllers\PersonalFinance\PersonalFinanceCalendarController;
+use App\Http\Controllers\PersonalFinance\PersonalFinanceReportController;
+use App\Http\Controllers\PersonalFinance\PersonalFinanceSavingGoalController;
+use App\Http\Controllers\PersonalFinance\PersonalFinanceTransactionController;
+use App\Http\Controllers\PersonalFinance\ShowPersonalFinanceDashboardController;
 use App\Http\Controllers\Plans\ShowPlansController;
 use App\Http\Controllers\Subscriptions\ShowCurrentSubscriptionController;
 use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
-use App\Http\Controllers\Workspaces\SwitchCurrentWorkspaceController;
-use App\Http\Controllers\Workspaces\CreateBusinessWorkspaceController;
-use App\Http\Controllers\Workspaces\DeleteBranchController;
 use App\Http\Controllers\Workspaces\BranchMembersController;
 use App\Http\Controllers\Workspaces\BranchOperationTransferController;
+use App\Http\Controllers\Workspaces\CreateBusinessWorkspaceController;
+use App\Http\Controllers\Workspaces\DeleteBranchController;
 use App\Http\Controllers\Workspaces\OrganizationBranchReportController;
-use App\Http\Controllers\Workspaces\StoreBranchController;
 use App\Http\Controllers\Workspaces\ShowWorkspaceBranchesController;
+use App\Http\Controllers\Workspaces\ShowWorkspaceOrganizationController;
+use App\Http\Controllers\Workspaces\StoreBranchController;
 use App\Http\Controllers\Workspaces\StoreBusinessWorkspaceController;
+use App\Http\Controllers\Workspaces\SwitchCurrentWorkspaceController;
 use App\Http\Controllers\Workspaces\UpdateBranchController;
 use App\Http\Controllers\Workspaces\UpdateOrganizationController;
-use App\Http\Controllers\Workspaces\ShowWorkspaceOrganizationController;
-use App\Http\Controllers\Workspaces\WorkspaceMembersController;
-use App\Http\Controllers\Workspaces\WorkspaceFinancialAccountController;
-use App\Http\Controllers\Workspaces\WorkspaceLedgerController;
-use App\Http\Controllers\Workspaces\WorkspaceFinancialReportController;
 use App\Http\Controllers\Workspaces\WorkspaceBudgetController;
-use App\Http\Controllers\Workspaces\WorkspaceSettingsController;
+use App\Http\Controllers\Workspaces\WorkspaceFinancialAccountController;
+use App\Http\Controllers\Workspaces\WorkspaceFinancialReportController;
+use App\Http\Controllers\Workspaces\WorkspaceLedgerController;
+use App\Http\Controllers\Workspaces\WorkspaceMembersController;
 use App\Http\Controllers\Workspaces\WorkspaceOwnershipTransferController;
+use App\Http\Controllers\Workspaces\WorkspaceSettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
@@ -168,6 +168,18 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::post('/workspaces/{workspace}/members', [WorkspaceMembersController::class, 'store'])
         ->middleware('throttle:5,1')
         ->name('workspaces.members.store');
+    Route::post('/workspaces/{workspace}/roles', [WorkspaceMembersController::class, 'storeRole'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.roles.store');
+    Route::delete('/workspaces/{workspace}/roles/{roleKey}', [WorkspaceMembersController::class, 'destroyRole'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.roles.destroy');
+    Route::post('/workspaces/{workspace}/roles', [WorkspaceMembersController::class, 'storeRole'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.roles.store');
+    Route::delete('/workspaces/{workspace}/roles/{roleKey}', [WorkspaceMembersController::class, 'destroyRole'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.roles.destroy');
     Route::delete('/workspaces/{workspace}/invitations/{invitation}', [WorkspaceMembersController::class, 'revokeInvitation'])
         ->middleware('throttle:10,1')
         ->name('workspaces.invitations.destroy');
@@ -195,6 +207,10 @@ require __DIR__.'/operations.php';
 
 require __DIR__.'/business-finance.php';
 
+require __DIR__.'/advanced-finance.php';
+
+require __DIR__.'/payroll.php';
+
 require __DIR__.'/store-catalog.php';
 
 require __DIR__.'/hospitality.php';
@@ -206,3 +222,17 @@ require __DIR__.'/restaurant.php';
 require __DIR__.'/gaming.php';
 
 require __DIR__.'/settings.php';
+
+require __DIR__.'/payments.php';
+require __DIR__.'/manufacturing.php';
+require __DIR__.'/projects.php';
+
+require __DIR__.'/loyalty.php';
+
+require __DIR__.'/api-tokens.php';
+
+require __DIR__.'/sms.php';
+
+require __DIR__.'/data-exchange.php';
+
+require __DIR__.'/webhooks.php';

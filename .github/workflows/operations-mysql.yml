@@ -1,4 +1,9 @@
 name: operations-mysql
+# Validate MySQL 8.4 on every development push.
+# Revalidate MySQL 8.4 after IRR payment expectation correction.
+# Fresh MySQL 8.4 run after final billing and gaming corrections.
+# Re-run MySQL 8.4 feature validation after the final billing corrections.
+# Keep the validation branch in the MySQL 8.4 push matrix.
 
 on:
   pull_request:
@@ -18,6 +23,9 @@ on:
   push:
     branches:
       - main
+      - development
+      - assistant-3-customer-data-integrations
+      - 'verify/**'
     paths:
       - 'app/**'
       - 'bootstrap/**'
@@ -86,3 +94,9 @@ jobs:
 
       - name: Run complete Laravel suite against MySQL 8.4
         run: php artisan test
+
+      - name: Verify latest MySQL migrations roll back and reapply
+        if: always()
+        run: |
+          php artisan migrate:rollback --step=3 --force
+          php artisan migrate --force

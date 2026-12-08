@@ -1,73 +1,440 @@
-import { Head } from '@inertiajs/react';
-import { Activity, AlertTriangle, ArrowDownLeft, ArrowUpLeft, ClipboardList, Package, ShoppingCart, Wallet } from 'lucide-react';
-
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Head, Link, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 import {
-    DataTable, MetricCard, OperationsShell, SamplePageNote, StatusBadge,
-    sampleAmount, samplePurchases, sampleSales,
-} from '@/components/workspaces/operations/operations-kit';
+    Activity,
+    ArrowDownUp,
+    Award,
+    Boxes,
+    ClipboardList,
+    Code2,
+    MessageSquareText,
+    Package,
+    ShoppingBag,
+    ShoppingCart,
+    Webhook,
+} from 'lucide-react';
 
-const waitingOrders = [
-    { id: 'SO-5104', customer: 'مشتری نمونه ۴', items: 2, status: 'در انتظار' },
-    { id: 'SO-5105', customer: 'مشتری نمونه ۵', items: 1, status: 'در انتظار' },
-    { id: 'SO-5106', customer: 'مشتری نمونه ۶', items: 4, status: 'ثبت‌شده' },
-];
-const lowStock = [
-    { id: 'SKU-1003', name: 'کالای نمونه B', warehouse: 'انبار مرکزی', quantity: 4 },
-    { id: 'SKU-1010', name: 'قطعه نمونه D', warehouse: 'انبار شعبه ۱', quantity: 2 },
-];
+import { Badge } from '@/components/ui/badge';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+
+type DashboardOrder = {
+    id: number;
+    party_name?: string | null;
+    status?: string;
+    created_at?: string | null;
+};
+
+type DashboardMovement = {
+    id: number;
+    product_name?: string | null;
+    warehouse_name?: string | null;
+    created_at?: string | null;
+};
+
+type PageProps = {
+    workspace: { id: number; name: string; currency: string };
+    canManage: boolean;
+    canManageInventory: boolean;
+    canManageCustomerModules: boolean;
+    canViewApiTokens: boolean;
+    metrics: {
+        products: number;
+        warehouses: number;
+        stockLines: number;
+        salesOrders: number;
+        purchaseOrders: number;
+    };
+    recentSales: DashboardOrder[];
+    recentPurchases: DashboardOrder[];
+    recentMovements: DashboardMovement[];
+};
+
+const statusLabels: Record<string, string> = {
+    draft: 'پیش‌نویس',
+    submitted: 'ثبت‌شده',
+    posted: 'نهایی‌شده',
+    received: 'دریافت‌شده',
+    partially_received: 'دریافت ناقص',
+    completed: 'تکمیل‌شده',
+    cancelled: 'لغوشده',
+};
+
+const formatDate = (value?: string | null) =>
+    value ? new Date(value).toLocaleString('fa-IR') : '—';
+
+function MetricCard({
+    title,
+    value,
+    detail,
+    icon,
+}: {
+    title: string;
+    value: number;
+    detail: string;
+    icon: ReactNode;
+}) {
+    return (
+        <Card>
+            <CardContent className="flex items-start justify-between gap-3 p-4 sm:p-5">
+                <div className="min-w-0">
+                    <p className="text-sm text-muted-foreground">{title}</p>
+                    <p className="mt-2 text-2xl font-bold tabular-nums">
+                        {value.toLocaleString('fa-IR')}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                        {detail}
+                    </p>
+                </div>
+                <span className="rounded-xl bg-primary/10 p-2.5 text-primary">
+                    {icon}
+                </span>
+            </CardContent>
+        </Card>
+    );
+}
+
+function OrderList({
+    title,
+    description,
+    rows,
+}: {
+    title: string;
+    description: string;
+    rows: DashboardOrder[];
+}) {
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>{title}</CardTitle>
+                <CardDescription>{description}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+                {rows.length === 0 ? (
+                    <p className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground">
+                        هنوز سفارشی ثبت نشده است.
+                    </p>
+                ) : (
+                    rows.map((order) => (
+                        <div
+                            key={order.id}
+                            className="flex flex-wrap items-center justify-between gap-3 border-b pb-3 last:border-0 last:pb-0"
+                        >
+                            <div className="min-w-0">
+                                <p className="font-medium">
+                                    سفارش #{order.id.toLocaleString('fa-IR')}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                    {order.party_name || 'بدون طرف حساب'} ·{' '}
+                                    {formatDate(order.created_at)}
+                                </p>
+                            </div>
+                            <Badge
+                                variant={
+                                    order.status === 'cancelled'
+                                        ? 'destructive'
+                                        : 'secondary'
+                                }
+                            >
+                                {statusLabels[order.status ?? ''] ??
+                                    order.status ??
+                                    'نامشخص'}
+                            </Badge>
+                        </div>
+                    ))
+                )}
+            </CardContent>
+        </Card>
+    );
+}
 
 export default function OperationsDashboard() {
+    const props = usePage().props as unknown as PageProps;
+    const {
+        workspace,
+        metrics,
+        recentSales,
+        recentPurchases,
+        recentMovements,
+    } = props;
+    const workspaceBase = '/workspaces/' + workspace.id;
+    const base = workspaceBase + '/operations';
+
+    const shortcuts = [
+        {
+            title: 'کالا و خدمات',
+            detail: 'مدیریت کاتالوگ و واحدها',
+            href: base + '/catalog',
+            icon: <Package className="size-5" />,
+        },
+        {
+            title: 'موجودی انبار',
+            detail: 'موجودی، گردش و انتقال‌ها',
+            href: base + '/inventory',
+            icon: <Boxes className="size-5" />,
+        },
+        {
+            title: 'خرید',
+            detail: 'سفارش‌ها و دریافت خرید',
+            href: base + '/purchasing',
+            icon: <ShoppingCart className="size-5" />,
+        },
+        {
+            title: 'فروش',
+            detail: 'سفارش‌ها و برگشت فروش',
+            href: base + '/sales',
+            icon: <ShoppingBag className="size-5" />,
+        },
+        {
+            title: 'فروش سریع',
+            detail: 'ثبت فروش و دریافت وجه',
+            href: base + '/pos',
+            icon: <Activity className="size-5" />,
+        },
+        {
+            title: 'طرف حساب‌ها',
+            detail: 'مشتریان و تأمین‌کنندگان',
+            href: base + '/parties',
+            icon: <ClipboardList className="size-5" />,
+        },
+    ];
+
+    const integrationShortcuts = [
+        {
+            title: 'باشگاه مشتریان',
+            detail: 'مدیریت امتیازها، سطح‌ها و پاداش‌ها',
+            available: props.canManageCustomerModules,
+            href: workspaceBase + '/loyalty',
+            icon: <Award className="size-5" />,
+        },
+        {
+            title: 'پیامک',
+            detail: 'قالب‌ها، رضایت و گزارش ارسال',
+            available: props.canManageCustomerModules,
+            href: workspaceBase + '/sms',
+            icon: <MessageSquareText className="size-5" />,
+        },
+        {
+            title: 'وب‌هوک‌ها',
+            detail: 'اتصال امن سرویس‌های بیرونی',
+            available: props.canManageCustomerModules,
+            href: workspaceBase + '/webhooks',
+            icon: <Webhook className="size-5" />,
+        },
+        {
+            title: 'تبادل داده',
+            detail: 'ورود و خروج فایل‌های CSV و XLSX',
+            available: props.canManageCustomerModules,
+            href: workspaceBase + '/data-exchange',
+            icon: <ArrowDownUp className="size-5" />,
+        },
+        {
+            title: 'توکن‌های API',
+            detail: 'مدیریت دسترسی برنامه‌های متصل',
+            available: props.canViewApiTokens,
+            href: workspaceBase + '/api-tokens',
+            icon: <Code2 className="size-5" />,
+        },
+    ];
+
     return (
         <>
-            <Head title="عملیات مشترک" />
-            <OperationsShell active="index" title="نمای کلی عملیات" description="تصویر روزانه فعالیت‌های نمونه، صف‌های کاری و میانبرهای عملیاتی مشترک.">
-                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    <MetricCard title="سفارش‌های در انتظار" value="۸" hint="نمونه · نیازمند پیگیری" icon={<ClipboardList className="size-5" />} tone="warning" />
-                    <MetricCard title="هشدارهای موجودی" value="۲" hint="در دو محل نگهداری نمونه" icon={<AlertTriangle className="size-5" />} tone="warning" />
-                    <MetricCard title="خریدهای امروز" value={samplePurchases.filter((item) => item.date === 'امروز').length} hint="پیش‌نویس و دریافت نمایشی" icon={<ShoppingCart className="size-5" />} />
-                    <MetricCard title="شیفت‌های باز" value="۱" hint="صندوق نمونه · بدون وجه واقعی" icon={<Wallet className="size-5" />} />
+            <Head title="نمای کلی عملیات" />
+            <div
+                dir="rtl"
+                className="mx-auto max-w-7xl min-w-0 space-y-6 pb-10"
+            >
+                <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                    <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h1 className="text-2xl font-bold tracking-tight">
+                                نمای کلی عملیات
+                            </h1>
+                            <Badge variant="secondary">
+                                {props.canManage
+                                    ? 'دسترسی مدیریت'
+                                    : 'فقط مشاهده'}
+                            </Badge>
+                            {props.canManageInventory && (
+                                <Badge variant="outline">مدیریت موجودی</Badge>
+                            )}
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                            {workspace.name} · داده‌های واقعی فضای کاری با رعایت
+                            دسترسی شعب
+                        </p>
+                    </div>
+                    <Badge variant="outline">
+                        اتصال زنده به عملیات Workspace
+                    </Badge>
+                </header>
+
+                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                    <MetricCard
+                        title="کالا و خدمات"
+                        value={metrics.products}
+                        detail="تعداد رکوردهای کاتالوگ"
+                        icon={<Package className="size-5" />}
+                    />
+                    <MetricCard
+                        title="انبارها"
+                        value={metrics.warehouses}
+                        detail="انبارهای قابل مشاهده"
+                        icon={<Boxes className="size-5" />}
+                    />
+                    <MetricCard
+                        title="ردیف‌های موجودی"
+                        value={metrics.stockLines}
+                        detail="رکوردهای دارای موجودی"
+                        icon={<Activity className="size-5" />}
+                    />
+                    <MetricCard
+                        title="سفارش‌های فروش"
+                        value={metrics.salesOrders}
+                        detail="در محدوده دسترسی شما"
+                        icon={<ShoppingBag className="size-5" />}
+                    />
+                    <MetricCard
+                        title="سفارش‌های خرید"
+                        value={metrics.purchaseOrders}
+                        detail="در محدوده دسترسی شما"
+                        icon={<ShoppingCart className="size-5" />}
+                    />
                 </section>
 
-                <section className="grid gap-4 xl:grid-cols-3">
-                    <Card className="xl:col-span-2">
-                        <CardHeader><CardTitle>صف سفارش‌ها</CardTitle><CardDescription>نمونه کارهای امروز برای بررسی و پیگیری</CardDescription></CardHeader>
-                        <CardContent><DataTable rows={waitingOrders} columns={[
-                            { key: 'id', label: 'شناسه' }, { key: 'customer', label: 'مشتری' },
-                            { key: 'items', label: 'اقلام' }, { key: 'status', label: 'وضعیت', render: (row) => <StatusBadge status={String(row.status)} /> },
-                        ]} /></CardContent>
-                    </Card>
+                <section className="grid gap-4 xl:grid-cols-2">
+                    <OrderList
+                        title="فروش‌های اخیر"
+                        description="آخرین سفارش‌های فروش قابل مشاهده"
+                        rows={recentSales}
+                    />
+                    <OrderList
+                        title="خریدهای اخیر"
+                        description="آخرین سفارش‌های خرید قابل مشاهده"
+                        rows={recentPurchases}
+                    />
+                </section>
+
+                <section className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
                     <Card>
-                        <CardHeader><CardTitle>هشدار موجودی کم</CardTitle><CardDescription>نیازمند بررسی در محیط واقعی پس از اتصال</CardDescription></CardHeader>
-                        <CardContent className="space-y-4">
-                            {lowStock.map((item) => <div key={item.id} className="flex items-start justify-between gap-3 border-b pb-3 last:border-0"><div><p className="text-sm font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{item.id} · {item.warehouse}</p></div><StatusBadge status="کمبود" /></div>)}
+                        <CardHeader>
+                            <CardTitle>گردش‌های اخیر موجودی</CardTitle>
+                            <CardDescription>
+                                آخرین رویدادهای ثبت‌شده در انبارهای قابل مشاهده
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                            {recentMovements.length === 0 ? (
+                                <p className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground">
+                                    هنوز گردش موجودی ثبت نشده است.
+                                </p>
+                            ) : (
+                                recentMovements.map((movement) => (
+                                    <div
+                                        key={movement.id}
+                                        className="flex flex-wrap items-center justify-between gap-3 border-b pb-3 last:border-0 last:pb-0"
+                                    >
+                                        <div>
+                                            <p className="text-sm font-medium">
+                                                {movement.product_name ||
+                                                    'کالای نامشخص'}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {movement.warehouse_name ||
+                                                    'انبار نامشخص'}{' '}
+                                                · #{movement.id}
+                                            </p>
+                                        </div>
+                                        <time className="text-xs text-muted-foreground">
+                                            {formatDate(movement.created_at)}
+                                        </time>
+                                    </div>
+                                ))
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>دسترسی سریع</CardTitle>
+                            <CardDescription>
+                                رفتن به گردش‌کارهای عملیاتی متصل به Workspace
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+                            {shortcuts.map((item) => (
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    className="flex items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                >
+                                    <span className="rounded-lg bg-primary/10 p-2 text-primary">
+                                        {item.icon}
+                                    </span>
+                                    <span className="min-w-0">
+                                        <span className="block text-sm font-medium">
+                                            {item.title}
+                                        </span>
+                                        <span className="block text-xs text-muted-foreground">
+                                            {item.detail}
+                                        </span>
+                                    </span>
+                                </Link>
+                            ))}
                         </CardContent>
                     </Card>
                 </section>
 
-                <section className="grid gap-4 lg:grid-cols-2">
-                    <Card>
-                        <CardHeader><CardTitle>خریدهای اخیر</CardTitle></CardHeader>
-                        <CardContent><div className="space-y-3">{samplePurchases.slice(0, 3).map((item) => <div key={item.id} className="flex items-center justify-between gap-3"><div><p className="text-sm font-medium">{item.id} · {item.supplier}</p><p className="text-xs text-muted-foreground">{item.date} · {item.items} قلم</p></div><span className="text-sm tabular-nums">{sampleAmount(item.total)}</span></div>)}</div></CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader><CardTitle>فروش‌های اخیر</CardTitle></CardHeader>
-                        <CardContent><div className="space-y-3">{sampleSales.slice(0, 3).map((item) => <div key={item.id} className="flex items-center justify-between gap-3"><div><p className="text-sm font-medium">{item.id} · {item.customer}</p><p className="text-xs text-muted-foreground">{item.date}</p></div><span className="text-sm tabular-nums">{sampleAmount(item.total)}</span></div>)}</div></CardContent>
-                    </Card>
-                </section>
+                {(props.canManageCustomerModules || props.canViewApiTokens) && (
+                    <section className="space-y-4">
+                        <div className="space-y-1">
+                            <h2 className="text-lg font-semibold">
+                                باشگاه مشتریان و یکپارچه‌سازی
+                            </h2>
+                            <p className="text-sm text-muted-foreground">
+                                ابزارهای مدیریتی و اتصال سیستم‌های بیرونی این
+                                فضای کاری
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                            {integrationShortcuts
+                                .filter((item) => item.available)
+                                .map((item) => (
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        className="flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    >
+                                        <span className="rounded-lg bg-primary/10 p-2.5 text-primary">
+                                            {item.icon}
+                                        </span>
+                                        <span className="min-w-0">
+                                            <span className="block text-sm font-medium">
+                                                {item.title}
+                                            </span>
+                                            <span className="mt-1 block text-xs text-muted-foreground">
+                                                {item.detail}
+                                            </span>
+                                        </span>
+                                    </Link>
+                                ))}
+                        </div>
+                    </section>
+                )}
 
-                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    {[
-                        { title: 'دریافت خرید', detail: 'مرور سفارش و ثبت دریافت نمونه', href: '/workspaces/operations/purchasing', icon: <ArrowDownLeft className="size-5" /> },
-                        { title: 'ثبت فروش نمونه', detail: 'بررسی فهرست و وضعیت فروش', href: '/workspaces/operations/sales', icon: <ArrowUpLeft className="size-5" /> },
-                        { title: 'فروش سریع', detail: 'سبد و پیش‌نمایش رسید', href: '/workspaces/operations/pos', icon: <Activity className="size-5" /> },
-                        { title: 'موجودی انبار', detail: 'گردش و جابه‌جایی نمونه', href: '/workspaces/operations/inventory', icon: <Package className="size-5" /> },
-                    ].map((item) => <a key={item.title} href={item.href} className="rounded-xl border bg-card p-4 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><div className="mb-3 inline-flex rounded-lg bg-primary/10 p-2 text-primary">{item.icon}</div><p className="font-semibold">{item.title}</p><p className="mt-1 text-xs text-muted-foreground">{item.detail}</p></a>)}
-                </section>
-                <Card><CardHeader><CardTitle>وضعیت صندوق و شیفت</CardTitle></CardHeader><CardContent className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-medium">شیفت SH-071 · کاربر نمونه ۱</p><p className="text-sm text-muted-foreground">باز از ساعت ۰۸:۰۰ · مبالغ صرفاً نمونه</p></div><StatusBadge status="باز" /></CardContent></Card>
-                <SamplePageNote />
-            </OperationsShell>
+                <p className="text-xs text-muted-foreground">
+                    آمار این صفحه فقط رکوردهای مجاز در Tenant، Workspace و شعب
+                    قابل دسترسی را نمایش می‌دهد؛ عملیات مالی و تغییرات وضعیت از
+                    صفحه تخصصی هر بخش انجام می‌شود.
+                </p>
+            </div>
         </>
     );
 }
+
 OperationsDashboard.layout = { breadcrumbs: [{ title: 'عملیات مشترک' }] };

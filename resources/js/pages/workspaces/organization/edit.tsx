@@ -25,13 +25,46 @@ type Organization = {
     postal_code: string | null;
     timezone: string | null;
     currency: string | null;
+    currency_precision: number;
+    rounding_mode: 'half_up' | 'half_even' | 'down' | 'up';
     status: string;
 };
 
 type Props = { workspace: { id: number; name: string }; organization: Organization };
 type OrganizationForm = Omit<Organization, 'id'>;
+type TextOrganizationField = Exclude<keyof OrganizationForm, 'currency_precision' | 'rounding_mode'>;
 
-const fields: { name: keyof OrganizationForm; label: string; type?: string; group: 'identity' | 'contact' | 'address' | 'locale'; required?: boolean; maxLength?: number }[] = [
+const businessTypeOptions = [
+    { value: 'retail', label: 'فروشگاه' },
+    { value: 'restaurant', label: 'رستوران' },
+    { value: 'cafe', label: 'کافه' },
+    { value: 'gaming_center', label: 'گیم‌نت' },
+    { value: 'hotel', label: 'هتل' },
+    { value: 'guest_house', label: 'اقامتگاه' },
+];
+const legacyBusinessTypeAliases: Record<string, string> = {
+    gaming: 'gaming_center',
+    game_net: 'gaming_center',
+    'game-net': 'gaming_center',
+    'گیم نت': 'gaming_center',
+    'گیم‌نت': 'gaming_center',
+    hospitality: 'hotel',
+    accommodation: 'hotel',
+    lodging: 'hotel',
+    resort: 'hotel',
+    hotel_guesthouse: 'hotel',
+    guesthouse: 'guest_house',
+    هتل: 'hotel',
+    اقامتگاه: 'guest_house',
+    'هتل و اقامتگاه': 'hotel',
+};
+
+function businessTypeLabel(value: string): string {
+    const canonical = legacyBusinessTypeAliases[value] ?? value;
+    return businessTypeOptions.find((option) => option.value === canonical)?.label ?? value;
+}
+
+const fields: { name: TextOrganizationField; label: string; type?: string; group: 'identity' | 'contact' | 'address' | 'locale'; required?: boolean; maxLength?: number }[] = [
     { name: 'name', label: 'نام سازمان', group: 'identity', required: true, maxLength: 150 },
     { name: 'legal_name', label: 'نام حقوقی', group: 'identity', maxLength: 200 },
     { name: 'business_type', label: 'نوع فعالیت', group: 'identity', required: true, maxLength: 50 },
@@ -65,6 +98,8 @@ export default function EditOrganization({ workspace, organization }: Props) {
         postal_code: organization.postal_code ?? '',
         timezone: organization.timezone ?? '',
         currency: organization.currency ?? '',
+        currency_precision: organization.currency_precision ?? 2,
+        rounding_mode: organization.rounding_mode ?? 'half_up',
         status: organization.status ?? 'active',
     });
 
@@ -87,15 +122,33 @@ export default function EditOrganization({ workspace, organization }: Props) {
         return fields.filter((field) => field.group === group).map((field) => (
             <div key={field.name} className="space-y-2">
                 <Label htmlFor={field.name}>{field.label}</Label>
-                <Input
-                    id={field.name}
-                    type={field.type ?? 'text'}
-                    required={field.required}
-                    maxLength={field.maxLength}
-                    value={form.data[field.name] ?? ''}
-                    onChange={(event) => form.setData(field.name, event.target.value)}
-                    aria-invalid={Boolean(form.errors[field.name])}
-                />
+                {field.name === 'business_type' ? (
+                    <select
+                        id={field.name}
+                        required={field.required}
+                        value={form.data.business_type ?? ''}
+                        onChange={(event) => form.setData('business_type', event.target.value)}
+                        aria-invalid={Boolean(form.errors.business_type)}
+                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    >
+                        {!businessTypeOptions.some((option) => option.value === form.data.business_type) && form.data.business_type && (
+                            <option value={form.data.business_type}>{businessTypeLabel(form.data.business_type) === form.data.business_type ? `نوع قدیمی: ${form.data.business_type}` : businessTypeLabel(form.data.business_type)}</option>
+                        )}
+                        {businessTypeOptions.map((option) => (
+                            <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
+                    </select>
+                ) : (
+                    <Input
+                        id={field.name}
+                        type={field.type ?? 'text'}
+                        required={field.required}
+                        maxLength={field.maxLength}
+                        value={form.data[field.name] ?? ''}
+                        onChange={(event) => form.setData(field.name, event.target.value)}
+                        aria-invalid={Boolean(form.errors[field.name])}
+                    />
+                )}
                 <InputError message={form.errors[field.name]} />
             </div>
         ));
@@ -135,8 +188,33 @@ export default function EditOrganization({ workspace, organization }: Props) {
                         </div>
                     </OrganizationSection>
 
-                    <OrganizationSection title="تنظیمات محلی" description="منطقه زمانی و واحد پول ذخیره‌شده برای این سازمان؛ بدون حدس‌زدن مقدار جدید.">
+                    <OrganizationSection title="تنظیمات محلی و سیاست پولی" description="منطقه زمانی، ارز مبنا، دقت اعشار و روش گردکردن اسناد مالی.">
                         <div className="grid gap-4 sm:grid-cols-2">{renderFields('locale')}</div>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="space-y-2">
+                                <Label htmlFor="currency_precision">تعداد رقم اعشار ارز</Label>
+                                <input id="currency_precision" type="number" min={0} max={4} step={1}
+                                    value={form.data.currency_precision}
+                                    onChange={(event) => form.setData('currency_precision', Number(event.target.value))}
+                                    aria-invalid={Boolean(form.errors.currency_precision)}
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm" />
+                                <InputError message={form.errors.currency_precision} />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="rounding_mode">روش گردکردن</Label>
+                                <select id="rounding_mode" value={form.data.rounding_mode}
+                                    onChange={(event) => form.setData('rounding_mode', event.target.value as OrganizationForm['rounding_mode'])}
+                                    aria-invalid={Boolean(form.errors.rounding_mode)}
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                                    <option value="half_up">نیم به بالا</option>
+                                    <option value="half_even">نیم به زوج</option>
+                                    <option value="down">به سمت صفر</option>
+                                    <option value="up">دور از صفر</option>
+                                </select>
+                                <InputError message={form.errors.rounding_mode} />
+                            </div>
+                        </div>
+                        <p className="text-xs leading-5 text-muted-foreground">تغییر این سیاست فقط روی اسناد جدید اثر می‌گذارد؛ نرخ و مقادیر اسناد ثبت‌شده تغییر نمی‌کنند.</p>
                     </OrganizationSection>
 
                     <OrganizationSection title="وضعیت سازمان" description="تغییر وضعیت با همان فیلد فعلی Backend انجام می‌شود.">
@@ -158,12 +236,14 @@ export default function EditOrganization({ workspace, organization }: Props) {
                             {[
                                 ['نام سازمان', form.data.name],
                                 ['نام حقوقی', form.data.legal_name],
-                                ['نوع فعالیت', form.data.business_type],
+                                ['نوع فعالیت', businessTypeLabel(form.data.business_type ?? '')],
                                 ['ایمیل', form.data.email],
                                 ['تلفن', form.data.phone],
                                 ['شهر', form.data.city],
                                 ['منطقه زمانی', form.data.timezone],
                                 ['واحد پول', form.data.currency],
+                                ['دقت ارز', String(form.data.currency_precision)],
+                                ['روش گردکردن', form.data.rounding_mode],
                                 ['وضعیت', form.data.status === 'active' ? 'فعال' : 'غیرفعال'],
                             ].map(([label, value]) => (
                                 <div key={label} className="rounded-lg bg-muted/50 p-3">

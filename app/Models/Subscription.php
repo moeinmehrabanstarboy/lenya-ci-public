@@ -13,9 +13,13 @@ class Subscription extends Model
     use HasTenantScope;
 
     public const STATUS_ACTIVE = 'active';
+
     public const STATUS_CANCELED = 'canceled';
+
     public const STATUS_EXPIRED = 'expired';
+
     public const STATUS_PAST_DUE = 'past_due';
+
     public const STATUS_SUSPENDED = 'suspended';
 
     protected static function booted(): void
@@ -33,6 +37,10 @@ class Subscription extends Model
         'tenant_id',
         'plan_id',
         'status',
+        'payment_provider',
+        'provider_subscription_id',
+        'provider_event_created_at',
+        'provider_event_id',
         'starts_at',
         'ends_at',
         'cancel_at_period_end',
@@ -46,6 +54,7 @@ class Subscription extends Model
             'ends_at' => 'datetime',
             'cancel_at_period_end' => 'boolean',
             'canceled_at' => 'datetime',
+            'provider_event_created_at' => 'datetime',
         ];
     }
 

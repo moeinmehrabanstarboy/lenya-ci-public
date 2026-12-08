@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\DB;
@@ -17,9 +18,9 @@ class CreateBranch
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspaceAuthorization $authorization,
+        private readonly EntitlementService $entitlements,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function execute(
         Workspace $workspace,
@@ -47,6 +48,7 @@ class CreateBranch
                 $tenant,
                 $user,
                 true,
+                'branches.manage',
             );
 
             $organization = Organization::query()
@@ -66,6 +68,8 @@ class CreateBranch
                     'workspace' => 'برای ایجاد شعبه جدید، ابتدا سازمان را فعال کنید.',
                 ]);
             }
+
+            $this->entitlements->assertCanCreateBranch($tenant, $lockedWorkspace);
 
             $hasMainBranch = Branch::query()
                 ->where('tenant_id', $tenant->getKey())

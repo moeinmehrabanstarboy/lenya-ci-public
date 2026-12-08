@@ -3,13 +3,14 @@
 namespace Tests\Unit\Workspaces;
 
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspacePermissionCatalog;
 use PHPUnit\Framework\TestCase;
 
 class WorkspacePermissionTest extends TestCase
 {
     public function test_owner_has_all_platform_workspace_permissions(): void
     {
-        $permissions = new WorkspacePermission();
+        $permissions = new WorkspacePermission;
 
         foreach ([
             'workspace.manage',
@@ -19,6 +20,7 @@ class WorkspacePermissionTest extends TestCase
             'operations.manage',
             'restaurant.manage',
             'gaming.manage',
+            'audit.view',
             'subscription.manage',
         ] as $permission) {
             $this->assertTrue($permissions->allows('owner', $permission), $permission);
@@ -27,20 +29,20 @@ class WorkspacePermissionTest extends TestCase
 
     public function test_manager_can_manage_day_to_day_modules_but_not_workspace_ownership(): void
     {
-        $permissions = new WorkspacePermission();
+        $permissions = new WorkspacePermission;
 
         foreach (['finance.manage', 'operations.manage', 'restaurant.manage', 'gaming.manage', 'reports.view'] as $permission) {
             $this->assertTrue($permissions->allows('manager', $permission), $permission);
         }
 
-        foreach (['workspace.manage', 'members.manage', 'branches.manage', 'subscription.manage'] as $permission) {
+        foreach (['workspace.manage', 'members.manage', 'branches.manage', 'subscription.manage', 'audit.view'] as $permission) {
             $this->assertFalse($permissions->allows('manager', $permission), $permission);
         }
     }
 
     public function test_member_is_read_only_for_operational_areas_and_cannot_access_financial_data(): void
     {
-        $permissions = new WorkspacePermission();
+        $permissions = new WorkspacePermission;
 
         $this->assertTrue($permissions->allows('member', 'workspace.view'));
         $this->assertTrue($permissions->allows('member', 'branches.view'));
@@ -53,9 +55,70 @@ class WorkspacePermissionTest extends TestCase
         }
     }
 
+    public function test_store_and_hospitality_permissions_are_module_specific(): void
+    {
+        $permissions = new WorkspacePermission;
+
+        foreach (['store.view', 'hospitality.view'] as $permission) {
+            $this->assertTrue($permissions->allows('member', $permission), $permission);
+        }
+
+        foreach (['store.manage', 'hospitality.manage', 'finance.view', 'members.manage'] as $permission) {
+            $this->assertFalse($permissions->allows('member', $permission), $permission);
+        }
+
+        foreach (['store.manage', 'hospitality.manage'] as $permission) {
+            $this->assertTrue($permissions->allows('manager', $permission), $permission);
+        }
+    }
+
+    public function test_custom_role_catalog_exposes_module_permissions_but_not_privileged_controls(): void
+    {
+        $catalog = new WorkspacePermissionCatalog;
+        $assignable = $catalog->assignableKeys();
+
+        foreach ([
+            'store.view',
+            'store.manage',
+            'hospitality.view',
+            'hospitality.manage',
+            'restaurant.manage',
+            'gaming.manage',
+            'finance.manage',
+            'operations.manage',
+        ] as $permission) {
+            $this->assertContains($permission, $assignable);
+        }
+
+        foreach (['workspace.manage', 'members.manage', 'subscription.manage', 'audit.view'] as $permission) {
+            $this->assertNotContains($permission, $assignable);
+        }
+    }
+
+    public function test_custom_manage_permissions_automatically_include_the_matching_read_permission(): void
+    {
+        $catalog = new WorkspacePermissionCatalog;
+
+        $normalized = $catalog->normalize([
+            'store.manage',
+            'finance.manage',
+            'branches.manage',
+            'hospitality.manage',
+        ]);
+
+        foreach ([
+            'store.view',
+            'finance.view',
+            'branches.view',
+            'hospitality.view',
+        ] as $readPermission) {
+            $this->assertContains($readPermission, $normalized);
+        }
+    }
+
     public function test_unknown_roles_fail_closed(): void
     {
-        $permissions = new WorkspacePermission();
+        $permissions = new WorkspacePermission;
 
         $this->assertSame([], $permissions->permissionsFor('custom'));
         $this->assertFalse($permissions->allows('custom', 'operations.view'));

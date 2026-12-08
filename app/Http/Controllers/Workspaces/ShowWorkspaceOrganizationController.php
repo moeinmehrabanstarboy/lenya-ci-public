@@ -40,7 +40,7 @@ class ShowWorkspaceOrganizationController extends Controller
                 'registration_number', 'tax_id', 'email', 'phone',
                 'website', 'country_code', 'province', 'city',
                 'address', 'postal_code', 'timezone', 'currency',
-                'status',
+                'currency_precision', 'rounding_mode', 'status',
             ]),
         ]);
     }

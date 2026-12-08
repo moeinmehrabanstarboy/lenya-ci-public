@@ -4,16 +4,21 @@ namespace App\Http\Controllers\Plans;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Services\Payments\VandarDirectDebitService;
 use App\Services\Subscriptions\EntitlementService;
+use App\Support\Plans\PlanPresentation;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class ShowPlansController extends Controller
 {
     public function __invoke(
         CurrentTenant $currentTenant,
         EntitlementService $entitlements,
+        VandarDirectDebitService $vandarDirectDebit,
     ): Response {
         $tenant = $currentTenant->require();
         $snapshot = $entitlements->snapshotForTenant($tenant);
@@ -21,33 +26,85 @@ class ShowPlansController extends Controller
             ? ($snapshot['subscription']['plan']['code'] ?? null)
             : null;
 
-        $plans = Plan::query()
+        $directDebitEnabled = config('services.vandar.direct_debit_enabled') === true
+            && config('services.vandar.tax_policy_confirmed') === true;
+        $vandarCheckoutEnabled = config('services.vandar.checkout_enabled') === true
+            && filled(config('services.vandar.api_key'))
+            && config('services.vandar.tax_policy_confirmed') === true;
+        $directDebitBanks = [];
+
+        if ($directDebitEnabled) {
+            try {
+                $directDebitBanks = $vandarDirectDebit->activeBanks();
+                $directDebitEnabled = $directDebitBanks !== [];
+            } catch (Throwable $exception) {
+                report($exception);
+                $directDebitEnabled = false;
+            }
+        }
+
+        $planRecords = Plan::query()
             ->where('is_active', true)
             ->with('entitlements')
             ->orderBy('level')
+            ->get();
+
+        $quotaDefinitions = DB::table('plan_quotas')
+            ->whereIn('plan_id', $planRecords->modelKeys())
             ->get()
-            ->map(function (Plan $plan): array {
+            ->groupBy('plan_id');
+
+        $plans = $planRecords
+            ->map(function (Plan $plan) use ($quotaDefinitions, $vandarCheckoutEnabled, $directDebitEnabled): array {
+                $presentation = PlanPresentation::resolve($plan);
+                $quotas = $quotaDefinitions->get($plan->getKey(), collect())->keyBy('quota_key');
                 $businessEntitlement = $plan->entitlements
                     ->firstWhere('feature_key', EntitlementService::QUOTA_BUSINESS_WORKSPACES)?->value ?? [];
-
                 $personalFinanceEntitlement = $plan->entitlements
                     ->firstWhere('feature_key', EntitlementService::FEATURE_PERSONAL_FINANCE)?->value ?? [];
+                $businessWorkspaceMode = ($businessEntitlement['mode'] ?? null) === 'multi'
+                    ? 'multi'
+                    : (((int) ($businessEntitlement['limit'] ?? 0)) > 0 ? 'limited' : 'none');
+                $isRialPlan = strtoupper((string) $plan->price_currency) === 'IRR';
+                $vandarMonthlyPurchasable = $vandarCheckoutEnabled
+                    && $isRialPlan
+                    && (int) $plan->price_amount >= 1000;
+                $vandarYearlyPurchasable = $vandarCheckoutEnabled
+                    && $isRialPlan
+                    && (int) $plan->yearly_price_amount >= 1000;
+                $directDebitPurchasable = $directDebitEnabled
+                    && $isRialPlan
+                    && (int) $plan->price_amount >= 1;
 
                 return [
                     'code' => $plan->code,
-                    'name' => $plan->name,
-                    'tagline' => $plan->tagline,
-                    'description' => $plan->description,
+                    'name' => $presentation['name'],
+                    'tagline' => $presentation['tagline'],
+                    'description' => $presentation['description'],
                     'level' => $plan->level,
+                    'monthlyPriceAmount' => $plan->price_amount,
+                    'yearlyPriceAmount' => $plan->yearly_price_amount,
+                    'priceCurrency' => strtoupper((string) ($plan->price_currency ?: 'IRR')),
+                    'purchasable' => $vandarMonthlyPurchasable,
+                    'yearlyPurchasable' => $vandarYearlyPurchasable,
+                    'directDebitPurchasable' => $directDebitPurchasable,
+                    'stripeMonthlyPurchasable' => config('services.stripe.checkout_enabled') === true
+                        && filled(config('services.stripe.secret')) && filled($plan->stripe_price_id),
+                    'stripeYearlyPurchasable' => config('services.stripe.checkout_enabled') === true
+                        && filled(config('services.stripe.secret'))
+                        && filled($plan->stripe_yearly_price_id)
+                        && (int) $plan->yearly_price_amount > 0,
                     'personalFinanceEnabled' => (bool) ($personalFinanceEntitlement['enabled'] ?? false),
-                    'businessWorkspaceMode' => ($businessEntitlement['mode'] ?? null) === 'multi'
-                        ? 'multi'
-                        : (((int) ($businessEntitlement['limit'] ?? 0)) > 0
-                            ? 'limited'
-                            : 'none'),
+                    'businessWorkspaceMode' => $businessWorkspaceMode,
                     'businessWorkspaceLimit' => isset($businessEntitlement['limit'])
                         ? (int) $businessEntitlement['limit']
                         : null,
+                    'memberLimit' => $businessWorkspaceMode === 'none'
+                        ? null
+                        : (int) ($quotas->get('workspace_members')?->quota_limit ?? 0),
+                    'branchLimit' => $businessWorkspaceMode === 'none'
+                        ? null
+                        : (int) ($quotas->get('workspace_branches')?->quota_limit ?? 0),
                 ];
             })
             ->values();
@@ -55,6 +112,9 @@ class ShowPlansController extends Controller
         return Inertia::render('plans/index', [
             'plans' => $plans,
             'currentPlanCode' => $currentPlanCode,
+            'vandarCheckoutEnabled' => $vandarCheckoutEnabled,
+            'directDebitEnabled' => $directDebitEnabled,
+            'directDebitBanks' => $directDebitBanks,
         ]);
     }
 }

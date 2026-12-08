@@ -9,6 +9,7 @@ use App\Models\WorkspaceInvitation;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -19,8 +20,8 @@ class AcceptWorkspaceInvitation
         private readonly RecordAuditEvent $auditEvents,
         private readonly EntitlementService $entitlements,
         private readonly CurrentTenant $currentTenant,
-    ) {
-    }
+        private readonly WorkspacePermission $workspacePermissions,
+    ) {}
 
     public function execute(string $token, User $user): WorkspaceInvitation
     {
@@ -97,6 +98,15 @@ class AcceptWorkspaceInvitation
             try {
                 // A pending invitation cannot increase membership in a read-only workspace.
                 // The invitation remains pending until the workspace becomes writable again.
+                if (
+                    ! in_array($invitation->role, ['member', 'manager', 'admin'], true)
+                    && ! $this->workspacePermissions->isAssignableRole($workspace, $tenant, $invitation->role)
+                ) {
+                    throw ValidationException::withMessages([
+                        'invitation' => 'نقش دعوت‌نامه دیگر معتبر نیست؛ با مالک فضای کاری تماس بگیرید.',
+                    ]);
+                }
+
                 $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
                 $this->entitlements->assertCanAddWorkspaceMember($tenant, $workspace);
 

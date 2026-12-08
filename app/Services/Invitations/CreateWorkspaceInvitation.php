@@ -8,8 +8,9 @@ use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Notifications\WorkspaceInvitationNotification;
 use App\Services\Audit\RecordAuditEvent;
-use Illuminate\Auth\Access\AuthorizationException;
 use App\Support\Workspaces\WorkspaceAuthorization;
+use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -21,8 +22,8 @@ class CreateWorkspaceInvitation
     public function __construct(
         private readonly WorkspaceAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+        private readonly WorkspacePermission $workspacePermissions,
+    ) {}
 
     /**
      * @return array{invitation: WorkspaceInvitation, acceptanceUrl: string}
@@ -35,12 +36,6 @@ class CreateWorkspaceInvitation
         string $role,
     ): array {
         $email = Str::lower(trim($email));
-
-        if (! in_array($role, ['member', 'manager', 'admin'], true)) {
-            throw ValidationException::withMessages([
-                'role' => 'نقش انتخاب‌شده برای دعوت معتبر نیست.',
-            ]);
-        }
 
         if ($email === Str::lower(trim($actor->email))) {
             throw ValidationException::withMessages([
@@ -61,8 +56,17 @@ class CreateWorkspaceInvitation
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
             $this->authorization->assertCanAddMember($lockedWorkspace, $tenant);
+
+            if (
+                ! in_array($role, ['member', 'manager', 'admin'], true)
+                && ! $this->workspacePermissions->isAssignableRole($lockedWorkspace, $tenant, $role)
+            ) {
+                throw ValidationException::withMessages([
+                    'role' => 'نقش انتخاب‌شده برای دعوت معتبر نیست.',
+                ]);
+            }
             $actorMembership = $lockedWorkspace->users()
                 ->whereKey($actor->getKey())
                 ->wherePivot('tenant_id', $tenant->getKey())

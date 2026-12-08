@@ -2,9 +2,11 @@
 
 namespace App\Services\Subscriptions;
 
+use App\Models\Branch;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\Workspace;
+use App\Support\Plans\PlanPresentation;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
@@ -14,6 +16,7 @@ use Illuminate\Validation\ValidationException;
 class EntitlementService
 {
     public const FEATURE_PERSONAL_FINANCE = 'personal_finance';
+
     public const QUOTA_BUSINESS_WORKSPACES = 'business_workspaces';
 
     /**
@@ -63,6 +66,10 @@ class EntitlementService
             ? $businessWorkspaceIds
             : $businessWorkspaceIds->take($limit ?? 0)->values();
 
+        $planPresentation = $subscription?->plan
+            ? PlanPresentation::resolve($subscription->plan)
+            : null;
+
         return [
             'tenant_id' => (int) $tenant->getKey(),
             'subscription' => $subscription ? [
@@ -72,8 +79,8 @@ class EntitlementService
                 'plan' => $subscription->plan ? [
                     'id' => (int) $subscription->plan->getKey(),
                     'code' => $subscription->plan->code,
-                    'name' => $subscription->plan->name,
-                    'tagline' => $subscription->plan->tagline,
+                    'name' => $planPresentation['name'],
+                    'tagline' => $planPresentation['tagline'],
                     'level' => (int) $subscription->plan->level,
                 ] : null,
                 'starts_at' => $subscription->starts_at?->toIso8601String(),
@@ -102,8 +109,7 @@ class EntitlementService
         string $featureKey,
         ?Workspace $workspace = null,
         bool $forWrite = false,
-    ): bool
-    {
+    ): bool {
         $this->assertActiveTenant($tenant);
 
         if ($workspace && (int) $workspace->tenant_id !== (int) $tenant->getKey()) {
@@ -236,84 +242,50 @@ class EntitlementService
     }
 
     /**
-     * Return the current workspace member quota for the management screen.
+     * Return the current workspace member quota. The owner is included.
      *
-     * @return array{limit: int|null, used: int, remaining: int|null}
+     * @return array{limit: int, used: int, remaining: int}
      */
     public function workspaceMemberQuota(Tenant $tenant, Workspace $workspace): array
     {
-        if (
-            (int) $workspace->tenant_id !== (int) $tenant->getKey()
-            || ! $workspace->isBusiness()
-        ) {
-            throw new AuthorizationException(
-                'Workspace membership is only available in a business workspace of the active tenant.'
-            );
-        }
-
-        $subscription = Subscription::withoutGlobalScopes()
-            ->with(['plan.entitlements'])
-            ->where('tenant_id', $tenant->getKey())
-            ->where('status', Subscription::STATUS_ACTIVE)
-            ->where('starts_at', '<=', now())
-            ->where(function ($query): void {
-                $query->whereNull('ends_at')
-                    ->orWhere('ends_at', '>', now());
-            })
-            ->first();
-
-        $value = $subscription?->plan?->entitlements
-            ->firstWhere('feature_key', 'workspace_members')?->value;
-        $limit = is_array($value) && is_int($value['limit'] ?? null) && $value['limit'] > 0
-            ? $value['limit']
-            : null;
-
+        $this->assertQuotaWorkspace($tenant, $workspace);
+        $subscription = $this->activeSubscription($tenant);
+        $limit = $subscription ? $this->quotaLimit((int) $subscription->plan_id, 'workspace_members') : 0;
         $used = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('status', 'active')
             ->count();
 
-        return [
-            'limit' => $limit,
-            'used' => $used,
-            'remaining' => $limit === null ? null : max(0, $limit - $used),
-        ];
+        return ['limit' => $limit, 'used' => $used, 'remaining' => max(0, $limit - $used)];
     }
 
     /**
-     * Enforce the active plan's per-workspace member limit.
+     * Return the branch quota. Inactive branches still count toward the limit.
      *
-     * Call inside the caller's transaction after locking the workspace.
-     * The owner is included in the active membership count. Pending invitations
-     * are not counted; acceptance rechecks the limit under the same lock order.
+     * @return array{limit: int, used: int, remaining: int}
      */
+    public function workspaceBranchQuota(Tenant $tenant, Workspace $workspace): array
+    {
+        $this->assertQuotaWorkspace($tenant, $workspace);
+        $subscription = $this->activeSubscription($tenant);
+        $limit = $subscription ? $this->quotaLimit((int) $subscription->plan_id, 'workspace_branches') : 0;
+        $used = Branch::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        return ['limit' => $limit, 'used' => $used, 'remaining' => max(0, $limit - $used)];
+    }
+
     /**
-     * Enforce a workspace member limit only when the plan explicitly defines one.
-     * Plans without the workspace_members entitlement have unmetered membership.
+     * Enforce the member limit while holding the active Subscription row lock.
+     * Pending invitations do not reserve a seat; acceptance rechecks the quota.
      */
     public function assertCanAddWorkspaceMember(Tenant $tenant, Workspace $workspace): void
     {
-        if (
-            (int) $workspace->tenant_id !== (int) $tenant->getKey()
-            || ! $workspace->isBusiness()
-        ) {
-            throw new AuthorizationException(
-                'Workspace membership is only available in a business workspace of the active tenant.'
-            );
-        }
-
-        $subscription = Subscription::withoutGlobalScopes()
-            ->with(['plan.entitlements'])
-            ->where('tenant_id', $tenant->getKey())
-            ->where('status', Subscription::STATUS_ACTIVE)
-            ->where('starts_at', '<=', now())
-            ->where(function ($query): void {
-                $query->whereNull('ends_at')
-                    ->orWhere('ends_at', '>', now());
-            })
-            ->lockForUpdate()
-            ->first();
+        $this->assertQuotaWorkspace($tenant, $workspace);
+        $subscription = $this->activeSubscription($tenant, true);
 
         if (! $subscription || ! $subscription->plan) {
             throw ValidationException::withMessages([
@@ -321,28 +293,7 @@ class EntitlementService
             ]);
         }
 
-        $value = $subscription->plan->entitlements
-            ->firstWhere('feature_key', 'workspace_members')?->value;
-
-        // The workspace_members entitlement was intentionally removed from
-        // all plans. Absence therefore means no per-workspace member cap.
-        if ($value === null) {
-            return;
-        }
-
-        if (
-            ! is_array($value)
-            || ! array_key_exists('limit', $value)
-            || ! is_int($value['limit'])
-            || $value['limit'] < 1
-        ) {
-            throw ValidationException::withMessages([
-                'plan' => 'تنظیم سهمیه اعضای پلن معتبر نیست؛ با پشتیبانی تماس بگیرید.',
-            ]);
-        }
-
-        $limit = $value['limit'];
-
+        $limit = $this->quotaLimit((int) $subscription->plan_id, 'workspace_members');
         $activeMembers = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -354,6 +305,58 @@ class EntitlementService
                 'plan' => 'سهمیه اعضای این فضای کاری در پلن فعلی تکمیل شده است.',
             ]);
         }
+    }
+
+    /**
+     * Enforce the branch limit under the Workspace and Subscription locks.
+     */
+    public function assertCanCreateBranch(Tenant $tenant, Workspace $workspace): void
+    {
+        $this->assertQuotaWorkspace($tenant, $workspace);
+        $subscription = $this->activeSubscription($tenant, true);
+
+        if (! $subscription || ! $subscription->plan) {
+            throw ValidationException::withMessages([
+                'plan' => 'برای ایجاد شعبه، اشتراک فعال و معتبر لازم است.',
+            ]);
+        }
+
+        $limit = $this->quotaLimit((int) $subscription->plan_id, 'workspace_branches');
+        $branchCount = Branch::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        if ($branchCount >= $limit) {
+            throw ValidationException::withMessages([
+                'plan' => 'سهمیه شعب این فضای کاری در پلن فعلی تکمیل شده است.',
+            ]);
+        }
+    }
+
+    private function assertQuotaWorkspace(Tenant $tenant, Workspace $workspace): void
+    {
+        $this->assertActiveTenant($tenant);
+
+        if ((int) $workspace->tenant_id !== (int) $tenant->getKey() || ! $workspace->isBusiness()) {
+            throw new AuthorizationException(
+                'Workspace quotas are only available for a business workspace in the active tenant.'
+            );
+        }
+    }
+
+    private function quotaLimit(int $planId, string $quotaKey): int
+    {
+        $limit = DB::table('plan_quotas')
+            ->where('plan_id', $planId)
+            ->where('quota_key', $quotaKey)
+            ->value('quota_limit');
+
+        if (! is_numeric($limit) || (int) $limit < 1) {
+            throw new AuthorizationException('The active plan is missing a valid quota definition.');
+        }
+
+        return (int) $limit;
     }
 
     /**
@@ -465,8 +468,11 @@ class EntitlementService
      * Enforce read-only behavior for business workspaces outside the current
      * plan quota. Call inside the caller's transaction after locking the target.
      */
-    public function assertCanWriteBusinessWorkspace(Tenant $tenant, Workspace $workspace): void
-    {
+    public function assertCanWriteBusinessWorkspace(
+        Tenant $tenant,
+        Workspace $workspace,
+        bool $lockSubscription = true,
+    ): void {
         $this->assertActiveTenant($tenant);
 
         if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {
@@ -479,7 +485,7 @@ class EntitlementService
             return;
         }
 
-        $writableWorkspaceIds = $this->writableBusinessWorkspaceIds($tenant, true);
+        $writableWorkspaceIds = $this->writableBusinessWorkspaceIds($tenant, $lockSubscription);
 
         if (! $writableWorkspaceIds->contains((int) $workspace->getKey())) {
             throw new AuthorizationException(

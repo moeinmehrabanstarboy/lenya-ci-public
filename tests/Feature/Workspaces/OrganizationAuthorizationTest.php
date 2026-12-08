@@ -4,15 +4,19 @@ namespace Tests\Feature\Workspaces;
 
 use App\Models\AuditEvent;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\UpdateOrganization;
 use App\Support\Tenancy\CurrentTenant;
-use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class OrganizationAuthorizationTest extends TestCase
@@ -61,6 +65,66 @@ class OrganizationAuthorizationTest extends TestCase
         $metadata = json_encode($auditEvent->metadata, JSON_THROW_ON_ERROR);
         $this->assertStringNotContainsString('سازمان به‌روزشده', $metadata);
         $this->assertStringNotContainsString('Berlin', $metadata);
+    }
+
+    public function test_existing_unknown_business_type_does_not_block_other_organization_edits(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        DB::table('organizations')
+            ->where('id', $workspace->organization->getKey())
+            ->update(['business_type' => 'legacy_custom_vertical']);
+
+        $this->actingAs($owner)
+            ->from(route('workspaces.organization.edit', $workspace))
+            ->put(route('organizations.update', $workspace->organization), [
+                'name' => 'سازمان با نوع قدیمی',
+                'business_type' => 'legacy_custom_vertical',
+            ])
+            ->assertRedirect(route('workspaces.organization.edit', $workspace))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('organizations', [
+            'id' => $workspace->organization->getKey(),
+            'name' => 'سازمان با نوع قدیمی',
+            'business_type' => 'legacy_custom_vertical',
+        ]);
+    }
+
+    public function test_organization_business_type_updates_are_normalized_to_canonical_values(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        $this->actingAs($owner)
+            ->from(route('workspaces.organization.edit', $workspace))
+            ->put(route('organizations.update', $workspace->organization), [
+                'business_type' => 'game_net',
+            ])
+            ->assertRedirect(route('workspaces.organization.edit', $workspace))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('organizations', [
+            'id' => $workspace->organization->getKey(),
+            'business_type' => 'gaming_center',
+        ]);
+    }
+
+    public function test_organization_business_type_update_rejects_unknown_values(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+
+        $this->actingAs($owner)
+            ->from(route('workspaces.organization.edit', $workspace))
+            ->put(route('organizations.update', $workspace->organization), [
+                'business_type' => 'unregistered_vertical',
+            ])
+            ->assertRedirect(route('workspaces.organization.edit', $workspace))
+            ->assertSessionHasErrors('business_type');
+
+        $this->assertDatabaseHas('organizations', [
+            'id' => $workspace->organization->getKey(),
+            'business_type' => 'retail',
+        ]);
     }
 
     public function test_null_organization_locale_fields_use_database_defaults_when_creating_workspace(): void
@@ -248,7 +312,7 @@ class OrganizationAuthorizationTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Workspace}
+     * @return array{0: User, 1: Workspace}
      */
     private function createBusinessWorkspace(string $name = 'فضای آزمایشی', string $businessType = 'retail'): array
     {
@@ -258,7 +322,7 @@ class OrganizationAuthorizationTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Workspace, 2: \App\Models\Tenant}
+     * @return array{0: User, 1: Workspace, 2: Tenant}
      */
     private function createBusinessWorkspaceWithTenant(string $name = 'فضای آزمایشی', string $businessType = 'retail'): array
     {
@@ -280,5 +344,49 @@ class OrganizationAuthorizationTest extends TestCase
         );
 
         return [$owner, $workspace, $tenant];
+    }
+
+    public function test_base_currency_cannot_change_after_financial_ledger_entries_exist(): void
+    {
+        [$owner, $workspace] = $this->createBusinessWorkspace();
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق مبنا',
+            'type' => 'cash',
+            'currency' => 'IRR',
+        ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد مبنا',
+        );
+
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '1000',
+            'currency' => 'IRR',
+            'financial_account_id' => $account->getKey(),
+            'category_id' => $category->getKey(),
+            'description' => 'ثبت اولیه برای قفل ارز مبنا',
+            'idempotency_key' => 'base-currency-lock-test',
+            'occurred_at' => now(),
+        ]);
+
+        try {
+            app(UpdateOrganization::class)->execute(
+                $workspace->organization,
+                $owner,
+                ['currency' => 'USD'],
+            );
+
+            $this->fail('The organization base currency must remain stable after ledger posting.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('currency', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('organizations', [
+            'id' => $workspace->organization->getKey(),
+            'currency' => 'IRR',
+        ]);
     }
 }

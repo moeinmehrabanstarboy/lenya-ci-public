@@ -16,10 +16,10 @@ Route::middleware($dashboardMiddleware)
         Route::get('/data', [RestaurantController::class, 'index'])
             ->name('workspaces.restaurant.data');
 
-        // Legacy menu, floor and billing entry points share the persisted operations page.
-        Route::get('/menu', [RestaurantController::class, 'show'])->name('workspaces.restaurant.menu');
-        Route::get('/floor', [RestaurantController::class, 'show'])->name('workspaces.restaurant.floor');
-        Route::get('/billing', [RestaurantController::class, 'show'])->name('workspaces.restaurant.billing');
+        // Dedicated legacy routes render server-backed modules with branch-scoped data.
+        Route::get('/menu', [RestaurantController::class, 'menuPage'])->name('workspaces.restaurant.menu');
+        Route::get('/floor', [RestaurantController::class, 'floorPage'])->name('workspaces.restaurant.floor');
+        Route::get('/billing', [RestaurantController::class, 'billingPage'])->name('workspaces.restaurant.billing');
 
         Route::get('/kitchen/queue', [RestaurantController::class, 'kitchenQueue'])
             ->name('workspaces.restaurant.kitchen.queue');
@@ -71,6 +71,19 @@ Route::middleware($dashboardMiddleware)
             ->middleware('throttle:30,1')
             ->name('workspaces.restaurant.modifiers.store');
 
+        Route::put('/inventory/warehouse', [RestaurantController::class, 'saveInventoryWarehouse'])
+            ->middleware('throttle:30,1')
+            ->name('workspaces.restaurant.inventory.warehouse');
+
+        Route::get('/menu/items/{menuItem}/recipe/preview', [RestaurantController::class, 'previewMenuItemRecipeAvailability'])
+            ->whereNumber('menuItem')
+            ->middleware('throttle:60,1')
+            ->name('workspaces.restaurant.menu-items.recipe.preview');
+
+        Route::post('/menu/items/{menuItem}/recipe', [RestaurantController::class, 'saveMenuItemRecipe'])
+            ->whereNumber('menuItem')
+            ->middleware('throttle:30,1')
+            ->name('workspaces.restaurant.menu-items.recipe');
         Route::post('/menu/items/{menuItem}/modifier-groups', [RestaurantController::class, 'attachModifierGroup'])
             ->middleware('throttle:30,1')
             ->name('workspaces.restaurant.menu-items.modifier-groups.store');
@@ -98,6 +111,14 @@ Route::middleware($dashboardMiddleware)
         Route::post('/orders/{order}/settlement', [RestaurantController::class, 'settleOrder'])
             ->middleware('throttle:20,1')
             ->name('workspaces.restaurant.orders.settlement');
+
+        Route::post('/orders/{order}/bills', [RestaurantController::class, 'createBills'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.restaurant.orders.bills.store');
+
+        Route::post('/orders/{order}/bills/{bill}/payments', [RestaurantController::class, 'payBill'])
+            ->middleware('throttle:30,1')
+            ->name('workspaces.restaurant.orders.bills.payments.store');
 
         Route::patch('/orders/{order}/status', [RestaurantController::class, 'transitionOrder'])
             ->middleware('throttle:30,1')

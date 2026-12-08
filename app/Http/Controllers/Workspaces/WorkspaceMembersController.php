@@ -9,16 +9,20 @@ use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Audit\ListWorkspaceAuditEvents;
-use App\Services\Subscriptions\EntitlementService;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Invitations\RevokeWorkspaceInvitation;
+use App\Services\Subscriptions\EntitlementService;
 use App\Services\Workspaces\LeaveWorkspace;
 use App\Services\Workspaces\ManageWorkspaceMembers;
+use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Services\Workspaces\TransferWorkspaceOwnership;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
+use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspacePermissionCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,36 +34,123 @@ class WorkspaceMembersController extends Controller
         Workspace $workspace,
         CurrentTenant $currentTenant,
         WorkspaceAuthorization $authorization,
+        WorkspacePermission $permissions,
         ListWorkspaceAuditEvents $auditEvents,
         EntitlementService $entitlements,
+        WorkspacePermissionCatalog $permissionCatalog,
     ): Response {
         $tenant = $currentTenant->require();
-        $authorization->assertCanManage($workspace, $tenant, $request->user());
+        $authorization->assertCanManage($workspace, $tenant, $request->user(), false, 'members.view');
         $actorMembership = $workspace->users()
             ->whereKey($request->user()->getKey())
             ->wherePivot('tenant_id', $tenant->getKey())
             ->firstOrFail();
         $actorRole = $actorMembership->pivot->role;
+        $isReadOnly = ! $entitlements->writableBusinessWorkspaceIds($tenant)
+            ->contains((int) $workspace->getKey());
+        $canManageMembers = $permissions->allows($actorRole, 'members.manage', (int) $workspace->getKey());
+        $canManageRoles = in_array($actorRole, ['owner', 'admin'], true);
+        $customRoles = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->orderBy('name')
+            ->get(['role_key', 'name', 'permissions'])
+            ->map(function (object $role) use ($permissionCatalog): array {
+                $decodedPermissions = is_string($role->permissions)
+                    ? json_decode($role->permissions, true)
+                    : $role->permissions;
+                $assignablePermissions = $permissionCatalog->assignableKeys();
+
+                return [
+                    'key' => $role->role_key,
+                    'name' => $role->name,
+                    'permissions' => is_array($decodedPermissions)
+                        ? array_values(array_filter(
+                            $decodedPermissions,
+                            static fn (mixed $permission): bool => is_string($permission)
+                                && in_array($permission, $assignablePermissions, true),
+                        ))
+                        : [],
+                ];
+            })
+            ->values()
+            ->all();
+
+        $rolePermissions = [
+            'owner' => $permissions->permissionsFor('owner'),
+            'admin' => $permissions->permissionsFor('admin'),
+            'manager' => $permissions->permissionsFor('manager'),
+            'member' => $permissions->permissionsFor('member'),
+        ];
+
+        foreach ($customRoles as $customRole) {
+            $rolePermissions[$customRole['key']] = $customRole['permissions'];
+        }
+
+        $actorId = (int) $request->user()->getKey();
 
         return Inertia::render('workspaces/members/index', [
             'workspace' => $workspace->only(['id', 'name']),
             'memberQuota' => $entitlements->workspaceMemberQuota($tenant, $workspace),
+            'customRoles' => $customRoles,
+            'permissionGroups' => $permissionCatalog->groups(),
+            'canManageMembers' => $canManageMembers,
+            'canInviteMembers' => $canManageMembers && ! $isReadOnly,
+            'isReadOnly' => $isReadOnly,
+            'canManageRoles' => $canManageRoles,
+            'canCreateRoles' => $canManageRoles && ! $isReadOnly,
             'canGrantAdmin' => $actorRole === 'owner',
-            'canTransferOwnership' => $actorRole === 'owner',
+            'canTransferOwnership' => $actorRole === 'owner' && ! $isReadOnly,
+            'canCancelOwnershipTransfers' => $actorRole === 'owner',
             'members' => $workspace->users()
                 ->orderBy('users.name')
                 ->get(['users.id', 'users.name', 'users.email'])
-                ->map(fn (User $user) => [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'role' => $user->pivot->role,
-                    'status' => $user->pivot->status,
-                    'isCurrentUser' => (int) $user->getKey() === (int) $request->user()->getKey(),
-                    'canReceiveOwnership' => $user->pivot->role !== 'owner' && $user->pivot->status === 'active',
-                    'canManage' => $actorRole === 'owner'
-                        || ($actorRole === 'admin' && ! in_array($user->pivot->role, ['owner', 'admin'], true)),
-                ]),
+                ->map(function (User $user) use ($workspace, $actorRole, $actorId, $isReadOnly, $permissions, $rolePermissions): array {
+                    $currentRole = (string) $user->pivot->role;
+                    $currentPermissions = $rolePermissions[$currentRole]
+                        ?? $permissions->permissionsFor($currentRole, (int) $workspace->getKey());
+                    $currentPermissions = is_array($currentPermissions) ? $currentPermissions : [];
+                    $rolePermissionMap = $rolePermissions;
+                    $rolePermissionMap[$currentRole] = $currentPermissions;
+
+                    $manageableRoles = array_values(array_filter(
+                        array_keys($rolePermissionMap),
+                        static function (string $candidateRole) use (
+                            $actorRole,
+                            $currentRole,
+                            $currentPermissions,
+                            $isReadOnly,
+                            $rolePermissionMap,
+                        ): bool {
+                            if ($candidateRole === 'owner') {
+                                return $candidateRole === $currentRole;
+                            }
+
+                            if ($candidateRole === 'admin' && $actorRole !== 'owner') {
+                                return $candidateRole === $currentRole;
+                            }
+
+                            if (! $isReadOnly || $candidateRole === $currentRole) {
+                                return true;
+                            }
+
+                            return array_diff($rolePermissionMap[$candidateRole], $currentPermissions) === [];
+                        },
+                    ));
+
+                    return [
+                        'id' => $user->id,
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'role' => $currentRole,
+                        'manageableRoles' => $manageableRoles,
+                        'status' => $user->pivot->status,
+                        'isCurrentUser' => (int) $user->getKey() === $actorId,
+                        'canReceiveOwnership' => $currentRole !== 'owner' && $user->pivot->status === 'active',
+                        'canManage' => $actorRole === 'owner'
+                            || ($actorRole === 'admin' && ! in_array($currentRole, ['owner', 'admin'], true)),
+                    ];
+                }),
             'ownershipTransfers' => $actorRole === 'owner'
                 ? WorkspaceOwnershipTransfer::query()
                     ->where('tenant_id', $tenant->getKey())
@@ -110,7 +201,7 @@ class WorkspaceMembersController extends Controller
     ): RedirectResponse {
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255'],
-            'role' => ['required', Rule::in(['member', 'manager', 'admin'])],
+            'role' => ['required', 'string', 'max:64'],
         ]);
 
         $invitations->execute(
@@ -122,6 +213,46 @@ class WorkspaceMembersController extends Controller
         );
 
         return back()->with('status', 'workspace-invitation-sent');
+    }
+
+    public function storeRole(
+        Request $request,
+        Workspace $workspace,
+        CurrentTenant $currentTenant,
+        ManageWorkspaceRoles $roles,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:1', 'max:100'],
+            'permissions' => ['required', 'array', 'min:1', 'max:40'],
+            'permissions.*' => ['required', 'string', 'distinct'],
+        ]);
+
+        $roles->create(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $validated['name'],
+            $validated['permissions'],
+        );
+
+        return back()->with('status', 'workspace-role-created');
+    }
+
+    public function destroyRole(
+        Request $request,
+        Workspace $workspace,
+        string $roleKey,
+        CurrentTenant $currentTenant,
+        ManageWorkspaceRoles $roles,
+    ): RedirectResponse {
+        $roles->delete(
+            $workspace,
+            $currentTenant->require(),
+            $request->user(),
+            $roleKey,
+        );
+
+        return back()->with('status', 'workspace-role-deleted');
     }
 
     public function revokeInvitation(
@@ -203,7 +334,7 @@ class WorkspaceMembersController extends Controller
         ManageWorkspaceMembers $members
     ): RedirectResponse {
         $validated = $request->validate([
-            'role' => ['required', Rule::in(['member', 'manager', 'admin'])],
+            'role' => ['required', 'string', 'max:64'],
             'status' => ['required', Rule::in(['active', 'inactive'])],
         ]);
 
@@ -345,6 +476,7 @@ class WorkspaceMembersController extends Controller
             $before = $metadata['before'] ?? [];
             $after = $metadata['after'] ?? [];
             $changedFields = $metadata['changed_fields'] ?? [];
+
             return 'نوع: '.$this->financialAccountTypeLabel($before['type'] ?? null)
                 .' ← '.$this->financialAccountTypeLabel($after['type'] ?? null)
                 .' · ارز: '.($before['currency'] ?? 'نامشخص')
@@ -376,6 +508,7 @@ class WorkspaceMembersController extends Controller
 
         if ($event->event_key === 'subscription.plan_changed') {
             $changeType = ($metadata['change_type'] ?? null) === 'upgrade' ? 'ارتقا' : 'کاهش';
+
             return $changeType.' پلن: '.($metadata['from_plan'] ?? 'نامشخص')
                 .' ← '.($metadata['to_plan'] ?? 'نامشخص')
                 .' · فضای کسب‌وکار موجود: '.($metadata['existing_business_workspaces'] ?? 0)

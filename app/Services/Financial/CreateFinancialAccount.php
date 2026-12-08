@@ -18,8 +18,8 @@ class CreateFinancialAccount
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+        private readonly ChartOfAccounts $chart,
+    ) {}
 
     public function execute(
         Workspace $workspace,
@@ -53,6 +53,13 @@ class CreateFinancialAccount
             $branchId = isset($data['branch_id']) && $data['branch_id'] !== ''
                 ? (int) $data['branch_id']
                 : null;
+
+            $this->authorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                $branchId,
+            );
 
             if ($name === '' || mb_strlen($name) > 120) {
                 throw ValidationException::withMessages([
@@ -108,6 +115,9 @@ class CreateFinancialAccount
                     : null,
                 'is_active' => true,
             ]);
+
+            // Keep every newly created financial account mapped in the ledger chart.
+            $this->chart->ensure($lockedWorkspace, $actor);
 
             $this->auditEvents->execute(
                 $tenant,

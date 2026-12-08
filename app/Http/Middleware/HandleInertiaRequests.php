@@ -106,10 +106,31 @@ class HandleInertiaRequests extends Middleware
                         $isArchived
                         || ! $writableBusinessWorkspaceIds->contains((int) $workspace['id'])
                     );
+                $businessType = $workspace['organization']['business_type'] ?? null;
+                $isRestaurant = $isBusiness && in_array($businessType, ['restaurant', 'cafe'], true);
+                $isStore = $isBusiness && in_array($businessType, ['retail', 'store', 'shop', 'market'], true);
+                $isGaming = $isBusiness && in_array($businessType, ['gaming', 'gaming_center', 'game_net', 'game-net', 'گیم نت', 'گیم‌نت'], true);
+                $isHospitality = $isBusiness && in_array($businessType, [
+                    'hotel', 'hospitality', 'accommodation', 'lodging',
+                    'guest_house', 'guesthouse', 'resort', 'hotel_guesthouse',
+                    'هتل', 'اقامتگاه', 'هتل و اقامتگاه',
+                ], true);
                 $isWorkspaceManager = $isBusiness
                     && ! $isArchived
-                    && $permissions->allows($workspace['role'], 'workspace.manage');
-                $canManageFinanceRole = $permissions->allows($workspace['role'], 'finance.manage');
+                    && $permissions->allows($workspace['role'], 'workspace.manage', (int) $workspace['id']);
+                $canViewFinanceRole = $permissions->allows($workspace['role'], 'finance.view', (int) $workspace['id']);
+                $canManageFinanceRole = $permissions->allows($workspace['role'], 'finance.manage', (int) $workspace['id']);
+                $canViewBranchesRole = $permissions->allows($workspace['role'], 'branches.view', (int) $workspace['id']);
+                $canManageBranchesRole = $permissions->allows($workspace['role'], 'branches.manage', (int) $workspace['id']);
+                $canViewMembersRole = $permissions->allows($workspace['role'], 'members.view', (int) $workspace['id']);
+                $canManageMembersRole = $permissions->allows($workspace['role'], 'members.manage', (int) $workspace['id']);
+                $operationsPermission = $isStore ? 'store' : 'operations';
+                $canReadBusinessOperations = $permissions->allows($workspace['role'], $operationsPermission.'.view', (int) $workspace['id']);
+                $canWriteBusinessOperations = $permissions->allows($workspace['role'], $operationsPermission.'.manage', (int) $workspace['id']);
+                $canReadManufacturing = $permissions->allows($workspace['role'], 'manufacturing.view', (int) $workspace['id']);
+                $canWriteManufacturing = $permissions->allows($workspace['role'], 'manufacturing.manage', (int) $workspace['id']);
+                $canReadProjects = $permissions->allows($workspace['role'], 'projects.view', (int) $workspace['id']);
+                $canWriteProjects = $permissions->allows($workspace['role'], 'projects.manage', (int) $workspace['id']);
 
                 $workspace['isArchived'] = $isArchived;
                 $workspace['canRestore'] = $isArchived
@@ -117,55 +138,66 @@ class HandleInertiaRequests extends Middleware
                     && $writableBusinessWorkspaceIds->contains((int) $workspace['id']);
                 $workspace['isReadOnly'] = $isReadOnly;
                 $workspace['canViewWorkspaceSettings'] = $isWorkspaceManager;
-                $workspace['canViewBranches'] = $isWorkspaceManager;
-                $workspace['canViewMembers'] = $isWorkspaceManager;
+                $workspace['canViewBranches'] = $isBusiness && ! $isArchived && $canViewBranchesRole;
+                $workspace['canViewMembers'] = $isBusiness && ! $isArchived && $canViewMembersRole;
                 $workspace['canViewFinancialAccounts'] = ! $isArchived
-                    && $canManageFinanceRole
+                    && $canViewFinanceRole
                     && ($isBusiness || $personalFinanceEnabled);
                 $workspace['canManageWorkspaceSettings'] = $isWorkspaceManager && ! $isReadOnly;
-                $workspace['canManageBranches'] = $isWorkspaceManager && ! $isReadOnly;
-                $workspace['canManageMembers'] = $isWorkspaceManager && ! $isArchived;
-                $workspace['canInviteMembers'] = $isWorkspaceManager && ! $isReadOnly;
+                $workspace['canManageBranches'] = $isBusiness
+                    && ! $isArchived
+                    && $canManageBranchesRole
+                    && ! $isReadOnly;
+                $workspace['canManageMembers'] = $isBusiness && ! $isArchived && $canManageMembersRole;
+                $workspace['canInviteMembers'] = $isBusiness
+                    && ! $isArchived
+                    && $canManageMembersRole
+                    && ! $isReadOnly;
                 $workspace['canManageFinancialAccounts'] = ! $isArchived
                     && $canManageFinanceRole
                     && ($isBusiness ? ! $isReadOnly : $personalFinanceEnabled);
                 $workspace['canReadOperations'] = $isBusiness
                     && ! $isArchived
-                    && $permissions->allows($workspace['role'], 'operations.view');
+                    && $canReadBusinessOperations;
                 $workspace['canWriteOperations'] = $isBusiness
                     && ! $isArchived
-                    && $permissions->allows($workspace['role'], 'operations.manage')
+                    && $canWriteBusinessOperations
                     && ! $isReadOnly;
-
-                $businessType = $workspace['organization']['business_type'] ?? null;
-                $isRestaurant = $isBusiness && in_array($businessType, ['restaurant', 'cafe'], true);
-                $isStore = $isBusiness && in_array($businessType, ['retail', 'store', 'shop'], true);
-                $isGaming = $isBusiness && in_array($businessType, ['gaming', 'gaming_center', 'game_net', 'game-net', 'گیم نت', 'گیم‌نت'], true);
-
+                $workspace['canReadManufacturing'] = $isBusiness && ! $isArchived && $canReadManufacturing;
+                $workspace['canWriteManufacturing'] = $isBusiness && ! $isArchived && $canWriteManufacturing && ! $isReadOnly;
+                $workspace['canReadProjects'] = $isBusiness && ! $isArchived && $canReadProjects;
+                $workspace['canWriteProjects'] = $isBusiness && ! $isArchived && $canWriteProjects && ! $isReadOnly;
                 $workspace['canReadRestaurant'] = ! $isArchived
                     && $isRestaurant
-                    && $permissions->allows($workspace['role'], 'restaurant.view');
+                    && $permissions->allows($workspace['role'], 'restaurant.view', (int) $workspace['id']);
                 $workspace['canWriteRestaurant'] = ! $isArchived
                     && $isRestaurant
-                    && $permissions->allows($workspace['role'], 'restaurant.manage')
+                    && $permissions->allows($workspace['role'], 'restaurant.manage', (int) $workspace['id'])
                     && ! $isReadOnly;
                 $workspace['canReadStore'] = ! $isArchived
                     && $isStore
-                    && $permissions->allows($workspace['role'], 'operations.view');
+                    && $permissions->allows($workspace['role'], 'store.view', (int) $workspace['id']);
                 $workspace['canAccessStore'] = $workspace['canReadStore'];
                 $workspace['canWriteStore'] = ! $isArchived
                     && $isStore
-                    && $permissions->allows($workspace['role'], 'operations.manage')
+                    && $permissions->allows($workspace['role'], 'store.manage', (int) $workspace['id'])
                     && ! $isReadOnly;
                 $workspace['canReadGaming'] = ! $isArchived
                     && $isGaming
-                    && $permissions->allows($workspace['role'], 'gaming.view');
+                    && $permissions->allows($workspace['role'], 'gaming.view', (int) $workspace['id']);
                 $workspace['canWriteGaming'] = ! $isArchived
                     && $isGaming
-                    && $permissions->allows($workspace['role'], 'gaming.manage')
+                    && $permissions->allows($workspace['role'], 'gaming.manage', (int) $workspace['id'])
+                    && ! $isReadOnly;
+                $workspace['canReadHospitality'] = ! $isArchived
+                    && $isHospitality
+                    && $permissions->allows($workspace['role'], 'hospitality.view', (int) $workspace['id']);
+                $workspace['canWriteHospitality'] = ! $isArchived
+                    && $isHospitality
+                    && $permissions->allows($workspace['role'], 'hospitality.manage', (int) $workspace['id'])
                     && ! $isReadOnly;
                 $workspace['canViewReports'] = ! $isArchived
-                    && $permissions->allows($workspace['role'], 'reports.view');
+                    && $permissions->allows($workspace['role'], 'reports.view', (int) $workspace['id']);
 
                 return $workspace;
             })

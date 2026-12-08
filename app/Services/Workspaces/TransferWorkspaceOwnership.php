@@ -16,8 +16,7 @@ class TransferWorkspaceOwnership
     public function __construct(
         private readonly WorkspaceAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function execute(
         Workspace $workspace,
@@ -38,7 +37,7 @@ class TransferWorkspaceOwnership
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor);
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $memberships = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())

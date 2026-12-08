@@ -1,0 +1,202 @@
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { ArrowRight, BarChart3, CalendarRange } from 'lucide-react';
+import type { FormEvent } from 'react';
+
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+
+type Row = {
+    project_id: number;
+    code: string;
+    title: string;
+    currency: string;
+    income: string;
+    expenses: string;
+    profit: string;
+};
+type Props = {
+    workspaceId: number;
+    filters: { starts_on: string; ends_on: string };
+    rows: Row[];
+};
+
+export default function ProjectPeriodReport() {
+    const props = usePage().props as unknown as Props;
+    const base = '/workspaces/' + props.workspaceId + '/projects';
+    const form = useForm({
+        starts_on: props.filters.starts_on,
+        ends_on: props.filters.ends_on,
+    });
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.get(base + '/reports/period', {
+            preserveState: true,
+            preserveScroll: true,
+        });
+    }
+
+    return (
+        <>
+            <Head title="گزارش دوره‌ای پروژه‌ها" />
+            <main
+                dir="rtl"
+                className="mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
+            >
+                <header className="space-y-2">
+                    <Link
+                        href={base}
+                        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                    >
+                        <ArrowRight className="size-4" />
+                        بازگشت به پروژه‌ها
+                    </Link>
+                    <div className="flex items-center gap-2">
+                        <BarChart3 className="size-6 text-primary" />
+                        <h1 className="text-2xl font-bold tracking-tight">
+                            گزارش دوره‌ای پروژه‌ها
+                        </h1>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                        درآمد، هزینه و سود یا زیان پروژه‌ها بر اساس تخصیص اسناد
+                        دفترکل مشترک در بازه انتخابی
+                    </p>
+                </header>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <CalendarRange className="size-4" />
+                            فیلتر دوره گزارش
+                        </CardTitle>
+                        <CardDescription>
+                            فقط اسناد دفترکل ثبت‌شده در دوره انتخابی محاسبه
+                            می‌شوند؛ اصلاح‌ها با تخصیص معکوس در نتیجه منعکس خواهند
+                            شد.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <form
+                            onSubmit={submit}
+                            className="grid gap-3 sm:grid-cols-3"
+                        >
+                            <label className="grid gap-1.5 text-sm">
+                                <span className="font-medium">از تاریخ</span>
+                                <Input
+                                    type="date"
+                                    required
+                                    value={form.data.starts_on}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'starts_on',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label className="grid gap-1.5 text-sm">
+                                <span className="font-medium">تا تاریخ</span>
+                                <Input
+                                    type="date"
+                                    required
+                                    value={form.data.ends_on}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'ends_on',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <div className="flex items-end">
+                                <Button disabled={form.processing}>
+                                    {form.processing
+                                        ? 'در حال تهیه گزارش…'
+                                        : 'نمایش گزارش'}
+                                </Button>
+                            </div>
+                            <InputError
+                                message={
+                                    form.errors.starts_on || form.errors.ends_on
+                                }
+                            />
+                        </form>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>خلاصه عملکرد مالی پروژه‌ها</CardTitle>
+                        <CardDescription>
+                            {props.filters.starts_on} تا {props.filters.ends_on}
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {props.rows.length === 0 ? (
+                            <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                                در این بازه، سند مالی تخصیص‌یافته‌ای برای نمایش
+                                وجود ندارد.
+                            </p>
+                        ) : (
+                            <div className="overflow-x-auto rounded-lg border">
+                                <table className="w-full min-w-[780px] text-right text-sm">
+                                    <thead className="bg-muted/50">
+                                        <tr>
+                                            {[
+                                                'کد پروژه',
+                                                'عنوان پروژه',
+                                                'درآمد',
+                                                'هزینه',
+                                                'سود / زیان',
+                                                'ارز',
+                                            ].map((head) => (
+                                                <th
+                                                    key={head}
+                                                    className="px-3 py-3 font-medium text-muted-foreground"
+                                                >
+                                                    {head}
+                                                </th>
+                                            ))}
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y">
+                                        {props.rows.map((row) => (
+                                            <tr key={row.project_id}>
+                                                <td className="px-3 py-3 font-medium">
+                                                    {row.code}
+                                                </td>
+                                                <td className="px-3 py-3">
+                                                    {row.title}
+                                                </td>
+                                                <td className="px-3 py-3 tabular-nums">
+                                                    {row.income}
+                                                </td>
+                                                <td className="px-3 py-3 tabular-nums">
+                                                    {row.expenses}
+                                                </td>
+                                                <td className="px-3 py-3 font-semibold tabular-nums">
+                                                    {row.profit}
+                                                </td>
+                                                <td className="px-3 py-3">
+                                                    {row.currency}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+            </main>
+        </>
+    );
+}

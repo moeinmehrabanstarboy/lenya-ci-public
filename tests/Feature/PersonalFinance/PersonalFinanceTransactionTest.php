@@ -75,11 +75,11 @@ class PersonalFinanceTransactionTest extends TestCase
                 ->where('entries.data.0.type', 'income'));
     }
 
-
     public function test_owner_can_create_personal_income_and_expense_categories(): void
     {
         $owner = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $this->withSession(['current_tenant_id' => $tenant->getKey()]);
 
         $this->actingAs($owner)
             ->post(route('personal-finance.categories.store'), [
@@ -175,6 +175,7 @@ class PersonalFinanceTransactionTest extends TestCase
         $owner = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
         $workspace = $tenant->personalWorkspace()->firstOrFail();
+        $this->withSession(['current_tenant_id' => $tenant->getKey()]);
 
         $cash = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'حساب جاری',

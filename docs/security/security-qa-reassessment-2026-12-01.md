@@ -86,3 +86,9 @@ The three runs above tested the application code at `a1c070a`. The subsequent co
 The current repository CI baseline is green: Laravel, Frontend contracts, production asset build, MySQL 8.4 and dependency audits passed at the recorded application commit. No confirmed cross-Tenant disclosure or direct authorization bypass was established in this source review. That is not a guarantee of absence and does not replace independent security testing.
 
 **Do not describe Lenya as publicly production-ready until the open release gates above have evidence.** No production deployment, production migration, WAMP-local execution, real mail delivery, backup restoration, external penetration test or browser/screen-reader certification was performed as part of this reassessment.
+
+## Addendum — 2026-12-03
+
+- The workspace member page's audit feed now distinguishes member-directory access from full audit access. A role with `members.view` receives only member, invitation and custom-role events; financial, subscription, branch and ownership events require the reserved `audit.view` permission.
+- `audit.view` is granted to built-in Workspace owners and administrators and is intentionally excluded from the custom-role permission catalog. The query also applies explicit Tenant and Workspace filters.
+- A feature regression test verifies that a custom members-view-only role cannot see financial, subscription or ownership events, while a built-in administrator can. The test has been added but has not been executed locally or by a GitHub Actions runner in this environment.

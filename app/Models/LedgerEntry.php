@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasTenantScope;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,13 +15,13 @@ class LedgerEntry extends Model
     protected static function booted(): void
     {
         static::updating(function (self $record): void {
-            throw new \Illuminate\Auth\Access\AuthorizationException(
+            throw new AuthorizationException(
                 'Posted ledger records are immutable.'
             );
         });
 
         static::deleting(function (self $record): void {
-            throw new \Illuminate\Auth\Access\AuthorizationException(
+            throw new AuthorizationException(
                 'Posted ledger records are immutable.'
             );
         });
@@ -29,7 +30,7 @@ class LedgerEntry extends Model
     use HasFactory;
     use HasTenantScope;
 
-    public const TYPES = ['income', 'expense', 'transfer', 'reversal'];
+    public const TYPES = ['income', 'expense', 'transfer', 'journal', 'reversal'];
 
     public const POSTABLE_TYPES = ['income', 'expense', 'transfer'];
 

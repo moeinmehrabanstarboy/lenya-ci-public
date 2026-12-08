@@ -10,11 +10,15 @@ Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/store')
 });
 
 Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/operations')->group(function (): void {
+    Route::get('/', [SharedOperationsController::class, 'dashboard'])
+        ->name('workspaces.operations.dashboard');
+
     Route::get('/{section}', [SharedOperationsController::class, 'index'])
         ->where('section', 'parties|catalog|inventory|purchasing|sales|cash-register|pos')
         ->name('workspaces.operations.index');
 
     Route::post('/parties', [SharedOperationsController::class, 'storeParty'])->middleware('throttle:30,1')->name('workspaces.operations.parties.store');
+    Route::patch('/parties/{party}', [SharedOperationsController::class, 'updateParty'])->middleware('throttle:20,1')->name('workspaces.operations.parties.update');
     Route::patch('/parties/{party}/status', [SharedOperationsController::class, 'partyStatus'])->middleware('throttle:20,1')->name('workspaces.operations.parties.status');
     Route::post('/catalog/units', [SharedOperationsController::class, 'storeUnit'])->middleware('throttle:20,1')->name('workspaces.operations.units.store');
     Route::patch('/catalog/units/{unit}', [SharedOperationsController::class, 'updateUnit'])->middleware('throttle:20,1')->name('workspaces.operations.units.update');
@@ -34,8 +38,10 @@ Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/operati
 
     Route::post('/purchasing', [SharedOperationsController::class, 'createPurchase'])->middleware('throttle:20,1')->name('workspaces.operations.purchases.store');
     Route::post('/purchasing/{order}/receipts', [SharedOperationsController::class, 'receivePurchase'])->middleware('throttle:30,1')->name('workspaces.operations.purchases.receive');
+    Route::patch('/purchasing/{order}/items/{item}/weight', [SharedOperationsController::class, 'updatePurchaseItemWeight'])->middleware('throttle:20,1')->name('workspaces.operations.purchases.items.weight');
     Route::post('/purchasing/{order}/returns', [SharedOperationsController::class, 'returnPurchase'])->middleware('throttle:20,1')->name('workspaces.operations.purchases.return');
     Route::post('/sales', [SharedOperationsController::class, 'createSale'])->middleware('throttle:30,1')->name('workspaces.operations.sales.store');
+    Route::patch('/sales/{order}/items/{item}/weight', [SharedOperationsController::class, 'updateSaleItemWeight'])->middleware('throttle:20,1')->name('workspaces.operations.sales.items.weight');
     Route::post('/sales/{order}/post', [SharedOperationsController::class, 'postSale'])->middleware('throttle:30,1')->name('workspaces.operations.sales.post');
     Route::post('/pos/sales/{order}/post', [SharedOperationsController::class, 'postPosSale'])->middleware('throttle:30,1')->name('workspaces.operations.pos.post');
     Route::post('/sales/{order}/returns', [SharedOperationsController::class, 'returnSale'])->middleware('throttle:20,1')->name('workspaces.operations.sales.return');
@@ -44,3 +50,5 @@ Route::middleware($dashboardMiddleware)->prefix('/workspaces/{workspace}/operati
     Route::post('/cash-register/shifts/{shift}/movements', [SharedOperationsController::class, 'cashMovement'])->middleware('throttle:30,1')->name('workspaces.operations.shifts.movement');
     Route::post('/cash-register/shifts/{shift}/close', [SharedOperationsController::class, 'closeShift'])->middleware('throttle:10,1')->name('workspaces.operations.shifts.close');
 });
+
+require __DIR__.'/vertical-reports.php';

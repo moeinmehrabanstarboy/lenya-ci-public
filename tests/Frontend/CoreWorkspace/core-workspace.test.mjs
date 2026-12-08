@@ -15,7 +15,11 @@ const pages = {
 
 await test('all Core Workspace target pages exist', () => {
     for (const path of Object.values(pages)) {
-        assert.equal(existsSync(resolve(root, path)), true, path + ' must exist');
+        assert.equal(
+            existsSync(resolve(root, path)),
+            true,
+            path + ' must exist',
+        );
     }
 });
 
@@ -43,15 +47,56 @@ await test('business onboarding retains the existing nested payload keys', () =>
     }
 });
 
+await test('business type selection uses the supported canonical vertical catalog', () => {
+    const onboarding = read(pages.onboarding);
+    const organization = read(pages.organization);
+    const expectedTypes = [
+        "value: 'retail'",
+        "value: 'restaurant'",
+        "value: 'cafe'",
+        "value: 'gaming_center'",
+        "value: 'hotel'",
+        "value: 'guest_house'",
+    ];
+
+    for (const value of expectedTypes) {
+        assert.ok(onboarding.includes(value), 'onboarding is missing ' + value);
+        assert.ok(
+            organization.includes(value),
+            'organization settings are missing ' + value,
+        );
+    }
+
+    assert.match(onboarding, /<select id="business-type" required/);
+    assert.match(onboarding, /businessTypeOptions\.map/);
+    assert.match(organization, /field\.name === 'business_type' \?/);
+    assert.match(organization, /businessTypeOptions\.map/);
+    assert.match(
+        onboarding,
+        /InputError message=\{errors\['organization\.business_type'\]/,
+    );
+    assert.match(organization, /form\.errors\.business_type/);
+    assert.doesNotMatch(onboarding, /Field id="business-type"/);
+});
+
 await test('Inertia endpoints match the existing web routes', () => {
     const onboarding = read(pages.onboarding);
     const organization = read(pages.organization);
     const branches = read(pages.branches);
     assert.match(onboarding, /post\('\/workspaces\/business'/);
-    assert.match(organization, /put\('\/organizations\/'\s*\+\s*organization\.id/);
-    assert.match(branches, /post\('\/workspaces\/'\s*\+\s*workspace\.id\s*\+\s*'\/branches'/);
+    assert.match(
+        organization,
+        /put\('\/organizations\/'\s*\+\s*organization\.id/,
+    );
+    assert.match(
+        branches,
+        /post\('\/workspaces\/'\s*\+\s*workspace\.id\s*\+\s*'\/branches'/,
+    );
     assert.match(branches, /put\('\/branches\/'\s*\+\s*editing\.id/);
-    assert.match(branches, /router\.delete\('\/branches\/'\s*\+\s*pendingDelete\.id/);
+    assert.match(
+        branches,
+        /router\.delete\('\/branches\/'\s*\+\s*pendingDelete\.id/,
+    );
 });
 
 await test('pages expose empty and validation-error states', () => {
@@ -72,22 +117,48 @@ await test('pages expose empty and validation-error states', () => {
 await test('UI does not introduce mock API calls or browser persistence', () => {
     for (const path of Object.values(pages)) {
         const source = read(path);
-        assert.doesNotMatch(source, /\bfetch\s*\(|\baxios\s*\.|localStorage|sessionStorage/);
+        assert.doesNotMatch(
+            source,
+            /\bfetch\s*\(|\baxios\s*\.|localStorage|sessionStorage/,
+        );
     }
 });
 
-await test('protected membership audit and shared operations surfaces remain intact', () => {
+await test('protected membership audit and live shared operations dashboard remain intact', () => {
     const members = read('resources/js/pages/workspaces/members/index.tsx');
-    const operations = read('resources/js/pages/workspaces/operations/index.tsx');
+    const operations = read(
+        'resources/js/pages/workspaces/operations/index.tsx',
+    );
+    const controller = read(
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    );
+    const routes = read('routes/operations.php');
+
     assert.match(members, /تاریخچه فعالیت‌ها/);
     assert.match(members, /auditEvents\.map/);
-    assert.match(operations, /OperationsShell/);
-    assert.match(operations, /نمای کلی عملیات/);
+    assert.match(
+        operations,
+        /const props = usePage\(\)\.props as unknown as PageProps/,
+    );
+    assert.match(operations, /metrics\.products/);
+    assert.match(operations, /recentSales/);
+    assert.match(operations, /recentPurchases/);
+    assert.match(operations, /recentMovements/);
+    assert.match(operations, /props\.canManageInventory/);
+    assert.match(operations, /OperationsDashboard\.layout/);
+    assert.match(controller, /public function dashboard\(/);
+    assert.match(routes, /workspaces\.operations\.dashboard/);
+    assert.doesNotMatch(
+        operations,
+        /OperationsShell|SamplePageNote|sampleSales|samplePurchases/,
+    );
 });
 
 await test('dashboard uses the existing tenant-switch endpoint rather than inventing workspace switching', () => {
     const dashboard = read(pages.dashboard);
-    const switcher = read('resources/js/components/workspaces/core/WorkspaceTenantSwitcher.tsx');
+    const switcher = read(
+        'resources/js/components/workspaces/core/WorkspaceTenantSwitcher.tsx',
+    );
     assert.match(dashboard, /WorkspaceTenantSwitcher/);
     assert.match(switcher, /router\.post\(\s*'\/tenant\/switch'/);
     assert.match(switcher, /tenant_id:\s*Number\(nextId\)/);
@@ -119,62 +190,97 @@ await test('branch deletion is single-flight and filtered empty states are recov
         'حذف شعبه انجام نشد',
         'role="group"',
         'aria-labelledby="delete-branch-title"',
-        'aria-live={deleteError ? \'assertive\' : \'polite\'}',
+        "aria-live={deleteError ? 'assertive' : 'polite'}",
         'aria-atomic="true"',
         'پاک‌کردن جست‌وجو و فیلترها',
     ]) {
-        assert.ok(typeof token === 'string' ? source.includes(token) : token.test(source), 'Missing branch UX contract: ' + token);
+        assert.ok(
+            typeof token === 'string'
+                ? source.includes(token)
+                : token.test(source),
+            'Missing branch UX contract: ' + token,
+        );
     }
-    assert.ok(source.includes('aria-live={') && source.includes("feedback.type === 'alert'") && source.includes("'assertive'") && source.includes("'polite'"));
+    assert.ok(
+        source.includes('aria-live={') &&
+            source.includes("feedback.type === 'alert'") &&
+            source.includes("'assertive'") &&
+            source.includes("'polite'"),
+    );
 });
 
 await test('business workspace cards expose only implemented shared operations and retail entry points', () => {
-    const source = read('resources/js/components/workspaces/core/WorkspaceCard.tsx');
-    assert.match(source, /operations\/parties/);
-    assert.match(source, /عملیات مشترک کسب‌وکار/);
+    const source = read(
+        'resources/js/components/workspaces/core/WorkspaceCard.tsx',
+    );
+    assert.match(source, /\/operations'/);
+    assert.match(source, /داشبورد عملیات/);
+    assert.doesNotMatch(source, /\/operations\/parties/);
     assert.match(source, /workspace\.canAccessStore/);
     assert.match(source, /\/store/);
     assert.doesNotMatch(source, /\/restaurant|\/gaming|\/hospitality/);
 });
 
 await test('personal workspace cards enter the dedicated Personal Finance experience', () => {
-    const source = compact('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    const source = compact(
+        'resources/js/components/workspaces/core/WorkspaceCard.tsx',
+    );
     assert.ok(source.includes('isPersonal ? ('));
     assert.ok(source.includes('personal-finance'));
     assert.ok(source.includes('ورود به امور مالی شخصی'));
     assert.ok(source.includes('financial-accounts'));
 });
 
-await test('workspace budget dates default to the browser local calendar day', () => {
+await test('workspace budget dates come from the organization-local server date', () => {
     const source = compact('resources/js/pages/workspaces/budgets/index.tsx');
-    assert.match(source, /function localDateString\(\): string/);
-    assert.match(source, /getFullYear\(\)/);
-    assert.match(source, /getMonth\(\)/);
-    assert.match(source, /getDate\(\)/);
-    assert.doesNotMatch(source, /new Date\(\)\.toISOString\(\)\.slice\(0, 10\)/);
+    assert.match(source, /today: string/);
+    assert.match(source, /canManageWorkspaceWide: boolean/);
+    assert.match(source, /today, }: Props/);
+    assert.doesNotMatch(source, /function localDateString\\(\\): string/);
+    assert.doesNotMatch(
+        source,
+        /new Date\\(\\)\\.toISOString\\(\\)\\.slice\\(0, 10\\)/,
+    );
     assert.match(source, /starts_on: today/);
     assert.match(source, /ends_on: today/);
 });
 
 await test('workspace members page displays and enforces the active plan member quota', () => {
     const source = compact('resources/js/pages/workspaces/members/index.tsx');
-    assert.match(source, /memberQuota: \{ limit: number \| null; used: number; remaining: number \| null \}/);
+    assert.match(
+        source,
+        /memberQuota: \{ limit: number \| null; used: number; remaining: number \| null;? \}/,
+    );
     assert.match(source, /اعضای فعال:/);
     assert.match(source, /memberQuota\.remaining === 0/);
     assert.match(source, /memberQuota\.limit === null/);
-    assert.match(source, /disabled=\{form\.processing \|\| memberQuota\.remaining === 0 \|\| memberQuota\.limit === null\}/);
-    assert.match(source, /form\.errors\.plan/);
+    assert.match(
+        source,
+        /disabled=\{\s*form\.processing\s*\|\|\s*memberQuota\.remaining === 0\s*\}/,
+    );
+    assert.doesNotMatch(
+        source,
+        /disabled=\{[^}]*memberQuota\.(?:limit|remaining) === null/,
+        'Unlimited member quotas must not disable invitations.',
+    );
+    assert.match(source, /invitationErrors\.plan/);
 });
 
 await test('workspace member access changes require confirmation and expose mutation states', () => {
     const source = compact('resources/js/pages/workspaces/members/index.tsx');
-    assert.match(source, /مدیر به عملیات مدیریتی مجاز این فضای کاری دسترسی خواهد داشت/);
+    assert.match(
+        source,
+        /مدیر به عملیات مدیریتی مجاز این فضای کاری دسترسی خواهد داشت/,
+    );
     assert.match(source, /دسترسی او به این فضای کاری قطع می‌شود/);
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /mutationRef\.current/);
     assert.match(source, /onFinish: \(\) =>/);
     assert.match(source, /role=\{feedback\.type\}/);
-    assert.match(source, /aria-live=\{\s*feedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
+    assert.match(
+        source,
+        /aria-live=\{\s*feedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/,
+    );
     assert.match(source, /aria-atomic="true"/);
     assert.match(source, /pendingMutation !== null/);
 });
@@ -186,16 +292,22 @@ await test('plans page distinguishes enabled entitlements and handles an empty p
     assert.match(source, /CircleX/);
     assert.match(source, /plans\.length > 0/);
     assert.match(source, /فعلاً پلنی برای نمایش در دسترس نیست/);
-    assert.match(source, /تغییر پلن به‌زودی/);
+    assert.match(source, /پرداخت پس از تأیید پذیرنده فعال می‌شود/);
     assert.match(source, /disabled/);
     assert.match(source, /قیمت‌گذاری و پرداخت هنوز فعال نشده است/);
-    assert.match(source, /plans\.length > 0 && \([\s\S]*?چطور پلن مناسب را انتخاب کنیم/);
+    assert.match(
+        source,
+        /plans\.length > 0 && \([\s\S]*?چطور پلن مناسب را انتخاب کنیم/,
+    );
 });
 
 await test('organization status changes require explicit confirmation before save', () => {
     const source = read(pages.organization);
     assert.match(source, /form\.data\.status !== organization\.status/);
-    assert.match(source, /const confirmation = form\.data\.status === 'inactive'/);
+    assert.match(
+        source,
+        /const confirmation = form\.data\.status === 'inactive'/,
+    );
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /if \(form\.processing\) return/);
     assert.match(source, /form\.put\('\/organizations\/' \+ organization\.id/);
@@ -204,19 +316,27 @@ await test('organization status changes require explicit confirmation before sav
 await test('workspace invitation copy does not promise email delivery before mail configuration', () => {
     const source = compact('resources/js/pages/workspaces/members/index.tsx');
     assert.match(source, /دعوت‌نامه در سامانه ایجاد می‌شود/);
-    assert.match(source, /ارسال و تحویل ایمیل به تنظیمات کانال ایمیل وابسته است/);
+    assert.match(
+        source,
+        /ارسال و تحویل ایمیل به تنظیمات کانال ایمیل وابسته است/,
+    );
     assert.match(source, /دریافت ایمیل را قطعی فرض نکنید/);
     assert.doesNotMatch(source, /دعوت‌نامه به ایمیل ارسال می‌شود و تا ۷۲ ساعت/);
 });
 
 await test('financial account deactivation requires confirmation and guarded feedback', () => {
-    const source = compact('resources/js/pages/workspaces/financial-accounts/index.tsx');
+    const source = compact(
+        'resources/js/pages/workspaces/financial-accounts/index.tsx',
+    );
     assert.match(source, /function toggleAccountStatus\(account: Account\)/);
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /statusMutationRef\.current/);
-    assert.match(source, /disabled=\{pendingAccountId !== null\}/);
+    assert.match(source, /disabled=\{\s*pendingAccountId !== null\s*\}/);
     assert.match(source, /role=\{statusFeedback\.type\}/);
-    assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
+    assert.match(
+        source,
+        /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/,
+    );
 });
 
 await test('budget archive and reactivation require confirmation and guarded feedback', () => {
@@ -224,33 +344,49 @@ await test('budget archive and reactivation require confirmation and guarded fee
     assert.match(source, /function toggleBudgetStatus\(budget: Budget\)/);
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /statusMutationRef\.current/);
-    assert.match(source, /disabled=\{pendingBudgetId !== null\}/);
+    assert.match(source, /disabled=\{\s*pendingBudgetId !== null\s*\}/);
     assert.match(source, /role=\{statusFeedback\.type\}/);
-    assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
+    assert.match(
+        source,
+        /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/,
+    );
 });
 
 await test('ledger category and cost center status changes require confirmation and guarded feedback', () => {
     const source = compact('resources/js/pages/workspaces/ledger/index.tsx');
-    assert.match(source, /function toggleFinancialSetting\(\s*kind: 'category' \| 'cost-center'/);
+    assert.match(
+        source,
+        /function toggleFinancialSetting\(\s*kind: 'category' \| 'cost-center'/,
+    );
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /statusMutationRef\.current/);
-    assert.match(source, /disabled=\{pendingStatusKey !== null\}/);
-    assert.match(source, /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
+    assert.match(source, /disabled=\{\s*pendingStatusKey !== null\s*\}/);
+    assert.match(
+        source,
+        /aria-live=\{\s*statusFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/,
+    );
     assert.match(source, /toggleFinancialSetting\(\s*'category'/);
     assert.match(source, /toggleFinancialSetting\(\s*'cost-center'/);
 });
 
 await test('organization deactivation or reactivation requires explicit confirmation', () => {
-    const source = compact('resources/js/pages/workspaces/organization/edit.tsx');
+    const source = compact(
+        'resources/js/pages/workspaces/organization/edit.tsx',
+    );
     assert.match(source, /form\.data\.status !== organization\.status/);
-    assert.match(source, /const confirmation = form\.data\.status === 'inactive'/);
+    assert.match(
+        source,
+        /const confirmation = form\.data\.status === 'inactive'/,
+    );
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /if \(form\.processing\) return/);
 });
 
 await test('workspace cards gate navigation with server-resolved capabilities', () => {
     const types = compact('resources/js/types/tenancy.ts');
-    const card = compact('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    const card = compact(
+        'resources/js/components/workspaces/core/WorkspaceCard.tsx',
+    );
     for (const capability of [
         'canViewWorkspaceSettings',
         'canViewBranches',
@@ -261,7 +397,10 @@ await test('workspace cards gate navigation with server-resolved capabilities', 
         'canViewReports',
     ]) {
         assert.match(types, new RegExp(capability + ': boolean'));
-        assert.ok(card.includes('workspace.' + capability), 'WorkspaceCard must use ' + capability);
+        assert.ok(
+            card.includes('workspace.' + capability),
+            'WorkspaceCard must use ' + capability,
+        );
     }
     assert.match(card, /workspace\.canAccessStore/);
     assert.match(types, /canReadRestaurant: boolean/);
@@ -269,7 +408,9 @@ await test('workspace cards gate navigation with server-resolved capabilities', 
 });
 
 await test('read-only workspaces explain preserved data and disabled writes', () => {
-    const source = read('resources/js/components/workspaces/core/WorkspaceCard.tsx');
+    const source = read(
+        'resources/js/components/workspaces/core/WorkspaceCard.tsx',
+    );
     assert.match(source, /isViewOnly &&/);
     assert.match(source, /فقط مشاهده/);
     assert.match(source, /اطلاعات قبلی حفظ شده‌اند/);
@@ -283,11 +424,22 @@ await test('financial reports and ledger provide mobile record cards', () => {
     assert.match(ledger, /<article key=\{entry\.id\}/);
     assert.match(ledger, /function reverseEntry\(entry: Entry\)/);
     assert.match(ledger, /pendingReverseId !== null/);
-    assert.match(ledger, /aria-live=\{\s*reverseFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/);
+    assert.match(
+        ledger,
+        /aria-live=\{\s*reverseFeedback\.type === 'alert' \? 'assertive' : 'polite'\s*\}/,
+    );
     assert.match(ledger, /<th scope="col"/);
 
-    const reports = compact('resources/js/pages/workspaces/financial-reports/index.tsx');
+    const reports = compact(
+        'resources/js/pages/workspaces/financial-reports/index.tsx',
+    );
     assert.match(reports, /className="grid gap-4 md:grid-cols-2/);
     assert.match(reports, /<article key=\{item\.currency\}/);
     assert.match(reports, /<th scope="col"/);
+});
+
+await test('workspace ledger renders event timestamps in the organization timezone', () => {
+    const source = compact('resources/js/pages/workspaces/ledger/index.tsx');
+    assert.match(source, /timezone: string/);
+    assert.match(source, /timeZone: workspace\.timezone/);
 });

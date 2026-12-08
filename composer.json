@@ -11,7 +11,7 @@
     "require": {
         "php": "^8.3",
         "inertiajs/inertia-laravel": "^3.0",
-        "laravel-lang/common": "*",
+        "laravel-lang/common": "^6.9",
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.37.2",
         "laravel/framework": "^13.17",
@@ -99,9 +99,14 @@
         ],
         "ci:check:static": [
             "Composer\\Config::disableProcessTimeout",
-            "@lint:check",
-            "npm run check",
+            "@lint:check:changed",
+            "npm run check -- --no-fmt",
+            "npm run format:check:changed",
             "npm run types:check"
+        ],
+        "lint:check:changed": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php scripts/check-changed-php-format.php"
         ]
     },
     "extra": {

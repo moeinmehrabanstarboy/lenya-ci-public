@@ -1,23 +1,57 @@
 name: security-audit
+# Audit security dependencies on development validation pushes.
+# Revalidate security checks for the final commit.
+# Fresh dependency audit for the final validation branch.
+# Run dependency auditing for security-focused verification branches.
 
 on:
-  pull_request:
-    branches:
-      - development
-    paths:
-      - 'composer.json'
-      - 'composer.lock'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/security-audit.yml'
   push:
     branches:
       - main
+      - development
+      - assistant-3-customer-data-integrations
+      - assistant-1-compliance-operations
+      - assistant-1-compliance-integration
+      - 'verify/**'
+      - assistant-1-compliance-operations
     paths:
+      - 'app/**'
+      - 'bootstrap/**'
+      - 'config/**'
+      - 'database/**'
+      - 'routes/**'
+      - 'tests/**'
+      - 'resources/js/**'
+      - 'resources/css/**'
+      - '.env.example'
       - 'composer.json'
       - 'composer.lock'
       - 'package.json'
       - 'package-lock.json'
+      - 'vite.config.ts'
+      - 'tsconfig.json'
+      - '.github/workflows/security-audit.yml'
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches:
+      - main
+      - development
+    paths:
+      - 'app/**'
+      - 'bootstrap/**'
+      - 'config/**'
+      - 'database/**'
+      - 'routes/**'
+      - 'tests/**'
+      - 'resources/js/**'
+      - 'resources/css/**'
+      - '.env.example'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - 'tsconfig.json'
       - '.github/workflows/security-audit.yml'
   schedule:
     - cron: '17 3 * * 1'
@@ -32,6 +66,7 @@ permissions:
 
 jobs:
   dependency-audit:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: Dependency vulnerability audit
     runs-on: ubuntu-latest
     timeout-minutes: 15

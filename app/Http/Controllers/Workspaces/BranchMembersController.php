@@ -42,15 +42,24 @@ class BranchMembersController extends Controller
             ...$filters,
             'status' => $filters['status'] ?? 'active',
         ]);
-        $availableMembers = $members->availableMembers($branch, $request->user());
+        $capabilities = $members->managementCapabilities($branch, $request->user());
+        $availableMembers = $capabilities['canManage']
+            ? $members->availableMembers($branch, $request->user())
+            : collect();
 
-        $availableBranches = $workspace->branches()
-            ->where('tenant_id', $tenant->getKey())
-            ->where('organization_id', $branch->organization_id)
-            ->where('status', 'active')
-            ->whereKeyNot($branch->getKey())
-            ->orderBy('name')
-            ->get(['id', 'name']);
+        $availableBranches = ! $capabilities['canManage']
+            ? collect()
+            : $workspace->branches()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('organization_id', $branch->organization_id)
+                ->where('status', 'active')
+                ->when(
+                    ! $capabilities['canTransferAcrossBranches'],
+                    fn ($query) => $query->whereIn('id', $capabilities['manageableBranchIds']),
+                )
+                ->whereKeyNot($branch->getKey())
+                ->orderBy('name')
+                ->get(['id', 'name']);
 
         return Inertia::render('workspaces/branches/members/index', [
             'branch' => [
@@ -60,6 +69,8 @@ class BranchMembersController extends Controller
             'members' => $listedMembers,
             'availableMembers' => $availableMembers,
             'availableBranches' => $availableBranches,
+            'canManage' => $capabilities['canManage'],
+            'canAssignElevatedRoles' => $capabilities['canAssignElevatedRoles'],
             'filters' => [
                 'search' => $filters['search'] ?? '',
                 'status' => $filters['status'] ?? 'active',

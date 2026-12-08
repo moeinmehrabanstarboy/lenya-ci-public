@@ -36,6 +36,7 @@ type Props = {
     };
     accounts: Account[];
     branches: Branch[];
+    canManage: boolean;
 };
 
 type AccountForm = {
@@ -58,11 +59,19 @@ export default function WorkspaceFinancialAccounts({
     workspace,
     accounts,
     branches,
+    canManage,
 }: Props) {
-    const [editingAccountId, setEditingAccountId] = useState<number | null>(null);
+    const [editingAccountId, setEditingAccountId] = useState<number | null>(
+        null,
+    );
     const statusMutationRef = useRef(false);
-    const [pendingAccountId, setPendingAccountId] = useState<number | null>(null);
-    const [statusFeedback, setStatusFeedback] = useState<{ type: 'status' | 'alert'; message: string } | null>(null);
+    const [pendingAccountId, setPendingAccountId] = useState<number | null>(
+        null,
+    );
+    const [statusFeedback, setStatusFeedback] = useState<{
+        type: 'status' | 'alert';
+        message: string;
+    } | null>(null);
     const editForm = useForm<AccountForm>({
         name: '',
         type: 'cash',
@@ -99,7 +108,10 @@ export default function WorkspaceFinancialAccounts({
         if (editingAccountId === null) return;
 
         editForm.patch(
-            '/workspaces/' + workspace.id + '/financial-accounts/' + editingAccountId,
+            '/workspaces/' +
+                workspace.id +
+                '/financial-accounts/' +
+                editingAccountId,
             {
                 preserveScroll: true,
                 onSuccess: () => setEditingAccountId(null),
@@ -113,26 +125,36 @@ export default function WorkspaceFinancialAccounts({
         const nextActive = !account.isActive;
         const confirmation = nextActive
             ? 'حساب «' + account.name + '» دوباره فعال شود؟'
-            : 'حساب «' + account.name + '» غیرفعال شود؟ ثبت‌های قبلی حفظ می‌شوند و تا فعال‌سازی مجدد، امکان استفاده در ثبت‌های جدید نخواهد بود.';
+            : 'حساب «' +
+              account.name +
+              '» غیرفعال شود؟ ثبت‌های قبلی حفظ می‌شوند و تا فعال‌سازی مجدد، امکان استفاده در ثبت‌های جدید نخواهد بود.';
 
         if (!window.confirm(confirmation)) return;
 
         statusMutationRef.current = true;
         setPendingAccountId(account.id);
-        setStatusFeedback({ type: 'status', message: 'در حال تغییر وضعیت حساب...' });
+        setStatusFeedback({
+            type: 'status',
+            message: 'در حال تغییر وضعیت حساب...',
+        });
         router.patch(
             '/workspaces/' + workspace.id + '/financial-accounts/' + account.id,
             { is_active: nextActive },
             {
                 preserveScroll: true,
-                onSuccess: () => setStatusFeedback({
-                    type: 'status',
-                    message: nextActive ? 'حساب با موفقیت فعال شد.' : 'حساب با موفقیت غیرفعال شد.',
-                }),
-                onError: () => setStatusFeedback({
-                    type: 'alert',
-                    message: 'تغییر وضعیت حساب انجام نشد. وضعیت حساب و مجوز دسترسی را بررسی کنید.',
-                }),
+                onSuccess: () =>
+                    setStatusFeedback({
+                        type: 'status',
+                        message: nextActive
+                            ? 'حساب با موفقیت فعال شد.'
+                            : 'حساب با موفقیت غیرفعال شد.',
+                    }),
+                onError: () =>
+                    setStatusFeedback({
+                        type: 'alert',
+                        message:
+                            'تغییر وضعیت حساب انجام نشد. وضعیت حساب و مجوز دسترسی را بررسی کنید.',
+                    }),
                 onFinish: () => {
                     statusMutationRef.current = false;
                     setPendingAccountId(null);
@@ -145,12 +167,13 @@ export default function WorkspaceFinancialAccounts({
         event.preventDefault();
         form.post('/workspaces/' + workspace.id + '/financial-accounts', {
             preserveScroll: true,
-            onSuccess: () => form.reset(
-                'name',
-                'institution_name',
-                'reference_hint',
-                'branch_id',
-            ),
+            onSuccess: () =>
+                form.reset(
+                    'name',
+                    'institution_name',
+                    'reference_hint',
+                    'branch_id',
+                ),
         });
     }
 
@@ -171,249 +194,566 @@ export default function WorkspaceFinancialAccounts({
                     <p className="mt-1 text-sm text-muted-foreground">
                         {workspace.name} ـ مدیریت صندوق‌ها، حساب‌ها و کیف پول‌ها
                     </p>
-                    <Link href={'/workspaces/' + workspace.id + '/ledger'} className="mt-3 inline-flex items-center gap-2 text-sm text-primary hover:underline">
+                    <Link
+                        href={'/workspaces/' + workspace.id + '/ledger'}
+                        className="mt-3 inline-flex items-center gap-2 text-sm text-primary hover:underline"
+                    >
                         مشاهده دفترکل و ثبت تراکنش‌ها
                     </Link>
                 </header>
                 {statusFeedback && (
-                    <p role={statusFeedback.type} aria-live={statusFeedback.type === 'alert' ? 'assertive' : 'polite'} aria-atomic="true" className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+                    <p
+                        role={statusFeedback.type}
+                        aria-live={
+                            statusFeedback.type === 'alert'
+                                ? 'assertive'
+                                : 'polite'
+                        }
+                        aria-atomic="true"
+                        className="rounded-lg border bg-muted/40 px-4 py-3 text-sm"
+                    >
                         {statusFeedback.message}
                     </p>
                 )}
 
-                <section className="rounded-xl border p-5">
-                    <h2 className="mb-4 font-semibold">تعریف حساب جدید</h2>
-                    <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
-                        <div className="space-y-2">
-                            <Label htmlFor="name">نام حساب</Label>
-                            <Input
-                                id="name"
-                                value={form.data.name}
-                                onChange={(event) => form.setData('name', event.target.value)}
-                                maxLength={120}
-                                required
-                            />
-                            <InputError message={form.errors.name} />
-                        </div>
+                {canManage && (
+                    <section className="rounded-xl border p-5">
+                        <h2 className="mb-4 font-semibold">تعریف حساب جدید</h2>
+                        <form
+                            onSubmit={submit}
+                            className="grid gap-4 md:grid-cols-2"
+                        >
+                            <div className="space-y-2">
+                                <Label htmlFor="name">نام حساب</Label>
+                                <Input
+                                    id="name"
+                                    value={form.data.name}
+                                    onChange={(event) =>
+                                        form.setData('name', event.target.value)
+                                    }
+                                    maxLength={120}
+                                    required
+                                />
+                                <InputError message={form.errors.name} />
+                            </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="type">نوع حساب</Label>
-                            <select
-                                id="type"
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                value={form.data.type}
-                                onChange={(event) => form.setData('type', event.target.value as AccountType)}
-                            >
-                                {Object.entries(typeLabels).map(([value, label]) => (
-                                    <option key={value} value={value}>{label}</option>
-                                ))}
-                            </select>
-                            <InputError message={form.errors.type} />
-                        </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="type">نوع حساب</Label>
+                                <select
+                                    id="type"
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    value={form.data.type}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'type',
+                                            event.target.value as AccountType,
+                                        )
+                                    }
+                                >
+                                    {Object.entries(typeLabels).map(
+                                        ([value, label]) => (
+                                            <option key={value} value={value}>
+                                                {label}
+                                            </option>
+                                        ),
+                                    )}
+                                </select>
+                                <InputError message={form.errors.type} />
+                            </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="currency">کد ارز (سه حرف انگلیسی)</Label>
-                            <Input
-                                id="currency"
-                                value={form.data.currency}
-                                onChange={(event) => form.setData(
-                                    'currency',
-                                    event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3),
-                                )}
-                                maxLength={3}
-                                placeholder="مانند USD یا IRR"
-                                required
-                            />
-                            <InputError message={form.errors.currency} />
-                        </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="currency">
+                                    کد ارز (سه حرف انگلیسی)
+                                </Label>
+                                <Input
+                                    id="currency"
+                                    value={form.data.currency}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'currency',
+                                            event.target.value
+                                                .toUpperCase()
+                                                .replace(/[^A-Z]/g, '')
+                                                .slice(0, 3),
+                                        )
+                                    }
+                                    maxLength={3}
+                                    placeholder="مانند USD یا IRR"
+                                    required
+                                />
+                                <InputError message={form.errors.currency} />
+                            </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="institution_name">نام بانک یا مؤسسه (اختیاری)</Label>
-                            <Input
-                                id="institution_name"
-                                value={form.data.institution_name}
-                                onChange={(event) => form.setData('institution_name', event.target.value)}
-                                maxLength={120}
-                            />
-                            <InputError message={form.errors.institution_name} />
-                        </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="institution_name">
+                                    نام بانک یا مؤسسه (اختیاری)
+                                </Label>
+                                <Input
+                                    id="institution_name"
+                                    value={form.data.institution_name}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'institution_name',
+                                            event.target.value,
+                                        )
+                                    }
+                                    maxLength={120}
+                                />
+                                <InputError
+                                    message={form.errors.institution_name}
+                                />
+                            </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="reference_hint">شناسه نمایشی یا چهار رقم پایانی (اختیاری)</Label>
-                            <Input
-                                id="reference_hint"
-                                value={form.data.reference_hint}
-                                onChange={(event) => form.setData('reference_hint', event.target.value)}
-                                maxLength={32}
-                            />
-                            <InputError message={form.errors.reference_hint} />
-                        </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="reference_hint">
+                                    شناسه نمایشی یا چهار رقم پایانی (اختیاری)
+                                </Label>
+                                <Input
+                                    id="reference_hint"
+                                    value={form.data.reference_hint}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'reference_hint',
+                                            event.target.value,
+                                        )
+                                    }
+                                    maxLength={32}
+                                />
+                                <InputError
+                                    message={form.errors.reference_hint}
+                                />
+                            </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="branch_id">شعبه</Label>
-                            <select
-                                id="branch_id"
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                value={form.data.branch_id}
-                                onChange={(event) => form.setData('branch_id', event.target.value)}
-                            >
-                                <option value="">مشترک در کل فضای کاری</option>
-                                {branches.map((branch) => (
-                                    <option key={branch.id} value={branch.id}>{branch.name}</option>
-                                ))}
-                            </select>
-                            <InputError message={form.errors.branch_id} />
-                        </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="branch_id">شعبه</Label>
+                                <select
+                                    id="branch_id"
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    value={form.data.branch_id}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'branch_id',
+                                            event.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="">
+                                        مشترک در کل فضای کاری
+                                    </option>
+                                    {branches.map((branch) => (
+                                        <option
+                                            key={branch.id}
+                                            value={branch.id}
+                                        >
+                                            {branch.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <InputError message={form.errors.branch_id} />
+                            </div>
 
-                        <div className="flex items-center gap-3 md:col-span-2">
-                            <Button type="submit" disabled={form.processing}>
-                                <Plus className="ml-2 size-4" />
-                                ثبت حساب
-                            </Button>
-                        </div>
-                    </form>
-                </section>
+                            <div className="flex items-center gap-3 md:col-span-2">
+                                <Button
+                                    type="submit"
+                                    disabled={form.processing}
+                                >
+                                    <Plus className="ml-2 size-4" />
+                                    ثبت حساب
+                                </Button>
+                            </div>
+                        </form>
+                    </section>
+                )}
 
                 <section className="space-y-3">
-                    <h2 className="font-semibold">فهرست حساب‌ها ({accounts.length})</h2>
+                    <h2 className="font-semibold">
+                        فهرست حساب‌ها ({accounts.length})
+                    </h2>
                     {accounts.length === 0 ? (
                         <div className="rounded-xl border p-8 text-center">
                             <Wallet className="mx-auto mb-3 size-9 text-muted-foreground" />
-                            <p className="font-medium">هنوز حسابی تعریف نشده است.</p>
+                            <p className="font-medium">
+                                هنوز حسابی تعریف نشده است.
+                            </p>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                اولین صندوق یا حساب مالی این فضای کاری را ثبت کنید.
+                                اولین صندوق یا حساب مالی این فضای کاری را ثبت
+                                کنید.
                             </p>
                         </div>
                     ) : (
                         <div className="grid gap-3 md:grid-cols-2">
                             {accounts.map((account) => (
-                                <article key={account.id} className="rounded-xl border p-4">
+                                <article
+                                    key={account.id}
+                                    className="rounded-xl border p-4"
+                                >
                                     <div className="flex items-start justify-between gap-3">
                                         <div>
-                                            <h3 className="font-semibold">{account.name}</h3>
+                                            <h3 className="font-semibold">
+                                                {account.name}
+                                            </h3>
                                             <p className="mt-1 text-sm text-muted-foreground">
-                                                {typeLabels[account.type]} · {account.currency}
+                                                {typeLabels[account.type]} ·{' '}
+                                                {account.currency}
                                             </p>
                                         </div>
                                         <span className="rounded-full bg-muted px-3 py-1 text-xs">
-                                            {account.isActive ? 'فعال' : 'غیرفعال'}
+                                            {account.isActive
+                                                ? 'فعال'
+                                                : 'غیرفعال'}
                                         </span>
                                     </div>
                                     <div className="mt-3 space-y-1 text-sm text-muted-foreground">
-                                        <p className="font-medium text-foreground">مانده محاسبه‌شده: <span className="tabular-nums">{formatCurrencyAmount(account.balance, account.currency)}</span></p>
-                                        <p>شعبه: {account.branchName ?? 'مشترک در فضای کاری'}</p>
-                                        {account.institutionName && <p>مؤسسه: {account.institutionName}</p>}
-                                        {account.referenceHint && <p>شناسه: {account.referenceHint}</p>}
+                                        <p className="font-medium text-foreground">
+                                            مانده محاسبه‌شده:{' '}
+                                            <span className="tabular-nums">
+                                                {formatCurrencyAmount(
+                                                    account.balance,
+                                                    account.currency,
+                                                )}
+                                            </span>
+                                        </p>
+                                        <p>
+                                            شعبه:{' '}
+                                            {account.branchName ??
+                                                'مشترک در فضای کاری'}
+                                        </p>
+                                        {account.institutionName && (
+                                            <p>
+                                                مؤسسه: {account.institutionName}
+                                            </p>
+                                        )}
+                                        {account.referenceHint && (
+                                            <p>
+                                                شناسه: {account.referenceHint}
+                                            </p>
+                                        )}
                                     </div>
-                                    {editingAccountId === account.id && (
-                                        <form onSubmit={submitEdit} className="mt-4 grid gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2">
-                                            <div className="space-y-2">
-                                                <Label htmlFor={'edit-name-' + account.id}>نام حساب</Label>
-                                                <Input
-                                                    id={'edit-name-' + account.id}
-                                                    value={editForm.data.name}
-                                                    onChange={(event) => editForm.setData('name', event.target.value)}
-                                                    maxLength={120}
-                                                    required
-                                                />
-                                                <InputError message={editForm.errors.name} />
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor={'edit-type-' + account.id}>نوع حساب</Label>
-                                                <select
-                                                    id={'edit-type-' + account.id}
-                                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                                    value={editForm.data.type}
-                                                    onChange={(event) => editForm.setData('type', event.target.value as AccountType)}
-                                                    disabled={account.hasTransactions}
-                                                >
-                                                    {Object.entries(typeLabels).map(([value, label]) => (
-                                                        <option key={value} value={value}>{label}</option>
-                                                    ))}
-                                                </select>
-                                                <InputError message={editForm.errors.type} />
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor={'edit-currency-' + account.id}>واحد پول</Label>
-                                                <Input
-                                                    id={'edit-currency-' + account.id}
-                                                    value={editForm.data.currency}
-                                                    onChange={(event) => editForm.setData('currency', event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3))}
-                                                    maxLength={3}
-                                                    disabled={account.hasTransactions}
-                                                    required
-                                                />
-                                                <InputError message={editForm.errors.currency} />
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor={'edit-branch-' + account.id}>شعبه</Label>
-                                                <select
-                                                    id={'edit-branch-' + account.id}
-                                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                                    value={editForm.data.branch_id}
-                                                    onChange={(event) => editForm.setData('branch_id', event.target.value)}
-                                                    disabled={account.hasTransactions}
-                                                >
-                                                    <option value="">کل فضای کاری</option>
-                                                    {branches.map((branch) => (
-                                                        <option key={branch.id} value={branch.id}>{branch.name}</option>
-                                                    ))}
-                                                </select>
-                                                <InputError message={editForm.errors.branch_id} />
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor={'edit-institution-' + account.id}>بانک یا مؤسسه</Label>
-                                                <Input
-                                                    id={'edit-institution-' + account.id}
-                                                    value={editForm.data.institution_name}
-                                                    onChange={(event) => editForm.setData('institution_name', event.target.value)}
-                                                    maxLength={120}
-                                                />
-                                                <InputError message={editForm.errors.institution_name} />
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor={'edit-reference-' + account.id}>شناسه نمایشی</Label>
-                                                <Input
-                                                    id={'edit-reference-' + account.id}
-                                                    value={editForm.data.reference_hint}
-                                                    onChange={(event) => editForm.setData('reference_hint', event.target.value)}
-                                                    maxLength={32}
-                                                />
-                                                <InputError message={editForm.errors.reference_hint} />
-                                            </div>
-                                            {account.hasTransactions && (
-                                                <p className="text-xs text-muted-foreground sm:col-span-2">
-                                                    این حساب سابقه مالی دارد؛ نوع، ارز و شعبه قفل هستند و فقط مشخصات نمایشی قابل ویرایش‌اند.
-                                                </p>
-                                            )}
-                                            <div className="flex justify-end sm:col-span-2">
-                                                <Button type="submit" disabled={editForm.processing}>ذخیره تغییرات</Button>
-                                            </div>
-                                        </form>
+                                    {canManage &&
+                                        editingAccountId === account.id && (
+                                            <form
+                                                onSubmit={submitEdit}
+                                                className="mt-4 grid gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2"
+                                            >
+                                                <div className="space-y-2">
+                                                    <Label
+                                                        htmlFor={
+                                                            'edit-name-' +
+                                                            account.id
+                                                        }
+                                                    >
+                                                        نام حساب
+                                                    </Label>
+                                                    <Input
+                                                        id={
+                                                            'edit-name-' +
+                                                            account.id
+                                                        }
+                                                        value={
+                                                            editForm.data.name
+                                                        }
+                                                        onChange={(event) =>
+                                                            editForm.setData(
+                                                                'name',
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        maxLength={120}
+                                                        required
+                                                    />
+                                                    <InputError
+                                                        message={
+                                                            editForm.errors.name
+                                                        }
+                                                    />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label
+                                                        htmlFor={
+                                                            'edit-type-' +
+                                                            account.id
+                                                        }
+                                                    >
+                                                        نوع حساب
+                                                    </Label>
+                                                    <select
+                                                        id={
+                                                            'edit-type-' +
+                                                            account.id
+                                                        }
+                                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                        value={
+                                                            editForm.data.type
+                                                        }
+                                                        onChange={(event) =>
+                                                            editForm.setData(
+                                                                'type',
+                                                                event.target
+                                                                    .value as AccountType,
+                                                            )
+                                                        }
+                                                        disabled={
+                                                            account.hasTransactions
+                                                        }
+                                                    >
+                                                        {Object.entries(
+                                                            typeLabels,
+                                                        ).map(
+                                                            ([
+                                                                value,
+                                                                label,
+                                                            ]) => (
+                                                                <option
+                                                                    key={value}
+                                                                    value={
+                                                                        value
+                                                                    }
+                                                                >
+                                                                    {label}
+                                                                </option>
+                                                            ),
+                                                        )}
+                                                    </select>
+                                                    <InputError
+                                                        message={
+                                                            editForm.errors.type
+                                                        }
+                                                    />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label
+                                                        htmlFor={
+                                                            'edit-currency-' +
+                                                            account.id
+                                                        }
+                                                    >
+                                                        واحد پول
+                                                    </Label>
+                                                    <Input
+                                                        id={
+                                                            'edit-currency-' +
+                                                            account.id
+                                                        }
+                                                        value={
+                                                            editForm.data
+                                                                .currency
+                                                        }
+                                                        onChange={(event) =>
+                                                            editForm.setData(
+                                                                'currency',
+                                                                event.target.value
+                                                                    .toUpperCase()
+                                                                    .replace(
+                                                                        /[^A-Z]/g,
+                                                                        '',
+                                                                    )
+                                                                    .slice(
+                                                                        0,
+                                                                        3,
+                                                                    ),
+                                                            )
+                                                        }
+                                                        maxLength={3}
+                                                        disabled={
+                                                            account.hasTransactions
+                                                        }
+                                                        required
+                                                    />
+                                                    <InputError
+                                                        message={
+                                                            editForm.errors
+                                                                .currency
+                                                        }
+                                                    />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label
+                                                        htmlFor={
+                                                            'edit-branch-' +
+                                                            account.id
+                                                        }
+                                                    >
+                                                        شعبه
+                                                    </Label>
+                                                    <select
+                                                        id={
+                                                            'edit-branch-' +
+                                                            account.id
+                                                        }
+                                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                        value={
+                                                            editForm.data
+                                                                .branch_id
+                                                        }
+                                                        onChange={(event) =>
+                                                            editForm.setData(
+                                                                'branch_id',
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        disabled={
+                                                            account.hasTransactions
+                                                        }
+                                                    >
+                                                        <option value="">
+                                                            کل فضای کاری
+                                                        </option>
+                                                        {branches.map(
+                                                            (branch) => (
+                                                                <option
+                                                                    key={
+                                                                        branch.id
+                                                                    }
+                                                                    value={
+                                                                        branch.id
+                                                                    }
+                                                                >
+                                                                    {
+                                                                        branch.name
+                                                                    }
+                                                                </option>
+                                                            ),
+                                                        )}
+                                                    </select>
+                                                    <InputError
+                                                        message={
+                                                            editForm.errors
+                                                                .branch_id
+                                                        }
+                                                    />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label
+                                                        htmlFor={
+                                                            'edit-institution-' +
+                                                            account.id
+                                                        }
+                                                    >
+                                                        بانک یا مؤسسه
+                                                    </Label>
+                                                    <Input
+                                                        id={
+                                                            'edit-institution-' +
+                                                            account.id
+                                                        }
+                                                        value={
+                                                            editForm.data
+                                                                .institution_name
+                                                        }
+                                                        onChange={(event) =>
+                                                            editForm.setData(
+                                                                'institution_name',
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        maxLength={120}
+                                                    />
+                                                    <InputError
+                                                        message={
+                                                            editForm.errors
+                                                                .institution_name
+                                                        }
+                                                    />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label
+                                                        htmlFor={
+                                                            'edit-reference-' +
+                                                            account.id
+                                                        }
+                                                    >
+                                                        شناسه نمایشی
+                                                    </Label>
+                                                    <Input
+                                                        id={
+                                                            'edit-reference-' +
+                                                            account.id
+                                                        }
+                                                        value={
+                                                            editForm.data
+                                                                .reference_hint
+                                                        }
+                                                        onChange={(event) =>
+                                                            editForm.setData(
+                                                                'reference_hint',
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        maxLength={32}
+                                                    />
+                                                    <InputError
+                                                        message={
+                                                            editForm.errors
+                                                                .reference_hint
+                                                        }
+                                                    />
+                                                </div>
+                                                {account.hasTransactions && (
+                                                    <p className="text-xs text-muted-foreground sm:col-span-2">
+                                                        این حساب سابقه مالی
+                                                        دارد؛ نوع، ارز و شعبه
+                                                        قفل هستند و فقط مشخصات
+                                                        نمایشی قابل ویرایش‌اند.
+                                                    </p>
+                                                )}
+                                                <div className="flex justify-end sm:col-span-2">
+                                                    <Button
+                                                        type="submit"
+                                                        disabled={
+                                                            editForm.processing
+                                                        }
+                                                    >
+                                                        ذخیره تغییرات
+                                                    </Button>
+                                                </div>
+                                            </form>
+                                        )}
+                                    {canManage && (
+                                        <div className="mt-4 flex justify-end gap-2">
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() =>
+                                                    editingAccountId ===
+                                                    account.id
+                                                        ? setEditingAccountId(
+                                                              null,
+                                                          )
+                                                        : startEditing(account)
+                                                }
+                                            >
+                                                {editingAccountId === account.id
+                                                    ? 'بستن ویرایش'
+                                                    : 'ویرایش'}
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant={
+                                                    account.isActive
+                                                        ? 'outline'
+                                                        : 'default'
+                                                }
+                                                disabled={
+                                                    pendingAccountId !== null
+                                                }
+                                                onClick={() =>
+                                                    toggleAccountStatus(account)
+                                                }
+                                            >
+                                                {pendingAccountId === account.id
+                                                    ? 'در حال ذخیره...'
+                                                    : account.isActive
+                                                      ? 'غیرفعال‌کردن حساب'
+                                                      : 'فعال‌کردن حساب'}
+                                            </Button>
+                                        </div>
                                     )}
-                                    <div className="mt-4 flex justify-end gap-2">
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => editingAccountId === account.id
-                                                ? setEditingAccountId(null)
-                                                : startEditing(account)}
-                                        >
-                                            {editingAccountId === account.id ? 'بستن ویرایش' : 'ویرایش'}
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant={account.isActive ? 'outline' : 'default'}
-                                            disabled={pendingAccountId !== null}
-                                            onClick={() => toggleAccountStatus(account)}
-                                        >
-                                            {pendingAccountId === account.id
-                                                ? 'در حال ذخیره...'
-                                                : account.isActive ? 'غیرفعال‌کردن حساب' : 'فعال‌کردن حساب'}
-                                        </Button>
-                                    </div>
                                 </article>
                             ))}
                         </div>
@@ -421,7 +761,8 @@ export default function WorkspaceFinancialAccounts({
                 </section>
 
                 <p className="text-xs text-muted-foreground">
-                    در این مرحله فقط مشخصات حساب ثبت می‌شود؛ موجودی و گردش مالی پس از راه‌اندازی دفترکل محاسبه خواهد شد.
+                    در این مرحله فقط مشخصات حساب ثبت می‌شود؛ موجودی و گردش مالی
+                    پس از راه‌اندازی دفترکل محاسبه خواهد شد.
                 </p>
             </main>
         </>

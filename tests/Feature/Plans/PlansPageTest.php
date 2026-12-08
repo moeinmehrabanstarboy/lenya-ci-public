@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\Plans;
 
+use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -37,6 +40,127 @@ class PlansPageTest extends TestCase
                 ->where('plans.0.businessWorkspaceMode', 'none')
                 ->where('plans.1.businessWorkspaceLimit', 1)
                 ->where('plans.2.businessWorkspaceMode', 'multi')
+                ->where('plans.0.memberLimit', null)
+                ->where('plans.0.branchLimit', null)
+                ->where('plans.1.memberLimit', 10)
+                ->where('plans.1.branchLimit', 3)
+                ->where('plans.2.memberLimit', 1000)
+                ->where('plans.2.branchLimit', 10)
+            );
+    }
+
+    public function test_corrupted_plan_copy_uses_canonical_presentation_on_plan_page_and_dashboard(): void
+    {
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $businessPlan = Plan::query()
+            ->where('code', 'business')
+            ->firstOrFail();
+
+        // No tenant is subscribed to this plan yet, so the protected definition
+        // can be corrupted here to simulate the historical encoding failure.
+        DB::table('plans')
+            ->where('id', $businessPlan->getKey())
+            ->update([
+                'name' => '????????',
+                'tagline' => '???????? ????????',
+                'description' => '???????? ????????????',
+            ]);
+
+        $this->actingAs($user)
+            ->get(route('plans.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('plans.1.code', 'business')
+                ->where('plans.1.name', 'کسب‌وکار')
+                ->where('plans.1.tagline', 'امور شخصی و یک کسب‌وکار، کنار هم')
+                ->where('plans.1.description', 'برای کسانی که علاوه بر امور شخصی، یک کسب‌وکار را هم مدیریت می‌کنند.')
+            );
+
+        // The request lifecycle clears tenant context; restore it before querying tenant-scoped models.
+        app(CurrentTenant::class)->set($tenant);
+
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $businessPlan->getKey(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.subscription.plan.code', 'business')
+                ->where('tenancy.subscription.plan.name', 'کسب‌وکار')
+                ->where('tenancy.subscription.plan.tagline', 'امور شخصی و یک کسب‌وکار، کنار هم')
+            );
+
+        // Presentation fallback is read-only: the protected plan row remains unchanged.
+        $this->assertDatabaseHas('plans', [
+            'id' => $businessPlan->getKey(),
+            'name' => '????????',
+            'tagline' => '???????? ????????',
+            'description' => '???????? ????????????',
+        ]);
+    }
+
+    public function test_vandar_yearly_checkout_availability_uses_the_yearly_amount_not_the_monthly_amount(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+            'services.vandar.checkout_enabled' => true,
+            'services.vandar.direct_debit_enabled' => false,
+        ]);
+
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        $businessPlan->forceFill([
+            'yearly_price_amount' => 999,
+            'price_currency' => 'IRR',
+        ])->save();
+
+        $user = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($user);
+
+        $this->actingAs($user)
+            ->get(route('plans.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('plans.1.purchasable', true)
+                ->where('plans.1.yearlyPriceAmount', 999)
+                ->where('plans.1.yearlyPurchasable', false)
+                ->where('plans.1.directDebitPurchasable', false)
+                ->where('vandarCheckoutEnabled', true)
+            );
+    }
+
+    public function test_provider_payment_options_stay_hidden_until_checkout_activation_is_approved(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+            'services.vandar.checkout_enabled' => false,
+            'services.stripe.secret' => 'sk_test_fake',
+            'services.stripe.checkout_enabled' => false,
+            'services.vandar.direct_debit_enabled' => false,
+        ]);
+
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        $businessPlan->forceFill([
+            'stripe_price_id' => 'price_test_month',
+            'stripe_yearly_price_id' => 'price_test_year',
+            'yearly_price_amount' => 12000000,
+        ])->save();
+
+        $user = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($user);
+
+        $this->actingAs($user)
+            ->get(route('plans.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('plans.1.purchasable', false)
+                ->where('plans.1.stripeMonthlyPurchasable', false)
+                ->where('plans.1.stripeYearlyPurchasable', false)
+                ->where('directDebitEnabled', false)
             );
     }
 }

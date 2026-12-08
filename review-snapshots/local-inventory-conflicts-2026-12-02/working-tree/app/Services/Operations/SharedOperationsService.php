@@ -1,0 +1,2007 @@
+<?php
+
+namespace App\Services\Operations;
+
+use App\Models\AuditEvent;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Subscriptions\EntitlementService;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Operations\Decimal;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Database\QueryException;
+
+class SharedOperationsService
+{
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly RecordFinancialTransaction $financialTransactions,
+        private readonly EntitlementService $entitlements,
+        private readonly WorkspacePermission $permissions,
+    ) {}
+
+    private function context(int $workspaceId, User $actor, bool $write = true, array $requiredBranchIds = [], bool $allowInactiveOrganizationWrite = false): array
+    {
+        $tenant = $this->currentTenant->require();
+        $workspaceQuery = Workspace::query()->where('tenant_id', $tenant->id)->whereKey($workspaceId);
+        if ($write) $workspaceQuery->lockForUpdate();
+        $workspace = $workspaceQuery->firstOrFail();
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+        $tenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->id)
+            ->where('user_id', $actor->id)
+            ->exists();
+
+        $membership = $tenantMembership
+            ? DB::table('workspace_user')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('user_id', $actor->id)
+                ->where('status', 'active')->first()
+            : null;
+
+        if (! $membership) {
+            throw new AuthorizationException('عضویت فعال در Tenant و Workspace لازم است.');
+        }
+
+        $organizationStatus = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('status');
+
+        if (! $organizationStatus) {
+            abort(404);
+        }
+
+        if ($write && $organizationStatus !== 'active' && ! $allowInactiveOrganizationWrite) {
+            throw new AuthorizationException('عملیات جدید در سازمان غیرفعال مجاز نیست.');
+        }
+
+        $requiredPermission = $write ? 'operations.manage' : 'operations.view';
+
+        if (! $this->permissions->allows($membership->role, $requiredPermission)) {
+            $canManageRequiredBranches = $write
+                && $requiredBranchIds !== []
+                && $this->canManageRequiredBranches(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $actor->getKey(),
+                    array_map('intval', $requiredBranchIds),
+                );
+
+            if (! $canManageRequiredBranches) {
+                throw new AuthorizationException(
+                    $write
+                        ? 'مجوز مدیریت عملیات این فضای کاری یا همه شعب انتخاب‌شده را ندارید.'
+                        : 'مجوز مشاهده عملیات این فضای کاری را ندارید.',
+                );
+            }
+        }
+
+        if ($write) {
+            $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
+        }
+        return [$tenant, $workspace];
+    }
+
+    private function canManageRequiredBranches(
+        int $tenantId,
+        int $workspaceId,
+        int $actorId,
+        array $branchIds,
+    ): bool {
+        foreach (array_unique($branchIds) as $branchId) {
+            $branch = DB::table('branches')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $branchId)
+                ->where('status', 'active')
+                ->first(['id', 'organization_id']);
+
+            if (! $branch) {
+                return false;
+            }
+
+            $isOrganizationManager = DB::table('branch_memberships as membership')
+                ->join('branches', function ($join): void {
+                    $join->on('branches.id', '=', 'membership.branch_id')
+                        ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                        ->on('branches.workspace_id', '=', 'membership.workspace_id');
+                })
+                ->where('membership.tenant_id', $tenantId)
+                ->where('membership.workspace_id', $workspaceId)
+                ->where('membership.user_id', $actorId)
+                ->where('membership.role', 'organization_manager')
+                ->where('membership.status', 'active')
+                ->where('branches.organization_id', $branch->organization_id)
+                ->exists();
+
+            $isBranchManager = DB::table('branch_memberships')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('branch_id', $branchId)
+                ->where('user_id', $actorId)
+                ->where('role', 'branch_manager')
+                ->where('status', 'active')
+                ->exists();
+
+            if (! $isOrganizationManager && ! $isBranchManager) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Resolve the branch scope of one or more active warehouses. A null result
+     * means the set mixes branch-scoped and workspace-wide warehouses and must
+     * not be managed by a branch-only role.
+     *
+     * @param  list<int>  $warehouseIds
+     * @return list<int>|null
+     */
+    private function branchIdsForWarehouses(int $workspaceId, array $warehouseIds): ?array
+    {
+        $tenant = $this->currentTenant->require();
+        $ids = array_values(array_unique(array_map('intval', $warehouseIds)));
+
+        if ($ids === []) {
+            throw ValidationException::withMessages([
+                'warehouse_id' => 'حداقل یک انبار معتبر انتخاب کنید.',
+            ]);
+        }
+
+        $warehouses = DB::table('operations_warehouses')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->whereIn('id', $ids)
+            ->where('status', 'active')
+            ->get(['id', 'branch_id']);
+
+        if ($warehouses->count() !== count($ids)) {
+            throw ValidationException::withMessages([
+                'warehouse_id' => 'یکی از انبارها غیرفعال یا متعلق به این فضای کاری نیست.',
+            ]);
+        }
+
+        $hasWorkspaceWarehouse = $warehouses->contains(
+            static fn ($warehouse): bool => $warehouse->branch_id === null,
+        );
+
+        $branchIds = $warehouses->pluck('branch_id')
+            ->filter(static fn ($id): bool => $id !== null)
+            ->map(static fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($hasWorkspaceWarehouse && $branchIds !== []) {
+            return null;
+        }
+
+        return $branchIds;
+    }
+
+    private function branchIdsForOrder(int $workspaceId, string $table, int $orderId): ?array
+    {
+        if (! in_array($table, ['operations_purchase_orders', 'operations_sales_orders'], true)) {
+            throw new \InvalidArgumentException('Unsupported operations order table.');
+        }
+
+        $tenant = $this->currentTenant->require();
+        $warehouseId = DB::table($table)
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $orderId)
+            ->value('warehouse_id');
+
+        abort_unless($warehouseId, 404);
+
+        return $this->branchIdsForWarehouses($workspaceId, [(int) $warehouseId]);
+    }
+
+    private function assertFinanceWritePermission(int $workspaceId, User $actor): void
+    {
+        $tenant = $this->currentTenant->require();
+        $role = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        if (! $this->permissions->allows($role, 'finance.manage')) {
+            throw new AuthorizationException('برای عملیات مالی، مجوز مدیریت مالی Workspace لازم است.');
+        }
+    }
+
+    private function audit(int $tenantId, int $workspaceId, int $actorId, string $event, string $subject, int $id, array $metadata = []): void
+    {
+        AuditEvent::query()->create([
+            'tenant_id' => $tenantId, 'workspace_id' => $workspaceId,
+            'actor_user_id' => $actorId, 'event_key' => $event,
+            'subject_type' => $subject, 'subject_id' => $id,
+            'metadata' => $metadata, 'occurred_at' => now(),
+        ]);
+    }
+
+    public function pageData(int $workspaceId, User $actor, string $section, array $filters = []): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
+        $scope = fn ($query) => $query->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id);
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        $hasAnyBranchMembership = DB::table('branch_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        $canViewAllBranches = in_array($workspaceRole, ['owner', 'admin', 'manager'], true)
+            || (! $hasAnyBranchMembership && $this->permissions->allows($workspaceRole, 'operations.view'));
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['id']);
+
+        $isOrganizationManager = $organization && DB::table('branch_memberships as membership')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'membership.branch_id')
+                    ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                    ->on('branches.workspace_id', '=', 'membership.workspace_id');
+            })
+            ->where('membership.tenant_id', $tenant->getKey())
+            ->where('membership.workspace_id', $workspace->getKey())
+            ->where('membership.user_id', $actor->getKey())
+            ->where('membership.role', 'organization_manager')
+            ->where('membership.status', 'active')
+            ->where('branches.organization_id', $organization->id)
+            ->exists();
+
+        if ($canViewAllBranches || $isOrganizationManager) {
+            $allowedBranchIds = null;
+        } else {
+            $allowedBranchIds = DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values();
+
+            if ($allowedBranchIds->isEmpty()) {
+                throw new AuthorizationException('برای مشاهده عملیات، عضویت فعال در حداقل یک شعبه لازم است.');
+            }
+        }
+
+        $canViewFinancials = $this->permissions->allows($workspaceRole, 'finance.view');
+        $search = trim((string) ($filters['search'] ?? ''));
+        $status = in_array($filters['status'] ?? '', ['active', 'inactive'], true) ? $filters['status'] : null;
+        $partiesQuery = $scope(DB::table('operations_parties'))
+            ->when($status, fn ($query) => $query->where('status', $status))
+            ->when($search !== '', fn ($query) => $query->where(fn ($nested) => $nested
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('code', 'like', "%{$search}%")
+                ->orWhere('phone', 'like', "%{$search}%")))
+            ->orderBy('name');
+
+        // The business partner directory is Workspace-wide and has no Branch
+        // owner. Branch-scoped users only see partner names attached to their
+        // own filtered orders, not the complete contact directory.
+        if ($allowedBranchIds !== null) {
+            $partiesQuery->whereRaw('1 = 0');
+        }
+
+        $parties = $partiesQuery->paginate(20)->withQueryString();
+<<<<<<< HEAD
+        $products = $scope(DB::table('operations_products'))
+            ->when($status, fn ($q) => $q->where('status', $status))
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('sku', 'like', "%{$search}%")
+                ->orWhere('barcode', 'like', "%{$search}%")))
+            ->orderBy('name')->paginate(20)->withQueryString();
+        $warehousesQuery = $scope(DB::table('operations_warehouses'))->orderBy('name');
+=======
+        $products = DB::table('operations_products')
+            ->where('operations_products.tenant_id', $tenant->id)
+            ->where('operations_products.workspace_id', $workspace->id)
+            ->leftJoin('operations_categories', function ($join): void {
+                $join->on('operations_categories.id', '=', 'operations_products.category_id')
+                    ->on('operations_categories.tenant_id', '=', 'operations_products.tenant_id')
+                    ->on('operations_categories.workspace_id', '=', 'operations_products.workspace_id');
+            })
+            ->leftJoin('operations_units', function ($join): void {
+                $join->on('operations_units.id', '=', 'operations_products.unit_id')
+                    ->on('operations_units.tenant_id', '=', 'operations_products.tenant_id')
+                    ->on('operations_units.workspace_id', '=', 'operations_products.workspace_id');
+            })
+            ->when($status, fn ($query) => $query->where('operations_products.status', $status))
+            ->when($search !== '', fn ($query) => $query->where(fn ($nested) => $nested
+                ->where('operations_products.name', 'like', "%{$search}%")
+                ->orWhere('operations_products.sku', 'like', "%{$search}%")
+                ->orWhere('operations_products.barcode', 'like', "%{$search}%")))
+            ->orderBy('operations_products.name')
+            ->select(
+                'operations_products.*',
+                'operations_categories.name as category_name',
+                'operations_units.name as unit_name',
+                'operations_units.code as unit_code',
+            )
+            ->paginate(20)
+            ->withQueryString();
+        $warehousesQuery = DB::table('operations_warehouses')
+            ->where('operations_warehouses.tenant_id', $tenant->id)
+            ->where('operations_warehouses.workspace_id', $workspace->id)
+            ->leftJoin('branches', function ($join): void {
+                $join->on('branches.id', '=', 'operations_warehouses.branch_id')
+                    ->on('branches.tenant_id', '=', 'operations_warehouses.tenant_id')
+                    ->on('branches.workspace_id', '=', 'operations_warehouses.workspace_id');
+            })
+            ->select('operations_warehouses.*', 'branches.name as branch_name')
+            ->orderBy('operations_warehouses.name');
+>>>>>>> origin/ai-inventory-management
+        if ($allowedBranchIds !== null) {
+            $warehousesQuery->whereIn('operations_warehouses.branch_id', $allowedBranchIds);
+        }
+        $warehouses = $warehousesQuery->get();
+        $visibleWarehouseIds = $warehouses->pluck('id')->map(static fn ($id): int => (int) $id);
+        $balancesQuery = DB::table('operations_stock_balances')->where('operations_stock_balances.tenant_id', $tenant->id)->where('operations_stock_balances.workspace_id', $workspace->id);
+        if ($allowedBranchIds !== null) {
+            $balancesQuery->whereIn('operations_stock_balances.warehouse_id', $visibleWarehouseIds);
+        }
+        $balances = $balancesQuery->join('operations_products', function ($join) {
+            $join->on('operations_products.id', '=', 'operations_stock_balances.product_id')
+                ->on('operations_products.tenant_id', '=', 'operations_stock_balances.tenant_id')
+                ->on('operations_products.workspace_id', '=', 'operations_stock_balances.workspace_id');
+        })->join('operations_warehouses', function ($join) {
+            $join->on('operations_warehouses.id', '=', 'operations_stock_balances.warehouse_id')
+                ->on('operations_warehouses.tenant_id', '=', 'operations_stock_balances.tenant_id')
+                ->on('operations_warehouses.workspace_id', '=', 'operations_stock_balances.workspace_id');
+        })->select(
+            'operations_stock_balances.*',
+            'operations_products.name as product_name',
+            'operations_products.sku',
+            'operations_products.barcode',
+            'operations_warehouses.name as warehouse_name',
+        )->selectRaw('(operations_stock_balances.quantity - operations_stock_balances.reserved_quantity) as available_quantity')
+            ->orderBy('operations_products.name')->paginate(20)->withQueryString();
+        $movementsQuery = DB::table('operations_inventory_movements')
+            ->where('operations_inventory_movements.tenant_id', $tenant->id)
+            ->where('operations_inventory_movements.workspace_id', $workspace->id);
+        if ($allowedBranchIds !== null) {
+            $movementsQuery->whereIn('operations_inventory_movements.warehouse_id', $visibleWarehouseIds);
+        }
+        $movements = $movementsQuery
+            ->join('operations_products', function ($join) {
+                $join->on('operations_products.id', '=', 'operations_inventory_movements.product_id')
+                    ->on('operations_products.tenant_id', '=', 'operations_inventory_movements.tenant_id')
+                    ->on('operations_products.workspace_id', '=', 'operations_inventory_movements.workspace_id');
+            })
+            ->join('operations_warehouses', function ($join) {
+                $join->on('operations_warehouses.id', '=', 'operations_inventory_movements.warehouse_id')
+                    ->on('operations_warehouses.tenant_id', '=', 'operations_inventory_movements.tenant_id')
+                    ->on('operations_warehouses.workspace_id', '=', 'operations_inventory_movements.workspace_id');
+            })
+            ->select('operations_inventory_movements.*', 'operations_products.name as product_name', 'operations_warehouses.name as warehouse_name')
+            ->orderByDesc('operations_inventory_movements.id')
+            ->paginate(20)
+            ->withQueryString();
+        $purchaseOrdersQuery = DB::table('operations_purchase_orders')
+            ->where('operations_purchase_orders.tenant_id', $tenant->id)
+            ->where('operations_purchase_orders.workspace_id', $workspace->id)
+            ->leftJoin('operations_parties', function ($join): void {
+                $join->on('operations_parties.id', '=', 'operations_purchase_orders.party_id')
+                    ->on('operations_parties.tenant_id', '=', 'operations_purchase_orders.tenant_id')
+                    ->on('operations_parties.workspace_id', '=', 'operations_purchase_orders.workspace_id');
+            })
+            ->leftJoin('operations_warehouses as order_warehouses', function ($join): void {
+                $join->on('order_warehouses.id', '=', 'operations_purchase_orders.warehouse_id')
+                    ->on('order_warehouses.tenant_id', '=', 'operations_purchase_orders.tenant_id')
+                    ->on('order_warehouses.workspace_id', '=', 'operations_purchase_orders.workspace_id');
+            })
+            ->select('operations_purchase_orders.*', 'operations_parties.name as party_name');
+
+        $salesOrdersQuery = DB::table('operations_sales_orders')
+            ->where('operations_sales_orders.tenant_id', $tenant->id)
+            ->where('operations_sales_orders.workspace_id', $workspace->id)
+            ->leftJoin('operations_parties', function ($join): void {
+                $join->on('operations_parties.id', '=', 'operations_sales_orders.party_id')
+                    ->on('operations_parties.tenant_id', '=', 'operations_sales_orders.tenant_id')
+                    ->on('operations_parties.workspace_id', '=', 'operations_sales_orders.workspace_id');
+            })
+            ->leftJoin('operations_warehouses as order_warehouses', function ($join): void {
+                $join->on('order_warehouses.id', '=', 'operations_sales_orders.warehouse_id')
+                    ->on('order_warehouses.tenant_id', '=', 'operations_sales_orders.tenant_id')
+                    ->on('order_warehouses.workspace_id', '=', 'operations_sales_orders.workspace_id');
+            })
+            ->select('operations_sales_orders.*', 'operations_parties.name as party_name');
+
+        if ($allowedBranchIds !== null) {
+            $purchaseOrdersQuery->whereIn('order_warehouses.branch_id', $allowedBranchIds);
+            $salesOrdersQuery->whereIn('order_warehouses.branch_id', $allowedBranchIds);
+        }
+
+        $orders = $section === 'purchasing'
+            ? $purchaseOrdersQuery->orderByDesc('operations_purchase_orders.id')->paginate(20)->withQueryString()
+            : $salesOrdersQuery->orderByDesc('operations_sales_orders.id')->paginate(20)->withQueryString();
+        $orderItemsTable = $section === 'purchasing' ? 'operations_purchase_order_items' : 'operations_sales_order_items';
+        $orderKey = $section === 'purchasing' ? 'purchase_order_id' : 'sale_order_id';
+        $orderIds = collect($orders->items())->pluck('id')->all();
+        $orderItemsQuery = DB::table($orderItemsTable)->where($orderItemsTable.'.tenant_id', $tenant->id)->where($orderItemsTable.'.workspace_id', $workspace->id)->whereIn($orderItemsTable.'.'.$orderKey, $orderIds)
+            ->join('operations_products', function ($join) use ($orderItemsTable) { $join->on('operations_products.id', '=', $orderItemsTable.'.product_id')->on('operations_products.tenant_id', '=', $orderItemsTable.'.tenant_id')->on('operations_products.workspace_id', '=', $orderItemsTable.'.workspace_id'); })
+            ->select($orderItemsTable.'.*', 'operations_products.name as product_name', 'operations_products.sku');
+        if ($section === 'purchasing') {
+            $orderItemsQuery->addSelect(['received_quantity' => DB::table('operations_purchase_receipt_items')->selectRaw('COALESCE(SUM(quantity), 0)')->whereColumn('purchase_order_item_id', $orderItemsTable.'.id')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)]);
+        }
+        $orderItems = $orderItemsQuery->orderBy($orderItemsTable.'.id')->get();
+        $shiftsQuery = $scope(DB::table('operations_cash_shifts'));
+        if (! $canViewFinancials) {
+            $shiftsQuery->whereRaw('1 = 0');
+        } elseif ($allowedBranchIds !== null) {
+            $shiftsQuery->whereIn('branch_id', $allowedBranchIds);
+        }
+        $shifts = $shiftsQuery->orderByDesc('id')->paginate(20)->withQueryString();
+        $transfersQuery = DB::table('operations_inventory_transfers')
+            ->where('operations_inventory_transfers.tenant_id', $tenant->id)
+            ->where('operations_inventory_transfers.workspace_id', $workspace->id)
+            ->join('operations_products', function ($join): void {
+                $join->on('operations_products.id', '=', 'operations_inventory_transfers.product_id')
+                    ->on('operations_products.tenant_id', '=', 'operations_inventory_transfers.tenant_id')
+                    ->on('operations_products.workspace_id', '=', 'operations_inventory_transfers.workspace_id');
+            })
+            ->join('operations_warehouses as source_warehouses', function ($join): void {
+                $join->on('source_warehouses.id', '=', 'operations_inventory_transfers.from_warehouse_id')
+                    ->on('source_warehouses.tenant_id', '=', 'operations_inventory_transfers.tenant_id')
+                    ->on('source_warehouses.workspace_id', '=', 'operations_inventory_transfers.workspace_id');
+            })
+            ->join('operations_warehouses as destination_warehouses', function ($join): void {
+                $join->on('destination_warehouses.id', '=', 'operations_inventory_transfers.to_warehouse_id')
+                    ->on('destination_warehouses.tenant_id', '=', 'operations_inventory_transfers.tenant_id')
+                    ->on('destination_warehouses.workspace_id', '=', 'operations_inventory_transfers.workspace_id');
+            })
+            ->leftJoin('users as transfer_actors', 'transfer_actors.id', '=', 'operations_inventory_transfers.created_by')
+            ->select(
+                'operations_inventory_transfers.*',
+                'operations_products.name as product_name',
+                'operations_products.sku',
+                'source_warehouses.name as source_warehouse_name',
+                'destination_warehouses.name as destination_warehouse_name',
+                'transfer_actors.name as actor_name',
+            );
+        if ($allowedBranchIds !== null) {
+            $transfersQuery
+                ->whereIn('operations_inventory_transfers.from_warehouse_id', $visibleWarehouseIds)
+                ->whereIn('operations_inventory_transfers.to_warehouse_id', $visibleWarehouseIds);
+        }
+        $transfers = $transfersQuery->orderByDesc('operations_inventory_transfers.created_at')
+            ->paginate(20, ['*'], 'transfers_page')->withQueryString();
+        $stocktakesQuery = DB::table('operations_stocktakes')
+            ->where('operations_stocktakes.tenant_id', $tenant->id)
+            ->where('operations_stocktakes.workspace_id', $workspace->id)
+            ->join('operations_warehouses', function ($join): void {
+                $join->on('operations_warehouses.id', '=', 'operations_stocktakes.warehouse_id')
+                    ->on('operations_warehouses.tenant_id', '=', 'operations_stocktakes.tenant_id')
+                    ->on('operations_warehouses.workspace_id', '=', 'operations_stocktakes.workspace_id');
+            })
+            ->leftJoin('users as stocktake_actors', 'stocktake_actors.id', '=', 'operations_stocktakes.created_by')
+            ->select(
+                'operations_stocktakes.*',
+                'operations_warehouses.name as warehouse_name',
+                'stocktake_actors.name as actor_name',
+            );
+        if ($allowedBranchIds !== null) {
+            $stocktakesQuery->whereIn('operations_stocktakes.warehouse_id', $visibleWarehouseIds);
+        }
+        $stocktakes = $stocktakesQuery->orderByDesc('operations_stocktakes.recorded_at')
+            ->paginate(20, ['*'], 'stocktakes_page')->withQueryString();
+        $stocktakeIds = collect($stocktakes->items())->pluck('id')->all();
+        $stocktakeItems = DB::table('operations_stocktake_items')
+            ->where('operations_stocktake_items.tenant_id', $tenant->id)
+            ->where('operations_stocktake_items.workspace_id', $workspace->id)
+            ->whereIn('operations_stocktake_items.stocktake_id', $stocktakeIds)
+            ->join('operations_products', function ($join): void {
+                $join->on('operations_products.id', '=', 'operations_stocktake_items.product_id')
+                    ->on('operations_products.tenant_id', '=', 'operations_stocktake_items.tenant_id')
+                    ->on('operations_products.workspace_id', '=', 'operations_stocktake_items.workspace_id');
+            })
+            ->select('operations_stocktake_items.*', 'operations_products.name as product_name', 'operations_products.sku')
+            ->orderBy('operations_stocktake_items.stocktake_id')
+            ->orderBy('operations_products.name')
+            ->get();
+        return [
+            'workspace' => ['id' => $workspace->id, 'name' => $workspace->name],
+            'section' => $section, 'canManage' => $this->permissions->allows(
+                DB::table('workspace_user')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('user_id', $actor->id)
+                    ->where('status', 'active')
+                    ->value('role'),
+                'operations.manage',
+            ),
+            'records' => [
+                'parties' => $parties, 'products' => $products, 'warehouses' => $warehouses,
+                'balances' => $balances, 'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
+                'transfers' => $transfers,
+                'stocktakes' => $stocktakes, 'stocktakeItems' => $stocktakeItems,
+                'categories' => $scope(DB::table('operations_categories'))->orderBy('name')->get(),
+                'units' => $scope(DB::table('operations_units'))->orderBy('name')->get(),
+                'branches' => $scope(DB::table('branches'))
+                    ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('id', $allowedBranchIds))
+                    ->where('status', 'active')
+                    ->orderBy('name')
+                    ->get(['id', 'name']),
+                'accounts' => $canViewFinancials
+                    ? $scope(DB::table('financial_accounts'))
+                        ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('branch_id', $allowedBranchIds))
+                        ->where('is_active', true)
+                        ->orderBy('name')
+                        ->get(['id', 'name', 'currency', 'branch_id'])
+                    : collect(),
+                'incomeCategories' => $canViewFinancials
+                    ? $scope(DB::table('financial_categories'))->where('type', 'income')->where('is_active', true)->get(['id', 'name'])
+                    : collect(),
+                'expenseCategories' => $canViewFinancials
+                    ? $scope(DB::table('financial_categories'))->where('type', 'expense')->where('is_active', true)->get(['id', 'name'])
+                    : collect(),
+            ],
+        ];
+    }
+
+    public function storeParty(int $workspaceId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data) {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            if (DB::table('operations_parties')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('name', trim($data['name']))->exists()) throw ValidationException::withMessages(['name' => 'این طرف تجاری قبلاً در فضای کاری ثبت شده است.']);
+            $id = DB::table('operations_parties')->insertGetId([
+                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id,
+                'code' => filled($data['code'] ?? null) ? trim($data['code']) : null,
+                'name' => trim($data['name']), 'type' => $data['type'],
+                'phone' => $data['phone'] ?? null, 'email' => $data['email'] ?? null,
+                'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.party.created', 'operations_party', $id, ['type' => $data['type']]);
+            return $id;
+        });
+    }
+
+    public function setPartyStatus(int $workspaceId, int $partyId, User $actor, string $status): void
+    {
+        DB::transaction(function () use ($workspaceId, $partyId, $actor, $status) {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            $party = DB::table('operations_parties')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $partyId)->lockForUpdate()->first();
+            abort_unless($party, 404);
+            DB::table('operations_parties')->where('id', $partyId)->update(['status' => $status, 'updated_at' => now()]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.party.status_changed', 'operations_party', $partyId, ['before' => $party->status, 'after' => $status]);
+        });
+    }
+
+    public function storeCategory(int $workspaceId, User $actor, string $name): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $name) {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            if (DB::table('operations_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('name', trim($name))->exists()) throw ValidationException::withMessages(['name' => 'این دسته‌بندی قبلاً ثبت شده است.']);
+            $id = DB::table('operations_categories')->insertGetId(['tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'name' => trim($name), 'status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.category.created', 'operations_category', $id);
+            return $id;
+        });
+    }
+
+    public function storeUnit(int $workspaceId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data) {
+<<<<<<< HEAD
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $idempotencyKey = $data['idempotency_key'] ?? null;
+            if (
+                ! is_string($idempotencyKey)
+                || preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1
+            ) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای ایجاد کالا معتبر نیست.',
+                ]);
+            }
+
+            $attributes = $data['attributes'] ?? [];
+            if (! is_array($attributes) || count($attributes) > 20) {
+                throw ValidationException::withMessages([
+                    'attributes' => 'ویژگی‌های کالا معتبر نیستند.',
+                ]);
+            }
+            foreach ($attributes as $attribute => $value) {
+                if (! is_string($attribute) || trim($attribute) === '' || ! is_scalar($value)
+                    || mb_strlen((string) $attribute) > 60 || mb_strlen((string) $value) > 100) {
+                    throw ValidationException::withMessages([
+                        'attributes' => 'ویژگی‌ها باید کلید و مقدار معتبر داشته باشند.',
+                    ]);
+                }
+            }
+            ksort($attributes);
+
+            $name = trim((string) $data['name']);
+            $sku = trim((string) $data['sku']);
+            $unit = trim((string) $data['unit']);
+            $barcode = trim((string) ($data['barcode'] ?? ''));
+            $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : null;
+            $tracked = $data['type'] === 'product' && (bool) ($data['track_inventory'] ?? true);
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => $actor->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'name' => $name,
+                'sku' => $sku,
+                'type' => (string) $data['type'],
+                'unit' => $unit,
+                'barcode' => $barcode,
+                'category_id' => $categoryId,
+                'track_inventory' => $tracked,
+                'attributes' => $attributes,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingEvent = DB::table('operations_product_catalog_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingEvent) {
+                if (! hash_equals((string) $existingEvent->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای کالای دیگری استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existingEvent->product_id;
+            }
+            if ($name === '' || $sku === '' || $unit === '') {
+                throw ValidationException::withMessages([
+                    'product' => 'نام، کد کالا و واحد اندازه‌گیری الزامی هستند.',
+                ]);
+            }
+            if ($categoryId !== null && ! DB::table('operations_categories')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('id', $categoryId)
+                ->where('status', 'active')
+                ->exists()) {
+                throw ValidationException::withMessages(['category_id' => 'دسته‌بندی فعال و متعلق به همین فضای کاری انتخاب کنید.']);
+            }
+            if (DB::table('operations_products')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('sku', $sku)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'sku' => 'این کد کالا قبلاً در همین فضای کاری ثبت شده است.',
+                ]);
+            }
+
+            if ($barcode !== '' && DB::table('operations_products')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('barcode', $barcode)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'barcode' => 'این بارکد قبلاً در همین فضای کاری ثبت شده است.',
+                ]);
+            }
+            $id = (int) DB::table('operations_products')->insertGetId([
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'category_id' => $categoryId,
+                'sku' => $sku,
+                'barcode' => $barcode !== '' ? $barcode : null,
+                'name' => $name,
+                'type' => $data['type'],
+                'unit' => $unit,
+                'attributes' => json_encode($attributes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'track_inventory' => $tracked,
+                'status' => 'active',
+                'revision' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('operations_product_catalog_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $id,
+                'actor_user_id' => $actor->getKey(),
+                'event_key' => 'product_created',
+                'from_revision' => null,
+                'to_revision' => 1,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'metadata' => json_encode([
+                    'type' => $data['type'],
+                    'track_inventory' => $tracked,
+                    'barcode_present' => $barcode !== '',
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'occurred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.product.created', 'operations_product', $id, [
+                'type' => $data['type'],
+                'track_inventory' => $tracked,
+                'barcode_present' => $barcode !== '',
+            ]);
+
+=======
+            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            $code = trim($data['code']);
+            if (DB::table('operations_units')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('code', $code)->exists()) {
+                throw ValidationException::withMessages(['code' => 'کد واحد اندازه‌گیری قبلاً ثبت شده است.']);
+            }
+
+            $id = DB::table('operations_units')->insertGetId([
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'code' => $code,
+                'name' => trim($data['name']),
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.unit.created', 'operations_unit', $id);
+            return $id;
+        });
+    }
+
+    public function updateUnit(int $workspaceId, int $unitId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $unitId, $actor, $data): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            $unit = DB::table('operations_units')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('id', $unitId)->lockForUpdate()->first();
+            abort_unless($unit, 404);
+
+            $code = trim($data['code']);
+            $name = trim($data['name']);
+            $isUsed = DB::table('operations_products')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('unit_id', $unitId)->exists();
+            if ($isUsed && ($code !== $unit->code || $name !== $unit->name)) {
+                throw ValidationException::withMessages([
+                    'code' => 'نام و کد واحد پس از استفاده در کاتالوگ ثابت می‌مانند تا معنای سوابق تغییر نکند.',
+                ]);
+            }
+            if (DB::table('operations_units')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
+                ->where('code', $code)->where('id', '!=', $unitId)->exists()) {
+                throw ValidationException::withMessages(['code' => 'کد واحد اندازه‌گیری تکراری است.']);
+            }
+
+            DB::table('operations_units')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
+                ->where('id', $unitId)->update(['code' => $code, 'name' => $name, 'updated_at' => now()]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.unit.updated', 'operations_unit', $unitId);
+        });
+    }
+
+    public function setUnitStatus(int $workspaceId, int $unitId, User $actor, string $status): void
+    {
+        DB::transaction(function () use ($workspaceId, $unitId, $actor, $status): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            $unit = DB::table('operations_units')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('id', $unitId)->lockForUpdate()->first();
+            abort_unless($unit, 404);
+            DB::table('operations_units')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
+                ->where('id', $unitId)->update(['status' => $status, 'updated_at' => now()]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.unit.status_changed', 'operations_unit', $unitId, [
+                'before' => $unit->status,
+                'after' => $status,
+            ]);
+        });
+    }
+
+    public function updateCategory(int $workspaceId, int $categoryId, User $actor, string $name): void
+    {
+        DB::transaction(function () use ($workspaceId, $categoryId, $actor, $name): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            $category = DB::table('operations_categories')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('id', $categoryId)->lockForUpdate()->first();
+            abort_unless($category, 404);
+            $name = trim($name);
+            if (DB::table('operations_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
+                ->where('name', $name)->where('id', '!=', $categoryId)->exists()) {
+                throw ValidationException::withMessages(['name' => 'این دسته‌بندی قبلاً ثبت شده است.']);
+            }
+            DB::table('operations_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
+                ->where('id', $categoryId)->update(['name' => $name, 'updated_at' => now()]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.category.updated', 'operations_category', $categoryId);
+        });
+    }
+
+    public function setCategoryStatus(int $workspaceId, int $categoryId, User $actor, string $status): void
+    {
+        DB::transaction(function () use ($workspaceId, $categoryId, $actor, $status): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            $category = DB::table('operations_categories')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('id', $categoryId)->lockForUpdate()->first();
+            abort_unless($category, 404);
+            DB::table('operations_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
+                ->where('id', $categoryId)->update(['status' => $status, 'updated_at' => now()]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.category.status_changed', 'operations_category', $categoryId, [
+                'before' => $category->status,
+                'after' => $status,
+            ]);
+        });
+    }
+
+    private function resolveProductUnit(int $tenantId, int $workspaceId, array $data): object
+    {
+        if (! empty($data['unit_id'])) {
+            $unit = DB::table('operations_units')->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)->where('id', $data['unit_id'])
+                ->where('status', 'active')->first();
+            if (! $unit) {
+                throw ValidationException::withMessages(['unit_id' => 'واحد فعال و متعلق به همین فضای کاری انتخاب کنید.']);
+            }
+
+            return $unit;
+        }
+
+        // Preserve the existing service contract for internal callers that
+        // still supply a free-text unit while the UI uses the unit catalog.
+        $legacyName = trim((string) ($data['unit'] ?? ''));
+        if ($legacyName === '') {
+            throw ValidationException::withMessages(['unit' => 'واحد اندازه‌گیری الزامی است.']);
+        }
+
+        $code = 'legacy-'.substr(hash('sha256', $legacyName), 0, 24);
+        DB::table('operations_units')->insertOrIgnore([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'code' => $code,
+            'name' => $legacyName,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $unit = DB::table('operations_units')->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)->where('code', $code)->first();
+        if (! $unit) {
+            throw ValidationException::withMessages(['unit' => 'واحد اندازه‌گیری معتبر نیست.']);
+        }
+
+        return $unit;
+    }
+
+    public function storeProduct(int $workspaceId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data): int {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            $unit = $this->resolveProductUnit($tenant->id, $workspace->id, $data);
+
+            $tracked = $data['type'] === 'product' && (bool) ($data['track_inventory'] ?? true);
+            if (! empty($data['category_id']) && ! DB::table('operations_categories')
+                ->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
+                ->where('id', $data['category_id'])->where('status', 'active')->exists()) {
+                throw ValidationException::withMessages(['category_id' => 'دسته‌بندی فعال و متعلق به همین فضای کاری انتخاب کنید.']);
+            }
+
+            $sku = trim($data['sku']);
+            $barcode = filled($data['barcode'] ?? null) ? trim($data['barcode']) : null;
+            if (DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('sku', $sku)->exists()) {
+                throw ValidationException::withMessages(['sku' => 'این کد کالا قبلاً ثبت شده است.']);
+            }
+            if ($barcode !== null && DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('barcode', $barcode)->exists()) {
+                throw ValidationException::withMessages(['barcode' => 'این بارکد قبلاً در فضای کاری ثبت شده است.']);
+            }
+
+            $id = DB::table('operations_products')->insertGetId([
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'category_id' => $data['category_id'] ?? null,
+                'sku' => $sku,
+                'barcode' => $barcode,
+                'name' => trim($data['name']),
+                'description' => filled($data['description'] ?? null) ? trim($data['description']) : null,
+                'attributes' => json_encode($data['attributes'] ?? [], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                'type' => $data['type'],
+                'unit' => $unit->name,
+                'unit_id' => $unit->id,
+                'track_inventory' => $tracked,
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.product.created', 'operations_product', $id, [
+                'type' => $data['type'],
+                'track_inventory' => $tracked,
+                'has_barcode' => $barcode !== null,
+            ]);
+>>>>>>> origin/ai-inventory-management
+            return $id;
+        });
+    }
+
+    public function updateProduct(int $workspaceId, int $productId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $productId, $actor, $data): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            $product = DB::table('operations_products')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('id', $productId)->lockForUpdate()->first();
+            abort_unless($product, 404);
+
+            $unit = DB::table('operations_units')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('id', $data['unit_id'])
+                ->where('status', 'active')->first();
+            if (! $unit) {
+                throw ValidationException::withMessages(['unit_id' => 'واحد فعال و متعلق به همین فضای کاری انتخاب کنید.']);
+            }
+            if (! empty($data['category_id']) && ! DB::table('operations_categories')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('id', $data['category_id'])->where('status', 'active')->exists()) {
+                throw ValidationException::withMessages(['category_id' => 'دسته‌بندی فعال و متعلق به همین فضای کاری انتخاب کنید.']);
+            }
+
+            $hasHistory = DB::table('operations_inventory_movements')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
+                || DB::table('operations_stock_balances')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
+                || DB::table('operations_stocktake_items')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
+                || DB::table('branch_operation_transfer_items')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
+                || DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists()
+                || DB::table('operations_sales_order_items')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('product_id', $productId)->exists();
+            $tracked = $data['type'] === 'product' && (bool) ($data['track_inventory'] ?? true);
+            if ($hasHistory && (
+                $product->type !== $data['type']
+                || (int) ($product->unit_id ?? 0) !== (int) $unit->id
+                || (bool) $product->track_inventory !== $tracked
+            )) {
+                throw ValidationException::withMessages(['type' => 'نوع قلم، واحد و شیوه کنترل موجودی پس از ایجاد سابقه عملیاتی قابل تغییر نیست.']);
+            }
+
+            $sku = trim($data['sku']);
+            $name = trim($data['name']);
+            if ($hasHistory && ($product->sku !== $sku || $product->name !== $name)) {
+                throw ValidationException::withMessages([
+                    'name' => 'نام و SKU پس از استفاده در اسناد یا گردش موجودی ثابت می‌مانند تا تاریخچه اسناد تغییر نکند.',
+                ]);
+            }
+            $barcode = filled($data['barcode'] ?? null) ? trim($data['barcode']) : null;
+            if (DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
+                ->where('sku', $sku)->where('id', '!=', $productId)->exists()) {
+                throw ValidationException::withMessages(['sku' => 'این کد کالا قبلاً ثبت شده است.']);
+            }
+            if ($barcode !== null && DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
+                ->where('barcode', $barcode)->where('id', '!=', $productId)->exists()) {
+                throw ValidationException::withMessages(['barcode' => 'این بارکد قبلاً در فضای کاری ثبت شده است.']);
+            }
+
+            DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
+                ->where('id', $productId)->update([
+                    'category_id' => $data['category_id'] ?? null,
+                    'sku' => $sku,
+                    'barcode' => $barcode,
+                    'name' => $name,
+                    'description' => filled($data['description'] ?? null) ? trim($data['description']) : null,
+                    'attributes' => json_encode($data['attributes'] ?? [], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                    'type' => $data['type'],
+                    'unit' => $unit->name,
+                    'unit_id' => $unit->id,
+                    'track_inventory' => $tracked,
+                    'updated_at' => now(),
+                ]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.product.updated', 'operations_product', $productId, [
+                'type' => $data['type'],
+                'has_barcode' => $barcode !== null,
+            ]);
+        });
+    }
+
+    public function setProductStatus(int $workspaceId, int $productId, User $actor, string $status): void
+    {
+        DB::transaction(function () use ($workspaceId, $productId, $actor, $status) {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor);
+            $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $productId)->lockForUpdate()->first();
+            abort_unless($product, 404);
+            DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $productId)->update(['status' => $status, 'updated_at' => now()]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.product.status_changed', 'operations_product', $productId, ['before' => $product->status, 'after' => $status]);
+        });
+    }
+
+    public function storeWarehouse(int $workspaceId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data): int {
+            $branchIds = ! empty($data['branch_id']) ? [(int) $data['branch_id']] : [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            if (! empty($data['branch_id']) && ! DB::table('branches')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('id', $data['branch_id'])->where('status', 'active')->exists()) {
+                throw ValidationException::withMessages(['branch_id' => 'شعبه انتخاب‌شده معتبر نیست.']);
+            }
+            $code = trim($data['code']);
+            if (DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('code', $code)->exists()) {
+                throw ValidationException::withMessages(['code' => 'کد انبار تکراری است.']);
+            }
+            $id = DB::table('operations_warehouses')->insertGetId([
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'branch_id' => $data['branch_id'] ?? null,
+                'code' => $code,
+                'name' => trim($data['name']),
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.warehouse.created', 'operations_warehouse', $id, [
+                'branch_id' => $data['branch_id'] ?? null,
+            ]);
+            return $id;
+        });
+    }
+
+    private function hasPendingBranchTransferForWarehouse(int $tenantId, int $workspaceId, int $warehouseId): bool
+    {
+        return DB::table('branch_operation_transfers as transfers')
+            ->leftJoin('branch_operation_transfer_items as items', function ($join): void {
+                $join->on('items.transfer_id', '=', 'transfers.id')
+                    ->on('items.tenant_id', '=', 'transfers.tenant_id')
+                    ->on('items.workspace_id', '=', 'transfers.workspace_id');
+            })
+            ->where('transfers.tenant_id', $tenantId)
+            ->where('transfers.workspace_id', $workspaceId)
+            ->whereIn('transfers.status', ['draft', 'requested', 'approved', 'in_transit', 'received'])
+            ->where(function ($query) use ($warehouseId): void {
+                $query->where('transfers.transit_warehouse_id', $warehouseId)
+                    ->orWhere('items.source_warehouse_id', $warehouseId)
+                    ->orWhere('items.destination_warehouse_id', $warehouseId);
+            })
+            ->exists();
+    }
+
+    public function updateWarehouse(int $workspaceId, int $warehouseId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $warehouseId, $actor, $data): void {
+            $tenant = $this->currentTenant->require();
+            $candidateWarehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspaceId)->where('id', $warehouseId)->first();
+            abort_unless($candidateWarehouse, 404);
+            $branchIds = array_values(array_filter([
+                $candidateWarehouse->branch_id === null ? null : (int) $candidateWarehouse->branch_id,
+                empty($data['branch_id']) ? null : (int) $data['branch_id'],
+            ]));
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $warehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('id', $warehouseId)->lockForUpdate()->first();
+            abort_unless($warehouse, 404);
+
+            if (! empty($data['branch_id']) && ! DB::table('branches')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('id', $data['branch_id'])->where('status', 'active')->exists()) {
+                throw ValidationException::withMessages(['branch_id' => 'شعبه انتخاب‌شده معتبر نیست.']);
+            }
+            $code = trim($data['code']);
+            if (DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
+                ->where('code', $code)->where('id', '!=', $warehouseId)->exists()) {
+                throw ValidationException::withMessages(['code' => 'کد انبار تکراری است.']);
+            }
+
+            $branchChanged = (int) ($warehouse->branch_id ?? 0) !== (int) ($data['branch_id'] ?? 0);
+            if ($branchChanged) {
+                $workspaceRole = DB::table('workspace_user')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('user_id', $actor->id)
+                    ->where('status', 'active')
+                    ->value('role');
+                if (! $this->permissions->allows($workspaceRole, 'operations.manage')) {
+                    throw new AuthorizationException('تغییر محدوده سازمانی انبار فقط با مجوز مدیریت عملیات کل فضای کاری مجاز است.');
+                }
+            }
+
+            $hasHistory = DB::table('operations_stock_balances')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists()
+                || DB::table('operations_inventory_movements')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists()
+                || DB::table('operations_purchase_orders')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists()
+                || DB::table('operations_sales_orders')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists()
+                || DB::table('operations_stocktakes')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)->exists()
+                || $this->hasPendingBranchTransferForWarehouse($tenant->id, $workspace->id, $warehouseId);
+
+            if ($hasHistory && ($code !== $warehouse->code || trim($data['name']) !== $warehouse->name)) {
+                throw ValidationException::withMessages([
+                    'name' => 'نام و کد انبار پس از ثبت گردش یا سند ثابت می‌مانند تا تاریخچه محل تغییر نکند.',
+                ]);
+            }
+            if ($branchChanged && $hasHistory) {
+                throw ValidationException::withMessages(['branch_id' => 'پس از ثبت گردش یا سند، محل سازمانی انبار قابل تغییر نیست.']);
+            }
+
+            DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
+                ->where('id', $warehouseId)->update([
+                    'code' => $code,
+                    'name' => trim($data['name']),
+                    'branch_id' => $data['branch_id'] ?? null,
+                    'updated_at' => now(),
+                ]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.warehouse.updated', 'operations_warehouse', $warehouseId, [
+                'branch_changed' => $branchChanged,
+            ]);
+        });
+    }
+
+    public function setWarehouseStatus(int $workspaceId, int $warehouseId, User $actor, string $status): void
+    {
+        DB::transaction(function () use ($workspaceId, $warehouseId, $actor, $status): void {
+            $tenant = $this->currentTenant->require();
+            $candidateWarehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspaceId)->where('id', $warehouseId)->first();
+            abort_unless($candidateWarehouse, 404);
+            $branchIds = $candidateWarehouse->branch_id === null ? [] : [(int) $candidateWarehouse->branch_id];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $warehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('id', $warehouseId)->lockForUpdate()->first();
+            abort_unless($warehouse, 404);
+
+            if ($status === 'inactive') {
+                $hasStock = DB::table('operations_stock_balances')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)
+                    ->where('quantity', '>', 0)->exists();
+                if ($hasStock) {
+                    throw ValidationException::withMessages(['status' => 'تا زمانی که موجودی مثبت در انبار باقی مانده باشد، امکان غیرفعال‌سازی وجود ندارد.']);
+                }
+
+                $hasPendingOrders = DB::table('operations_purchase_orders')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)
+                    ->whereIn('status', ['draft', 'ordered', 'partially_received'])->exists()
+                    || DB::table('operations_sales_orders')->where('tenant_id', $tenant->id)
+                        ->where('workspace_id', $workspace->id)->where('warehouse_id', $warehouseId)
+                        ->where('status', 'draft')->exists()
+                    || $this->hasPendingBranchTransferForWarehouse($tenant->id, $workspace->id, $warehouseId);
+                if ($hasPendingOrders) {
+                    throw ValidationException::withMessages(['status' => 'تا تعیین تکلیف اسناد باز یا انتقال‌های بین‌شعب، انبار قابل غیرفعال‌سازی نیست.']);
+                }
+            }
+
+            DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
+                ->where('id', $warehouseId)->update(['status' => $status, 'updated_at' => now()]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.warehouse.status_changed', 'operations_warehouse', $warehouseId, [
+                'before' => $warehouse->status,
+                'after' => $status,
+            ]);
+        });
+    }
+
+    private function applyStock(int $tenantId, int $workspaceId, int $productId, int $warehouseId, string $delta, string $key, int $actorId, string $type, ?string $referenceType = null, ?int $referenceId = null, ?string $reason = null): void
+    {
+        if (DB::table('operations_inventory_movements')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('idempotency_key', $key)->exists()) {
+            throw ValidationException::withMessages(['idempotency_key' => 'این درخواست قبلاً ثبت شده است.']);
+        }
+        // Deactivation blocks new stock activity, but it must not prevent
+        // completion of an accepted purchase or a return against a historical sale.
+        $allowInactiveProduct = in_array($type, [
+            'purchase_receipt',
+            'purchase_return',
+            'sale_return',
+            // A transfer accepted before catalog deactivation must still finish.
+            'branch_transfer_out',
+            'branch_transfer_in_transit',
+            'branch_transfer_out_transit',
+            'branch_transfer_received',
+        ], true);
+
+        $productQuery = DB::table('operations_products')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $productId);
+
+        if (! $allowInactiveProduct) {
+            $productQuery->where('status', 'active');
+        }
+
+        $product = $productQuery->lockForUpdate()->first();
+        $warehouse = DB::table('operations_warehouses')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('id', $warehouseId)->where('status', 'active')->lockForUpdate()->first();
+        if (! $product || ! $warehouse) throw ValidationException::withMessages(['items' => 'کالا یا انبار معتبر نیست.']);
+        if (! $product->track_inventory) throw ValidationException::withMessages(['product_id' => 'برای خدمت بدون موجودی امکان گردش انبار وجود ندارد.']);
+        $balance = DB::table('operations_stock_balances')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('product_id', $productId)->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
+        if (! $balance) {
+            DB::table('operations_stock_balances')->insert(['tenant_id' => $tenantId, 'workspace_id' => $workspaceId, 'product_id' => $productId, 'warehouse_id' => $warehouseId, 'quantity' => 0, 'created_at' => now(), 'updated_at' => now()]);
+            $balance = DB::table('operations_stock_balances')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('product_id', $productId)->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
+        }
+        $next = Decimal::add((string) $balance->quantity, $delta);
+        $reserved = (string) ($balance->reserved_quantity ?? '0.0000');
+        if (Decimal::compare($next, '0') < 0) {
+            throw ValidationException::withMessages(['quantity' => 'موجودی انبار نمی‌تواند منفی شود.']);
+        }
+        if (Decimal::compare($next, $reserved) < 0) {
+            throw ValidationException::withMessages(['quantity' => 'مقدار خروجی از موجودی آزاد پس از کسر رزروها بیشتر است.']);
+        }
+        DB::table('operations_stock_balances')->where('id', $balance->id)->update(['quantity' => $next, 'updated_at' => now()]);
+        DB::table('operations_inventory_movements')->insert([
+            'tenant_id' => $tenantId, 'workspace_id' => $workspaceId, 'warehouse_id' => $warehouseId, 'product_id' => $productId,
+            'type' => $type, 'reason' => $reason, 'quantity' => $delta, 'reference_type' => $referenceType, 'reference_id' => $referenceId,
+            'idempotency_key' => $key, 'created_by' => $actorId, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    public function adjustInventory(int $workspaceId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $actor, $data): void {
+            $branchIds = $this->branchIdsForWarehouses($workspaceId, [(int) $data['warehouse_id']]) ?? [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $delta = $data['direction'] === 'in' ? $data['quantity'] : '-'.$data['quantity'];
+            $reason = filled($data['reason'] ?? null) ? trim($data['reason']) : null;
+            $this->applyStock(
+                $tenant->id, $workspace->id, (int) $data['product_id'], (int) $data['warehouse_id'],
+                $delta, $data['idempotency_key'], $actor->id, 'adjustment', 'manual_adjustment', null, $reason,
+            );
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.adjusted', 'operations_product', (int) $data['product_id'], [
+                'direction' => $data['direction'],
+                'has_reason' => $reason !== null,
+            ]);
+        });
+    }
+
+    public function transferInventory(int $workspaceId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $actor, $data) {
+            if ((int) $data['from_warehouse_id'] === (int) $data['to_warehouse_id']) {
+                throw ValidationException::withMessages([
+                    'to_warehouse_id' => 'انبار مبدأ و مقصد باید متفاوت باشند.',
+                ]);
+            }
+
+            $branchIds = $this->branchIdsForWarehouses(
+                $workspaceId,
+                [(int) $data['from_warehouse_id'], (int) $data['to_warehouse_id']],
+            );
+
+            if ($branchIds === null || count($branchIds) > 1) {
+                throw ValidationException::withMessages([
+                    'to_warehouse_id' => 'انتقال میان شعب باید از گردش‌کار رسمی انتقال بین شعب انجام شود.',
+                ]);
+            }
+
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $reason = filled($data['reason'] ?? null) ? trim($data['reason']) : null;
+            if (DB::table('operations_inventory_transfers')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) {
+                throw ValidationException::withMessages(['idempotency_key' => 'این انتقال قبلاً ثبت شده است.']);
+            }
+            $transferId = DB::table('operations_inventory_transfers')->insertGetId([
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'product_id' => (int) $data['product_id'],
+                'from_warehouse_id' => (int) $data['from_warehouse_id'],
+                'to_warehouse_id' => (int) $data['to_warehouse_id'],
+                'quantity' => $data['quantity'],
+                'reason' => $reason,
+                'idempotency_key' => $data['idempotency_key'],
+                'created_by' => $actor->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->applyStock(
+                $tenant->id, $workspace->id, (int) $data['product_id'], (int) $data['from_warehouse_id'],
+                '-'.$data['quantity'], hash('sha256', $data['idempotency_key'].':out'), $actor->id,
+                'transfer_out', 'warehouse_transfer', $transferId, $reason,
+            );
+            $this->applyStock(
+                $tenant->id, $workspace->id, (int) $data['product_id'], (int) $data['to_warehouse_id'],
+                $data['quantity'], hash('sha256', $data['idempotency_key'].':in'), $actor->id,
+                'transfer_in', 'warehouse_transfer', $transferId, $reason,
+            );
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.transferred', 'operations_inventory_transfer', $transferId, [
+                'product_id' => (int) $data['product_id'],
+                'quantity' => $data['quantity'],
+            ]);
+        });
+    }
+
+    public function recordStocktake(int $workspaceId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data): int {
+            $warehouseId = (int) $data['warehouse_id'];
+            $branchIds = $this->branchIdsForWarehouses($workspaceId, [$warehouseId]) ?? [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $items = collect($data['items'])->sortBy(static fn (array $item): int => (int) $item['product_id'])->values();
+            $productIds = $items->pluck('product_id')->map(static fn ($id): int => (int) $id)->values();
+
+            if ($productIds->unique()->count() !== $productIds->count()) {
+                throw ValidationException::withMessages(['items' => 'هر کالا فقط یک‌بار در یک برگه موجودی‌گیری قابل ثبت است.']);
+            }
+
+            // Lock all products in deterministic ID order before the warehouse
+            // and balance rows to keep multi-item stocktakes deadlock-resistant.
+            $lockedProducts = DB::table('operations_products')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->whereIn('id', $productIds->all())
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($lockedProducts->count() !== $productIds->count()) {
+                throw ValidationException::withMessages(['items' => 'یکی از کالاها متعلق به این فضای کاری نیست.']);
+            }
+
+            foreach ($lockedProducts as $product) {
+                if ($product->status !== 'active' || $product->type !== 'product' || ! $product->track_inventory) {
+                    throw ValidationException::withMessages(['items' => 'یکی از کالاها فعال نیست یا کنترل موجودی ندارد.']);
+                }
+            }
+
+            $warehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('id', $warehouseId)
+                ->where('status', 'active')->lockForUpdate()->first();
+            if (! $warehouse) {
+                throw ValidationException::withMessages(['warehouse_id' => 'انبار فعال و متعلق به همین فضای کاری انتخاب کنید.']);
+            }
+
+            if (DB::table('operations_stocktakes')->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) {
+                throw ValidationException::withMessages(['idempotency_key' => 'این موجودی‌گیری قبلاً ثبت شده است.']);
+            }
+
+            $reason = trim($data['reason']);
+            $stocktakeId = DB::table('operations_stocktakes')->insertGetId([
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'warehouse_id' => $warehouseId,
+                'reason' => $reason,
+                'idempotency_key' => $data['idempotency_key'],
+                'created_by' => $actor->id,
+                'recorded_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $adjustedCount = 0;
+            foreach ($items as $item) {
+                $productId = (int) $item['product_id'];
+                $balance = DB::table('operations_stock_balances')->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)->where('product_id', $productId)
+                    ->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
+
+                if (! $balance) {
+                    DB::table('operations_stock_balances')->insert([
+                        'tenant_id' => $tenant->id,
+                        'workspace_id' => $workspace->id,
+                        'product_id' => $productId,
+                        'warehouse_id' => $warehouseId,
+                        'quantity' => '0.0000',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                    $balance = DB::table('operations_stock_balances')->where('tenant_id', $tenant->id)
+                        ->where('workspace_id', $workspace->id)->where('product_id', $productId)
+                        ->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
+                }
+
+                $systemQuantity = (string) $balance->quantity;
+                $countedQuantity = (string) $item['counted_quantity'];
+                $difference = Decimal::add($countedQuantity, '-'.$systemQuantity);
+
+                DB::table('operations_stocktake_items')->insert([
+                    'tenant_id' => $tenant->id,
+                    'workspace_id' => $workspace->id,
+                    'stocktake_id' => $stocktakeId,
+                    'product_id' => $productId,
+                    'system_quantity' => $systemQuantity,
+                    'counted_quantity' => $countedQuantity,
+                    'difference_quantity' => $difference,
+                    'note' => filled($item['note'] ?? null) ? trim($item['note']) : null,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                if (Decimal::compare($difference, '0') !== 0) {
+                    $this->applyStock(
+                        $tenant->id, $workspace->id, $productId, $warehouseId, $difference,
+                        hash('sha256', 'stocktake:'.$stocktakeId.':'.$productId), $actor->id,
+                        'stocktake_adjustment', 'stocktake', $stocktakeId, $reason,
+                    );
+                    $adjustedCount++;
+                }
+            }
+
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.stocktake_recorded', 'operations_stocktake', $stocktakeId, [
+                'item_count' => count($items),
+                'adjusted_count' => $adjustedCount,
+            ]);
+
+            return $stocktakeId;
+        });
+    }
+
+    /**
+     * Apply the inventory legs of a branch transfer using the same stock,
+     * locking, decimal and immutable movement ledger rules as normal operations.
+     *
+     * @param  list<array{id:int,product_id:int,source_warehouse_id:int,destination_warehouse_id:int,quantity:string}>  $items
+     * @param  list<int>  $branchIds
+     */
+    public function applyBranchTransferInventory(
+        int $workspaceId,
+        User $actor,
+        int $tenantId,
+        int $transferId,
+        int $transitWarehouseId,
+        array $items,
+        array $branchIds,
+        string $phase,
+    ): void {
+        if (! in_array($phase, ['ship', 'receive'], true)) {
+            throw ValidationException::withMessages([
+                'phase' => 'مرحله ثبت گردش موجودی انتقال معتبر نیست.',
+            ]);
+        }
+
+        DB::transaction(function () use (
+            $workspaceId,
+            $actor,
+            $tenantId,
+            $transferId,
+            $transitWarehouseId,
+            $items,
+            $branchIds,
+            $phase,
+        ): void {
+            [$tenant, $workspace] = $this->context(
+                $workspaceId,
+                $actor,
+                true,
+                $branchIds,
+                true,
+            );
+
+            if ((int) $tenant->getKey() !== $tenantId) {
+                throw new AuthorizationException('انتقال به Tenant فعال تعلق ندارد.');
+            }
+
+            foreach ($items as $item) {
+                $itemId = (int) $item['id'];
+                $productId = (int) $item['product_id'];
+                $quantity = (string) $item['quantity'];
+                $baseKey = 'branch-transfer-'.$transferId.'-item-'.$itemId;
+
+                if ($phase === 'ship') {
+                    $this->applyStock(
+                        $tenantId,
+                        $workspaceId,
+                        $productId,
+                        (int) $item['source_warehouse_id'],
+                        '-'.$quantity,
+                        $baseKey.'-source-out',
+                        (int) $actor->getKey(),
+                        'branch_transfer_out',
+                        'branch_operation_transfer',
+                        $transferId,
+                    );
+
+                    $this->applyStock(
+                        $tenantId,
+                        $workspaceId,
+                        $productId,
+                        $transitWarehouseId,
+                        $quantity,
+                        $baseKey.'-transit-in',
+                        (int) $actor->getKey(),
+                        'branch_transfer_in_transit',
+                        'branch_operation_transfer',
+                        $transferId,
+                    );
+                } else {
+                    $this->applyStock(
+                        $tenantId,
+                        $workspaceId,
+                        $productId,
+                        $transitWarehouseId,
+                        '-'.$quantity,
+                        $baseKey.'-transit-out',
+                        (int) $actor->getKey(),
+                        'branch_transfer_out_transit',
+                        'branch_operation_transfer',
+                        $transferId,
+                    );
+
+                    $this->applyStock(
+                        $tenantId,
+                        $workspaceId,
+                        $productId,
+                        (int) $item['destination_warehouse_id'],
+                        $quantity,
+                        $baseKey.'-destination-in',
+                        (int) $actor->getKey(),
+                        'branch_transfer_received',
+                        'branch_operation_transfer',
+                        $transferId,
+                    );
+                }
+            }
+
+            $this->audit(
+                $tenantId,
+                $workspaceId,
+                (int) $actor->getKey(),
+                $phase === 'ship' ? 'operations.branch_transfer.shipped' : 'operations.branch_transfer.received',
+                'branch_operation_transfer',
+                $transferId,
+                ['item_count' => count($items)],
+            );
+        });
+    }
+
+    private function createOrder(int $workspaceId, User $actor, array $data, string $kind): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data, $kind) {
+            $warehouseBranchIds = $this->branchIdsForWarehouses(
+                $workspaceId,
+                [(int) $data['warehouse_id']],
+            ) ?? [];
+
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $warehouseBranchIds);
+            $table = $kind === 'purchase' ? 'operations_purchase_orders' : 'operations_sales_orders';
+            $itemsTable = $kind === 'purchase' ? 'operations_purchase_order_items' : 'operations_sales_order_items';
+            $partyId = $data['party_id'] ?? null;
+            $priceListId = $kind === 'sale' && isset($data['price_list_id'])
+                ? (int) $data['price_list_id']
+                : null;
+            if ($partyId) {
+                $party = DB::table('operations_parties')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $partyId)->where('status', 'active')->first();
+                $expectedType = $kind === 'purchase' ? ['supplier', 'both'] : ['customer', 'both'];
+                if (! $party || ! in_array($party->type, $expectedType, true)) throw ValidationException::withMessages(['party_id' => 'طرف تجاری برای این نوع سند معتبر نیست.']);
+            }
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('id', $data['warehouse_id'])
+                ->where('status', 'active')
+                ->first();
+
+            if (! $warehouse) {
+                throw ValidationException::withMessages(['warehouse_id' => 'انبار معتبر نیست.']);
+            }
+
+            $priceList = null;
+            $priceListItems = collect();
+            if ($priceListId !== null) {
+                $priceList = DB::table('operations_price_lists')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('id', $priceListId)
+                    ->where('status', 'active')
+                    ->where('currency', strtoupper((string) $data['currency']))
+                    ->where(function ($query) use ($warehouse): void {
+                        $query->whereNull('branch_id')
+                            ->orWhere('branch_id', $warehouse->branch_id);
+                    })
+                    ->where(function ($query): void {
+                        $query->whereNull('valid_from')->orWhereDate('valid_from', '<=', now()->toDateString());
+                    })
+                    ->where(function ($query): void {
+                        $query->whereNull('valid_until')->orWhereDate('valid_until', '>=', now()->toDateString());
+                    })
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $priceList) {
+                    throw ValidationException::withMessages([
+                        'price_list_id' => 'قیمت‌نامه فعال و معتبر برای ارز و شعبه سفارش انتخاب نشده است.',
+                    ]);
+                }
+
+                $priceListItems = DB::table('operations_price_list_items')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('price_list_id', $priceList->id)
+                    ->get()
+                    ->keyBy('product_id');
+            }
+
+            $total = '0.0000';
+            $lines = [];
+            foreach ($data['items'] as $line) {
+                $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $line['product_id'])->where('status', 'active')->first();
+                if (! $product) throw ValidationException::withMessages(['items' => 'یکی از کالاها یا خدمات معتبر نیست.']);
+                if ($kind === 'sale' && $product->type === 'service' && $product->track_inventory) throw ValidationException::withMessages(['items' => 'خدمت نباید موجودی داشته باشد.']);
+                $quantity = (string) $line['quantity'];
+                if ($priceList !== null) {
+                    $listedPrice = $priceListItems->get($product->id);
+                    if (! $listedPrice) {
+                        throw ValidationException::withMessages([
+                            'items' => 'برای یکی از کالاهای سفارش در قیمت‌نامه انتخاب‌شده قیمت ثبت نشده است.',
+                        ]);
+                    }
+                    $price = (string) $listedPrice->unit_price;
+                } else {
+                    $price = (string) $line['unit_price'];
+                }
+
+                $lineTotal = Decimal::multiply($quantity, $price);
+                $total = Decimal::add($total, $lineTotal);
+                $lines[] = ['product_id' => $product->id, 'quantity' => $quantity, 'unit_price' => $price, 'returned_quantity' => '0.0000'];
+            }
+            if (filled($data['idempotency_key'] ?? null) && DB::table($table)->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) throw ValidationException::withMessages(['idempotency_key' => 'این سفارش قبلاً ثبت شده است.']);
+            $number = strtoupper($kind).'-'.now()->format('YmdHis').'-'.strtoupper(bin2hex(random_bytes(3)));
+            $orderValues = [
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'party_id' => $partyId,
+                'warehouse_id' => $data['warehouse_id'],
+                'number' => $number,
+                'status' => 'draft',
+                'total_amount' => $total,
+                'currency' => strtoupper($data['currency']),
+                'created_by' => $actor->id,
+                'idempotency_key' => $data['idempotency_key'] ?? null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+            if ($kind === 'sale') {
+                $orderValues['price_list_id'] = $priceList?->id;
+            }
+            $id = DB::table($table)->insertGetId($orderValues);
+            foreach ($lines as $line) DB::table($itemsTable)->insert([
+                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id,
+                $kind.'_order_id' => $id, ...$line, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.'.$kind.'.draft_created', 'operations_'.$kind.'_order', $id);
+            return $id;
+        });
+    }
+
+    public function createPurchase(int $workspaceId, User $actor, array $data): int { return $this->createOrder($workspaceId, $actor, $data, 'purchase'); }
+    public function createSale(int $workspaceId, User $actor, array $data): int { return $this->createOrder($workspaceId, $actor, $data, 'sale'); }
+
+    public function receivePurchase(int $workspaceId, int $orderId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
+            $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_purchase_orders', $orderId) ?? [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $order = DB::table('operations_purchase_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
+            if (! $order || ! in_array($order->status, ['draft', 'ordered', 'partially_received'], true)) throw ValidationException::withMessages(['order' => 'سفارش خرید قابل دریافت نیست.']);
+            if (DB::table('operations_purchase_receipts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) throw ValidationException::withMessages(['idempotency_key' => 'این دریافت قبلاً ثبت شده است.']);
+            $receiptId = DB::table('operations_purchase_receipts')->insertGetId([
+                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_order_id' => $orderId,
+                'warehouse_id' => $order->warehouse_id, 'idempotency_key' => $data['idempotency_key'],
+                'created_by' => $actor->id, 'received_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $received = false;
+            foreach ($data['items'] as $line) {
+                $item = DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
+                if (! $item) throw ValidationException::withMessages(['items' => 'قلم سفارش معتبر نیست.']);
+                $quantity = (string) $line['quantity'];
+                $already = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $item->id)->sum('quantity');
+                if (Decimal::compare(Decimal::add((string) $already, $quantity), (string) $item->quantity) > 0) throw ValidationException::withMessages(['quantity' => 'مقدار دریافت از مقدار سفارش بیشتر است.']);
+                $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
+                if ($product->track_inventory) $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, $quantity, hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'purchase_receipt', 'purchase_receipt', (int) $item->id);
+                DB::table('operations_purchase_receipt_items')->insert(['tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'receipt_id' => $receiptId, 'purchase_order_item_id' => $item->id, 'quantity' => $quantity, 'created_at' => now(), 'updated_at' => now()]);
+                $received = true;
+            }
+            if (! $received) throw ValidationException::withMessages(['items' => 'حداقل یک قلم برای دریافت لازم است.']);
+            $allItems = DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_id', $orderId)->get();
+            $complete = true;
+            foreach ($allItems as $orderedItem) {
+                $receivedQty = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $orderedItem->id)->sum('quantity');
+                if (Decimal::compare((string) $receivedQty, (string) $orderedItem->quantity) < 0) $complete = false;
+            }
+            DB::table('operations_purchase_orders')->where('id', $orderId)->update(['status' => $complete ? 'received' : 'partially_received', 'updated_at' => now()]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.received', 'operations_purchase_order', $orderId);
+        });
+    }
+
+    public function postSale(int $workspaceId, int $orderId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
+            $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_sales_orders', $orderId) ?? [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $order = DB::table('operations_sales_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
+            if (! $order || $order->status !== 'draft') throw ValidationException::withMessages(['order' => 'سفارش فروش قبلاً ثبت شده یا معتبر نیست.']);
+            $warehouse = DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->first();
+            $lines = DB::table('operations_sales_order_items')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('sale_order_id', $orderId)
+                ->orderBy('product_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($lines->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'items' => 'سفارش فروش بدون قلم قابل نهایی‌سازی نیست.',
+                ]);
+            }
+
+            // Lock catalog rows in a stable order so a concurrent deactivation
+            // cannot race the active-status check (especially for non-stock services).
+            $productIds = $lines->pluck('product_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->sort()
+                ->values();
+
+            $products = DB::table('operations_products')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->whereIn('id', $productIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $stockReservations = DB::table('operations_stock_reservations')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('sale_order_id', $orderId)
+                ->where('status', 'reserved')
+                ->orderBy('product_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($stockReservations->groupBy('product_id') as $productId => $heldRows) {
+                $heldQuantity = '0.0000';
+                foreach ($heldRows as $held) {
+                    $heldQuantity = Decimal::add($heldQuantity, (string) $held->quantity);
+                }
+
+                $balance = DB::table('operations_stock_balances')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('warehouse_id', $order->warehouse_id)
+                    ->where('product_id', (int) $productId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $balance || Decimal::compare((string) $balance->reserved_quantity, $heldQuantity) < 0) {
+                    throw ValidationException::withMessages([
+                        'stock_reservations' => 'رزرو موجودی سفارش با مانده رزروشده انبار سازگار نیست.',
+                    ]);
+                }
+
+                DB::table('operations_stock_balances')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('warehouse_id', $order->warehouse_id)
+                    ->where('product_id', (int) $productId)
+                    ->update([
+                        'reserved_quantity' => Decimal::subtract((string) $balance->reserved_quantity, $heldQuantity),
+                        'updated_at' => now(),
+                    ]);
+
+                foreach ($heldRows as $held) {
+                    DB::table('operations_stock_reservations')
+                        ->where('tenant_id', $tenant->id)
+                        ->where('workspace_id', $workspace->id)
+                        ->where('id', $held->id)
+                        ->update(['status' => 'consumed', 'consumed_at' => now(), 'updated_at' => now()]);
+
+                    $eventKey = hash('sha256', 'stock-reservation-consumed:'.$held->id);
+                    DB::table('operations_stock_reservation_events')->insert([
+                        'tenant_id' => $tenant->id,
+                        'workspace_id' => $workspace->id,
+                        'reservation_id' => $held->id,
+                        'actor_user_id' => $actor->id,
+                        'from_status' => 'reserved',
+                        'to_status' => 'consumed',
+                        'event_key' => 'sale_posted',
+                        'idempotency_key' => $eventKey,
+                        'payload_hash' => hash('sha256', $eventKey.'|'.$orderId),
+                        'occurred_at' => now(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+
+            foreach ($lines as $line) {
+                $product = $products->get((int) $line->product_id);
+
+                if (! $product || $product->status !== 'active') {
+                    throw ValidationException::withMessages([
+                        'items' => 'محصول سفارش غیرفعال شده و قابل نهایی‌سازی نیست.',
+                    ]);
+                }
+
+                if ($product->track_inventory) {
+                    $this->applyStock(
+                        $tenant->id,
+                        $workspace->id,
+                        (int) $line->product_id,
+                        (int) $order->warehouse_id,
+                        '-'.$line->quantity,
+                        'sale:'.$orderId.':'.$line->id,
+                        $actor->id,
+                        'sale',
+                        'sale_order',
+                        $orderId,
+                    );
+                }
+            }
+            if (isset($data['payment_amount'])) {
+                $this->assertFinanceWritePermission($workspace->getKey(), $actor);
+
+                if (Decimal::compare((string) $data['payment_amount'], (string) $order->total_amount) !== 0) throw ValidationException::withMessages(['payment_amount' => 'برای فروش نقدی، مبلغ پرداخت باید برابر با جمع سفارش باشد.']);
+                $category = DB::table('financial_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['category_id'] ?? null)->where('type', 'income')->where('is_active', true)->first();
+                if (! $category) throw ValidationException::withMessages(['category_id' => 'دسته درآمد معتبر نیست.']);
+                $ledger = $this->financialTransactions->execute($workspace, $actor, [
+                    'type' => 'income', 'amount' => $data['payment_amount'], 'currency' => $order->currency,
+                    'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id,
+                    'branch_id' => $warehouse?->branch_id, 'description' => 'دریافت سفارش فروش '.$order->number, 'occurred_at' => now(),
+                    'idempotency_key' => hash('sha256', 'operations.sale:'.$orderId),
+                ]);
+            }
+            DB::table('operations_sales_orders')->where('id', $orderId)->update(['status' => 'posted', 'posted_at' => now(), 'ledger_entry_id' => $ledger->id ?? null, 'updated_at' => now()]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.posted', 'operations_sale_order', $orderId);
+        });
+    }
+
+
+    public function returnPurchase(int $workspaceId, int $orderId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
+            $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_purchase_orders', $orderId) ?? [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $order = DB::table('operations_purchase_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
+            if (! $order || ! in_array($order->status, ['partially_received', 'received'], true)) throw ValidationException::withMessages(['order' => 'فقط سفارش دریافت‌شده قابل برگشت است.']);
+            if (DB::table('operations_purchase_returns')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) throw ValidationException::withMessages(['idempotency_key' => 'این برگشت خرید قبلاً ثبت شده است.']);
+            $returnId = DB::table('operations_purchase_returns')->insertGetId([
+                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_order_id' => $orderId,
+                'idempotency_key' => $data['idempotency_key'], 'reason' => $data['reason'] ?? null,
+                'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $returnTotal = '0.0000';
+            foreach ($data['items'] as $line) {
+                $item = DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
+                if (! $item) throw ValidationException::withMessages(['items' => 'قلم سفارش معتبر نیست.']);
+                $received = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $item->id)->sum('quantity');
+                $available = Decimal::subtract((string) $received, (string) $item->returned_quantity);
+                if (Decimal::compare((string) $line['quantity'], $available) > 0) throw ValidationException::withMessages(['quantity' => 'مقدار برگشت از مقدار دریافت‌شده باقی‌مانده بیشتر است.']);
+                $returnTotal = Decimal::add($returnTotal, Decimal::multiply((string) $line['quantity'], (string) $item->unit_price));
+                $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
+                if ($product->track_inventory) $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, '-'.$line['quantity'], hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'purchase_return', 'purchase_return', $returnId);
+                DB::table('operations_purchase_order_items')->where('id', $item->id)->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
+                DB::table('operations_purchase_return_items')->insert([
+                    'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_return_id' => $returnId,
+                    'purchase_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+            if (isset($data['refund_amount'])) {
+                $this->assertFinanceWritePermission($workspace->getKey(), $actor);
+
+                if (Decimal::compare((string) $data['refund_amount'], $returnTotal) !== 0) throw ValidationException::withMessages(['refund_amount' => 'مبلغ مالی باید برابر ارزش اقلام برگشتی باشد.']);
+                $category = DB::table('financial_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['category_id'])->where('type', 'income')->where('is_active', true)->first();
+                if (! $category) throw ValidationException::withMessages(['category_id' => 'دسته درآمد معتبر نیست.']);
+                $ledger = $this->financialTransactions->execute($workspace, $actor, ['type' => 'income', 'amount' => $data['refund_amount'], 'currency' => $order->currency, 'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id, 'branch_id' => DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->value('branch_id'), 'description' => 'دریافت برگشت خرید '.$order->number, 'occurred_at' => now(), 'idempotency_key' => hash('sha256', 'operations.purchase-return:'.$returnId)]);
+                DB::table('operations_purchase_returns')->where('id', $returnId)->update(['ledger_entry_id' => $ledger->id]);
+            }
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.returned', 'operations_purchase_return', $returnId, ['has_financial_entry' => isset($data['refund_amount'])]);
+        });
+    }
+
+    public function returnSale(int $workspaceId, int $orderId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
+            $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_sales_orders', $orderId) ?? [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $order = DB::table('operations_sales_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
+            if (! $order || $order->status !== 'posted') throw ValidationException::withMessages(['order' => 'فقط فروش نهایی‌شده قابل برگشت است.']);
+            if (DB::table('operations_sales_returns')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) throw ValidationException::withMessages(['idempotency_key' => 'این برگشت فروش قبلاً ثبت شده است.']);
+            $returnId = DB::table('operations_sales_returns')->insertGetId([
+                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'sale_order_id' => $orderId,
+                'idempotency_key' => $data['idempotency_key'], 'reason' => $data['reason'] ?? null,
+                'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $returnTotal = '0.0000';
+            foreach ($data['items'] as $line) {
+                $item = DB::table('operations_sales_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('sale_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
+                if (! $item) throw ValidationException::withMessages(['items' => 'قلم فروش معتبر نیست.']);
+                $available = Decimal::subtract((string) $item->quantity, (string) $item->returned_quantity);
+                if (Decimal::compare((string) $line['quantity'], $available) > 0) throw ValidationException::withMessages(['quantity' => 'مقدار برگشت از مقدار فروخته‌شده باقی‌مانده بیشتر است.']);
+                $returnTotal = Decimal::add($returnTotal, Decimal::multiply((string) $line['quantity'], (string) $item->unit_price));
+                $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
+                if ($product->track_inventory) $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, (string) $line['quantity'], hash('sha256', $data['idempotency_key'].':'.$item->id), $actor->id, 'sale_return', 'sale_return', $returnId);
+                DB::table('operations_sales_order_items')->where('id', $item->id)->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
+                DB::table('operations_sales_return_items')->insert([
+                    'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'sale_return_id' => $returnId,
+                    'sale_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+            if (isset($data['refund_amount'])) {
+                $this->assertFinanceWritePermission($workspace->getKey(), $actor);
+
+                if (Decimal::compare((string) $data['refund_amount'], $returnTotal) !== 0) throw ValidationException::withMessages(['refund_amount' => 'مبلغ بازپرداخت باید برابر ارزش اقلام برگشتی باشد.']);
+                $category = DB::table('financial_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['category_id'])->where('type', 'expense')->where('is_active', true)->first();
+                if (! $category) throw ValidationException::withMessages(['category_id' => 'دسته هزینه معتبر نیست.']);
+                $ledger = $this->financialTransactions->execute($workspace, $actor, ['type' => 'expense', 'amount' => $data['refund_amount'], 'currency' => $order->currency, 'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id, 'branch_id' => DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->value('branch_id'), 'description' => 'بازپرداخت برگشت فروش '.$order->number, 'occurred_at' => now(), 'idempotency_key' => hash('sha256', 'operations.sale-return:'.$returnId)]);
+                DB::table('operations_sales_returns')->where('id', $returnId)->update(['ledger_entry_id' => $ledger->id]);
+            }
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.returned', 'operations_sales_return', $returnId, ['has_financial_entry' => isset($data['refund_amount'])]);
+        });
+    }
+
+    public function openShift(int $workspaceId, User $actor, array $data): int
+    {
+        return DB::transaction(function () use ($workspaceId, $actor, $data) {
+            $this->assertFinanceWritePermission($workspaceId, $actor);
+            $branchIds = ! empty($data['branch_id']) ? [(int) $data['branch_id']] : [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $account = DB::table('financial_accounts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['financial_account_id'])->where('is_active', true)->lockForUpdate()->first();
+            if (! empty($data['branch_id']) && ! DB::table('branches')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['branch_id'])->where('status', 'active')->exists()) throw ValidationException::withMessages(['branch_id' => 'شعبه صندوق معتبر نیست.']);
+            if ($account && $account->branch_id !== null && (int) $account->branch_id !== (int) ($data['branch_id'] ?? 0)) throw ValidationException::withMessages(['branch_id' => 'حساب صندوق به شعبه دیگری متصل است.']);
+            if (! $account) throw ValidationException::withMessages(['financial_account_id' => 'حساب مالی فعال و معتبر نیست.']);
+            $exists = DB::table('operations_cash_shifts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('financial_account_id', $account->id)->where('status', 'open')->lockForUpdate()->exists();
+            if ($exists) throw ValidationException::withMessages(['financial_account_id' => 'برای این حساب صندوق شیفت باز وجود دارد.']);
+            $id = DB::table('operations_cash_shifts')->insertGetId([
+                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'branch_id' => $data['branch_id'] ?? null,
+                'financial_account_id' => $account->id, 'opened_by' => $actor->id, 'opening_amount' => $data['opening_amount'],
+                'status' => 'open', 'opened_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_shift.opened', 'operations_cash_shift', $id);
+            return $id;
+        });
+    }
+
+    public function cashMovement(int $workspaceId, int $shiftId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $shiftId, $actor, $data) {
+            $this->assertFinanceWritePermission($workspaceId, $actor);
+            $tenantForShift = $this->currentTenant->require();
+            $shiftBranchIds = DB::table('operations_cash_shifts')
+                ->where('tenant_id', $tenantForShift->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $shiftId)
+                ->value('branch_id');
+            $branchIds = $shiftBranchIds !== null ? [(int) $shiftBranchIds] : [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $shift = DB::table('operations_cash_shifts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $shiftId)->lockForUpdate()->first();
+            if (! $shift || $shift->status !== 'open') throw ValidationException::withMessages(['shift' => 'شیفت صندوق باز و معتبر نیست.']);
+            if (DB::table('operations_cash_movements')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) throw ValidationException::withMessages(['idempotency_key' => 'این پرداخت قبلاً ثبت شده است.']);
+            $isIncome = $data['direction'] === 'in';
+            $ledger = $this->financialTransactions->execute($workspace, $actor, [
+                'type' => $isIncome ? 'income' : 'expense', 'amount' => $data['amount'],
+                'currency' => $data['currency'], 'financial_account_id' => $shift->financial_account_id,
+                'category_id' => $data['category_id'], 'branch_id' => $shift->branch_id,
+                'description' => $data['reason'] ?? null, 'occurred_at' => now(),
+                'idempotency_key' => hash('sha256', 'operations.cash-movement:'.$data['idempotency_key']),
+            ]);
+            DB::table('operations_cash_movements')->insert([
+                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'shift_id' => $shiftId,
+                'ledger_entry_id' => $ledger->id, 'direction' => $data['direction'], 'amount' => $data['amount'], 'reason' => $data['reason'] ?? null,
+                'idempotency_key' => $data['idempotency_key'], 'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_movement.recorded', 'operations_cash_shift', $shiftId, ['direction' => $data['direction']]);
+        });
+    }
+
+    public function closeShift(int $workspaceId, int $shiftId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($workspaceId, $shiftId, $actor, $data) {
+            $this->assertFinanceWritePermission($workspaceId, $actor);
+            $tenantForShift = $this->currentTenant->require();
+            $shiftBranchIds = DB::table('operations_cash_shifts')
+                ->where('tenant_id', $tenantForShift->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $shiftId)
+                ->value('branch_id');
+            $branchIds = $shiftBranchIds !== null ? [(int) $shiftBranchIds] : [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $shift = DB::table('operations_cash_shifts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $shiftId)->lockForUpdate()->first();
+            if (! $shift || $shift->status !== 'open') throw ValidationException::withMessages(['shift' => 'این شیفت قبلاً بسته شده است.']);
+            DB::table('operations_cash_shifts')->where('id', $shiftId)->update(['status' => 'closed', 'closing_amount' => $data['closing_amount'], 'closed_by' => $actor->id, 'closed_at' => now(), 'updated_at' => now()]);
+            $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_shift.closed', 'operations_cash_shift', $shiftId);
+        });
+    }
+}

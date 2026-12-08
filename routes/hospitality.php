@@ -14,8 +14,15 @@ Route::middleware($dashboardMiddleware)
         Route::get('/data', [HospitalityController::class, 'data'])->name('workspaces.hospitality.data');
         Route::get('/availability', [HospitalityController::class, 'availability'])->name('workspaces.hospitality.availability');
 
-        // Legacy vertical entry points resolve to the same branch-scoped live operations contract.
-        foreach (['reservations', 'rooms', 'room-types', 'rates', 'check-in', 'housekeeping', 'folio'] as $section) {
+        // Dedicated operational subpages reuse the persisted, branch-scoped contract.
+        Route::get('/reservations', [HospitalityController::class, 'reservationsPage'])
+            ->name('workspaces.hospitality.reservations');
+        Route::get('/folio', [HospitalityController::class, 'folioPage'])
+            ->name('workspaces.hospitality.folio');
+        Route::get('/housekeeping', [HospitalityController::class, 'housekeepingPage'])
+            ->name('workspaces.hospitality.housekeeping');
+
+        foreach (['rooms', 'room-types', 'rates', 'check-in'] as $section) {
             Route::get('/'.$section, [HospitalityController::class, 'show'])
                 ->name('workspaces.hospitality.'.$section);
         }
@@ -33,6 +40,8 @@ Route::middleware($dashboardMiddleware)
             ->middleware('throttle:20,1')->name('workspaces.hospitality.reservations.dates');
         Route::post('/reservations/{reservation}/cancel', [HospitalityController::class, 'cancelReservation'])
             ->middleware('throttle:10,1')->name('workspaces.hospitality.reservations.cancel');
+        Route::post('/reservations/{reservation}/deposit-refunds', [HospitalityController::class, 'refundReservationDeposit'])
+            ->middleware('throttle:10,1')->name('workspaces.hospitality.reservations.deposit-refunds');
         Route::post('/reservations/{reservation}/check-in', [HospitalityController::class, 'checkIn'])
             ->middleware('throttle:10,1')->name('workspaces.hospitality.reservations.check-in');
         Route::post('/stays/{stay}/check-out', [HospitalityController::class, 'checkOut'])

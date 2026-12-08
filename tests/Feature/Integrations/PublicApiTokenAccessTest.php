@@ -1,0 +1,429 @@
+<?php
+
+namespace Tests\Feature\Integrations;
+
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Integrations\ApiTokenService;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+final class PublicApiTokenAccessTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_token_authenticates_only_its_workspace_and_enforces_scopes(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Public API workspace'],
+            ['name' => 'Public API organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $partyId = app(SharedOperationsService::class)->storeParty(
+            $workspace->getKey(),
+            $owner,
+            ['name' => 'API visible customer', 'type' => 'customer'],
+        );
+
+        $created = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Read-only parties integration',
+            ['parties:read'],
+            null,
+        );
+
+        $parts = explode('.', $created['token'], 2);
+        $this->assertCount(2, $parts);
+        $this->assertSame(12, strlen($parts[0]));
+        $this->assertSame(64, strlen($parts[1]));
+
+        $stored = DB::table('api_tokens')->where('id', $created['record_id'])->first();
+        $this->assertNotNull($stored);
+        $this->assertNotSame($parts[1], $stored->token_hash);
+        $this->assertTrue(Hash::check($parts[1], $stored->token_hash));
+        $this->assertStringNotContainsString($created['token'], json_encode((array) $stored));
+
+        $headers = ['Authorization' => 'Bearer '.$created['token']];
+        $this->getJson('/api/v1/workspaces/'.$workspace->getKey().'/parties', $headers)
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $partyId);
+
+        $this->postJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/parties',
+            ['name' => 'Forbidden write', 'type' => 'customer'],
+            $headers,
+        )->assertForbidden()->assertJsonPath('error.code', 'insufficient_scope');
+
+        $this->getJson('/api/v1/workspaces/'.($workspace->getKey() + 100000).'/parties', $headers)
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'workspace_scope_mismatch');
+
+        app(CurrentTenant::class)->set($tenant);
+        app(ApiTokenService::class)->revoke(
+            $workspace->getKey(),
+            $created['record_id'],
+            $owner,
+        );
+
+        $this->getJson('/api/v1/workspaces/'.$workspace->getKey().'/parties', $headers)
+            ->assertUnauthorized()
+            ->assertJsonPath('error.code', 'unauthenticated');
+
+        $this->assertDatabaseMissing('api_tokens', [
+            'id' => $created['record_id'],
+            'revoked_at' => null,
+        ]);
+    }
+
+    public function test_read_only_member_cannot_receive_a_stale_one_time_token_secret(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'API token visibility workspace'],
+            ['name' => 'API token visibility organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $url = route('workspaces.api-tokens.index', ['workspace' => $workspace->getKey()]);
+
+        $this->actingAs($owner)
+            ->withSession(['api_token_secret' => 'owner-only-one-time-secret'])
+            ->get($url)
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('workspaces/api-tokens/index')
+                ->where('canManage', true)
+                ->where('createdToken', 'owner-only-one-time-secret'));
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => 'member']);
+
+        $this->withSession(['api_token_secret' => 'stale-secret-after-permission-change'])
+            ->get($url)
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('workspaces/api-tokens/index')
+                ->where('canManage', false)
+                ->where('createdToken', null));
+
+        $this->assertFalse(session()->has('api_token_secret'));
+    }
+
+    public function test_invalid_scope_cannot_be_used_to_mint_a_token(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Scope validation workspace'],
+            ['name' => 'Scope validation organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            app(ApiTokenService::class)->create(
+                $workspace->getKey(),
+                $owner,
+                'Invalid scope token',
+                ['parties:read', 'system:admin'],
+                null,
+            );
+            $this->fail('Unsupported API scopes must not be stored in a token.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('scopes', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('api_tokens', 0);
+    }
+
+    public function test_expired_api_tokens_and_revoked_workspace_memberships_are_rejected(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'API token lifecycle workspace'],
+            ['name' => 'API token lifecycle organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $expired = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Expires immediately',
+            ['parties:read'],
+            now()->addDay()->toDateTimeString(),
+        );
+        DB::table('api_tokens')
+            ->where('id', $expired['record_id'])
+            ->update(['expires_at' => now()->subMinute()]);
+
+        $this->getJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/parties',
+            ['Authorization' => 'Bearer '.$expired['token']],
+        )->assertUnauthorized()->assertJsonPath('error.code', 'unauthenticated');
+
+        app(CurrentTenant::class)->set($tenant);
+        $revokedMembership = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Membership revocation',
+            ['parties:read'],
+            null,
+        );
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'suspended']);
+
+        $this->getJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/parties',
+            ['Authorization' => 'Bearer '.$revokedMembership['token']],
+        )->assertUnauthorized()->assertJsonPath('error.code', 'unauthenticated');
+    }
+
+    public function test_party_list_paginates_with_stable_metadata(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'API pagination workspace'],
+            ['name' => 'API pagination organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $operations = app(SharedOperationsService::class);
+        foreach (['Alpha API customer', 'Beta API customer', 'Gamma API customer'] as $name) {
+            $operations->storeParty($workspace->getKey(), $owner, [
+                'name' => $name,
+                'type' => 'customer',
+            ]);
+        }
+
+        $token = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Paginated parties integration',
+            ['parties:read'],
+            null,
+        );
+
+        $response = $this->getJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/parties?per_page=2&page=2',
+            ['Authorization' => 'Bearer '.$token['token']],
+        )->assertOk()
+            ->assertJsonPath('meta.current_page', 2)
+            ->assertJsonPath('meta.last_page', 2)
+            ->assertJsonPath('meta.per_page', 2)
+            ->assertJsonPath('meta.total', 3);
+
+        $this->assertCount(1, $response->json('data'));
+        $this->assertSame('Gamma API customer', $response->json('data.0.name'));
+    }
+
+    public function test_openapi_documents_rate_limit_responses_for_all_versioned_operations(): void
+    {
+        $spec = file_get_contents(base_path('docs/api/v1/openapi.yaml'));
+        $this->assertIsString($spec);
+
+        $pathsStart = strpos($spec, "paths:\n");
+        $componentsStart = strpos($spec, "\ncomponents:\n", $pathsStart === false ? 0 : $pathsStart);
+        $this->assertNotFalse($pathsStart);
+        $this->assertNotFalse($componentsStart);
+
+        $paths = substr($spec, $pathsStart, $componentsStart - $pathsStart);
+        $lines = preg_split('/\r\n|\r|\n/', $paths);
+        $operations = [];
+        $currentId = null;
+        $currentBlock = [];
+
+        foreach ($lines as $line) {
+            if (preg_match('/^  \//', $line) === 1 && $currentId !== null) {
+                $operations[$currentId] = implode("\n", $currentBlock);
+                $currentId = null;
+                $currentBlock = [];
+            }
+
+            if (preg_match('/^      operationId: ([A-Za-z0-9_]+)$/', $line, $matches) === 1) {
+                if ($currentId !== null) {
+                    $operations[$currentId] = implode("\n", $currentBlock);
+                }
+
+                $currentId = $matches[1];
+                $currentBlock = [$line];
+
+                continue;
+            }
+
+            if ($currentId !== null) {
+                $currentBlock[] = $line;
+            }
+        }
+
+        if ($currentId !== null) {
+            $operations[$currentId] = implode("\n", $currentBlock);
+        }
+
+        $this->assertCount(28, $operations);
+
+        foreach ($operations as $operationId => $block) {
+            $this->assertStringContainsString(
+                "        '429':",
+                $block,
+                "OpenAPI operation {$operationId} must document HTTP 429.",
+            );
+            $this->assertStringContainsString(
+                '#/components/responses/TooManyRequests',
+                $block,
+                "OpenAPI operation {$operationId} must use the shared TooManyRequests response.",
+            );
+        }
+
+        $this->assertStringContainsString(
+            '        Retry-After:',
+            $spec,
+            'The shared 429 response must document Retry-After.',
+        );
+    }
+
+    public function test_products_write_scope_is_mapped_to_workspace_write_permission(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'API product write scope'],
+            ['name' => 'API product write scope organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $token = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Product writer',
+            ['products:write'],
+            null,
+        );
+
+        $response = $this->postJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/products',
+            [
+                'sku' => 'API-PRODUCT-001',
+                'name' => 'API created product',
+                'type' => 'product',
+                'unit' => 'piece',
+                'track_inventory' => false,
+            ],
+            [
+                'Authorization' => 'Bearer '.$token['token'],
+                'Idempotency-Key' => 'api-product-create-scope-0001',
+            ],
+        )->assertCreated()
+            ->assertJsonPath('data.sku', 'API-PRODUCT-001')
+            ->assertJsonPath('data.name', 'API created product');
+
+        $this->assertDatabaseHas('operations_products', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'sku' => 'API-PRODUCT-001',
+            'name' => 'API created product',
+        ]);
+        $this->assertNotEmpty($response->json('data.id'));
+    }
+
+    public function test_party_creation_replays_idempotent_responses_and_rejects_payload_conflicts(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'API idempotency workspace'],
+            ['name' => 'API idempotency organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $token = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Idempotent party creation',
+            ['parties:write'],
+            null,
+        );
+
+        $url = '/api/v1/workspaces/'.$workspace->getKey().'/parties';
+        $headers = [
+            'Authorization' => 'Bearer '.$token['token'],
+            'Idempotency-Key' => 'party-create-api-idempotency-0001',
+        ];
+        $payload = [
+            'name' => 'Idempotent API customer',
+            'type' => 'customer',
+            'email' => 'idempotent@example.test',
+        ];
+
+        $first = $this->postJson($url, $payload, $headers)
+            ->assertCreated();
+        $partyId = $first->json('data.id');
+        $this->assertNotEmpty($partyId);
+
+        $this->postJson($url, $payload, $headers)
+            ->assertCreated()
+            ->assertJsonPath('data.id', $partyId);
+
+        $this->postJson($url, [
+            ...$payload,
+            'name' => 'Different API customer',
+        ], $headers)->assertStatus(409)
+            ->assertJsonPath('error.code', 'idempotency_conflict');
+
+        $this->assertSame(
+            1,
+            DB::table('operations_parties')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $partyId)
+                ->count(),
+        );
+        $this->assertDatabaseHas('api_idempotency_keys', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'api_token_id' => $token['record_id'],
+            'idempotency_key' => 'party-create-api-idempotency-0001',
+            'status' => 'completed',
+        ]);
+    }
+}

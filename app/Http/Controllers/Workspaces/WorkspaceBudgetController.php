@@ -5,15 +5,16 @@ namespace App\Http\Controllers\Workspaces;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\FinancialAccount;
-use App\Models\FinancialCategory;
 use App\Models\FinancialBudget;
+use App\Models\FinancialCategory;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Financial\SetFinancialBudgetStatus;
+use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -23,8 +24,18 @@ class WorkspaceBudgetController extends Controller
         Request $request,
         Workspace $workspace,
         ListWorkspaceBudgets $listBudgets,
+        CurrentTenant $currentTenant,
+        FinancialAccountAuthorization $authorization,
     ): Response {
+        $tenant = $currentTenant->require();
+        $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
+        $timezone = $workspace->organization?->timezone ?: (string) config('app.timezone', 'UTC');
+        $today = now($timezone)->toDateString();
+
         return Inertia::render('workspaces/budgets/index', [
+            'canManage' => $authorization->canManage($workspace, $tenant, $request->user()),
+            'canManageWorkspaceWide' => $branchScope === null && $authorization->canManage($workspace, $tenant, $request->user()),
+            'today' => $today,
             'workspace' => [
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,
@@ -37,13 +48,17 @@ class WorkspaceBudgetController extends Controller
                 ->orderBy('name')
                 ->get(['id', 'name']),
             'branches' => Branch::query()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('status', 'active')
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('id', $branchScope))
                 ->orderBy('name')
                 ->get(['id', 'name']),
             'currencies' => FinancialAccount::query()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('is_active', true)
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
                 ->distinct()
                 ->orderBy('currency')
                 ->pluck('currency')

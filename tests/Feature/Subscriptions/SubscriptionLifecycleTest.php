@@ -2,17 +2,17 @@
 
 namespace Tests\Feature\Subscriptions;
 
-use App\Models\Plan;
-use App\Models\Subscription;
-use App\Models\Tenant;
+use App\Models\Payment;
 use App\Models\User;
 use App\Services\Subscriptions\ManageSubscriptionCancellation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -82,6 +82,88 @@ class SubscriptionLifecycleTest extends TestCase
         ]);
     }
 
+    public function test_scheduling_cancellation_is_synchronized_with_stripe(): void
+    {
+        [$owner, $tenant, $subscription] = $this->createFiniteSubscription();
+        app(CurrentTenant::class)->set($tenant);
+
+        config(['services.stripe.secret' => 'sk_test_fake']);
+        Payment::query()->create([
+            'tenant_id' => $tenant->id,
+            'subscription_id' => $subscription->id,
+            'plan_id' => $subscription->plan_id,
+            'provider' => 'stripe',
+            'provider_subscription_id' => 'sub_test_123',
+            'status' => 'paid',
+            'amount' => 1000,
+            'currency' => 'EUR',
+            'billing_interval' => 'month',
+        ]);
+
+        Http::fake([
+            'api.stripe.com/v1/subscriptions/sub_test_123' => Http::response([
+                'id' => 'sub_test_123',
+                'cancel_at_period_end' => true,
+            ], 200),
+        ]);
+
+        app(ManageSubscriptionCancellation::class)->schedule($tenant, $owner);
+
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://api.stripe.com/v1/subscriptions/sub_test_123' && $request['cancel_at_period_end'] === 'true');
+        $this->assertTrue($subscription->fresh()->cancel_at_period_end);
+    }
+
+    public function test_stripe_cancel_state_is_not_saved_when_provider_returns_a_mismatched_subscription_response(): void
+    {
+        [$owner, $tenant, $subscription] = $this->createFiniteSubscription();
+        app(CurrentTenant::class)->set($tenant);
+
+        config(['services.stripe.secret' => 'sk_test_fake']);
+        Payment::query()->create([
+            'tenant_id' => $tenant->id,
+            'subscription_id' => $subscription->id,
+            'plan_id' => $subscription->plan_id,
+            'provider' => 'stripe',
+            'provider_subscription_id' => 'sub_expected_123',
+            'status' => 'paid',
+            'amount' => 1000,
+            'currency' => 'EUR',
+            'billing_interval' => 'month',
+        ]);
+
+        Http::fake([
+            'api.stripe.com/v1/subscriptions/sub_expected_123' => Http::response([
+                'id' => 'sub_other_456',
+                'cancel_at_period_end' => true,
+            ], 200),
+        ]);
+
+        try {
+            app(ManageSubscriptionCancellation::class)->schedule($tenant, $owner);
+            $this->fail('A 2xx response for another Stripe subscription must not change local cancellation state.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('subscription', $exception->errors());
+        }
+
+        $this->assertFalse($subscription->fresh()->cancel_at_period_end);
+        $this->assertSame(
+            0,
+            DB::table('subscription_events')
+                ->where('tenant_id', $tenant->id)
+                ->where('subscription_id', $subscription->id)
+                ->where('event_type', 'cancellation_scheduled')
+                ->count(),
+        );
+        $this->assertSame(
+            0,
+            DB::table('audit_events')
+                ->where('tenant_id', $tenant->id)
+                ->where('event_key', 'subscription.cancellation_scheduled')
+                ->where('subject_id', $subscription->id)
+                ->count(),
+        );
+    }
+
     public function test_non_owner_cannot_manage_subscription_cancellation(): void
     {
         [, $tenant] = $this->createFiniteSubscription();
@@ -117,6 +199,9 @@ class SubscriptionLifecycleTest extends TestCase
             'subscription_id' => $subscription->id,
             'event_type' => 'expired',
             'actor_user_id' => null,
+            'metadata->source' => 'subscriptions:expire',
+            'metadata->before->status' => 'active',
+            'metadata->after->status' => 'expired',
         ]);
         $this->assertDatabaseHas('audit_events', [
             'tenant_id' => $tenant->id,
@@ -171,5 +256,45 @@ class SubscriptionLifecycleTest extends TestCase
         ])->save();
 
         return [$owner, $tenant, $subscription->fresh()];
+    }
+
+    public function test_subscription_event_history_cannot_be_updated_or_deleted_through_raw_queries(): void
+    {
+        [$owner, $tenant, $subscription] = $this->createFiniteSubscription();
+        $event = $subscription->events()->create([
+            'event_type' => 'audit_integrity_test',
+            'from_plan_id' => $subscription->plan_id,
+            'to_plan_id' => $subscription->plan_id,
+            'actor_user_id' => $owner->getKey(),
+            'metadata' => ['source' => 'regression_test'],
+            'occurred_at' => now(),
+        ]);
+
+        try {
+            DB::table('subscription_events')->where('id', $event->getKey())->update([
+                'event_type' => 'tampered',
+            ]);
+            $this->fail('Raw SQL must not update immutable subscription history.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('subscription_events', [
+                'id' => $event->getKey(),
+                'event_type' => 'audit_integrity_test',
+            ]);
+        }
+
+        try {
+            DB::table('subscription_events')->where('id', $event->getKey())->delete();
+            $this->fail('Raw SQL must not delete immutable subscription history.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('subscription_events', ['id' => $event->getKey()]);
+        }
+
+        try {
+            DB::table('subscriptions')->where('id', $subscription->getKey())->delete();
+            $this->fail('A subscription with audit history must not be deleted.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('subscriptions', ['id' => $subscription->getKey()]);
+            $this->assertDatabaseHas('subscription_events', ['id' => $event->getKey()]);
+        }
     }
 }

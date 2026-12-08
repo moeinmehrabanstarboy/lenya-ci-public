@@ -1,0 +1,80 @@
+name: assistant1-non-moadian-review
+
+on:
+  push:
+    branches:
+      - 'verify/**'
+      - assistant-1-compliance-operations
+      - assistant-1-compliance-integration
+    paths:
+      - 'app/**'
+      - 'database/**'
+      - 'routes/**'
+      - 'tests/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - '.github/workflows/assistant1-non-moadian-review.yml'
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'app/**'
+      - 'database/**'
+      - 'routes/**'
+      - 'tests/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - '.github/workflows/assistant1-non-moadian-review.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assistant1-non-moadian-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sqlite:
+    name: Non-Moadian feature suites (SQLite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB_CONNECTION: sqlite
+      DB_DATABASE: database/non-moadian.sqlite
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install application
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          touch database/non-moadian.sqlite
+          php artisan key:generate --force
+
+      - name: Run non-Moadian operations, finance, payroll and access-control suites
+        run: |
+          php artisan test tests/Feature/DataExchange/DataExchangeWorkflowTest.php
+          php artisan test tests/Feature/Financial/ChequeManagementTest.php --filter=test_branch_manager_cannot_read_or_change_a_cheque_from_another_branch
+          php artisan test tests/Feature/Financial/BankReconciliationTest.php
+          php artisan test tests/Feature/Financial/FinancialReportTest.php
+          php artisan test tests/Feature/Payroll
+          php artisan test tests/Feature/Workspaces/BranchReportAccessTest.php
+          php artisan test tests/Feature/Security/BranchMembershipIsolationTest.php
+          php artisan test tests/Feature/Security/TenantIsolationTest.php
+
+      - name: Verify SQLite migrations roll back and reapply
+        run: |
+          php artisan migrate:rollback --step=3 --force
+          php artisan migrate --force
+

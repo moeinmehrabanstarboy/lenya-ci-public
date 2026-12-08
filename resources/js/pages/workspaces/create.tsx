@@ -37,6 +37,35 @@ type BusinessForm = {
 type CreatePageProps = { tenancy: Tenancy };
 
 const steps = ['فضای کاری', 'هویت سازمان', 'راه‌های تماس', 'نشانی', 'تنظیمات محلی', 'بازبینی'];
+const businessTypeOptions = [
+    { value: 'retail', label: 'فروشگاه' },
+    { value: 'restaurant', label: 'رستوران' },
+    { value: 'cafe', label: 'کافه' },
+    { value: 'gaming_center', label: 'گیم‌نت' },
+    { value: 'hotel', label: 'هتل' },
+    { value: 'guest_house', label: 'اقامتگاه' },
+];
+const legacyBusinessTypeAliases: Record<string, string> = {
+    gaming: 'gaming_center',
+    game_net: 'gaming_center',
+    'game-net': 'gaming_center',
+    'گیم نت': 'gaming_center',
+    'گیم‌نت': 'gaming_center',
+    hospitality: 'hotel',
+    accommodation: 'hotel',
+    lodging: 'hotel',
+    resort: 'hotel',
+    hotel_guesthouse: 'hotel',
+    guesthouse: 'guest_house',
+    هتل: 'hotel',
+    اقامتگاه: 'guest_house',
+    'هتل و اقامتگاه': 'hotel',
+};
+
+function businessTypeLabel(value: string): string {
+    const canonical = legacyBusinessTypeAliases[value] ?? value;
+    return businessTypeOptions.find((option) => option.value === canonical)?.label ?? value;
+}
 const emptyOrganization: BusinessForm['organization'] = {
     name: '',
     legal_name: '',
@@ -171,8 +200,22 @@ export default function CreateBusinessWorkspace() {
                                         onChange={(value) => { updateOrganization('name', value); setLocalErrors((current) => ({ ...current, 'organization.name': '' })); }} error={errors['organization.name'] ?? localErrors['organization.name']} />
                                     <Field id="legal-name" label="نام حقوقی" maxLength={200} value={data.organization.legal_name}
                                         onChange={(value) => updateOrganization('legal_name', value)} error={errors['organization.legal_name']} />
-                                    <Field id="business-type" label="نوع فعالیت" required maxLength={50} value={data.organization.business_type}
-                                        onChange={(value) => { updateOrganization('business_type', value); setLocalErrors((current) => ({ ...current, 'organization.business_type': '' })); }} error={errors['organization.business_type'] ?? localErrors['organization.business_type']} />
+                                    <div className="space-y-2">
+                                        <Label htmlFor="business-type">نوع کسب‌وکار *</Label>
+                                        <select id="business-type" required value={data.organization.business_type}
+                                            onChange={(event) => {
+                                                updateOrganization('business_type', event.target.value);
+                                                setLocalErrors((current) => ({ ...current, 'organization.business_type': '' }));
+                                            }}
+                                            aria-invalid={Boolean(errors['organization.business_type'] ?? localErrors['organization.business_type'])}
+                                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                                            <option value="">نوع فعالیت را انتخاب کنید</option>
+                                            {businessTypeOptions.map((option) => (
+                                                <option key={option.value} value={option.value}>{option.label}</option>
+                                            ))}
+                                        </select>
+                                        <InputError message={errors['organization.business_type'] ?? localErrors['organization.business_type']} />
+                                    </div>
                                     <Field id="registration-number" label="شماره ثبت" maxLength={100} value={data.organization.registration_number}
                                         onChange={(value) => updateOrganization('registration_number', value)} error={errors['organization.registration_number']} />
                                     <Field id="tax-id" label="شناسه مالیاتی" maxLength={100} value={data.organization.tax_id}
@@ -235,7 +278,7 @@ export default function CreateBusinessWorkspace() {
                                         ['نام فضای کاری', data.name],
                                         ['نام سازمان', data.organization.name],
                                         ['نام حقوقی', data.organization.legal_name],
-                                        ['نوع فعالیت', data.organization.business_type],
+                                        ['نوع فعالیت', businessTypeLabel(data.organization.business_type)],
                                         ['شماره ثبت', data.organization.registration_number],
                                         ['شناسه مالیاتی', data.organization.tax_id],
                                         ['تلفن', data.organization.phone],

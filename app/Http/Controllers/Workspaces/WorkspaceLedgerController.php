@@ -18,10 +18,11 @@ use App\Services\Financial\SetFinancialReferenceStatus;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,7 +35,17 @@ class WorkspaceLedgerController extends Controller
         FinancialAccountAuthorization $authorization,
     ): Response {
         $tenant = $currentTenant->require();
-        $authorization->assertCanManage($workspace, $tenant, $request->user());
+        $authorization->assertCanView($workspace, $tenant, $request->user());
+        $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
+
+        $canViewReports = false;
+
+        try {
+            $authorization->assertCanView($workspace, $tenant, $request->user(), 'reports.view');
+            $canViewReports = true;
+        } catch (AuthorizationException) {
+            // The Ledger remains readable without the separate reports capability.
+        }
 
         $validatedFilters = $request->validate([
             'from' => ['nullable', 'date'],
@@ -43,15 +54,39 @@ class WorkspaceLedgerController extends Controller
             'branch_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('branches', 'id')->where('workspace_id', $workspace->getKey()),
+                Rule::exists('branches', 'id')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey()),
             ],
             'account_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('financial_accounts', 'id')->where('workspace_id', $workspace->getKey()),
+                Rule::exists('financial_accounts', 'id')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey()),
             ],
             'search' => ['nullable', 'string', 'max:120'],
         ]);
+
+        if (isset($validatedFilters['branch_id']) && $branchScope !== null
+            && ! in_array((int) $validatedFilters['branch_id'], $branchScope, true)) {
+            throw new AuthorizationException('You are not authorized to view ledger entries for this branch.');
+        }
+
+        if (isset($validatedFilters['account_id'])) {
+            $selectedAccount = FinancialAccount::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereKey($validatedFilters['account_id'])
+                ->firstOrFail();
+
+            $authorization->assertCanAccessBranch(
+                $workspace,
+                $tenant,
+                $request->user(),
+                $selectedAccount->branch_id === null ? null : (int) $selectedAccount->branch_id,
+            );
+        }
 
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
@@ -67,12 +102,23 @@ class WorkspaceLedgerController extends Controller
 
         $entriesQuery = LedgerEntry::query()
             ->with([
-                'lines.financialAccount:id,name',
+                'lines.financialAccount:id,name,branch_id',
                 'lines.category:id,name',
-                'lines.costCenter:id,name',
+                'lines.costCenter:id,name,branch_id',
+                'lines.chartAccount:id,code,name',
                 'reversedBy:id,reversal_of_id',
             ])
-            ->where('workspace_id', $workspace->getKey());
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, function ($query) use ($branchScope): void {
+                if ($branchScope === []) {
+                    $query->whereRaw('1 = 0');
+
+                    return;
+                }
+
+                $query->whereIn('branch_id', $branchScope);
+            });
 
         if ($fromUtc !== null) {
             $entriesQuery->where('occurred_at', '>=', $fromUtc);
@@ -97,15 +143,40 @@ class WorkspaceLedgerController extends Controller
 
         if (! empty($validatedFilters['search'])) {
             $term = '%'.$validatedFilters['search'].'%';
-            $entriesQuery->where(function ($query) use ($term): void {
+            $entriesQuery->where(function ($query) use ($term, $branchScope): void {
                 $query->where('description', 'like', $term)
-                    ->orWhereHas('lines.financialAccount', fn ($related) => $related->where('name', 'like', $term))
+                    ->orWhereHas('lines.financialAccount', function ($related) use ($term, $branchScope): void {
+                        $related->where('name', 'like', $term);
+
+                        if ($branchScope !== null) {
+                            $related->whereIn('branch_id', $branchScope);
+                        }
+                    })
                     ->orWhereHas('lines.category', fn ($related) => $related->where('name', 'like', $term))
-                    ->orWhereHas('lines.costCenter', fn ($related) => $related->where('name', 'like', $term));
+                    ->orWhereHas('lines.costCenter', function ($related) use ($term, $branchScope): void {
+                        $related->where('name', 'like', $term);
+
+                        if ($branchScope !== null) {
+                            if ($branchScope === []) {
+                                $related->whereRaw('1 = 0');
+
+                                return;
+                            }
+
+                            $related->where(function ($scopedQuery) use ($branchScope): void {
+                                $scopedQuery->whereNull('branch_id')
+                                    ->orWhereIn('branch_id', $branchScope);
+                            });
+                        }
+                    })
+                    ->orWhereHas('lines.chartAccount', fn ($related) => $related->where('name', 'like', $term));
             });
         }
 
         return Inertia::render('workspaces/ledger/index', [
+            'canManage' => $authorization->canManage($workspace, $tenant, $request->user()),
+            'canManageWorkspaceWide' => $branchScope === null && $authorization->canManage($workspace, $tenant, $request->user()),
+            'canViewReports' => $canViewReports,
             'workspace' => [
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,
@@ -113,8 +184,10 @@ class WorkspaceLedgerController extends Controller
                 'timezone' => $timezone,
             ],
             'accounts' => FinancialAccount::query()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('is_active', true)
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
                 ->orderBy('name')
                 ->get(['id', 'name', 'currency', 'branch_id']),
             'categories' => FinancialCategory::query()
@@ -123,20 +196,39 @@ class WorkspaceLedgerController extends Controller
                 ->orderBy('name')
                 ->get(['id', 'name', 'type', 'is_active']),
             'costCenters' => CostCenter::query()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->when($branchScope !== null, function ($query) use ($branchScope): void {
+                    if ($branchScope === []) {
+                        $query->whereRaw('1 = 0');
+
+                        return;
+                    }
+
+                    $query->where(function ($scopedQuery) use ($branchScope): void {
+                        $scopedQuery->whereNull('branch_id')
+                            ->orWhereIn('branch_id', $branchScope);
+                    });
+                })
                 ->orderBy('name')
                 ->get(['id', 'name', 'code', 'branch_id', 'is_active']),
             'branches' => Branch::query()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('status', 'active')
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('id', $branchScope))
                 ->orderBy('name')
                 ->get(['id', 'name']),
             'filterBranches' => Branch::query()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('id', $branchScope))
                 ->orderBy('name')
                 ->get(['id', 'name']),
             'filterAccounts' => FinancialAccount::query()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
                 ->orderBy('name')
                 ->get(['id', 'name', 'currency']),
             'filters' => [
@@ -152,22 +244,35 @@ class WorkspaceLedgerController extends Controller
                 ->orderByDesc('id')
                 ->paginate(25)
                 ->withQueryString()
-                ->through(fn (LedgerEntry $entry): array => [
-                    'id' => $entry->getKey(),
-                    'type' => $entry->type,
-                    'amount' => $entry->amount,
-                    'currency' => $entry->currency,
-                    'description' => $entry->description,
-                    'occurredAt' => $entry->occurred_at->toIso8601String(),
-                    'reversalOfId' => $entry->reversal_of_id,
-                    'reversedById' => $entry->reversedBy?->getKey(),
-                    'lines' => $entry->lines->map(fn (LedgerLine $line): array => [
-                        'side' => $line->side,
-                        'financialAccount' => $line->financialAccount?->name,
-                        'category' => $line->category?->name,
-                        'costCenter' => $line->costCenter?->name,
-                    ])->values(),
-                ]),
+                ->through(function (LedgerEntry $entry) use ($branchScope): array {
+                    return [
+                        'id' => $entry->getKey(),
+                        'type' => $entry->type,
+                        'amount' => $entry->amount,
+                        'currency' => $entry->currency,
+                        'description' => $entry->description,
+                        'occurredAt' => $entry->occurred_at->toIso8601String(),
+                        'reversalOfId' => $entry->reversal_of_id,
+                        'reversedById' => $entry->reversedBy?->getKey(),
+                        'lines' => $entry->lines->map(fn (LedgerLine $line): array => [
+                            'side' => $line->side,
+                            'financialAccount' => $line->financialAccount !== null
+                                && ($branchScope === null
+                                    || ($line->financialAccount->branch_id !== null
+                                        && in_array((int) $line->financialAccount->branch_id, $branchScope, true)))
+                                ? $line->financialAccount->name
+                                : null,
+                            'category' => $line->category?->name,
+                            'costCenter' => $line->costCenter !== null
+                                && ($branchScope === null
+                                    || $line->costCenter->branch_id === null
+                                    || in_array((int) $line->costCenter->branch_id, $branchScope, true))
+                                ? $line->costCenter->name
+                                : null,
+                            'chartAccount' => $line->chartAccount?->name,
+                        ])->values(),
+                    ];
+                }),
         ]);
     }
 

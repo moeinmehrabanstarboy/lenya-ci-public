@@ -14,10 +14,13 @@ const pages = [
     ['cash-register', 'cash-register'],
     ['pos', 'pos'],
 ];
-const componentPath = 'resources/js/components/workspaces/operations/operations-live-page.tsx';
+const componentPath =
+    'resources/js/components/workspaces/operations/operations-live-page.tsx';
 const servicePath = 'app/Services/Operations/SharedOperationsService.php';
-const extensionPath = 'app/Services/Operations/StoreCatalogExtensionService.php';
-const controllerPath = 'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php';
+const extensionPath =
+    'app/Services/Operations/StoreCatalogExtensionService.php';
+const controllerPath =
+    'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php';
 const routesPath = 'routes/operations.php';
 const source = (path) => readFileSync(resolve(root, path), 'utf8');
 
@@ -40,17 +43,47 @@ void test('the live operations UI posts real actions and consumes server state',
     assert.match(content, /props\.canManage/);
     assert.match(content, /onError:/);
     assert.match(content, /idempotency_key/);
-    for (const endpoint of ['/parties', '/catalog/products', '/inventory/adjustments', '/inventory/transfers', '/purchasing', '/sales', '/cash-register/shifts']) {
-        assert.ok(content.includes(endpoint), `Missing live endpoint ${endpoint}`);
+    for (const endpoint of [
+        '/parties',
+        '/catalog/products',
+        '/inventory/adjustments',
+        '/inventory/transfers',
+        '/purchasing',
+        '/sales',
+        '/cash-register/shifts',
+    ]) {
+        assert.ok(
+            content.includes(endpoint),
+            `Missing live endpoint ${endpoint}`,
+        );
     }
 });
 
 void test('backend routes cover all operations sections and sensitive actions', () => {
     const content = source(routesPath);
-    for (const section of ['parties', 'catalog', 'inventory', 'purchasing', 'sales', 'cash-register', 'pos']) {
-        assert.ok(content.includes(section), `Missing route section ${section}`);
+    for (const section of [
+        'parties',
+        'catalog',
+        'inventory',
+        'purchasing',
+        'sales',
+        'cash-register',
+        'pos',
+    ]) {
+        assert.ok(
+            content.includes(section),
+            `Missing route section ${section}`,
+        );
     }
-    for (const action of ['receivePurchase', 'returnPurchase', 'postSale', 'returnSale', 'postPosSale', 'cashMovement', 'closeShift']) {
+    for (const action of [
+        'receivePurchase',
+        'returnPurchase',
+        'postSale',
+        'returnSale',
+        'postPosSale',
+        'cashMovement',
+        'closeShift',
+    ]) {
         assert.match(content, new RegExp(action));
     }
 });
@@ -76,11 +109,17 @@ void test('controller validates request data and delegates to the domain service
     assert.match(content, /returnSale/);
 });
 
-
 void test('shared operations select controls expose visible keyboard focus', () => {
     const content = source(componentPath);
-    for (const token of ['focus-visible:outline-none', 'focus-visible:ring-2', 'focus-visible:ring-ring']) {
-        assert.ok(content.includes(token), 'Missing keyboard focus class ' + token);
+    for (const token of [
+        'focus-visible:outline-none',
+        'focus-visible:ring-2',
+        'focus-visible:ring-ring',
+    ]) {
+        assert.ok(
+            content.includes(token),
+            'Missing keyboard focus class ' + token,
+        );
     }
 });
 
@@ -88,12 +127,33 @@ void test('retail vertical routes resolve to live shared operations pages', () =
     const routes = source(routesPath);
     const controller = source(controllerPath);
     assert.match(routes, /prefix\('\/workspaces\/\{workspace\}\/store'\)/);
-    for (const page of ['products', 'inventory', 'purchases', 'sales', 'orders', 'customers', 'suppliers']) {
+    for (const page of [
+        'products',
+        'inventory',
+        'purchases',
+        'sales',
+        'orders',
+        'customers',
+        'suppliers',
+    ]) {
         assert.ok(routes.includes(page), 'Missing retail route ' + page);
-        assert.ok(controller.includes("'verticals/store/live/"), 'Missing live store component mapping');
+        assert.ok(
+            controller.includes("'verticals/store/live/"),
+            'Missing live store component mapping',
+        );
     }
-    for (const section of ['catalog', 'inventory', 'purchasing', 'pos', 'sales', 'parties']) {
-        assert.ok(controller.includes("'section' => '" + section + "'"), 'Missing Shared Operations section ' + section);
+    for (const section of [
+        'catalog',
+        'inventory',
+        'purchasing',
+        'pos',
+        'sales',
+        'parties',
+    ]) {
+        assert.ok(
+            controller.includes("'section' => '" + section + "'"),
+            'Missing Shared Operations section ' + section,
+        );
     }
 });
 
@@ -101,7 +161,10 @@ void test('shared operations mutations use a single-flight request guard and vis
     const content = source(componentPath);
     assert.match(content, /useRef/);
     assert.match(content, /if \(!allowed \|\| processingRef\.current\) return/);
-    assert.match(content, /const allowed = canManage \|\| \(inventoryWrite && canManageInventory\)/);
+    assert.match(
+        content,
+        /const allowed = canManage \|\| \(inventoryWrite && canManageInventory\)/,
+    );
     assert.match(content, /processingRef\.current = true/);
     assert.match(content, /onFinish:/);
     assert.match(content, /setProcessing\(false\)/);
@@ -135,10 +198,15 @@ void test('confirmed shared operations preserve unrelated form drafts', () => {
     const end = content.indexOf('const confirmAndSend', start);
     assert.ok(start >= 0 && end > start, 'Confirmed form helper should exist.');
     const helper = content.slice(start, end);
-    assert.ok(helper.includes("send(path, build(), 'post')"), 'Confirmed actions should preserve other form drafts.');
-    assert.ok(!helper.includes("send(path, build(), 'post', true)"), 'Confirmed actions must not clear every form.');
+    assert.ok(
+        helper.includes("send(path, build(), 'post')"),
+        'Confirmed actions should preserve other form drafts.',
+    );
+    assert.ok(
+        !helper.includes("send(path, build(), 'post', true)"),
+        'Confirmed actions must not clear every form.',
+    );
 });
-
 
 void test('catalog and inventory workflows are wired through immutable backend records', () => {
     const component = source(componentPath);
@@ -153,7 +221,10 @@ void test('catalog and inventory workflows are wired through immutable backend r
         '/inventory/transfers',
         '/inventory/stocktakes',
     ]) {
-        assert.ok(routes.includes(endpoint), 'Missing catalog or inventory route ' + endpoint);
+        assert.ok(
+            routes.includes(endpoint),
+            'Missing catalog or inventory route ' + endpoint,
+        );
     }
     for (const method of [
         'storeUnit',
@@ -176,21 +247,39 @@ void test('catalog and inventory workflows are wired through immutable backend r
         'تاریخچه گردش موجودی',
         'idempotency_key',
     ]) {
-        assert.ok(component.includes(token), 'Missing inventory UI capability: ' + token);
+        assert.ok(
+            component.includes(token),
+            'Missing inventory UI capability: ' + token,
+        );
     }
     assert.match(service, /payload_hash/);
     assert.match(service, /reserved_quantity/);
     assert.match(service, /operations_stocktake_items/);
     assert.match(service, /'canManageInventory'\s*=>\s*\$canManageInventory/);
-    assert.match(service, /'inventoryManageBranchIds'\s*=>\s*\$inventoryManageBranchIds->all\(\)/);
+    assert.match(
+        service,
+        /'inventoryManageBranchIds'\s*=>\s*\$inventoryManageBranchIds->all\(\)/,
+    );
     assert.match(component, /canManageInventory/);
     assert.match(component, /disabled=\{stocktakeLines\.length >= 100\}/);
     assert.match(component, /path\.startsWith\('\/inventory\/'\)/);
-    assert.match(component, /const allowed = canManage \|\| \(inventoryWrite && canManageInventory\)/);
-    assert.match(component, /disabled=\{editingWarehouseId !== null && !canManage\}/);
+    assert.match(
+        component,
+        /const allowed = canManage \|\| \(inventoryWrite && canManageInventory\)/,
+    );
+    assert.match(
+        component,
+        /disabled=\{\s*editingWarehouseId !== null && !canManage\s*\}/,
+    );
     assert.match(component, /required=\{!canManage\}/);
-    assert.match(component, /inventoryWriteWarehouses = warehouses\.filter\(\(warehouse\) => warehouse\.status === 'active' && canManageWarehouse\(warehouse\)\)/);
-    assert.match(component, /inventoryWriteBranches = branches\.filter\(\(branch\) => canManage \|\| inventoryManageBranchIds\.includes\(Number\(branch\.id\)\)\)/);
+    assert.match(
+        component,
+        /inventoryWriteWarehouses = warehouses\.filter\(\s*\(warehouse\)\s*=>\s*warehouse\.status === 'active' && canManageWarehouse\(warehouse\)\s*,?\s*\)/,
+    );
+    assert.match(
+        component,
+        /inventoryWriteBranches = branches\.filter\(\s*\(branch\)\s*=>\s*canManage \|\| inventoryManageBranchIds\.includes\(Number\(branch\.id\)\)\s*,?\s*\)/,
+    );
 });
 
 void test('POS loads active price lists and enforces branch, currency and date compatibility', () => {
@@ -202,17 +291,32 @@ void test('POS loads active price lists and enforces branch, currency and date c
     assert.match(component, /branchId: number \| null/);
     assert.match(component, /validFrom: string \| null/);
     assert.match(component, /validUntil: string \| null/);
-    assert.match(component, /fetch\(\`\/workspaces\/\$\{workspaceId\}\/store-catalog\/data\`/);
-    assert.match(component, /setStorePriceLists\(Array\.isArray\(payload\.priceLists\) \? payload\.priceLists : \[\]\)/);
+    assert.match(
+        component,
+        /fetch\(`\/workspaces\/\$\{workspaceId\}\/store-catalog\/data`/,
+    );
+    assert.match(
+        component,
+        /setStorePriceLists\(\s*Array\.isArray\(payload\.priceLists\)\s*\?\s*payload\.priceLists\s*:\s*\[\]\s*,?\s*\)/,
+    );
     assert.match(component, /list\.status === 'active'/);
-    assert.match(component, /list\.currency === val\('currency'\)\.toUpperCase\(\)/);
-    assert.match(component, /list\.branchId === null \|\| list\.branchId === Number\(selectedPosWarehouse\?\.branch_id/);
+    assert.match(
+        component,
+        /list\.currency ===\s*val\('currency', props\.workspace\.currency\)\.toUpperCase\(\)/,
+    );
+    assert.match(
+        component,
+        /list\.branchId\s*===\s*null\s*\|\|\s*list\.branchId\s*===\s*Number\(\s*selectedPosWarehouse\?\.branch_id/,
+    );
     assert.match(component, /list\.validFrom <= today/);
     assert.match(component, /list\.validUntil >= today/);
     assert.match(component, /selectedPosPriceMap/);
     assert.match(component, /readOnly=\{usesPriceList\}/);
-    assert.match(component, /price_list_id: Number\(selectedPosPriceList\)/);
-    assert.match(component, /products\.filter\(\(product\) => priceMap\?\.\[Number\(product\.id\)\] !== undefined\)/);
+    assert.match(component, /price_list_id:\s*Number\(selectedPosPriceList\)/);
+    assert.match(
+        component,
+        /products\.filter\(\s*\(product\)\s*=>\s*priceMap\?\.\[Number\(product\.id\)\]\s*!==\s*undefined\s*,?\s*\)/,
+    );
     assert.match(component, /setSelectedPosPriceList\(''\)/);
     assert.match(component, /set\('warehouse_id', v\)/);
     assert.match(component, /set\('currency', v\.toUpperCase\(\)\)/);
@@ -222,9 +326,21 @@ void test('POS loads active price lists and enforces branch, currency and date c
     // branch visibility by the catalog endpoint; order creation remains the
     // authoritative enforcement point for current validity and selected stock.
     assert.match(extension, /'priceLists' => \$priceLists->map/);
-    assert.match(service, /->where\('currency', strtoupper\(\(string\) \$data\['currency'\]\)\)/);
+    assert.match(
+        service,
+        /->where\('currency', strtoupper\(\(string\) \$data\['currency'\]\)\)/,
+    );
     assert.match(service, /->orWhere\('branch_id', \$warehouse->branch_id\)/);
-    assert.match(service, /orWhereDate\('valid_from', '<=', now\(\)->toDateString\(\)\)/);
-    assert.match(service, /orWhereDate\('valid_until', '>=', now\(\)->toDateString\(\)\)/);
-    assert.match(service, /برای یکی از کالاهای سفارش در قیمت‌نامه انتخاب‌شده قیمت ثبت نشده است/);
+    assert.match(
+        service,
+        /orWhereDate\('valid_from', '<=', now\(\)->toDateString\(\)\)/,
+    );
+    assert.match(
+        service,
+        /orWhereDate\('valid_until', '>=', now\(\)->toDateString\(\)\)/,
+    );
+    assert.match(
+        service,
+        /برای یکی از کالاهای سفارش در قیمت‌نامه انتخاب‌شده قیمت ثبت نشده است/,
+    );
 });

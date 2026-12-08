@@ -5,7 +5,7 @@ namespace Tests\Unit\Financial;
 use App\Support\Financial\CurrencyPolicy;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class CurrencyPolicyTest extends TestCase
 {
@@ -16,7 +16,7 @@ class CurrencyPolicyTest extends TestCase
         string $mode,
         string $expected,
     ): void {
-        $this->assertSame($expected, (new CurrencyPolicy())->normalize($amount, $precision, $mode));
+        $this->assertSame($expected, (new CurrencyPolicy)->normalize($amount, $precision, $mode));
     }
 
     public static function roundingCases(): array
@@ -37,11 +37,13 @@ class CurrencyPolicyTest extends TestCase
 
     public function test_it_uses_currency_minor_unit_defaults(): void
     {
-        $policy = new CurrencyPolicy();
+        $policy = new CurrencyPolicy;
 
         $this->assertSame(0, $policy->precision('IRR'));
         $this->assertSame(0, $policy->precision('JPY'));
         $this->assertSame(3, $policy->precision('KWD'));
+        $this->assertSame(4, $policy->precision('CLF'));
+        $this->assertSame(4, $policy->precision('UYW'));
         $this->assertSame(2, $policy->precision('EUR'));
         $this->assertSame(4, $policy->precision('EUR', 4));
     }
@@ -49,12 +51,12 @@ class CurrencyPolicyTest extends TestCase
     public function test_it_rejects_invalid_precision_and_rounding_mode(): void
     {
         $this->expectException(ValidationException::class);
-        (new CurrencyPolicy())->normalize('10.00', 5, 'half_up');
+        (new CurrencyPolicy)->normalize('10.00', 5, 'half_up');
     }
 
     public function test_it_rejects_non_decimal_input(): void
     {
         $this->expectException(ValidationException::class);
-        (new CurrencyPolicy())->normalize('1e3', 2, 'half_up');
+        (new CurrencyPolicy)->normalize('1e3', 2, 'half_up');
     }
 }

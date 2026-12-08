@@ -16,8 +16,7 @@ class SetFinancialAccountStatus
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
-    ) {
-    }
+    ) {}
 
     public function execute(
         Workspace $workspace,
@@ -44,13 +43,21 @@ class SetFinancialAccountStatus
                 $lockedWorkspace,
                 $tenant,
                 $actor,
-             true);
+                true,
+            );
 
             $lockedAccount = FinancialAccount::query()
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->whereKey($account->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $this->authorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                $lockedAccount->branch_id === null ? null : (int) $lockedAccount->branch_id,
+            );
 
             if ($lockedAccount->is_active !== $isActive) {
                 $before = $lockedAccount->is_active;

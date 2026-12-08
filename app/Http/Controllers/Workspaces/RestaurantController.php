@@ -38,6 +38,48 @@ class RestaurantController extends Controller
         );
     }
 
+    public function menuPage(
+        Request $request,
+        int $workspace,
+        int $branch,
+        RestaurantService $restaurant,
+    ): Response {
+        return Inertia::render(
+            'verticals/restaurant/menu/index',
+            array_merge($restaurant->pageData($workspace, $branch, $request->user()), [
+                'pageMode' => 'menu',
+            ]),
+        );
+    }
+
+    public function floorPage(
+        Request $request,
+        int $workspace,
+        int $branch,
+        RestaurantService $restaurant,
+    ): Response {
+        return Inertia::render(
+            'verticals/restaurant/floor/index',
+            array_merge($restaurant->pageData($workspace, $branch, $request->user()), [
+                'pageMode' => 'floor',
+            ]),
+        );
+    }
+
+    public function billingPage(
+        Request $request,
+        int $workspace,
+        int $branch,
+        RestaurantService $restaurant,
+    ): Response {
+        return Inertia::render(
+            'verticals/restaurant/billing/index',
+            array_merge($restaurant->pageData($workspace, $branch, $request->user()), [
+                'pageMode' => 'billing',
+            ]),
+        );
+    }
+
     public function index(
         Request $request,
         int $workspace,
@@ -230,6 +272,77 @@ class RestaurantController extends Controller
         return back()->with('status', 'restaurant-menu-item-created');
     }
 
+    public function saveInventoryWarehouse(
+        Request $request,
+        int $workspace,
+        int $branch,
+        RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'warehouse_id' => ['required', 'integer', 'min:1'],
+            'expected_revision' => ['required', 'integer', 'min:0'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $restaurant->setInventoryWarehouse(
+            $workspace,
+            $branch,
+            $request->user(),
+            (int) $data['warehouse_id'],
+            (int) $data['expected_revision'],
+            $data['idempotency_key'],
+        );
+
+        return back()->with('status', 'restaurant-inventory-warehouse-assigned');
+    }
+
+    public function previewMenuItemRecipeAvailability(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $menuItem,
+        RestaurantService $restaurant,
+    ): JsonResponse {
+        $data = $request->validate([
+            'servings' => ['required', 'integer', 'min:1', 'max:10000'],
+        ]);
+
+        return response()->json($restaurant->previewMenuItemRecipeAvailability(
+            $workspace,
+            $branch,
+            $menuItem,
+            (int) $data['servings'],
+            $request->user(),
+        ));
+    }
+
+    public function saveMenuItemRecipe(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $menuItem,
+        RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_revision' => ['required', 'integer', 'min:0'],
+            'is_active' => ['required', 'boolean'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+            'ingredients' => ['required', 'array', 'max:50'],
+            'ingredients.*.product_id' => ['required', 'integer', 'min:1', 'distinct'],
+            'ingredients.*.quantity_per_serving' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+        ]);
+
+        $restaurant->saveMenuItemRecipe(
+            $workspace,
+            $branch,
+            $menuItem,
+            $request->user(),
+            $data,
+        );
+
+        return back()->with('status', 'restaurant-menu-recipe-saved');
+    }
+
     public function storeModifierGroup(
         Request $request,
         int $workspace,
@@ -374,6 +487,60 @@ class RestaurantController extends Controller
         return back()->with('status', 'restaurant-order-created')->with('created_order_id', $orderId);
     }
 
+    public function createBills(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $order,
+        RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+            'bills' => ['required', 'array', 'min:1', 'max:50'],
+            'bills.*.label' => ['required', 'string', 'max:100'],
+            'bills.*.discount_type' => ['required', Rule::in(['none', 'fixed', 'percent'])],
+            'bills.*.discount_value' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
+            'bills.*.tax_rate' => ['required', 'numeric', 'gte:0', 'lte:100', 'decimal:0,4'],
+            'bills.*.items' => ['required', 'array', 'min:1', 'max:100'],
+            'bills.*.items.*.order_item_id' => ['required', 'integer', 'min:1'],
+            'bills.*.items.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+        ]);
+
+        $restaurant->createBillBatch($workspace, $branch, $order, $request->user(), $data);
+
+        return back()->with('success', 'فاکتورهای تفکیکی با مبلغ تخفیف و مالیات ثبت‌شده صادر شدند.');
+    }
+
+    public function payBill(
+        Request $request,
+        int $workspace,
+        int $branch,
+        int $order,
+        int $bill,
+        RestaurantService $restaurant,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+            'category_id' => ['required', 'integer', 'min:1'],
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $restaurant->settleBill(
+            $workspace,
+            $branch,
+            $order,
+            $bill,
+            $request->user(),
+            (int) $data['financial_account_id'],
+            (int) $data['category_id'],
+            (string) $data['amount'],
+            $data['idempotency_key'],
+        );
+
+        return back()->with('success', 'پرداخت فاکتور در دفترکل ثبت شد.');
+    }
+
     public function settleOrder(
         Request $request,
         int $workspace,
@@ -478,6 +645,7 @@ class RestaurantController extends Controller
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
         $id = $restaurant->createReservation($workspace, $branch, $request->user(), $data);
+
         return back()->with('status', 'restaurant-reservation-created')->with('created_reservation_id', $id);
     }
 
@@ -493,6 +661,7 @@ class RestaurantController extends Controller
             $workspace, $branch, $reservation, $request->user(),
             (int) $data['expected_revision'], (int) $data['table_id'], $data['idempotency_key'],
         );
+
         return back()->with('status', 'restaurant-reservation-confirmed');
     }
 
@@ -510,6 +679,7 @@ class RestaurantController extends Controller
             (int) $data['expected_revision'], $data['next_status'],
             (string) ($data['reason'] ?? ''), $data['idempotency_key'],
         );
+
         return back()->with('status', 'restaurant-reservation-status-updated');
     }
 
@@ -530,6 +700,7 @@ class RestaurantController extends Controller
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
         $id = $restaurant->createWaitlistEntry($workspace, $branch, $request->user(), $data);
+
         return back()->with('status', 'restaurant-waitlist-entry-created')->with('created_waitlist_entry_id', $id);
     }
 
@@ -547,7 +718,7 @@ class RestaurantController extends Controller
             (int) $data['expected_revision'], $data['next_status'],
             (string) ($data['reason'] ?? ''), $data['idempotency_key'],
         );
+
         return back()->with('status', 'restaurant-waitlist-entry-updated');
     }
-
 }

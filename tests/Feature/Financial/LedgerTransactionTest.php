@@ -3,25 +3,31 @@
 namespace Tests\Feature\Financial;
 
 use App\Models\AuditEvent;
+use App\Models\Branch;
 use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CreateCostCenter;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -184,7 +190,142 @@ class LedgerTransactionTest extends TestCase
         }
     }
 
-    public function test_chart_of_accounts_backfills_legacy_financial_lines_idempotently(): void
+    public function test_bank_csv_preserves_identical_rows_and_persists_fx_payment_columns(): void
+    {
+        [$owner, , $workspace] = $this->createFinancialWorkspace();
+        $bank = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب بانکی آزمایشی',
+            'type' => 'bank',
+            'currency' => 'USD',
+        ]);
+        $csv = "date,amount,currency,description,reference\n"
+            ."2026-12-01,-10.00,USD,کارمزد,REF-1\n"
+            ."2026-12-01,-10.00,USD,کارمزد,REF-1\n";
+        $file = UploadedFile::fake()->createWithContent('bank.csv', $csv);
+
+        $result = app(FinancialDocumentService::class)->importBankCsv(
+            $workspace->getKey(),
+            $owner,
+            $file,
+            $bank->getKey(),
+        );
+
+        $this->assertSame(2, $result['rows']);
+        $this->assertSame(2, $result['imported']);
+        $this->assertSame(0, $result['duplicates']);
+        $this->assertSame(2, DB::table('financial_bank_transactions')
+            ->where('workspace_id', $workspace->getKey())->count());
+        $this->assertTrue(Schema::hasColumns('financial_payable_payments', ['exchange_rate', 'account_currency']));
+        $this->assertTrue(Schema::hasColumns('financial_receivable_payments', ['exchange_rate', 'account_currency']));
+    }
+
+    public function test_bank_csv_import_rejects_impossible_calendar_dates_and_rolls_back(): void
+    {
+        [$owner, , $workspace] = $this->createFinancialWorkspace();
+        $bank = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب بانکی آزمایشی',
+            'type' => 'bank',
+            'currency' => 'USD',
+        ]);
+        $file = UploadedFile::fake()->createWithContent(
+            'invalid-date.csv',
+            "date,amount,currency\n2026-02-31,-10.00,USD\n",
+        );
+
+        try {
+            app(FinancialDocumentService::class)->importBankCsv(
+                $workspace->getKey(),
+                $owner,
+                $file,
+                $bank->getKey(),
+            );
+            $this->fail('Impossible calendar dates must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('file', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('financial_bank_imports', [
+            'workspace_id' => $workspace->getKey(),
+        ]);
+        $this->assertDatabaseMissing('financial_bank_transactions', [
+            'workspace_id' => $workspace->getKey(),
+        ]);
+    }
+
+    public function test_advanced_analytics_keeps_foreign_currency_totals_separate(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $usdAccount] = $this->createFinancialWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+        $eurAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب یورویی',
+            'type' => 'bank',
+            'currency' => 'EUR',
+        ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد ارزی',
+        );
+
+        $usdData = $this->transactionData('income', $usdAccount, $category, $branch);
+        $usdData['amount'] = '100.0000';
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, $usdData);
+
+        $eurData = $this->transactionData('income', $eurAccount, $category, $branch);
+        $eurData['amount'] = '200.0000';
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, $eurData);
+
+        $report = app(FinancialDocumentService::class)->analytics($workspace->getKey(), $owner);
+        $currencyTotals = collect($report['profitLoss']['byCurrency'])->keyBy('currency');
+
+        $this->assertSame('100.0000', $currencyTotals['USD']['income']);
+        $this->assertSame('200.0000', $currencyTotals['EUR']['income']);
+        $this->assertSame('100.0000', $report['profitLoss']['income']);
+        $this->assertSame('100.0000', $report['balanceSheet']['assets']);
+        $balanceByCurrency = collect($report['balanceSheet']['byCurrency'])->keyBy('currency');
+        $this->assertSame('200.0000', $balanceByCurrency['EUR']['assets']);
+        $this->assertSame('200.0000', $balanceByCurrency['EUR']['currentEarnings']);
+        $this->assertCount(2, $currencyTotals);
+    }
+
+    public function test_ledger_transactions_apply_organization_rounding_and_timezone_policy(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_even',
+                'timezone' => 'Europe/Berlin',
+            ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد گرد‌شده',
+        );
+        $payload = $this->transactionData('income', $cash, $category, $branch);
+        $payload['amount'] = '10.0050';
+        $payload['occurred_at'] = '2026-12-01 10:00:00';
+
+        $entry = app(RecordFinancialTransaction::class)->execute($workspace, $owner, $payload);
+
+        $stored = DB::table('ledger_entries')->where('id', $entry->getKey())->first();
+        $this->assertSame('10.0000', Decimal::add('0', (string) $stored->amount));
+        $this->assertSame('2026-12-01 09:00:00', $stored->occurred_at);
+    }
+
+    public function test_chart_of_accounts_resolves_legacy_lines_without_mutating_the_append_only_ledger(): void
     {
         [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
         $category = app(CreateFinancialCategory::class)->execute(
@@ -194,40 +335,81 @@ class LedgerTransactionTest extends TestCase
             'درآمد قدیمی',
         );
 
-        $entry = app(RecordFinancialTransaction::class)->execute(
-            $workspace,
-            $owner,
-            $this->transactionData('income', $cash, $category, $branch),
-        );
+        $timestamp = now();
+        $entryId = (int) DB::table('ledger_entries')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'type' => 'income',
+            'amount' => '25.0000',
+            'currency' => $cash->currency,
+            'description' => 'Legacy immutable ledger entry',
+            'occurred_at' => $timestamp,
+            'created_by' => $owner->getKey(),
+            'reversal_of_id' => null,
+            'idempotency_key' => 'legacy-chart-'.bin2hex(random_bytes(8)),
+            'idempotency_hash' => hash('sha256', 'legacy-chart-entry'),
+            'created_at' => $timestamp,
+            'updated_at' => $timestamp,
+        ]);
 
-        $this->assertDatabaseHas('ledger_lines', [
-            'ledger_entry_id' => $entry->getKey(),
-            'chart_account_id' => null,
+        DB::table('ledger_lines')->insert([
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'ledger_entry_id' => $entryId,
+                'financial_account_id' => $cash->getKey(),
+                'category_id' => null,
+                'cost_center_id' => null,
+                'chart_account_id' => null,
+                'line_number' => 1,
+                'side' => 'debit',
+                'amount' => '25.0000',
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'ledger_entry_id' => $entryId,
+                'financial_account_id' => null,
+                'category_id' => $category->getKey(),
+                'cost_center_id' => null,
+                'chart_account_id' => null,
+                'line_number' => 2,
+                'side' => 'credit',
+                'amount' => '25.0000',
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ],
         ]);
 
         app(ChartOfAccounts::class)->ensure($workspace, $owner);
 
-        $accountLine = DB::table('ledger_lines')
+        $legacyLines = DB::table('ledger_lines')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('ledger_entry_id', $entry->getKey())
+            ->where('ledger_entry_id', $entryId)
+            ->orderBy('line_number')
+            ->get();
+
+        $this->assertCount(2, $legacyLines);
+        $this->assertNull($legacyLines[0]->chart_account_id);
+        $this->assertNull($legacyLines[1]->chart_account_id);
+
+        $cashChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->where('financial_account_id', $cash->getKey())
             ->first();
-
-        $categoryLine = DB::table('ledger_lines')
+        $categoryChart = DB::table('financial_chart_accounts')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('ledger_entry_id', $entry->getKey())
-            ->where('category_id', $category->getKey())
+            ->where('financial_category_id', $category->getKey())
             ->first();
 
-        $this->assertNotNull($accountLine?->chart_account_id);
-        $this->assertNotNull($categoryLine?->chart_account_id);
-        $this->assertDatabaseHas('financial_chart_accounts', [
-            'id' => $categoryLine->chart_account_id,
-            'financial_category_id' => $category->getKey(),
-            'account_type' => 'income',
-        ]);
+        $this->assertNotNull($cashChart);
+        $this->assertNotNull($categoryChart);
 
         $chartCount = DB::table('financial_chart_accounts')
             ->where('tenant_id', $tenant->getKey())
@@ -240,6 +422,27 @@ class LedgerTransactionTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->count());
+
+        $report = app(FinancialDocumentService::class)->analytics($workspace->getKey(), $owner);
+        $trialBalance = collect($report['trialBalance'])->keyBy('code');
+        $cashCode = '10'.str_pad((string) $cash->getKey(), 8, '0', STR_PAD_LEFT);
+        $categoryCode = 'I-'.$category->getKey();
+
+        $this->assertTrue($trialBalance->has($cashCode));
+        $this->assertTrue($trialBalance->has($categoryCode));
+        $this->assertSame(
+            0,
+            Decimal::compare((string) $trialBalance[$cashCode]['debit'], '25.0000'),
+        );
+        $this->assertSame(
+            0,
+            Decimal::compare((string) $trialBalance[$categoryCode]['credit'], '25.0000'),
+        );
+        $profitLossByCurrency = collect($report['profitLoss']['byCurrency'])->keyBy('currency');
+        $this->assertSame(
+            0,
+            Decimal::compare((string) $profitLossByCurrency['USD']['income'], '25.0000'),
+        );
     }
 
     public function test_income_creates_balanced_debit_and_credit_lines(): void
@@ -267,6 +470,8 @@ class LedgerTransactionTest extends TestCase
         $this->assertCount(2, $lines);
         $this->assertSame($cash->id, $lines['debit']->financial_account_id);
         $this->assertSame($category->id, $lines['credit']->category_id);
+        $this->assertGreaterThan(0, (int) $lines['debit']->chart_account_id);
+        $this->assertGreaterThan(0, (int) $lines['credit']->chart_account_id);
         $this->assertSame('125.5000', $lines['debit']->amount);
         $this->assertSame($lines['debit']->amount, $lines['credit']->amount);
         $this->assertSame($tenant->id, $entry->tenant_id);
@@ -319,6 +524,8 @@ class LedgerTransactionTest extends TestCase
 
         $lines = $entry->lines->keyBy('side');
 
+        $this->assertGreaterThan(0, (int) $lines['debit']->chart_account_id);
+        $this->assertGreaterThan(0, (int) $lines['credit']->chart_account_id);
         $this->assertSame($category->id, $lines['debit']->category_id);
         $this->assertSame($center->id, $lines['debit']->cost_center_id);
         $this->assertSame($cash->id, $lines['credit']->financial_account_id);
@@ -351,6 +558,8 @@ class LedgerTransactionTest extends TestCase
 
         $lines = $entry->lines->keyBy('side');
 
+        $this->assertGreaterThan(0, (int) $lines['debit']->chart_account_id);
+        $this->assertGreaterThan(0, (int) $lines['credit']->chart_account_id);
         $this->assertSame($bank->id, $lines['debit']->financial_account_id);
         $this->assertSame($cash->id, $lines['credit']->financial_account_id);
         $this->assertSame($lines['debit']->amount, $lines['credit']->amount);
@@ -638,7 +847,7 @@ class LedgerTransactionTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Tenant, 2: Workspace, 3: \App\Models\Branch, 4: FinancialAccount}
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: FinancialAccount}
      */
     public function test_database_restricts_deleting_posted_ledger_entries_even_through_query_builder(): void
     {
@@ -721,7 +930,7 @@ class LedgerTransactionTest extends TestCase
         string $type,
         FinancialAccount $account,
         ?FinancialCategory $category,
-        \App\Models\Branch $branch,
+        Branch $branch,
     ): array {
         return [
             'type' => $type,

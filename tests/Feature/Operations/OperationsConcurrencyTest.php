@@ -1,0 +1,756 @@
+<?php
+
+namespace Tests\Feature\Operations;
+
+use App\Models\Branch;
+use App\Models\Plan;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Manufacturing\ManufacturingService;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Projects\ProjectAccountingService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageBranchMembers;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\Process\Process;
+use Tests\TestCase;
+
+class OperationsConcurrencyTest extends TestCase
+{
+    use DatabaseTruncation;
+
+    /** @var list<string> */
+    protected array $exceptTables = ['plans', 'plan_entitlements', 'plan_quotas'];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (DB::connection()->getDriverName() !== 'mysql') {
+            $this->markTestSkipped('Independent request concurrency is verified against MySQL.');
+        }
+
+        if (! function_exists('proc_open')) {
+            $this->markTestSkipped('PHP proc_open is required for independent concurrent workers.');
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->app)) {
+            $this->truncateDatabaseTables();
+        }
+
+        parent::tearDown();
+    }
+
+    public function test_concurrent_inventory_adjustments_preserve_both_stock_movements(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $productId, $warehouseId] = $this->createScenario();
+
+        $payloads = [
+            [
+                'product_id' => $productId,
+                'warehouse_id' => $warehouseId,
+                'direction' => 'in',
+                'quantity' => '1.0000',
+                'idempotency_key' => 'inventory-race-worker-0001',
+                'reason' => 'Concurrent receipt A',
+            ],
+            [
+                'product_id' => $productId,
+                'warehouse_id' => $warehouseId,
+                'direction' => 'in',
+                'quantity' => '1.0000',
+                'idempotency_key' => 'inventory-race-worker-0002',
+                'reason' => 'Concurrent receipt B',
+            ],
+        ];
+
+        $logs = $this->runWorkers('inventory', $tenant->getKey(), $owner->getKey(), $workspace->getKey(), $payloads);
+
+        $this->assertCount(2, array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')));
+        $this->assertSame(
+            '2.0000',
+            (string) DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('product_id', $productId)
+                ->where('warehouse_id', $warehouseId)
+                ->value('quantity'),
+        );
+        $this->assertSame(
+            2,
+            DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('product_id', $productId)
+                ->where('warehouse_id', $warehouseId)
+                ->count(),
+        );
+    }
+
+    public function test_concurrent_cash_movements_with_the_same_key_create_one_financial_entry(): void
+    {
+        [$owner, $tenant, $workspace, $branch, , , $accountId, $incomeCategoryId, $currency] = $this->createScenario();
+        app(CurrentTenant::class)->set($tenant);
+
+        $shiftId = app(SharedOperationsService::class)->openShift($workspace->getKey(), $owner, [
+            'financial_account_id' => $accountId,
+            'branch_id' => $branch->getKey(),
+            'opening_amount' => '0.0000',
+        ]);
+
+        $movement = [
+            'direction' => 'in',
+            'amount' => '15.0000',
+            'currency' => $currency,
+            'category_id' => $incomeCategoryId,
+            'reason' => 'Concurrent cash receipt',
+            'idempotency_key' => 'cash-movement-race-0001',
+        ];
+
+        $logs = $this->runWorkers(
+            'cash',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                ['shift_id' => $shiftId, 'movement' => $movement],
+                ['shift_id' => $shiftId, 'movement' => $movement],
+            ],
+        );
+
+        $this->assertSame(1, count(array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS'))));
+        $this->assertSame(1, count(array_filter($logs, static fn (string $log): bool => str_contains($log, 'EXPECTED_CONFLICT'))));
+        $this->assertSame(1, DB::table('operations_cash_movements')->where('shift_id', $shiftId)->count());
+        $this->assertSame(1, DB::table('ledger_entries')->where('workspace_id', $workspace->getKey())->count());
+        $this->assertSame(2, DB::table('ledger_lines')->where('workspace_id', $workspace->getKey())->count());
+    }
+
+    public function test_concurrent_cash_movements_with_distinct_keys_preserve_both_postings(): void
+    {
+        [$owner, $tenant, $workspace, $branch, , , $accountId, $incomeCategoryId, $currency] = $this->createScenario();
+        app(CurrentTenant::class)->set($tenant);
+
+        $shiftId = app(SharedOperationsService::class)->openShift($workspace->getKey(), $owner, [
+            'financial_account_id' => $accountId,
+            'branch_id' => $branch->getKey(),
+            'opening_amount' => '0.0000',
+        ]);
+
+        $movementA = [
+            'direction' => 'in',
+            'amount' => '15.0000',
+            'currency' => $currency,
+            'category_id' => $incomeCategoryId,
+            'reason' => 'Concurrent cash receipt A',
+            'idempotency_key' => 'cash-movement-distinct-0001',
+        ];
+        $movementB = [
+            ...$movementA,
+            'amount' => '17.0000',
+            'reason' => 'Concurrent cash receipt B',
+            'idempotency_key' => 'cash-movement-distinct-0002',
+        ];
+
+        $logs = $this->runWorkers(
+            'cash',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                ['shift_id' => $shiftId, 'movement' => $movementA],
+                ['shift_id' => $shiftId, 'movement' => $movementB],
+            ],
+        );
+
+        $this->assertCount(
+            2,
+            array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')),
+            'Concurrent cash movement workers did not both succeed:'.implode('---', $logs),
+        );
+        $this->assertSame(2, DB::table('operations_cash_movements')->where('shift_id', $shiftId)->count());
+        $this->assertSame(2, DB::table('ledger_entries')->where('workspace_id', $workspace->getKey())->count());
+        $this->assertSame(4, DB::table('ledger_lines')->where('workspace_id', $workspace->getKey())->count());
+    }
+
+    public function test_concurrent_financial_transactions_with_the_same_key_are_idempotent(): void
+    {
+        [$owner, $tenant, $workspace, $branch, , , $accountId, $incomeCategoryId, $currency] = $this->createScenario();
+
+        $payload = [
+            'type' => 'income',
+            'amount' => '21.5000',
+            'currency' => $currency,
+            'financial_account_id' => $accountId,
+            'category_id' => $incomeCategoryId,
+            'branch_id' => $branch->getKey(),
+            'description' => 'Concurrent financial transaction',
+            'occurred_at' => now()->toDateTimeString(),
+            'idempotency_key' => 'ledger-transaction-race-0001',
+        ];
+
+        $logs = $this->runWorkers(
+            'transaction',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [$payload, $payload],
+        );
+
+        $this->assertCount(2, array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')));
+        $this->assertSame(1, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', $payload['idempotency_key'])
+            ->count());
+        $this->assertSame(2, DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
+    public function test_concurrent_financial_transactions_with_distinct_keys_preserve_both_entries(): void
+    {
+        [$owner, $tenant, $workspace, $branch, , , $accountId, $incomeCategoryId, $currency] = $this->createScenario();
+
+        $payloadA = [
+            'type' => 'income',
+            'amount' => '21.5000',
+            'currency' => $currency,
+            'financial_account_id' => $accountId,
+            'category_id' => $incomeCategoryId,
+            'branch_id' => $branch->getKey(),
+            'description' => 'Concurrent transaction A',
+            'occurred_at' => now()->toDateTimeString(),
+            'idempotency_key' => 'ledger-transaction-distinct-0001',
+        ];
+        $payloadB = [
+            ...$payloadA,
+            'amount' => '22.5000',
+            'description' => 'Concurrent transaction B',
+            'idempotency_key' => 'ledger-transaction-distinct-0002',
+        ];
+
+        $logs = $this->runWorkers(
+            'transaction',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [$payloadA, $payloadB],
+        );
+
+        $this->assertCount(2, array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')));
+        $this->assertSame(2, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertSame(4, DB::table('ledger_lines')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
+    public function test_concurrent_manufacturing_reservations_never_reserve_the_same_material_twice(): void
+    {
+        [$owner, $tenant, $workspace, $branch, , $warehouseId] = $this->createScenario();
+        app(ManageBranchMembers::class)->add(
+            $branch,
+            $owner,
+            (int) $owner->getKey(),
+            'branch_manager',
+        );
+        $operations = app(SharedOperationsService::class);
+        $manufacturing = app(ManufacturingService::class);
+
+        $finishedProductId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'concurrent-mfg-finished-0001',
+            'sku' => 'RACE-MFG-FINISHED',
+            'name' => 'Concurrent manufacturing output',
+            'type' => 'product',
+            'unit' => 'piece',
+            'track_inventory' => true,
+        ]);
+        $rawMaterialId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'concurrent-mfg-raw-0001',
+            'sku' => 'RACE-MFG-RAW',
+            'name' => 'Concurrent manufacturing raw material',
+            'type' => 'product',
+            'unit' => 'piece',
+            'track_inventory' => true,
+        ]);
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->firstOrFail();
+
+        $bomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '2.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'concurrent-mfg-bom-0001',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $bomId);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '10.0000',
+            'idempotency_key' => 'concurrent-mfg-stock-0001',
+        ]);
+
+        $orderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'bom_id' => $bomId,
+            'warehouse_id' => $warehouseId,
+            'planned_quantity' => '5.0000',
+            'idempotency_key' => 'concurrent-mfg-order-0001',
+        ]);
+        $material = DB::table('manufacturing_production_order_materials')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->firstOrFail();
+        $this->assertSame('10.0000', (string) $material->required_quantity);
+
+        $logs = $this->runWorkers(
+            'manufacturing-reserve',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                [
+                    'order_id' => $orderId,
+                    'idempotency_key' => 'concurrent-mfg-reserve-worker-0001',
+                ],
+                [
+                    'order_id' => $orderId,
+                    'idempotency_key' => 'concurrent-mfg-reserve-worker-0002',
+                ],
+            ],
+        );
+
+        $this->assertCount(
+            2,
+            array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')),
+            'Both reservation requests should complete without duplicate stock reservation: '.implode(' | ', $logs),
+        );
+        $this->assertSame(1, DB::table('manufacturing_material_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->where('order_material_id', $material->id)
+            ->where('status', 'reserved')
+            ->count());
+        $this->assertDatabaseHas('manufacturing_production_order_materials', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $material->id,
+            'required_quantity' => '10.0000',
+            'reserved_quantity' => '10.0000',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'product_id' => $rawMaterialId,
+            'quantity' => '10.0000',
+            'reserved_quantity' => '10.0000',
+        ]);
+    }
+
+    public function test_concurrent_operator_time_logs_across_orders_reject_overlaps(): void
+    {
+        [$owner, $tenant, $workspace, $branch, , $warehouseId] = $this->createScenario();
+        app(ManageBranchMembers::class)->add(
+            $branch,
+            $owner,
+            (int) $owner->getKey(),
+            'branch_manager',
+        );
+
+        $operations = app(SharedOperationsService::class);
+        $manufacturing = app(ManufacturingService::class);
+        $finishedProductId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'concurrent-time-finished-0001',
+            'sku' => 'RACE-TIME-FINISHED',
+            'name' => 'Concurrent time-log finished item',
+            'type' => 'product',
+            'unit' => 'piece',
+            'track_inventory' => true,
+        ]);
+        $rawMaterialId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'concurrent-time-raw-0001',
+            'sku' => 'RACE-TIME-RAW',
+            'name' => 'Concurrent time-log raw material',
+            'type' => 'product',
+            'unit' => 'piece',
+            'track_inventory' => true,
+        ]);
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawMaterialId)
+            ->firstOrFail();
+
+        $centerId = $manufacturing->storeWorkCenter($workspace->getKey(), $owner, [
+            'code' => 'RACE-TIME-CENTER',
+            'name' => 'Concurrent time-log work center',
+            'branch_id' => $branch->getKey(),
+            'idempotency_key' => 'concurrent-time-center-0001',
+        ]);
+        $bomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '100.0000',
+            'allowed_scrap_percent' => '0.0000',
+            'items' => [[
+                'product_id' => $rawMaterialId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '1.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'concurrent-time-bom-0001',
+        ]);
+        $manufacturing->addBomOperation($workspace->getKey(), $owner, $bomId, [
+            'work_center_id' => $centerId,
+            'name' => 'Concurrent time-log operation',
+            'standard_minutes' => '30.0000',
+            'labor_rate' => '0.0000',
+            'overhead_rate' => '0.0000',
+            'idempotency_key' => 'concurrent-time-bom-operation',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $bomId);
+
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $rawMaterialId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '10.0000',
+            'idempotency_key' => 'concurrent-time-stock-receipt',
+        ]);
+
+        $operationIds = [];
+        foreach (['A', 'B'] as $suffix) {
+            $orderId = $manufacturing->createProductionOrder($workspace->getKey(), $owner, [
+                'product_id' => $finishedProductId,
+                'bom_id' => $bomId,
+                'warehouse_id' => $warehouseId,
+                'work_center_id' => $centerId,
+                'planned_quantity' => '1.0000',
+                'idempotency_key' => 'concurrent-time-order-'.$suffix,
+            ]);
+            $manufacturing->reserveMaterials($workspace->getKey(), $orderId, $owner, [
+                'idempotency_key' => 'concurrent-time-reserve-'.$suffix,
+            ]);
+            $manufacturing->transitionOrder($workspace->getKey(), $orderId, $owner, 'start', [
+                'idempotency_key' => 'concurrent-time-start-'.$suffix,
+            ]);
+            $orderOperation = DB::table('manufacturing_production_order_operations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('production_order_id', $orderId)
+                ->firstOrFail();
+            $manufacturing->updateOperationStatus(
+                $workspace->getKey(),
+                $orderId,
+                (int) $orderOperation->id,
+                $owner,
+                'start',
+                ['idempotency_key' => 'concurrent-time-operation-start-'.$suffix],
+            );
+            $operationIds[] = [
+                'order_id' => $orderId,
+                'operation_id' => (int) $orderOperation->id,
+            ];
+        }
+
+        $logs = $this->runWorkers(
+            'manufacturing-time-log',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                [
+                    ...$operationIds[0],
+                    'operator_user_id' => $owner->getKey(),
+                    'started_at' => '2026-06-15 11:00:00',
+                    'ended_at' => '2026-06-15 11:30:00',
+                    'idempotency_key' => 'concurrent-time-log-worker-0001',
+                ],
+                [
+                    ...$operationIds[1],
+                    'operator_user_id' => $owner->getKey(),
+                    'started_at' => '2026-06-15 11:00:00',
+                    'ended_at' => '2026-06-15 11:30:00',
+                    'idempotency_key' => 'concurrent-time-log-worker-0002',
+                ],
+            ],
+        );
+
+        $this->assertSame(
+            1,
+            count(array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS'))),
+            'Only one overlapping operator time-log request may succeed: '.implode(' | ', $logs),
+        );
+        $this->assertSame(
+            1,
+            count(array_filter($logs, static fn (string $log): bool => str_contains($log, 'EXPECTED_CONFLICT'))),
+            'The competing time-log request must return a validation conflict: '.implode(' | ', $logs),
+        );
+        $this->assertSame(1, DB::table('manufacturing_operation_time_logs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('operator_user_id', $owner->getKey())
+            ->where('started_at', '2026-06-15 11:00:00')
+            ->where('ended_at', '2026-06-15 11:30:00')
+            ->count());
+
+        $actualMinutes = DB::table('manufacturing_production_order_operations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('id', array_column($operationIds, 'operation_id'))
+            ->pluck('actual_minutes')
+            ->map(static fn ($minutes): string => (string) $minutes)
+            ->all();
+        sort($actualMinutes);
+        $this->assertSame(['0.0000', '30.0000'], $actualMinutes);
+    }
+
+    public function test_concurrent_retries_create_only_one_wbs_revision(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createScenario();
+        $operations = app(SharedOperationsService::class);
+        $projects = app(ProjectAccountingService::class);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $clientId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'Concurrent WBS client',
+            'type' => 'customer',
+        ]);
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'code' => 'WBS-RACE-01',
+            'title' => 'Concurrent WBS revision',
+            'client_party_id' => $clientId,
+            'budget_amount' => '0.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'wbs-race-project-0001',
+        ]);
+        $revisionData = [
+            'reason' => 'تغییر هم‌زمان ساختار شکست پروژه',
+            'idempotency_key' => 'wbs-race-revision-same-key',
+        ];
+        $logs = $this->runWorkers(
+            'wbs-revision',
+            $tenant->getKey(),
+            $owner->getKey(),
+            $workspace->getKey(),
+            [
+                ['project_id' => $projectId, 'data' => $revisionData],
+                ['project_id' => $projectId, 'data' => $revisionData],
+            ],
+        );
+
+        $this->assertCount(
+            2,
+            array_filter($logs, static fn (string $log): bool => str_contains($log, 'SUCCESS')),
+            'Both concurrent WBS revision retries should resolve successfully: '.implode(' | ', $logs),
+        );
+        $this->assertSame(1, DB::table('project_accounting_wbs_revisions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->where('idempotency_key', $revisionData['idempotency_key'])
+            ->count());
+        $this->assertDatabaseHas('project_accounting_wbs_revisions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'project_id' => $projectId,
+            'revision_number' => 1,
+            'status' => 'draft',
+            'idempotency_key' => $revisionData['idempotency_key'],
+        ]);
+    }
+
+    /**
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: int, 5: int, 6: int, 7: int, 8: string}
+     */
+    private function createScenario(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->getKey()]);
+        app(CurrentTenant::class)->set($tenant);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Concurrent operations workspace'],
+            ['name' => 'Concurrent operations organization', 'business_type' => 'retail'],
+        );
+
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'Concurrent operations branch',
+            'code' => 'RACE-MAIN',
+            'status' => 'active',
+        ]);
+
+        $operations = app(SharedOperationsService::class);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'concurrent-product-0001',
+            'sku' => 'RACE-SKU',
+            'name' => 'Concurrent product',
+            'type' => 'product',
+            'unit' => 'piece',
+            'track_inventory' => true,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'RACE-WH',
+            'name' => 'Concurrent warehouse',
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'Concurrent cash account',
+            'type' => 'cash',
+            'currency' => $currency,
+            'branch_id' => $branch->getKey(),
+        ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'Concurrent income',
+        );
+
+        return [
+            $owner,
+            $tenant,
+            $workspace,
+            $branch,
+            $productId,
+            $warehouseId,
+            (int) $account->getKey(),
+            (int) $category->getKey(),
+            $currency,
+        ];
+    }
+
+    /**
+     * Start independent Laravel application processes behind one release barrier.
+     *
+     * @param  list<array<string, mixed>>  $payloads
+     * @return list<string>
+     */
+    private function runWorkers(
+        string $scenario,
+        int $tenantId,
+        int $userId,
+        int $workspaceId,
+        array $payloads,
+    ): array {
+        $barrierPath = tempnam(sys_get_temp_dir(), 'lenya-operations-race-');
+        $this->assertNotFalse($barrierPath);
+        @unlink($barrierPath);
+        $this->assertTrue(
+            @mkdir($barrierPath, 0700),
+            'Could not create the operations concurrency barrier directory.',
+        );
+
+        $processes = [];
+        $workerLogPaths = [];
+        $logs = [];
+
+        try {
+            foreach ($payloads as $index => $payload) {
+                $workerLogPath = $barrierPath.'.worker-'.$index.'.log';
+                $workerLogPaths[] = $workerLogPath;
+
+                $process = new Process(
+                    [
+                        PHP_BINARY,
+                        base_path('tests/Support/OperationsMutationWorker.php'),
+                        $scenario,
+                        (string) $tenantId,
+                        (string) $userId,
+                        (string) $workspaceId,
+                        json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                        $barrierPath,
+                        $workerLogPath,
+                    ],
+                    base_path(),
+                    ['LENYA_OPERATIONS_WORKER_COUNT' => (string) count($payloads)],
+                );
+
+                $process->setTimeout(90);
+                $process->start();
+                $processes[] = $process;
+            }
+
+            foreach ($processes as $index => $process) {
+                $process->wait();
+                $workerLogPath = $workerLogPaths[$index];
+                $log = is_file($workerLogPath)
+                    ? trim((string) file_get_contents($workerLogPath))
+                    : 'Worker did not create its diagnostic log.';
+                $logs[] = $log;
+
+                $this->assertTrue(
+                    $process->isSuccessful(),
+                    sprintf(
+                        "Concurrent worker %d exited with code %s.\n%s",
+                        $index + 1,
+                        (string) $process->getExitCode(),
+                        $log,
+                    ),
+                );
+
+                $this->assertStringNotContainsString('UNEXPECTED_ERROR', $log);
+            }
+        } finally {
+            foreach ($processes as $process) {
+                if ($process->isRunning()) {
+                    $process->stop(1);
+                }
+            }
+
+            foreach (glob($barrierPath.DIRECTORY_SEPARATOR.'*.ready') ?: [] as $readyPath) {
+                @unlink($readyPath);
+            }
+
+            @rmdir($barrierPath);
+
+            foreach ($workerLogPaths as $workerLogPath) {
+                @unlink($workerLogPath);
+            }
+        }
+
+        return $logs;
+    }
+}

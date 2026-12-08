@@ -1,0 +1,62 @@
+# Payment and billing setup
+
+## Environment and secrets
+
+Payment credentials are read from environment variables only. Never commit API keys, webhook secrets, or bank credentials.
+
+Use provider test/sandbox credentials and mocked HTTP responses in local development and CI. The application does not need live credentials to run its payment tests.
+
+### Vandar
+
+- `VANDAR_API_KEY`: IPG merchant API key.
+- `VANDAR_BUSINESS`: merchant/business identifier used by subscription API calls.
+- `VANDAR_SUBSCRIPTION_TOKEN`: subscription API bearer token.
+- `VANDAR_DIRECT_DEBIT_ENABLED`: defaults to `false`; enable only after the mandate flow and merchant readiness are confirmed.
+- `VANDAR_TAX_POLICY_CONFIRMED`: defaults to `false`; payment creation is blocked until the merchant tax configuration is confirmed.
+
+Vandar direct debit is disabled by default. Each authorization attempt requires explicit consent stored with a version and SHA-256 digest of the displayed consent text. The application stores keyed hashes of request IP and user agent rather than raw values.
+
+Authorization and withdrawal callbacks are not trusted as proof of payment. The application retrieves the corresponding mandate/withdrawal from Vandar and checks identifiers, amount, authorization reference, and tracking ID before changing payment state. No undocumented webhook-signature scheme is assumed; provider-side lookup is the verification path in this integration.
+
+Canceled/failed withdrawal attempts are retained as payment history. A later attempt receives a separate billing-attempt number, idempotency key, and tracking ID.
+
+### Stripe
+
+- `STRIPE_SECRET`: Stripe API secret (use an `sk_test_` key outside production).
+- `STRIPE_WEBHOOK_SECRET`: endpoint signing secret for `/webhooks/stripe`.
+
+Each Plan can contain a monthly `stripe_price_id` and annual `stripe_yearly_price_id`. Each ID must refer to an active recurring Stripe Price with the exact requested interval (one month or one year). Before creating a Payment, Lenya retrieves that Price from Stripe and stores its authoritative `unit_amount`, currency, Price ID, and the separate local plan amount in the payment snapshot. The Stripe amount is stored in Stripe's minor currency unit, as required by Stripe; no currency conversion is invented and no foreign-currency price is inferred from Lenya's Iranian-rial price. Configure the external Stripe Price explicitly in the merchant account and show the final provider amount in Checkout. IRR is not offered as a Stripe Price currency in the supported presentment list; the Iranian-rial plan price remains reserved for Vandar. No Price IDs or secrets are committed to this repository.
+
+Stripe webhooks are verified against the raw request body with timestamp tolerance and `v1` HMAC signature before deduplication by provider event ID. Checkout completion stores the actual captured total (including tax) separately from the pre-tax plan subtotal. Refund callbacks compare the Charge amount and currency against that captured total; cumulative partial refunds remain non-final, stale/duplicate refund totals are ignored, and only a fully refunded Charge changes the Payment status to `refunded`. Provider refund evidence is appended to immutable PaymentEvent history.
+
+## Subscription lifecycle
+
+A browser redirect/return alone does not activate a subscription. Subscription state changes only after provider-confirmed payment or a verified webhook. Failed or ambiguous provider calls remain pending/gateway-unknown so retries can reconcile the same idempotency key rather than create duplicate charges. Stripe and Vandar provider-driven state changes are recorded through the shared subscription transition service, which writes before/after state and provider evidence into SubscriptionEvent in the same transaction. The transition service uses explicit tenant IDs because provider callbacks have no authenticated browser tenant session.
+
+SubscriptionEvent update/delete and deletion of a subscription with event history are blocked by MySQL/SQLite database triggers; query-builder updates cannot bypass the history guard.
+
+## Refunds and reconciliation
+
+Vandar refund requests move to `refund_pending` and are not automatically resent after an ambiguous response. Confirm final provider status in the Vandar merchant panel before any manual retry. Automated refund reconciliation must wait until the merchant's current official contract confirms the corresponding lookup endpoint and response schema.
+
+Run `payments:vandar-reconcile` to reconcile pending or ambiguous Vandar withdrawals. Configure the Laravel scheduler in the deployment environment.
+
+## Accounting and Personal Finance
+
+The existing finance module uses decimal database columns and string-based decimal arithmetic for ledger posting, rejects floating-point amounts at financial command boundaries, posts balanced journal entries transactionally, and keys duplicate requests. Bank imports are reconciliation records only; they do not automatically generate ledger entries. Personal-finance recurring rules remain reminder-only and require the user to review each occurrence.
+
+
+### Payment event history
+
+Payment creation and status transitions write append-only `payment_events` records. Events are scoped to both tenant and payment, contain previous and next statuses plus provider, amount, currency, and billing interval, and do not store raw webhook bodies, API credentials, bank details, or raw customer identifiers. Eloquent guards and MySQL/SQLite database triggers block event updates/deletes and payment deletes; corrections must use the authorized refund or reversal workflow.
+
+
+## Production activation gate
+
+New provider checkout is disabled by default, even when API keys or Stripe Price IDs are configured:
+
+- `STRIPE_CHECKOUT_ENABLED=false` — must remain false until the owner explicitly approves Stripe, merchant, jurisdiction, currency, prices, tax/refund/trial policy and sandbox validation.
+- `VANDAR_CHECKOUT_ENABLED=false` — must remain false until the owner explicitly approves Vandar, merchant, jurisdiction, currency, prices, tax/refund policy and sandbox validation.
+- `VANDAR_DIRECT_DEBIT_ENABLED=false` — recurring Vandar debit authorization remains separately disabled until the owner approves the mandate and renewal policy.
+
+Setting provider credentials alone does not enable checkout. Webhook processing and refunds for existing payments remain available to reconcile already-created liabilities; disabling new checkout must not discard provider callbacks.
