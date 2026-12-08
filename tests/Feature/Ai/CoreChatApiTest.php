@@ -573,6 +573,8 @@ class CoreChatApiTest extends TestCase
         $this->assertStringContainsString('"knowledge_context"', $contextMessage['content']);
         $this->assertStringNotContainsString('"user_message"', $contextMessage['content']);
         $this->assertStringNotContainsString('"tenant_id":', $contextMessage['content']);
+        $this->assertStringNotContainsString('"source_id":', $contextMessage['content']);
+        $this->assertStringNotContainsString('"chunk_id":', $contextMessage['content']);
 
         $assistantMessage = $conversation->messages()->where('role', 'assistant')->firstOrFail();
         $this->assertSame('راهنمای Workspace', data_get($assistantMessage->metadata, 'citations.0.title'));
