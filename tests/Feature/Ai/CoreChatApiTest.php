@@ -1,0 +1,153 @@
+<?php
+
+namespace Tests\Feature\Ai;
+
+use App\Ai\Core\Runtime\LocalModelRuntime;
+use App\Ai\Core\Runtime\UnavailableRuntime;
+use App\Models\AiConversation;
+use App\Models\AiRequest;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\Support\FakeAiRuntime;
+use Tests\TestCase;
+
+class CoreChatApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_private_conversation_is_only_visible_to_its_owner(): void
+    {
+        $owner = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        $created = $this->actingAs($owner)
+            ->postJson('/api/ai/v1/conversations', [
+                'scope' => 'private',
+                'title' => 'گفتگوی خصوصی',
+            ]);
+
+        $created->assertCreated()
+            ->assertJsonPath('data.conversation.scope', 'private');
+
+        $conversationId = $created->json('data.conversation.id');
+
+        $this->getJson('/api/ai/v1/conversations/'.$conversationId)
+            ->assertOk()
+            ->assertJsonPath('data.conversation.id', $conversationId);
+
+        $this->actingAs($otherUser)
+            ->getJson('/api/ai/v1/conversations/'.$conversationId)
+            ->assertNotFound();
+    }
+
+    public function test_message_stream_is_persisted_and_idempotent(): void
+    {
+        $runtime = new FakeAiRuntime;
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+            'title' => 'تست Streaming',
+        ]);
+
+        $clientRequestId = (string) Str::uuid();
+        $payload = [
+            'content' => 'سلام لنیا',
+            'client_request_id' => $clientRequestId,
+        ];
+
+        $first = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            $payload,
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $first->assertOk();
+        $firstContent = $first->streamedContent();
+
+        $this->assertStringContainsString('event: message.started', $firstContent);
+        $this->assertStringContainsString('event: message.delta', $firstContent);
+        $this->assertStringContainsString('event: message.completed', $firstContent);
+
+        $second = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            $payload,
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $second->assertOk();
+        $this->assertStringContainsString('replayed', $second->streamedContent());
+        $this->assertSame(1, $runtime->calls);
+        $this->assertSame(1, AiRequest::query()->count());
+        $this->assertDatabaseHas('ai_messages', [
+            'conversation_id' => $conversation->getKey(),
+            'role' => 'assistant',
+            'status' => 'completed',
+            'content' => 'پاسخ آزمایشی لنیا',
+        ]);
+    }
+
+    public function test_workspace_conversation_requires_an_active_workspace_context(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->postJson('/api/ai/v1/conversations', ['scope' => 'workspace'])
+            ->assertStatus(409)
+            ->assertJsonPath('errors.0.code', 'workspace_context_required');
+    }
+
+    public function test_unconfigured_runtime_fails_closed_and_saves_request_status(): void
+    {
+        $this->app->instance(LocalModelRuntime::class, new UnavailableRuntime);
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'این درخواست نباید به سرویس خارجی ارسال شود.',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $response->assertOk();
+        $body = $response->streamedContent();
+
+        $this->assertStringContainsString('event: error', $body);
+        $this->assertStringContainsString('runtime_not_configured', $body);
+        $this->assertDatabaseHas('ai_requests', [
+            'conversation_id' => $conversation->getKey(),
+            'status' => 'failed',
+            'failure_code' => 'runtime_not_configured',
+        ]);
+    }
+
+    public function test_client_request_id_is_required_and_must_be_a_uuid(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $this->postJson('/api/ai/v1/conversations/'.$conversation->getKey().'/messages', [
+            'content' => 'پیام بدون شناسه',
+        ])->assertUnprocessable()
+            ->assertJsonPath('errors.0.code', 'validation_failed');
+    }
+}

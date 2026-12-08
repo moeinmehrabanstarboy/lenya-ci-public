@@ -1,0 +1,365 @@
+<?php
+
+namespace App\Ai\Core\Gateway;
+
+use App\Ai\Core\Http\AiApiResponse;
+use App\Ai\Core\Http\SseEmitter;
+use App\Ai\Core\Orchestration\Orchestrator;
+use App\Ai\Core\Runtime\RuntimeUnavailableException;
+use App\Models\AiConversation;
+use App\Models\AiMessage;
+use App\Models\AiRequest;
+use App\Models\User;
+use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
+use Throwable;
+
+class ChatGateway
+{
+    public function __construct(
+        private readonly RuntimeConcurrencyGate $concurrencyGate,
+        private readonly Orchestrator $orchestrator,
+    ) {}
+
+    public function stream(
+        Request $httpRequest,
+        User $user,
+        AiConversation $conversation,
+        string $content,
+        string $clientRequestId,
+    ): Response {
+        $existing = $this->findExisting($user, $conversation, $clientRequestId);
+
+        if ($existing) {
+            return $this->replay($existing);
+        }
+
+        $lock = $this->concurrencyGate->acquire();
+
+        if (! $lock) {
+            return AiApiResponse::failure(
+                $httpRequest,
+                'capacity_exceeded',
+                'ظرفیت پردازش هوش مصنوعی در حال حاضر تکمیل است؛ کمی بعد دوباره تلاش کنید.',
+                429,
+            );
+        }
+
+        try {
+            $prepared = DB::transaction(function () use (
+                $user,
+                $conversation,
+                $content,
+                $clientRequestId,
+            ): array {
+                AiConversation::query()
+                    ->whereKey($conversation->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $existingRequest = $this->findExisting($user, $conversation, $clientRequestId);
+
+                if ($existingRequest) {
+                    return ['existing' => $existingRequest];
+                }
+
+                $request = AiRequest::query()->create([
+                    'id' => (string) Str::uuid(),
+                    'conversation_id' => $conversation->getKey(),
+                    'user_id' => $user->getKey(),
+                    'client_request_id' => $clientRequestId,
+                    'status' => 'processing',
+                    'started_at' => now(),
+                ]);
+
+                $userMessage = AiMessage::query()->create([
+                    'conversation_id' => $conversation->getKey(),
+                    'user_id' => $user->getKey(),
+                    'request_id' => $request->getKey(),
+                    'role' => 'user',
+                    'content' => $content,
+                    'status' => 'completed',
+                ]);
+
+                $assistantMessage = AiMessage::query()->create([
+                    'conversation_id' => $conversation->getKey(),
+                    'user_id' => $user->getKey(),
+                    'request_id' => $request->getKey(),
+                    'role' => 'assistant',
+                    'content' => '',
+                    'status' => 'processing',
+                ]);
+
+                $conversation->forceFill(['last_message_at' => now()])->save();
+
+                return [
+                    'request' => $request,
+                    'user_message' => $userMessage,
+                    'assistant_message' => $assistantMessage,
+                ];
+            });
+
+            if (isset($prepared['existing'])) {
+                $lock->release();
+
+                return $this->replay($prepared['existing']);
+            }
+
+            /** @var AiRequest $aiRequest */
+            $aiRequest = $prepared['request'];
+            /** @var AiMessage $userMessage */
+            $userMessage = $prepared['user_message'];
+            /** @var AiMessage $assistantMessage */
+            $assistantMessage = $prepared['assistant_message'];
+
+            return response()->stream(function () use (
+                $lock,
+                $aiRequest,
+                $conversation,
+                $user,
+                $userMessage,
+                $assistantMessage,
+            ): void {
+                try {
+                    $this->runStream(
+                        $aiRequest,
+                        $conversation,
+                        $user,
+                        $userMessage,
+                        $assistantMessage,
+                    );
+                } finally {
+                    $lock->release();
+                }
+            }, 200, [
+                'Content-Type' => 'text/event-stream; charset=UTF-8',
+                'Cache-Control' => 'no-cache, no-transform',
+                'X-Accel-Buffering' => 'no',
+                'Connection' => 'keep-alive',
+                'X-Request-Id' => (string) $aiRequest->getKey(),
+            ]);
+        } catch (Throwable $exception) {
+            $lock->release();
+
+            throw $exception;
+        }
+    }
+
+    private function runStream(
+        AiRequest $request,
+        AiConversation $conversation,
+        User $user,
+        AiMessage $userMessage,
+        AiMessage $assistantMessage,
+    ): void {
+        $requestId = (string) $request->getKey();
+        $answer = '';
+
+        SseEmitter::emit('message.started', [
+            'request_id' => $requestId,
+            'message_id' => $assistantMessage->getKey(),
+            'status' => 'processing',
+        ]);
+
+        try {
+            $trustedContext = [
+                'request_id' => $requestId,
+                'user_id' => (int) $user->getKey(),
+                'tenant_id' => $conversation->tenant_id ? (int) $conversation->tenant_id : null,
+                'workspace_id' => $conversation->workspace_id ? (int) $conversation->workspace_id : null,
+                'conversation_scope' => $conversation->scope,
+            ];
+
+            foreach ($this->orchestrator->stream($conversation, $userMessage, $trustedContext) as $delta) {
+                if (connection_aborted()) {
+                    $this->completeAsCancelled($request, $assistantMessage, $answer);
+
+                    return;
+                }
+
+                if (! is_string($delta) || $delta === '') {
+                    continue;
+                }
+
+                $answer .= $delta;
+
+                SseEmitter::emit('message.delta', [
+                    'request_id' => $requestId,
+                    'message_id' => $assistantMessage->getKey(),
+                    'delta' => $delta,
+                ]);
+            }
+
+            if ($answer === '') {
+                throw new RuntimeUnavailableException('empty_response');
+            }
+
+            DB::transaction(function () use ($request, $assistantMessage, $answer): void {
+                $assistantMessage->forceFill([
+                    'content' => $answer,
+                    'status' => 'completed',
+                ])->save();
+
+                $request->forceFill([
+                    'status' => 'succeeded',
+                    'failure_code' => null,
+                    'completed_at' => now(),
+                ])->save();
+            });
+
+            SseEmitter::emit('message.completed', [
+                'request_id' => $requestId,
+                'message' => [
+                    'id' => $assistantMessage->getKey(),
+                    'role' => 'assistant',
+                    'content' => $answer,
+                    'status' => 'completed',
+                ],
+            ]);
+        } catch (RuntimeUnavailableException $exception) {
+            $this->completeAsFailed($request, $assistantMessage, $answer, $exception->stableCode());
+
+            SseEmitter::emit('error', [
+                'request_id' => $requestId,
+                'code' => $exception->stableCode(),
+                'message' => $this->safeRuntimeMessage($exception->stableCode()),
+            ]);
+        } catch (Throwable $exception) {
+            Log::warning('ai.request.failed', [
+                'request_id' => $requestId,
+                'exception' => $exception::class,
+            ]);
+
+            $this->completeAsFailed($request, $assistantMessage, $answer, 'generation_failed');
+
+            SseEmitter::emit('error', [
+                'request_id' => $requestId,
+                'code' => 'generation_failed',
+                'message' => 'تولید پاسخ با خطا روبه‌رو شد. وضعیت درخواست برای پیگیری ذخیره شده است.',
+            ]);
+        }
+    }
+
+    private function completeAsFailed(
+        AiRequest $request,
+        AiMessage $assistantMessage,
+        string $partialAnswer,
+        string $failureCode,
+    ): void {
+        DB::transaction(function () use ($request, $assistantMessage, $partialAnswer, $failureCode): void {
+            $assistantMessage->forceFill([
+                'content' => $partialAnswer,
+                'status' => 'failed',
+            ])->save();
+
+            $request->forceFill([
+                'status' => 'failed',
+                'failure_code' => $failureCode,
+                'completed_at' => now(),
+            ])->save();
+        });
+    }
+
+    private function completeAsCancelled(
+        AiRequest $request,
+        AiMessage $assistantMessage,
+        string $partialAnswer,
+    ): void {
+        DB::transaction(function () use ($request, $assistantMessage, $partialAnswer): void {
+            $assistantMessage->forceFill([
+                'content' => $partialAnswer,
+                'status' => 'cancelled',
+            ])->save();
+
+            $request->forceFill([
+                'status' => 'cancelled',
+                'failure_code' => null,
+                'completed_at' => now(),
+            ])->save();
+        });
+    }
+
+    private function replay(AiRequest $request): Response
+    {
+        $assistantMessage = $request->messages()
+            ->where('role', 'assistant')
+            ->first();
+
+        $status = $request->status === 'processing' ? 202 : 200;
+
+        return response()->stream(function () use ($request, $assistantMessage): void {
+            $requestId = (string) $request->getKey();
+
+            SseEmitter::emit('message.started', [
+                'request_id' => $requestId,
+                'message_id' => $assistantMessage?->getKey(),
+                'status' => $request->status,
+                'replayed' => true,
+            ]);
+
+            if ($request->status === 'succeeded' && $assistantMessage) {
+                if ($assistantMessage->content !== '') {
+                    SseEmitter::emit('message.delta', [
+                        'request_id' => $requestId,
+                        'message_id' => $assistantMessage->getKey(),
+                        'delta' => $assistantMessage->content,
+                    ]);
+                }
+
+                SseEmitter::emit('message.completed', [
+                    'request_id' => $requestId,
+                    'message' => [
+                        'id' => $assistantMessage->getKey(),
+                        'role' => 'assistant',
+                        'content' => $assistantMessage->content,
+                        'status' => 'completed',
+                    ],
+                    'replayed' => true,
+                ]);
+
+                return;
+            }
+
+            if (in_array($request->status, ['failed', 'cancelled', 'expired'], true)) {
+                SseEmitter::emit('error', [
+                    'request_id' => $requestId,
+                    'code' => $request->failure_code ?? $request->status,
+                    'message' => 'این درخواست قبلاً پایان یافته است؛ برای تلاش تازه شناسه درخواست جدید بسازید.',
+                    'replayed' => true,
+                ]);
+            }
+        }, $status, [
+            'Content-Type' => 'text/event-stream; charset=UTF-8',
+            'Cache-Control' => 'no-cache, no-transform',
+            'X-Accel-Buffering' => 'no',
+            'X-Request-Id' => (string) $request->getKey(),
+        ]);
+    }
+
+    private function findExisting(
+        User $user,
+        AiConversation $conversation,
+        string $clientRequestId,
+    ): ?AiRequest {
+        return AiRequest::query()
+            ->where('conversation_id', $conversation->getKey())
+            ->where('user_id', $user->getKey())
+            ->where('client_request_id', $clientRequestId)
+            ->first();
+    }
+
+    private function safeRuntimeMessage(string $code): string
+    {
+        return match ($code) {
+            'runtime_not_configured' => 'Runtime مدل محلی هنوز پیکربندی نشده است.',
+            'runtime_unavailable' => 'Runtime مدل محلی در دسترس نیست.',
+            'runtime_model_unavailable' => 'مدل تنظیم‌شده در Runtime محلی نصب یا در دسترس نیست.',
+            'runtime_stream_interrupted' => 'ارتباط با Runtime محلی هنگام تولید پاسخ قطع شد.',
+            default => 'Runtime محلی نتوانست پاسخ معتبری تولید کند.',
+        };
+    }
+}
