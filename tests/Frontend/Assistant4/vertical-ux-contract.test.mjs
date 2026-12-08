@@ -497,6 +497,9 @@ void test('Citation navigation is restricted to server-registered same-origin ta
     assert.ok(navigation.includes('function safeInternalHref(value: unknown)'));
     assert.ok(navigation.includes("value.startsWith('//')"));
     assert.ok(navigation.includes('parsed.origin !== origin'));
+    assert.ok(navigation.includes('hasControlCharacter(value)'));
+    assert.ok(navigation.includes('code < 0x20'));
+    assert.ok(!navigation.includes(String.raw`/[\\u0000-\\u001f\\u007f]/`));
     assert.ok(navigation.includes('normalizeNavigationTargets'));
     assert.ok(message.includes('navigationTargets.find'));
     assert.ok(message.includes('<Link'));

@@ -16,6 +16,13 @@ function asId(value: unknown): string | null {
         : null;
 }
 
+function hasControlCharacter(value: string): boolean {
+    return [...value].some((character) => {
+        const code = character.charCodeAt(0);
+        return code < 0x20 || code === 0x7f;
+    });
+}
+
 /**
  * Only server-registered same-origin paths are rendered as citation links.
  * URLs supplied directly by a model or citation payload are never navigated.
@@ -26,7 +33,7 @@ export function safeInternalHref(value: unknown): string | null {
         !value.startsWith('/') ||
         value.startsWith('//') ||
         value.includes('\\') ||
-        /[\u0000-\u001f\u007f]/.test(value)
+        hasControlCharacter(value)
     ) {
         return null;
     }
