@@ -1019,7 +1019,7 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('wip_entry_id', $outputWipEntry->id)
             ->firstOrFail();
         $this->assertSame($movementId, (int) $outputLedgerLink->inventory_movement_id);
-        $this->assertSame('38.9200', (string) $outputLedgerLink->amount);
+        $this->assertSame('38.9200', Decimal::add('0.0000', (string) $outputLedgerLink->amount));
         $this->assertDatabaseHas('manufacturing_wip_entries', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -1036,12 +1036,12 @@ class ManufacturingWorkflowTest extends TestCase
             'amount' => '38.9200',
             'currency' => 'IRR',
         ]);
-        $this->assertSame('38.9200', (string) DB::table('manufacturing_wip_entries')
+        $this->assertSame('38.9200', Decimal::add('0.0000', (string) DB::table('manufacturing_wip_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('production_order_id', $orderId)
             ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
-            ->value('balance'));
+            ->value('balance')));
 
         $secondOutputId = $service->recordOutput($workspace->getKey(), $orderId, $owner, [
             'quantity' => '10.0000',
@@ -1221,8 +1221,8 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('id', $movementId)
             ->firstOrFail();
 
-        $this->assertSame('1.4286', (string) $movement->unit_cost);
-        $this->assertSame('4.2858', (string) $movement->total_cost);
+        $this->assertSame('1.4286', Decimal::add('0.0000', (string) $movement->unit_cost));
+        $this->assertSame('4.2858', Decimal::add('0.0000', (string) $movement->total_cost));
         $this->assertDatabaseHas('manufacturing_wip_entries', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -3937,8 +3937,8 @@ class ManufacturingWorkflowTest extends TestCase
             'id' => $reversal->reversal_inventory_movement_id,
             'created_by' => $reverser->getKey(),
         ]);
-        $this->assertSame('1.0000', (string) $reversal->quantity);
-        $this->assertSame('0.1000', (string) $reversal->scrap_quantity);
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $reversal->quantity));
+        $this->assertSame('0.1000', Decimal::add('0.0000', (string) $reversal->scrap_quantity));
         $this->assertSame('2.0000', Decimal::add('0.0000', (string) $reversal->amount));
 
         $reversalLink = DB::table('manufacturing_cost_ledger_links')
