@@ -6,8 +6,8 @@ API prefix: `/api/ai/v1`
 
 ## Trust and authentication
 
-- All Core endpoints use the existing Lenya browser session and `auth` middleware.
-- Tenant and Workspace are resolved only by the existing server-side tenancy middleware.
+- Core endpoints run inside Lenya's `web` session middleware and then use the Core Session Auth guard. Unauthenticated requests receive a stable `401` JSON response instead of a login redirect; CSRF failures use the same v1 error envelope.
+- Tenant and Workspace are resolved only by the existing server-side tenancy middleware. The validated model context is restored only around the deferred SSE callback and cleared in `finally`, so Context/Tool providers can use tenant-scoped models without leaving worker state behind.
 - The API never accepts `user_id`, `tenant_id`, or `workspace_id` as authority-bearing input.
 - Private conversations are visible only to their owner.
 - Workspace conversations are visible only to active members of the current, server-resolved Workspace.
@@ -43,7 +43,7 @@ The unique key `(conversation_id, user_id, client_request_id)` prevents a retry 
 
 ## SSE v1
 
-The response uses `text/event-stream` and emits JSON data with these event names:
+The response uses `text/event-stream` and emits JSON data with these event names. The v1 JSON error envelope is exactly `{data: null, meta: {request_id}, errors: [{code, message}]}`; internal exception details and model prompts are never returned.
 
 - `message.started`
 - `message.delta`
@@ -101,6 +101,8 @@ Keys are unique across providers and match `[A-Za-z][A-Za-z0-9._-]{0,127}`. The 
 | `AI_RUNTIME_MAX_TOKENS` | `1024` | Output token cap |
 | `AI_MAX_CONCURRENT_REQUESTS` | `200` | Distributed runtime semaphore slots |
 | `AI_RATE_LIMIT_PER_USER` | `30` | Per-user requests per minute |
+| `AI_RATE_LIMIT_GLOBAL` | `2400` | Global requests per minute |
+| `AI_CONCURRENCY_LOCK_TTL` | `180` | Distributed lock TTL, raised to exceed the configured Runtime timeout |
 
 When no model is configured or the local service is unavailable, the API reports a stable unavailable error. It never falls back to a paid or public Provider.
 
@@ -108,7 +110,9 @@ The semaphore uses the configured Laravel cache store and therefore requires a s
 
 ## Local development
 
-Set the variables above in the server environment and keep the model endpoint on a trusted private network. If using a single-label internal DNS hostname (for example `ollama` in a private container network), add it explicitly to `AI_RUNTIME_ALLOWED_HOSTS`. Loopback/private IPs and `.internal` names are accepted; public IPs, public DNS names, URLs with embedded credentials and unlisted single-label hosts are rejected. Pull/download model artifacts during controlled setup, not during application requests. Record model version, digest and license before production use.
+Set the variables above in the server environment and keep the model endpoint on a trusted private network. If using a single-label internal DNS hostname (for example `ollama` in a private container network), add it explicitly to `AI_RUNTIME_ALLOWED_HOSTS`. Loopback/private IPs and `.internal` names are accepted; public IPs, public DNS names, URLs with embedded credentials, query strings/fragments and unlisted single-label hosts are rejected. HTTP redirects are disabled on both stream and health probes. Pull/download model artifacts during controlled setup, not during application requests. Record model version, digest and license before production use.
+
+Optional provider route fragments are loaded only when present: `routes/ai/actions.php`, `knowledge.php`, and `voice.php`. The UI fragment is loaded separately under `web` + `auth`. Core does not define the Actions-owned `GET /tools` route.
 
 ## Current limitations
 
