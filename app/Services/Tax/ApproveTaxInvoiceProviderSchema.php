@@ -213,7 +213,6 @@ final class ApproveTaxInvoiceProviderSchema
             }
 
             $duplicateTaxId = DB::table('tax_invoice_outbox')
-                ->where('tenant_id', $tenant->getKey())
                 ->where('provider_tax_id', strtoupper($taxId))
                 ->where('id', '!=', $submissionId)
                 ->exists();
