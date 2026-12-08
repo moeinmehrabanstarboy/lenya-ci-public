@@ -6,6 +6,7 @@ use App\Ai\Core\Http\AiApiResponse;
 use App\Ai\Core\Http\SseEmitter;
 use App\Ai\Core\Orchestration\Orchestrator;
 use App\Ai\Core\Runtime\RuntimeChunk;
+use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use App\Models\AiConversation;
 use App\Models\AiMessage;
@@ -369,23 +370,26 @@ class ChatGateway
         array $actionPreview,
     ): bool {
         return DB::transaction(function () use ($request, $assistantMessage, $messageContent, $actionPreview): bool {
-            if ($this->cancellations->isRequested((string) $request->getKey())) {
-                return false;
-            }
-
-            $updated = AiRequest::query()
+            $lockedRequest = AiRequest::query()
                 ->whereKey($request->getKey())
-                ->where('status', 'processing')
-                ->update([
-                    'status' => 'action_preview_ready',
-                    'failure_code' => null,
-                    'completed_at' => now(),
-                    'updated_at' => now(),
-                ]);
+                ->lockForUpdate()
+                ->first();
 
-            if ($updated !== 1) {
+            if (! $lockedRequest || $lockedRequest->status !== 'processing') {
                 return false;
             }
+
+            if ($this->cancellations->isRequested((string) $request->getKey())) {
+                $this->markCancelledLocked($lockedRequest, $assistantMessage, $messageContent);
+
+                return false;
+            }
+
+            $lockedRequest->forceFill([
+                'status' => 'action_preview_ready',
+                'failure_code' => null,
+                'completed_at' => now(),
+            ])->save();
 
             $assistantMessage->forceFill([
                 'content' => $messageContent,
@@ -405,19 +409,26 @@ class ChatGateway
         string $answer,
     ): bool {
         return DB::transaction(function () use ($request, $assistantMessage, $answer): bool {
-            $updated = AiRequest::query()
+            $lockedRequest = AiRequest::query()
                 ->whereKey($request->getKey())
-                ->where('status', 'processing')
-                ->update([
-                    'status' => 'succeeded',
-                    'failure_code' => null,
-                    'completed_at' => now(),
-                    'updated_at' => now(),
-                ]);
+                ->lockForUpdate()
+                ->first();
 
-            if ($updated !== 1 || app(RequestCancellationRegistry::class)->isRequested((string) $request->getKey())) {
+            if (! $lockedRequest || $lockedRequest->status !== 'processing') {
                 return false;
             }
+
+            if ($this->cancellations->isRequested((string) $request->getKey())) {
+                $this->markCancelledLocked($lockedRequest, $assistantMessage, $answer);
+
+                return false;
+            }
+
+            $lockedRequest->forceFill([
+                'status' => 'succeeded',
+                'failure_code' => null,
+                'completed_at' => now(),
+            ])->save();
 
             $assistantMessage->forceFill([
                 'content' => $answer,
@@ -435,19 +446,26 @@ class ChatGateway
         string $failureCode,
     ): bool {
         return DB::transaction(function () use ($request, $assistantMessage, $partialAnswer, $failureCode): bool {
-            $updated = AiRequest::query()
+            $lockedRequest = AiRequest::query()
                 ->whereKey($request->getKey())
-                ->where('status', 'processing')
-                ->update([
-                    'status' => 'failed',
-                    'failure_code' => $failureCode,
-                    'completed_at' => now(),
-                    'updated_at' => now(),
-                ]);
+                ->lockForUpdate()
+                ->first();
 
-            if ($updated !== 1) {
+            if (! $lockedRequest || $lockedRequest->status !== 'processing') {
                 return false;
             }
+
+            if ($this->cancellations->isRequested((string) $request->getKey())) {
+                $this->markCancelledLocked($lockedRequest, $assistantMessage, $partialAnswer);
+
+                return false;
+            }
+
+            $lockedRequest->forceFill([
+                'status' => 'failed',
+                'failure_code' => $failureCode,
+                'completed_at' => now(),
+            ])->save();
 
             $assistantMessage->forceFill([
                 'content' => $partialAnswer,
@@ -464,24 +482,20 @@ class ChatGateway
         string $partialAnswer,
     ): string {
         $state = DB::transaction(function () use ($request, $assistantMessage, $partialAnswer): string {
-            $updated = AiRequest::query()
+            $lockedRequest = AiRequest::query()
                 ->whereKey($request->getKey())
-                ->where('status', 'processing')
-                ->update([
-                    'status' => 'cancelled',
-                    'failure_code' => null,
-                    'completed_at' => now(),
-                    'updated_at' => now(),
-                ]);
+                ->lockForUpdate()
+                ->first();
 
-            if ($updated !== 1) {
-                return (string) (AiRequest::query()->whereKey($request->getKey())->value('status') ?? 'missing');
+            if (! $lockedRequest) {
+                return 'missing';
             }
 
-            $assistantMessage->forceFill([
-                'content' => $partialAnswer,
-                'status' => 'cancelled',
-            ])->save();
+            if ($lockedRequest->status !== 'processing') {
+                return (string) $lockedRequest->status;
+            }
+
+            $this->markCancelledLocked($lockedRequest, $assistantMessage, $partialAnswer);
 
             return 'cancelled';
         });
@@ -494,6 +508,23 @@ class ChatGateway
         }
 
         return $state;
+    }
+
+    private function markCancelledLocked(
+        AiRequest $request,
+        AiMessage $assistantMessage,
+        string $partialAnswer,
+    ): void {
+        $request->forceFill([
+            'status' => 'cancelled',
+            'failure_code' => null,
+            'completed_at' => now(),
+        ])->save();
+
+        $assistantMessage->forceFill([
+            'content' => $partialAnswer,
+            'status' => 'cancelled',
+        ])->save();
     }
 
     private function emitRequestFinalizationError(string $requestId, string $state): void
