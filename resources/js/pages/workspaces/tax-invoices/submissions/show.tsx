@@ -189,9 +189,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
         );
     }
 
-    function approveProviderSchema(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-
+    function approveProviderSchema() {
         let providerInvoice: Record<string, unknown> | null = null;
         const rawInvoice = schemaApprovalForm.data.provider_invoice_json.trim();
 
@@ -433,11 +431,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                         )}
                         <button
                             type="button"
-                            onClick={(event) =>
-                                approveProviderSchema(
-                                    event as unknown as FormEvent<HTMLFormElement>,
-                                )
-                            }
+                            onClick={approveProviderSchema}
                             disabled={
                                 schemaApprovalForm.processing ||
                                 !schemaApprovalForm.data
