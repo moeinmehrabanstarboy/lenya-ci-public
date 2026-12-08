@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 class AiApiResponse
 {
     /** @param array<string, mixed> $data
-     *  @param array<string, mixed> $meta
+     * @param  array<string, mixed>  $meta
      */
     public static function success(
         Request $request,
