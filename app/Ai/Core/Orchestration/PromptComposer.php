@@ -5,8 +5,8 @@ namespace App\Ai\Core\Orchestration;
 class PromptComposer
 {
     /**
-     * @param array<int, array{role: string, content: string}> $history
-     * @param array<string, mixed> $context
+     * @param  array<int, array{role: string, content: string}>  $history
+     * @param  array<string, mixed>  $context
      * @return array<int, array{role: string, content: string}>
      */
     public function compose(array $history, string $input, array $context = []): array
