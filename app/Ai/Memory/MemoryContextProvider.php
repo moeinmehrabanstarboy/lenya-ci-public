@@ -60,24 +60,29 @@ final class MemoryContextProvider implements AiContextProvider
                 ])->all();
         }
 
-        $workspaceQuery = AiWorkspaceMemory::query()
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('expires_at', '>', now());
+        $workspaceItems = [];
 
-        if (! $this->access->canManage($user)) {
-            $workspaceQuery->where('sensitivity', 'normal');
+        // A private conversation receives no shared Workspace memory.
+        if ($conversationScope === 'workspace') {
+            $workspaceQuery = AiWorkspaceMemory::query()
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('expires_at', '>', now());
+
+            if (! $this->access->canManage($user)) {
+                $workspaceQuery->where('sensitivity', 'normal');
+            }
+
+            $workspaceItems = $workspaceQuery
+                ->orderByDesc('updated_at')->limit(8)->get()
+                ->map(fn (AiWorkspaceMemory $memory): array => [
+                    'title' => $memory->title,
+                    'content' => mb_substr((string) $memory->content, 0, 1200, 'UTF-8'),
+                    'source_type' => $memory->source_type,
+                    'source_title' => $memory->source_title,
+                    'expires_at' => $memory->expires_at?->toISOString(),
+                ])->all();
         }
-
-        $workspaceItems = $workspaceQuery
-            ->orderByDesc('updated_at')->limit(8)->get()
-            ->map(fn (AiWorkspaceMemory $memory): array => [
-                'title' => $memory->title,
-                'content' => mb_substr((string) $memory->content, 0, 1200, 'UTF-8'),
-                'source_type' => $memory->source_type,
-                'source_title' => $memory->source_title,
-                'expires_at' => $memory->expires_at?->toISOString(),
-            ])->all();
 
         return [
             'memory_context' => [

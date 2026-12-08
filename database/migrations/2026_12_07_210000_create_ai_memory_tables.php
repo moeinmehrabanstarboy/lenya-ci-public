@@ -29,6 +29,9 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'workspace_id'], 'ai_private_mem_workspace_fk')
                 ->references(['tenant_id', 'id'])->on('workspaces')->cascadeOnDelete();
 
+            $table->foreign(['tenant_id', 'user_id'], 'ai_private_mem_tenant_user_fk')
+                ->references(['tenant_id', 'user_id'])->on('tenant_user')->cascadeOnDelete();
+
             $table->index(
                 ['tenant_id', 'workspace_id', 'user_id', 'expires_at'],
                 'ai_private_mem_owner_expiry_idx'

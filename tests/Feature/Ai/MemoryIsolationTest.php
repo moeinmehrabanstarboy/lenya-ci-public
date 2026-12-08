@@ -77,6 +77,8 @@ class MemoryIsolationTest extends TestCase
         [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
         app(MemoryService::class)->create($owner, 'private', $this->memoryInput('private only context'));
 
+        app(MemoryService::class)->create($owner, 'workspace', $this->memoryInput('workspace-only context'));
+
         $context = app(MemoryContextProvider::class)->buildContext([
             'user_id' => $owner->getKey(),
             'tenant_id' => $tenant->getKey(),
@@ -86,6 +88,7 @@ class MemoryIsolationTest extends TestCase
         ]);
 
         $this->assertSame([], $context['memory_context']['private']['items']);
+        $this->assertCount(1, $context['memory_context']['workspace']['items']);
         $this->assertSame('untrusted_memory_data', $context['memory_context']['trust_boundary']);
     }
 
@@ -93,6 +96,8 @@ class MemoryIsolationTest extends TestCase
     {
         [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
         app(MemoryService::class)->create($owner, 'private', $this->memoryInput('private context'));
+
+        app(MemoryService::class)->create($owner, 'workspace', $this->memoryInput('workspace-only context'));
 
         $context = app(MemoryContextProvider::class)->buildContext([
             'user_id' => $owner->getKey(),
@@ -103,6 +108,7 @@ class MemoryIsolationTest extends TestCase
         ]);
 
         $this->assertCount(1, $context['memory_context']['private']['items']);
+        $this->assertSame([], $context['memory_context']['workspace']['items']);
     }
 
     public function test_expired_private_memory_is_not_returned(): void

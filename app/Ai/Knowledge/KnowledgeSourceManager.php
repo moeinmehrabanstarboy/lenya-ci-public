@@ -72,7 +72,8 @@ final class KnowledgeSourceManager
                 $user, $file, $title, $workspace, $tenantId, $workspaceId,
                 $storagePath, $raw, $text, $mimeType,
             ): AiKnowledgeSource {
-                $originalName = mb_substr(basename($file->getClientOriginalName()), 0, 180, 'UTF-8');
+                $clientName = str_replace('\\', '/', $file->getClientOriginalName());
+                $originalName = mb_substr(basename($clientName), 0, 180, 'UTF-8');
                 $cleanTitle = trim((string) $title);
                 $source = AiKnowledgeSource::query()->create([
                     'tenant_id' => $tenantId,

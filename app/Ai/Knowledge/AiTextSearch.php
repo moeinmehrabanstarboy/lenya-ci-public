@@ -43,7 +43,7 @@ final class AiTextSearch
     public function snippet(string $content, array $tokens, int $length = 360): string
     {
         $position = false;
-        $lower = mb_strtolower($content, 'UTF-8');
+        $lower = $this->normalize($content);
 
         foreach ($tokens as $token) {
             $found = mb_stripos($lower, $token, 0, 'UTF-8');

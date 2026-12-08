@@ -10,7 +10,7 @@ final class NavigationTargetRegistry
 {
     private const TARGETS = [
         ['key' => 'dashboard', 'label' => 'داشبورد', 'route' => 'dashboard', 'permission' => 'workspace.view', 'business_only' => false, 'workspace_parameter' => false],
-        ['key' => 'workspace.settings', 'label' => 'تنظیمات فضای کاری', 'route' => 'workspaces.settings.edit', 'permission' => 'workspace.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.settings', 'label' => 'تنظیمات فضای کاری', 'route' => 'workspaces.settings.edit', 'permission' => 'workspace.manage', 'business_only' => true, 'workspace_parameter' => true],
         ['key' => 'workspace.branches', 'label' => 'شعب', 'route' => 'workspaces.branches.index', 'permission' => 'branches.view', 'business_only' => true, 'workspace_parameter' => true],
         ['key' => 'workspace.members', 'label' => 'اعضای فضای کاری', 'route' => 'workspaces.members.index', 'permission' => 'members.view', 'business_only' => true, 'workspace_parameter' => true],
         ['key' => 'workspace.financial_reports', 'label' => 'گزارش‌های مالی', 'route' => 'workspaces.financial-reports.index', 'permission' => 'finance.view', 'business_only' => true, 'workspace_parameter' => true],
