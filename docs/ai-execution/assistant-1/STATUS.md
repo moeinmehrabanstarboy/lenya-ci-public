@@ -1,14 +1,14 @@
 # Assistant 1 — Core Runtime Status
 
-**Status:** READY FOR DRAFT PR CI — NOT MERGE-READY  
+**Status:** CORE AI FIXES PUSHED — BLOCKED BY FULL-SUITE BASELINE FAILURES; NOT MERGE-READY  
 **Updated:** 2026-12-08  
 **Branch:** `ai-200-assistant-1-core-runtime`  
-**Code HEAD:** `b0e7b7359d313d1138cb0458279d78225deb8a2c`  
-**Latest WORKLOG commit:** `1a00d30a5486b833cb4ea344ed27724256a5953a`  
+**Code HEAD:** `4232d44ede6fe07ea7487c1cdc01e1e93f417d58`  
+**Latest WORKLOG commit:** `20c6f30eddd7d7aa758284264a75b562a67425b6`  
 **Pinned base:** `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`  
 **Development HEAD observed:** `8132e62810546ea866bd04ae9f0a5273017fde23`  
-**Branch comparison at checkpoint:** 186 commits ahead / 203 behind; diverged  
-**Progress estimate:** 92% implementation readiness. This is not a test result, production-readiness claim, or capacity certification.
+**Branch comparison at checkpoint:** 223 commits ahead / 203 behind; diverged  
+**Progress estimate:** 90% Core implementation readiness; 55% merge readiness. These are engineering estimates, not test results, production-readiness claims, or capacity certification.
 
 ## Delivered by Assistant 1
 
@@ -37,8 +37,8 @@
 | Redacted logs and request correlation | Implemented |
 | Runtime unavailable / optional-module failure behavior | Implemented |
 | API and deployment documentation | Implemented |
-| Focused Core tests | 56 test methods authored; execution pending |
-| Static analysis, security audit and GitHub Actions | Pending |
+| Focused Core tests | 56 methods authored; latest full SQLite run reports no remaining AI Core failures |
+| Static analysis, security audit and GitHub Actions | Non-Moadian SQLite passed; full suite still fails outside AI Core; static step not reached; Security Audit skipped while PR is Draft |
 | Real model benchmark and 200-active-user load test | Pending |
 | Current-development reconciliation and final four-assistant contract QA | Pending |
 
@@ -55,23 +55,23 @@
 
 The Bootstrap capability assertions were aligned with the actual extension-count contract. New tests cover incomplete Ollama streams, terminal payloads without a newline, local-replica round-robin, pre-output failover, no restart after partial output, multi-replica health, and rejection of public Runtime endpoints.
 
-**Execution status:** These tests are authored and source-reviewed, not executed. No PHPUnit, Pint, PHPStan, MySQL, SQLite or frontend command has been run from this GitHub-only environment.
+**Execution status:** GitHub Actions executed the full SQLite suite (729 tests: 5 errors, 15 failures, 13 skipped). Remaining reported failures are in Project Accounting, Financial, Manufacturing and Operations; no AI Core test appears among them. MySQL 8.4 validation is still in progress. Static checks have not completed on the latest candidate. No local PHP/Pint/PHPStan command was run from this GitHub-only environment.
 
 ## Branch and CI verification
 
-- Latest code commit: `b0e7b7359d313d1138cb0458279d78225deb8a2c`.
+- Latest code commit: `4232d44ede6fe07ea7487c1cdc01e1e93f417d58`.
 - Latest Worklog commit: `1a00d30a5486b833cb4ea344ed27724256a5953a`.
 - Current change set contains 55 paths and remains within Assistant 1 ownership: Core, shared AI contracts, AI bootstrap/config/routes, AI migration, focused tests and Assistant 1 documentation.
 - No UI, Voice, Actions, Memory, Knowledge or Navigation implementation from another assistant branch was taken over.
 - Dedicated branch push is not included in the repository's current `tests.yml` or `security-audit.yml` push filters; combined status checks were empty for the previous code head.
-- A Draft PR to `development` is the next validation step. The PR workflow should run the SQLite quality suite and MySQL 8.4 suite; Security Audit is configured to skip Draft PRs and must run after the review state changes.
+- Draft PR #83 is open. Latest SQLite quality run `48085221687` has 5 errors and 15 failures outside AI Core; Non-Moadian SQLite run `48085221629` passed. MySQL 8.4 run `48085221581` is still in progress. Security Audit is skipped while the PR remains Draft and must be run before merge-readiness can be claimed.
 - Current `development` was observed at `8132e62810546ea866bd04ae9f0a5273017fde23`; comparison is 186 ahead / 203 behind. No merge, rebase or force-push was performed.
 
 ## Remaining acceptance gates
 
 1. Open a Draft PR targeting `development` solely to activate CI; do not merge it.
-2. Run and fix the complete SQLite test/quality workflow and MySQL 8.4 migration/full-suite workflow.
-3. Run Security Audit and any required PHP formatting/static analysis on the exact candidate head.
+2. Run the independent static/Pint/PHPStan/frontend checks on a candidate whose test prerequisites pass.
+3. Run Security Audit on the exact candidate head after the PR is marked ready for review; do not merge.
 4. Review PR mergeability and resolve any integration conflicts only on the dedicated feature branch or a separately approved integration branch. Do not modify `development` or `main` directly.
 5. Validate the shared lock-capable Cache, PHP-FPM, proxy, worker and Runtime topology in a production-like environment.
 6. Select a model, version, quantization and hardware only after license and Persian quality/latency benchmarking.
