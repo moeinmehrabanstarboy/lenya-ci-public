@@ -67,8 +67,8 @@ export function usePushToTalk(onTranscript: (transcript: string) => void) {
         }
 
         if (statusRef.current === 'requesting') {
+            // Keep the pending permission request locked until getUserMedia settles.
             releaseRequestedRef.current = true;
-            updateStatus('idle');
             return;
         }
 
