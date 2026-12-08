@@ -807,6 +807,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
     {
         [$owner, $tenant, $workspace] = $this->business();
         $profileId = $this->createProfile($owner, $workspace);
+        $this->useAvailableTestProvider();
         $sellerTin = '1234567890';
         $fixtures = [
             ['correction', '2', 'A222220E1B9155CB1F18C7', 'B222220E1B9155CB1F18C7', '2'],
