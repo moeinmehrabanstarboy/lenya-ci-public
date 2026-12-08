@@ -19,11 +19,20 @@ class AiMessageController extends Controller
 
     public function store(Request $request, int $conversation): Response
     {
+        if (! $request->exists('content')) {
+            return AiApiResponse::failure(
+                $request,
+                'validation_failed',
+                'متن پیام و شناسه یکتای درخواست الزامی و معتبر هستند.',
+                422,
+            );
+        }
+
         $validator = Validator::make($request->all(), [
             'content' => [
-                'required',
+                'sometimes',
+                'nullable',
                 'string',
-                'min:1',
                 'max:'.max(1, (int) config('ai.max_message_chars', 12000)),
             ],
             'client_request_id' => ['required', 'string', 'uuid', 'max:36'],
@@ -40,7 +49,7 @@ class AiMessageController extends Controller
 
         $record = $this->access->findFor($request->user(), $conversation);
         $validated = $validator->validated();
-        $content = trim($validated['content']);
+        $content = trim((string) ($validated['content'] ?? ''));
 
         if ($content === '') {
             return AiApiResponse::failure(
