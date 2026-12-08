@@ -4,6 +4,7 @@ use App\Http\Controllers\Ai\Core\AiBootstrapController;
 use App\Http\Controllers\Ai\Core\AiConversationController;
 use App\Http\Controllers\Ai\Core\AiMessageController;
 use App\Http\Controllers\Ai\Core\AiRequestController;
+use App\Http\Controllers\Ai\Core\AiRuntimeHealthController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/bootstrap', AiBootstrapController::class)->name('ai.core.bootstrap');
