@@ -72,6 +72,20 @@ final class ActionController
         }
     }
 
+    public function cancel(
+        Request $request,
+        string $action,
+        ActionsContextFactory $contextFactory,
+        ActionLifecycleService $actions,
+    ): JsonResponse {
+        $context = $contextFactory->fromRequest($request);
+
+        return $this->response(
+            $actions->cancel($action, $context),
+            $context['request_id'],
+        );
+    }
+
     public function execute(
         Request $request,
         string $action,

@@ -16,6 +16,9 @@ Route::get('/actions/{action}', [ActionController::class, 'show'])
 Route::post('/actions/{action}/approve', [ActionController::class, 'approve'])
     ->where('action', '[0-9a-fA-F-]{36}')
     ->name('ai.actions.approve');
+Route::post('/actions/{action}/cancel', [ActionController::class, 'cancel'])
+    ->where('action', '[0-9a-fA-F-]{36}')
+    ->name('ai.actions.cancel');
 Route::post('/actions/{action}/execute', [ActionController::class, 'execute'])
     ->where('action', '[0-9a-fA-F-]{36}')
     ->name('ai.actions.execute');

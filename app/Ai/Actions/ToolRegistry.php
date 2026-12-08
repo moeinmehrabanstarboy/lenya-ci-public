@@ -10,6 +10,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use InvalidArgumentException;
 use LogicException;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 final class ToolRegistry
@@ -84,6 +85,7 @@ final class ToolRegistry
         $definition = $entry['definition'];
         $this->permissionGuard->assertCanUse($definition, $trustedContext);
         $this->assertInputValid($definition['input_schema'], $arguments, 'arguments');
+        $this->assertWithinRateLimit($definition, $trustedContext, 'preview');
 
         $result = $entry['provider']->preview($toolKey, $arguments, $trustedContext);
         $this->validator->assertValid($definition['output_schema'], $result, 'output');
@@ -113,6 +115,7 @@ final class ToolRegistry
         }
 
         $this->assertInputValid($definition['input_schema'], $arguments, 'arguments');
+        $this->assertWithinRateLimit($definition, $trustedContext, 'execute');
 
         $result = $entry['provider']->execute($toolKey, $arguments, $trustedContext);
         $this->validator->assertValid($definition['output_schema'], $result, 'output');
@@ -152,6 +155,31 @@ final class ToolRegistry
         }
 
         return $this->registered = $registered;
+    }
+
+    /** @param array<string, mixed> $definition
+     *  @param array<string, mixed> $trustedContext
+     */
+    private function assertWithinRateLimit(array $definition, array $trustedContext, string $stage): void
+    {
+        $actor = $trustedContext['user'];
+        $workspace = $trustedContext['workspace'];
+        $limit = (int) $definition['rate_limit_per_minute'];
+        $key = implode(':', [
+            'lenya-ai-tool',
+            (int) $actor->getAuthIdentifier(),
+            (int) $workspace->getKey(),
+            (string) $definition['key'],
+            $stage,
+        ]);
+
+        if (RateLimiter::tooManyAttempts($key, $limit)) {
+            throw ValidationException::withMessages([
+                'tool_key' => 'تعداد فراخوانی این ابزار در بازه زمانی اخیر به سقف مجاز رسیده است.',
+            ]);
+        }
+
+        RateLimiter::hit($key, 60);
     }
 
     /** @param array<string, mixed> $schema

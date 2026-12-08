@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('status', 20)->index();
             $table->char('idempotency_key_hash', 64);
             $table->char('fields_hash', 64);
+            $table->char('initial_fields_hash', 64);
             $table->longText('draft_data');
             $table->uuid('action_public_id')->nullable();
             $table->char('snapshot_hash', 64)->nullable();

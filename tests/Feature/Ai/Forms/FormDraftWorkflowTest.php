@@ -100,6 +100,31 @@ class FormDraftWorkflowTest extends TestCase
     }
 
     /** @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: array<string, mixed>} */
+
+    public function test_replaying_create_idempotency_after_draft_edit_returns_the_same_draft(): void
+    {
+        [, , , $context] = $this->createBusinessContext();
+        $drafts = app(FormDraftService::class);
+
+        $created = $drafts->create(
+            'workspace.branch.create',
+            ['name' => 'شعبه ثابت'],
+            'form-idempotency-0003',
+            $context,
+        );
+        $drafts->update($created->public_id, ['code' => 'AI-FORM-003'], $context);
+
+        $replayed = $drafts->create(
+            'workspace.branch.create',
+            ['name' => 'شعبه ثابت'],
+            'form-idempotency-0003',
+            $context,
+        );
+
+        $this->assertSame($created->public_id, $replayed->public_id);
+        $this->assertSame('AI-FORM-003', $replayed->draft_data['code']);
+    }
+
     private function createBusinessContext(): array
     {
         $owner = User::factory()->create();

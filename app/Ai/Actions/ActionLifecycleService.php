@@ -231,6 +231,9 @@ final class ActionLifecycleService
                     ->lockForUpdate()
                     ->firstOrFail();
 
+                $definition = $this->tools->definition($action->tool_key);
+                $this->permissions->assertCanUse($definition, $trustedContext);
+
                 if ($action->status === 'completed') {
                     return $action;
                 }
@@ -256,7 +259,6 @@ final class ActionLifecycleService
                     ]);
                 }
 
-                $definition = $this->tools->definition($action->tool_key);
                 $freshPreview = $this->tools->preview(
                     $action->tool_key,
                     $action->arguments,
@@ -330,6 +332,51 @@ final class ActionLifecycleService
 
             throw $exception;
         }
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    public function cancel(string $publicId, array $trustedContext): AiActionRun
+    {
+        [$actor, $tenant, $workspace] = $this->trustedScope($trustedContext);
+
+        return DB::transaction(function () use (
+            $publicId,
+            $actor,
+            $tenant,
+            $workspace,
+            $trustedContext,
+        ): AiActionRun {
+            $action = $this->actionQuery($actor, $tenant, $workspace)
+                ->where('public_id', $publicId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $definition = $this->tools->definition($action->tool_key);
+            $this->permissions->assertCanUse($definition, $trustedContext);
+
+            if ($action->status === 'cancelled') {
+                return $action;
+            }
+
+            if (! in_array($action->status, ['pending_approval', 'approved', 'failed'], true)) {
+                throw ValidationException::withMessages([
+                    'action' => 'This action can no longer be cancelled.',
+                ]);
+            }
+
+            $previousStatus = $action->status;
+            $action->forceFill([
+                'status' => 'cancelled',
+                'approved_snapshot_hash' => null,
+                'approval_expires_at' => null,
+            ])->save();
+
+            $this->recordEvent($action, $actor, 'action.cancelled', [
+                'previous_status' => $previousStatus,
+            ]);
+
+            return $action;
+        }, 3);
     }
 
     /** @param array<string, mixed> $trustedContext */

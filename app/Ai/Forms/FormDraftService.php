@@ -43,6 +43,12 @@ final class FormDraftService
         [$actor, $tenant, $workspace] = $this->trustedScope($trustedContext);
         $definition = $this->authorizedForm($formKey, $trustedContext);
 
+        if (strlen($idempotencyKey) < 16 || strlen($idempotencyKey) > 128) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'The idempotency key must contain between 16 and 128 characters.',
+            ]);
+        }
+
         $this->validatePartialFields($definition, $fields);
         $idempotencyHash = hash_hmac('sha256', $idempotencyKey, (string) config('app.key'));
         $fieldsHash = hash('sha256', $this->canonicalJson($fields));
@@ -78,6 +84,7 @@ final class FormDraftService
                     'status' => 'draft',
                     'idempotency_key_hash' => $idempotencyHash,
                     'fields_hash' => $fieldsHash,
+                    'initial_fields_hash' => $fieldsHash,
                     'draft_data' => $fields,
                     'expires_at' => now()->addHours(self::DRAFT_TTL_HOURS),
                 ]);
@@ -334,7 +341,7 @@ final class FormDraftService
         string $fieldsHash,
     ): void {
         if ($existing->form_key !== $formKey
-            || ! hash_equals($existing->fields_hash, $fieldsHash)) {
+            || ! hash_equals($existing->initial_fields_hash, $fieldsHash)) {
             throw ValidationException::withMessages([
                 'idempotency_key' => 'This idempotency key has already been used for a different form draft.',
             ]);

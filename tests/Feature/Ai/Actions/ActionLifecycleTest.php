@@ -161,6 +161,48 @@ class ActionLifecycleTest extends TestCase
     }
 
     /** @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: array<string, mixed>} */
+
+    public function test_revoked_workspace_membership_blocks_approved_action_execution(): void
+    {
+        [$owner, , $workspace, $context] = $this->createBusinessContext();
+        $actions = app(ActionLifecycleService::class);
+        $preview = $actions->createPreview(
+            'workspace.branch.create',
+            ['name' => 'شعبه لغو دسترسی', 'code' => 'AI-REVOKED-001'],
+            'action-idempotency-0005',
+            $context,
+        );
+        $actions->approve($preview->public_id, $preview->snapshot_hash, $context);
+
+        $workspace->users()->detach($owner->getKey());
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
+    }
+
+    public function test_pending_action_can_be_cancelled_and_cannot_execute_afterwards(): void
+    {
+        [, , $workspace, $context] = $this->createBusinessContext();
+        $actions = app(ActionLifecycleService::class);
+        $preview = $actions->createPreview(
+            'workspace.branch.create',
+            ['name' => 'شعبه لغو شده', 'code' => 'AI-CANCEL-001'],
+            'action-idempotency-0006',
+            $context,
+        );
+
+        $cancelled = $actions->cancel($preview->public_id, $context);
+
+        $this->assertSame('cancelled', $cancelled->status);
+        $this->assertDatabaseHas('ai_action_events', [
+            'action_id' => $cancelled->getKey(),
+            'event_key' => 'action.cancelled',
+        ]);
+
+        $this->expectException(ValidationException::class);
+        $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
+    }
+
     private function createBusinessContext(): array
     {
         $owner = User::factory()->create();
