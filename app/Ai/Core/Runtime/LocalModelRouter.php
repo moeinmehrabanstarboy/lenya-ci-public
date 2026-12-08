@@ -11,8 +11,7 @@ class LocalModelRouter implements LocalModelRuntime
 
     public function __construct(
         private readonly RuntimeEndpointPolicy $endpointPolicy,
-    ) {
-    }
+    ) {}
 
     /**
      * @param  array<int, array{role: string, content: string}>  $messages
