@@ -9,6 +9,7 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -19,6 +20,13 @@ class AiApiErrorEnvelope
     {
         try {
             return $next($request);
+        } catch (TokenMismatchException) {
+            return AiApiResponse::failure(
+                $request,
+                'csrf_token_mismatch',
+                'نشست امنیتی منقضی یا نامعتبر است؛ صفحه را تازه‌سازی و دوباره تلاش کنید.',
+                419,
+            );
         } catch (AuthenticationException) {
             return AiApiResponse::failure(
                 $request,
