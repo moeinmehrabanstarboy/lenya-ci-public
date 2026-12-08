@@ -99,12 +99,15 @@ Keys are unique across providers and match `[A-Za-z][A-Za-z0-9._-]{0,127}`. The 
 | `AI_MAX_TOOL_DEFINITIONS` | `32` | Maximum registered tool definitions exposed to the model |
 | `AI_MAX_TOOL_DEFINITIONS_BYTES` | `24000` | Total encoded tool definition budget |
 | `AI_RUNTIME_CONNECT_TIMEOUT` | `3` | Connection timeout in seconds |
+| `AI_RUNTIME_HEALTH_TIMEOUT` | `2` | Health probe timeout in seconds |
+| `AI_RUNTIME_CONTEXT_TOKENS` | `8192` | Ollama `num_ctx`; tune against model and VRAM benchmarks |
 | `AI_RUNTIME_TIMEOUT` | `60` | Request timeout in seconds |
 | `AI_RUNTIME_MAX_TOKENS` | `1024` | Output token cap |
 | `AI_MAX_CONCURRENT_REQUESTS` | `200` | Distributed runtime semaphore slots |
 | `AI_RATE_LIMIT_PER_USER` | `30` | Per-user requests per minute |
 | `AI_RATE_LIMIT_GLOBAL` | `2400` | Global requests per minute |
 | `AI_CONCURRENCY_LOCK_TTL` | `180` | Distributed lock TTL, raised to exceed the configured Runtime timeout |
+| `AI_CACHE_STORE` | default | Shared lock-capable Laravel cache store for multi-node deployments |
 
 When no model is configured or the local service is unavailable, the API reports a stable unavailable error. It never falls back to a paid or public Provider.
 
