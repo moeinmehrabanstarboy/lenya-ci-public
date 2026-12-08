@@ -157,6 +157,7 @@ class ChatGateway
         AiMessage $assistantMessage,
     ): void {
         $requestId = (string) $request->getKey();
+        $startedAt = microtime(true);
         $answer = '';
 
         SseEmitter::emit('message.started', [
@@ -221,6 +222,15 @@ class ChatGateway
                 ])->save();
             });
 
+            Log::info('ai.request.completed', [
+                'request_id' => $requestId,
+                'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                'input_characters' => mb_strlen($userMessage->content, 'UTF-8'),
+                'output_characters' => mb_strlen($answer, 'UTF-8'),
+                'runtime_driver' => (string) config('ai.runtime.driver', 'ollama'),
+                'runtime_model' => (string) config('ai.runtime.model', ''),
+            ]);
+
             SseEmitter::emit('message.completed', [
                 'request_id' => $requestId,
                 'message' => [
@@ -231,6 +241,12 @@ class ChatGateway
                 ],
             ]);
         } catch (RuntimeUnavailableException $exception) {
+            Log::notice('ai.request.runtime_unavailable', [
+                'request_id' => $requestId,
+                'failure_code' => $exception->stableCode(),
+                'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+            ]);
+
             $this->completeAsFailed($request, $assistantMessage, $answer, $exception->stableCode());
 
             SseEmitter::emit('error', [
@@ -242,6 +258,7 @@ class ChatGateway
             Log::warning('ai.request.failed', [
                 'request_id' => $requestId,
                 'exception' => $exception::class,
+                'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
             ]);
 
             $this->completeAsFailed($request, $assistantMessage, $answer, 'generation_failed');
@@ -293,6 +310,11 @@ class ChatGateway
                 'completed_at' => now(),
             ])->save();
         });
+
+        Log::info('ai.request.cancelled', [
+            'request_id' => (string) $request->getKey(),
+            'partial_output_characters' => mb_strlen($partialAnswer, 'UTF-8'),
+        ]);
     }
 
     private function replay(AiRequest $request): Response
