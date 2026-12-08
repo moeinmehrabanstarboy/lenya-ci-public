@@ -417,6 +417,91 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
         );
     }
 
+    public function test_lifecycle_idempotency_is_stable_when_issue_time_is_generated_by_the_server(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $originalTaxId = 'A999220E1B9155CB1F18C7';
+        $originalId = $this->outbox($workspace, $owner, '98989898-9898-4898-8898-989898989898', 'accepted', [
+            'header' => ['taxid' => $originalTaxId, 'indatim' => '1796668200000'],
+            'body' => [['sstid' => '123', 'am' => '2', 'vra' => '9']],
+        ]);
+        DB::table('tax_invoice_outbox')->where('id', $originalId)->update([
+            'confirmed_at' => now(),
+            'provider_confirmation_reference_id' => '97979797-9797-4797-8797-979797979797',
+        ]);
+        $payload = [
+            'header' => [
+                'taxid' => 'B999220E1B9155CB1F18C7',
+                'irtaxid' => $originalTaxId,
+                'ins' => '2',
+            ],
+            'body' => [['sstid' => '123', 'am' => '2', 'vra' => '9']],
+        ];
+
+        $firstId = app(CreateTaxInvoiceLifecycleRevision::class)->execute(
+            $workspace,
+            $owner,
+            $originalId,
+            'correction',
+            $originalTaxId,
+            '98989898-9898-4898-8898-989898989899',
+            'lifecycle-idempotency-stable-0001',
+            $payload,
+        );
+
+        $this->travel(2)->seconds();
+
+        $secondId = app(CreateTaxInvoiceLifecycleRevision::class)->execute(
+            $workspace,
+            $owner,
+            $originalId,
+            'correction',
+            $originalTaxId,
+            '98989898-9898-4898-8898-989898989899',
+            'lifecycle-idempotency-stable-0001',
+            $payload,
+        );
+
+        $this->assertSame($firstId, $secondId);
+        $this->assertSame(1, DB::table('tax_invoice_outbox')
+            ->where('related_submission_id', $originalId)
+            ->where('idempotency_key', 'lifecycle-idempotency-stable-0001')
+            ->count());
+    }
+
+    public function test_full_return_is_rejected_and_must_use_cancellation(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $originalTaxId = 'C999220E1B9155CB1F18C7';
+        $originalId = $this->outbox($workspace, $owner, '98989898-9898-4898-8898-989898989897', 'accepted', [
+            'header' => ['taxid' => $originalTaxId, 'indatim' => '1796668200000'],
+            'body' => [['sstid' => '123', 'am' => '2', 'vra' => '9']],
+        ]);
+        DB::table('tax_invoice_outbox')->where('id', $originalId)->update([
+            'confirmed_at' => now(),
+            'provider_confirmation_reference_id' => '97979797-9797-4797-8797-979797979796',
+        ]);
+
+        $this->expectException(ValidationException::class);
+        app(CreateTaxInvoiceLifecycleRevision::class)->execute(
+            $workspace,
+            $owner,
+            $originalId,
+            'return',
+            $originalTaxId,
+            '98989898-9898-4898-8898-989898989896',
+            'lifecycle-full-return-0001',
+            [
+                'header' => [
+                    'taxid' => 'D999220E1B9155CB1F18C7',
+                    'irtaxid' => $originalTaxId,
+                    'ins' => '4',
+                ],
+                'body' => [['sstid' => '123', 'am' => '0', 'vra' => '9']],
+            ],
+        );
+    }
+
     public function test_receipt_rejects_a_trace_id_different_from_the_persisted_request(): void
     {
         [$owner, , $workspace] = $this->business();
