@@ -117,6 +117,15 @@ class AiConversationController extends Controller
             );
         }
 
+        if ($record->requests()->where('status', 'processing')->exists()) {
+            return AiApiResponse::failure(
+                $request,
+                'conversation_busy',
+                'تا پایان پردازش فعال نمی‌توان این مکالمه را حذف کرد.',
+                409,
+            );
+        }
+
         $record->delete();
 
         return AiApiResponse::success($request, ['deleted' => true]);
