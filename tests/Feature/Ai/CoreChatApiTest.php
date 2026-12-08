@@ -258,6 +258,33 @@ class CoreChatApiTest extends TestCase
         ]);
     }
 
+    public function test_conversation_cannot_be_deleted_while_a_request_is_processing(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        AiRequest::query()->create([
+            'conversation_id' => $conversation->getKey(),
+            'user_id' => $user->getKey(),
+            'client_request_id' => (string) Str::uuid(),
+            'status' => 'processing',
+            'started_at' => now(),
+        ]);
+
+        $this->deleteJson('/api/ai/v1/conversations/'.$conversation->getKey())
+            ->assertStatus(409)
+            ->assertJsonPath('errors.0.code', 'conversation_busy');
+
+        $this->assertDatabaseHas('ai_conversations', [
+            'id' => $conversation->getKey(),
+        ]);
+    }
+
     public function test_workspace_conversation_requires_an_active_workspace_context(): void
     {
         $user = User::factory()->create();
