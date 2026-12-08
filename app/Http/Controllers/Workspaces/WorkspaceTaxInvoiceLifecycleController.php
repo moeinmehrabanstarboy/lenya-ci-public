@@ -33,7 +33,7 @@ final class WorkspaceTaxInvoiceLifecycleController extends Controller
             'payload.header.taxid' => ['required', 'string', 'regex:/^[A-Fa-f0-9]{22}$/D'],
             'payload.header.irtaxid' => ['nullable', 'string', 'regex:/^[A-Fa-f0-9]{22}$/D'],
             'payload.header.ins' => ['nullable', 'in:2,3,4'],
-            'payload.body' => ['nullable', 'array', 'required_if:kind,correction,return', 'min:1'],
+            'payload.body' => ['exclude_if:kind,cancellation', 'required', 'array', 'min:1'],
         ]);
 
         $tenant = $currentTenant->require();
