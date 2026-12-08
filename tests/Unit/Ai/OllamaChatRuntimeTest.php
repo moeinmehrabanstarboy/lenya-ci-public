@@ -53,13 +53,11 @@ class OllamaChatRuntimeTest extends TestCase
             $chunks,
         ));
 
-        Http::assertSent(static fn (Request $request): bool =>
-            $request->method() === 'POST'
+        Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST'
             && $request->url() === 'http://127.0.0.1:11434/api/chat'
             && data_get($request->data(), 'model') === 'lenya-test-model'
             && data_get($request->data(), 'stream') === true
-            && data_get($request->data(), 'options.num_ctx') === 8192
-        );
+            && data_get($request->data(), 'options.num_ctx') === 8192);
     }
 
     public function test_ollama_tool_call_is_parsed_as_data_and_not_executed(): void
@@ -161,9 +159,7 @@ class OllamaChatRuntimeTest extends TestCase
         }
 
         Http::assertSentCount(1);
-        Http::assertSent(static fn (Request $request): bool =>
-            $request->url() === 'http://127.0.0.1:11434/api/chat'
-        );
+        Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://127.0.0.1:11434/api/chat');
     }
 
     public function test_stream_without_terminal_done_marker_is_rejected_after_eof(): void
