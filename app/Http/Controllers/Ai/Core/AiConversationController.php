@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Ai\Core;
 
 use App\Ai\Core\Gateway\ConversationAccess;
+use App\Ai\Core\Gateway\ConversationRuntimeGate;
 use App\Ai\Core\Http\AiApiResponse;
 use App\Http\Controllers\Controller;
 use App\Models\AiConversation;
@@ -12,7 +13,10 @@ use Illuminate\Support\Facades\Validator;
 
 class AiConversationController extends Controller
 {
-    public function __construct(private readonly ConversationAccess $access) {}
+    public function __construct(
+        private readonly ConversationAccess $access,
+        private readonly ConversationRuntimeGate $conversationGate,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -117,18 +121,33 @@ class AiConversationController extends Controller
             );
         }
 
-        if ($record->requests()->where('status', 'processing')->exists()) {
+        $lock = $this->conversationGate->acquire($record);
+
+        if (! $lock) {
             return AiApiResponse::failure(
                 $request,
                 'conversation_busy',
-                'تا پایان پردازش فعال نمی‌توان این مکالمه را حذف کرد.',
+                'این مکالمه در حال پردازش است و اکنون قابل حذف نیست.',
                 409,
             );
         }
 
-        $record->delete();
+        try {
+            if ($record->requests()->where('status', 'processing')->exists()) {
+                return AiApiResponse::failure(
+                    $request,
+                    'conversation_busy',
+                    'تا پایان پردازش فعال نمی‌توان این مکالمه را حذف کرد.',
+                    409,
+                );
+            }
 
-        return AiApiResponse::success($request, ['deleted' => true]);
+            $record->delete();
+
+            return AiApiResponse::success($request, ['deleted' => true]);
+        } finally {
+            $lock->release();
+        }
     }
 
     /** @return array<string, mixed> */
