@@ -2,7 +2,6 @@
 
 namespace App\Ai\Core\Gateway;
 
-use App\Ai\Core\Gateway\ConversationAccess;
 use App\Ai\Core\Http\AiApiResponse;
 use App\Ai\Core\Http\SseEmitter;
 use App\Ai\Core\Orchestration\Orchestrator;
