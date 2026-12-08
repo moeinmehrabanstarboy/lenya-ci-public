@@ -172,62 +172,72 @@ final class FormDraftService
     public function preview(string $publicId, array $trustedContext): array
     {
         [$actor, $tenant, $workspace] = $this->trustedScope($trustedContext);
-        $draft = $this->draftQuery($actor, $tenant, $workspace)
-            ->where('public_id', $publicId)
-            ->firstOrFail();
-        $definition = $this->authorizedForm($draft->form_key, $trustedContext);
 
-        if ($draft->status === 'previewed' && is_string($draft->action_public_id)) {
+        return DB::transaction(function () use (
+            $publicId,
+            $actor,
+            $tenant,
+            $workspace,
+            $trustedContext,
+        ): array {
+            $draft = $this->draftQuery($actor, $tenant, $workspace)
+                ->where('public_id', $publicId)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $definition = $this->authorizedForm($draft->form_key, $trustedContext);
+
+            if ($draft->status === 'previewed' && is_string($draft->action_public_id)) {
+                return [
+                    'draft' => $draft,
+                    'action' => $this->actions->find($draft->action_public_id, $trustedContext),
+                ];
+            }
+
+            if ($draft->status !== 'draft' || $draft->expires_at->isPast()) {
+                if ($draft->expires_at->isPast() && $draft->status === 'draft') {
+                    $draft->forceFill(['status' => 'expired'])->save();
+                }
+
+                throw ValidationException::withMessages([
+                    'draft' => 'This form draft has expired or is no longer available for preview.',
+                ]);
+            }
+
+            $missing = $this->missingFields($definition, $draft->draft_data ?? []);
+
+            if ($missing !== []) {
+                $errors = [];
+
+                foreach ($missing as $field) {
+                    $errors['fields.'.$field['key']] = 'این فیلد الزامی است.';
+                }
+
+                throw ValidationException::withMessages($errors);
+            }
+
+            $actionIdempotencyKey = hash_hmac(
+                'sha256',
+                'ai-form-preview:'.$draft->public_id,
+                (string) config('app.key'),
+            );
+            $action = $this->actions->createPreview(
+                $definition['tool_key'],
+                $draft->draft_data ?? [],
+                $actionIdempotencyKey,
+                $trustedContext,
+            );
+
+            $draft->forceFill([
+                'status' => 'previewed',
+                'action_public_id' => $action->public_id,
+                'snapshot_hash' => $action->snapshot_hash,
+            ])->save();
+
             return [
                 'draft' => $draft,
-                'action' => $this->actions->find($draft->action_public_id, $trustedContext),
+                'action' => $action,
             ];
-        }
-
-        if ($draft->status !== 'draft' || $draft->expires_at->isPast()) {
-            if ($draft->expires_at->isPast() && $draft->status === 'draft') {
-                $draft->forceFill(['status' => 'expired'])->save();
-            }
-
-            throw ValidationException::withMessages([
-                'draft' => 'This form draft has expired or is no longer available for preview.',
-            ]);
-        }
-
-        $missing = $this->missingFields($definition, $draft->draft_data ?? []);
-
-        if ($missing !== []) {
-            $errors = [];
-
-            foreach ($missing as $field) {
-                $errors['fields.'.$field['key']] = 'این فیلد الزامی است.';
-            }
-
-            throw ValidationException::withMessages($errors);
-        }
-
-        $actionIdempotencyKey = hash_hmac(
-            'sha256',
-            'ai-form-preview:'.$draft->public_id,
-            (string) config('app.key'),
-        );
-        $action = $this->actions->createPreview(
-            $definition['tool_key'],
-            $draft->draft_data ?? [],
-            $actionIdempotencyKey,
-            $trustedContext,
-        );
-
-        $draft->forceFill([
-            'status' => 'previewed',
-            'action_public_id' => $action->public_id,
-            'snapshot_hash' => $action->snapshot_hash,
-        ])->save();
-
-        return [
-            'draft' => $draft,
-            'action' => $action,
-        ];
+        }, 3);
     }
 
     /** @return array{0: User, 1: Tenant, 2: Workspace} */

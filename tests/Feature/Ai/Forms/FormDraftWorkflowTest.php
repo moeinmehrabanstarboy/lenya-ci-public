@@ -1,0 +1,134 @@
+<?php
+
+namespace Tests\Feature\Ai\Forms;
+
+use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\ActionLifecycleService;
+use App\Ai\Forms\FormDraftService;
+use App\Ai\Forms\FormRegistry;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class FormDraftWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private CurrentWorkspace $workspaceContext;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        app()->instance(CurrentTenant::class, new CurrentTenant);
+        $this->workspaceContext = new CurrentWorkspace;
+        app()->instance(CurrentWorkspace::class, $this->workspaceContext);
+        app()->register(ActionsServiceProvider::class);
+    }
+
+    public function test_form_draft_collects_missing_fields_and_never_executes_on_preview(): void
+    {
+        [, , $workspace, $context] = $this->createBusinessContext();
+        $drafts = app(FormDraftService::class);
+        $draft = $drafts->create(
+            'workspace.branch.create',
+            ['name' => 'شعبه فرم'],
+            'form-idempotency-0001',
+            $context,
+        );
+
+        $missing = $drafts->missingFieldsFor($draft, $context);
+        $this->assertSame('code', $missing[0]['key']);
+
+        $updated = $drafts->update(
+            $draft->public_id,
+            ['code' => 'AI-FORM-001'],
+            $context,
+        );
+        $this->assertSame('draft', $updated->status);
+
+        $preview = $drafts->preview($draft->public_id, $context);
+        $this->assertSame('previewed', $preview['draft']->status);
+        $this->assertSame('pending_approval', $preview['action']->status);
+        $this->assertSame(0, $workspace->branches()->count());
+
+        try {
+            $drafts->update($draft->public_id, ['name' => 'تغییر پس از Preview'], $context);
+            $this->fail('A previewed form draft must not be editable.');
+        } catch (ValidationException) {
+            $this->assertSame(0, $workspace->branches()->count());
+        }
+
+        $approved = app(ActionLifecycleService::class)->approve(
+            $preview['action']->public_id,
+            $preview['action']->snapshot_hash,
+            $context,
+        );
+        $this->assertSame('approved', $approved->status);
+    }
+
+    public function test_form_draft_rejects_unknown_fields_and_invalid_values(): void
+    {
+        [, , , $context] = $this->createBusinessContext();
+        $drafts = app(FormDraftService::class);
+
+        $this->expectException(ValidationException::class);
+        $drafts->create(
+            'workspace.branch.create',
+            [
+                'name' => 'نام معتبر',
+                'code' => 'INVALID CODE WITH SPACES',
+            ],
+            'form-idempotency-0002',
+            $context,
+        );
+    }
+
+    public function test_form_registry_only_exposes_forms_for_available_tools(): void
+    {
+        [, , , $context] = $this->createBusinessContext();
+
+        $forms = app(FormRegistry::class)->availableTo($context);
+
+        $this->assertContains('workspace.branch.create', array_column($forms, 'key'));
+    }
+
+    /** @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: array<string, mixed>} */
+    private function createBusinessContext(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری فرم AI'],
+            [
+                'name' => 'سازمان فرم AI',
+                'business_type' => 'retail',
+            ],
+        );
+        $this->workspaceContext->set($workspace);
+
+        return [
+            $owner,
+            $tenant,
+            $workspace,
+            [
+                'user' => $owner,
+                'tenant' => $tenant,
+                'workspace' => $workspace,
+                'request_id' => 'test-form-request',
+            ],
+        ];
+    }
+}

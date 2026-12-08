@@ -70,7 +70,7 @@ final class ActionLifecycleService
             ->first();
 
         if ($existing) {
-            $this->assertSameIdempotentRequest($existing, $toolKey, $argumentsHash);
+            $this->assertSameIdempotentRequest($existing, $toolKey, (string) $definition['version'], $argumentsHash);
 
             return $existing;
         }
@@ -134,7 +134,7 @@ final class ActionLifecycleService
                 throw $exception;
             }
 
-            $this->assertSameIdempotentRequest($existing, $toolKey, $argumentsHash);
+            $this->assertSameIdempotentRequest($existing, $toolKey, (string) $definition['version'], $argumentsHash);
 
             return $existing;
         }
@@ -369,9 +369,11 @@ final class ActionLifecycleService
     private function assertSameIdempotentRequest(
         AiActionRun $existing,
         string $toolKey,
+        string $toolVersion,
         string $argumentsHash,
     ): void {
         if ($existing->tool_key !== $toolKey
+            || $existing->tool_version !== $toolVersion
             || ! hash_equals($existing->arguments_hash, $argumentsHash)) {
             throw ValidationException::withMessages([
                 'idempotency_key' => 'This idempotency key has already been used for a different action.',

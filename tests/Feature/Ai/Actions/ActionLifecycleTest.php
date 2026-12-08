@@ -1,0 +1,195 @@
+<?php
+
+namespace Tests\Feature\Ai\Actions;
+
+use App\Ai\Actions\ActionLifecycleService;
+use App\Ai\Actions\ActionsServiceProvider;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class ActionLifecycleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private CurrentWorkspace $workspaceContext;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        app()->instance(CurrentTenant::class, new CurrentTenant);
+        $this->workspaceContext = new CurrentWorkspace;
+        app()->instance(CurrentWorkspace::class, $this->workspaceContext);
+        app()->register(ActionsServiceProvider::class);
+    }
+
+    public function test_write_tool_requires_explicit_approval_and_executes_idempotently(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+        $actions = app(ActionLifecycleService::class);
+        $arguments = [
+            'name' => 'شعبه هوشمند',
+            'code' => 'AI-BRANCH-001',
+            'city' => 'تهران',
+        ];
+
+        $preview = $actions->createPreview(
+            'workspace.branch.create',
+            $arguments,
+            'action-idempotency-0001',
+            $context,
+        );
+
+        $duplicatePreview = $actions->createPreview(
+            'workspace.branch.create',
+            $arguments,
+            'action-idempotency-0001',
+            $context,
+        );
+
+        $this->assertSame($preview->public_id, $duplicatePreview->public_id);
+        $this->assertSame('pending_approval', $preview->status);
+        $this->assertSame(0, $workspace->branches()->count());
+        $this->assertSame('شعبه هوشمند', $preview->preview['branch']['name']);
+        $this->assertSame('IR', $preview->preview['branch']['country_code']);
+
+        try {
+            $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
+            $this->fail('A pending action must not execute before explicit approval.');
+        } catch (ValidationException) {
+            $this->assertSame('pending_approval', $actions->find($preview->public_id, $context)->status);
+        }
+
+        $approved = $actions->approve($preview->public_id, $preview->snapshot_hash, $context);
+        $this->assertSame('approved', $approved->status);
+        $this->assertSame($owner->getKey(), $approved->approved_by_user_id);
+
+        $completed = $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
+        $again = $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame($completed->result, $again->result);
+        $this->assertSame(1, $workspace->branches()->count());
+        $this->assertDatabaseHas('branches', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'AI-BRANCH-001',
+            'name' => 'شعبه هوشمند',
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.branch.created',
+            'subject_id' => $completed->result['branch_id'],
+        ]);
+        $this->assertDatabaseCount('ai_action_events', 4);
+    }
+
+    public function test_approval_is_bound_to_the_exact_preview_snapshot(): void
+    {
+        [, , , $context] = $this->createBusinessContext();
+        $actions = app(ActionLifecycleService::class);
+        $preview = $actions->createPreview(
+            'workspace.branch.create',
+            ['name' => 'شعبه تست', 'code' => 'AI-BRANCH-002'],
+            'action-idempotency-0002',
+            $context,
+        );
+
+        try {
+            $actions->approve($preview->public_id, str_repeat('0', 64), $context);
+            $this->fail('An altered snapshot hash must not be approved.');
+        } catch (ValidationException) {
+            $this->assertSame('pending_approval', $actions->find($preview->public_id, $context)->status);
+        }
+    }
+
+    public function test_another_user_cannot_read_an_action_created_by_a_different_user(): void
+    {
+        [, $tenant, $workspace, $context] = $this->createBusinessContext();
+        $actions = app(ActionLifecycleService::class);
+        $preview = $actions->createPreview(
+            'workspace.branch.create',
+            ['name' => 'شعبه خصوصی', 'code' => 'AI-BRANCH-003'],
+            'action-idempotency-0003',
+            $context,
+        );
+
+        $otherUser = User::factory()->create();
+        $otherContext = [
+            'user' => $otherUser,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'request_id' => 'test-other-user',
+        ];
+
+        $this->expectException(ModelNotFoundException::class);
+        $actions->find($preview->public_id, $otherContext);
+    }
+
+    public function test_preview_exposes_the_existing_main_branch_that_would_be_replaced(): void
+    {
+        [$owner, , $workspace, $context] = $this->createBusinessContext();
+        app(\App\Services\Workspaces\CreateBranch::class)->execute(
+            $workspace,
+            $owner,
+            ['name' => 'شعبه اصلی فعلی', 'code' => 'AI-MAIN-001'],
+        );
+
+        $preview = app(ActionLifecycleService::class)->createPreview(
+            'workspace.branch.create',
+            [
+                'name' => 'شعبه اصلی جدید',
+                'code' => 'AI-MAIN-002',
+                'is_main' => true,
+            ],
+            'action-idempotency-0004',
+            $context,
+        );
+
+        $this->assertCount(1, $preview->preview['previous_main_branch']);
+        $this->assertSame('AI-MAIN-001', $preview->preview['previous_main_branch'][0]['code']);
+        $this->assertTrue($preview->preview['branch']['is_main']);
+    }
+
+    /** @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: array<string, mixed>} */
+    private function createBusinessContext(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری تست AI'],
+            [
+                'name' => 'سازمان تست AI',
+                'business_type' => 'retail',
+            ],
+        );
+        $this->workspaceContext->set($workspace);
+
+        return [
+            $owner,
+            $tenant,
+            $workspace,
+            [
+                'user' => $owner,
+                'tenant' => $tenant,
+                'workspace' => $workspace,
+                'request_id' => 'test-action-request',
+            ],
+        ];
+    }
+}
