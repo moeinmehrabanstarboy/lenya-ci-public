@@ -6,6 +6,11 @@ return [
     'max_response_chars' => (int) env('AI_MAX_RESPONSE_CHARS', 60000),
     'max_tool_preview_chars' => (int) env('AI_MAX_TOOL_PREVIEW_CHARS', 20000),
     'max_tool_arguments_chars' => (int) env('AI_MAX_TOOL_ARGUMENTS_CHARS', 12000),
+    'max_context_chars' => (int) env('AI_MAX_CONTEXT_CHARS', 16000),
+    'max_context_provider_chars' => (int) env('AI_MAX_CONTEXT_PROVIDER_CHARS', 8000),
+    'max_history_chars' => (int) env('AI_MAX_HISTORY_CHARS', 24000),
+    'max_tool_definitions' => (int) env('AI_MAX_TOOL_DEFINITIONS', 32),
+    'max_tool_definitions_chars' => (int) env('AI_MAX_TOOL_DEFINITIONS_CHARS', 24000),
 
     'rate_limit' => [
         'per_user_per_minute' => (int) env('AI_RATE_LIMIT_PER_USER', 30),
