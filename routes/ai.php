@@ -1,11 +1,12 @@
 <?php
 
+use App\Ai\Core\Http\Middleware\AiApiErrorEnvelope;
 use App\Ai\Core\Http\Middleware\AttachAiRequestId;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web'])->group(function (): void {
     Route::prefix('api/ai/v1')
-        ->middleware(['auth', 'throttle:ai-api', AttachAiRequestId::class])
+        ->middleware([AttachAiRequestId::class, AiApiErrorEnvelope::class, 'auth', 'throttle:ai-api'])
         ->group(function (): void {
             $coreRoutes = __DIR__.'/ai/core.php';
 
