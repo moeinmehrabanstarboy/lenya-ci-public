@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Ai;
 
+use App\Ai\Core\Gateway\ConversationRuntimeGate;
 use App\Ai\Core\Gateway\RequestCancellationRegistry;
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\RuntimeChunk;
@@ -255,6 +256,34 @@ class CoreChatApiTest extends TestCase
             'role' => 'assistant',
             'status' => 'completed',
             'content' => 'پاسخ آزمایشی لنیا',
+        ]);
+    }
+
+    public function test_conversation_cannot_be_deleted_while_its_runtime_lock_is_held(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $gate = app(ConversationRuntimeGate::class);
+        $lock = $gate->acquire($conversation);
+
+        $this->assertNotNull($lock);
+
+        try {
+            $this->deleteJson('/api/ai/v1/conversations/'.$conversation->getKey())
+                ->assertStatus(409)
+                ->assertJsonPath('errors.0.code', 'conversation_busy');
+        } finally {
+            $lock->release();
+        }
+
+        $this->assertDatabaseHas('ai_conversations', [
+            'id' => $conversation->getKey(),
         ]);
     }
 
