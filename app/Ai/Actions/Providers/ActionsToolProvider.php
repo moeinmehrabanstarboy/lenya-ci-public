@@ -124,7 +124,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                         'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
                     ],
                 ],
-                'output_schema' => [
+                'preview_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
                     'required' => [
@@ -177,6 +177,18 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                                 ],
                             ],
                         ],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['branch_id', 'name', 'code', 'status', 'is_main'],
+                    'properties' => [
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                        'name' => ['type' => 'string', 'maxLength' => 150],
+                        'code' => ['type' => 'string', 'maxLength' => 50],
+                        'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                        'is_main' => ['type' => 'boolean'],
                     ],
                 ],
             ],

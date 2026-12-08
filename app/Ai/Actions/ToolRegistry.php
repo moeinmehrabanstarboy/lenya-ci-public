@@ -98,7 +98,8 @@ final class ToolRegistry
         }
 
         $result = $entry['provider']->preview($toolKey, $arguments, $trustedContext);
-        $this->validator->assertValid($definition['output_schema'], $result, 'output');
+        $previewSchema = $definition['preview_schema'] ?? $definition['output_schema'];
+        $this->validator->assertValid($previewSchema, $result, 'preview');
 
         return $result;
     }
@@ -225,6 +226,7 @@ final class ToolRegistry
             || ! in_array($operation, ['read', 'write'], true)
             || ! is_array($definition['input_schema'] ?? null)
             || ! is_array($definition['output_schema'] ?? null)
+            || ($operation === 'write' && ! is_array($definition['preview_schema'] ?? null))
             || ! is_array($permissions)
             || $permissions === []
             || ! is_bool($definition['requires_approval'] ?? null)
