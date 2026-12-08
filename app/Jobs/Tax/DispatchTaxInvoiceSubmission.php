@@ -367,8 +367,8 @@ final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
             ->whereNotNull('provider_confirmation_reference_id')
             ->first();
 
-        if (! $parent || ($parent->lifecycle_kind ?? 'original') !== 'original') {
-            throw new RuntimeException('A lifecycle invoice can only be sent against its accepted, non-voided original invoice.');
+        if (! $parent || ($parent->lifecycle_kind ?? 'original') === 'cancellation') {
+            throw new RuntimeException('A lifecycle invoice can only be sent against an accepted, non-voided reference invoice.');
         }
 
         $parentJson = Crypt::decryptString((string) $parent->payload_ciphertext);
