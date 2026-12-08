@@ -32,6 +32,10 @@ final class MemoryService
                 ->where('tenant_id', $workspace->tenant_id)
                 ->where('workspace_id', $workspace->getKey());
 
+        if ($scope === 'workspace' && ! $this->access->canManage($user)) {
+            $query->where('sensitivity', 'normal');
+        }
+
         $items = $query->where('expires_at', '>', now())
             ->orderByDesc('updated_at')->limit(100)->get()
             ->map(fn (Model $memory): array => $this->present($memory, $scope))

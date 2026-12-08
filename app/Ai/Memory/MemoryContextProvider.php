@@ -44,8 +44,6 @@ final class MemoryContextProvider implements AiContextProvider
         $conversationScope = $trustedContext['conversation_scope'] ?? null;
         $privateItems = [];
 
-        // Private memories are never injected into a Workspace conversation.
-        // Core must explicitly classify the current conversation as private.
         if ($conversationScope === 'private') {
             $privateItems = AiPrivateMemory::query()
                 ->where('tenant_id', $tenantId)
@@ -62,10 +60,16 @@ final class MemoryContextProvider implements AiContextProvider
                 ])->all();
         }
 
-        $workspaceItems = AiWorkspaceMemory::query()
+        $workspaceQuery = AiWorkspaceMemory::query()
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
-            ->where('expires_at', '>', now())
+            ->where('expires_at', '>', now());
+
+        if (! $this->access->canManage($user)) {
+            $workspaceQuery->where('sensitivity', 'normal');
+        }
+
+        $workspaceItems = $workspaceQuery
             ->orderByDesc('updated_at')->limit(8)->get()
             ->map(fn (AiWorkspaceMemory $memory): array => [
                 'title' => $memory->title,

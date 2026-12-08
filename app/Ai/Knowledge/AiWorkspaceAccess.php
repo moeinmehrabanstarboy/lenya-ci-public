@@ -110,4 +110,15 @@ final class AiWorkspaceAccess
             return false;
         }
     }
+
+    public function canManage(User $user): bool
+    {
+        try {
+            $this->assertCanManage($user);
+
+            return true;
+        } catch (AuthorizationException) {
+            return false;
+        }
+    }
 }
