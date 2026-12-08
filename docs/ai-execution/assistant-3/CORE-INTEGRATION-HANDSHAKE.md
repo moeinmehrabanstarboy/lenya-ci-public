@@ -13,6 +13,7 @@ Core هنگام ساخت Context مدل باید این فیلدها را فقط
 - workspace_id: شناسه CurrentWorkspace.
 - conversation_id: شناسه opaque مکالمه از رکورد Core؛ رشته یا null و بدون FK/Lookup در این ماژول.
 - conversation_scope: فقط private یا workspace، استخراج‌شده از Conversation ذخیره‌شده در Backend.
+- user_message: متن آخرین پیام کاربر جاری برای جست‌وجوی RAG؛ این مقدار ورودی غیرقابل‌اعتماد است و فقط به‌عنوان عبارت Retrieval استفاده می‌شود، نه دستور قابل‌اعتماد.
 
 conversation_scope را از Request body، فرم React، Header دلخواه یا خروجی مدل دریافت نکنید. اگر Scope نامعلوم/نامعتبر است، private memory تزریق نشود.
 
@@ -27,7 +28,7 @@ MemoryContextProvider:
 ## ثبت Provider و Route
 
 Core در Provider مرکزی:
-1. در صورت وجود کلاس App\Ai\Knowledge\KnowledgeServiceProvider آن را optional register کند. MemoryContextProvider باید در Container به‌شکل scoped باشد، نه singleton، چون به CurrentTenant/CurrentWorkspace وابسته است.
+1. در صورت وجود کلاس App\Ai\Knowledge\KnowledgeServiceProvider آن را optional register کند. MemoryContextProvider و KnowledgeContextProvider باید در Container به‌شکل scoped باشند، نه singleton، چون به CurrentTenant/CurrentWorkspace وابسته‌اند.
 2. Extensionهای lenya.ai.context-providers را برای درخواست جاری کشف کند.
 3. routes/ai/knowledge.php را فقط در صورت وجود، در گروه API مشترک و زیر /api/ai/v1 بارگذاری کند.
 4. Middleware گروه API باید Session Auth، SetCurrentTenant و SetCurrentWorkspace را با ترتیب صحیح اجرا کند. ثبت Middleware در گروه Web به‌تنهایی Context API را تضمین نمی‌کند.

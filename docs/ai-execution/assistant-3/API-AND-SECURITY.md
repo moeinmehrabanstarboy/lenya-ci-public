@@ -95,3 +95,8 @@ data=null، meta.request_id و errors شامل code/message/details اختیار
 php artisan ai:knowledge-prune-expired
 
 اجرای دستور idempotent است؛ Sourceهای در وضعیت deleting که حذف فایل آن‌ها قبلاً شکست خورده در اجرای بعدی دوباره پردازش می‌شوند.
+
+
+## تزریق خودکار RAG به Context مدل
+
+KnowledgeContextProvider به Tag برابر lenya.ai.context-providers ثبت می‌شود. در هر مکالمه workspace، اگر Core مقدار user_message را از محتوای پیام جاری فراهم کند، Provider حداکثر سه نتیجه مرتبط را به شکل knowledge_context و همراه با source/checksum/chunk attribution ارائه می‌کند. در مکالمه private، Scope نامعلوم یا پیام خالی هیچ Knowledge Workspace تزریق نمی‌شود. مقدار user_message صرفاً عبارت جست‌وجو است و trust level آن افزایش نمی‌یابد.

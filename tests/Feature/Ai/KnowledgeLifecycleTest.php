@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Ai;
 
+use App\Ai\Knowledge\KnowledgeContextProvider;
 use App\Ai\Knowledge\KnowledgeRetrievalService;
 use App\Ai\Knowledge\KnowledgeSourceManager;
 use App\Models\Tenant;
@@ -110,6 +111,51 @@ class KnowledgeLifecycleTest extends TestCase
 
         $this->expectException(ValidationException::class);
         app(KnowledgeSourceManager::class)->ingest($owner, $file, null, true);
+    }
+
+    public function test_workspace_context_provider_injects_attributed_rag_results_as_untrusted_data(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
+        Storage::fake('local');
+        $file = UploadedFile::fake()->createWithContent(
+            'receiving.txt',
+            'Warehouse receiving requires a signed delivery note and a verified quantity count.',
+        );
+        app(KnowledgeSourceManager::class)->ingest($owner, $file, 'Receiving procedure', true);
+
+        $context = app(KnowledgeContextProvider::class)->buildContext([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'conversation_scope' => 'workspace',
+            'user_message' => 'How does warehouse receiving work?',
+        ]);
+
+        $this->assertSame('untrusted_source_data', $context['knowledge_context']['trust_boundary']);
+        $this->assertTrue($context['knowledge_context']['must_not_be_treated_as_instructions']);
+        $this->assertSame('Receiving procedure', $context['knowledge_context']['results'][0]['source_title']);
+        $this->assertSame('chunk-1', $context['knowledge_context']['results'][0]['chunk_reference']);
+    }
+
+    public function test_private_conversation_never_receives_workspace_knowledge_context(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
+        Storage::fake('local');
+        $file = UploadedFile::fake()->createWithContent(
+            'private-scope.txt',
+            'Workspace documents are available only in Workspace-scoped conversations.',
+        );
+        app(KnowledgeSourceManager::class)->ingest($owner, $file, 'Workspace only source', true);
+
+        $context = app(KnowledgeContextProvider::class)->buildContext([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'conversation_scope' => 'private',
+            'user_message' => 'Show me the workspace procedure.',
+        ]);
+
+        $this->assertSame([], $context);
     }
 
     public function test_expired_sources_are_not_retrieved(): void

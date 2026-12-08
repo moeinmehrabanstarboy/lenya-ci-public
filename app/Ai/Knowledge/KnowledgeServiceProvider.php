@@ -17,11 +17,15 @@ class KnowledgeServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(MemoryContextProvider::class);
+        $this->app->scoped(KnowledgeContextProvider::class);
     }
 
     public function boot(): void
     {
-        $this->app->tag([MemoryContextProvider::class], 'lenya.ai.context-providers');
+        $this->app->tag(
+            [MemoryContextProvider::class, KnowledgeContextProvider::class],
+            'lenya.ai.context-providers',
+        );
         $this->commands([PruneExpiredAiKnowledge::class]);
 
         $this->app->afterResolving(Handler::class, function (Handler $handler): void {
