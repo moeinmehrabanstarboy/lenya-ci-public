@@ -39,9 +39,12 @@ class ChatGateway
         string $content,
         string $clientRequestId,
     ): Response {
-        $tenantContext = $this->currentTenant->get();
+        $isWorkspaceConversation = $conversation->scope === 'workspace';
+        $tenantContext = $isWorkspaceConversation ? $this->currentTenant->get() : null;
         $activeTenantId = $tenantContext ? (int) $tenantContext->getKey() : null;
-        $activeWorkspace = $this->access->currentWorkspaceFor($user);
+        $activeWorkspace = $isWorkspaceConversation
+            ? $this->access->currentWorkspaceFor($user)
+            : null;
         $activeWorkspaceId = $activeWorkspace ? (int) $activeWorkspace->getKey() : null;
 
         $existing = $this->findExisting($user, $conversation, $clientRequestId);
