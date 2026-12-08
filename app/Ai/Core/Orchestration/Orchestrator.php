@@ -44,10 +44,37 @@ class Orchestrator
 
         // Provider context is untrusted reference data; authority-bearing server context stays server-side.
         $extensionContext = $this->extensions->context($trustedContext);
+        $promptContext = $extensionContext;
+
+        foreach ($promptContext as &$providerContext) {
+            if (! is_array($providerContext)) {
+                continue;
+            }
+
+            $knowledge = $providerContext['knowledge_context'] ?? null;
+
+            if (is_array($knowledge) && is_array($knowledge['results'] ?? null)) {
+                foreach ($knowledge['results'] as &$result) {
+                    if (is_array($result)) {
+                        unset($result['source_id'], $result['chunk_id']);
+                    }
+                }
+
+                unset($result);
+                $providerContext['knowledge_context'] = $knowledge;
+            }
+
+            if (is_array($providerContext['memory_context'] ?? null)) {
+                unset($providerContext['memory_context']['conversation_id']);
+            }
+        }
+
+        unset($providerContext);
+
         $messages = $this->promptComposer->compose(
             $history,
             $currentMessage->content,
-            $extensionContext,
+            $promptContext,
         );
 
         // Workspace Knowledge results become trusted-provenance Citation events.
