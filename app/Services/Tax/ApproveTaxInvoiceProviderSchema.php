@@ -329,17 +329,34 @@ final class ApproveTaxInvoiceProviderSchema
             ->whereNotNull('provider_confirmation_reference_id')
             ->first();
 
-        $parentTaxId = $parent === null ? null : DB::table('tax_invoice_outbox')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('id', $parent->id)
-            ->value('provider_tax_id');
+        $parentTaxId = is_object($parent) ? (string) ($parent->provider_tax_id ?? '') : '';
+        $parentTin = null;
+
+        if ($parent) {
+            $parentJson = Crypt::decryptString((string) $parent->payload_ciphertext);
+
+            if (! hash_equals((string) $parent->payload_hash, hash('sha256', $parentJson))) {
+                throw new RuntimeException('The accepted parent invoice snapshot failed its integrity check.');
+            }
+
+            $parentSnapshot = json_decode($parentJson, true, 512, JSON_THROW_ON_ERROR);
+            $parentInvoice = $parentSnapshot['provider_invoice'] ?? $parentSnapshot;
+            $parentTin = $parentInvoice['header']['tins'] ?? null;
+
+            if (! is_string($parentInvoice['header']['taxid'] ?? null)
+                || ! hash_equals($parentTaxId, strtoupper($parentInvoice['header']['taxid']))) {
+                throw new RuntimeException('The accepted parent tax ID does not match its reserved outbox identifier.');
+            }
+        }
 
         if (! $parent
             || ($parent->lifecycle_kind ?? 'original') === 'cancellation'
             || $subject === null
             || (string) ($invoice['header']['ins'] ?? '') !== $subject
             || ! is_string($parentTaxId)
+            || ! is_string($parentTin)
+            || ! is_string($invoice['header']['tins'] ?? null)
+            || ! hash_equals(trim($parentTin), trim($invoice['header']['tins']))
             || ! is_string($invoice['header']['irtaxid'] ?? null)
             || ! hash_equals($parentTaxId, strtoupper($invoice['header']['irtaxid']))
             || ! is_string($invoice['header']['taxid'] ?? null)
