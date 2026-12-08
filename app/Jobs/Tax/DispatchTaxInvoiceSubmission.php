@@ -130,7 +130,7 @@ final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
             $invoice = $snapshot['provider_invoice'] ?? null;
 
             if ($transportProtocolVersion !== 'RC_TICS.IS_V1.1'
-                || ($snapshot['provenance']['official_schema_verified'] ?? false) !== true
+                || ($snapshot['provenance']['operator_schema_review_attested'] ?? false) !== true
                 || $storedInvoiceSchemaVersion !== $invoiceSchemaVersion
                 || ! is_array($invoice)
                 || ! is_array($invoice['header'] ?? null)
