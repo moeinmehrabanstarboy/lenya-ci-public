@@ -57,6 +57,17 @@ class OpenSslPkcs11TaxCredentialKeyProviderTest extends TestCase
         self::assertFalse((new OpenSslPkcs11TaxCredentialKeyProvider($commands))->isAvailable());
     }
 
+    public function test_provider_rejects_an_inactive_pkcs11_section_even_when_the_default_provider_is_active(): void
+    {
+        $this->configureProvider();
+        $commands = Mockery::mock(OpenSslCommandExecutor::class);
+        $commands->shouldReceive('execute')
+            ->once()
+            ->andReturn("Providers:\\n  default\\n    name: OpenSSL Default Provider\\n    status: active\\n  pkcs11\\n    name: PKCS#11 Provider\\n    status: inactive\\n");
+
+        self::assertFalse((new OpenSslPkcs11TaxCredentialKeyProvider($commands))->isAvailable());
+    }
+
     public function test_signing_uses_pkcs1_v1_5_sha256_and_returns_base64_without_exposing_message_in_arguments(): void
     {
         $this->configureProvider();
