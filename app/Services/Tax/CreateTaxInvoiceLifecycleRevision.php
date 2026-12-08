@@ -4,12 +4,14 @@ namespace App\Services\Tax;
 
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Throwable;
 
 final class CreateTaxInvoiceLifecycleRevision
 {
@@ -19,12 +21,15 @@ final class CreateTaxInvoiceLifecycleRevision
         'return' => '4',
     ];
 
+    private const IMMUTABLE_HEADER_FIELDS = [
+        'inty', 'inp', 'tob', 'bid', 'tinb', 'bpc', 'bbc', 'bpn',
+    ];
+
     public function __construct(private readonly CurrentTenant $currentTenant) {}
 
     /**
-     * Create an immutable linked revision draft. It is never transmitted here.
-     * The caller must provide the full replacement invoice payload and the
-     * original taxid must match the accepted original invoice.
+     * Create an immutable linked revision draft. This method never transmits
+     * an invoice to the tax authority.
      */
     public function execute(
         Workspace $workspace,
@@ -36,99 +41,164 @@ final class CreateTaxInvoiceLifecycleRevision
         string $idempotencyKey,
         array $payload,
     ): int {
-        if (! isset(self::SUBJECTS[$kind]) || trim($originalTaxId) === '' || strlen($originalTaxId) > 64
+        if (! isset(self::SUBJECTS[$kind])
+            || preg_match('/^[A-Fa-f0-9]{22}$/D', trim($originalTaxId)) !== 1
             || ! Str::isUuid($invoiceUid)
             || preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
-            throw ValidationException::withMessages(['lifecycle' => 'نوع سند یا شناسه‌های صورتحساب معتبر نیستند.']);
+            throw ValidationException::withMessages([
+                'lifecycle' => 'نوع سند یا شناسه‌های صورتحساب معتبر نیستند.',
+            ]);
         }
 
         if (! is_array($payload['header'] ?? null)) {
-            throw ValidationException::withMessages(['payload' => 'ساختار Header صورتحساب معتبر نیست.']);
+            throw ValidationException::withMessages([
+                'payload' => 'ساختار Header صورتحساب معتبر نیست.',
+            ]);
         }
 
         $tenant = $this->currentTenant->require();
-        $snapshot = [
-            'snapshot_schema' => 'lenya.tax_invoice_lifecycle_revision.v1',
-            'provider_invoice' => $payload,
-            'provider_schema_version' => (string) config('tax.self_tsp.protocol_version', 'RC_TICS.IS_V1.1'),
-            'provenance' => [
-                'source' => 'accepted_original_invoice_lifecycle',
-                'official_schema_verified' => false,
-                'external_submission_performed' => false,
-            ],
-        ];
-        $json = json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if (strlen($json) > 1_000_000) {
-            throw ValidationException::withMessages(['payload' => 'حجم صورتحساب از حد مجاز بیشتر است.']);
-        }
-        $hash = hash('sha256', $json);
+        $requestFingerprint = $this->fingerprint([
+            'kind' => $kind,
+            'original_submission_id' => $originalSubmissionId,
+            'original_tax_id' => strtoupper(trim($originalTaxId)),
+            'invoice_uid' => strtolower($invoiceUid),
+            'payload' => $payload,
+        ]);
 
-        return DB::transaction(function () use ($tenant, $workspace, $actor, $originalSubmissionId, $kind, $originalTaxId, $invoiceUid, $idempotencyKey, $payload, $json, $hash): int {
-            $lockedWorkspace = Workspace::query()->where('tenant_id', $tenant->getKey())
-                ->whereKey($workspace->getKey())->lockForUpdate()->firstOrFail();
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $actor,
+            $originalSubmissionId,
+            $kind,
+            $originalTaxId,
+            $invoiceUid,
+            $idempotencyKey,
+            $payload,
+            $requestFingerprint,
+        ): int {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $original = DB::table('tax_invoice_outbox')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('id', $originalSubmissionId)->lockForUpdate()->first();
+                ->where('id', $originalSubmissionId)
+                ->lockForUpdate()
+                ->first();
 
-            if (! $original || $original->status !== 'accepted' || $original->confirmed_at === null
+            if (! $original
+                || $original->status !== 'accepted'
+                || $original->confirmed_at === null
                 || ($original->lifecycle_kind ?? 'original') !== 'original'
                 || $original->provider_confirmation_reference_id === null) {
-                throw new RuntimeException('A lifecycle revision requires a tax-accepted original invoice with a confirmation reference.');
+                throw new RuntimeException(
+                    'A lifecycle revision requires a tax-accepted original invoice with a confirmation reference.',
+                );
             }
 
             try {
                 $originalJson = Crypt::decryptString((string) $original->payload_ciphertext);
+
                 if (! hash_equals((string) $original->payload_hash, hash('sha256', $originalJson))) {
                     throw new RuntimeException('The stored original invoice snapshot hash is invalid.');
                 }
-                $originalPayload = json_decode($originalJson, true, 512, JSON_THROW_ON_ERROR);
-            } catch (\Throwable $exception) {
+
+                $originalSnapshot = json_decode($originalJson, true, 512, JSON_THROW_ON_ERROR);
+                $originalInvoice = $originalSnapshot['provider_invoice'] ?? $originalSnapshot;
+
+                if (! is_array($originalInvoice)
+                    || ! is_array($originalInvoice['header'] ?? null)
+                    || ! is_array($originalInvoice['body'] ?? null)
+                    || ! array_is_list($originalInvoice['body'])
+                    || $originalInvoice['body'] === []) {
+                    throw new RuntimeException('The accepted original invoice does not contain a complete provider invoice.');
+                }
+            } catch (Throwable $exception) {
                 throw new RuntimeException('The stored original invoice snapshot cannot be verified.', 0, $exception);
             }
 
-            $storedOriginalTaxId = $originalPayload['provider_invoice']['header']['taxid']
-                ?? $originalPayload['header']['taxid']
-                ?? $originalPayload['seller']['taxpayer_identifier']
-                ?? null;
+            $storedOriginalTaxId = $originalInvoice['header']['taxid'] ?? null;
 
-            if (! is_string($storedOriginalTaxId) || trim($storedOriginalTaxId) === '' || strlen(trim($storedOriginalTaxId)) > 64) {
-                throw new RuntimeException('The accepted original invoice does not contain a verifiable stored taxpayer identifier.');
+            if (! is_string($storedOriginalTaxId)
+                || preg_match('/^[A-Fa-f0-9]{22}$/D', $storedOriginalTaxId) !== 1
+                || ! hash_equals(strtoupper($storedOriginalTaxId), strtoupper(trim($originalTaxId)))) {
+                throw new RuntimeException('The accepted original invoice does not contain the supplied, verifiable 22-character taxid.');
             }
 
-            $storedOriginalTaxId = trim($storedOriginalTaxId);
-            $subject = self::SUBJECTS[$kind];
-            $referencedTaxId = $payload['header']['irtaxid'] ?? null;
-            $childTaxId = $payload['header']['taxid'] ?? null;
-
-            if (! hash_equals($storedOriginalTaxId, trim($originalTaxId))
-                || (string) ($payload['header']['ins'] ?? '') !== $subject
-                || ! is_string($referencedTaxId)
-                || ! hash_equals($storedOriginalTaxId, trim($referencedTaxId))
-                || ($childTaxId !== null && (! is_string($childTaxId) || ! hash_equals($storedOriginalTaxId, trim($childTaxId))))) {
-                throw ValidationException::withMessages([
-                    'payload.header.irtaxid' => 'شناسه مالیاتی سند اصلی باید با مقدار ثبت‌شده در Snapshot پذیرفته‌شده برابر باشد؛ نوع سند و شناسه مؤدی نیز باید سازگار باشند.',
-                ]);
-            }
-
-            $existing = DB::table('tax_invoice_outbox')->where('tenant_id', $tenant->getKey())
+            $existing = DB::table('tax_invoice_outbox')
+                ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+
             if ($existing) {
-                if (! hash_equals((string) $existing->payload_hash, $hash)
+                $existingJson = Crypt::decryptString((string) $existing->payload_ciphertext);
+                if (! hash_equals((string) $existing->payload_hash, hash('sha256', $existingJson))) {
+                    throw new RuntimeException('The stored lifecycle revision snapshot failed its integrity check.');
+                }
+
+                $existingSnapshot = json_decode($existingJson, true, 512, JSON_THROW_ON_ERROR);
+                $existingFingerprint = $existingSnapshot['provenance']['request_fingerprint'] ?? null;
+
+                if (! is_string($existingFingerprint)
+                    || ! hash_equals($existingFingerprint, $requestFingerprint)
                     || (string) $existing->invoice_uid !== $invoiceUid
                     || (int) ($existing->related_submission_id ?? 0) !== $originalSubmissionId
                     || (string) $existing->lifecycle_kind !== $kind) {
-                    throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتا قبلاً برای سند دیگری استفاده شده است.']);
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'شناسه یکتا قبلاً برای سند دیگری استفاده شده است.',
+                    ]);
                 }
 
                 return (int) $existing->id;
             }
 
-            if (DB::table('tax_invoice_outbox')->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $lockedWorkspace->getKey())->where('invoice_uid', $invoiceUid)->exists()) {
-                throw ValidationException::withMessages(['invoice_uid' => 'شناسه صورتحساب تکراری است.']);
+            $this->assertNoConflictingRevision($tenant->getKey(), $lockedWorkspace->getKey(), $originalSubmissionId, $kind);
+
+            $providerInvoice = $this->prepareInvoice(
+                $originalInvoice,
+                $payload,
+                $kind,
+                $storedOriginalTaxId,
+            );
+
+            if (DB::table('tax_invoice_outbox')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('invoice_uid', $invoiceUid)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'invoice_uid' => 'شناسه صورتحساب تکراری است.',
+                ]);
             }
+
+            $snapshot = [
+                'snapshot_schema' => 'lenya.tax_invoice_lifecycle_revision.v2',
+                'provider_invoice' => $providerInvoice,
+                'invoice_schema_version' => (string) config('tax.self_tsp.invoice_schema_version', 'RC_IITP.IS_V7.9'),
+                'provenance' => [
+                    'source' => 'accepted_original_invoice_lifecycle',
+                    'request_fingerprint' => $requestFingerprint,
+                    'official_schema_verified' => false,
+                    'external_submission_performed' => false,
+                ],
+                'related_submission_id' => $originalSubmissionId,
+            ];
+            $json = json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+            if (strlen($json) > 1_000_000) {
+                throw ValidationException::withMessages([
+                    'payload' => 'حجم صورتحساب از حد مجاز بیشتر است.',
+                ]);
+            }
+
+            $hash = hash('sha256', $json);
+            $subject = self::SUBJECTS[$kind];
 
             $id = (int) DB::table('tax_invoice_outbox')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
@@ -160,7 +230,7 @@ final class CreateTaxInvoiceLifecycleRevision
                 'from_status' => null,
                 'to_status' => 'awaiting_provider',
                 'response_code' => $subject,
-                'response_summary' => 'پیش‌نویس صورتحساب وابسته ایجاد شد؛ ارسال خارجی غیرفعال است.',
+                'response_summary' => 'پیش‌نویس صورتحساب وابسته با Snapshot مستقل و پیوند به سند پذیرفته‌شده ایجاد شد؛ ارسال خارجی غیرفعال است.',
                 'actor_user_id' => $actor->getKey(),
                 'occurred_at' => now(),
                 'created_at' => now(),
@@ -175,7 +245,7 @@ final class CreateTaxInvoiceLifecycleRevision
                 'from_status' => (string) $original->status,
                 'to_status' => (string) $original->status,
                 'response_code' => $subject,
-                'response_summary' => 'یک سند اصلاحی/ابطالی/برگشت به این صورتحساب پیوند خورد.',
+                'response_summary' => 'یک سند اصلاحی/ابطالی/برگشت معتبر به این صورتحساب پیوند خورد.',
                 'actor_user_id' => $actor->getKey(),
                 'occurred_at' => now(),
                 'created_at' => now(),
@@ -184,5 +254,257 @@ final class CreateTaxInvoiceLifecycleRevision
 
             return $id;
         }, 3);
+    }
+
+    private function prepareInvoice(array $originalInvoice, array $payload, string $kind, string $originalTaxId): array
+    {
+        $subject = self::SUBJECTS[$kind];
+        $header = array_replace($originalInvoice['header'], $payload['header']);
+
+        $childTaxId = $header['taxid'] ?? null;
+        $referenceTaxId = $payload['header']['irtaxid'] ?? $originalTaxId;
+        $requestedSubject = $payload['header']['ins'] ?? $subject;
+
+        if (! is_string($childTaxId)
+            || preg_match('/^[A-Fa-f0-9]{22}$/D', $childTaxId) !== 1
+            || hash_equals(strtoupper($originalTaxId), strtoupper($childTaxId))
+            || ! is_string($referenceTaxId)
+            || ! hash_equals(strtoupper($originalTaxId), strtoupper(trim($referenceTaxId)))
+            || (string) $requestedSubject !== $subject) {
+            throw ValidationException::withMessages([
+                'payload.header' => 'taxid سند جدید باید یک شناسهٔ ۲۲ رقمی hexadecimal و متفاوت از سند مرجع باشد؛ irtaxid و ins نیز باید درست باشند.',
+            ]);
+        }
+
+        foreach (self::IMMUTABLE_HEADER_FIELDS as $field) {
+            $originalValue = $originalInvoice['header'][$field] ?? null;
+            $providedValue = $payload['header'][$field] ?? $originalValue;
+
+            if ($originalValue !== null && (string) $providedValue !== (string) $originalValue) {
+                throw ValidationException::withMessages([
+                    'payload.header.'.$field => 'نوع/الگوی صورتحساب و اطلاعات خریدار در سند وابسته قابل تغییر نیست.',
+                ]);
+            }
+
+            $header[$field] = $originalValue;
+        }
+
+        $header['taxid'] = strtoupper($childTaxId);
+        $header['irtaxid'] = strtoupper($originalTaxId);
+        $header['ins'] = $subject;
+
+        if (! array_key_exists('indatim', $payload['header'])) {
+            $header['indatim'] = (string) now()->valueOf();
+        }
+
+        $issueTime = $header['indatim'] ?? null;
+        $originalIssueTime = $originalInvoice['header']['indatim'] ?? null;
+
+        if ((! is_string($issueTime) && ! is_int($issueTime))
+            || preg_match('/^[0-9]{13}$/D', (string) $issueTime) !== 1) {
+            throw ValidationException::withMessages([
+                'payload.header.indatim' => 'زمان صدور سند وابسته باید timestamp سیزده‌رقمی بر حسب میلی‌ثانیه باشد.',
+            ]);
+        }
+
+        if ($originalIssueTime !== null
+            && preg_match('/^[0-9]{13}$/D', (string) $originalIssueTime) === 1
+            && Decimal::compare((string) $issueTime, (string) $originalIssueTime) < 0) {
+            throw ValidationException::withMessages([
+                'payload.header.indatim' => 'تاریخ صدور سند وابسته نمی‌تواند از تاریخ سند مرجع قدیمی‌تر باشد.',
+            ]);
+        }
+
+        if ($kind === 'cancellation') {
+            $body = $originalInvoice['body'];
+        } else {
+            $body = $payload['body'] ?? null;
+
+            if (! is_array($body) || ! array_is_list($body) || $body === []) {
+                throw ValidationException::withMessages([
+                    'payload.body' => 'برای سند اصلاحی یا برگشت، ردیف‌های صورتحساب الزامی است.',
+                ]);
+            }
+
+            $this->assertRevisionLines($originalInvoice['body'], $body, $kind);
+        }
+
+        $result = [
+            'header' => $header,
+            'body' => $body,
+        ];
+
+        if ($kind === 'cancellation') {
+            $result['payments'] = $originalInvoice['payments'] ?? null;
+        } elseif (array_key_exists('payments', $payload)) {
+            $result['payments'] = $payload['payments'];
+        } elseif (array_key_exists('payments', $originalInvoice)) {
+            $result['payments'] = $originalInvoice['payments'];
+        }
+
+        if (array_key_exists('extension', $payload)) {
+            $result['extension'] = $payload['extension'];
+        } elseif (array_key_exists('extension', $originalInvoice)) {
+            $result['extension'] = $originalInvoice['extension'];
+        }
+
+        return $result;
+    }
+
+    private function assertRevisionLines(array $originalLines, array $revisionLines, string $kind): void
+    {
+        $index = static function (array $lines): array {
+            $indexed = [];
+
+            foreach ($lines as $line) {
+                if (! is_array($line) || ! is_string($line['sstid'] ?? null) || trim($line['sstid']) === '') {
+                    throw ValidationException::withMessages([
+                        'payload.body' => 'تمام ردیف‌ها باید شناسهٔ کالا/خدمت معتبر داشته باشند.',
+                    ]);
+                }
+
+                $key = trim($line['sstid']);
+
+                if (array_key_exists($key, $indexed)) {
+                    throw ValidationException::withMessages([
+                        'payload.body' => 'شناسهٔ کالا/خدمت تکراری در ردیف‌های سند وابسته مجاز نیست.',
+                    ]);
+                }
+
+                $indexed[$key] = $line;
+            }
+
+            return $indexed;
+        };
+
+        $original = $index($originalLines);
+        $revision = $index($revisionLines);
+
+        if (array_keys($original) !== array_keys($revision)) {
+            ksort($original);
+            ksort($revision);
+        }
+
+        if (array_keys($original) !== array_keys($revision)) {
+            throw ValidationException::withMessages([
+                'payload.body' => 'شناسهٔ کالا/خدمت و تعداد ردیف‌ها در سند وابسته باید با سند مرجع یکسان باشد.',
+            ]);
+        }
+
+        $quantityReduced = false;
+        $hasPositiveQuantity = false;
+
+        foreach ($original as $itemId => $originalLine) {
+            $revisionLine = $revision[$itemId];
+
+            if ((string) ($revisionLine['vra'] ?? '') !== (string) ($originalLine['vra'] ?? '')) {
+                throw ValidationException::withMessages([
+                    'payload.body' => 'شناسهٔ کالا/خدمت و نرخ مالیات بر ارزش افزوده در سند وابسته قابل تغییر نیست.',
+                ]);
+            }
+
+            if ($kind !== 'return') {
+                continue;
+            }
+
+            $originalQuantity = $originalLine['am'] ?? null;
+            $revisionQuantity = $revisionLine['am'] ?? null;
+
+            if ((! is_string($originalQuantity) && ! is_int($originalQuantity) && ! is_float($originalQuantity))
+                || (! is_string($revisionQuantity) && ! is_int($revisionQuantity) && ! is_float($revisionQuantity))) {
+                throw ValidationException::withMessages([
+                    'payload.body' => 'مقدار تعداد در سند برگشت باید برای همهٔ ردیف‌ها مشخص باشد.',
+                ]);
+            }
+
+            if (Decimal::compare($revisionQuantity, $originalQuantity) > 0) {
+                throw ValidationException::withMessages([
+                    'payload.body' => 'تعداد برگشتی هر ردیف نمی‌تواند از تعداد سند مرجع بیشتر باشد.',
+                ]);
+            }
+
+            $quantityReduced = $quantityReduced || Decimal::compare($revisionQuantity, $originalQuantity) < 0;
+            $hasPositiveQuantity = $hasPositiveQuantity || Decimal::compare($revisionQuantity, 0) > 0;
+        }
+
+        if ($kind === 'return' && ! $quantityReduced) {
+            throw ValidationException::withMessages([
+                'payload.body' => 'در سند برگشت باید تعداد حداقل یک ردیف کاهش یابد.',
+            ]);
+        }
+
+        if ($kind === 'return' && ! $hasPositiveQuantity) {
+            throw ValidationException::withMessages([
+                'payload.body' => 'برای برگشت کامل همهٔ اقلام باید از سند ابطالی استفاده شود.',
+            ]);
+        }
+    }
+
+    private function assertNoConflictingRevision(int|string $tenantId, int|string $workspaceId, int $originalSubmissionId, string $kind): void
+    {
+        $revisions = DB::table('tax_invoice_outbox')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('related_submission_id', $originalSubmissionId)
+            ->whereIn('status', [
+                'awaiting_provider',
+                'retry_scheduled',
+                'reconciliation_required',
+                'queued',
+                'submitted',
+                'accepted',
+            ]);
+
+        if ($kind === 'cancellation') {
+            if ($revisions->exists()) {
+                throw ValidationException::withMessages([
+                    'kind' => 'پس از ایجاد سند وابستهٔ فعال، ابطال مستقیم این صورتحساب مجاز نیست.',
+                ]);
+            }
+
+            return;
+        }
+
+        if ($revisions->where('lifecycle_kind', 'cancellation')->exists()) {
+            throw ValidationException::withMessages([
+                'kind' => 'صورتحسابی که سند ابطالی دارد، نمی‌تواند سند اصلاحی یا برگشت جدید دریافت کند.',
+            ]);
+        }
+
+        if ($revisions->whereIn('lifecycle_kind', ['correction', 'return'])->exists()) {
+            throw ValidationException::withMessages([
+                'kind' => 'برای این سند، یک اصلاحی یا برگشت فعال/پذیرفته‌شده وجود دارد؛ سند بعدی باید پس از تعیین تکلیف آن ایجاد شود.',
+            ]);
+        }
+    }
+
+    private function fingerprint(array $value): string
+    {
+        $canonical = $this->canonicalize($value);
+
+        return hash('sha256', json_encode(
+            $canonical,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+        ));
+    }
+
+    private function canonicalize(array $value): array
+    {
+        if (array_is_list($value)) {
+            return array_map(
+                fn (mixed $item): mixed => is_array($item) ? $this->canonicalize($item) : $item,
+                $value,
+            );
+        }
+
+        ksort($value);
+
+        foreach ($value as $key => $item) {
+            if (is_array($item)) {
+                $value[$key] = $this->canonicalize($item);
+            }
+        }
+
+        return $value;
     }
 }
