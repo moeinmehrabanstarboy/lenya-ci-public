@@ -10,6 +10,8 @@ use App\Models\Workspace;
 use App\Services\Audit\ListWorkspaceAuditEvents;
 use App\Services\Financial\BuildFinancialReport;
 use App\Services\Financial\ListWorkspaceBudgets;
+use App\Services\Manufacturing\ManufacturingService;
+use App\Services\Projects\ProjectAccountingService;
 use App\Services\Workspaces\BuildVerticalOperationalReport;
 use App\Services\Workspaces\CreateBranch;
 use App\Support\Tenancy\CurrentTenant;
@@ -30,6 +32,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         private readonly ListWorkspaceBudgets $workspaceBudgets,
         private readonly ListWorkspaceAuditEvents $workspaceAuditEvents,
         private readonly BuildVerticalOperationalReport $verticalReports,
+        private readonly ManufacturingService $manufacturing,
+        private readonly ProjectAccountingService $projects,
         private readonly CreateBranch $createBranch,
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
@@ -308,6 +312,103 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'projects.list.read',
+                'version' => '1.0.0',
+                'description' => 'Read the first page of projects visible to the active workspace member without exposing project financial values.',
+                'operation' => 'read',
+                'permissions' => ['projects.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 10,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'total', 'truncated', 'projects'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'projects' => [
+                            'type' => 'array',
+                            'maxItems' => 15,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'code', 'title', 'status', 'starts_on', 'ends_on', 'client_name', 'contractor_name'],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'code' => ['type' => 'string', 'maxLength' => 64],
+                                    'title' => ['type' => 'string', 'maxLength' => 180],
+                                    'status' => ['type' => 'string', 'maxLength' => 32],
+                                    'starts_on' => ['type' => 'string', 'maxLength' => 10],
+                                    'ends_on' => ['type' => 'string', 'maxLength' => 10],
+                                    'client_name' => ['type' => 'string', 'maxLength' => 180],
+                                    'contractor_name' => ['type' => 'string', 'maxLength' => 180],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'manufacturing.orders.read',
+                'version' => '1.0.0',
+                'description' => 'Read a bounded list of production orders visible to the active workspace member, using the existing manufacturing service and branch scope.',
+                'operation' => 'read',
+                'permissions' => ['manufacturing.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'as_of_date', 'total', 'truncated', 'orders'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'as_of_date' => ['type' => 'string', 'format' => 'date'],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'orders' => [
+                            'type' => 'array',
+                            'maxItems' => 10,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'order_number', 'product_name', 'planned_quantity', 'produced_quantity', 'status', 'schedule_status', 'warehouse_name'],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'order_number' => ['type' => 'string', 'maxLength' => 80],
+                                    'product_name' => ['type' => 'string', 'maxLength' => 180],
+                                    'planned_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                    'produced_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                    'status' => ['type' => 'string', 'maxLength' => 32],
+                                    'schedule_status' => ['type' => 'string', 'enum' => ['not_scheduled', 'late', 'early', 'on_time', 'overdue', 'on_track']],
+                                    'warehouse_name' => ['type' => 'string', 'maxLength' => 180],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'workspace.branch.create',
                 'version' => '1.0.0',
                 'description' => 'Prepare and, after explicit approval, create a branch in the active business workspace.',
@@ -415,6 +516,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'finance.budgets.read' => $this->previewWorkspaceBudgets($trustedContext),
             'workspace.audit.read' => $this->previewWorkspaceAudit($trustedContext),
             'vertical.report.read' => $this->previewVerticalReport($arguments, $trustedContext),
+            'projects.list.read' => $this->previewProjectList($trustedContext),
+            'manufacturing.orders.read' => $this->previewManufacturingOrders($trustedContext),
             'workspace.branch.create' => $this->previewBranchCreation($arguments, $trustedContext),
             default => throw new InvalidArgumentException('Unknown or unavailable tool.'),
         };
@@ -723,6 +826,65 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     'code' => (string) $previousMainBranch->code,
                 ]]
                 : [],
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewProjectList(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $data = $this->projects->pageData((int) $workspace->getKey(), $actor);
+        $paginator = $data['projects'];
+        $projects = $paginator->getCollection()->take(15)->map(static fn (object $project): array => [
+            'id' => (int) $project->id,
+            'code' => (string) $project->code,
+            'title' => (string) $project->title,
+            'status' => (string) $project->status,
+            'starts_on' => (string) ($project->starts_on ?? ''),
+            'ends_on' => (string) ($project->ends_on ?? ''),
+            'client_name' => (string) ($project->client_name ?? ''),
+            'contractor_name' => (string) ($project->contractor_name ?? ''),
+        ])->values()->all();
+
+        return [
+            'workspace_name' => (string) $data['workspace']['name'],
+            'total' => (int) $paginator->total(),
+            'truncated' => (int) $paginator->total() > count($projects),
+            'projects' => $projects,
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewManufacturingOrders(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $data = $this->manufacturing->pageData((int) $workspace->getKey(), $actor);
+        $paginator = $data['orders'];
+        $orders = $paginator->getCollection()->take(10)->map(static fn (object $order): array => [
+            'id' => (int) $order->id,
+            'order_number' => (string) $order->order_number,
+            'product_name' => (string) $order->product_name,
+            'planned_quantity' => (string) $order->planned_quantity,
+            'produced_quantity' => (string) $order->produced_quantity,
+            'status' => (string) $order->status,
+            'schedule_status' => (string) $order->schedule_status,
+            'warehouse_name' => (string) $order->warehouse_name,
+        ])->values()->all();
+
+        return [
+            'workspace_name' => (string) $data['workspace']['name'],
+            'as_of_date' => (string) $data['asOfDate'],
+            'total' => (int) $paginator->total(),
+            'truncated' => (int) $paginator->total() > count($orders),
+            'orders' => $orders,
         ];
     }
 
