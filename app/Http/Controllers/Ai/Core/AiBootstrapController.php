@@ -45,6 +45,19 @@ class AiBootstrapController extends Controller
                 'context_extensions' => $extensionCounts['context'],
                 'tool_extensions' => $extensionCounts['tools'],
                 'voice_extensions' => $extensionCounts['voice'],
+                'tool_definitions' => array_map(
+                    static fn (array $definition): array => [
+                        'key' => $definition['key'] ?? $definition['name'] ?? null,
+                        'description' => $definition['description'] ?? null,
+                        'parameters' => $definition['parameters'] ?? $definition['input_schema'] ?? null,
+                        'requires_approval' => (bool) ($definition['requires_approval'] ?? false),
+                    ],
+                    $extensions->toolDefinitions([
+                        'user_id' => (int) $request->user()->getKey(),
+                        'tenant_id' => $tenant->id(),
+                        'workspace_id' => $workspace->id(),
+                    ]),
+                ),
             ],
             'stream_events' => [
                 'message.started',
