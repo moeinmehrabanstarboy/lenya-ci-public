@@ -3767,7 +3767,7 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('id', $issueId)
             ->firstOrFail();
         $this->assertTrue((bool) $issue->allocation_history_complete);
-        $this->assertSame('0.1000', (string) $issue->scrap_quantity);
+        $this->assertSame('0.1000', Decimal::add('0.0000', (string) $issue->scrap_quantity));
 
         $allocations = DB::table('manufacturing_material_issue_reservation_allocations')
             ->where('tenant_id', $tenant->getKey())
@@ -4359,7 +4359,7 @@ class ManufacturingWorkflowTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame('direct_cost', $reversal->source_type);
-        $this->assertSame('5.0000', (string) $reversal->amount);
+        $this->assertSame('5.0000', Decimal::add('0.0000', (string) $reversal->amount));
         $this->assertNull($reversal->reversal_inventory_movement_id);
         $this->assertSame((int) $originalLink->credit_chart_account_id, (int) $reversalLink->debit_chart_account_id);
         $this->assertSame((int) $originalLink->debit_chart_account_id, (int) $reversalLink->credit_chart_account_id);
@@ -4386,12 +4386,12 @@ class ManufacturingWorkflowTest extends TestCase
             'ledger_entry_id' => $costEntry->ledger_entry_id,
             'amount' => '5.0000',
         ]);
-        $this->assertSame('2.0000', (string) DB::table('manufacturing_wip_entries')
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) DB::table('manufacturing_wip_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('production_order_id', $orderId)
             ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
-            ->value('balance'));
+            ->value('balance')));
     }
 
     public function test_legacy_material_issue_without_complete_allocation_history_is_not_reversible_or_exposed_in_order_projection(): void
