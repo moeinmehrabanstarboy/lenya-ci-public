@@ -23,6 +23,10 @@ An internal Lenya sales snapshot is not an official tax invoice and cannot be se
 
 The schema normalizer checks a versioned field inventory and basic structure only. It does **not** implement every invoice-pattern requirement, statutory tax calculation, tax rounding rule, item/service catalogue validation or legal compliance test. The operator attestation must not be used to represent that those automated checks have occurred.
 
+The stored provenance flag is `operator_schema_review_attested`: it records an owner/admin's explicit human review only. It is not a digital signature, regulator approval, legal certification, or proof that Lenya validated all statutory rules. Legacy snapshots are accepted only when both historical flags (`official_schema_verified` and `official_schema_verified_by_operator`) are present, because the latter records that the old flag came from the explicit operator action. New writes no longer use the misleading legacy name.
+
+The V1.1 canonicalizer follows the English-locale collation rule shown in the owner-supplied historical connection guide. It requires PHP's `intl` extension (`Collator`); enable `extension=intl` in the PHP configuration used by WAMP/CLI before running the tax worker or tests. The CI workflows enable `intl` explicitly. Without it, canonicalization fails closed rather than signing a different byte sequence.
+
 ## Separate issuance and transport versions
 
 The application deliberately separates:
