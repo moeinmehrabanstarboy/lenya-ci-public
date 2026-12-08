@@ -53,7 +53,7 @@ final class KnowledgeRetrievalService
         return $candidates
             ->map(function (AiKnowledgeChunk $chunk) use ($tokens): array {
                 $content = (string) $chunk->content;
-                $lower = mb_strtolower($content, 'UTF-8');
+                $lower = $this->search->normalize($content);
                 $score = 0;
 
                 foreach ($tokens as $token) {

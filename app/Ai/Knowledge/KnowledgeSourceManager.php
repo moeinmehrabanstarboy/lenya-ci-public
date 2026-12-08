@@ -48,8 +48,14 @@ final class KnowledgeSourceManager
             ]);
     }
 
-    public function ingest(User $user, UploadedFile $file, ?string $title = null): AiKnowledgeSource
+    public function ingest(User $user, UploadedFile $file, ?string $title = null, bool $consent = false): AiKnowledgeSource
     {
+        if (! $consent) {
+            throw ValidationException::withMessages([
+                'consent' => 'Explicit consent is required before ingesting a Workspace knowledge source.',
+            ]);
+        }
+
         $workspace = $this->access->assertCanManage($user);
         [$raw, $text, $mimeType, $extension] = $this->readSafeTextFile($file);
 

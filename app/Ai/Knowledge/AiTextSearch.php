@@ -4,16 +4,19 @@ namespace App\Ai\Knowledge;
 
 final class AiTextSearch
 {
-    /** @return list<string> */
-    public function tokens(string $text, int $limit = 8): array
+    public function normalize(string $text): string
     {
-        $normalized = str_replace(
+        return str_replace(
             ['ك', 'ي', 'ى', "\u{0640}", "\u{200C}", "\u{200D}"],
             ['ک', 'ی', 'ی', '', '', ''],
             mb_strtolower($text, 'UTF-8'),
         );
+    }
 
-        preg_match_all('/[\p{L}\p{N}]{2,}/u', $normalized, $matches);
+    /** @return list<string> */
+    public function tokens(string $text, int $limit = 8): array
+    {
+        preg_match_all('/[\p{L}\p{N}]{2,}/u', $this->normalize($text), $matches);
 
         return array_slice(array_values(array_unique($matches[0] ?? [])), 0, $limit);
     }
