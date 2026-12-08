@@ -290,7 +290,17 @@ class AiExtensionRegistry
     private function tagged(string $tag): array
     {
         try {
-            return app()->tagged($tag);
+            $services = app()->tagged($tag);
+
+            if (is_array($services)) {
+                return array_values($services);
+            }
+
+            if ($services instanceof \\Traversable) {
+                return iterator_to_array($services, false);
+            }
+
+            return [];
         } catch (Throwable) {
             return [];
         }
