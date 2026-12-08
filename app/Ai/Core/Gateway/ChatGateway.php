@@ -209,8 +209,8 @@ class ChatGateway
                 if ($chunk->type === 'event') {
                     if (in_array($chunk->eventName, ['extension.started', 'citation'], true)) {
                         SseEmitter::emit($chunk->eventName, array_merge(
-                            ['request_id' => $requestId],
                             $chunk->data,
+                            ['request_id' => $requestId],
                         ));
                     }
 
