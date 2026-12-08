@@ -128,16 +128,21 @@ final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
                 ?? $snapshot['provider_schema_version']
                 ?? null;
             $invoice = $snapshot['provider_invoice'] ?? null;
+            $provenance = $snapshot['provenance'] ?? [];
+            $operatorReviewAttested = ($provenance['operator_schema_review_attested'] ?? false) === true
+                // Preserve snapshots written before the attestation key was renamed; both legacy flags were set only by the explicit owner/admin action.
+                || (($provenance['official_schema_verified'] ?? false) === true
+                    && ($provenance['official_schema_verified_by_operator'] ?? false) === true);
 
             if ($transportProtocolVersion !== 'RC_TICS.IS_V1.1'
-                || ($snapshot['provenance']['operator_schema_review_attested'] ?? false) !== true
+                || ! $operatorReviewAttested
                 || $storedInvoiceSchemaVersion !== $invoiceSchemaVersion
                 || ! is_array($invoice)
                 || ! is_array($invoice['header'] ?? null)
                 || ! is_array($invoice['body'] ?? null)
                 || ! array_is_list($invoice['body'])
                 || $invoice['body'] === []) {
-                throw new RuntimeException('This internal snapshot has no explicitly verified provider invoice schema; dispatch was blocked.');
+                throw new RuntimeException('This internal snapshot has no explicit operator schema-review attestation; dispatch was blocked.');
             }
 
             $dispatchStage = 'profile_validation';
