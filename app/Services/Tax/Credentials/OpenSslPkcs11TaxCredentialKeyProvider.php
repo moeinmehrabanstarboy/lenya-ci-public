@@ -65,11 +65,25 @@ class OpenSslPkcs11TaxCredentialKeyProvider implements TaxCredentialKeyProvider
                 $provider,
             ]);
 
-            $this->availability = preg_match(
-                '/^\s{2}'.preg_quote($provider, '/').'\s*$/mi',
-                $output,
-            ) === 1
-                && preg_match('/^\s{4}status:\s*active\s*$/mi', $output) === 1;
+            $currentProvider = null;
+            $providerIsActive = false;
+
+            foreach (preg_split('/\\R/', $output) ?: [] as $line) {
+                if (preg_match('/^\\s{2}([A-Za-z0-9_-]+)\\s*$/D', $line, $matches) === 1) {
+                    $currentProvider = $matches[1];
+
+                    continue;
+                }
+
+                if ($currentProvider === $provider
+                    && preg_match('/^\\s{4}status:\\s*active\\s*$/D', $line) === 1) {
+                    $providerIsActive = true;
+
+                    break;
+                }
+            }
+
+            $this->availability = $providerIsActive;
         } catch (Throwable) {
             $this->availability = false;
         }
