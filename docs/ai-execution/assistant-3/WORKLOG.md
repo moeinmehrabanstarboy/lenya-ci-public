@@ -104,3 +104,19 @@
 - **Branch comparison:** 46 commits ahead / 203 behind `development`, diverged. No rebase/merge/cherry-pick.
 - **Progress:** 92% overall estimate; independent module validation is green, integration/QA across assistants remains open.
 - **NEXT_ACTION:** receive/verify Core-side user_message and Citation SSE/history/replay implementation; verify Assistant 4 UI and run E2E tests. Keep PR #81 Draft and do not merge.
+
+
+---
+
+## 2026-12-08 — Latest checkpoint: full MySQL verification on docs HEAD
+
+- **Latest code/test HEAD:** `9598d96d2c230af2500ffd79477cacd23a9259e9`.
+- **Latest verified docs checkpoint:** `7abaa965727834837827a9e481b0dd86898a1ef7` (status/worklog-only changes after code HEAD).
+- Dedicated Assistant 3 PR validation on latest checkpoint: [Run 48079515352 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48079515352); Memory 14/41, Knowledge 12/44, Navigation 1/92; 27 tests / 177 assertions; syntax/Pint and SQLite migration rollback/reapply PASS.
+- Full MySQL 8.4 suite on latest checkpoint: [Run 48079515288 — PASS](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48079515288); 937 passed, 1 skipped, 7,296 assertions; all migrations and rollback/reapply of latest three migrations PASS.
+- Full SQLite run on latest checkpoint: 700 tests, 5,406 assertions, 5 errors, 15 failures, 13 skipped. Errors/failures are in ProjectAccounting/Audit, Financial, Manufacturing, Operations outside Assistant 3 ownership; MySQL full suite passes.
+- Payment Gateway and Assistant 1 non-Moadian review PASS; Assistant 2 validation cancelled; Security Audit skipped.
+- Latest branch compare: 48 ahead / 203 behind development; no rebase/merge.
+- PR #81 remains open Draft; PR body updated to include the latest code validation and integration blockers.
+- Current completion estimate: 92%; independent module validated, cross-branch integration remains open.
+- NEXT_ACTION: complete Core trustedContext query + Citation event/storage/replay; validate Assistant 4 and run full E2E. Do not merge any branch.
