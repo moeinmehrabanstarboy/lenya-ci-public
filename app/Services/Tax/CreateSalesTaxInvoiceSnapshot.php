@@ -8,8 +8,8 @@ use App\Services\Subscriptions\EntitlementService;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -354,6 +354,7 @@ final class CreateSalesTaxInvoiceSnapshot
             );
         });
     }
+
     private function decryptProfileIdentifier(?string $ciphertext, string $label): ?string
     {
         if ($ciphertext === null || $ciphertext === '') {
@@ -362,11 +363,10 @@ final class CreateSalesTaxInvoiceSnapshot
 
         try {
             return Crypt::decryptString($ciphertext);
-        } catch (DecryptException $exception) {
+        } catch (DecryptException) {
             throw ValidationException::withMessages([
                 'tax_profile' => 'مقدار رمزنگاری‌شده '.$label.' قابل خواندن نیست؛ ساخت Snapshot متوقف شد.',
             ]);
         }
     }
-
 }
