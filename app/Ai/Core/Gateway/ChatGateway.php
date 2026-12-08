@@ -81,6 +81,9 @@ class ChatGateway
                     ->lockForUpdate()
                     ->firstOrFail();
 
+                // Re-check the active tenant/workspace membership after the conversation lock.
+                $this->access->findFor($user, $conversation->getKey());
+
                 $existingRequest = $this->findExisting($user, $conversation, $clientRequestId);
 
                 if ($existingRequest) {
