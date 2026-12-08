@@ -73,6 +73,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export PATH="$PWD/node_modules/.bin:$PATH"
 
           git fetch --no-tags origin development
           mapfile -t files < <(
