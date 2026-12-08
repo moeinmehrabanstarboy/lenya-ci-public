@@ -1053,7 +1053,7 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('production_order_id', $orderId)
-            ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
+            ->selectRaw("COALESCE(SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END), 0) as balance")
             ->value('balance')));
         $settledDetails = $service->orderDetails($workspace->getKey(), $orderId, $owner);
         $this->assertSame('0.0000', $settledDetails['wipBalance']);
