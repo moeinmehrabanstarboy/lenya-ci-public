@@ -247,6 +247,165 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
         $this->assertNull($attempt->next_retry_at);
     }
 
+    public function test_lifecycle_draft_backfills_tax_id_for_an_accepted_legacy_parent(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $originalTaxId = 'A111220E1B9155CB1F18C7';
+        $childTaxId = 'B111220E1B9155CB1F18C7';
+        $parentSnapshot = [
+            'snapshot_schema' => 'lenya.tax_invoice_provider.v1',
+            'provider_invoice' => [
+                'header' => [
+                    'taxid' => $originalTaxId,
+                    'tins' => '1234567890',
+                    'indatim' => '1796668200000',
+                    'inty' => '1',
+                    'inp' => '1',
+                    'ins' => '1',
+                    'tob' => '2',
+                ],
+                'body' => [[
+                    'sstid' => '1234567890123',
+                    'am' => '2',
+                    'mu' => 'H87',
+                    'fee' => '1000.00',
+                    'vra' => '0',
+                ]],
+            ],
+            'invoice_schema_version' => 'RC_IITP.IS_V7.9',
+            'provenance' => [
+                'official_schema_verified' => true,
+                'external_submission_performed' => true,
+            ],
+        ];
+        $parentId = $this->outbox(
+            $workspace,
+            $owner,
+            '31313131-3131-4131-8131-313131313131',
+            'accepted',
+            $parentSnapshot,
+        );
+        DB::table('tax_invoice_outbox')->where('id', $parentId)->update([
+            'confirmed_at' => now(),
+            'provider_confirmation_reference_id' => '41414141-4141-4141-8141-414141414141',
+            'provider_tax_id' => null,
+        ]);
+
+        $revisionId = app(CreateTaxInvoiceLifecycleRevision::class)->execute(
+            $workspace,
+            $owner,
+            $parentId,
+            'correction',
+            $originalTaxId,
+            '51515151-5151-4151-8151-515151515151',
+            'legacy-parent-correction-0001',
+            [
+                'header' => [
+                    'taxid' => $childTaxId,
+                    'irtaxid' => $originalTaxId,
+                    'ins' => '2',
+                    'indatim' => '1796668200001',
+                ],
+                'body' => [[
+                    'sstid' => '1234567890123',
+                    'am' => '2',
+                    'mu' => 'H87',
+                    'fee' => '1000.00',
+                    'vra' => '0',
+                ]],
+            ],
+        );
+
+        $parent = DB::table('tax_invoice_outbox')->where('id', $parentId)->first();
+        $revision = DB::table('tax_invoice_outbox')->where('id', $revisionId)->first();
+
+        $this->assertSame($originalTaxId, $parent->provider_tax_id);
+        $this->assertSame($childTaxId, $revision->provider_tax_id);
+        $this->assertSame(1, DB::table('tax_invoice_outbox_events')
+            ->where('submission_id', $parentId)
+            ->where('event_key', 'provider_tax_id_backfilled_from_accepted_invoice')
+            ->count());
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('subject_type', 'tax_invoice_outbox')
+            ->where('subject_id', $parentId)
+            ->where('event_key', 'tax_invoice.outbox.provider_tax_id_backfilled')
+            ->count());
+    }
+
+    public function test_lifecycle_draft_does_not_backfill_a_tax_id_already_reserved_by_another_invoice(): void
+    {
+        [$owner, , $workspace] = $this->business();
+        $originalTaxId = 'A222220E1B9155CB1F18C7';
+        $parentSnapshot = [
+            'provider_invoice' => [
+                'header' => [
+                    'taxid' => $originalTaxId,
+                    'tins' => '1234567890',
+                    'indatim' => '1796668200000',
+                    'ins' => '1',
+                    'inty' => '1',
+                    'inp' => '1',
+                    'tob' => '2',
+                ],
+                'body' => [[
+                    'sstid' => '1234567890123',
+                    'am' => '2',
+                    'fee' => '1000.00',
+                    'vra' => '0',
+                ]],
+            ],
+            'provenance' => [
+                'official_schema_verified' => true,
+                'external_submission_performed' => true,
+            ],
+        ];
+        $parentId = $this->outbox(
+            $workspace,
+            $owner,
+            '61616161-6161-4161-8161-616161616161',
+            'accepted',
+            $parentSnapshot,
+        );
+        $reservedId = $this->outbox(
+            $workspace,
+            $owner,
+            '71717171-7171-4171-8171-717171717171',
+        );
+        DB::table('tax_invoice_outbox')->where('id', $parentId)->update([
+            'confirmed_at' => now(),
+            'provider_confirmation_reference_id' => '81818181-8181-4181-8181-818181818181',
+        ]);
+        DB::table('tax_invoice_outbox')->where('id', $reservedId)->update([
+            'provider_tax_id' => $originalTaxId,
+        ]);
+
+        $this->expectException(ValidationException::class);
+
+        app(CreateTaxInvoiceLifecycleRevision::class)->execute(
+            $workspace,
+            $owner,
+            $parentId,
+            'correction',
+            $originalTaxId,
+            '91919191-9191-4191-8191-919191919191',
+            'legacy-parent-collision-0001',
+            [
+                'header' => [
+                    'taxid' => 'A333220E1B9155CB1F18C7',
+                    'irtaxid' => $originalTaxId,
+                    'ins' => '2',
+                    'indatim' => '1796668200001',
+                ],
+                'body' => [[
+                    'sstid' => '1234567890123',
+                    'am' => '2',
+                    'fee' => '1000.00',
+                    'vra' => '0',
+                ]],
+            ],
+        );
+    }
+
     public function test_lifecycle_revision_requires_accepted_original_and_links_new_tax_id(): void
     {
         [$owner, , $workspace] = $this->business();
