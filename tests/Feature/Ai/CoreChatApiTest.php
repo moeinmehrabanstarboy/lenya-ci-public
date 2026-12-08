@@ -296,6 +296,42 @@ class CoreChatApiTest extends TestCase
         ]);
     }
 
+    public function test_unavailable_distributed_lock_backend_fails_closed_and_releases_conversation_lock(): void
+    {
+        config(['ai.concurrency.cache_store' => 'array']);
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $brokenGate = new class extends RuntimeConcurrencyGate
+        {
+            public function acquire(): ?\Illuminate\Contracts\Cache\Lock
+            {
+                throw new \RuntimeException('Lock backend unavailable');
+            }
+        };
+
+        $this->app->instance(RuntimeConcurrencyGate::class, $brokenGate);
+
+        $this->postJson('/api/ai/v1/conversations/'.$conversation->getKey().'/messages', [
+            'content' => 'درخواست تست',
+            'client_request_id' => (string) Str::uuid(),
+        ])->assertStatus(503)
+            ->assertJsonPath('errors.0.code', 'capacity_backend_unavailable');
+
+        $lock = app(ConversationRuntimeGate::class)->acquire($conversation);
+
+        $this->assertNotNull($lock);
+        $lock->release();
+
+        $this->assertSame(0, AiRequest::query()->count());
+    }
+
     public function test_conversation_cannot_be_deleted_while_its_runtime_lock_is_held(): void
     {
         $user = User::factory()->create();
