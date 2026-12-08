@@ -28,11 +28,17 @@ final class ActionsContextFactory
             throw new AuthorizationException('An authenticated user in the active tenant and workspace is required.');
         }
 
+        $requestId = $request->attributes->get('ai_request_id');
+        if (! is_string($requestId) || trim($requestId) === '') {
+            $requestId = (string) Str::uuid();
+            $request->attributes->set('ai_request_id', $requestId);
+        }
+
         return [
             'user' => $actor,
             'tenant' => $tenant,
             'workspace' => $workspace,
-            'request_id' => (string) Str::uuid(),
+            'request_id' => $requestId,
         ];
     }
 }

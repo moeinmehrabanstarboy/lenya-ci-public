@@ -8,15 +8,12 @@ use App\Ai\Actions\Http\ActionApiResponse;
 use App\Ai\Actions\Models\AiActionRun;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
+use Throwable;
 
 final class ActionController
 {
-    public function preview(
-        Request $request,
-        ActionsContextFactory $contextFactory,
-        ActionLifecycleService $actions,
-    ): JsonResponse {
+    public function preview(Request $request, ActionsContextFactory $contextFactory, ActionLifecycleService $actions): JsonResponse
+    {
         try {
             $validated = $request->validate([
                 'tool_key' => ['required', 'string', 'max:100'],
@@ -24,86 +21,61 @@ final class ActionController
                 'idempotency_key' => ['required', 'string', 'min:16', 'max:128'],
             ]);
             $context = $contextFactory->fromRequest($request);
-            $action = $actions->createPreview(
-                $validated['tool_key'],
-                $validated['arguments'],
-                $validated['idempotency_key'],
-                $context,
-            );
+            $action = $actions->createPreview($validated['tool_key'], $validated['arguments'], $validated['idempotency_key'], $context);
 
             return $this->response($action, $context['request_id'], 201);
-        } catch (ValidationException $exception) {
-            return ActionApiResponse::validation($request, $exception);
+        } catch (Throwable $exception) {
+            return ActionApiResponse::exception($request, $exception);
         }
     }
 
-    public function show(
-        Request $request,
-        string $action,
-        ActionsContextFactory $contextFactory,
-        ActionLifecycleService $actions,
-    ): JsonResponse {
-        $context = $contextFactory->fromRequest($request);
+    public function show(Request $request, string $action, ActionsContextFactory $contextFactory, ActionLifecycleService $actions): JsonResponse
+    {
+        try {
+            $context = $contextFactory->fromRequest($request);
 
-        return $this->response(
-            $actions->find($action, $context),
-            $context['request_id'],
-        );
+            return $this->response($actions->find($action, $context), $context['request_id']);
+        } catch (Throwable $exception) {
+            return ActionApiResponse::exception($request, $exception);
+        }
     }
 
-    public function approve(
-        Request $request,
-        string $action,
-        ActionsContextFactory $contextFactory,
-        ActionLifecycleService $actions,
-    ): JsonResponse {
+    public function approve(Request $request, string $action, ActionsContextFactory $contextFactory, ActionLifecycleService $actions): JsonResponse
+    {
         try {
             $validated = $request->validate([
                 'snapshot_hash' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/'],
             ]);
             $context = $contextFactory->fromRequest($request);
 
-            return $this->response(
-                $actions->approve($action, $validated['snapshot_hash'], $context),
-                $context['request_id'],
-            );
-        } catch (ValidationException $exception) {
-            return ActionApiResponse::validation($request, $exception);
+            return $this->response($actions->approve($action, $validated['snapshot_hash'], $context), $context['request_id']);
+        } catch (Throwable $exception) {
+            return ActionApiResponse::exception($request, $exception);
         }
     }
 
-    public function cancel(
-        Request $request,
-        string $action,
-        ActionsContextFactory $contextFactory,
-        ActionLifecycleService $actions,
-    ): JsonResponse {
-        $context = $contextFactory->fromRequest($request);
+    public function cancel(Request $request, string $action, ActionsContextFactory $contextFactory, ActionLifecycleService $actions): JsonResponse
+    {
+        try {
+            $context = $contextFactory->fromRequest($request);
 
-        return $this->response(
-            $actions->cancel($action, $context),
-            $context['request_id'],
-        );
+            return $this->response($actions->cancel($action, $context), $context['request_id']);
+        } catch (Throwable $exception) {
+            return ActionApiResponse::exception($request, $exception);
+        }
     }
 
-    public function execute(
-        Request $request,
-        string $action,
-        ActionsContextFactory $contextFactory,
-        ActionLifecycleService $actions,
-    ): JsonResponse {
+    public function execute(Request $request, string $action, ActionsContextFactory $contextFactory, ActionLifecycleService $actions): JsonResponse
+    {
         try {
             $validated = $request->validate([
                 'snapshot_hash' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/'],
             ]);
             $context = $contextFactory->fromRequest($request);
 
-            return $this->response(
-                $actions->execute($action, $validated['snapshot_hash'], $context),
-                $context['request_id'],
-            );
-        } catch (ValidationException $exception) {
-            return ActionApiResponse::validation($request, $exception);
+            return $this->response($actions->execute($action, $validated['snapshot_hash'], $context), $context['request_id']);
+        } catch (Throwable $exception) {
+            return ActionApiResponse::exception($request, $exception);
         }
     }
 
@@ -124,9 +96,7 @@ final class ActionController
                 'result' => $action->result,
                 'failure_code' => $action->failure_code,
             ],
-            'meta' => [
-                'request_id' => $requestId,
-            ],
+            'meta' => ['request_id' => $requestId],
             'errors' => [],
         ], $status);
     }
