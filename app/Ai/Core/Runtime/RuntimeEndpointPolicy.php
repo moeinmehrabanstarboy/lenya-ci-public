@@ -1,6 +1,6 @@
 <?php
 
-namespace App\\Ai\\Core\\Runtime;
+namespace App\Ai\Core\Runtime;
 
 class RuntimeEndpointPolicy
 {
