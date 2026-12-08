@@ -21,7 +21,9 @@
 - `failed` (قابل تلاش مجدد در بازه Approval معتبر)
 - `expired`
 
-Preview پانزده دقیقه و Approval پنج دقیقه اعتبار دارد.
+Preview پانزده دقیقه و Approval پنج دقیقه اعتبار دارد. هر Tool نرخ فراخوانی مختص خود را از Registry می‌گیرد؛ کنترل نرخ Preview و Execute جداگانه است و بازبینی داخلی Snapshot در زمان Execute سهمیه Preview کاربر را مصرف نمی‌کند.
+
+Action در وضعیت `pending_approval`، `approved` یا `failed` تا پیش از آغاز اجرای مؤثر قابل لغو است. لغو تکراری همان نتیجه را برمی‌گرداند؛ Action تکمیل‌شده، منقضی یا در حال اجرا قابل لغو نیست.
 
 ## ذخیره‌سازی و حفاظت
 
@@ -38,5 +40,6 @@ Preview پانزده دقیقه و Approval پنج دقیقه اعتبار دا�
 - `GET /actions/{action}`
 - `POST /actions/{action}/approve`
 - `POST /actions/{action}/execute`
+- `POST /actions/{action}/cancel`
 
 هر پاسخ از envelope قرارداد v1 استفاده می‌کند و خطاهای داخلی یا Payload رمزگشایی‌شده خام لاگ نمی‌شوند.

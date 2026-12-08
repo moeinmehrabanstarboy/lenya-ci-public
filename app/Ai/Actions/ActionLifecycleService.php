@@ -263,6 +263,7 @@ final class ActionLifecycleService
                     $action->tool_key,
                     $action->arguments,
                     $trustedContext,
+                    false,
                 );
                 $freshSnapshotHash = $this->snapshotHash(
                     $action->tool_key,

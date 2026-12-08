@@ -74,7 +74,12 @@ final class ToolRegistry
      *  @param array<string, mixed> $trustedContext
      *  @return array<string, mixed>
      */
-    public function preview(string $toolKey, array $arguments, array $trustedContext): array
+    public function preview(
+        string $toolKey,
+        array $arguments,
+        array $trustedContext,
+        bool $countAgainstRateLimit = true,
+    ): array
     {
         $entry = $this->registeredTools()[$toolKey] ?? null;
 
@@ -85,7 +90,10 @@ final class ToolRegistry
         $definition = $entry['definition'];
         $this->permissionGuard->assertCanUse($definition, $trustedContext);
         $this->assertInputValid($definition['input_schema'], $arguments, 'arguments');
-        $this->assertWithinRateLimit($definition, $trustedContext, 'preview');
+
+        if ($countAgainstRateLimit) {
+            $this->assertWithinRateLimit($definition, $trustedContext, 'preview');
+        }
 
         $result = $entry['provider']->preview($toolKey, $arguments, $trustedContext);
         $this->validator->assertValid($definition['output_schema'], $result, 'output');

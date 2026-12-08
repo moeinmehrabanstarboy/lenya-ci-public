@@ -203,6 +203,62 @@ class ActionLifecycleTest extends TestCase
         $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
     }
 
+    public function test_execution_revalidation_does_not_consume_the_preview_rate_limit(): void
+    {
+        [, , , $context] = $this->createBusinessContext();
+        $actions = app(ActionLifecycleService::class);
+
+        for ($index = 1; $index <= 5; $index++) {
+            $actions->createPreview(
+                'workspace.branch.create',
+                [
+                    'name' => 'شعبه محدودیت '.$index,
+                    'code' => 'AI-RATE-'.$index,
+                ],
+                'action-rate-limit-key-'.$index,
+                $context,
+            );
+        }
+
+        $preview = $actions->createPreview(
+            'workspace.branch.create',
+            ['name' => 'شعبه ششم', 'code' => 'AI-RATE-006'],
+            'action-rate-limit-key-0006',
+            $context,
+        );
+
+        $this->assertSame('pending_approval', $preview->status);
+    }
+
+    public function test_approved_snapshot_is_invalidated_when_current_preview_changes(): void
+    {
+        [$owner, , $workspace, $context] = $this->createBusinessContext();
+        $actions = app(ActionLifecycleService::class);
+        $preview = $actions->createPreview(
+            'workspace.branch.create',
+            [
+                'name' => 'شعبه اصلی هوشمند',
+                'code' => 'AI-SNAPSHOT-001',
+                'is_main' => true,
+            ],
+            'action-snapshot-change-0001',
+            $context,
+        );
+        $actions->approve($preview->public_id, $preview->snapshot_hash, $context);
+
+        app(\\App\\Services\\Workspaces\\CreateBranch::class)->execute(
+            $workspace,
+            $owner,
+            ['name' => 'شعبه اصلی رقیب', 'code' => 'AI-SNAPSHOT-EXTERNAL'],
+        );
+
+        $revalidated = $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
+
+        $this->assertSame('pending_approval', $revalidated->status);
+        $this->assertNotSame($preview->snapshot_hash, $revalidated->snapshot_hash);
+        $this->assertDatabaseCount('branches', 1);
+    }
+
     private function createBusinessContext(): array
     {
         $owner = User::factory()->create();
