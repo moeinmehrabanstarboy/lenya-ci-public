@@ -47,7 +47,7 @@ final class MemoryService
     }
 
     /** @param array<string, mixed> $data
-     *  @return array<string, mixed>
+     * @return array<string, mixed>
      */
     public function create(User $user, string $scope, array $data): array
     {

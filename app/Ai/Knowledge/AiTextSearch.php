@@ -22,7 +22,7 @@ final class AiTextSearch
     }
 
     /**
-     * @param list<string> $tokens
+     * @param  list<string>  $tokens
      * @return list<string>
      */
     public function hashes(array $tokens, int $tenantId, int $workspaceId): array

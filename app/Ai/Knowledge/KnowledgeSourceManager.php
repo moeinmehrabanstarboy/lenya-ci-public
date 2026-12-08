@@ -53,8 +53,7 @@ final class KnowledgeSourceManager
         UploadedFile $file,
         ?string $title = null,
         bool $consent = false,
-    ): AiKnowledgeSource
-    {
+    ): AiKnowledgeSource {
         if (! $consent) {
             throw ValidationException::withMessages([
                 'consent' => 'Explicit consent is required before ingesting a Workspace knowledge source.',
