@@ -176,7 +176,10 @@ export default function AssistantChat({
                             title="حافظه و دانش"
                             className="flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
                         >
-                            <BrainCircuit aria-hidden="true" className="size-4" />
+                            <BrainCircuit
+                                aria-hidden="true"
+                                className="size-4"
+                            />
                         </button>
                         <button
                             type="button"

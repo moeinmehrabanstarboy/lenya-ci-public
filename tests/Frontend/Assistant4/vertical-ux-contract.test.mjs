@@ -635,7 +635,6 @@ void test('Form fields lock after the server binds an action snapshot', () => {
     assert.ok(form.includes('Boolean(preview?.actionPreview)'));
 });
 
-
 void test('Memory and Knowledge API client keeps the explicit-consent contract', () => {
     const client = read('resources/js/lib/ai/client.ts');
 

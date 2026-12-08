@@ -168,10 +168,9 @@ class AiClient {
     }
 
     deleteKnowledgeSource<T = unknown>(id: string): Promise<T> {
-        return this.request<T>(
-            `/knowledge/sources/${encodeURIComponent(id)}`,
-            { method: 'DELETE' },
-        );
+        return this.request<T>(`/knowledge/sources/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+        });
     }
 
     queryKnowledge<T = unknown>(query: string, limit = 5): Promise<T> {
