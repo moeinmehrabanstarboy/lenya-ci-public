@@ -64,3 +64,26 @@ Verification remains pending: no PHP/PHPUnit/Pint/analysis or real Runtime/load 
 - Static source review only. PHP lint, PHPUnit, Pint/static analysis, live Ollama and 200-user load testing have not run in this environment. No claim of passing tests or certified throughput is made.
 
 **Next:** final four-assistant integration must reconcile the moving `development` branch, execute the complete CI/security suite and benchmark the chosen model on production-equivalent hardware.
+
+
+## 2026-12-08 — Resume، بازبینی Core و تکمیل Local Model Router
+
+**Branch:** `ai-200-assistant-1-core-runtime`  
+**Code HEAD:** `b0e7b7359d313d1138cb0458279d78225deb8a2c`  
+**Development HEAD observed:** `8132e62810546ea866bd04ae9f0a5273017fde23`  
+**Common base:** `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`
+
+- مأموریت ثابت، قرارداد v1، هفت سند مرجع، STATUS و تاریخچه قبلی مطالعه و وضعیت واقعی Branch/HEAD بازیابی شد.
+- کد Core در برابر Context فعلی Tenancy و Middlewareهای `development` به‌صورت فقط‌خواندنی بررسی شد؛ هیچ Merge/Rebase یا تغییری روی شاخه‌های دیگر انجام نشد.
+- اختلاف Branch با development در زمان بررسی: 186 commits ahead و 203 commits behind؛ وضعیت diverged است و ادغام عجولانه انجام نشد.
+- ناسازگاری Bootstrap test با قرارداد خروجی capability count اصلاح شد.
+- پایان ناقص Ollama stream بدون terminal `done=true` دیگر به‌عنوان پاسخ موفق پذیرفته نمی‌شود؛ خروجی نهایی بدون newline همچنان پشتیبانی و پوشش تستی دارد.
+- `LocalModelRouter` اضافه شد: پیکربندی Pool محلی Ollama، سقف تعداد Nodeها، توزیع چرخشی با Cache مشترک، بررسی سلامت همه Replicaها و failover فقط پیش از ارسال اولین قطعه خروجی.
+- تست‌های مستقل Router برای failover، جلوگیری از تکرار پاسخ ناقص، Round-robin، Health چندReplica، رد Endpoint عمومی و سازگاری تک‌گرهی اضافه شدند.
+- پیکربندی و مستندات API/Runtime برای `AI_RUNTIME_NODES` و `AI_RUNTIME_MAX_NODES` به‌روزرسانی شد.
+- مجموع تست‌های Core هدفمند: 56 متد در 7 فایل؛ این تست‌ها نوشته و بازبینی منبع شده‌اند اما هنوز اجرا نشده‌اند.
+- هیچ مدل نهایی، Quantization، GPU یا ظرفیت Production حدس زده یا انتخاب نشده است. ظرفیت واقعی 200 کاربر، Cache چندNode، Benchmark و پذیرش سخت‌افزار همچنان نیازمند آزمون واقعی است.
+- GitHub Actions هنوز برای این Branch به‌صورت push اجرا نمی‌شود؛ Pull Request آزمایشی به development لازم است تا workflowهای PR فعال شوند.
+
+**Progress estimate:** 92% implementation readiness؛ نه نتیجه تست و نه تأیید ظرفیت.  
+**NEXT_ACTION:** ثبت STATUS جدید، ایجاد Draft PR بدون ادغام، اجرای CI مربوط به SQLite/MySQL و رفع خطاهای واقعی؛ سپس Security Audit، بررسی mergeability و QA ظرفیت در محیط مناسب.
