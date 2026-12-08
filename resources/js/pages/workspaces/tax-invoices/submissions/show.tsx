@@ -45,6 +45,8 @@ type Submission = {
     status: string;
     providerKey: string;
     providerTrackingId: string | null;
+    providerSchemaVerifiedAt: string | null;
+    providerTaxId: string | null;
     attempts: number;
     lastErrorCode: string | null;
     createdAt: string;
@@ -82,6 +84,7 @@ type Props = {
     dispatchAttempts: DispatchAttempt[];
     canDownloadSnapshot: boolean;
     canAssignFiscalMemory: boolean;
+    canApproveProviderSchema: boolean;
     canReconcile: boolean;
     fiscalAssignment: FiscalAssignment | null;
     fiscalMemoryOptions: FiscalMemoryOption[];
@@ -112,6 +115,10 @@ export default function TaxInvoiceSubmissionHistoryPage() {
         string,
         string | undefined
     >;
+    const schemaApprovalForm = useForm({
+        provider_invoice_json: '',
+        confirm_official_schema_review: false,
+    });
     const lifecycleForm = useForm({
         kind: 'correction',
         original_tax_id: '',
@@ -175,6 +182,54 @@ export default function TaxInvoiceSubmissionHistoryPage() {
             {
                 preserveScroll: true,
                 onFinish: () => lifecycleForm.transform((data) => data),
+            },
+        );
+    }
+
+    function approveProviderSchema(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        let providerInvoice: Record<string, unknown> | null = null;
+        const rawInvoice = schemaApprovalForm.data.provider_invoice_json.trim();
+
+        if (rawInvoice) {
+            try {
+                const parsed: unknown = JSON.parse(rawInvoice);
+                if (
+                    typeof parsed !== 'object' ||
+                    parsed === null ||
+                    Array.isArray(parsed)
+                ) {
+                    schemaApprovalForm.setError(
+                        'provider_invoice_json',
+                        'صورتحساب باید یک JSON object معتبر باشد.',
+                    );
+                    return;
+                }
+                providerInvoice = parsed as Record<string, unknown>;
+            } catch {
+                schemaApprovalForm.setError(
+                    'provider_invoice_json',
+                    'ساختار JSON معتبر نیست.',
+                );
+                return;
+            }
+        }
+
+        schemaApprovalForm.transform((data) => ({
+            provider_invoice: providerInvoice,
+            confirm_official_schema_review:
+                data.confirm_official_schema_review,
+        }));
+        schemaApprovalForm.post(
+            '/workspaces/' +
+                props.workspace.id +
+                '/tax-invoices/submissions/' +
+                item.id +
+                '/schema-approval',
+            {
+                preserveScroll: true,
+                onFinish: () => schemaApprovalForm.transform((data) => data),
             },
         );
     }
@@ -299,6 +354,117 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                         </div>
                     ) : null}
                 </section>
+
+                {props.canApproveProviderSchema ? (
+                    <section className="space-y-3 rounded-xl border p-4">
+                        <div className="space-y-1">
+                            <h2 className="font-semibold">
+                                بازبینی و تأیید Schema صورتحساب
+                            </h2>
+                            <p className="text-sm text-muted-foreground">
+                                برای Snapshot اولیه، JSON رسمی V7.9 را وارد کنید؛
+                                برای سند اصلاحی، ابطالی یا برگشت از Payload امن
+                                ذخیره‌شده استفاده می‌شود. اعتبارسنجی برنامه فقط
+                                ساختار و فیلدها را کنترل می‌کند و جایگزین محاسبه
+                                مالیات، بررسی الگوی قانونی یا آزمون رسمی نیست.
+                                تیک تأیید را فقط پس از تطبیق واقعی سند با ضوابط
+                                جاری رسمی ثبت کنید.
+                            </p>
+                        </div>
+                        {item.lifecycleKind === 'original' ? (
+                            <label className="block space-y-1 text-sm">
+                                <span>JSON صورتحساب رسمی V7.9</span>
+                                <textarea
+                                    rows={12}
+                                    value={
+                                        schemaApprovalForm.data
+                                            .provider_invoice_json
+                                    }
+                                    onChange={(event) =>
+                                        schemaApprovalForm.setData(
+                                            'provider_invoice_json',
+                                            event.target.value,
+                                        )
+                                    }
+                                    className="w-full rounded-md border bg-background p-3 font-mono text-xs"
+                                    dir="ltr"
+                                    spellCheck={false}
+                                    placeholder='{"header":{"taxid":"...","indatim":"...","ins":"1","tins":"..."},"body":[...]}'
+                                />
+                            </label>
+                        ) : (
+                            <p className="rounded-lg bg-muted/40 p-3 text-sm">
+                                Payload این سند وابسته از Snapshot رمزنگاری‌شده
+                                ساخته شده است و در این مرحله قابل جایگزینی نیست.
+                            </p>
+                        )}
+                        <label className="flex items-start gap-2 text-sm leading-6">
+                            <input
+                                type="checkbox"
+                                checked={
+                                    schemaApprovalForm.data
+                                        .confirm_official_schema_review
+                                }
+                                onChange={(event) =>
+                                    schemaApprovalForm.setData(
+                                        'confirm_official_schema_review',
+                                        event.target.checked,
+                                    )
+                                }
+                                className="mt-1 size-4 rounded border"
+                            />
+                            <span>
+                                صورتحساب را با نسخهٔ رسمی و قواعد مالیاتی
+                                مربوط بررسی کرده‌ام و مسئولیت این تأیید اپراتوری
+                                را می‌پذیرم.
+                            </span>
+                        </label>
+                        {Object.entries(schemaApprovalForm.errors).map(
+                            ([field, message]) => (
+                                <p
+                                    key={field}
+                                    className="text-sm text-destructive"
+                                >
+                                    {field}: {message}
+                                </p>
+                            ),
+                        )}
+                        <button
+                            type="button"
+                            onClick={(event) =>
+                                approveProviderSchema(
+                                    event as unknown as FormEvent<HTMLFormElement>,
+                                )
+                            }
+                            disabled={
+                                schemaApprovalForm.processing ||
+                                !schemaApprovalForm.data
+                                    .confirm_official_schema_review
+                            }
+                            className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            {schemaApprovalForm.processing
+                                ? 'در حال ثبت تأیید…'
+                                : 'ثبت بازبینی و تأیید Schema'}
+                        </button>
+                    </section>
+                ) : item.providerSchemaVerifiedAt ? (
+                    <section className="space-y-2 rounded-xl border p-4">
+                        <h2 className="font-semibold">
+                            Schema صورتحساب تأیید اپراتور شده است
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                            زمان تأیید: {item.providerSchemaVerifiedAt}
+                        </p>
+                        <p className="break-all font-mono text-xs">
+                            taxid: {item.providerTaxId ?? '—'}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                            این تأیید به‌تنهایی ارسال را فعال نمی‌کند؛ مجوز
+                            پروتکل، اعتبارنامه و اتصال Provider همچنان لازم است.
+                        </p>
+                    </section>
+                ) : null}
 
                 <section className="space-y-3 rounded-xl border p-4">
                     <div className="space-y-1">
