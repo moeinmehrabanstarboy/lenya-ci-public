@@ -261,7 +261,9 @@ class ChatGateway
                     : $activeWorkspaceId,
                 'conversation_tenant_id' => $conversation->tenant_id ? (int) $conversation->tenant_id : null,
                 'conversation_workspace_id' => $conversation->workspace_id ? (int) $conversation->workspace_id : null,
+                'conversation_id' => (string) $conversation->getKey(),
                 'conversation_scope' => $conversation->scope,
+                'user_message' => $userMessage->content,
             ];
 
             foreach ($this->orchestrator->stream($conversation, $userMessage, $trustedContext) as $chunk) {
