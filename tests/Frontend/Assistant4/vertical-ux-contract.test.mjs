@@ -459,7 +459,7 @@ void test('Action preview needs explicit confirmation and form draft stays separ
 
     assert.ok(action.includes('checked={reviewed}'));
     assert.ok(
-        action.includes('if (!reviewed || busy || requiresStrongerApproval)'),
+        /if \(\s*!reviewed \|\| busy \|\| !canApprove \|\| !preview\.id\s*\)/.test(action),
     );
     assert.ok(action.includes('await aiClient.approveAction'));
     assert.ok(action.includes('await aiClient.executeAction'));
@@ -481,7 +481,9 @@ void test('Unknown action risk is fail-closed and API identifiers accept only sa
     const chat = read('resources/js/hooks/ai/use-ai-chat.ts');
 
     assert.ok(types.includes('risk?: string;'));
-    assert.ok(action.includes("risk !== 'low' && risk !== 'medium'"));
+    assert.ok(action.includes('const knownRisk'));
+    assert.ok(action.includes('!knownRisk || risk ==='));
+    assert.ok(action.includes('!hasSnapshot'));
     assert.ok(chat.includes('function asId(value: unknown): string | null'));
     assert.ok(chat.includes('Number.isSafeInteger(value)'));
     assert.ok(chat.includes('const id = asId(value.id);'));
@@ -613,4 +615,15 @@ void test('Form field definitions support the server keyed object schema and pre
     assert.ok(hook.includes('draftValues[key] ?? rawField.default'));
     assert.ok(hook.includes("rawType === 'boolean' || rawType === 'checkbox'"));
     assert.ok(hook.includes('item.label ?? item.key'));
+});
+
+
+void test('Form fields lock after the server binds an action snapshot', () => {
+    const form = read('resources/js/components/ai/form-draft-card.tsx');
+    const lockedFields = form.match(
+        /disabled=\{\s*Boolean\(preview\?\.actionPreview\)\s*\|\|\s*field\.readOnly\s*\}/g,
+    ) ?? [];
+
+    assert.ok(lockedFields.length >= 4);
+    assert.ok(form.includes('Boolean(preview?.actionPreview)'));
 });

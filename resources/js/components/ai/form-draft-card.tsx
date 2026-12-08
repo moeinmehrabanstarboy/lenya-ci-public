@@ -234,7 +234,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                             event.target.value,
                                         )
                                     }
-                                    disabled={field.readOnly}
+                                    disabled={Boolean(preview?.actionPreview) || field.readOnly}
                                     className="min-h-10 w-full rounded-lg border bg-background px-3 py-2 text-sm"
                                 >
                                     <option value="">انتخاب کنید</option>
@@ -259,7 +259,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                                 event.target.checked,
                                             )
                                         }
-                                        disabled={field.readOnly}
+                                        disabled={Boolean(preview?.actionPreview) || field.readOnly}
                                         className="size-4 accent-primary"
                                     />
                                     <span className="text-sm">
@@ -285,7 +285,7 @@ export default function FormDraftCard({ draft }: { draft: AiFormDraft }) {
                                                 : event.target.value,
                                         )
                                     }
-                                    disabled={field.readOnly}
+                                    disabled={Boolean(preview?.actionPreview) || field.readOnly}
                                     placeholder={field.placeholder}
                                     className="min-h-10 w-full rounded-lg border bg-background px-3 py-2 text-sm"
                                 />
