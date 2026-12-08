@@ -418,7 +418,7 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('production_order_id', $orderId)
             ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
-            ->value('balance')))
+            ->value('balance')));
         $this->assertDatabaseHas('manufacturing_production_order_materials', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -1054,7 +1054,7 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('production_order_id', $orderId)
             ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
-            ->value('balance')))
+            ->value('balance')));
         $settledDetails = $service->orderDetails($workspace->getKey(), $orderId, $owner);
         $this->assertSame('0.0000', $settledDetails['wipBalance']);
         $this->assertSame('77.8400', $settledDetails['wipDebitTotal']);
@@ -4057,7 +4057,7 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('production_order_id', $orderId)
             ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
-            ->value('balance')))
+            ->value('balance')));
         $this->assertSame(1, DB::table('manufacturing_wip_reversals')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -4692,7 +4692,7 @@ class ManufacturingWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('production_order_id', $orderId)
             ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
-            ->value('balance')))
+            ->value('balance')));
         $this->assertDatabaseHas('operations_stock_balances', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
