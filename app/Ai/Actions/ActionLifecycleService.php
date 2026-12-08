@@ -312,10 +312,13 @@ final class ActionLifecycleService
 
                 $executionAttempted = true;
 
+                $executionContext = $trustedContext;
+                $executionContext['action_public_id'] = (string) $action->public_id;
+
                 $result = $this->tools->execute(
                     $action->tool_key,
                     $action->arguments,
-                    $trustedContext,
+                    $executionContext,
                 );
 
                 $action->forceFill([
