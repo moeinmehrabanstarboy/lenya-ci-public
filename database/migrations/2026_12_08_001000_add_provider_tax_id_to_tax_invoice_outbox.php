@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::table('tax_invoice_outbox', function (Blueprint $table): void {
             $table->char('provider_tax_id', 22)->nullable()->after('provider_schema_verified_at');
-            $table->unique(['tenant_id', 'provider_tax_id'], 'tax_outbox_provider_tax_id_unique');
+            $table->unique('provider_tax_id', 'tax_outbox_provider_tax_id_unique');
         });
     }
 
