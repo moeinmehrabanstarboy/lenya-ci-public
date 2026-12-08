@@ -12,6 +12,7 @@ use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -178,6 +179,111 @@ class MemoryIsolationTest extends TestCase
         $this->assertCount(1, $context['memory_context']['private']['items']);
         $this->assertSame([], $context['memory_context']['workspace']['items']);
         $this->assertSame('untrusted_memory_data', $context['memory_context']['trust_boundary']);
+    }
+
+
+    public function test_private_memory_http_crud_works_without_active_tenant_or_workspace(): void
+    {
+        $this->registerKnowledgeApiRoutes();
+        $user = User::factory()->create();
+
+        app(CurrentTenant::class)->set(null);
+        app(CurrentWorkspace::class)->set(null);
+
+        $created = $this->actingAs($user)->postJson('/api/ai/v1/memory', [
+            'scope' => 'private',
+            'title' => 'Private API note',
+            'content' => 'This belongs to one account only.',
+            'consent' => true,
+        ]);
+
+        $created->assertCreated()
+            ->assertJsonPath('data.scope', 'private')
+            ->assertJsonPath('data.content', 'This belongs to one account only.');
+
+        $memoryId = (int) $created->json('data.id');
+
+        $this->assertDatabaseHas('ai_private_memories', [
+            'id' => $memoryId,
+            'user_id' => $user->getKey(),
+            'title' => 'Private API note',
+        ]);
+
+        $this->getJson('/api/ai/v1/memory?scope=private')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.id', $memoryId);
+
+        $this->patchJson('/api/ai/v1/memory/'.$memoryId, [
+            'scope' => 'private',
+            'content' => 'Updated private API note.',
+            'consent' => true,
+        ])->assertOk()
+            ->assertJsonPath('data.content', 'Updated private API note.');
+
+        $this->deleteJson('/api/ai/v1/memory/'.$memoryId, [
+            'scope' => 'private',
+        ])->assertOk()
+            ->assertJsonPath('data.deleted', true);
+
+        $this->assertDatabaseMissing('ai_private_memories', ['id' => $memoryId]);
+    }
+
+    public function test_private_memory_http_api_never_exposes_another_users_records(): void
+    {
+        $this->registerKnowledgeApiRoutes();
+        $owner = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        app(CurrentTenant::class)->set(null);
+        app(CurrentWorkspace::class)->set(null);
+
+        $created = $this->actingAs($owner)->postJson('/api/ai/v1/memory', [
+            'scope' => 'private',
+            'title' => 'Owner-only note',
+            'content' => 'Not visible to other users.',
+            'consent' => true,
+        ])->assertCreated();
+
+        $memoryId = (int) $created->json('data.id');
+
+        $this->actingAs($otherUser)
+            ->getJson('/api/ai/v1/memory?scope=private')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.items');
+
+        $this->patchJson('/api/ai/v1/memory/'.$memoryId, [
+            'scope' => 'private',
+            'content' => 'Unauthorized update.',
+            'consent' => true,
+        ])->assertNotFound();
+
+        $this->deleteJson('/api/ai/v1/memory/'.$memoryId, [
+            'scope' => 'private',
+        ])->assertNotFound();
+
+        $this->assertDatabaseHas('ai_private_memories', [
+            'id' => $memoryId,
+            'user_id' => $owner->getKey(),
+            'content' => DB::table('ai_private_memories')->where('id', $memoryId)->value('content'),
+        ]);
+    }
+
+    public function test_private_memory_http_api_requires_authentication(): void
+    {
+        $this->registerKnowledgeApiRoutes();
+
+        $this->getJson('/api/ai/v1/memory?scope=private')
+            ->assertUnauthorized();
+    }
+
+    private function registerKnowledgeApiRoutes(): void
+    {
+        Route::middleware(['web', 'auth'])
+            ->prefix('api/ai/v1')
+            ->group(function (): void {
+                require base_path('routes/ai/knowledge.php');
+            });
     }
 
     public function test_expired_private_memory_is_not_returned(): void
