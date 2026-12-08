@@ -2,6 +2,7 @@
 
 namespace App\Ai\Core\Gateway;
 
+use App\Ai\Core\Gateway\ConversationAccess;
 use App\Ai\Core\Http\AiApiResponse;
 use App\Ai\Core\Http\SseEmitter;
 use App\Ai\Core\Orchestration\Orchestrator;
@@ -22,6 +23,7 @@ use Throwable;
 class ChatGateway
 {
     public function __construct(
+        private readonly ConversationAccess $access,
         private readonly ConversationRuntimeGate $conversationGate,
         private readonly RuntimeConcurrencyGate $concurrencyGate,
         private readonly RequestCancellationRegistry $cancellations,
@@ -35,6 +37,10 @@ class ChatGateway
         string $content,
         string $clientRequestId,
     ): Response {
+        $activeTenantId = $this->access->currentTenantId();
+        $activeWorkspace = $this->access->currentWorkspaceFor($user);
+        $activeWorkspaceId = $activeWorkspace ? (int) $activeWorkspace->getKey() : null;
+
         $existing = $this->findExisting($user, $conversation, $clientRequestId);
 
         if ($existing) {
@@ -135,6 +141,8 @@ class ChatGateway
             return response()->stream(function () use (
                 $lock,
                 $conversationLock,
+                $activeTenantId,
+                $activeWorkspaceId,
                 $aiRequest,
                 $conversation,
                 $user,
@@ -148,6 +156,8 @@ class ChatGateway
                         $user,
                         $userMessage,
                         $assistantMessage,
+                        $activeTenantId,
+                        $activeWorkspaceId,
                     );
                 } finally {
                     $lock->release();
@@ -174,6 +184,8 @@ class ChatGateway
         User $user,
         AiMessage $userMessage,
         AiMessage $assistantMessage,
+        ?int $activeTenantId,
+        ?int $activeWorkspaceId,
     ): void {
         $requestId = (string) $request->getKey();
         $startedAt = microtime(true);
@@ -189,8 +201,14 @@ class ChatGateway
             $trustedContext = [
                 'request_id' => $requestId,
                 'user_id' => (int) $user->getKey(),
-                'tenant_id' => $conversation->tenant_id ? (int) $conversation->tenant_id : null,
-                'workspace_id' => $conversation->workspace_id ? (int) $conversation->workspace_id : null,
+                'tenant_id' => $conversation->scope === 'workspace'
+                    ? (int) $conversation->tenant_id
+                    : $activeTenantId,
+                'workspace_id' => $conversation->scope === 'workspace'
+                    ? (int) $conversation->workspace_id
+                    : $activeWorkspaceId,
+                'conversation_tenant_id' => $conversation->tenant_id ? (int) $conversation->tenant_id : null,
+                'conversation_workspace_id' => $conversation->workspace_id ? (int) $conversation->workspace_id : null,
                 'conversation_scope' => $conversation->scope,
             ];
 
