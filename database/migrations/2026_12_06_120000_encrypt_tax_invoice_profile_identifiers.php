@@ -5,6 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use RuntimeException;
 use Throwable;
 
 return new class extends Migration
@@ -57,21 +58,18 @@ return new class extends Migration
                             continue;
                         }
 
+                        $decrypted = $this->decryptIfEncrypted((string) $value);
+
                         if ($encrypt) {
-                            try {
-                                Crypt::decryptString((string) $value);
-                                continue;
-                            } catch (Throwable) {
+                            if ($decrypted === null) {
                                 $updates[$column] = Crypt::encryptString((string) $value);
                             }
 
                             continue;
                         }
 
-                        try {
-                            $updates[$column] = Crypt::decryptString((string) $value);
-                        } catch (Throwable) {
-                            // A partially applied migration may still contain plaintext; leave it unchanged.
+                        if ($decrypted !== null) {
+                            $updates[$column] = $decrypted;
                         }
                     }
 
@@ -83,4 +81,24 @@ return new class extends Migration
                 }
             });
     }
+    private function decryptIfEncrypted(string $value): ?string
+    {
+        try {
+            return Crypt::decryptString($value);
+        } catch (Throwable $exception) {
+            $decoded = base64_decode($value, true);
+            $payload = $decoded === false ? null : json_decode($decoded, true);
+
+            if (is_array($payload)
+                && isset($payload['iv'], $payload['value'], $payload['mac'])) {
+                throw new RuntimeException(
+                    'A tax profile identifier looks encrypted but could not be decrypted. Check APP_KEY before retrying the migration.',
+                    previous: $exception,
+                );
+            }
+
+            return null;
+        }
+    }
+
 };

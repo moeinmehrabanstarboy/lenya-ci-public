@@ -152,7 +152,18 @@ final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
                 ->where('id', $submission->tax_profile_id)
                 ->first(['taxpayer_identifier', 'environment', 'provider_key', 'status']);
 
-            $storedTaxpayerId = is_object($profile) ? trim((string) $profile->taxpayer_identifier) : '';
+            $storedTaxpayerId = '';
+
+            if (is_object($profile)) {
+                try {
+                    $storedTaxpayerId = trim(Crypt::decryptString((string) $profile->taxpayer_identifier));
+                } catch (Throwable $exception) {
+                    throw new RuntimeException(
+                        'The reviewed tax profile identifier could not be decrypted; dispatch was stopped.',
+                        previous: $exception,
+                    );
+                }
+            }
             $invoiceTaxpayerId = $invoice['header']['tins'] ?? null;
             $invoiceTaxId = $invoice['header']['taxid'] ?? null;
 
