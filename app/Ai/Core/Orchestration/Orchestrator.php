@@ -16,8 +16,7 @@ class Orchestrator
         private readonly LocalModelRuntime $runtime,
         private readonly PromptComposer $promptComposer,
         private readonly AiExtensionRegistry $extensions,
-    ) {
-    }
+    ) {}
 
     /**
      * @param  array<string, mixed>  $trustedContext
