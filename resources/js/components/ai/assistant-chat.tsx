@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import {
+    BrainCircuit,
     FilePlus2,
     History,
     MessageCircle,
@@ -10,6 +11,7 @@ import {
 } from 'lucide-react';
 
 import AssistantComposer from '@/components/ai/assistant-composer';
+import AssistantContextPanel from '@/components/ai/assistant-context-panel';
 import AssistantMessage from '@/components/ai/assistant-message';
 import { useAiChat } from '@/hooks/ai/use-ai-chat';
 import { aiClient } from '@/lib/ai/client';
@@ -34,6 +36,7 @@ export default function AssistantChat({
     const shouldFollowRef = useRef(true);
     const [historyOpen, setHistoryOpen] = useState(false);
     const [formsOpen, setFormsOpen] = useState(false);
+    const [contextOpen, setContextOpen] = useState(false);
     const [scopeChanged, setScopeChanged] = useState(false);
     const [navigationTargets, setNavigationTargets] = useState<
         AiNavigationTarget[]
@@ -69,7 +72,7 @@ export default function AssistantChat({
     }, [chat.messages]);
 
     useEffect(() => {
-        if (!historyOpen && !formsOpen) {
+        if (!historyOpen && !formsOpen && !contextOpen) {
             return;
         }
 
@@ -77,12 +80,13 @@ export default function AssistantChat({
             if (event.key === 'Escape') {
                 setHistoryOpen(false);
                 setFormsOpen(false);
+                setContextOpen(false);
             }
         };
 
         window.addEventListener('keydown', closeOnEscape);
         return () => window.removeEventListener('keydown', closeOnEscape);
-    }, [historyOpen, formsOpen]);
+    }, [historyOpen, formsOpen, contextOpen]);
 
     function handleScroll() {
         const element = scrollRef.current;
@@ -98,6 +102,7 @@ export default function AssistantChat({
     function changeScope(value: AiScope) {
         chat.newConversation();
         chat.setScope(value);
+        setContextOpen(false);
         setScopeChanged(true);
     }
 
@@ -105,6 +110,7 @@ export default function AssistantChat({
         const opening = !formsOpen;
         setFormsOpen(opening);
         setHistoryOpen(false);
+        setContextOpen(false);
 
         if (opening && chat.forms.length === 0 && !chat.formsLoading) {
             void chat.loadForms();
@@ -155,6 +161,25 @@ export default function AssistantChat({
                         </select>
                         <button
                             type="button"
+                            onClick={() => {
+                                setContextOpen((open) => {
+                                    if (!open) {
+                                        setFormsOpen(false);
+                                        setHistoryOpen(false);
+                                    }
+
+                                    return !open;
+                                });
+                            }}
+                            aria-expanded={contextOpen}
+                            aria-label="مدیریت حافظه و منابع دانش"
+                            title="حافظه و دانش"
+                            className="flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
+                        >
+                            <BrainCircuit aria-hidden="true" className="size-4" />
+                        </button>
+                        <button
+                            type="button"
                             onClick={toggleForms}
                             aria-expanded={formsOpen}
                             aria-label="نمایش فرم‌های قابل استفاده"
@@ -169,6 +194,7 @@ export default function AssistantChat({
                                 onClick={() => {
                                     setHistoryOpen((open) => !open);
                                     setFormsOpen(false);
+                                    setContextOpen(false);
                                 }}
                                 aria-expanded={historyOpen}
                                 aria-label="نمایش گفتگوهای قبلی"
@@ -257,6 +283,14 @@ export default function AssistantChat({
                             ) : null}
                         </div>
                     </section>
+                ) : null}
+
+                {contextOpen ? (
+                    <AssistantContextPanel
+                        scope={chat.scope}
+                        workspaceAvailable={Boolean(currentWorkspace)}
+                        onClose={() => setContextOpen(false)}
+                    />
                 ) : null}
 
                 {scopeChanged ? (
