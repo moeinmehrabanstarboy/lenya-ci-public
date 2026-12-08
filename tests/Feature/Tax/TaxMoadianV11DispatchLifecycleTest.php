@@ -415,7 +415,7 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
         $originalTaxId = 'A111220E1B9155CB1F18C7';
         $childTaxId = 'B222220E1B9155CB1F18C7';
         $originalId = $this->outbox($workspace, $owner, '30303030-3030-4030-8030-303030303030', 'accepted', [
-            'header' => ['taxid' => $originalTaxId, 'indatim' => '1796668200000'],
+            'header' => ['taxid' => $originalTaxId, 'tins' => '1234567890', 'indatim' => '1796668200000'],
             'body' => [['sstid' => '123', 'am' => '2', 'vra' => '9']],
         ]);
         DB::table('tax_invoice_outbox')->where('id', $originalId)->update([
@@ -461,7 +461,7 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
         [$owner, , $workspace] = $this->business();
         $originalTaxId = 'C333220E1B9155CB1F18C7';
         $originalId = $this->outbox($workspace, $owner, '60606060-6060-4060-8060-606060606060', 'accepted', [
-            'header' => ['taxid' => $originalTaxId, 'indatim' => '1796668200000'],
+            'header' => ['taxid' => $originalTaxId, 'tins' => '1234567890', 'indatim' => '1796668200000'],
             'body' => [['sstid' => '123', 'am' => '2', 'vra' => '9']],
         ]);
         DB::table('tax_invoice_outbox')->where('id', $originalId)->update([
@@ -500,7 +500,7 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
 
         foreach ($fixtures as $index => [$kind, $subject, $uid, $originalTaxId, $childTaxId, $revisionQuantity]) {
             $originalId = $this->outbox($workspace, $owner, sprintf('%08d-9090-4090-8090-%012d', 90 + $index, 90 + $index), 'accepted', [
-                'header' => ['taxid' => $originalTaxId, 'indatim' => '1796668200000'],
+                'header' => ['taxid' => $originalTaxId, 'tins' => '1234567890', 'indatim' => '1796668200000'],
                 'body' => [['sstid' => '123', 'am' => '2', 'vra' => '9']],
             ]);
             DB::table('tax_invoice_outbox')->where('id', $originalId)->update([
@@ -551,7 +551,7 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
         [$owner, , $workspace] = $this->business();
         $originalTaxId = 'F999220E1B9155CB1F18C7';
         $originalId = $this->outbox($workspace, $owner, '95959595-9595-4595-8595-959595959595', 'accepted', [
-            'header' => ['taxid' => $originalTaxId, 'indatim' => '1796668200000'],
+            'header' => ['taxid' => $originalTaxId, 'tins' => '1234567890', 'indatim' => '1796668200000'],
             'body' => [['sstid' => '123', 'am' => '2', 'vra' => '9']],
         ]);
         DB::table('tax_invoice_outbox')->where('id', $originalId)->update([
@@ -584,7 +584,7 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
         [$owner, , $workspace] = $this->business();
         $originalTaxId = 'A999220E1B9155CB1F18C7';
         $originalId = $this->outbox($workspace, $owner, '98989898-9898-4898-8898-989898989898', 'accepted', [
-            'header' => ['taxid' => $originalTaxId, 'indatim' => '1796668200000'],
+            'header' => ['taxid' => $originalTaxId, 'tins' => '1234567890', 'indatim' => '1796668200000'],
             'body' => [['sstid' => '123', 'am' => '2', 'vra' => '9']],
         ]);
         DB::table('tax_invoice_outbox')->where('id', $originalId)->update([
@@ -636,7 +636,7 @@ class TaxMoadianV11DispatchLifecycleTest extends TestCase
         [$owner, , $workspace] = $this->business();
         $originalTaxId = 'C999220E1B9155CB1F18C7';
         $originalId = $this->outbox($workspace, $owner, '98989898-9898-4898-8898-989898989897', 'accepted', [
-            'header' => ['taxid' => $originalTaxId, 'indatim' => '1796668200000'],
+            'header' => ['taxid' => $originalTaxId, 'tins' => '1234567890', 'indatim' => '1796668200000'],
             'body' => [['sstid' => '123', 'am' => '2', 'vra' => '9']],
         ]);
         DB::table('tax_invoice_outbox')->where('id', $originalId)->update([
