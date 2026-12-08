@@ -428,8 +428,8 @@ class CoreChatApiTest extends TestCase
         $this->assertIsString($encodedMessages);
         $this->assertStringContainsString('"observed_tenant_id":'.$tenant->getKey(), $encodedMessages);
         $this->assertStringContainsString('"observed_workspace_id":'.$workspace->getKey(), $encodedMessages);
-        $this->assertNull(app(CurrentTenant::class)->id());
-        $this->assertNull(app(CurrentWorkspace::class)->id());
+        $this->assertNull(app(CurrentTenant::class)->get());
+        $this->assertNull(app(CurrentWorkspace::class)->get());
     }
 
     public function test_workspace_conversation_is_visible_only_to_active_members_of_the_current_workspace(): void
