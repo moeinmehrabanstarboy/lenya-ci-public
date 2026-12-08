@@ -65,7 +65,7 @@ class RuntimeEndpointPolicy
             ['172.16.0.0', 12],
             ['192.168.0.0', 16],
         ] as [$network, $prefix]) {
-            $mask = (-1 << (32 - $prefix)) & 0xffffffff;
+            $mask = (- 1 << (32 - $prefix)) & 0xFFFFFFFF;
             $networkAddress = unpack('N', inet_pton($network))[1];
 
             if (($address & $mask) === ($networkAddress & $mask)) {
@@ -91,6 +91,6 @@ class RuntimeEndpointPolicy
         $first = ord($packed[0]);
         $second = ord($packed[1]);
 
-        return ($first & 0xfe) === 0xfc;
+        return ($first & 0xFE) === 0xFC;
     }
 }
