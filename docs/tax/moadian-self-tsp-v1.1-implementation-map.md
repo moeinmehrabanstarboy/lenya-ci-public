@@ -11,13 +11,24 @@ This map links Lenya components to the owner-supplied historical technical conne
 | `TaxMoadianV11EndpointRegistry` | Strict route allowlist for Self-TSP/TSP sync/async operations | Pages 16-18 |
 | `TaxMoadianV11TokenResponseParser` / `TaxMoadianV11TokenManager` | Parse token response expiry; encrypted cache scoped by tenant, workspace, fiscal memory, user, key and environment | Pages 9, 30, 59-60 |
 | `TaxMoadianV11InvoicePacketBuilder` | `INVOICE.V01` packet assembly | Pages 19-26 |
-| `TaxMoadianV11InvoiceSchemaNormalizer` | Whitelist the documented header/body/payment fields, emit missing parameters as JSON `null`, validate scalar, numeric and integer values plus the documented enum values | Pages 22-26 |
+| `TaxMoadianV11InvoiceSchemaNormalizer` | Historical v1.1 connection-guide invoice field inventory; retained for backward compatibility only | Pages 22-26 |
 | `TaxMoadianV11Client` | Signed HTTP sync and async transport | Pages 17-21, 56-70 |
 | `TaxMoadianV11AsyncResponseParser` / `TaxMoadianV11InquiryResponseParser` | Validate enqueue receipt and final inquiry response envelopes | Pages 26-32, 66 |
 | `RecordTaxInvoiceSubmissionReceipt` / `RecordTaxInvoiceSubmissionInquiry` | Tenant-scoped Outbox transitions, idempotent persistence and append-only history | Pages 19-22, 26-32; application design |
 | `AssignTaxInvoiceSubmissionFiscalMemory` / `TaxInvoiceOutboxFiscalAssignment` | Bind one pending internal snapshot to a verified same-profile fiscal memory and active certificate/key version; verify HSM/KMS key match, enforce tenant/branch scope and preserve an immutable assignment | Application security design; append-only database constraints |
 | `TaxCredentialKeyProvider` | HSM/KMS abstraction; private-key bytes never exported | Security model; application design |
 | Database immutability triggers | Lock fiscal-memory identity and credential key/certificate material after registration; credential status may still transition | Security hardening; MySQL and SQLite |
+
+## Independent invoice-issuance schema
+
+The issuance schema is deliberately configured independently from the transport API:
+
+- `TaxIitpV79InvoiceSchemaNormalizer` implements the V7.9 header/body/payment field inventory, lowercase `indati2m` and `tax17` names, 22-character hexadecimal invoice IDs, and 13-digit Unix-millisecond timestamps.
+- `TAX_SELF_TSP_INVOICE_SCHEMA_VERSION` defaults to `RC_IITP.IS_V7.9`; `TAX_SELF_TSP_PROTOCOL_VERSION` remains the historical `RC_TICS.IS_V1.1` transport contract.
+- The worker refuses an unsupported transport version, an unverified schema snapshot, an invoice-schema version mismatch, or a seller-TIN/profile mismatch. `header.taxid` is the invoice ID; `header.tins` is the seller's tax identifier.
+- Lifecycle drafts use new child tax IDs and an `irtaxid` reference to the accepted parent. Void line items are copied from the encrypted parent snapshot; return quantity and immutable item/VAT identifiers are checked. The draft stays unapproved until a trusted server-side mapping pipeline approves the exact schema version.
+
+The V7.9 field inventory is based on a third-party-hosted copy of the authority's `RC_IITP.IS_V7.9` guideline. This normalizer is not a complete legal invoice validator and does not replace official test vectors or an independently verified current transport contract.
 
 ## Deliberate non-coverage
 
@@ -28,8 +39,8 @@ The connection document is not the full invoice-issuance contract. The following
 - exact decimal precision and rounding rules;
 - current buyer/seller field constraints;
 - official tax invoice number generation;
-- amendment, cancellation and return constraints;
+- complete amendment, cancellation and return legal rules beyond the validated parent/child, item, VAT-rate, date and quantity invariants;
 - status transition taxonomy and durable polling/reconciliation schedule;
 - current payload, batch, rate and deadline limits.
 
-Direct network submission remains feature-flagged off. Even when `TAX_SELF_TSP_ENABLED=true`, the client fails closed unless `TAX_SELF_TSP_PROTOCOL_APPROVED=true`; production additionally requires `TAX_SELF_TSP_PRODUCTION_APPROVED=true`. All approval flags default to false. Direct network submission remains feature-flagged off. The default HSM/KMS provider is unavailable until an approved vendor integration is configured. A successful local unit test or queued request must never be shown as an officially accepted tax invoice.
+Direct network submission remains feature-flagged off. Even when `TAX_SELF_TSP_ENABLED=true`, the client fails closed unless `TAX_SELF_TSP_PROTOCOL_APPROVED=true`; production additionally requires `TAX_SELF_TSP_PRODUCTION_APPROVED=true`. All approval flags default to false. The default HSM/KMS provider is unavailable until an approved vendor integration is configured. A successful local unit test or queued request must never be shown as an officially accepted tax invoice.
