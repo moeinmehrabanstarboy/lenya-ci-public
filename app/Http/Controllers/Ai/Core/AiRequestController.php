@@ -22,21 +22,35 @@ class AiRequestController extends Controller
 
         $staleAfter = max(60, (int) config('ai.runtime.timeout', 60) + 30);
 
-        if ($record->status === 'processing'
-            && $record->started_at
-            && $record->started_at->lt(now()->subSeconds($staleAfter))) {
-            $record->forceFill([
-                'status' => 'expired',
-                'failure_code' => 'request_expired',
-                'completed_at' => now(),
-            ])->save();
+        if ($record->status === 'processing' && $record->started_at) {
+            $expired = DB::transaction(function () use ($record, $requestId, $staleAfter): bool {
+                $updated = AiRequest::query()
+                    ->whereKey($requestId)
+                    ->where('user_id', $record->user_id)
+                    ->where('status', 'processing')
+                    ->where('started_at', '<', now()->subSeconds($staleAfter))
+                    ->update([
+                        'status' => 'expired',
+                        'failure_code' => 'request_expired',
+                        'completed_at' => now(),
+                        'updated_at' => now(),
+                    ]);
 
-            $record->messages()
-                ->where('role', 'assistant')
-                ->where('status', 'processing')
-                ->update(['status' => 'expired']);
+                if ($updated !== 1) {
+                    return false;
+                }
 
-            $this->cancellations->request($requestId);
+                $record->messages()
+                    ->where('role', 'assistant')
+                    ->where('status', 'processing')
+                    ->update(['status' => 'expired']);
+
+                return true;
+            });
+
+            if ($expired) {
+                $this->cancellations->request($requestId);
+            }
         }
 
         $record->refresh();
