@@ -3,9 +3,9 @@
 - **State:** IN PROGRESS — ماژول مستقل QA سبز است؛ یکپارچه‌سازی End-to-End و QA چنددستیار باز است.
 - **Repository:** `moeinmehrabanstarboy/lenya-ci-public`
 - **Branch:** `ai-200-assistant-3-memory-rag`
-- **Latest branch HEAD:** `93f7440d0efee384320650d130e862be4da91ea1`
+- **Latest implementation/contract commit:** `93f7440d0efee384320650d130e862be4da91ea1`
 - **Latest code commit:** `bd41658c5ac5cbc0de40f78cfa98cdaa3d960353`
-- **Latest verified dedicated CI HEAD:** `93f7440d0efee384320650d130e862be4da91ea1`
+- **Latest verified dedicated CI HEAD:** `3069aec7ece43c7e15f66b8c3a45b5396cecb1be`
 - **Dedicated CI:** [Run](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48075400695) — PASS
 - **PR:** [#81 — Draft](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/81)؛ باز و ادغام‌نشده.
 - **Development HEAD observed:** `8132e62810546ea866bd04ae9f0a5273017fde23`
@@ -37,8 +37,8 @@
 
 ## CI و آزمون‌ها
 
-**Workflow اختصاصی Assistant 3 روی HEAD فعلی:** [Run 48075400695](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48075400695) — PASS  
-**Workflow اختصاصی Push:** [Run 48075385293](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48075385293) — PASS
+**Workflow اختصاصی Assistant 3 روی HEAD فعلی:** [Run 48076023380](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48076023380) — PASS  
+**Workflow اختصاصی Push:** [Run 48076011261](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48076011261) — PASS
 
 - Memory Isolation: **11 tests / 21 assertions — PASS**
 - Knowledge Lifecycle/RAG: **11 tests / 28 assertions — PASS**
@@ -47,7 +47,7 @@
 - PHP syntax و Laravel Pint برای فایل‌های تحت مالکیت: **PASS**
 - SQLite migration rollback/reapply: **PASS**
 
-**MySQL 8.4:** اجرای کامل Migrationها روی HEAD کد `bd41658` و Full Laravel suite و rollback/reapply موفق بود ([Run 48074000334](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48074000334)). اجرای تکراری MySQL روی HEAD جدید `93f7440` در زمان به‌روزرسانی این Checkpoint هنوز در مرحله Full Laravel suite است ([Run 48075400734](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48075400734))؛ تا پایان آن PASS جدید ادعا نمی‌شود.
+**MySQL 8.4:** اجرای کامل Migrationها روی HEAD کد `bd41658` و Full Laravel suite و rollback/reapply موفق بود ([Run 48074000334](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48074000334)). اجرای تکراری MySQL روی HEAD جدید `93f7440` در زمان به‌روزرسانی این Checkpoint هنوز در مرحله Full Laravel suite است ([Run 48076023444](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/48076023444))؛ تا پایان آن PASS جدید ادعا نمی‌شود.
 
 **Full suite عمومی SQLite روی HEAD فعلی:** 696 تست، 5370 Assertion، 5 Error و 15 Failure. خطاها در ProjectAccounting/Audit و تست‌های Financial/Manufacturing/Operations هستند (از جمله مقادیر Decimal با قالب SQLite) و به فایل‌های تحت مالکیت این شاخه مربوط نیستند. این Suite را PASS گزارش نمی‌کنیم.
 

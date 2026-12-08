@@ -67,3 +67,17 @@
 - MySQL 8.4 full suite passed on code HEAD `bd41658`; the repeated MySQL run on `93f7440` is still executing and must be checked before closeout.
 - Current Core and UI heads were re-read. Core still omits `user_message` from trustedContext and does not create/persist/replay Citation events from extension retrieval results; UI accepts citation SSE and reads top-level History `citations`. Updated PR #81 handoff comment and contracts reflect these facts.
 - **NEXT_ACTION:** poll MySQL run `48075400734`; continue only Assistant 3-owned work and wait for Core/UI contract completion. No merge or rebase.
+
+
+---
+
+## 2026-12-08 — PR review and status checkpoint refresh
+
+- Current implementation/code checkpoint: `93f7440d0efee384320650d130e862be4da91ea1`.
+- Latest status checkpoint before this update: `3069aec7ece43c7e15f66b8c3a45b5396cecb1be`.
+- Dedicated Assistant 3 CI at `3069aec`: PASS, 23 tests / 141 assertions; Pint, syntax and migration rollback/reapply PASS.
+- Updated PR #81 description with current deliverables, validation and exact Core/UI handoff; PR remains Draft.
+- Current comparison: 40 ahead / 203 behind `development`; no merge/rebase.
+- Latest full SQLite run: 696 tests / 5370 assertions / 5 errors / 15 failures in Projects, Financial, Manufacturing and Operations outside this branch.
+- MySQL 8.4 full suite passed previously on code HEAD `bd41658`; latest MySQL run `48076023444` on `3069aec` is running.
+- NEXT_ACTION: poll MySQL run `48076023444`, then confirm final branch CI and leave PR Draft pending Core/UI integration.
