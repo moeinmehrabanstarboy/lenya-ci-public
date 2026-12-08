@@ -743,6 +743,7 @@ class ChatGateway
     {
         return match ($code) {
             'runtime_not_configured' => 'Runtime مدل محلی هنوز پیکربندی نشده است.',
+            'runtime_router_unavailable' => 'زیرساخت انتخاب و مسیریابی Runtime محلی موقتاً در دسترس نیست.',
             'runtime_endpoint_rejected' => 'نشانی Runtime باید به یک میزبان محلی یا شبکه خصوصی مجاز اشاره کند.',
             'response_limit_exceeded' => 'پاسخ مدل از سقف مجاز طول بیشتر شد و متوقف گردید.',
             'unknown_tool' => 'درخواست مدل برای ابزار ثبت‌نشده رد شد.',
