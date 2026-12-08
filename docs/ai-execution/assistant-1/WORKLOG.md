@@ -115,3 +115,17 @@ Verification remains pending: no PHP/PHPUnit/Pint/analysis or real Runtime/load 
 - Non-Moadian SQLite validation `48087847302` passed. MySQL 8.4 run `48087847299` and Payment/Vandar run `48087847330` were still in progress at this checkpoint.
 - Security Audit is skipped while PR #83 is Draft. PR #83 remains Draft, mergeable but unstable; comparison is 236 commits ahead / 203 behind against `development`. No merge, rebase or force-push was performed.
 - Real Ollama model validation, shared production cache, production topology and actual 200-user load testing remain external-environment gates.
+
+
+## 2026-12-08 — final CI/security checkpoint before integration handoff
+
+- Marked PR #83 Ready for Review to unlock the repository Security Audit. This changes review state only; the PR remains open and unmerged.
+- Security Audit run 48089310825 passed. composer audit --locked reported no security vulnerability advisories; npm audit --audit-level=high found 0 vulnerabilities.
+- MySQL 8.4 full-suite run 48087847299 (rerun attempt 2, job 147555643890) passed: 966 tests passed, 1 skipped, 7,544 assertions. The workflow also rolled back the latest three migrations and reapplied migrations successfully.
+- Payment/Vandar run 48088509258 passed.
+- Non-Moadian SQLite run 48088509185 passed.
+- Dedicated AI Core run 48088509200 passed both jobs: feature/unit regression tests and static/frontend checks.
+- Full SQLite run 48088509323 remains red with 729 tests, 5 errors, 15 failures and 13 skipped. The five errors are in Project Accounting; failures are in Financial, Manufacturing and Operations. These are outside Assistant 1 ownership and were not modified. The complete MySQL suite passes.
+- PR #83 is Ready for Review, open, and not merged. GitHub reports mergeable=true / mergeable_state=clean; comparison is 238 commits ahead / 203 behind development. main remains at ec9e39e6d5ddc27091ce63eb21d246a198b039e1; development remains at 8132e62810546ea866bd04ae9f0a5273017fde23.
+- Cross-assistant contract review: the integration contract document is identical across the four AI branches; the three shared interface files differ only in PHPDoc spacing on Assistant 3. Core now implements the RAG query and Citation event/history/replay handshake. The four Draft/Review PRs have not been merged together, so a combined post-merge integration run remains outstanding.
+- No production Ollama model or real 200-user benchmark was run; no local model server, production hardware or shared cache environment was available. No production capacity claim is made.
