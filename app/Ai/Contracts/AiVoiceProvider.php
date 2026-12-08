@@ -5,7 +5,7 @@ namespace App\Ai\Contracts;
 interface AiVoiceProvider
 {
     /** @param array<string, mixed> $options
-     *  @return array<string, mixed>
+     * @return array<string, mixed>
      */
     public function transcribe(string $audioPath, array $options = []): array;
 
