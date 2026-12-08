@@ -137,6 +137,16 @@ class AiExtensionRegistry
 
         [$provider, $definition] = $matches;
 
+        $argumentsJson = json_encode(
+            $arguments,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
+        );
+
+        if (! is_string($argumentsJson)
+            || strlen($argumentsJson) > max(256, (int) config('ai.max_tool_arguments_chars', 12000))) {
+            throw new RuntimeUnavailableException('tool_arguments_too_large');
+        }
+
         try {
             $preview = $provider->preview($toolKey, $arguments, $trustedContext);
 
