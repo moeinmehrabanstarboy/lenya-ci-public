@@ -7,11 +7,15 @@ use Illuminate\Support\Facades\Http;
 
 class OllamaChatRuntime implements LocalModelRuntime
 {
-    public function __construct(private readonly RuntimeEndpointPolicy $endpointPolicy) {}
+    public function __construct(
+        private readonly RuntimeEndpointPolicy $endpointPolicy,
+        private readonly ?string $configuredBaseUrl = null,
+        private readonly ?string $configuredModel = null,
+    ) {}
 
     public function stream(array $messages, array $options = []): iterable
     {
-        $model = trim((string) config('ai.runtime.model', ''));
+        $model = $this->model();
 
         if ($model === '') {
             throw new RuntimeUnavailableException('runtime_not_configured');
@@ -150,7 +154,7 @@ class OllamaChatRuntime implements LocalModelRuntime
 
     public function health(): array
     {
-        $model = trim((string) config('ai.runtime.model', ''));
+        $model = $this->model();
 
         if ($model === '') {
             return ['status' => 'unconfigured', 'driver' => 'ollama'];
@@ -193,9 +197,15 @@ class OllamaChatRuntime implements LocalModelRuntime
 
     private function baseUrl(): string
     {
-        $baseUrl = (string) config('ai.runtime.base_url', 'http://127.0.0.1:11434');
+        $baseUrl = $this->configuredBaseUrl
+            ?? (string) config('ai.runtime.base_url', 'http://127.0.0.1:11434');
         $this->endpointPolicy->assertLocal($baseUrl);
 
         return rtrim($baseUrl, '/');
+    }
+
+    private function model(): string
+    {
+        return trim($this->configuredModel ?? (string) config('ai.runtime.model', ''));
     }
 }
