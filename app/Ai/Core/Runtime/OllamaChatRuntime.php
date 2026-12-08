@@ -41,7 +41,7 @@ class OllamaChatRuntime implements LocalModelRuntime
             throw new RuntimeUnavailableException('runtime_unavailable');
         }
 
-        if ($response->failed()) {
+        if (! $response->successful()) {
             throw new RuntimeUnavailableException(
                 $response->status() === 404 ? 'runtime_model_unavailable' : 'runtime_unavailable',
             );
