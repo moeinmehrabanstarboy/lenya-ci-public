@@ -7,9 +7,8 @@ use InvalidArgumentException;
 /**
  * Normalizes the issuance RC_IITP.IS_V7.9 invoice field inventory.
  *
- * The connection guide requires empty invoice parameters to be serialized as
- * null. It does not define all pattern-specific mandatory-field rules; those
- * remain the responsibility of a separately verified issuance specification.
+ * This class normalizes the V7.9 field inventory and scalar representations.
+ * It does not implement every pattern-specific mandatory-field or tax rule.
  */
 final class TaxIitpV79InvoiceSchemaNormalizer
 {
