@@ -142,6 +142,29 @@ class OllamaChatRuntimeTest extends TestCase
         }
     }
 
+    public function test_runtime_redirect_response_is_not_followed(): void
+    {
+        Http::fake([
+            'http://127.0.0.1:11434/api/chat' => Http::response('', 302, [
+                'Location' => 'https://example.com/redirected',
+            ]),
+        ]);
+
+        try {
+            iterator_to_array(app(OllamaChatRuntime::class)->stream([
+                ['role' => 'user', 'content' => 'hello'],
+            ]));
+            $this->fail('A redirect must not be followed or accepted as a runtime response.');
+        } catch (RuntimeUnavailableException $exception) {
+            $this->assertSame('runtime_unavailable', $exception->stableCode());
+        }
+
+        Http::assertSentCount(1);
+        Http::assertSent(static fn (Request $request): bool =>
+            $request->url() === 'http://127.0.0.1:11434/api/chat'
+        );
+    }
+
     public function test_health_is_ready_only_when_configured_model_is_installed(): void
     {
         Http::fake([
