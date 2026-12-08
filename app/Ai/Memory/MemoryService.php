@@ -6,6 +6,8 @@ use App\Ai\Knowledge\AiWorkspaceAccess;
 use App\Ai\Memory\Models\AiPrivateMemory;
 use App\Ai\Memory\Models\AiWorkspaceMemory;
 use App\Models\User;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
@@ -173,8 +175,8 @@ final class MemoryService
         $days = max(1, min(365, $days));
 
         return [
-            'tenant_id' => (int) app(\App\Support\Tenancy\CurrentTenant::class)->id(),
-            'workspace_id' => (int) app(\App\Support\Workspaces\CurrentWorkspace::class)->id(),
+            'tenant_id' => (int) app(CurrentTenant::class)->id(),
+            'workspace_id' => (int) app(CurrentWorkspace::class)->id(),
             'title' => $data['title'],
             'content' => $data['content'],
             'source_type' => $data['source_type'] ?? 'manual',

@@ -48,7 +48,12 @@ final class KnowledgeSourceManager
             ]);
     }
 
-    public function ingest(User $user, UploadedFile $file, ?string $title = null, bool $consent = false): AiKnowledgeSource
+    public function ingest(
+        User $user,
+        UploadedFile $file,
+        ?string $title = null,
+        bool $consent = false,
+    ): AiKnowledgeSource
     {
         if (! $consent) {
             throw ValidationException::withMessages([
@@ -69,7 +74,7 @@ final class KnowledgeSourceManager
 
         try {
             return DB::transaction(function () use (
-                $user, $file, $title, $workspace, $tenantId, $workspaceId,
+                $user, $file, $title, $tenantId, $workspaceId,
                 $storagePath, $raw, $text, $mimeType,
             ): AiKnowledgeSource {
                 $clientName = str_replace('\\', '/', $file->getClientOriginalName());

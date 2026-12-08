@@ -21,8 +21,9 @@ final class AiTextSearch
         return array_slice(array_values(array_unique($matches[0] ?? [])), 0, $limit);
     }
 
-    /** @param list<string> $tokens
-     *  @return list<string>
+    /**
+     * @param list<string> $tokens
+     * @return list<string>
      */
     public function hashes(array $tokens, int $tenantId, int $workspaceId): array
     {
