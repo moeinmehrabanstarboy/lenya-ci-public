@@ -10,7 +10,7 @@ use RuntimeException;
 final class LocalVoiceProvider implements AiVoiceProvider
 {
     /**
-     * @param array<string, mixed> $options
+     * @param  array<string, mixed>  $options
      * @return array<string, mixed>
      */
     public function transcribe(string $audioPath, array $options = []): array
@@ -60,7 +60,7 @@ final class LocalVoiceProvider implements AiVoiceProvider
     }
 
     /**
-     * @param array<string, mixed> $options
+     * @param  array<string, mixed>  $options
      * @return iterable<string>|string
      */
     public function synthesize(string $text, array $options = []): iterable|string
@@ -166,7 +166,7 @@ final class LocalVoiceProvider implements AiVoiceProvider
             return $packed !== false
                 && (
                     $packed === inet_pton('::1')
-                    || (ord($packed[0]) & 0xfe) === 0xfc
+                    || (ord($packed[0]) & 0xFE) === 0xFC
                 );
         }
 

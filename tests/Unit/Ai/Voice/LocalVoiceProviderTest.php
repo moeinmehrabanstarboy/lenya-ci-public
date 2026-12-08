@@ -20,7 +20,7 @@ class LocalVoiceProviderTest extends TestCase
 
         $this->expectException(RuntimeException::class);
 
-        (new LocalVoiceProvider())->transcribe(__FILE__);
+        (new LocalVoiceProvider)->transcribe(__FILE__);
     }
 
     public function test_public_tts_endpoint_is_rejected_before_network_access(): void
@@ -33,7 +33,7 @@ class LocalVoiceProviderTest extends TestCase
 
         $this->expectException(RuntimeException::class);
 
-        (new LocalVoiceProvider())->synthesize('سلام');
+        (new LocalVoiceProvider)->synthesize('سلام');
     }
 
     public function test_local_asr_endpoint_returns_persian_transcript_without_persisting_audio(): void
@@ -52,7 +52,7 @@ class LocalVoiceProviderTest extends TestCase
                 'http://127.0.0.1:8001/*' => Http::response(['text' => 'سلام لنیا'], 200),
             ]);
 
-            $result = (new LocalVoiceProvider())->transcribe($audioPath);
+            $result = (new LocalVoiceProvider)->transcribe($audioPath);
 
             self::assertSame('سلام لنیا', $result['text']);
             self::assertSame('fa', $result['language']);
@@ -60,8 +60,7 @@ class LocalVoiceProviderTest extends TestCase
             self::assertFileExists($audioPath);
 
             Http::assertSent(
-                fn (ClientRequest $request): bool =>
-                    $request->url() === 'http://127.0.0.1:8001/v1/audio/transcriptions'
+                fn (ClientRequest $request): bool => $request->url() === 'http://127.0.0.1:8001/v1/audio/transcriptions'
                     && $request->method() === 'POST',
             );
         } finally {
@@ -83,12 +82,11 @@ class LocalVoiceProviderTest extends TestCase
             ),
         ]);
 
-        $audio = (new LocalVoiceProvider())->synthesize('سلام');
+        $audio = (new LocalVoiceProvider)->synthesize('سلام');
 
         self::assertSame('RIFF-test-audio', $audio);
         Http::assertSent(
-            fn (ClientRequest $request): bool =>
-                $request->url() === 'http://127.0.0.1:8002/v1/audio/speech'
+            fn (ClientRequest $request): bool => $request->url() === 'http://127.0.0.1:8002/v1/audio/speech'
                 && $request->method() === 'POST',
         );
     }
@@ -109,7 +107,7 @@ class LocalVoiceProviderTest extends TestCase
 
         $this->expectException(RuntimeException::class);
 
-        (new LocalVoiceProvider())->synthesize('سلام');
+        (new LocalVoiceProvider)->synthesize('سلام');
     }
 
     public function test_local_voice_redirects_are_not_followed(): void
@@ -128,6 +126,6 @@ class LocalVoiceProviderTest extends TestCase
 
         $this->expectException(RuntimeException::class);
 
-        (new LocalVoiceProvider())->synthesize('سلام');
+        (new LocalVoiceProvider)->synthesize('سلام');
     }
 }
