@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
 use App\Support\Tenancy\CurrentTenant;
 use Tests\Support\FakeAiRuntime;
 use Tests\Support\FakeAiToolProvider;
+use Tests\Support\FakeCurrentContextProvider;
 use Tests\TestCase;
 
 class CoreChatApiTest extends TestCase
@@ -348,6 +349,87 @@ class CoreChatApiTest extends TestCase
         $this->assertDatabaseHas('ai_conversations', [
             'id' => $conversation->getKey(),
         ]);
+    }
+
+    public function test_tenant_and_workspace_context_are_restored_during_deferred_sse_execution(): void
+    {
+        $member = User::factory()->create();
+        $tenant = Tenant::query()->create([
+            'name' => 'AI Stream Context Test',
+            'created_by' => $member->getKey(),
+        ]);
+
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'owner',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $workspace = Workspace::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'AI Stream Context',
+            'slug' => 'ai-stream-context-test',
+            'personal_tenant_id' => null,
+        ]);
+
+        app(CurrentTenant::class)->set(null);
+
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $member->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+        ]);
+
+        $runtime = new FakeAiRuntime;
+        $contextProvider = new FakeCurrentContextProvider;
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+        $this->app->instance($contextProvider::class, $contextProvider);
+        $this->app->tag($contextProvider::class, 'lenya.ai.context-providers');
+
+        $this->actingAs($member)
+            ->withSession([
+                'current_tenant_id' => $tenant->getKey(),
+                'current_workspace_id' => $workspace->getKey(),
+            ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'این مکالمه در چه Workspace است؟',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $response->assertOk();
+        $response->streamedContent();
+
+        $encodedMessages = json_encode(
+            $runtime->lastMessages,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+        );
+
+        $this->assertIsString($encodedMessages);
+        $this->assertStringContainsString('"observed_tenant_id":'.$tenant->getKey(), $encodedMessages);
+        $this->assertStringContainsString('"observed_workspace_id":'.$workspace->getKey(), $encodedMessages);
+        $this->assertNull(app(CurrentTenant::class)->id());
+        $this->assertNull(app(CurrentWorkspace::class)->id());
     }
 
     public function test_workspace_conversation_is_visible_only_to_active_members_of_the_current_workspace(): void
