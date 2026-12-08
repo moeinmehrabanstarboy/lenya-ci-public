@@ -35,6 +35,7 @@ return [
         'timeout' => (int) env('AI_RUNTIME_TIMEOUT', 60),
         'health_timeout' => (int) env('AI_RUNTIME_HEALTH_TIMEOUT', 2),
         'max_tokens' => (int) env('AI_RUNTIME_MAX_TOKENS', 1024),
+        'context_tokens' => (int) env('AI_RUNTIME_CONTEXT_TOKENS', 8192),
         'temperature' => (float) env('AI_RUNTIME_TEMPERATURE', 0.2),
     ],
 ];
