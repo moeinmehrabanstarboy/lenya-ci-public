@@ -1692,11 +1692,10 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'gaming.session.bill_paid') {
-            $amount = $metadata['amount'] ?? null;
+            $amount = $this->auditDecimal($metadata['amount'] ?? null, 12);
             $status = $metadata['status'] ?? null;
 
-            if (! is_string($amount)
-                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $amount) !== 1
+            if ($amount === null
                 || Decimal::compare($amount, '0') <= 0
                 || ! is_string($status)
                 || ! in_array($status, ['partial', 'settled'], true)) {
@@ -2212,9 +2211,8 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'projects.wbs.revision.approved') {
-            $totalWeight = $metadata['total_weight_percent'] ?? null;
-            if (! is_string($totalWeight)
-                || preg_match('/^(?:0|[1-9][0-9]{0,2})\\.[0-9]{4}$/', $totalWeight) !== 1
+            $totalWeight = $this->auditDecimal($metadata['total_weight_percent'] ?? null, 3);
+            if ($totalWeight === null
                 || Decimal::compare($totalWeight, '0') < 0
                 || Decimal::compare($totalWeight, '100.0000') > 0) {
                 throw new InvalidArgumentException('Invalid WBS total weight audit metadata.');
@@ -2330,11 +2328,10 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'projects.contract.guarantee.issued') {
-            $amount = $metadata['amount'] ?? null;
+            $amount = $this->auditDecimal($metadata['amount'] ?? null, 12);
             $guaranteeType = $metadata['guarantee_type'] ?? null;
 
-            if (! is_string($amount)
-                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $amount) !== 1
+            if ($amount === null
                 || Decimal::compare($amount, '0') <= 0
                 || ! is_string($guaranteeType)
                 || ! in_array($guaranteeType, ['advance', 'performance', 'retention', 'other'], true)) {
@@ -2356,10 +2353,9 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'projects.contract.guarantee.released') {
-            $amount = $metadata['amount'] ?? null;
+            $amount = $this->auditDecimal($metadata['amount'] ?? null, 12);
 
-            if (! is_string($amount)
-                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $amount) !== 1
+            if ($amount === null
                 || Decimal::compare($amount, '0') <= 0) {
                 throw new InvalidArgumentException('Invalid contract guarantee release audit amount.');
             }
@@ -2444,12 +2440,11 @@ class RecordAuditEvent
         }
 
         if ($eventKey === 'projects.valuation.retention_released') {
-            $amount = $metadata['retention_amount'] ?? null;
+            $amount = $this->auditDecimal($metadata['retention_amount'] ?? null, 12);
             $valuationNumber = $metadata['valuation_number'] ?? null;
             $releaseNote = $metadata['release_note'] ?? null;
 
-            if (! is_string($amount)
-                || preg_match('/^(?:0|[1-9][0-9]{0,11})\\.[0-9]{4}$/', $amount) !== 1
+            if ($amount === null
                 || Decimal::compare($amount, '0') <= 0
                 || ! is_string($valuationNumber)
                 || trim($valuationNumber) === ''
@@ -2568,16 +2563,37 @@ class RecordAuditEvent
         }
     }
 
+    private function auditDecimal(mixed $value, int $maximumIntegerDigits = 16): ?string
+    {
+        if ((! is_string($value) && ! is_int($value) && ! is_float($value))
+            || (is_float($value) && ! is_finite($value))) {
+            return null;
+        }
+
+        try {
+            // Database drivers do not agree on the PHP type/scale used for DECIMAL.
+            // Convert accepted numeric values to the canonical four-place string.
+            $normalized = Decimal::add('0.0000', $value);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+
+        $integerPart = explode('.', ltrim($normalized, '-'), 2)[0] ?? '';
+
+        return strlen($integerPart) <= $maximumIntegerDigits ? $normalized : null;
+    }
+
     private function auditPercent(mixed $value, int $maximum): string
     {
-        if (! is_string($value)
-            || preg_match('/^(?:0|[1-9][0-9]{0,2})\\.[0-9]{4}$/', $value) !== 1
-            || Decimal::compare($value, '0') < 0
-            || Decimal::compare($value, (string) $maximum.'.0000') > 0) {
+        $normalized = $this->auditDecimal($value, 3);
+
+        if ($normalized === null
+            || Decimal::compare($normalized, '0') < 0
+            || Decimal::compare($normalized, (string) $maximum.'.0000') > 0) {
             throw new InvalidArgumentException('Invalid project stage audit percentage.');
         }
 
-        return $value;
+        return $normalized;
     }
 
     /**
@@ -2592,14 +2608,13 @@ class RecordAuditEvent
         $parentId = $value['parent_stage_id'] ?? null;
         $code = $value['code'] ?? null;
         $title = $value['title'] ?? null;
-        $weight = $value['weight_percent'] ?? null;
+        $weight = $this->auditDecimal($value['weight_percent'] ?? null, 3);
         $sortOrder = $value['sort_order'] ?? null;
 
         if (($parentId !== null && (! is_int($parentId) || $parentId < 1))
             || ! is_string($code) || trim($code) === '' || strlen($code) > 64
             || ! is_string($title) || trim($title) === '' || mb_strlen($title) > 180
-            || ! is_string($weight)
-            || preg_match('/^(?:0|[1-9][0-9]{0,2})\\.[0-9]{4}$/', $weight) !== 1
+            || $weight === null
             || Decimal::compare($weight, '0') < 0
             || Decimal::compare($weight, '100.0000') > 0
             || ! is_int($sortOrder) || $sortOrder < 0) {
@@ -2620,9 +2635,8 @@ class RecordAuditEvent
         }
 
         if (array_key_exists('budget_amount', $value)) {
-            $budget = $value['budget_amount'];
-            if (! is_string($budget)
-                || preg_match('/^(?:0|[1-9][0-9]{0,15})\\.[0-9]{4}$/', $budget) !== 1) {
+            $budget = $this->auditDecimal($value['budget_amount'], 16);
+            if ($budget === null || Decimal::compare($budget, '0') < 0) {
                 throw new InvalidArgumentException('Invalid WBS stage budget audit metadata.');
             }
             $normalized['budget_amount'] = $budget;
