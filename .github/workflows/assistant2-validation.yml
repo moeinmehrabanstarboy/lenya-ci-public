@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: assistant-2-validation
+  group: assistant-2-validation-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
