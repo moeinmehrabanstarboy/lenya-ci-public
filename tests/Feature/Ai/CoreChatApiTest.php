@@ -21,6 +21,14 @@ class CoreChatApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_authentication_errors_use_the_v1_error_envelope(): void
+    {
+        $this->get('/api/ai/v1/bootstrap', ['Accept' => 'text/event-stream'])
+            ->assertUnauthorized()
+            ->assertJsonPath('errors.0.code', 'authentication_required')
+            ->assertHeader('X-Correlation-Id');
+    }
+
     public function test_bootstrap_exposes_protocol_and_runs_without_optional_extensions(): void
     {
         $this->app->instance(LocalModelRuntime::class, new FakeAiRuntime);
