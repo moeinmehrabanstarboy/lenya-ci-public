@@ -287,6 +287,9 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
+      - name: Run full SQLite PHPUnit suite
+        run: php -d memory_limit=512M vendor/bin/phpunit
+
       - name: Run SQLite purchase receipt integrity tests
         run: php artisan test tests/Feature/Operations/SharedOperationsServiceTest.php --filter=receipt
 
