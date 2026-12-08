@@ -61,6 +61,8 @@ class AiRequestController extends Controller
             'conversation_id' => $record->conversation_id,
             'status' => $record->status,
             'failure_code' => $record->failure_code,
+            'cancellation_requested' => $record->status === 'processing'
+                && $this->cancellations->isRequested((string) $record->getKey()),
             'started_at' => $record->started_at?->toISOString(),
             'completed_at' => $record->completed_at?->toISOString(),
         ]);
