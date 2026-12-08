@@ -553,9 +553,13 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         </p>
                                     ) : null}
                                     {props.canReconcile &&
-                                    ['reconciliation_required', 'succeeded'].includes(attempt.status) &&
+                                    ['reconciliation_required', 'succeeded'].includes(
+                                        attempt.status,
+                                    ) &&
                                     (attempt.nextInquiryAt === null ||
-                                        new Date(attempt.nextInquiryAt).getTime() <= Date.now()) ? (
+                                        new Date(
+                                            attempt.nextInquiryAt,
+                                        ).getTime() <= Date.now()) ? (
                                         <button
                                             type="button"
                                             onClick={() =>
@@ -581,7 +585,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                 </section>
 
                 {item.status === 'accepted' &&
-                item.lifecycleKind === 'original' ? (
+                item.lifecycleKind !== 'cancellation' ? (
                     <section className="space-y-3 rounded-xl border p-4">
                         <h2 className="font-semibold">
                             صورتحساب اصلاحی، ابطالی یا برگشت
@@ -622,7 +626,10 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 </select>
                             </label>
                             <label className="block space-y-1 text-sm">
-                                <span>شناسه مالیاتی صورتحساب اصلی (taxid، ۲۲ رقم hexadecimal)</span>
+                                <span>
+                                    شناسه مالیاتی صورتحساب مرجع (taxid، ۲۲ رقم
+                                    hexadecimal)
+                                </span>
                                 <input
                                     required
                                     maxLength={22}
