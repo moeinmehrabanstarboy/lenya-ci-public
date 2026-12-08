@@ -68,29 +68,43 @@ class AiRequestController extends Controller
 
     public function cancel(Request $request, string $requestId): JsonResponse
     {
-        $record = AiRequest::query()
-            ->whereKey($requestId)
-            ->where('user_id', $request->user()->getKey())
-            ->firstOrFail();
+        $state = DB::transaction(function () use ($request, $requestId): string {
+            $record = AiRequest::query()
+                ->whereKey($requestId)
+                ->where('user_id', $request->user()->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ($record->status === 'cancelled') {
+            if ($record->status === 'cancelled') {
+                return 'cancelled';
+            }
+
+            if ($record->status !== 'processing') {
+                return $record->status;
+            }
+
+            $this->cancellations->request($requestId);
+
+            return 'processing';
+        });
+
+        if ($state === 'cancelled') {
             return AiApiResponse::success($request, [
-                'request_id' => (string) $record->getKey(),
+                'request_id' => $requestId,
                 'status' => 'cancelled',
                 'cancellation_requested' => false,
             ]);
         }
 
-        if ($record->status !== 'processing') {
+        if ($state !== 'processing') {
             return AiApiResponse::failure(
                 $request,
                 'request_not_cancellable',
                 'این درخواست دیگر در حال پردازش نیست.',
                 409,
+                ['status' => $state],
             );
         }
-
-        $this->cancellations->request($requestId);
 
         return AiApiResponse::success($request, [
             'request_id' => $requestId,
