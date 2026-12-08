@@ -277,8 +277,7 @@ final class CreateTaxInvoiceLifecycleRevision
         string $kind,
         string $originalTaxId,
         string $invoiceSchemaVersion,
-    ): array
-    {
+    ): array {
         $subject = self::SUBJECTS[$kind];
         $header = array_replace($originalInvoice['header'], $payload['header']);
 
