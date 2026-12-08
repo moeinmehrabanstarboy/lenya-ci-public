@@ -124,6 +124,15 @@ A separate secondary publication points to a later V7.9 issuance guideline dated
 | Current periodic tax-record import/export format | Unverified |
 | Production credential provider and real sandbox certification | Not configured |
 
+## Historical guide sample regression status
+
+The owner-supplied `RC_TICS.IS_V1.1` document includes a worked invoice normalization/signing example and an AES-GCM encryption example (printed pages 11-15). The repository now has regression coverage for:
+
+- The exact English-collation canonical string in the page 11 mini-example.
+- The page 14-15 encrypted-invoice sample: documented AES key/IV, 128-bit GCM tag, XOR reversal, and decoded invoice fields.
+
+These are reproducible checks against the historical guide's worked examples. They are **not** a current-version conformance suite, official live-Sandbox certification, or proof that the old protocol remains supported. The RSA signature and RSA-OAEP wrapping still lack an independently published official known-answer vector in the material currently available to this branch.
+
 ## Safe engineering decisions
 
 - `TAX_SELF_TSP_ENABLED` remains false by default.
