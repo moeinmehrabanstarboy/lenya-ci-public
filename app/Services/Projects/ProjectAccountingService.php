@@ -4852,6 +4852,14 @@ final class ProjectAccountingService
             ->values();
 
         foreach ($progressTrend as $point) {
+            if ($point->weighted_physical_progress !== null) {
+                $point->weighted_physical_progress = Decimal::add('0.0000', (string) $point->weighted_physical_progress);
+            }
+
+            if ($point->weighted_financial_progress !== null) {
+                $point->weighted_financial_progress = Decimal::add('0.0000', (string) $point->weighted_financial_progress);
+            }
+
             $scheduledStages = DB::table('project_accounting_stages as stages')
                 ->where('stages.tenant_id', $tenant->getKey())
                 ->where('stages.workspace_id', $workspace->getKey())
