@@ -16,7 +16,7 @@ class KnowledgeServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(MemoryContextProvider::class);
+        $this->app->scoped(MemoryContextProvider::class);
     }
 
     public function boot(): void

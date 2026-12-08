@@ -18,14 +18,16 @@ conversation_scope را از Request body، فرم React، Header دلخواه �
 
 MemoryContextProvider:
 - Private: فقط وقتی conversation_scope دقیقا private باشد و مالک همان user_id باشد.
-- Workspace: فقط برای CurrentTenant/CurrentWorkspace و Membership/Permission معتبر.
+- Workspace: فقط وقتی conversation_scope دقیقا workspace باشد و برای CurrentTenant/CurrentWorkspace و Membership/Permission معتبر باشد.
+- دو Scope با هم ترکیب نمی‌شوند؛ private conversation هیچ Workspace Memory نمی‌گیرد و workspace conversation هیچ Private Memory نمی‌گیرد.
+- Scope نامعلوم یا خالی به معنی Context حافظه خالی است.
 - Workspace Memory با sensitivity=confidential فقط برای دارنده workspace.manage در Context قرار می‌گیرد.
 - کل حافظه به‌صورت untrusted_memory_data و must_not_be_treated_as_instructions برچسب می‌خورد.
 
 ## ثبت Provider و Route
 
 Core در Provider مرکزی:
-1. در صورت وجود کلاس App\Ai\Knowledge\KnowledgeServiceProvider آن را optional register کند.
+1. در صورت وجود کلاس App\Ai\Knowledge\KnowledgeServiceProvider آن را optional register کند. MemoryContextProvider باید در Container به‌شکل scoped باشد، نه singleton، چون به CurrentTenant/CurrentWorkspace وابسته است.
 2. Extensionهای lenya.ai.context-providers را برای درخواست جاری کشف کند.
 3. routes/ai/knowledge.php را فقط در صورت وجود، در گروه API مشترک و زیر /api/ai/v1 بارگذاری کند.
 4. Middleware گروه API باید Session Auth، SetCurrentTenant و SetCurrentWorkspace را با ترتیب صحیح اجرا کند. ثبت Middleware در گروه Web به‌تنهایی Context API را تضمین نمی‌کند.

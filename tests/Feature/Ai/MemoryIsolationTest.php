@@ -72,6 +72,27 @@ class MemoryIsolationTest extends TestCase
         ]);
     }
 
+    public function test_confidential_workspace_memory_is_not_injected_for_regular_members(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
+        $member = User::factory()->create();
+        $this->addMember($tenant, $workspace, $member, 'member');
+        app(MemoryService::class)->create(
+            $owner,
+            'workspace',
+            $this->memoryInput('sensitive workspace note', 'confidential'),
+        );
+
+        $context = app(MemoryContextProvider::class)->buildContext([
+            'user_id' => $member->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'conversation_scope' => 'workspace',
+        ]);
+
+        $this->assertSame([], $context['memory_context']['workspace']['items']);
+    }
+
     public function test_private_memory_is_not_injected_into_workspace_conversation_context(): void
     {
         [$owner, $tenant, $workspace] = $this->createWorkspaceContext();

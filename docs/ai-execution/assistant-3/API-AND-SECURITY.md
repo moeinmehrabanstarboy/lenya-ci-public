@@ -31,7 +31,8 @@ POST و PATCH:
 - Private Memory به‌صورت پیش‌فرض ۹۰ روز و Workspace Memory به‌صورت پیش‌فرض ۱۸۰ روز اعتبار دارد.
 - متن Memory در دیتابیس با Encrypted Cast رمز می‌شود.
 - برای ورود Memory به Context، Core باید conversation_scope را از رکورد Conversation خوانده و در trustedContext قرار دهد؛ مقدار ارسالی مرورگر معتبر نیست.
-- Private Memory فقط در صورت conversation_scope=private وارد Context می‌شود. در workspace، null، یا هر مقدار دیگر خالی می‌ماند.
+- Private Memory فقط در صورت conversation_scope=private وارد Context می‌شود؛ در workspace، null یا هر مقدار دیگر خالی می‌ماند.
+- Workspace Memory فقط در صورت conversation_scope=workspace وارد Context می‌شود؛ در private، null یا هر مقدار دیگر خالی می‌ماند. دو Scope به‌صورت fail-closed از هم جدا هستند.
 
 ## Endpointهای Knowledge
 
