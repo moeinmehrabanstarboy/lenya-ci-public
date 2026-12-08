@@ -5,8 +5,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use RuntimeException;
-use Throwable;
 
 return new class extends Migration
 {
@@ -85,13 +83,13 @@ return new class extends Migration
     {
         try {
             return Crypt::decryptString($value);
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             $decoded = base64_decode($value, true);
             $payload = $decoded === false ? null : json_decode($decoded, true);
 
             if (is_array($payload)
                 && isset($payload['iv'], $payload['value'], $payload['mac'])) {
-                throw new RuntimeException(
+                throw new \RuntimeException(
                     'A tax profile identifier looks encrypted but could not be decrypted. Check APP_KEY before retrying the migration.',
                     previous: $exception,
                 );
