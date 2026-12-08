@@ -6,7 +6,8 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     /** @var list<string> */
     private const ENCRYPTED_COLUMNS = [
         'taxpayer_identifier',
