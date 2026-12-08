@@ -698,7 +698,9 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             'invoice_schema_version' => 'RC_IITP.IS_V7.9',
             'provenance' => [
                 'source' => 'server_reviewed_provider_invoice',
-                'operator_schema_review_attested' => true,
+                // Backward compatibility: prior snapshots recorded the same explicit owner/admin attestation under these two legacy keys.
+                'official_schema_verified' => true,
+                'official_schema_verified_by_operator' => true,
                 'external_submission_performed' => false,
             ],
         ];
