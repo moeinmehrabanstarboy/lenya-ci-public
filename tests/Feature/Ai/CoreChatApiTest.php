@@ -10,9 +10,13 @@ use App\Ai\Core\Runtime\UnavailableRuntime;
 use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\AiRequest;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use App\Support\Tenancy\CurrentTenant;
 use Tests\Support\FakeAiRuntime;
 use Tests\Support\FakeAiToolProvider;
 use Tests\TestCase;
@@ -225,6 +229,12 @@ class CoreChatApiTest extends TestCase
 
         $conversationId = $created->json('data.conversation.id');
 
+        $this->assertDatabaseHas('ai_conversations', [
+            'id' => $conversationId,
+            'tenant_id' => null,
+            'workspace_id' => null,
+        ]);
+
         $this->getJson('/api/ai/v1/conversations/'.$conversationId)
             ->assertOk()
             ->assertJsonPath('data.conversation.id', $conversationId);
@@ -338,6 +348,81 @@ class CoreChatApiTest extends TestCase
         $this->assertDatabaseHas('ai_conversations', [
             'id' => $conversation->getKey(),
         ]);
+    }
+
+    public function test_workspace_conversation_is_visible_only_to_active_members_of_the_current_workspace(): void
+    {
+        $member = User::factory()->create();
+        $nonMember = User::factory()->create();
+
+        $tenant = Tenant::query()->create([
+            'name' => 'AI Workspace Test',
+            'created_by' => $member->getKey(),
+        ]);
+
+        DB::table('tenant_user')->insert([
+            [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $member->getKey(),
+                'role' => 'owner',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $nonMember->getKey(),
+                'role' => 'member',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $workspace = Workspace::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'AI Workspace',
+            'slug' => 'ai-workspace-test',
+            'personal_tenant_id' => null,
+        ]);
+
+        app(CurrentTenant::class)->set(null);
+
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $member->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+            'title' => 'Shared Workspace Conversation',
+        ]);
+
+        $this->actingAs($member)
+            ->withSession([
+                'current_tenant_id' => $tenant->getKey(),
+                'current_workspace_id' => $workspace->getKey(),
+            ])
+            ->getJson('/api/ai/v1/conversations/'.$conversation->getKey())
+            ->assertOk()
+            ->assertJsonPath('data.conversation.scope', 'workspace');
+
+        $this->actingAs($nonMember)
+            ->withSession([
+                'current_tenant_id' => $tenant->getKey(),
+                'current_workspace_id' => $workspace->getKey(),
+            ])
+            ->getJson('/api/ai/v1/conversations/'.$conversation->getKey())
+            ->assertNotFound();
     }
 
     public function test_workspace_conversation_requires_an_active_workspace_context(): void
