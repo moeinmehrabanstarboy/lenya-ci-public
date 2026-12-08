@@ -63,7 +63,7 @@ final class FormController
         );
 
         return response()->json([
-            'data' => $this->draftPayload($draft),
+            'data' => $this->draftPayload($draft, $drafts, $context),
             'meta' => ['request_id' => $context['request_id']],
             'errors' => [],
         ], 201);
@@ -82,7 +82,7 @@ final class FormController
         $updated = $drafts->update($draft, $validated['fields'], $context);
 
         return response()->json([
-            'data' => $this->draftPayload($updated),
+            'data' => $this->draftPayload($updated, $drafts, $context),
             'meta' => ['request_id' => $context['request_id']],
             'errors' => [],
         ]);
@@ -99,7 +99,7 @@ final class FormController
 
         return response()->json([
             'data' => [
-                'draft' => $this->draftPayload($result['draft']),
+                'draft' => $this->draftPayload($result['draft'], $drafts, $context),
                 'action' => $this->actionPayload($result['action']),
             ],
             'meta' => ['request_id' => $context['request_id']],
@@ -108,14 +108,18 @@ final class FormController
     }
 
     /** @return array<string, mixed> */
-    private function draftPayload(AiFormDraft $draft): array
-    {
+    private function draftPayload(
+        AiFormDraft $draft,
+        FormDraftService $drafts,
+        array $trustedContext,
+    ): array {
         return [
             'id' => $draft->public_id,
             'form_key' => $draft->form_key,
             'form_version' => $draft->form_version,
             'status' => $draft->status,
             'fields' => $draft->draft_data,
+            'missing_fields' => $drafts->missingFieldsFor($draft, $trustedContext),
             'expires_at' => $draft->expires_at?->toIso8601String(),
             'action_id' => $draft->action_public_id,
             'snapshot_hash' => $draft->snapshot_hash,

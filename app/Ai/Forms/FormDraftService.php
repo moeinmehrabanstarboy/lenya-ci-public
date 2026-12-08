@@ -157,6 +157,16 @@ final class FormDraftService
     }
 
     /** @param array<string, mixed> $trustedContext
+     *  @return list<array{key: string, label: string}>
+     */
+    public function missingFieldsFor(AiFormDraft $draft, array $trustedContext): array
+    {
+        $definition = $this->authorizedForm($draft->form_key, $trustedContext);
+
+        return $this->missingFields($definition, $draft->draft_data ?? []);
+    }
+
+    /** @param array<string, mixed> $trustedContext
      *  @return array{draft: AiFormDraft, action: AiActionRun}
      */
     public function preview(string $publicId, array $trustedContext): array

@@ -1,0 +1,42 @@
+# Action Lifecycle v1 — دستیار دوم
+
+## جریان اجرایی
+
+1. درخواست Preview با Tool key، آرگومان‌های Schema-validated و Idempotency key دریافت می‌شود.
+2. Backend از Context معتبر Session، Tenant و Workspace استفاده می‌کند؛ مقادیر مدل/مرورگر برای Scope پذیرفته نمی‌شوند.
+3. Tool فقط وضعیت فعلی را می‌خواند و Preview می‌سازد. هیچ عملیات Write در مرحله Preview اجرا نمی‌شود.
+4. Action با وضعیت `pending_approval` و Snapshot hash ذخیره می‌شود.
+5. کاربر Snapshot hash را در درخواست Approval ارسال می‌کند؛ تأیید به همان User، Workspace، Tool version و Snapshot متصل است.
+6. Execute داخل تراکنش و با قفل ردیف Action انجام می‌شود. Permission مجدداً بررسی و Preview تازه با Snapshot تأییدشده مقایسه می‌شود.
+7. اگر داده مؤثر تغییر کرده باشد، Approval قبلی باطل و وضعیت به `pending_approval` برمی‌گردد.
+8. اگر Snapshot یکسان باشد، فقط Provider اجرایی ثبت‌شده می‌تواند Service واقعی Lenya را فراخوانی کند.
+9. نتیجه و رویدادهای Append-only در همان تراکنش ثبت می‌شوند؛ تکرار Execute برای Action تکمیل‌شده همان نتیجه قبلی را بازمی‌گرداند.
+
+## وضعیت‌ها
+
+- `pending_approval`
+- `approved`
+- `executing` (داخل تراکنش اجرای هم‌زمان)
+- `completed`
+- `failed` (قابل تلاش مجدد در بازه Approval معتبر)
+- `expired`
+
+Preview پانزده دقیقه و Approval پنج دقیقه اعتبار دارد.
+
+## ذخیره‌سازی و حفاظت
+
+- آرگومان‌ها، Preview و نتیجه با Laravel encrypted cast رمزنگاری‌شده در سطح برنامه ذخیره می‌شوند.
+- Idempotency key خام ذخیره نمی‌شود؛ HMAC آن نگهداری می‌شود.
+- Snapshot hash شامل Tool key/version، User، Tenant، Workspace، آرگومان‌ها و Preview نرمال‌شده است.
+- Action و Form Draft دارای Foreign Key مرکب به همان Workspace/Tenant هستند.
+- رویدادهای AI در جدول اختصاصی Append-only ذخیره می‌شوند تا بدون دستکاری Audit catalog مشترک محصول، تاریخچه محدود و قابل پیگیری ایجاد شود.
+- عملیات CreateBranch از سرویس موجود Lenya عبور می‌کند؛ هیچ منطق ساخت شعبه در AI تکرار نشده است.
+
+## API
+
+- `POST /actions/preview`
+- `GET /actions/{action}`
+- `POST /actions/{action}/approve`
+- `POST /actions/{action}/execute`
+
+هر پاسخ از envelope قرارداد v1 استفاده می‌کند و خطاهای داخلی یا Payload رمزگشایی‌شده خام لاگ نمی‌شوند.

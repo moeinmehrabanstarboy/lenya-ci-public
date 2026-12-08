@@ -125,13 +125,56 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'output_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
-                    'required' => ['branch_id', 'name', 'code', 'status', 'is_main'],
+                    'required' => [
+                        'summary',
+                        'workspace_id',
+                        'workspace_name',
+                        'organization_id',
+                        'organization_name',
+                        'branch',
+                        'previous_main_branch',
+                    ],
                     'properties' => [
-                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
-                        'name' => ['type' => 'string', 'maxLength' => 150],
-                        'code' => ['type' => 'string', 'maxLength' => 50],
-                        'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
-                        'is_main' => ['type' => 'boolean'],
+                        'summary' => ['type' => 'string', 'maxLength' => 250],
+                        'workspace_id' => ['type' => 'integer', 'minimum' => 1],
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'organization_id' => ['type' => 'integer', 'minimum' => 1],
+                        'organization_name' => ['type' => 'string', 'maxLength' => 180],
+                        'branch' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => [
+                                'name', 'code', 'status', 'is_main', 'phone', 'email',
+                                'country_code', 'province', 'city', 'address', 'postal_code',
+                            ],
+                            'properties' => [
+                                'name' => ['type' => 'string', 'maxLength' => 150],
+                                'code' => ['type' => 'string', 'maxLength' => 50],
+                                'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                                'is_main' => ['type' => 'boolean'],
+                                'phone' => ['type' => 'string', 'maxLength' => 30],
+                                'email' => ['type' => 'string', 'maxLength' => 150],
+                                'country_code' => ['type' => 'string', 'maxLength' => 2],
+                                'province' => ['type' => 'string', 'maxLength' => 100],
+                                'city' => ['type' => 'string', 'maxLength' => 100],
+                                'address' => ['type' => 'string', 'maxLength' => 1000],
+                                'postal_code' => ['type' => 'string', 'maxLength' => 20],
+                            ],
+                        ],
+                        'previous_main_branch' => [
+                            'type' => 'array',
+                            'maxItems' => 1,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['branch_id', 'name', 'code'],
+                                'properties' => [
+                                    'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 150],
+                                    'code' => ['type' => 'string', 'maxLength' => 50],
+                                ],
+                            ],
+                        ],
                     ],
                 ],
             ],
@@ -254,13 +297,13 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ]);
         }
 
-        $hasMainBranch = DB::table('branches')
+        $previousMainBranch = DB::table('branches')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('organization_id', $organization->getKey())
             ->where('is_main', true)
-            ->exists();
-        $willBeMain = ! $hasMainBranch || (bool) ($arguments['is_main'] ?? false);
+            ->first(['id', 'name', 'code']);
+        $willBeMain = $previousMainBranch === null || (bool) ($arguments['is_main'] ?? false);
         $status = (string) ($arguments['status'] ?? 'active');
 
         if ($willBeMain && $status !== 'active') {
@@ -280,7 +323,21 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'code' => (string) $arguments['code'],
                 'status' => $status,
                 'is_main' => $willBeMain,
+                'phone' => (string) ($arguments['phone'] ?? ''),
+                'email' => (string) ($arguments['email'] ?? ''),
+                'country_code' => (string) ($arguments['country_code'] ?? 'IR'),
+                'province' => (string) ($arguments['province'] ?? ''),
+                'city' => (string) ($arguments['city'] ?? ''),
+                'address' => (string) ($arguments['address'] ?? ''),
+                'postal_code' => (string) ($arguments['postal_code'] ?? ''),
             ],
+            'previous_main_branch' => $willBeMain && $previousMainBranch !== null
+                ? [[
+                    'branch_id' => (int) $previousMainBranch->id,
+                    'name' => (string) $previousMainBranch->name,
+                    'code' => (string) $previousMainBranch->code,
+                ]]
+                : [],
         ];
     }
 
