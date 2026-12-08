@@ -32,12 +32,19 @@ final class TaxInvoiceProfile extends Model
     ];
 
     protected $hidden = [
+        'taxpayer_identifier',
+        'terminal_id',
+        'economic_code',
         'credential_reference',
     ];
 
     protected function casts(): array
     {
         return [
+            'taxpayer_identifier' => 'encrypted',
+            'terminal_id' => 'encrypted',
+            'economic_code' => 'encrypted',
+            'credential_reference' => 'encrypted',
             'reviewed_at' => 'datetime',
         ];
     }

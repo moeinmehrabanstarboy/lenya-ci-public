@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Workspaces\AdvancedFinancialController;
 use App\Http\Controllers\Workspaces\WorkspaceChequeController;
+use App\Http\Controllers\Workspaces\WorkspaceTaxFiscalMemoryController;
 use App\Http\Controllers\Workspaces\WorkspaceTaxInvoiceController;
+use App\Http\Controllers\Workspaces\WorkspaceTaxInvoiceLifecycleController;
 use App\Http\Controllers\Workspaces\WorkspaceTaxRegistrationController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,9 +21,41 @@ Route::middleware($dashboardMiddleware)
             ->name('workspaces.cheques.print-layout.update');
         Route::get('/tax-invoices', [WorkspaceTaxInvoiceController::class, 'index'])
             ->name('workspaces.tax-invoices.index');
+        Route::get('/tax-invoices/fiscal-memories', [WorkspaceTaxFiscalMemoryController::class, 'index'])
+            ->name('workspaces.tax-invoices.fiscal-memories.index');
+        Route::post('/tax-invoices/fiscal-memories', [WorkspaceTaxFiscalMemoryController::class, 'store'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.fiscal-memories.store');
+        Route::post('/tax-invoices/fiscal-memories/{memory}/submit-for-review', [WorkspaceTaxFiscalMemoryController::class, 'submitMemoryForReview'])
+            ->whereNumber('memory')->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.fiscal-memories.submit-for-review');
+        Route::post('/tax-invoices/fiscal-memories/{memory}/approve', [WorkspaceTaxFiscalMemoryController::class, 'approveMemory'])
+            ->whereNumber('memory')->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.fiscal-memories.approve');
+        Route::post('/tax-invoices/fiscal-memories/{memory}/credentials', [WorkspaceTaxFiscalMemoryController::class, 'registerCredential'])
+            ->whereNumber('memory')->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.fiscal-memories.credentials.store');
+        Route::post('/tax-invoices/fiscal-memories/{memory}/credentials/{credential}/approve', [WorkspaceTaxFiscalMemoryController::class, 'approveCredential'])
+            ->whereNumber('memory')->whereNumber('credential')->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.fiscal-memories.credentials.approve');
+        Route::post('/tax-invoices/fiscal-memories/{memory}/credentials/{credential}/disable', [WorkspaceTaxFiscalMemoryController::class, 'disableCredential'])
+            ->whereNumber('memory')->whereNumber('credential')->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.fiscal-memories.credentials.disable');
         Route::get('/tax-invoices/submissions/{submission}', [WorkspaceTaxInvoiceController::class, 'showSubmission'])
             ->whereNumber('submission')
             ->name('workspaces.tax-invoices.submissions.show');
+        Route::post('/tax-invoices/submissions/{submission}/fiscal-assignment', [WorkspaceTaxInvoiceController::class, 'assignFiscalMemory'])
+            ->whereNumber('submission')->middleware('throttle:10,1')
+            ->name('workspaces.tax-invoices.submissions.fiscal-assignment');
+        Route::post('/tax-invoices/submissions/{submission}/schema-approval', [WorkspaceTaxInvoiceController::class, 'approveProviderSchema'])
+            ->whereNumber('submission')->middleware('throttle:3,1')
+            ->name('workspaces.tax-invoices.submissions.schema-approval');
+        Route::post('/tax-invoices/submissions/{submission}/revisions', [WorkspaceTaxInvoiceLifecycleController::class, 'store'])
+            ->whereNumber('submission')->middleware('throttle:5,1')
+            ->name('workspaces.tax-invoices.submissions.revisions.store');
+        Route::post('/tax-invoices/submissions/{submission}/reconcile', [WorkspaceTaxInvoiceController::class, 'reconcileSubmission'])
+            ->whereNumber('submission')->middleware('throttle:3,1')
+            ->name('workspaces.tax-invoices.submissions.reconcile');
         Route::get('/tax-invoices/submissions/{submission}/internal-snapshot', [WorkspaceTaxInvoiceController::class, 'downloadInternalSnapshot'])
             ->whereNumber('submission')
             ->middleware('throttle:10,1')
