@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
+/**
+ * Regression coverage for the operator-reviewed V7.9 gate and invoice tax ID reservation.
+ */
 class TaxInvoiceProviderSchemaApprovalTest extends TestCase
 {
     use RefreshDatabase;
