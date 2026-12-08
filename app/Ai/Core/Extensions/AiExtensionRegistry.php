@@ -99,12 +99,6 @@ class AiExtensionRegistry
                         JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
                     );
 
-                    if (count($definitions) >= $maximumDefinitions
-                        || ! is_string($encodedDefinition)
-                        || $definitionBytes + strlen($encodedDefinition) > $maximumDefinitionBytes) {
-                        continue;
-                    }
-
                     if (isset($ambiguousKeys[$key])) {
                         continue;
                     }
@@ -118,6 +112,12 @@ class AiExtensionRegistry
                             'request_id' => $trustedContext['request_id'] ?? null,
                         ]);
 
+                        continue;
+                    }
+
+                    if (count($definitions) >= $maximumDefinitions
+                        || ! is_string($encodedDefinition)
+                        || $definitionBytes + strlen($encodedDefinition) > $maximumDefinitionBytes) {
                         continue;
                     }
 
