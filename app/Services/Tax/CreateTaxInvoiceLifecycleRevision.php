@@ -122,11 +122,83 @@ final class CreateTaxInvoiceLifecycleRevision
             }
 
             $storedOriginalTaxId = $originalInvoice['header']['taxid'] ?? null;
+            $storedOriginalTin = $originalInvoice['header']['tins'] ?? null;
 
             if (! is_string($storedOriginalTaxId)
                 || preg_match('/^[A-Fa-f0-9]{22}$/D', $storedOriginalTaxId) !== 1
                 || ! hash_equals(strtoupper($storedOriginalTaxId), strtoupper(trim($originalTaxId)))) {
                 throw new RuntimeException('The accepted original invoice does not contain the supplied, verifiable 22-character taxid.');
+            }
+
+            if (! is_string($storedOriginalTin) || trim($storedOriginalTin) === '') {
+                throw ValidationException::withMessages([
+                    'original_tax_id' => 'صورتحساب پذیرفته‌شدهٔ مرجع فاقد TIN فروشنده در فیلد tins است و برای سند وابسته قابل استفاده نیست.',
+                ]);
+            }
+
+            $storedOriginalTaxId = strtoupper($storedOriginalTaxId);
+            $persistedParentTaxId = $original->provider_tax_id ?? null;
+
+            if ($persistedParentTaxId !== null
+                && ! hash_equals($storedOriginalTaxId, strtoupper((string) $persistedParentTaxId))) {
+                throw new RuntimeException('The accepted original invoice tax ID conflicts with its reserved outbox identifier.');
+            }
+
+            if ($persistedParentTaxId === null) {
+                $taxIdAlreadyReserved = DB::table('tax_invoice_outbox')
+                    ->where('provider_tax_id', $storedOriginalTaxId)
+                    ->where('id', '!=', $originalSubmissionId)
+                    ->exists();
+
+                if ($taxIdAlreadyReserved) {
+                    throw ValidationException::withMessages([
+                        'original_tax_id' => 'شناسه مالیاتی صورتحساب مرجع قبلاً برای صورتحساب دیگری رزرو شده است.',
+                    ]);
+                }
+
+                $backfilledAt = now();
+
+                DB::table('tax_invoice_outbox')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('id', $originalSubmissionId)
+                    ->whereNull('provider_tax_id')
+                    ->update([
+                        'provider_tax_id' => $storedOriginalTaxId,
+                        'updated_at' => $backfilledAt,
+                    ]);
+
+                DB::table('tax_invoice_outbox_events')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $lockedWorkspace->getKey(),
+                    'submission_id' => $originalSubmissionId,
+                    'event_key' => 'provider_tax_id_backfilled_from_accepted_invoice',
+                    'from_status' => 'accepted',
+                    'to_status' => 'accepted',
+                    'response_code' => 'provider_tax_id_backfilled',
+                    'response_summary' => 'شناسه مالیاتی از Snapshot رمزنگاری‌شدهٔ صورتحساب پذیرفته‌شده استخراج و پس از بررسی یکتایی رزرو شد.',
+                    'actor_user_id' => $actor->getKey(),
+                    'occurred_at' => $backfilledAt,
+                    'created_at' => $backfilledAt,
+                    'updated_at' => $backfilledAt,
+                ]);
+
+                DB::table('audit_events')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $lockedWorkspace->getKey(),
+                    'actor_user_id' => $actor->getKey(),
+                    'event_key' => 'tax_invoice.outbox.provider_tax_id_backfilled',
+                    'subject_type' => 'tax_invoice_outbox',
+                    'subject_id' => $originalSubmissionId,
+                    'metadata' => json_encode([
+                        'provider_tax_id' => $storedOriginalTaxId,
+                        'source' => 'verified_accepted_encrypted_snapshot',
+                        'payload_hash' => (string) $original->payload_hash,
+                    ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                    'occurred_at' => $backfilledAt,
+                    'created_at' => $backfilledAt,
+                    'updated_at' => $backfilledAt,
+                ]);
             }
 
             $existing = DB::table('tax_invoice_outbox')
