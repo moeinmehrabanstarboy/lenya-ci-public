@@ -59,6 +59,15 @@ type Campaign = {
         minimum_points_balance: number | null;
     };
 };
+const campaignStatusLabels: Record<string, string> = {
+    draft: 'پیش‌نویس',
+    active: 'فعال',
+    cancelled: 'لغوشده',
+    completed: 'تکمیل‌شده',
+    expired: 'منقضی‌شده',
+    failed: 'ناموفق',
+};
+
 type Props = {
     workspace: { id: number; name: string };
     program: {
@@ -1136,7 +1145,10 @@ export default function LoyaltyIndex({
                                             {campaign.bonus_points.toLocaleString(
                                                 'fa-IR',
                                             )}{' '}
-                                            امتیاز · {campaign.status}
+                                            امتیاز ·{' '}
+                                            {campaignStatusLabels[
+                                                campaign.status
+                                            ] ?? campaign.status}
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             {campaign.awarded_members.toLocaleString(

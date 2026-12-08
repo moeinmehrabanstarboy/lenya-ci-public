@@ -15,11 +15,13 @@ return [
     */
 
     'stripe' => [
+        'checkout_enabled' => (bool) env('STRIPE_CHECKOUT_ENABLED', false),
         'secret' => env('STRIPE_SECRET'),
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
     ],
 
     'vandar' => [
+        'checkout_enabled' => (bool) env('VANDAR_CHECKOUT_ENABLED', false),
         'api_key' => env('VANDAR_API_KEY'),
         'business' => env('VANDAR_BUSINESS'),
         'subscription_token' => env('VANDAR_SUBSCRIPTION_TOKEN'),

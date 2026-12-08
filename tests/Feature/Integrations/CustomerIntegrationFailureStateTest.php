@@ -203,7 +203,14 @@ final class CustomerIntegrationFailureStateTest extends TestCase
         ]);
 
         $staleWebhookId = $this->webhookDelivery($owner, $tenantId, $workspaceId, 'sending');
+        $staleManualRetryWebhookId = $this->webhookDelivery($owner, $tenantId, $workspaceId, 'retrying');
         $freshWebhookId = $this->webhookDelivery($owner, $tenantId, $workspaceId, 'sending');
+        DB::table('api_webhook_deliveries')->where('id', $staleManualRetryWebhookId)->update([
+            'attempts' => 1,
+            'manual_retry_count' => 2,
+            'next_attempt_at' => now()->subMinute(),
+            'updated_at' => now()->subMinutes(20),
+        ]);
         DB::table('api_webhook_deliveries')->whereIn('id', [$staleWebhookId, $freshWebhookId])->update([
             'sending_at' => now()->subMinutes(20),
             'updated_at' => now()->subMinutes(20),
@@ -247,7 +254,14 @@ final class CustomerIntegrationFailureStateTest extends TestCase
         Bus::assertNotDispatched(SendSmsJob::class, fn (SendSmsJob $job): bool => $job->messageId === $freshQueuedSmsId);
         Bus::assertDispatched(SendSmsJob::class, fn (SendSmsJob $job): bool => $job->messageId === $staleRetryingSmsId);
         Bus::assertNotDispatched(SendSmsJob::class, fn (SendSmsJob $job): bool => $job->messageId === $freshRetryingSmsId);
-        Bus::assertDispatched(SendWebhookDeliveryJob::class, fn (SendWebhookDeliveryJob $job): bool => $job->deliveryId === $staleWebhookId);
+        Bus::assertDispatched(
+            SendWebhookDeliveryJob::class,
+            fn (SendWebhookDeliveryJob $job): bool => $job->deliveryId === $staleWebhookId && $job->generation === 0,
+        );
+        Bus::assertDispatched(
+            SendWebhookDeliveryJob::class,
+            fn (SendWebhookDeliveryJob $job): bool => $job->deliveryId === $staleManualRetryWebhookId && $job->generation === 2,
+        );
         Bus::assertNotDispatched(SendWebhookDeliveryJob::class, fn (SendWebhookDeliveryJob $job): bool => $job->deliveryId === $freshWebhookId);
         Bus::assertDispatched(ProcessDataImportJob::class, fn (ProcessDataImportJob $job): bool => $job->importId === $staleImportId);
         Bus::assertNotDispatched(ProcessDataImportJob::class, fn (ProcessDataImportJob $job): bool => $job->importId === $freshImportId);

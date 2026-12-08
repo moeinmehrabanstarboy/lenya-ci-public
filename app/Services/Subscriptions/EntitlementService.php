@@ -468,8 +468,11 @@ class EntitlementService
      * Enforce read-only behavior for business workspaces outside the current
      * plan quota. Call inside the caller's transaction after locking the target.
      */
-    public function assertCanWriteBusinessWorkspace(Tenant $tenant, Workspace $workspace): void
-    {
+    public function assertCanWriteBusinessWorkspace(
+        Tenant $tenant,
+        Workspace $workspace,
+        bool $lockSubscription = true,
+    ): void {
         $this->assertActiveTenant($tenant);
 
         if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {
@@ -482,7 +485,7 @@ class EntitlementService
             return;
         }
 
-        $writableWorkspaceIds = $this->writableBusinessWorkspaceIds($tenant, true);
+        $writableWorkspaceIds = $this->writableBusinessWorkspaceIds($tenant, $lockSubscription);
 
         if (! $writableWorkspaceIds->contains((int) $workspace->getKey())) {
             throw new AuthorizationException(

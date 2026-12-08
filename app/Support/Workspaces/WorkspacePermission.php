@@ -4,6 +4,7 @@ namespace App\Support\Workspaces;
 
 use App\Models\Tenant;
 use App\Models\Workspace;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -116,5 +117,46 @@ final class WorkspacePermission
         if (! $this->allows($role, $permission, $workspaceId)) {
             throw new AuthorizationException('مجوز لازم برای این عملیات را ندارید.');
         }
+
+        $this->assertBusinessWorkspaceWritable($permission, $workspaceId);
+    }
+
+    /**
+     * Keep all module-specific permission checks behind the same business
+     * workspace quota gate. Subscription management is deliberately exempt so
+     * an owner can upgrade and regain write access after a downgrade.
+     */
+    private function assertBusinessWorkspaceWritable(string $permission, ?int $workspaceId): void
+    {
+        if ($workspaceId === null
+            || ! str_ends_with($permission, '.manage')
+            || $permission === 'subscription.manage') {
+            return;
+        }
+
+        $tenantId = app(CurrentTenant::class)->id();
+        if (! $tenantId) {
+            throw new AuthorizationException('برای تغییر فضای کاری، Tenant فعال لازم است.');
+        }
+
+        $tenant = Tenant::query()->find((int) $tenantId);
+        $workspace = Workspace::withoutGlobalScopes()
+            ->where('tenant_id', (int) $tenantId)
+            ->whereKey($workspaceId)
+            ->first();
+
+        if (! $tenant || ! $workspace) {
+            throw new AuthorizationException('فضای کاری در Tenant فعال پیدا نشد.');
+        }
+
+        if (! $workspace->isBusiness()) {
+            return;
+        }
+
+        app(EntitlementService::class)->assertCanWriteBusinessWorkspace(
+            $tenant,
+            $workspace,
+            DB::transactionLevel() > 0,
+        );
     }
 }

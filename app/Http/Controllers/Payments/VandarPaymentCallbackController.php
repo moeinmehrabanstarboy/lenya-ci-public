@@ -14,14 +14,10 @@ class VandarPaymentCallbackController extends Controller
     {
         $data = $request->validate([
             'token' => ['required', 'string', 'max:255'],
-            'payment_status' => ['nullable', 'string', 'max:30'],
         ]);
 
         try {
-            $payment = $checkout->complete(
-                $data['token'],
-                ($data['payment_status'] ?? null) === 'OK',
-            );
+            $payment = $checkout->complete($data['token']);
         } catch (ValidationException $exception) {
             return redirect()
                 ->route('plans.index')

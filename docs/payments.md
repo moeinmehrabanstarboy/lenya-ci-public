@@ -27,11 +27,13 @@ Canceled/failed withdrawal attempts are retained as payment history. A later att
 
 Each Plan can contain a monthly `stripe_price_id` and annual `stripe_yearly_price_id`. Each ID must refer to an active recurring Stripe Price with the exact requested interval (one month or one year). Before creating a Payment, Lenya retrieves that Price from Stripe and stores its authoritative `unit_amount`, currency, Price ID, and the separate local plan amount in the payment snapshot. The Stripe amount is stored in Stripe's minor currency unit, as required by Stripe; no currency conversion is invented and no foreign-currency price is inferred from Lenya's Iranian-rial price. Configure the external Stripe Price explicitly in the merchant account and show the final provider amount in Checkout. IRR is not offered as a Stripe Price currency in the supported presentment list; the Iranian-rial plan price remains reserved for Vandar. No Price IDs or secrets are committed to this repository.
 
-Stripe webhooks are verified against the raw request body with timestamp tolerance and `v1` HMAC signature before deduplication by provider event ID.
+Stripe webhooks are verified against the raw request body with timestamp tolerance and `v1` HMAC signature before deduplication by provider event ID. Checkout completion stores the actual captured total (including tax) separately from the pre-tax plan subtotal. Refund callbacks compare the Charge amount and currency against that captured total; cumulative partial refunds remain non-final, stale/duplicate refund totals are ignored, and only a fully refunded Charge changes the Payment status to `refunded`. Provider refund evidence is appended to immutable PaymentEvent history.
 
 ## Subscription lifecycle
 
-A browser redirect/return alone does not activate a subscription. Subscription state changes only after provider-confirmed payment or a verified webhook. Failed or ambiguous provider calls remain pending/gateway-unknown so retries can reconcile the same idempotency key rather than create duplicate charges.
+A browser redirect/return alone does not activate a subscription. Subscription state changes only after provider-confirmed payment or a verified webhook. Failed or ambiguous provider calls remain pending/gateway-unknown so retries can reconcile the same idempotency key rather than create duplicate charges. Stripe and Vandar provider-driven state changes are recorded through the shared subscription transition service, which writes before/after state and provider evidence into SubscriptionEvent in the same transaction. The transition service uses explicit tenant IDs because provider callbacks have no authenticated browser tenant session.
+
+SubscriptionEvent update/delete and deletion of a subscription with event history are blocked by MySQL/SQLite database triggers; query-builder updates cannot bypass the history guard.
 
 ## Refunds and reconciliation
 
@@ -47,3 +49,14 @@ The existing finance module uses decimal database columns and string-based decim
 ### Payment event history
 
 Payment creation and status transitions write append-only `payment_events` records. Events are scoped to both tenant and payment, contain previous and next statuses plus provider, amount, currency, and billing interval, and do not store raw webhook bodies, API credentials, bank details, or raw customer identifiers. Eloquent guards and MySQL/SQLite database triggers block event updates/deletes and payment deletes; corrections must use the authorized refund or reversal workflow.
+
+
+## Production activation gate
+
+New provider checkout is disabled by default, even when API keys or Stripe Price IDs are configured:
+
+- `STRIPE_CHECKOUT_ENABLED=false` — must remain false until the owner explicitly approves Stripe, merchant, jurisdiction, currency, prices, tax/refund/trial policy and sandbox validation.
+- `VANDAR_CHECKOUT_ENABLED=false` — must remain false until the owner explicitly approves Vandar, merchant, jurisdiction, currency, prices, tax/refund policy and sandbox validation.
+- `VANDAR_DIRECT_DEBIT_ENABLED=false` — recurring Vandar debit authorization remains separately disabled until the owner approves the mandate and renewal policy.
+
+Setting provider credentials alone does not enable checkout. Webhook processing and refunds for existing payments remain available to reconcile already-created liabilities; disabling new checkout must not discard provider callbacks.

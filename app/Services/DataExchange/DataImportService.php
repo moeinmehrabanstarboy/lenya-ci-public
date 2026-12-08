@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceWideAccess;
@@ -24,6 +25,8 @@ use Throwable;
 
 final class DataImportService
 {
+    private const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
     public const RECOVERY_ERROR = 'پردازش قبلی متوقف شد؛ سیستم اجرای مجدد آن را در صف قرار داد.';
 
     public function __construct(
@@ -326,6 +329,11 @@ final class DataImportService
             throw ValidationException::withMessages(['file' => 'فایل بارگذاری‌شده قابل خواندن نیست.']);
         }
 
+        $fileSize = filesize($temporaryPath);
+        if (! is_int($fileSize) || $fileSize < 1 || $fileSize > self::MAX_UPLOAD_BYTES) {
+            throw ValidationException::withMessages(['file' => 'فایل ورودی باید بزرگ‌تر از صفر و حداکثر ۱۰ مگابایت باشد.']);
+        }
+
         $hash = hash_file('sha256', $temporaryPath);
         if (! is_string($hash)) {
             throw ValidationException::withMessages(['file' => 'امکان محاسبه اثرانگشت فایل وجود ندارد.']);
@@ -378,6 +386,9 @@ final class DataImportService
                 if (! $workspaceLock) {
                     throw new AuthorizationException('فضای کاری برای بارگذاری Import دیگر معتبر نیست.');
                 }
+
+                app(EntitlementService::class)
+                    ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
                 $existing = DB::table('data_imports')
                     ->where('tenant_id', $tenant->getKey())
@@ -683,6 +694,9 @@ final class DataImportService
         }
 
         DB::transaction(function () use ($tenant, $workspace, $importId, $mapping, $duplicatePolicy): void {
+            app(EntitlementService::class)
+                ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
+
             $lockedImport = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1029,6 +1043,9 @@ final class DataImportService
         }
 
         DB::transaction(function () use ($importId, $tenant, $workspace, $actor): void {
+            app(EntitlementService::class)
+                ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
+
             $locked = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1089,6 +1106,9 @@ final class DataImportService
                 ->chunkById(250, function ($rows) use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $processingToken, &$leaseLost): bool {
                     foreach ($rows as $item) {
                         $owned = DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $item, $processingToken): bool {
+                            app(EntitlementService::class)
+                                ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
+
                             $lockedImport = DB::table('data_imports')
                                 ->where('tenant_id', $tenant->getKey())
                                 ->where('workspace_id', $workspace->getKey())
