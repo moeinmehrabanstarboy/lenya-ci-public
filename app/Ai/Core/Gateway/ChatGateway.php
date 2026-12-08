@@ -30,7 +30,8 @@ class ChatGateway
         private readonly RuntimeConcurrencyGate $concurrencyGate,
         private readonly RequestCancellationRegistry $cancellations,
         private readonly Orchestrator $orchestrator,
-    ) {}
+    ) {
+    }
 
     public function stream(
         Request $httpRequest,
@@ -431,7 +432,7 @@ class ChatGateway
     }
 
     /**
-     * @param array<string, mixed> $actionPreview
+     * @param  array<string, mixed>  $actionPreview
      */
     private function completeAsActionPreview(
         AiRequest $request,
