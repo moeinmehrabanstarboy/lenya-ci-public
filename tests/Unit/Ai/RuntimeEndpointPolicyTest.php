@@ -27,7 +27,7 @@ class RuntimeEndpointPolicyTest extends TestCase
     {
         $policy = new RuntimeEndpointPolicy;
 
-        foreach (['https://example.com', 'http://8.8.8.8:11434', 'https://1.1.1.1', 'http://google:11434', 'http://169.254.169.254/latest/meta-data/', 'http://[fe80::1]:11434'] as $url) {
+        foreach (['https://example.com', 'http://8.8.8.8:11434', 'https://1.1.1.1', 'http://google:11434', 'http://169.254.169.254/latest/meta-data/', 'http://[fe80::1]:11434', 'http://127.0.0.1:11434?target=example.com', 'http://127.0.0.1:11434/#fragment'] as $url) {
             try {
                 $policy->assertLocal($url);
                 $this->fail('A public runtime endpoint was accepted: '.$url);
