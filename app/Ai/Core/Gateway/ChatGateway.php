@@ -20,6 +20,7 @@ use Throwable;
 class ChatGateway
 {
     public function __construct(
+        private readonly ConversationRuntimeGate $conversationGate,
         private readonly RuntimeConcurrencyGate $concurrencyGate,
         private readonly RequestCancellationRegistry $cancellations,
         private readonly Orchestrator $orchestrator,
@@ -38,9 +39,21 @@ class ChatGateway
             return $this->replay($existing);
         }
 
+        $conversationLock = $this->conversationGate->acquire($conversation);
+
+        if (! $conversationLock) {
+            return AiApiResponse::failure(
+                $httpRequest,
+                'conversation_busy',
+                'برای این مکالمه یک پاسخ دیگر در حال تولید است؛ پس از پایان آن دوباره تلاش کنید.',
+                409,
+            );
+        }
+
         $lock = $this->concurrencyGate->acquire();
 
         if (! $lock) {
+            $conversationLock->release();
             return AiApiResponse::failure(
                 $httpRequest,
                 'capacity_exceeded',
@@ -105,6 +118,7 @@ class ChatGateway
 
             if (isset($prepared['existing'])) {
                 $lock->release();
+                $conversationLock->release();
 
                 return $this->replay($prepared['existing']);
             }
@@ -118,6 +132,7 @@ class ChatGateway
 
             return response()->stream(function () use (
                 $lock,
+                $conversationLock,
                 $aiRequest,
                 $conversation,
                 $user,
@@ -134,6 +149,7 @@ class ChatGateway
                     );
                 } finally {
                     $lock->release();
+                    $conversationLock->release();
                 }
             }, 200, [
                 'Content-Type' => 'text/event-stream; charset=UTF-8',
@@ -144,6 +160,7 @@ class ChatGateway
             ]);
         } catch (Throwable $exception) {
             $lock->release();
+            $conversationLock->release();
 
             throw $exception;
         }
