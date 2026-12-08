@@ -10,7 +10,6 @@ use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\AiRequest;
 use App\Models\User;
-use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -142,10 +141,10 @@ class ChatGateway
                 'Connection' => 'keep-alive',
                 'X-Request-Id' => (string) $aiRequest->getKey(),
             ]);
-        } catch (Throwable $exception) {
+        } catch (Throwable) {
             $lock->release();
 
-            throw $exception;
+            throw;
         }
     }
 
@@ -356,6 +355,7 @@ class ChatGateway
     {
         return match ($code) {
             'runtime_not_configured' => 'Runtime مدل محلی هنوز پیکربندی نشده است.',
+            'runtime_endpoint_rejected' => 'نشانی Runtime باید به یک میزبان محلی یا شبکه خصوصی اشاره کند.',
             'runtime_unavailable' => 'Runtime مدل محلی در دسترس نیست.',
             'runtime_model_unavailable' => 'مدل تنظیم‌شده در Runtime محلی نصب یا در دسترس نیست.',
             'runtime_stream_interrupted' => 'ارتباط با Runtime محلی هنگام تولید پاسخ قطع شد.',

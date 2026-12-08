@@ -50,8 +50,8 @@ class Orchestrator
             try {
                 $provided = $provider->buildContext($trustedContext);
 
-                if (is_array($provided)) {
-                    $extensionContext = array_merge($extensionContext, $provided);
+                if (is_array($provided) && $provided !== []) {
+                    $extensionContext[$provider::class] = $provided;
                 }
             } catch (Throwable) {
                 Log::notice('ai.context_provider.failed', [
@@ -61,7 +61,7 @@ class Orchestrator
             }
         }
 
-        $context = array_merge($trustedContext, $extensionContext);
+        $context = array_merge($extensionContext, $trustedContext);
         $messages = $this->promptComposer->compose($history, $currentMessage->content, $context);
 
         return $this->runtime->stream($messages);

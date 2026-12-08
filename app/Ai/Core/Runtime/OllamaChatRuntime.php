@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Http;
 
 class OllamaChatRuntime implements LocalModelRuntime
 {
+    public function __construct(private readonly RuntimeEndpointPolicy $endpointPolicy) {}
+
     public function stream(array $messages, array $options = []): iterable
     {
         $model = trim((string) config('ai.runtime.model', ''));
@@ -15,7 +17,7 @@ class OllamaChatRuntime implements LocalModelRuntime
             throw new RuntimeUnavailableException('runtime_not_configured');
         }
 
-        $baseUrl = rtrim((string) config('ai.runtime.base_url', 'http://127.0.0.1:11434'), '/');
+        $baseUrl = $this->baseUrl();
 
         try {
             $response = Http::acceptJson()
@@ -114,7 +116,15 @@ class OllamaChatRuntime implements LocalModelRuntime
             return ['status' => 'unconfigured', 'driver' => 'ollama'];
         }
 
-        $baseUrl = rtrim((string) config('ai.runtime.base_url', 'http://127.0.0.1:11434'), '/');
+        try {
+            $baseUrl = $this->baseUrl();
+        } catch (RuntimeUnavailableException $exception) {
+            return [
+                'status' => 'blocked',
+                'driver' => 'ollama',
+                'reason' => $exception->stableCode(),
+            ];
+        }
 
         try {
             $response = Http::acceptJson()
@@ -138,5 +148,13 @@ class OllamaChatRuntime implements LocalModelRuntime
         } catch (ConnectionException) {
             return ['status' => 'unavailable', 'driver' => 'ollama'];
         }
+    }
+
+    private function baseUrl(): string
+    {
+        $baseUrl = (string) config('ai.runtime.base_url', 'http://127.0.0.1:11434');
+        $this->endpointPolicy->assertLocal($baseUrl);
+
+        return rtrim($baseUrl, '/');
     }
 }
