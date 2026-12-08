@@ -159,7 +159,9 @@ final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
                 || (! is_string($invoiceTaxpayerId) && ! is_int($invoiceTaxpayerId))
                 || ! hash_equals($storedTaxpayerId, trim((string) $invoiceTaxpayerId))
                 || ! is_string($invoiceTaxId)
-                || preg_match('/^[A-Fa-f0-9]{22}$/D', $invoiceTaxId) !== 1) {
+                || preg_match('/^[A-Fa-f0-9]{22}$/D', $invoiceTaxId) !== 1
+                || ! is_string($submission->provider_tax_id ?? null)
+                || ! hash_equals(strtoupper($invoiceTaxId), strtoupper($submission->provider_tax_id))) {
                 throw new RuntimeException('The provider invoice seller TIN (tins) must match the reviewed workspace tax profile and taxid must be a valid 22-character invoice identifier.');
             }
 
@@ -384,6 +386,10 @@ final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
             ?? $parentPayload['header']['taxid']
             ?? null;
 
+        $originalTin = $parentPayload['provider_invoice']['header']['tins']
+            ?? $parentPayload['header']['tins']
+            ?? null;
+        $childTin = $invoice['header']['tins'] ?? null;
         $referencedTaxId = $invoice['header']['irtaxid'] ?? null;
         $childTaxId = $invoice['header']['taxid'] ?? null;
         $subject = (string) ($submission->official_subject_code ?? '');
@@ -395,6 +401,11 @@ final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
             || ! is_string($childTaxId)
             || preg_match('/^[A-Fa-f0-9]{22}$/D', $childTaxId) !== 1
             || hash_equals(strtoupper($originalTaxId), strtoupper($childTaxId))
+            || ! is_string($originalTin)
+            || ! is_string($childTin)
+            || ! hash_equals(trim($originalTin), trim($childTin))
+            || ! is_string($parent->provider_tax_id ?? null)
+            || ! hash_equals(strtoupper($originalTaxId), strtoupper($parent->provider_tax_id))
             || (string) ($invoice['header']['ins'] ?? '') !== $subject
             || ! in_array($subject, ['2', '3', '4'], true)) {
             throw new RuntimeException('The lifecycle invoice must have a new 22-character taxid and reference the exact accepted parent with the correct subject code.');
