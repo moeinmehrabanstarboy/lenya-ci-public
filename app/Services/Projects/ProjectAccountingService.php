@@ -3198,8 +3198,10 @@ final class ProjectAccountingService
                         ->whereIn('status', ['approved', 'superseded'])
                         ->first();
 
-                $existingAdvance = (string) $existingRetry->advance_recovery;
-                $existingRetention = (string) $existingRetry->retention_amount;
+                // SQLite may return DECIMAL columns without their declared scale.
+                // Canonicalize persisted values before rebuilding the idempotency hash.
+                $existingAdvance = Decimal::add('0.0000', (string) $existingRetry->advance_recovery);
+                $existingRetention = Decimal::add('0.0000', (string) $existingRetry->retention_amount);
                 $existingNet = Decimal::subtract(
                     $gross,
                     Decimal::add(Decimal::add($existingAdvance, $existingRetention), $deductions),
