@@ -166,11 +166,13 @@ final class CreateTaxInvoiceLifecycleRevision
                 (string) ($original->lifecycle_kind ?? 'original'),
             );
 
+            $invoiceSchemaVersion = (string) config('tax.self_tsp.invoice_schema_version', 'RC_IITP.IS_V7.9');
             $providerInvoice = $this->prepareInvoice(
                 $originalInvoice,
                 $payload,
                 $kind,
                 $storedOriginalTaxId,
+                $invoiceSchemaVersion,
             );
 
             if (DB::table('tax_invoice_outbox')
@@ -186,7 +188,7 @@ final class CreateTaxInvoiceLifecycleRevision
             $snapshot = [
                 'snapshot_schema' => 'lenya.tax_invoice_lifecycle_revision.v2',
                 'provider_invoice' => $providerInvoice,
-                'invoice_schema_version' => (string) config('tax.self_tsp.invoice_schema_version', 'RC_IITP.IS_V7.9'),
+                'invoice_schema_version' => $invoiceSchemaVersion,
                 'provenance' => [
                     'source' => 'accepted_original_invoice_lifecycle',
                     'request_fingerprint' => $requestFingerprint,
@@ -262,7 +264,13 @@ final class CreateTaxInvoiceLifecycleRevision
         }, 3);
     }
 
-    private function prepareInvoice(array $originalInvoice, array $payload, string $kind, string $originalTaxId): array
+    private function prepareInvoice(
+        array $originalInvoice,
+        array $payload,
+        string $kind,
+        string $originalTaxId,
+        string $invoiceSchemaVersion,
+    ): array
     {
         $subject = self::SUBJECTS[$kind];
         $header = array_replace($originalInvoice['header'], $payload['header']);
@@ -299,22 +307,36 @@ final class CreateTaxInvoiceLifecycleRevision
         $header['irtaxid'] = strtoupper($originalTaxId);
         $header['ins'] = $subject;
 
+        $legacyIssueTimestamp = $invoiceSchemaVersion === 'RC_TICS.IS_V1.1';
+        $timestampLength = $legacyIssueTimestamp ? 14 : 13;
+
         if (! array_key_exists('indatim', $payload['header'])) {
-            $header['indatim'] = (string) now()->valueOf();
+            $header['indatim'] = $legacyIssueTimestamp
+                ? now()->format('YmdHis')
+                : (string) now()->valueOf();
         }
 
         $issueTime = $header['indatim'] ?? null;
         $originalIssueTime = $originalInvoice['header']['indatim'] ?? null;
+        $timestampPattern = '/^[0-9]{'.$timestampLength.'}$/D';
 
         if ((! is_string($issueTime) && ! is_int($issueTime))
-            || preg_match('/^[0-9]{13}$/D', (string) $issueTime) !== 1) {
+            || preg_match($timestampPattern, (string) $issueTime) !== 1) {
             throw ValidationException::withMessages([
-                'payload.header.indatim' => 'زمان صدور سند وابسته باید timestamp سیزده‌رقمی بر حسب میلی‌ثانیه باشد.',
+                'payload.header.indatim' => $legacyIssueTimestamp
+                    ? 'زمان صدور سند وابسته باید چهارده‌رقمی با قالب تاریخ و ساعت باشد.'
+                    : 'زمان صدور سند وابسته باید timestamp سیزده‌رقمی بر حسب میلی‌ثانیه باشد.',
             ]);
         }
 
         if ($originalIssueTime !== null
-            && preg_match('/^[0-9]{13}$/D', (string) $originalIssueTime) === 1
+            && preg_match($timestampPattern, (string) $originalIssueTime) !== 1) {
+            throw ValidationException::withMessages([
+                'payload.header.indatim' => 'قالب زمان صدور سند مرجع با نسخهٔ استاندارد صورتحساب سازگار نیست.',
+            ]);
+        }
+
+        if ($originalIssueTime !== null
             && Decimal::compare((string) $issueTime, (string) $originalIssueTime) < 0) {
             throw ValidationException::withMessages([
                 'payload.header.indatim' => 'تاریخ صدور سند وابسته نمی‌تواند از تاریخ سند مرجع قدیمی‌تر باشد.',
@@ -423,9 +445,11 @@ final class CreateTaxInvoiceLifecycleRevision
                 ]);
             }
 
-            if (Decimal::compare($revisionQuantity, $originalQuantity) > 0) {
+            if (Decimal::compare($originalQuantity, 0) <= 0
+                || Decimal::compare($revisionQuantity, 0) < 0
+                || Decimal::compare($revisionQuantity, $originalQuantity) > 0) {
                 throw ValidationException::withMessages([
-                    'payload.body' => 'تعداد برگشتی هر ردیف نمی‌تواند از تعداد سند مرجع بیشتر باشد.',
+                    'payload.body' => 'تعداد برگشتی باید نامنفی و از تعداد ثبت‌شده در سند مرجع بیشتر نباشد.',
                 ]);
             }
 
