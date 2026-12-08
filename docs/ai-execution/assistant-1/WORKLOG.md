@@ -38,3 +38,16 @@
 - Current `development` is 203 commits ahead of this branch. No merge, rebase or write to another branch was performed.
 
 **Next:** continue targeted implementation review, then hand off the focused tests/runtime deployment and final capacity/security verification to the integration QA phase.
+
+## 2026-12-07 — Session, tenancy, runtime and API hardening
+
+**Code HEAD before this documentation checkpoint:** `f1e711302776b74f450af03ff0aafadfe5cc99eb`
+
+- Moved the API error envelope outside the `web` middleware boundary so Session and CSRF failures use the stable v1 JSON error shape; kept UI route fragments separate under `web` + `auth`.
+- Disabled HTTP redirects for local model Health and streaming calls; tightened the local endpoint allowlist and blocked URL query/fragment/embedded credentials.
+- Restored the validated Tenant/Workspace models only while the deferred SSE callback is running, then cleared both contexts in `finally`.
+- Revalidated conversation visibility after acquiring its lifecycle lock; Workspace-scoped reads now include both tenant and workspace IDs. Private conversations no longer persist a tenant foreign key.
+- Added a tenant/workspace/order index for conversation pagination, a 200-slot semaphore test, Workspace member isolation tests, and exact v1 error-envelope assertions.
+- Updated Core API, local Runtime and load-test documentation. No PR or merge was created.
+
+Verification remains pending: no PHP/PHPUnit/Pint/analysis or real Runtime/load test was executed. Current `development` is 203 commits ahead of this branch; branch reconciliation is intentionally deferred.
