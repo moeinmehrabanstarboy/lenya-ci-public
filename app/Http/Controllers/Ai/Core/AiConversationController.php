@@ -50,7 +50,6 @@ class AiConversationController extends Controller
                 'validation_failed',
                 'اطلاعات ارسالی معتبر نیست.',
                 422,
-                ['fields' => $validator->errors()->toArray()],
             );
         }
 
