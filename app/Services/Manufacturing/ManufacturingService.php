@@ -5322,6 +5322,24 @@ final class ManufacturingService
             ->orderBy('order_operations.sequence')
             ->get($operationColumns);
 
+        $operations->transform(static function (object $operation): object {
+            $operation->planned_minutes = Decimal::add('0.0000', (string) $operation->planned_minutes);
+
+            if ($operation->actual_minutes !== null) {
+                $operation->actual_minutes = Decimal::add('0.0000', (string) $operation->actual_minutes);
+            }
+
+            if ($operation->labor_rate !== null) {
+                $operation->labor_rate = Decimal::add('0.0000', (string) $operation->labor_rate);
+            }
+
+            if ($operation->overhead_rate !== null) {
+                $operation->overhead_rate = Decimal::add('0.0000', (string) $operation->overhead_rate);
+            }
+
+            return $operation;
+        });
+
         $plannedLaborCost = '0.0000';
         $plannedOverheadCost = '0.0000';
         if ($canViewFinance) {
