@@ -31,6 +31,7 @@ final class TaxMoadianV11InvoicePacketBuilder
         string $serverPublicKey,
         string $encryptionKeyId,
         bool $retry = false,
+        string $invoiceSchemaVersion = 'RC_TICS.IS_V1.1',
     ): array {
         if (! Str::isUuid($uid)) {
             throw new InvalidArgumentException('The Self-TSP submission UID must be a UUID.');
@@ -48,9 +49,13 @@ final class TaxMoadianV11InvoicePacketBuilder
             throw new InvalidArgumentException('The invoice must contain a header object and a non-empty body array.');
         }
 
-        // The v1.1 guide requires absent invoice parameters to be serialized as null.
+        // The transport envelope and invoice-issuance schema are versioned independently.
         // Normalize before signing and encryption so both cover the exact transmitted payload.
-        $normalizer = new TaxMoadianV11InvoiceSchemaNormalizer;
+        $normalizer = match ($invoiceSchemaVersion) {
+            'RC_IITP.IS_V7.9' => new TaxIitpV79InvoiceSchemaNormalizer,
+            'RC_TICS.IS_V1.1' => new TaxMoadianV11InvoiceSchemaNormalizer,
+            default => throw new InvalidArgumentException('Unsupported invoice-issuance schema version.'),
+        };
         $invoice = $normalizer->normalize($invoice);
 
         // Verify that the normalized shape is canonical before any cryptographic call.
