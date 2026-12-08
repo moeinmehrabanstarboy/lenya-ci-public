@@ -19,6 +19,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -53,8 +54,8 @@ class TaxFiscalMemoryTest extends TestCase
             'branch_id' => null,
             'scope_key' => 'workspace',
             'seller_legal_name' => 'فروشگاه آزمایشی',
-            'taxpayer_identifier' => 'TAX-IDENTIFIER-TEST',
-            'terminal_id' => 'TERMINAL-TEST',
+            'taxpayer_identifier' => Crypt::encryptString('TAX-IDENTIFIER-TEST'),
+            'terminal_id' => Crypt::encryptString('TERMINAL-TEST'),
             'economic_code' => null,
             'credential_reference' => null,
             'environment' => 'sandbox',
