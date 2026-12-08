@@ -95,6 +95,32 @@ class TaxMoadianV11ClientTest extends TestCase
         }
     }
 
+    public function test_v11_adapter_refuses_an_unverified_or_different_protocol_version_before_network_access(): void
+    {
+        Http::fake();
+
+        config([
+            'tax.self_tsp.enabled' => true,
+            'tax.self_tsp.protocol_approved' => true,
+            'tax.self_tsp.protocol_version' => 'unverified-v2-candidate',
+            'tax.self_tsp.environment' => 'sandbox',
+            'tax.self_tsp.sandbox_base_url' => 'https://tp.tax.gov.ir/requestsmanager/api/v2',
+        ]);
+
+        $this->expectException(RuntimeException::class);
+
+        try {
+            $this->client($this->provider())->sendSynchronous(
+                'GET_SERVER_INFORMATION',
+                null,
+                'kms:tax-key',
+                'key-id',
+            );
+        } finally {
+            Http::assertNothingSent();
+        }
+    }
+
     public function test_production_transmission_requires_a_separate_explicit_approval(): void
     {
         Http::fake();
