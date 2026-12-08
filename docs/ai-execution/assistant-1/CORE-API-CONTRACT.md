@@ -80,7 +80,7 @@ A tagged `AiToolProvider` declares definitions in this shape:
 }
 ```
 
-Keys are unique across providers and match `[A-Za-z][A-Za-z0-9._-]{0,127}`. The parameter schema must be a JSON Schema object. Duplicate or malformed definitions are excluded. The model's arguments are untrusted; the provider must validate them using current server-side authorization and business rules. `preview()` must be read-only and must not perform a write. Approval and execution belong to the Actions module, not Core. Preview output is size-limited by `AI_MAX_TOOL_PREVIEW_CHARS`.
+Keys are unique across providers and match `[A-Za-z][A-Za-z0-9._-]{0,127}`. The parameter schema must be a JSON Schema object. Duplicate or malformed definitions are excluded. The model's arguments are untrusted; the provider must validate them using current server-side authorization and business rules. `preview()` must be read-only and must not perform a write. Approval and execution belong to the Actions module, not Core. Preview output is size-limited by `AI_MAX_TOOL_PREVIEW_BYTES`.
 
 ## Runtime configuration
 
@@ -91,13 +91,13 @@ Keys are unique across providers and match `[A-Za-z][A-Za-z0-9._-]{0,127}`. The 
 | `AI_RUNTIME_MODEL` | unset | Required model name; no model is guessed |
 | `AI_RUNTIME_ALLOWED_HOSTS` | empty | Comma-separated exact internal DNS hostnames allowed for the runtime, e.g. `ollama` |
 | `AI_MAX_RESPONSE_CHARS` | `60000` | Hard UTF-8 character limit for generated response text |
-| `AI_MAX_TOOL_PREVIEW_CHARS` | `20000` | Maximum JSON byte size of a stored tool preview |
-| `AI_MAX_TOOL_ARGUMENTS_CHARS` | `12000` | Maximum JSON byte size of model-supplied tool arguments |
+| `AI_MAX_TOOL_PREVIEW_BYTES` | `20000` | Maximum JSON byte size of a stored tool preview |
+| `AI_MAX_TOOL_ARGUMENTS_BYTES` | `12000` | Maximum JSON byte size of model-supplied tool arguments |
 | `AI_MAX_CONTEXT_CHARS` | `16000` | Aggregate encoded Context size cap |
 | `AI_MAX_CONTEXT_PROVIDER_CHARS` | `8000` | Per-provider Context size cap |
 | `AI_MAX_HISTORY_CHARS` | `24000` | Recent conversation history character budget |
 | `AI_MAX_TOOL_DEFINITIONS` | `32` | Maximum registered tool definitions exposed to the model |
-| `AI_MAX_TOOL_DEFINITIONS_CHARS` | `24000` | Total encoded tool definition budget |
+| `AI_MAX_TOOL_DEFINITIONS_BYTES` | `24000` | Total encoded tool definition budget |
 | `AI_RUNTIME_CONNECT_TIMEOUT` | `3` | Connection timeout in seconds |
 | `AI_RUNTIME_TIMEOUT` | `60` | Request timeout in seconds |
 | `AI_RUNTIME_MAX_TOKENS` | `1024` | Output token cap |
