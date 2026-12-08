@@ -5,6 +5,7 @@ namespace App\Ai\Core\Gateway;
 use App\Ai\Core\Http\AiApiResponse;
 use App\Ai\Core\Http\SseEmitter;
 use App\Ai\Core\Orchestration\Orchestrator;
+use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use App\Models\AiConversation;
 use App\Models\AiMessage;
@@ -192,7 +193,7 @@ class ChatGateway
                 'conversation_scope' => $conversation->scope,
             ];
 
-            foreach ($this->orchestrator->stream($conversation, $userMessage, $trustedContext) as $delta) {
+            foreach ($this->orchestrator->stream($conversation, $userMessage, $trustedContext) as $chunk) {
                 if (connection_aborted() || $this->cancellations->isRequested($requestId)) {
                     $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
                     $this->emitRequestFinalizationError($requestId, $state);
@@ -200,20 +201,89 @@ class ChatGateway
                     return;
                 }
 
-                if (! is_string($delta) || $delta === '') {
+                if (! $chunk instanceof RuntimeChunk) {
+                    throw new RuntimeUnavailableException('runtime_invalid_chunk');
+                }
+
+                if ($chunk->type === 'event') {
+                    if (in_array($chunk->eventName, ['extension.started', 'citation'], true)) {
+                        SseEmitter::emit($chunk->eventName, array_merge(
+                            ['request_id' => $requestId],
+                            $chunk->data,
+                        ));
+                    }
+
                     continue;
                 }
 
-                if (mb_strlen($answer.$delta, 'UTF-8') > max(1, (int) config('ai.max_response_chars', 60000))) {
+                if ($chunk->type === 'action_preview') {
+                    $actionPreview = [
+                        'tool_key' => $chunk->toolKey,
+                        'requires_approval' => $chunk->requiresApproval,
+                        'preview' => $chunk->data,
+                    ];
+                    $messageContent = $answer !== ''
+                        ? $answer
+                        : 'پیش‌نمایش عملیات آماده بررسی است.';
+
+                    if (! $this->completeAsActionPreview(
+                        $request,
+                        $assistantMessage,
+                        $messageContent,
+                        $actionPreview,
+                    )) {
+                        $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
+                        $this->emitRequestFinalizationError(
+                            $requestId,
+                            $state === 'processing' ? (string) ($request->fresh()?->status ?? 'missing') : $state,
+                        );
+
+                        return;
+                    }
+
+                    Log::info('ai.request.action_preview_ready', [
+                        'request_id' => $requestId,
+                        'tool_key' => $chunk->toolKey,
+                        'requires_approval' => $chunk->requiresApproval,
+                        'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                    ]);
+
+                    SseEmitter::emit('action.preview_ready', [
+                        'request_id' => $requestId,
+                        'message_id' => $assistantMessage->getKey(),
+                        'tool_key' => $chunk->toolKey,
+                        'preview' => $chunk->data,
+                        'requires_approval' => $chunk->requiresApproval,
+                    ]);
+
+                    SseEmitter::emit('message.completed', [
+                        'request_id' => $requestId,
+                        'message' => [
+                            'id' => $assistantMessage->getKey(),
+                            'role' => 'assistant',
+                            'content' => $messageContent,
+                            'status' => 'action_preview_ready',
+                            'metadata' => ['action_preview' => $actionPreview],
+                        ],
+                    ]);
+
+                    return;
+                }
+
+                if ($chunk->type !== 'text' || $chunk->text === '') {
+                    throw new RuntimeUnavailableException('runtime_invalid_chunk');
+                }
+
+                if (mb_strlen($answer.$chunk->text, 'UTF-8') > max(1, (int) config('ai.max_response_chars', 60000))) {
                     throw new RuntimeUnavailableException('response_limit_exceeded');
                 }
 
-                $answer .= $delta;
+                $answer .= $chunk->text;
 
                 SseEmitter::emit('message.delta', [
                     'request_id' => $requestId,
                     'message_id' => $assistantMessage->getKey(),
-                    'delta' => $delta,
+                    'delta' => $chunk->text,
                 ]);
             }
 
@@ -289,6 +359,46 @@ class ChatGateway
         }
     }
 
+    /**
+     * @param array<string, mixed> $actionPreview
+     */
+    private function completeAsActionPreview(
+        AiRequest $request,
+        AiMessage $assistantMessage,
+        string $messageContent,
+        array $actionPreview,
+    ): bool {
+        return DB::transaction(function () use ($request, $assistantMessage, $messageContent, $actionPreview): bool {
+            if ($this->cancellations->isRequested((string) $request->getKey())) {
+                return false;
+            }
+
+            $updated = AiRequest::query()
+                ->whereKey($request->getKey())
+                ->where('status', 'processing')
+                ->update([
+                    'status' => 'action_preview_ready',
+                    'failure_code' => null,
+                    'completed_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            if ($updated !== 1) {
+                return false;
+            }
+
+            $assistantMessage->forceFill([
+                'content' => $messageContent,
+                'status' => 'action_preview_ready',
+                'metadata' => [
+                    'action_preview' => $actionPreview,
+                ],
+            ])->save();
+
+            return true;
+        });
+    }
+
     private function completeAsSucceeded(
         AiRequest $request,
         AiMessage $assistantMessage,
@@ -305,7 +415,7 @@ class ChatGateway
                     'updated_at' => now(),
                 ]);
 
-            if ($updated !== 1) {
+            if ($updated !== 1 || app(RequestCancellationRegistry::class)->isRequested((string) $request->getKey())) {
                 return false;
             }
 
@@ -409,7 +519,7 @@ class ChatGateway
             ->where('role', 'assistant')
             ->first();
 
-        $status = $request->status === 'processing' ? 202 : 200;
+        $status = in_array($request->status, ['processing'], true) ? 202 : 200;
 
         return response()->stream(function () use ($request, $assistantMessage): void {
             $requestId = (string) $request->getKey();
@@ -420,6 +530,40 @@ class ChatGateway
                 'status' => $request->status,
                 'replayed' => true,
             ]);
+
+            if ($request->status === 'action_preview_ready' && $assistantMessage) {
+                $actionPreview = $assistantMessage->metadata['action_preview'] ?? [];
+
+                SseEmitter::emit('extension.started', [
+                    'request_id' => $requestId,
+                    'tool_key' => data_get($actionPreview, 'tool_key'),
+                    'status' => 'previewing',
+                    'replayed' => true,
+                ]);
+
+                SseEmitter::emit('action.preview_ready', [
+                    'request_id' => $requestId,
+                    'message_id' => $assistantMessage->getKey(),
+                    'tool_key' => data_get($actionPreview, 'tool_key'),
+                    'preview' => data_get($actionPreview, 'preview', []),
+                    'requires_approval' => (bool) data_get($actionPreview, 'requires_approval', true),
+                    'replayed' => true,
+                ]);
+
+                SseEmitter::emit('message.completed', [
+                    'request_id' => $requestId,
+                    'message' => [
+                        'id' => $assistantMessage->getKey(),
+                        'role' => 'assistant',
+                        'content' => $assistantMessage->content,
+                        'status' => 'action_preview_ready',
+                        'metadata' => $assistantMessage->metadata,
+                    ],
+                    'replayed' => true,
+                ]);
+
+                return;
+            }
 
             if ($request->status === 'succeeded' && $assistantMessage) {
                 if ($assistantMessage->content !== '') {
