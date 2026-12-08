@@ -13,9 +13,6 @@ use App\Ai\Voice\VoiceServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
-use App\Ai\Actions\ActionsServiceProvider;
-use App\Ai\Knowledge\KnowledgeServiceProvider;
-use App\Ai\Voice\VoiceServiceProvider;
 use Illuminate\Support\ServiceProvider;
 
 class AiServiceProvider extends ServiceProvider
