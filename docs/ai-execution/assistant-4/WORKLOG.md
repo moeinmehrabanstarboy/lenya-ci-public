@@ -47,3 +47,16 @@
 - تست‌های Unit/Frontend هنوز اضافه یا اجرا نشده‌اند؛ Workflow run برای Commit کد گزارش نشد.
 - پیشرفت محافظه‌کارانه: 29٪.
 - NEXT_ACTION: TTS playback با شروع دستی کاربر؛ سپس Frontend/Voice Contract tests و اجرای TypeScript/build.
+
+
+## 2026-12-08 — TTS playback، تست‌ها و CI remediation
+- Code SHA: c6fd14abf7e72090b7be9a7a27f6dbcf9eb909c9: TTS only after user click, native audio controls, Audio URL cleanup, frontend contracts, PHP LocalVoiceProvider tests.
+- Code SHA: aa3cd5450a98856e0b566508e702af5f628f31a4: corrected static assertions to match template-literal API paths.
+- Code SHA: 982082eb8e9ab1c06a4c833e86110a35e5916733: added full-page link in floating panel, restricted local TTS response to WAV, and fixed PTT cancellation during permission prompt.
+- Code SHA: 1c8a9b4427cf606f8650c782b437cfc88d920f0f: Pint style-only fixes to shared interface docblocks and own Provider/Tests; no interface signatures or semantics changed.
+- PR: #80 (draft) to development; mergeable true on last inspection; deliberately not merged.
+- CI from PR run at head aa3cd545: SQLite non-Moadian feature suites passed; SQLite migrations rollback/reapply passed; dependency security audits passed; static quality failed on five Pint formatting issues. Frontend contract and build steps were skipped due static-check failure. Payment/MySQL jobs were cancelled in that run. No CI run was returned for the later HEAD; reopen PR to re-trigger.
+- Tests written: tests/Frontend/Assistant4/vertical-ux-contract.test.mjs; tests/Unit/Ai/Voice/LocalVoiceProviderTest.php.
+- Tests for our new module are not yet confirmed executed.
+- Conservative completion estimate: 36%.
+- NEXT_ACTION: reopen draft PR #80 (do not merge) to trigger the full validation workflow on current HEAD; fix any remaining static/type/frontend/PHP issues.
