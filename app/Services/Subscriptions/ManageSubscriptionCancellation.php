@@ -113,11 +113,21 @@ class ManageSubscriptionCancellation
                         'cancel_at_period_end' => $schedule ? 'true' : 'false',
                     ]);
 
-                if ($providerResponse->successful() === false) {
-                    report(new \RuntimeException('Stripe subscription update failed: '.$providerResponse->status()));
+                $providerSubscription = $providerResponse->json();
+                $providerStateMatches = $providerResponse->successful()
+                    && is_array($providerSubscription)
+                    && ($providerSubscription['id'] ?? null) === $providerSubscriptionId
+                    && is_bool($providerSubscription['cancel_at_period_end'] ?? null)
+                    && $providerSubscription['cancel_at_period_end'] === $schedule;
+
+                if (! $providerStateMatches) {
+                    report(new \RuntimeException(
+                        'Stripe subscription update did not confirm the requested subscription identity and cancellation state: HTTP '
+                            .$providerResponse->status(),
+                    ));
 
                     throw ValidationException::withMessages([
-                        'subscription' => 'درگاه پرداخت نتوانست وضعیت تمدید را تغییر دهد.',
+                        'subscription' => 'درگاه پرداخت هویت اشتراک یا وضعیت مورد انتظار تمدید را تأیید نکرد؛ وضعیت محلی تغییر نکرد.',
                     ]);
                 }
             }

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Integrations\SmsService;
 use App\Services\Integrations\WebhookService;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -24,6 +25,7 @@ final class LoyaltyService
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
         private readonly WorkspaceWideAccess $workspaceWideAccess,
+        private readonly EntitlementService $entitlements,
     ) {}
 
     private function context(int $workspaceId, User $actor, bool $write = false, bool $trustedOperation = false): array
@@ -236,10 +238,10 @@ final class LoyaltyService
         ?int $reversesEntryId = null,
         ?string $expiresAt = null,
         array $metadata = [],
-    ): void {
+    ): int {
         $next = (int) $membership->points_balance + $delta;
 
-        DB::table('loyalty_points_ledger')->insert([
+        $ledgerEntryId = (int) DB::table('loyalty_points_ledger')->insertGetId([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'membership_id' => $membership->id,
@@ -265,6 +267,8 @@ final class LoyaltyService
             ->update(['points_balance' => $next, 'updated_at' => now()]);
 
         $membership->points_balance = $next;
+
+        return $ledgerEntryId;
     }
 
     private function refreshTier(object $tenant, Workspace $workspace, object $membership): void
@@ -1183,6 +1187,7 @@ final class LoyaltyService
 
         // Workspace is protected by TenantScope; establish the verified tenant
         // before resolving it, and always clear the context for long-lived workers.
+        $previousTenant = $this->currentTenant->get();
         $this->currentTenant->set($tenant);
 
         try {
@@ -1279,95 +1284,160 @@ final class LoyaltyService
                     }
 
                     foreach ($memberships as $membership) {
-                        DB::transaction(function () use ($tenant, $workspace, $campaign, $expiryDays, $membership, $tierIds, $minimumSpend, $minimumPoints, &$shouldStop): void {
-                            // Serialize each award against cancellation. Once the cancel
-                            // transaction commits, no later member in this run can receive points.
-                            $campaignState = DB::table('loyalty_campaigns')
+                        try {
+                            DB::transaction(function () use ($tenant, $workspace, $campaign, $expiryDays, $membership, $tierIds, $minimumSpend, $minimumPoints, &$shouldStop): void {
+                                // Serialize the award against subscription downgrade as well
+                                // as campaign cancellation. A downgrade must win or wait for
+                                // this member's atomic award, never race it.
+                                $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
+
+                                // Serialize each award against cancellation. Once the cancel
+                                // transaction commits, no later member in this run can receive points.
+                                $campaignState = DB::table('loyalty_campaigns')
+                                    ->where('tenant_id', $tenant->getKey())
+                                    ->where('workspace_id', $workspace->getKey())
+                                    ->where('id', $campaign->id)
+                                    ->lockForUpdate()
+                                    ->first();
+
+                                if (! $campaignState || $campaignState->status !== 'active') {
+                                    $shouldStop = true;
+
+                                    return;
+                                }
+
+                                $locked = DB::table('loyalty_memberships')
+                                    ->where('tenant_id', $tenant->getKey())
+                                    ->where('workspace_id', $workspace->getKey())
+                                    ->where('id', $membership->id)
+                                    ->lockForUpdate()
+                                    ->first();
+
+                                if (! $locked || $locked->status !== 'active') {
+                                    return;
+                                }
+
+                                // Re-check the audience while holding the membership lock;
+                                // balances, spend and tier may have changed after the chunk query.
+                                if ($tierIds !== [] && ! in_array((int) $locked->tier_id, $tierIds, true)) {
+                                    return;
+                                }
+                                if ($minimumSpend !== null
+                                    && Decimal::compare((string) $locked->lifetime_spend, $minimumSpend) < 0) {
+                                    return;
+                                }
+                                if ($minimumPoints !== null && (int) $locked->points_balance < $minimumPoints) {
+                                    return;
+                                }
+                                if ($campaignState->ends_at !== null && now()->greaterThanOrEqualTo($campaignState->ends_at)) {
+                                    return;
+                                }
+
+                                $key = 'campaign:'.$campaign->id.':membership:'.$locked->id;
+                                if (DB::table('loyalty_points_ledger')
+                                    ->where('tenant_id', $tenant->getKey())
+                                    ->where('workspace_id', $workspace->getKey())
+                                    ->where('idempotency_key', $key)
+                                    ->exists()) {
+                                    return;
+                                }
+
+                                $expiry = $expiryDays
+                                    ? now()->addDays((int) $expiryDays)->toDateTimeString()
+                                    : null;
+
+                                $memberState = (object) [
+                                    'id' => $locked->id,
+                                    'points_balance' => (int) $locked->points_balance,
+                                    'lifetime_points_earned' => (int) $locked->lifetime_points_earned,
+                                    'lifetime_spend' => (string) $locked->lifetime_spend,
+                                ];
+
+                                DB::table('loyalty_memberships')
+                                    ->where('tenant_id', $tenant->getKey())
+                                    ->where('workspace_id', $workspace->getKey())
+                                    ->where('id', $locked->id)
+                                    ->update([
+                                        'lifetime_points_earned' => (int) $locked->lifetime_points_earned + (int) $campaign->bonus_points,
+                                        'updated_at' => now(),
+                                    ]);
+
+                                $ledgerEntryId = $this->appendLedger(
+                                    $tenant,
+                                    $workspace,
+                                    $memberState,
+                                    'campaign_bonus',
+                                    (int) $campaign->bonus_points,
+                                    'campaign',
+                                    (int) $campaign->id,
+                                    $key,
+                                    null,
+                                    null,
+                                    $expiry,
+                                    ['campaign_name' => $campaign->name],
+                                );
+
+                                $notificationPayload = [
+                                    'membership_id' => (int) $locked->id,
+                                    'member_number' => (string) $locked->member_number,
+                                    'campaign_id' => (int) $campaign->id,
+                                    'campaign_name' => (string) $campaign->name,
+                                    'points_earned' => (int) $campaign->bonus_points,
+                                    'points_balance' => (int) $memberState->points_balance,
+                                    'ledger_entry_id' => $ledgerEntryId,
+                                    'occurred_at' => now()->toIso8601String(),
+                                ];
+
+                                app(WebhookService::class)->queueEvent(
+                                    (int) $workspace->getKey(),
+                                    null,
+                                    'loyalty.points.earned',
+                                    $ledgerEntryId,
+                                    $notificationPayload,
+                                    true,
+                                );
+
+                                app(SmsService::class)->queueEvent(
+                                    (int) $workspace->getKey(),
+                                    (int) $locked->party_id,
+                                    null,
+                                    'loyalty.points.earned',
+                                    $ledgerEntryId,
+                                    [
+                                        'member_number' => (string) $locked->member_number,
+                                        'campaign_name' => (string) $campaign->name,
+                                        'points_earned' => (int) $campaign->bonus_points,
+                                        'points_balance' => (int) $memberState->points_balance,
+                                    ],
+                                    true,
+                                );
+
+                                $this->refreshTier($tenant, $workspace, $memberState);
+                            });
+                        } catch (AuthorizationException) {
+                            // The Workspace may have moved outside the active plan's
+                            // writable quota while this campaign was queued. Stop cleanly
+                            // and preserve any already-appended member ledger entries.
+                            $shouldStop = true;
+                            $failed = DB::table('loyalty_campaigns')
                                 ->where('tenant_id', $tenant->getKey())
                                 ->where('workspace_id', $workspace->getKey())
                                 ->where('id', $campaign->id)
-                                ->lockForUpdate()
-                                ->first();
+                                ->where('status', 'active')
+                                ->update(['status' => 'failed', 'updated_at' => now()]);
 
-                            if (! $campaignState || $campaignState->status !== 'active') {
-                                $shouldStop = true;
-
-                                return;
+                            if ($failed > 0) {
+                                $this->audit(
+                                    $tenant->getKey(),
+                                    $workspace->getKey(),
+                                    null,
+                                    'loyalty.campaign.failed',
+                                    'loyalty_campaign',
+                                    (int) $campaign->id,
+                                    ['reason' => 'workspace_quota_exceeded'],
+                                );
                             }
-
-                            $locked = DB::table('loyalty_memberships')
-                                ->where('tenant_id', $tenant->getKey())
-                                ->where('workspace_id', $workspace->getKey())
-                                ->where('id', $membership->id)
-                                ->lockForUpdate()
-                                ->first();
-
-                            if (! $locked || $locked->status !== 'active') {
-                                return;
-                            }
-
-                            // Re-check the audience while holding the membership lock;
-                            // balances, spend and tier may have changed after the chunk query.
-                            if ($tierIds !== [] && ! in_array((int) $locked->tier_id, $tierIds, true)) {
-                                return;
-                            }
-                            if ($minimumSpend !== null
-                                && Decimal::compare((string) $locked->lifetime_spend, $minimumSpend) < 0) {
-                                return;
-                            }
-                            if ($minimumPoints !== null && (int) $locked->points_balance < $minimumPoints) {
-                                return;
-                            }
-                            if ($campaignState->ends_at !== null && now()->greaterThanOrEqualTo($campaignState->ends_at)) {
-                                return;
-                            }
-
-                            $key = 'campaign:'.$campaign->id.':membership:'.$locked->id;
-                            if (DB::table('loyalty_points_ledger')
-                                ->where('tenant_id', $tenant->getKey())
-                                ->where('workspace_id', $workspace->getKey())
-                                ->where('idempotency_key', $key)
-                                ->exists()) {
-                                return;
-                            }
-
-                            $expiry = $expiryDays
-                                ? now()->addDays((int) $expiryDays)->toDateTimeString()
-                                : null;
-
-                            $memberState = (object) [
-                                'id' => $locked->id,
-                                'points_balance' => (int) $locked->points_balance,
-                                'lifetime_points_earned' => (int) $locked->lifetime_points_earned,
-                                'lifetime_spend' => (string) $locked->lifetime_spend,
-                            ];
-
-                            DB::table('loyalty_memberships')
-                                ->where('tenant_id', $tenant->getKey())
-                                ->where('workspace_id', $workspace->getKey())
-                                ->where('id', $locked->id)
-                                ->update([
-                                    'lifetime_points_earned' => (int) $locked->lifetime_points_earned + (int) $campaign->bonus_points,
-                                    'updated_at' => now(),
-                                ]);
-
-                            $this->appendLedger(
-                                $tenant,
-                                $workspace,
-                                $memberState,
-                                'campaign_bonus',
-                                (int) $campaign->bonus_points,
-                                'campaign',
-                                (int) $campaign->id,
-                                $key,
-                                null,
-                                null,
-                                $expiry,
-                                ['campaign_name' => $campaign->name],
-                            );
-
-                            $this->refreshTier($tenant, $workspace, $memberState);
-                        });
+                        }
 
                         if ($shouldStop) {
                             return false;
@@ -1399,7 +1469,7 @@ final class LoyaltyService
                 );
             }
         } finally {
-            $this->currentTenant->set(null);
+            $this->currentTenant->set($previousTenant);
         }
     }
 

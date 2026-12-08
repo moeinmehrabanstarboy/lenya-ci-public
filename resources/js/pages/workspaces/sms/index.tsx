@@ -62,6 +62,7 @@ type Props = {
 
 const statusLabel: Record<string, string> = {
     queued: 'در صف',
+    sending: 'در حال ارسال',
     retrying: 'در تلاش مجدد',
     sent: 'ارسال‌شده',
     delivered: 'تحویل‌شده',

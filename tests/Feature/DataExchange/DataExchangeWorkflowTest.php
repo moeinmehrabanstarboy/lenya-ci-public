@@ -10,8 +10,11 @@ use App\Models\User;
 use App\Services\DataExchange\DataExportService;
 use App\Services\DataExchange\DataImportService;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,6 +60,59 @@ final class DataExchangeWorkflowTest extends TestCase
             $file,
             'parties',
             $key,
+        );
+    }
+
+    public function test_import_service_rejects_files_over_ten_mib_before_private_storage_or_database_insert(): void
+    {
+        Storage::fake('local');
+
+        [$owner, $tenant, $workspace] = $this->business('Import service file size limit');
+        $workspaceId = (int) $workspace->getKey();
+
+        try {
+            app(DataImportService::class)->upload(
+                $workspaceId,
+                $owner,
+                UploadedFile::fake()->create('oversized.csv', 10241),
+                'parties',
+                'import-oversized-file-0001',
+            );
+            $this->fail('The Data Import service must reject files larger than 10 MiB even when called without a controller.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('file', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('data_imports', 0);
+        $this->assertSame(
+            [],
+            Storage::disk('local')->allFiles('data-exchange/'.$tenant->getKey().'/'.$workspaceId.'/imports'),
+        );
+    }
+
+    public function test_import_upload_is_rejected_for_an_over_quota_workspace_after_downgrade(): void
+    {
+        Storage::fake('local');
+
+        [$owner, $tenant, $firstWorkspace] = $this->business('Import downgrade first workspace');
+        $readOnlyWorkspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Import downgrade over quota'],
+            ['name' => 'Import downgrade over quota organization', 'business_type' => 'retail'],
+        );
+
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        app(ChangeSubscriptionPlan::class)->execute($tenant, $businessPlan->getKey(), $owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(DataImportService::class)->upload(
+            (int) $readOnlyWorkspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('parties.csv', "name,type\nBlocked,customer\n"),
+            'parties',
+            'import-downgrade-block-0001',
         );
     }
 
@@ -295,6 +351,74 @@ final class DataExchangeWorkflowTest extends TestCase
         Storage::disk('local')->assertExists($export->file_path);
     }
 
+    public function test_completed_export_cannot_be_downloaded_after_creator_loses_branch_access(): void
+    {
+        Storage::fake('local');
+
+        [$owner, $tenant, $workspace] = $this->business('Export branch scope retention');
+        $workspaceId = (int) $workspace->getKey();
+        $branchService = app(CreateBranch::class);
+        $firstBranch = $branchService->execute($workspace, $owner, [
+            'name' => 'Branch A',
+            'code' => 'EXPORT-A',
+            'status' => 'active',
+        ]);
+        $secondBranch = $branchService->execute($workspace, $owner, [
+            'name' => 'Branch B',
+            'code' => 'EXPORT-B',
+            'status' => 'active',
+        ]);
+
+        $staff = User::factory()->create();
+        $tenant->users()->attach($staff->getKey(), ['role' => 'member']);
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'role_key' => 'finance_branch_reader',
+            'name' => 'Finance branch reader',
+            'permissions' => json_encode(['finance.view', 'operations.view'], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $workspace->users()->attach($staff->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'finance_branch_reader',
+            'status' => 'active',
+        ]);
+
+        $branchMembers = app(ManageBranchMembers::class);
+        $branchMembers->add($firstBranch, $owner, (int) $staff->getKey(), 'employee');
+        app(CurrentTenant::class)->set($tenant);
+
+        $exports = app(DataExportService::class);
+        $exportId = $exports->create(
+            $workspaceId,
+            $staff,
+            'sales',
+            'csv',
+            ['branch_id' => (int) $firstBranch->getKey()],
+            [],
+            'sales-export-branch-scope-0001',
+        );
+        $exports->build($exportId);
+
+        $export = DB::table('data_exports')->where('id', $exportId)->first();
+        $this->assertSame('completed', $export->status);
+        $this->assertSame(
+            [(int) $firstBranch->getKey()],
+            json_decode((string) $export->branch_scope_snapshot, true),
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+        $branchMembers->update($firstBranch, $owner, $staff, 'employee', 'inactive');
+        $branchMembers->add($secondBranch, $owner, (int) $staff->getKey(), 'employee');
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->expectException(AuthorizationException::class);
+        $exports->download($workspaceId, $exportId, $staff);
+    }
+
     public function test_stale_export_processing_claim_is_recovered_to_the_queue(): void
     {
         Storage::fake('local');
@@ -318,6 +442,7 @@ final class DataExchangeWorkflowTest extends TestCase
         ]);
 
         $this->artisan('data-exchange:recover-stuck-exports')->assertExitCode(0);
+        Bus::assertDispatchedTimes(CreateDataExportJob::class, 2);
         Bus::assertDispatched(CreateDataExportJob::class, fn ($job): bool => $job->exportId === $exportId);
 
         $this->assertDatabaseHas('data_exports', [

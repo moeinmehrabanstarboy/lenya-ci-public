@@ -22,6 +22,8 @@ type Plan = {
     yearlyPriceAmount: number | null;
     priceCurrency: string;
     purchasable: boolean;
+    yearlyPurchasable: boolean;
+    directDebitPurchasable: boolean;
     stripeMonthlyPurchasable: boolean;
     stripeYearlyPurchasable: boolean;
     personalFinanceEnabled: boolean;
@@ -40,6 +42,7 @@ type VandarBank = {
 type Props = {
     plans: Plan[];
     currentPlanCode: string | null;
+    vandarCheckoutEnabled: boolean;
     directDebitEnabled: boolean;
     directDebitBanks: VandarBank[];
 };
@@ -70,6 +73,7 @@ function businessWorkspaceText(plan: Plan): string {
 export default function PlansIndex({
     plans,
     currentPlanCode,
+    vandarCheckoutEnabled,
     directDebitEnabled,
     directDebitBanks,
 }: Props) {
@@ -194,6 +198,19 @@ export default function PlansIndex({
                                     billingInterval === 'year'
                                         ? plan.yearlyPriceAmount
                                         : plan.monthlyPriceAmount;
+                                const vandarPurchasable =
+                                    billingInterval === 'year'
+                                        ? plan.yearlyPurchasable
+                                        : plan.purchasable;
+                                const stripePurchasable =
+                                    billingInterval === 'year'
+                                        ? plan.stripeYearlyPurchasable
+                                        : plan.stripeMonthlyPurchasable;
+                                const directDebitPurchasable =
+                                    directDebitEnabled &&
+                                    plan.directDebitPurchasable &&
+                                    !isCurrent &&
+                                    billingInterval === 'month';
 
                                 return (
                                     <Card
@@ -329,8 +346,9 @@ export default function PlansIndex({
                                                 }
                                                 disabled={
                                                     isCurrent ||
-                                                    !plan.purchasable ||
+                                                    !vandarPurchasable ||
                                                     selectedPrice === null ||
+                                                    selectedPrice < 1000 ||
                                                     checkout.processing
                                                 }
                                                 onClick={() =>
@@ -339,15 +357,15 @@ export default function PlansIndex({
                                             >
                                                 {isCurrent
                                                     ? 'پلن فعال'
-                                                    : !plan.purchasable
-                                                      ? 'تغییر پلن به‌زودی'
-                                                      : checkout.processing
-                                                        ? 'در حال انتقال...'
-                                                        : 'پرداخت آنلاین'}
+                                                    : !vandarCheckoutEnabled
+                                                      ? 'پرداخت پس از تأیید پذیرنده فعال می‌شود'
+                                                      : !vandarPurchasable
+                                                        ? 'پرداخت این دوره برای پلن تنظیم نشده است'
+                                                        : checkout.processing
+                                                          ? 'در حال انتقال...'
+                                                          : 'پرداخت آنلاین'}
                                             </Button>
-                                            {(billingInterval === 'year'
-                                                ? plan.stripeYearlyPurchasable
-                                                : plan.stripeMonthlyPurchasable) &&
+                                            {stripePurchasable &&
                                                 !isCurrent && (
                                                     <div className="space-y-2">
                                                         <Button
@@ -376,150 +394,135 @@ export default function PlansIndex({
                                                         </p>
                                                     </div>
                                                 )}
-                                            {directDebitEnabled &&
-                                                !isCurrent &&
-                                                billingInterval === 'month' && (
-                                                    <div className="space-y-2 rounded-lg border p-3">
-                                                        <p className="text-sm font-medium">
-                                                            تمدید خودکار از حساب
-                                                            بانکی
-                                                        </p>
-                                                        <select
-                                                            aria-label="بانک برای پرداخت خودکار"
-                                                            value={
-                                                                directDebit.data
-                                                                    .bank_code
-                                                            }
-                                                            onChange={(event) =>
-                                                                directDebit.setData(
-                                                                    'bank_code',
-                                                                    event.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                                        >
-                                                            <option value="">
-                                                                انتخاب بانک
-                                                            </option>
-                                                            {directDebitBanks.map(
-                                                                (bank) => (
-                                                                    <option
-                                                                        key={
-                                                                            bank.code
-                                                                        }
-                                                                        value={
-                                                                            bank.code
-                                                                        }
-                                                                    >
-                                                                        {
-                                                                            bank.name
-                                                                        }
-                                                                    </option>
-                                                                ),
-                                                            )}
-                                                        </select>
+                                            {directDebitPurchasable && (
+                                                <div className="space-y-2 rounded-lg border p-3">
+                                                    <p className="text-sm font-medium">
+                                                        تمدید خودکار از حساب
+                                                        بانکی
+                                                    </p>
+                                                    <select
+                                                        aria-label="بانک برای پرداخت خودکار"
+                                                        value={
+                                                            directDebit.data
+                                                                .bank_code
+                                                        }
+                                                        onChange={(event) =>
+                                                            directDebit.setData(
+                                                                'bank_code',
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                    >
+                                                        <option value="">
+                                                            انتخاب بانک
+                                                        </option>
+                                                        {directDebitBanks.map(
+                                                            (bank) => (
+                                                                <option
+                                                                    key={
+                                                                        bank.code
+                                                                    }
+                                                                    value={
+                                                                        bank.code
+                                                                    }
+                                                                >
+                                                                    {bank.name}
+                                                                </option>
+                                                            ),
+                                                        )}
+                                                    </select>
+                                                    <input
+                                                        aria-label="شماره موبایل ثبت‌شده در بانک"
+                                                        inputMode="numeric"
+                                                        autoComplete="tel"
+                                                        placeholder="شماره موبایل صاحب حساب"
+                                                        value={
+                                                            directDebit.data
+                                                                .mobile
+                                                        }
+                                                        onChange={(event) =>
+                                                            directDebit.setData(
+                                                                'mobile',
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                    />
+                                                    <label className="flex items-start gap-2 text-xs leading-5">
                                                         <input
-                                                            aria-label="شماره موبایل ثبت‌شده در بانک"
-                                                            inputMode="numeric"
-                                                            autoComplete="tel"
-                                                            placeholder="شماره موبایل صاحب حساب"
-                                                            value={
+                                                            type="checkbox"
+                                                            checked={
                                                                 directDebit.data
-                                                                    .mobile
+                                                                    .direct_debit_consent
                                                             }
                                                             onChange={(event) =>
                                                                 directDebit.setData(
-                                                                    'mobile',
+                                                                    'direct_debit_consent',
                                                                     event.target
-                                                                        .value,
+                                                                        .checked,
                                                                 )
                                                             }
-                                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                            className="mt-1 size-4 shrink-0"
                                                         />
-                                                        <label className="flex items-start gap-2 text-xs leading-5">
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={
-                                                                    directDebit
-                                                                        .data
-                                                                        .direct_debit_consent
-                                                                }
-                                                                onChange={(
-                                                                    event,
-                                                                ) =>
-                                                                    directDebit.setData(
-                                                                        'direct_debit_consent',
-                                                                        event
-                                                                            .target
-                                                                            .checked,
-                                                                    )
-                                                                }
-                                                                className="mt-1 size-4 shrink-0"
-                                                            />
-                                                            <span>
-                                                                با فعال‌سازی این
-                                                                گزینه، به وندار
-                                                                اجازه می‌دهم مبلغ
-                                                                و دوره اشتراک
-                                                                نمایش‌داده‌شده را
-                                                                در هر دوره از
-                                                                حساب بانکی
-                                                                انتخاب‌شده برداشت
-                                                                کند. این مجوز تا
-                                                                زمان لغو معتبر
-                                                                است و برداشت‌ها
-                                                                تابع شرایط بانک
-                                                                و وندار هستند.
-                                                                می‌توانم تمدیدهای
-                                                                آینده را لغو
-                                                                کنم؛ لغو، مبالغ
-                                                                سررسیدشده را از
-                                                                بین نمی‌برد.
-                                                            </span>
-                                                        </label>
-                                                        <Button
-                                                            type="button"
-                                                            variant="outline"
-                                                            className="w-full"
-                                                            disabled={
-                                                                !/^09\d{9}$/.test(
-                                                                    directDebit
-                                                                        .data
-                                                                        .mobile,
-                                                                ) ||
-                                                                !directDebit
-                                                                    .data
-                                                                    .bank_code ||
-                                                                !directDebit
-                                                                    .data
-                                                                    .direct_debit_consent ||
-                                                                directDebit.processing
-                                                            }
-                                                            onClick={() =>
-                                                                startDirectDebit(
-                                                                    plan.code,
-                                                                )
-                                                            }
-                                                        >
-                                                            {directDebit.processing
-                                                                ? 'در حال انتقال...'
-                                                                : 'فعال‌سازی تمدید خودکار'}
-                                                        </Button>
-                                                        <p className="text-xs leading-5 text-muted-foreground">
-                                                            برداشت دوره‌ای فقط پس
-                                                            از تأیید صریح شما در
-                                                            صفحه بانک فعال
-                                                            می‌شود؛ اولین برداشت
-                                                            نیز پس از تأیید مجوز
-                                                            انجام خواهد شد.
-                                                        </p>
-                                                    </div>
-                                                )}
-                                            {!plan.purchasable &&
-                                                !(billingInterval === 'year'
-                                                    ? plan.stripeYearlyPurchasable
-                                                    : plan.stripeMonthlyPurchasable) && (
+                                                        <span>
+                                                            با فعال‌سازی این
+                                                            گزینه، به وندار
+                                                            اجازه می‌دهم مبلغ و
+                                                            دوره اشتراک
+                                                            نمایش‌داده‌شده را در
+                                                            هر دوره از حساب
+                                                            بانکی انتخاب‌شده
+                                                            برداشت کند. این مجوز
+                                                            تا زمان لغو معتبر
+                                                            است و برداشت‌ها تابع
+                                                            شرایط بانک و وندار
+                                                            هستند. می‌توانم
+                                                            تمدیدهای آینده را
+                                                            لغو کنم؛ لغو، مبالغ
+                                                            سررسیدشده را از بین
+                                                            نمی‌برد.
+                                                        </span>
+                                                    </label>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        className="w-full"
+                                                        disabled={
+                                                            !/^09\d{9}$/.test(
+                                                                directDebit.data
+                                                                    .mobile,
+                                                            ) ||
+                                                            !directDebit.data
+                                                                .bank_code ||
+                                                            !directDebit.data
+                                                                .direct_debit_consent ||
+                                                            directDebit.processing
+                                                        }
+                                                        onClick={() =>
+                                                            startDirectDebit(
+                                                                plan.code,
+                                                            )
+                                                        }
+                                                    >
+                                                        {directDebit.processing
+                                                            ? 'در حال انتقال...'
+                                                            : 'فعال‌سازی تمدید خودکار'}
+                                                    </Button>
+                                                    <p className="text-xs leading-5 text-muted-foreground">
+                                                        برداشت دوره‌ای فقط پس از
+                                                        تأیید صریح شما در صفحه
+                                                        بانک فعال می‌شود؛ اولین
+                                                        برداشت نیز پس از تأیید
+                                                        مجوز انجام خواهد شد.
+                                                    </p>
+                                                </div>
+                                            )}
+                                            {!vandarPurchasable &&
+                                                !stripePurchasable &&
+                                                !directDebitPurchasable && (
                                                     <p className="text-center text-xs leading-5 text-muted-foreground">
                                                         قیمت‌گذاری و پرداخت هنوز
                                                         فعال نشده است.

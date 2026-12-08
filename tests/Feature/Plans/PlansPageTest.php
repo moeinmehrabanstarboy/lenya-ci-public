@@ -101,4 +101,66 @@ class PlansPageTest extends TestCase
             'description' => '???????? ????????????',
         ]);
     }
+
+    public function test_vandar_yearly_checkout_availability_uses_the_yearly_amount_not_the_monthly_amount(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+            'services.vandar.checkout_enabled' => true,
+            'services.vandar.direct_debit_enabled' => false,
+        ]);
+
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        $businessPlan->forceFill([
+            'yearly_price_amount' => 999,
+            'price_currency' => 'IRR',
+        ])->save();
+
+        $user = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($user);
+
+        $this->actingAs($user)
+            ->get(route('plans.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('plans.1.purchasable', true)
+                ->where('plans.1.yearlyPriceAmount', 999)
+                ->where('plans.1.yearlyPurchasable', false)
+                ->where('plans.1.directDebitPurchasable', false)
+                ->where('vandarCheckoutEnabled', true)
+            );
+    }
+
+    public function test_provider_payment_options_stay_hidden_until_checkout_activation_is_approved(): void
+    {
+        config([
+            'services.vandar.api_key' => 'vandar_test_key',
+            'services.vandar.tax_policy_confirmed' => true,
+            'services.vandar.checkout_enabled' => false,
+            'services.stripe.secret' => 'sk_test_fake',
+            'services.stripe.checkout_enabled' => false,
+            'services.vandar.direct_debit_enabled' => false,
+        ]);
+
+        $businessPlan = Plan::query()->where('code', 'business')->firstOrFail();
+        $businessPlan->forceFill([
+            'stripe_price_id' => 'price_test_month',
+            'stripe_yearly_price_id' => 'price_test_year',
+            'yearly_price_amount' => 12000000,
+        ])->save();
+
+        $user = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($user);
+
+        $this->actingAs($user)
+            ->get(route('plans.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('plans.1.purchasable', false)
+                ->where('plans.1.stripeMonthlyPurchasable', false)
+                ->where('plans.1.stripeYearlyPurchasable', false)
+                ->where('directDebitEnabled', false)
+            );
+    }
 }
