@@ -318,6 +318,10 @@ final class TaxMoadianV11Client
             throw new RuntimeException('Direct Moadian transmission is disabled by configuration.');
         }
 
+        if (config('tax.self_tsp.protocol_version', 'RC_TICS.IS_V1.1') !== 'RC_TICS.IS_V1.1') {
+            throw new RuntimeException('The V1.1 adapter cannot be used with an unverified or different protocol version.');
+        }
+
         if (! (bool) config('tax.self_tsp.protocol_approved', false)) {
             throw new RuntimeException('The current official Self-TSP protocol has not been approved for transmission.');
         }
