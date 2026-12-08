@@ -34,7 +34,7 @@ class OllamaChatRuntimeTest extends TestCase
         ])."\n";
 
         Http::fake([
-            '127.0.0.1:11434/api/chat' => Http::response($body, 200),
+            'http://127.0.0.1:11434/api/chat' => Http::response($body, 200),
         ]);
 
         $chunks = iterator_to_array(
@@ -76,7 +76,7 @@ class OllamaChatRuntimeTest extends TestCase
         ])."\n";
 
         Http::fake([
-            '127.0.0.1:11434/api/chat' => Http::response($body, 200),
+            'http://127.0.0.1:11434/api/chat' => Http::response($body, 200),
         ]);
 
         $chunks = iterator_to_array(
@@ -113,7 +113,7 @@ class OllamaChatRuntimeTest extends TestCase
         ])."\n";
 
         Http::fake([
-            '127.0.0.1:11434/api/chat' => Http::response($body, 200),
+            'http://127.0.0.1:11434/api/chat' => Http::response($body, 200),
         ]);
 
         try {
@@ -129,7 +129,7 @@ class OllamaChatRuntimeTest extends TestCase
     public function test_invalid_ndjson_fails_with_a_stable_runtime_code(): void
     {
         Http::fake([
-            '127.0.0.1:11434/api/chat' => Http::response("{not-json}\n", 200),
+            'http://127.0.0.1:11434/api/chat' => Http::response("{not-json}\n", 200),
         ]);
 
         try {
@@ -145,7 +145,7 @@ class OllamaChatRuntimeTest extends TestCase
     public function test_health_is_ready_only_when_configured_model_is_installed(): void
     {
         Http::fake([
-            '127.0.0.1:11434/api/tags' => Http::response([
+            'http://127.0.0.1:11434/api/tags' => Http::response([
                 'models' => [
                     ['name' => 'another-model'],
                     ['name' => 'lenya-test-model'],
@@ -162,7 +162,7 @@ class OllamaChatRuntimeTest extends TestCase
     public function test_health_reports_model_unavailable_when_not_installed(): void
     {
         Http::fake([
-            '127.0.0.1:11434/api/tags' => Http::response([
+            'http://127.0.0.1:11434/api/tags' => Http::response([
                 'models' => [['name' => 'another-model']],
             ], 200),
         ]);
