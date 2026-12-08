@@ -145,6 +145,63 @@ class TaxMoadianV11ProtocolTest extends TestCase
         $this->assertSame(base64_encode(hash('sha256', $provider->message, true)), $signature);
     }
 
+    public function test_historical_v11_guide_encryption_sample_decrypts_with_documented_parameters(): void
+    {
+        $key = hex2bin('4fda3c622e966e0839441401bbd3b8f191d4267bf5f19b40812a34b212fd3ed9');
+        $iv = $key;
+        $this->assertIsString($key);
+        $this->assertSame(32, strlen($key));
+
+        $cipherAndTag = base64_decode(implode('', [
+            'rvdYiGRTya68VppDwli9cGf+dEAfo6g9Eu4hsyqQe4vwY17F2dQvXgvK6OBGa12fAJZgQYBiHNynU',
+            'B/ZUoWKxI8+la8b/F4sfnM+z3BGZvt2tSapKaqIArWSCrP9Uwji2UlmHaY5wbDiGO0Uvtu36ZYh1r',
+            'UYzPaRj6c4gRQNXmD8SzRt4I2k2jlXQKu1xI6d36xC/hD41TJ0hKeCNxPEa0H8qZ+LXlooByLtjKs',
+            'Uq5lz68eTdl/PoMqqW0KUC+fB7CIhRvQsQv70/gMrxFK28oUp6md/ZUuEnZnDk1xfYFqA0cLcwp3k',
+            'ItUPkHqPA0/EAGSiTAiQezIwhfuWDSEYOA0IwxVDsUJqC7l6CKyPSADABqLZJGEKexUddFZLR4vDI',
+            '74O6perZRl7jntMg3VHvjXLwtSY9B9byJo93pHK/vKNI6E9g+DoSRJFB5OT3QQHA5aoAVG7Z55DQf',
+            'iu2iR582Z8oQivMCy5iyMcAoXtwEA+ZfZS+Ufg7fzIONn0GwXoNF3YCdmbE3MtuJTwpHuOFrFZ6h+',
+            '4Aw9OamREPsyYRx5OsoL4f/DyEOVH095MSduuLFd5+3RqOtFjhAXqaEPmVW+J5GSbgHDtrxvTqSTy',
+            'q4Y5QffahT69eBGDxW1WytljlrQBR8XXNULG6qOIZ/uOEs4ptQiMj6CD6o7oqADPRsy7eN5aq2Ft8',
+            'xUJFYV9xfz4CPkJla4K0i8ULwYD7BtyNRu8g+61PiC3Cl8KXJs43Ls5moqC5lzwjpETE6ZmtKt0J4',
+            'jW7o7fKj2UJyE8lMFPTZx0k6mAmsc8yWL/Yb6pkqptT2Rgl4qU+zDKRsrjpJhYlpgGkB0Np/ClN2z',
+            '6HkkiIgrs6ABTEGErNnj9hxm8NGo/6kTWgO8psnVFRfswzS6t6S+mGzMFNyHkyzX4JkhGdnx+SCFA',
+            '+XFL/f6HQPen89u/8N4rZ9VkwOEdzvGcQbcXt2QaLrE9Eug/H5ejDZQ2CGFm1dVyq6wVD2Rx0r+A7',
+            'neb7vZoFU+LvBhSxpFSURDBNk0GBAQh80oTlqGZ+hC0J3+Wpyy3D1UjKqauIcQV61G0fXAVxCr8Fp',
+            'BT8aGQhwIGhBvPWdFfeHwLSUf4wSifz+4/J1+ZveQ0dwmtKusnuLEO5VeL38ulDTFaZ9BjaEAUn6h',
+            'nbNQbSdvmyq+lS9fQWz/hgaxuKUrSVBjEDUQTwn07LdLhTx55u7pp9IKfjifz420JyuKXV9kpMVL5',
+            'FttgwJglp5tQHg/MKIMhG8/D+p2Ax/X/uuXVKXxPPJ2EYQgtadTj6E+PzoofBtIiSsWJskcVaj3Ci',
+            'T4toLBzmXjB3TKIWc+RhN410dePAYTLhiwT0Y/cTgMN5Nr2Stst6iTsnLsNvwugYc7owegV7GzFfU',
+            'D5O1ZReN7DPdELoLzwO2Viv6UpePwcLJ/ipTo6X9jqb9xqdDhpRvU6fCURof5H5v1fiXj48pRLLWC',
+            'VAa9bCvbx07Q+w8ixpDpql65L3frOlW2M7bpQBhxlI8qy8qkxGb9ChXIYavUz',
+        ]), true);
+
+        $this->assertIsString($cipherAndTag);
+        $this->assertGreaterThan(16, strlen($cipherAndTag));
+
+        $tag = substr($cipherAndTag, -16);
+        $ciphertext = substr($cipherAndTag, 0, -16);
+        $xoredPayload = openssl_decrypt(
+            $ciphertext,
+            'aes-256-gcm',
+            $key,
+            OPENSSL_RAW_DATA,
+            $iv,
+            $tag,
+            '',
+        );
+
+        $this->assertIsString($xoredPayload);
+
+        $payload = $this->xorWithRepeatedKey($xoredPayload, $key);
+        $invoice = json_decode($payload, true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame('A111220E1B9155CB1F18C7', $invoice['header']['taxid']);
+        $this->assertSame('1665490063785', $invoice['header']['indatim']);
+        $this->assertSame('1254219865985', $invoice['body'][0]['sstid']);
+        $this->assertSame('روغن بهران', $invoice['body'][0]['sstt']);
+        $this->assertSame('6037991785693265', $invoice['payments'][0]['pcn']);
+    }
+
     public function test_invoice_payload_is_encrypted_and_symmetric_key_is_wrapped_with_rsa_oaep_sha256(): void
     {
         $privateKey = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 4096]);
