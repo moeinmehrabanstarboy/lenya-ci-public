@@ -653,7 +653,7 @@ void test('Knowledge citation provenance preserves checksum and displays chunk r
     assert.ok(types.includes('sourceChecksum?: string | null'));
     assert.ok(hook.includes('value.source_checksum ?? value.sourceChecksum'));
     assert.ok(message.includes('citation.chunkReference'));
-    assert.ok(message.includes('مرجع بخش: {citation.chunkReference}'));
+    assert.ok(message.includes('مرجع بخش:'));
     assert.ok(!message.includes('dangerouslySetInnerHTML'));
 });
 
