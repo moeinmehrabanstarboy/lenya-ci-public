@@ -114,8 +114,7 @@ class LocalModelRouterTest extends TestCase
         }
 
         Http::assertSentCount(1);
-        Http::assertSent(static fn (Request $request): bool =>
-            $request->url() === 'http://ollama-primary:11434/api/chat'
+        Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://ollama-primary:11434/api/chat'
         );
     }
 
@@ -164,8 +163,7 @@ class LocalModelRouterTest extends TestCase
         Http::assertSent(static fn (Request $request): bool =>
             $request->url() === 'http://ollama-primary:11434/api/chat'
         );
-        Http::assertSent(static fn (Request $request): bool =>
-            $request->url() === 'http://ollama-secondary:11434/api/chat'
+        Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://ollama-secondary:11434/api/chat'
         );
     }
 
