@@ -33,3 +33,17 @@
 - تست‌ها هنوز اجرا نشده‌اند؛ Workflow run برای این Commit مشاهده نشد.
 - پیشرفت محافظه‌کارانه: 18٪.
 - NEXT_ACTION: Push-to-talk و Local Voice backend را بساز؛ سپس Feature/Contract tests و مستندات را اضافه کن.
+
+## 2026-12-08 — Push-to-talk و Local Voice adapter
+- Branch: ai-200-assistant-4-ui-voice
+- Code SHA: 08225c8102427c2b22bc5e9ce0d70011e0bd753b
+- use-push-to-talk.ts اضافه شد؛ getUserMedia فقط پس از نگه‌داشتن دکمه/کنترل صریح کاربر فراخوانی می‌شود.
+- ضبط با رهاکردن، لغو یا خروج کامپوننت متوقف می‌شود و MediaStream trackها بسته می‌شوند.
+- Transcript به Composer افزوده می‌شود و auto-submit ندارد.
+- LocalVoiceProvider مطابق AiVoiceProvider با endpoint allowlist محلی/خصوصی، عدم دنبال‌کردن redirect و ASR/TTS local HTTP adapter اضافه شد.
+- VoiceController با validation، پاسخ safe envelope، log redacted، عدم نگهداری Audio و پاسخ TTS با no-store اضافه شد.
+- VoiceServiceProvider و tag lenya.ai.voice-providers، config/ai_voice.php و routes/ai/voice.php اضافه شدند.
+- VOICE-AND-UI.md جزئیات راه‌اندازی endpointهای محلی و محدودیت‌های Benchmark را مستند می‌کند.
+- تست‌های Unit/Frontend هنوز اضافه یا اجرا نشده‌اند؛ Workflow run برای Commit کد گزارش نشد.
+- پیشرفت محافظه‌کارانه: 29٪.
+- NEXT_ACTION: TTS playback با شروع دستی کاربر؛ سپس Frontend/Voice Contract tests و اجرای TypeScript/build.
