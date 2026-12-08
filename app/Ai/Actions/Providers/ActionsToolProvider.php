@@ -2,104 +2,190 @@
 
 namespace App\Ai\Actions\Providers;
 
-use App\Ai\Contracts\AiToolProvider;
+use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
 use App\Models\Branch;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\BuildFinancialReport;
+use App\Services\Workspaces\CreateBranch;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
-final class ActionsToolProvider implements AiToolProvider
+final class ActionsToolProvider implements ExecutableAiToolProvider
 {
     public function __construct(
         private readonly BuildFinancialReport $financialReports,
+        private readonly CreateBranch $createBranch,
         private readonly CurrentTenant $currentTenant,
+        private readonly CurrentWorkspace $currentWorkspace,
+        private readonly WorkspaceAuthorization $workspaceAuthorization,
     ) {}
 
     public function definitions(array $trustedContext = []): array
     {
-        return [[
-            'key' => 'finance.report.read',
-            'version' => '1.0.0',
-            'description' => 'Read the authorized financial summary and category totals for the active workspace.',
-            'operation' => 'read',
-            'permissions' => ['finance.view', 'reports.view'],
-            // The base service on this branch does not yet enforce a member branch scope.
-            'allowed_roles' => ['owner', 'admin'],
-            'scope' => 'workspace',
-            'sensitivity' => 'financial',
-            'requires_approval' => false,
-            'timeout_ms' => 10_000,
-            'rate_limit_per_minute' => 10,
-            'idempotency' => 'not_required',
-            'input_schema' => [
-                'type' => 'object',
-                'additionalProperties' => false,
-                'required' => [],
-                'properties' => [
-                    'from' => ['type' => 'string', 'format' => 'date'],
-                    'to' => ['type' => 'string', 'format' => 'date'],
-                    'branch_id' => ['type' => 'integer', 'minimum' => 1],
+        return [
+            [
+                'key' => 'finance.report.read',
+                'version' => '1.0.0',
+                'description' => 'Read the authorized financial summary and category totals for the active workspace.',
+                'operation' => 'read',
+                'permissions' => ['finance.view', 'reports.view'],
+                'allowed_roles' => ['owner', 'admin'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial',
+                'requires_approval' => false,
+                'timeout_ms' => 10_000,
+                'rate_limit_per_minute' => 10,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [
+                        'from' => ['type' => 'string', 'format' => 'date'],
+                        'to' => ['type' => 'string', 'format' => 'date'],
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                    ],
                 ],
-            ],
-            'output_schema' => [
-                'type' => 'object',
-                'additionalProperties' => false,
-                'required' => ['summary', 'categories'],
-                'properties' => [
-                    'summary' => [
-                        'type' => 'array',
-                        'maxItems' => 100,
-                        'items' => [
-                            'type' => 'object',
-                            'additionalProperties' => false,
-                            'required' => ['currency', 'incomeTotal', 'expenseTotal', 'netTotal'],
-                            'properties' => [
-                                'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
-                                'incomeTotal' => ['type' => 'string', 'maxLength' => 64],
-                                'expenseTotal' => ['type' => 'string', 'maxLength' => 64],
-                                'netTotal' => ['type' => 'string', 'maxLength' => 64],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['summary', 'categories'],
+                    'properties' => [
+                        'summary' => [
+                            'type' => 'array',
+                            'maxItems' => 100,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['currency', 'incomeTotal', 'expenseTotal', 'netTotal'],
+                                'properties' => [
+                                    'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                                    'incomeTotal' => ['type' => 'string', 'maxLength' => 64],
+                                    'expenseTotal' => ['type' => 'string', 'maxLength' => 64],
+                                    'netTotal' => ['type' => 'string', 'maxLength' => 64],
+                                ],
+                            ],
+                        ],
+                        'categories' => [
+                            'type' => 'array',
+                            'maxItems' => 500,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'name', 'type', 'currency', 'total'],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 180],
+                                    'type' => ['type' => 'string', 'enum' => ['income', 'expense']],
+                                    'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                                    'total' => ['type' => 'string', 'maxLength' => 64],
+                                ],
                             ],
                         ],
                     ],
-                    'categories' => [
-                        'type' => 'array',
-                        'maxItems' => 500,
-                        'items' => [
-                            'type' => 'object',
-                            'additionalProperties' => false,
-                            'required' => ['id', 'name', 'type', 'currency', 'total'],
-                            'properties' => [
-                                'id' => ['type' => 'integer', 'minimum' => 1],
-                                'name' => ['type' => 'string', 'maxLength' => 180],
-                                'type' => ['type' => 'string', 'enum' => ['income', 'expense']],
-                                'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
-                                'total' => ['type' => 'string', 'maxLength' => 64],
-                            ],
-                        ],
+                ],
+            ],
+            [
+                'key' => 'workspace.branch.create',
+                'version' => '1.0.0',
+                'description' => 'Prepare and, after explicit approval, create a branch in the active business workspace.',
+                'operation' => 'write',
+                'permissions' => ['branches.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_write',
+                'requires_approval' => true,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 5,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['name', 'code'],
+                    'properties' => [
+                        'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                        'code' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 50, 'pattern' => '/^[A-Za-z0-9._-]+$/'],
+                        'phone' => ['type' => 'string', 'maxLength' => 30],
+                        'email' => ['type' => 'string', 'format' => 'email', 'maxLength' => 150],
+                        'country_code' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 2, 'pattern' => '/^[A-Za-z]{2}$/'],
+                        'province' => ['type' => 'string', 'maxLength' => 100],
+                        'city' => ['type' => 'string', 'maxLength' => 100],
+                        'address' => ['type' => 'string', 'maxLength' => 1000],
+                        'postal_code' => ['type' => 'string', 'maxLength' => 20],
+                        'is_main' => ['type' => 'boolean'],
+                        'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['branch_id', 'name', 'code', 'status', 'is_main'],
+                    'properties' => [
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                        'name' => ['type' => 'string', 'maxLength' => 150],
+                        'code' => ['type' => 'string', 'maxLength' => 50],
+                        'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                        'is_main' => ['type' => 'boolean'],
                     ],
                 ],
             ],
-        ]];
+        ];
     }
 
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
-        if ($toolKey !== 'finance.report.read') {
-            throw new InvalidArgumentException('Unknown or unavailable tool.');
+        return match ($toolKey) {
+            'finance.report.read' => $this->previewFinancialReport($arguments, $trustedContext),
+            'workspace.branch.create' => $this->previewBranchCreation($arguments, $trustedContext),
+            default => throw new InvalidArgumentException('Unknown or unavailable tool.'),
+        };
+    }
+
+    public function execute(string $toolKey, array $arguments, array $trustedContext): array
+    {
+        if ($toolKey !== 'workspace.branch.create') {
+            throw new AuthorizationException('This tool is not enabled for write execution.');
         }
 
-        $actor = $trustedContext['user'] ?? null;
-        $tenant = $trustedContext['tenant'] ?? null;
-        $workspace = $trustedContext['workspace'] ?? null;
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
 
-        if (! $actor instanceof User || ! $tenant instanceof Tenant || ! $workspace instanceof Workspace) {
-            throw new AuthorizationException('A trusted user, tenant and workspace context is required.');
+        $branch = $this->createBranch->execute(
+            $workspace,
+            $actor,
+            array_filter(
+                $arguments,
+                static fn (mixed $value): bool => $value !== null,
+            ),
+        );
+
+        if ((int) $branch->tenant_id !== (int) $tenant->getKey()
+            || (int) $branch->workspace_id !== (int) $workspace->getKey()) {
+            throw new AuthorizationException('The created branch is outside the authorized workspace.');
         }
+
+        return [
+            'branch_id' => (int) $branch->getKey(),
+            'name' => (string) $branch->name,
+            'code' => (string) $branch->code,
+            'status' => (string) $branch->status,
+            'is_main' => (bool) $branch->is_main,
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
+     */
+    private function previewFinancialReport(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
 
         if ($this->currentTenant->id() !== (int) $tenant->getKey()
             || (int) $workspace->tenant_id !== (int) $tenant->getKey()) {
@@ -123,5 +209,102 @@ final class ActionsToolProvider implements AiToolProvider
         }
 
         return $this->financialReports->execute($workspace, $actor, $arguments);
+    }
+
+    /** @param array<string, mixed> $arguments
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
+     */
+    private function previewBranchCreation(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $this->workspaceAuthorization->assertCanManage(
+            $workspace,
+            $tenant,
+            $actor,
+            true,
+            'branches.manage',
+        );
+
+        $organization = $workspace->organization()->first();
+
+        if (! $organization) {
+            throw ValidationException::withMessages([
+                'workspace' => 'The workspace does not have an organization.',
+            ]);
+        }
+
+        if (! $organization->isActive()) {
+            throw ValidationException::withMessages([
+                'workspace' => 'برای ایجاد شعبه جدید، ابتدا سازمان را فعال کنید.',
+            ]);
+        }
+
+        $duplicateCode = DB::table('branches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('organization_id', $organization->getKey())
+            ->where('code', $arguments['code'])
+            ->exists();
+
+        if ($duplicateCode) {
+            throw ValidationException::withMessages([
+                'code' => 'کد این شعبه قبلاً در سازمان استفاده شده است.',
+            ]);
+        }
+
+        $hasMainBranch = DB::table('branches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('organization_id', $organization->getKey())
+            ->where('is_main', true)
+            ->exists();
+        $willBeMain = ! $hasMainBranch || (bool) ($arguments['is_main'] ?? false);
+        $status = (string) ($arguments['status'] ?? 'active');
+
+        if ($willBeMain && $status !== 'active') {
+            throw ValidationException::withMessages([
+                'status' => 'شعبه اصلی باید فعال باشد.',
+            ]);
+        }
+
+        return [
+            'summary' => 'ایجاد شعبه جدید در فضای کاری فعال',
+            'workspace_id' => (int) $workspace->getKey(),
+            'workspace_name' => (string) $workspace->name,
+            'organization_id' => (int) $organization->getKey(),
+            'organization_name' => (string) $organization->name,
+            'branch' => [
+                'name' => (string) $arguments['name'],
+                'code' => (string) $arguments['code'],
+                'status' => $status,
+                'is_main' => $willBeMain,
+            ],
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     *  @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function trustedModels(array $trustedContext): array
+    {
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (! $actor instanceof User || ! $tenant instanceof Tenant || ! $workspace instanceof Workspace) {
+            throw new AuthorizationException('A trusted user, tenant and workspace context is required.');
+        }
+
+        return [$actor, $tenant, $workspace];
+    }
+
+    private function assertCurrentWorkspace(Workspace $workspace): void
+    {
+        if ($this->currentWorkspace->id() !== (int) $workspace->getKey()
+            || $this->currentTenant->id() !== (int) $workspace->tenant_id) {
+            throw new AuthorizationException('The active tenant or workspace context is invalid.');
+        }
     }
 }

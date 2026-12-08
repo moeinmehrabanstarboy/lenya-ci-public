@@ -12,6 +12,8 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->singleton(ToolSchemaValidator::class);
         $this->app->singleton(ToolPermissionGuard::class);
         $this->app->singleton(ToolRegistry::class);
+        $this->app->singleton(ActionsContextFactory::class);
+        $this->app->singleton(ActionLifecycleService::class);
         $this->app->singleton(ActionsToolProvider::class);
         $this->app->tag(
             [ActionsToolProvider::class],

@@ -2,8 +2,11 @@
 
 namespace App\Ai\Actions;
 
+use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
 use App\Ai\Contracts\AiToolProvider;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use InvalidArgumentException;
 use LogicException;
 
@@ -27,6 +30,18 @@ final class ToolRegistry
             static fn (array $entry): array => $entry['definition'],
             $this->registeredTools(),
         ));
+    }
+
+    /** @return array<string, mixed> */
+    public function definition(string $toolKey): array
+    {
+        $entry = $this->registeredTools()[$toolKey] ?? null;
+
+        if ($entry === null) {
+            throw (new ModelNotFoundException())->setModel('AI tool', [$toolKey]);
+        }
+
+        return $entry['definition'];
     }
 
     /** @param array<string, mixed> $trustedContext
@@ -62,6 +77,35 @@ final class ToolRegistry
         $this->validator->assertValid($definition['input_schema'], $arguments, 'arguments');
 
         $result = $entry['provider']->preview($toolKey, $arguments, $trustedContext);
+        $this->validator->assertValid($definition['output_schema'], $result, 'output');
+
+        return $result;
+    }
+
+    /** @param array<string, mixed> $arguments
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
+     */
+    public function execute(string $toolKey, array $arguments, array $trustedContext): array
+    {
+        $entry = $this->registeredTools()[$toolKey] ?? null;
+
+        if ($entry === null) {
+            throw new InvalidArgumentException('Unknown or unavailable tool.');
+        }
+
+        $definition = $entry['definition'];
+        $this->permissionGuard->assertCanUse($definition, $trustedContext);
+
+        if (($definition['operation'] ?? null) !== 'write'
+            || ($definition['requires_approval'] ?? false) !== true
+            || ! $entry['provider'] instanceof ExecutableAiToolProvider) {
+            throw new AuthorizationException('This tool is not enabled for approved execution.');
+        }
+
+        $this->validator->assertValid($definition['input_schema'], $arguments, 'arguments');
+
+        $result = $entry['provider']->execute($toolKey, $arguments, $trustedContext);
         $this->validator->assertValid($definition['output_schema'], $result, 'output');
 
         return $result;
@@ -107,6 +151,7 @@ final class ToolRegistry
         $key = $definition['key'] ?? null;
         $version = $definition['version'] ?? null;
         $operation = $definition['operation'] ?? null;
+        $permissions = $definition['permissions'] ?? null;
 
         if (! is_string($key)
             || preg_match('/^[a-z][a-z0-9_.-]{1,79}$/', $key) !== 1
@@ -116,7 +161,8 @@ final class ToolRegistry
             || ! in_array($operation, ['read', 'write'], true)
             || ! is_array($definition['input_schema'] ?? null)
             || ! is_array($definition['output_schema'] ?? null)
-            || ! is_array($definition['permissions'] ?? null)
+            || ! is_array($permissions)
+            || $permissions === []
             || ! is_bool($definition['requires_approval'] ?? null)
             || ($operation === 'write' && $definition['requires_approval'] !== true)
             || ($operation === 'read' && $definition['requires_approval'] !== false)) {
@@ -125,10 +171,15 @@ final class ToolRegistry
 
         if (! is_string($definition['description'] ?? null)
             || trim($definition['description']) === ''
+            || ! is_string($definition['scope'] ?? null)
+            || ! in_array($definition['scope'], ['workspace', 'branch'], true)
             || ! is_string($definition['sensitivity'] ?? null)
             || ! is_int($definition['timeout_ms'] ?? null)
             || $definition['timeout_ms'] < 100
-            || $definition['timeout_ms'] > 30_000) {
+            || $definition['timeout_ms'] > 30_000
+            || ! is_int($definition['rate_limit_per_minute'] ?? null)
+            || $definition['rate_limit_per_minute'] < 1
+            || $definition['rate_limit_per_minute'] > 120) {
             throw new LogicException("The AI tool definition [{$key}] has invalid metadata.");
         }
     }
