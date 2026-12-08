@@ -26,7 +26,7 @@ This is materially useful as a **historical, versioned protocol specification**.
 | Invoice payload encryption | 14-15 | Versioned AES-256-GCM / XOR / RSA-OAEP-SHA256 envelope implementation added with generated per-payload key and IV |
 | API routes and request envelope | 16-20 | Versioned endpoint registry and HTTP client added; direct transmission remains disabled by default |
 | Async invoice queue and receipt identifiers | 19-22 | Packet envelope and enqueue method added; durable outbox dispatch/receipt persistence still needs integration |
-| Invoice Header/body/payments fields and patterns | 22-26 | Historical field inventory reviewed; complete schema mapping is not implemented because the guide points to a separate issuance guideline |
+| Invoice Header/body/payments fields and patterns | 22-26 | Historical transport field inventory retained separately; provisional V7.9 issuance inventory normalizer exists, but it is not a full legal validator |
 | Sync methods and status inquiry | 27-32 | HTTP operation transport exists; response-state persistence, polling scheduler, and reconciliation are not complete |
 | Error models | 33-38 | Historical error inventory reviewed; typed error catalog and durable error reconciliation remain outstanding |
 | Java/.NET examples for canonicalization and crypto | 39-55 | Used as a reference to implement PHP equivalents; parity tests are being added |
@@ -70,7 +70,7 @@ These are distinct documents and must be captured separately:
 
 The supplied connection guide explicitly refers to a separate issuance guideline (`RC_IITP.IS_V03`) for invoice details. That reference is historical and does not prove that the linked version is current.
 
-A web search also surfaced a secondary Telegram repost claiming an electronic invoice issuance guideline `RC_IITP.IS_V7.9` dated Tir 1405. The post is not an official publication source, and the PDF's authenticity, complete contents and current status have not been independently verified. It is therefore recorded only as a research lead and has not been used as an implementation contract. Source post: `https://t.me/thdorsan2/6391`.
+A research pass surfaced a third-party-hosted copy labelled `RC_IITP.IS_V7.9`, dated Tir 1405 and 116 pages, which labels the Iranian National Tax Administration as its source. The host is not an official publication portal. The document's authenticity, completeness and current-in-force status have not been independently verified from a primary source. The code now contains a **provisional, version-separated V7.9 field-inventory normalizer** based on that copy; it is not treated as an officially certified legal contract. The official connection guide remains a separate specification. Source copy: `https://thdorsan.com` (third-party host; direct authority distribution not confirmed).
 
 
 ## Additional issuance-guideline research lead (not a primary-source verification)
@@ -92,7 +92,7 @@ The surfaced text indicates materially newer invoice-issuance content than the h
 
 A separate secondary publication points to a later V7.9 issuance guideline dated Tir 1405, but its original official PDF and full contents have not been verified. This means V7.5 must not be called the latest version.
 
-**Implementation consequence:** the current `TaxMoadianV11InvoiceSchemaNormalizer` remains explicitly limited to the old connection-guide field inventory. It is not a V7.5/V7.9 issuance validator, must not be treated as a complete invoice mapper, and must not be used to enable production submission. Keep the outbound feature disabled until the current official issuance guideline and official connection contract are obtained and versioned separately.
+**Implementation consequence:** the historical `TaxMoadianV11InvoiceSchemaNormalizer` remains isolated for the `RC_TICS.IS_V1.1` transport envelope. A separate `TaxIitpV79InvoiceSchemaNormalizer` covers the provisional V7.9 header/body/payment inventory, lowercase field casing, 13-digit Unix-millisecond timestamps, and basic scalar/identifier checks. The operator approval gate stores an explicitly attested normalized provider invoice, globally reserves its 22-character `taxid`, and binds seller `tins` to the reviewed tax profile. Neither the normalizer nor the operator attestation implements statutory tax calculations, every invoice pattern, official product/service catalogue validation or certification. Keep outbound transmission disabled until the issuance and connection guides are verified from primary official sources and official test vectors pass.
 
 ## Remaining confirmation matrix
 
@@ -105,8 +105,8 @@ A separate secondary publication points to a later V7.9 issuance guideline dated
 | Current signature input, algorithm, digest and encoding | Historical v1.1 implementation added; official current vectors required |
 | Current certificate chain, revocation and key requirements | Key-provider abstraction exists; production HSM/KMS integration and certificate policy remain open |
 | Current encryption, key wrapping, IV/tag/padding and canonicalization | Historical v1.1 implementation added; official current vectors required |
-| Current invoice schema and mandatory fields | Separate current issuance guideline missing |
-| Official unique tax invoice number algorithm | Not implemented / unverified |
+| Current invoice schema and mandatory fields | Provisional V7.9 field inventory implemented from a third-party copy; primary-source verification and full pattern/legal validation remain open |
+| Official unique tax invoice number algorithm | The system validates and reserves supplied 22-character hexadecimal tax IDs; official generation algorithm remains unverified/not implemented |
 | Submission modes, batch size, payload limits and rate limits | Historical enqueue paths documented; current limits unverified |
 | Response contract and state transitions | Historical response guide reviewed; durable parser/state machine incomplete |
 | Correction, void and return constraints | Separate issuance guideline and official rules required |
