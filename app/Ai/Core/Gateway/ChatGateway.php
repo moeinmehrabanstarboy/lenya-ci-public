@@ -186,6 +186,10 @@ class ChatGateway
                     continue;
                 }
 
+                if (mb_strlen($answer.$delta, 'UTF-8') > max(1, (int) config('ai.max_response_chars', 60000))) {
+                    throw new RuntimeUnavailableException('response_limit_exceeded');
+                }
+
                 $answer .= $delta;
 
                 SseEmitter::emit('message.delta', [
@@ -365,7 +369,8 @@ class ChatGateway
     {
         return match ($code) {
             'runtime_not_configured' => 'Runtime مدل محلی هنوز پیکربندی نشده است.',
-            'runtime_endpoint_rejected' => 'نشانی Runtime باید به یک میزبان محلی یا شبکه خصوصی اشاره کند.',
+            'runtime_endpoint_rejected' => 'نشانی Runtime باید به یک میزبان محلی یا شبکه خصوصی مجاز اشاره کند.',
+            'response_limit_exceeded' => 'پاسخ مدل از سقف مجاز طول بیشتر شد و متوقف گردید.',
             'runtime_unavailable' => 'Runtime مدل محلی در دسترس نیست.',
             'runtime_model_unavailable' => 'مدل تنظیم‌شده در Runtime محلی نصب یا در دسترس نیست.',
             'runtime_stream_interrupted' => 'ارتباط با Runtime محلی هنگام تولید پاسخ قطع شد.',
