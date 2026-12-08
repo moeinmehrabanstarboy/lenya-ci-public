@@ -250,7 +250,7 @@ class ActionLifecycleTest extends TestCase
         );
         $actions->approve($preview->public_id, $preview->snapshot_hash, $context);
 
-        app(\\App\\Services\\Workspaces\\CreateBranch::class)->execute(
+        app(\App\Services\Workspaces\CreateBranch::class)->execute(
             $workspace,
             $owner,
             ['name' => 'شعبه اصلی رقیب', 'code' => 'AI-SNAPSHOT-EXTERNAL'],
