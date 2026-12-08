@@ -8,6 +8,7 @@ use App\Services\Subscriptions\EntitlementService;
 use App\Services\Tax\Protocol\TaxIitpV79InvoiceSchemaNormalizer;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -116,7 +117,7 @@ final class ApproveTaxInvoiceProviderSchema
             if ($profile !== null && filled($profile->taxpayer_identifier)) {
                 try {
                     $profileTin = Crypt::decryptString((string) $profile->taxpayer_identifier);
-                } catch (\Illuminate\Contracts\Encryption\DecryptException) {
+                } catch (DecryptException) {
                     throw ValidationException::withMessages([
                         'tax_profile' => 'شناسه مؤدی ذخیره‌شده قابل رمزگشایی نیست؛ ارسال متوقف شد.',
                     ]);

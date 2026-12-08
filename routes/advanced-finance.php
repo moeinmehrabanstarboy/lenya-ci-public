@@ -3,8 +3,8 @@
 use App\Http\Controllers\Workspaces\AdvancedFinancialController;
 use App\Http\Controllers\Workspaces\WorkspaceChequeController;
 use App\Http\Controllers\Workspaces\WorkspaceTaxFiscalMemoryController;
-use App\Http\Controllers\Workspaces\WorkspaceTaxInvoiceLifecycleController;
 use App\Http\Controllers\Workspaces\WorkspaceTaxInvoiceController;
+use App\Http\Controllers\Workspaces\WorkspaceTaxInvoiceLifecycleController;
 use App\Http\Controllers\Workspaces\WorkspaceTaxRegistrationController;
 use Illuminate\Support\Facades\Route;
 
