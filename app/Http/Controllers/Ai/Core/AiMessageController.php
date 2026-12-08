@@ -6,6 +6,7 @@ use App\Ai\Core\Gateway\ChatGateway;
 use App\Ai\Core\Gateway\ConversationAccess;
 use App\Ai\Core\Http\AiApiResponse;
 use App\Http\Controllers\Controller;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\Response;
@@ -47,7 +48,17 @@ class AiMessageController extends Controller
             );
         }
 
-        $record = $this->access->findFor($request->user(), $conversation);
+        try {
+            $record = $this->access->findFor($request->user(), $conversation);
+        } catch (ModelNotFoundException) {
+            return AiApiResponse::failure(
+                $request,
+                'resource_not_found',
+                'منبع درخواستی پیدا نشد یا در دسترس نیست.',
+                404,
+            );
+        }
+
         $validated = $validator->validated();
         $content = trim((string) ($validated['content'] ?? ''));
 
