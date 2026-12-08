@@ -214,7 +214,7 @@ final class KnowledgeSourceManager
 
         $encoding = mb_detect_encoding(
             $raw,
-            ['UTF-8', 'Windows-1256', 'Windows-1252', 'ISO-8859-1'],
+            ['UTF-8', 'CP1256', 'CP1252', 'ISO-8859-1'],
             true,
         );
 
