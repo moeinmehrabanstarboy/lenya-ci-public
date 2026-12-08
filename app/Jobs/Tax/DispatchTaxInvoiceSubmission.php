@@ -154,8 +154,8 @@ final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
                 || $profile->environment !== config('tax.self_tsp.environment', 'sandbox')
                 || $profile->provider_key !== 'unconfigured'
                 || $storedTaxpayerId === ''
-                || ! is_string($invoiceTaxpayerId)
-                || ! hash_equals($storedTaxpayerId, trim($invoiceTaxpayerId))
+                || (! is_string($invoiceTaxpayerId) && ! is_int($invoiceTaxpayerId))
+                || ! hash_equals($storedTaxpayerId, trim((string) $invoiceTaxpayerId))
                 || ! is_string($invoiceTaxId)
                 || preg_match('/^[A-Fa-f0-9]{22}$/D', $invoiceTaxId) !== 1) {
                 throw new RuntimeException('The provider invoice seller TIN (tins) must match the reviewed workspace tax profile and taxid must be a valid 22-character invoice identifier.');
