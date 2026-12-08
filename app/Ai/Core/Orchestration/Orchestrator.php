@@ -8,6 +8,7 @@ use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use App\Models\AiConversation;
 use App\Models\AiMessage;
+use Illuminate\Support\Facades\Log;
 
 class Orchestrator
 {
@@ -94,6 +95,11 @@ class Orchestrator
             $toolKey = (string) $chunk->toolKey;
 
             if (! isset($definitionByKey[$toolKey])) {
+                Log::warning('ai.tool_call.rejected', [
+                    'tool_key' => mb_substr($toolKey, 0, 128, 'UTF-8'),
+                    'request_id' => $trustedContext['request_id'] ?? null,
+                ]);
+
                 throw new RuntimeUnavailableException('unknown_tool');
             }
 
