@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\ListWorkspaceAuditEvents;
 use App\Services\Financial\BuildFinancialReport;
+use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Workspaces\CreateBranch;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
@@ -24,6 +25,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
 {
     public function __construct(
         private readonly BuildFinancialReport $financialReports,
+        private readonly ListWorkspaceBudgets $workspaceBudgets,
         private readonly ListWorkspaceAuditEvents $workspaceAuditEvents,
         private readonly CreateBranch $createBranch,
         private readonly CurrentTenant $currentTenant,
@@ -90,6 +92,67 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                                     'type' => ['type' => 'string', 'enum' => ['income', 'expense']],
                                     'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
                                     'total' => ['type' => 'string', 'maxLength' => 64],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'finance.budgets.read',
+                'version' => '1.0.0',
+                'description' => 'Read workspace expense budgets, target amounts and current actuals. Available only to workspace owners and administrators.',
+                'operation' => 'read',
+                'permissions' => ['finance.view'],
+                'allowed_roles' => ['owner', 'admin'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 10,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['total', 'truncated', 'budgets'],
+                    'properties' => [
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'budgets' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => [
+                                    'id',
+                                    'name',
+                                    'categoryName',
+                                    'branchName',
+                                    'targetAmount',
+                                    'actualAmount',
+                                    'currency',
+                                    'startsOn',
+                                    'endsOn',
+                                    'isActive',
+                                ],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 150],
+                                    'categoryName' => ['type' => 'string', 'maxLength' => 150],
+                                    'branchName' => ['type' => 'string', 'maxLength' => 150],
+                                    'targetAmount' => ['type' => 'string', 'maxLength' => 64],
+                                    'actualAmount' => ['type' => 'string', 'maxLength' => 64],
+                                    'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                                    'startsOn' => ['type' => 'string', 'format' => 'date'],
+                                    'endsOn' => ['type' => 'string', 'format' => 'date'],
+                                    'isActive' => ['type' => 'boolean'],
                                 ],
                             ],
                         ],
@@ -251,6 +314,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     {
         return match ($toolKey) {
             'finance.report.read' => $this->previewFinancialReport($arguments, $trustedContext),
+            'finance.budgets.read' => $this->previewWorkspaceBudgets($trustedContext),
             'workspace.audit.read' => $this->previewWorkspaceAudit($trustedContext),
             'workspace.branch.create' => $this->previewBranchCreation($arguments, $trustedContext),
             default => throw new InvalidArgumentException('Unknown or unavailable tool.'),
@@ -300,6 +364,34 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'code' => (string) $branch->code,
             'status' => (string) $branch->status,
             'is_main' => (bool) $branch->is_main,
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
+     */
+    private function previewWorkspaceBudgets(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $budgets = $this->workspaceBudgets->execute($workspace, $actor);
+        $total = count($budgets);
+        $visible = array_slice($budgets, 0, 50);
+
+        return [
+            'total' => $total,
+            'truncated' => $total > count($visible),
+            'budgets' => array_map(static fn (array $budget): array => [
+                'id' => (int) $budget['id'],
+                'name' => (string) $budget['name'],
+                'categoryName' => (string) $budget['categoryName'],
+                'branchName' => (string) ($budget['branchName'] ?? 'همه شعب'),
+                'targetAmount' => (string) $budget['targetAmount'],
+                'actualAmount' => (string) $budget['actualAmount'],
+                'currency' => (string) $budget['currency'],
+                'startsOn' => (string) $budget['startsOn'],
+                'endsOn' => (string) $budget['endsOn'],
+                'isActive' => (bool) $budget['isActive'],
+            ], $visible),
         ];
     }
 
