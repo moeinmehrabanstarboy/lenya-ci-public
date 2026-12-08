@@ -104,6 +104,7 @@ jobs:
           php artisan test tests/Feature/Tax/TaxMoadianV11ClientTest.php
           php artisan test tests/Feature/Tax/TaxMoadianV11OutboxStateTest.php
           php artisan test tests/Feature/Tax/TaxMoadianV11FiscalAssignmentTest.php
+          php artisan test tests/Feature/Tax/TaxInvoiceProviderSchemaApprovalTest.php
           php artisan test tests/Feature/Tax/TaxMoadianV11DispatchLifecycleTest.php
           php artisan test tests/Feature/Tax/TaxMoadianV11TokenManagerTest.php
           php artisan test tests/Unit/Tax
