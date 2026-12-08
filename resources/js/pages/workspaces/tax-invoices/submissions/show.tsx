@@ -145,7 +145,10 @@ export default function TaxInvoiceSubmissionHistoryPage() {
             typeof (payload as { header?: unknown }).header !== 'object' ||
             (payload as { header?: unknown }).header === null
         ) {
-            lifecycleForm.setError('payload_json', 'ساختار header صورتحساب معتبر نیست.');
+            lifecycleForm.setError(
+                'payload_json',
+                'ساختار header صورتحساب معتبر نیست.',
+            );
             return;
         }
 
@@ -218,8 +221,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
 
         schemaApprovalForm.transform((data) => ({
             provider_invoice: providerInvoice,
-            confirm_official_schema_review:
-                data.confirm_official_schema_review,
+            confirm_official_schema_review: data.confirm_official_schema_review,
         }));
         schemaApprovalForm.post(
             '/workspaces/' +
@@ -362,13 +364,13 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 بازبینی و تأیید Schema صورتحساب
                             </h2>
                             <p className="text-sm text-muted-foreground">
-                                برای Snapshot اولیه، JSON رسمی V7.9 را وارد کنید؛
-                                برای سند اصلاحی، ابطالی یا برگشت از Payload امن
-                                ذخیره‌شده استفاده می‌شود. اعتبارسنجی برنامه فقط
-                                ساختار و فیلدها را کنترل می‌کند و جایگزین محاسبه
-                                مالیات، بررسی الگوی قانونی یا آزمون رسمی نیست.
-                                تیک تأیید را فقط پس از تطبیق واقعی سند با ضوابط
-                                جاری رسمی ثبت کنید.
+                                برای Snapshot اولیه، JSON رسمی V7.9 را وارد
+                                کنید؛ برای سند اصلاحی، ابطالی یا برگشت از Payload
+                                امن ذخیره‌شده استفاده می‌شود. اعتبارسنجی برنامه
+                                فقط ساختار و فیلدها را کنترل می‌کند و جایگزین
+                                محاسبه مالیات، بررسی الگوی قانونی یا آزمون رسمی
+                                نیست. تیک تأیید را فقط پس از تطبیق واقعی سند با
+                                ضوابط جاری رسمی ثبت کنید.
                             </p>
                         </div>
                         {item.lifecycleKind === 'original' ? (
@@ -414,9 +416,9 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 className="mt-1 size-4 rounded border"
                             />
                             <span>
-                                صورتحساب را با نسخهٔ رسمی و قواعد مالیاتی
-                                مربوط بررسی کرده‌ام و مسئولیت این تأیید اپراتوری
-                                را می‌پذیرم.
+                                صورتحساب را با نسخهٔ رسمی و قواعد مالیاتی مربوط
+                                بررسی کرده‌ام و مسئولیت این تأیید اپراتوری را
+                                می‌پذیرم.
                             </span>
                         </label>
                         {Object.entries(schemaApprovalForm.errors).map(
@@ -456,7 +458,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                         <p className="text-sm text-muted-foreground">
                             زمان تأیید: {item.providerSchemaVerifiedAt}
                         </p>
-                        <p className="break-all font-mono text-xs">
+                        <p className="font-mono text-xs break-all">
                             taxid: {item.providerTaxId ?? '—'}
                         </p>
                         <p className="text-sm text-muted-foreground">
@@ -715,13 +717,15 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                     ) : null}
                                     {attempt.nextInquiryAt ? (
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            استعلام بعدی پس از: {attempt.nextInquiryAt}
+                                            استعلام بعدی پس از:{' '}
+                                            {attempt.nextInquiryAt}
                                         </p>
                                     ) : null}
                                     {props.canReconcile &&
-                                    ['reconciliation_required', 'succeeded'].includes(
-                                        attempt.status,
-                                    ) &&
+                                    [
+                                        'reconciliation_required',
+                                        'succeeded',
+                                    ].includes(attempt.status) &&
                                     (attempt.nextInquiryAt === null ||
                                         new Date(
                                             attempt.nextInquiryAt,
@@ -735,13 +739,19 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                                         '/tax-invoices/submissions/' +
                                                         item.id +
                                                         '/reconcile',
-                                                    { attempt_uuid: attempt.attemptUuid },
+                                                    {
+                                                        attempt_uuid:
+                                                            attempt.attemptUuid,
+                                                    },
                                                     { preserveScroll: true },
                                                 )
                                             }
                                             className="mt-3 inline-flex h-9 items-center rounded-md border px-3 text-xs font-medium hover:bg-muted"
                                         >
-                                            {attempt.status === 'reconciliation_required' ? 'تطبیق تلاش مبهم' : 'استعلام پذیرش نهایی'}
+                                            {attempt.status ===
+                                            'reconciliation_required'
+                                                ? 'تطبیق تلاش مبهم'
+                                                : 'استعلام پذیرش نهایی'}
                                         </button>
                                     ) : null}
                                 </li>
@@ -760,9 +770,10 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                             برای اصلاحی و برگشت، ردیف‌های سند جدید را وارد کنید؛
                             برای ابطالی، ردیف‌ها به‌صورت امن از Snapshot سند اصلی
                             برداشته می‌شوند. taxid سند جدید باید یک شناسهٔ ۲۲
-                            کاراکتری hexadecimal و با شناسه سند اصلی متفاوت باشد.
-                            شناسه سند اصلی در irtaxid قرار می‌گیرد. این عملیات
-                            فقط پیش‌نویس می‌سازد و ارسال خارجی انجام نمی‌دهد.
+                            کاراکتری hexadecimal و با شناسه سند اصلی متفاوت
+                            باشد. شناسه سند اصلی در irtaxid قرار می‌گیرد. این
+                            عملیات فقط پیش‌نویس می‌سازد و ارسال خارجی انجام
+                            نمی‌دهد.
                         </p>
                         <form
                             onSubmit={createLifecycleRevision}
