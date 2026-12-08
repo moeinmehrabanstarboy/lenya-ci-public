@@ -314,7 +314,7 @@ class CoreChatApiTest extends TestCase
 
         $brokenGate = new class extends RuntimeConcurrencyGate
         {
-            public function acquire(): ?\Illuminate\Contracts\Cache\Lock
+            public function acquire(): ?Lock
             {
                 throw new \RuntimeException('Lock backend unavailable');
             }
