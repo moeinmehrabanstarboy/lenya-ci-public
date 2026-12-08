@@ -73,7 +73,7 @@ class Orchestrator
                 if ($chunk->text !== '') {
                     yield $chunk;
 
-                    return;
+                    continue;
                 }
 
                 continue;
