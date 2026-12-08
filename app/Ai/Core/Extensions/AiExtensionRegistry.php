@@ -17,8 +17,8 @@ class AiExtensionRegistry
     public function context(array $trustedContext): array
     {
         $contexts = [];
-        $contextBytes = 0;
-        $maxContextBytes = max(1024, (int) config('ai.max_context_chars', 16000));
+        $contextChars = 0;
+        $maxContextChars = max(1024, (int) config('ai.max_context_chars', 16000));
 
         foreach ($this->tagged('lenya.ai.context-providers') as $provider) {
             if (! $provider instanceof AiContextProvider) {
@@ -41,10 +41,10 @@ class AiExtensionRegistry
                     continue;
                 }
 
-                $size = strlen($encoded);
+                $size = mb_strlen($encoded, 'UTF-8');
 
                 if ($size > max(512, (int) config('ai.max_context_provider_chars', 8000))
-                    || $contextBytes + $size > $maxContextBytes) {
+                    || $contextChars + $size > $maxContextChars) {
                     Log::notice('ai.context_provider.output_limited', [
                         'provider' => $provider::class,
                         'request_id' => $trustedContext['request_id'] ?? null,
@@ -54,7 +54,7 @@ class AiExtensionRegistry
                 }
 
                 $contexts[$provider::class] = $provided;
-                $contextBytes += $size;
+                $contextChars += $size;
             } catch (Throwable) {
                 Log::notice('ai.context_provider.failed', [
                     'provider' => $provider::class,
