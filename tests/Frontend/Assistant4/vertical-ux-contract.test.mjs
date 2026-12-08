@@ -364,7 +364,7 @@ void test('Chat client follows v1 endpoints, same-origin session and idempotent 
         "'/bootstrap'",
         "'/conversations'",
         "'/voice/transcriptions'",
-        "'/voice/speech'",
+        "`/voice/speech`",
     ]) {
         assert.ok(client.includes(endpoint), `Missing AI API route contract: ${endpoint}`);
     }
