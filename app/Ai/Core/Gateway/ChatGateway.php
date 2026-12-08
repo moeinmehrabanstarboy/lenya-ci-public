@@ -141,10 +141,10 @@ class ChatGateway
                 'Connection' => 'keep-alive',
                 'X-Request-Id' => (string) $aiRequest->getKey(),
             ]);
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
             $lock->release();
 
-            throw;
+            throw $exception;
         }
     }
 
