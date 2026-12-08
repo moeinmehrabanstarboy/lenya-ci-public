@@ -19,6 +19,16 @@ return [
         'credentials' => [
             'provider_class' => env('TAX_SELF_TSP_CREDENTIAL_PROVIDER')
                 ?: UnconfiguredTaxCredentialKeyProvider::class,
+            'pkcs11' => [
+                'enabled' => (bool) env('TAX_SELF_TSP_PKCS11_ENABLED', false),
+                'openssl_binary' => env('TAX_SELF_TSP_OPENSSL_BINARY', 'openssl'),
+                'openssl_conf' => env('TAX_SELF_TSP_OPENSSL_CONF'),
+                'provider' => env('TAX_SELF_TSP_PKCS11_PROVIDER', 'pkcs11'),
+                'ca_bundle' => env('TAX_SELF_TSP_CA_BUNDLE'),
+                'crl_bundle' => env('TAX_SELF_TSP_CRL_BUNDLE'),
+                'revocation_mode' => env('TAX_SELF_TSP_CRL_MODE', 'leaf'),
+                'timeout' => (int) env('TAX_SELF_TSP_PKCS11_TIMEOUT', 15),
+            ],
         ],
     ],
 ];
