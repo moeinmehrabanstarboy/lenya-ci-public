@@ -12,6 +12,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
@@ -152,7 +153,7 @@ class ChequeManagementTest extends TestCase
             ->where('workspace_id', $workspace->id)
             ->where('sale_order_id', $orderId)
             ->firstOrFail();
-        $this->assertSame('2.0000', $receivable->received_amount);
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $receivable->received_amount));
         $ledgerCountBeforeCheque = DB::table('ledger_entries')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
@@ -958,8 +959,8 @@ class ChequeManagementTest extends TestCase
             'status' => 'cleared',
             'settlement_revision' => 1,
         ]);
-        $this->assertSame('5.0000', DB::table('financial_receivables')->where('id', $receivableIds[0])->value('received_amount'));
-        $this->assertSame('3.0000', DB::table('financial_receivables')->where('id', $receivableIds[1])->value('received_amount'));
+        $this->assertSame('5.0000', Decimal::add('0.0000', (string) DB::table('financial_receivables')->where('id', $receivableIds[0])->value('received_amount')));
+        $this->assertSame('3.0000', Decimal::add('0.0000', (string) DB::table('financial_receivables')->where('id', $receivableIds[1])->value('received_amount')));
 
         $timezone = (string) DB::table('organizations')
             ->where('tenant_id', $tenant->id)
