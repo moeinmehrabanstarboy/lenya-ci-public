@@ -14,6 +14,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -168,7 +169,7 @@ class StoreVerticalRoutesTest extends TestCase
 
         $this->assertNotNull($payable);
         $this->assertSame('draft', $payable->status);
-        $this->assertSame('13.0000', $payable->total_amount);
+        $this->assertSame('13.0000', Decimal::add('0.0000', (string) $payable->total_amount));
         $this->assertSame((string) $supplierId, (string) $payable->supplier_party_id);
         $this->assertDatabaseHas('financial_payable_items', [
             'tenant_id' => $tenant->id,
