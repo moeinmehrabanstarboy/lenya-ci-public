@@ -26,6 +26,12 @@ return [
     'runtime' => [
         'driver' => env('AI_RUNTIME_DRIVER', 'ollama'),
         'base_url' => env('AI_RUNTIME_BASE_URL', 'http://127.0.0.1:11434'),
+        'max_nodes' => (int) env('AI_RUNTIME_MAX_NODES', 8),
+        'nodes' => (static function (): array {
+            $nodes = json_decode((string) env('AI_RUNTIME_NODES', '[]'), true);
+
+            return is_array($nodes) ? $nodes : [];
+        })(),
         'allowed_hosts' => array_values(array_filter(array_map(
             'trim',
             explode(',', (string) env('AI_RUNTIME_ALLOWED_HOSTS', '')),
