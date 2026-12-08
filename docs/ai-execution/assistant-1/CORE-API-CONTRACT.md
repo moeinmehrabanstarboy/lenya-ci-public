@@ -25,7 +25,7 @@ API prefix: `/api/ai/v1`
 | DELETE | `/conversations/{id}` | Delete a conversation created by the current user |
 | GET | `/runtime/health` | Authenticated local Runtime readiness (`200` ready, `503` unavailable) |
 | POST | `/conversations/{id}/messages` | Persist user message and stream assistant response |
-| GET | `/requests/{request_id}` | Recover durable request status after disconnect |
+| GET | `/requests/{request_id}` | Recover durable request status after disconnect; includes `cancellation_requested` while a cooperative cancellation is pending |
 | POST | `/requests/{request_id}/cancel` | Request cancellation for an active request |
 
 Whitespace-only message content is rejected before creating a request.
