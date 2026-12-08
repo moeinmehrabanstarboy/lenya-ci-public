@@ -194,7 +194,8 @@ class ChatGateway
 
             foreach ($this->orchestrator->stream($conversation, $userMessage, $trustedContext) as $delta) {
                 if (connection_aborted() || $this->cancellations->isRequested($requestId)) {
-                    $this->completeAsCancelled($request, $assistantMessage, $answer);
+                    $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
+                    $this->emitRequestFinalizationError($requestId, $state);
 
                     return;
                 }
@@ -217,7 +218,8 @@ class ChatGateway
             }
 
             if ($this->cancellations->isRequested($requestId) || connection_aborted()) {
-                $this->completeAsCancelled($request, $assistantMessage, $answer);
+                $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
+                $this->emitRequestFinalizationError($requestId, $state);
 
                 return;
             }
@@ -226,18 +228,11 @@ class ChatGateway
                 throw new RuntimeUnavailableException('empty_response');
             }
 
-            DB::transaction(function () use ($request, $assistantMessage, $answer): void {
-                $assistantMessage->forceFill([
-                    'content' => $answer,
-                    'status' => 'completed',
-                ])->save();
+            if (! $this->completeAsSucceeded($request, $assistantMessage, $answer)) {
+                $this->emitRequestFinalizationError($requestId, (string) ($request->fresh()?->status ?? 'missing'));
 
-                $request->forceFill([
-                    'status' => 'succeeded',
-                    'failure_code' => null,
-                    'completed_at' => now(),
-                ])->save();
-            });
+                return;
+            }
 
             Log::info('ai.request.completed', [
                 'request_id' => $requestId,
@@ -264,13 +259,15 @@ class ChatGateway
                 'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
             ]);
 
-            $this->completeAsFailed($request, $assistantMessage, $answer, $exception->stableCode());
-
-            SseEmitter::emit('error', [
-                'request_id' => $requestId,
-                'code' => $exception->stableCode(),
-                'message' => $this->safeRuntimeMessage($exception->stableCode()),
-            ]);
+            if ($this->completeAsFailed($request, $assistantMessage, $answer, $exception->stableCode())) {
+                SseEmitter::emit('error', [
+                    'request_id' => $requestId,
+                    'code' => $exception->stableCode(),
+                    'message' => $this->safeRuntimeMessage($exception->stableCode()),
+                ]);
+            } else {
+                $this->emitRequestFinalizationError($requestId, (string) ($request->fresh()?->status ?? 'missing'));
+            }
         } catch (Throwable $exception) {
             Log::warning('ai.request.failed', [
                 'request_id' => $requestId,
@@ -278,16 +275,47 @@ class ChatGateway
                 'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
             ]);
 
-            $this->completeAsFailed($request, $assistantMessage, $answer, 'generation_failed');
-
-            SseEmitter::emit('error', [
-                'request_id' => $requestId,
-                'code' => 'generation_failed',
-                'message' => 'تولید پاسخ با خطا روبه‌رو شد. وضعیت درخواست برای پیگیری ذخیره شده است.',
-            ]);
+            if ($this->completeAsFailed($request, $assistantMessage, $answer, 'generation_failed')) {
+                SseEmitter::emit('error', [
+                    'request_id' => $requestId,
+                    'code' => 'generation_failed',
+                    'message' => 'تولید پاسخ با خطا روبه‌رو شد. وضعیت درخواست برای پیگیری ذخیره شده است.',
+                ]);
+            } else {
+                $this->emitRequestFinalizationError($requestId, (string) ($request->fresh()?->status ?? 'missing'));
+            }
         } finally {
             $this->cancellations->forget($requestId);
         }
+    }
+
+    private function completeAsSucceeded(
+        AiRequest $request,
+        AiMessage $assistantMessage,
+        string $answer,
+    ): bool {
+        return DB::transaction(function () use ($request, $assistantMessage, $answer): bool {
+            $updated = AiRequest::query()
+                ->whereKey($request->getKey())
+                ->where('status', 'processing')
+                ->update([
+                    'status' => 'succeeded',
+                    'failure_code' => null,
+                    'completed_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            if ($updated !== 1) {
+                return false;
+            }
+
+            $assistantMessage->forceFill([
+                'content' => $answer,
+                'status' => 'completed',
+            ])->save();
+
+            return true;
+        });
     }
 
     private function completeAsFailed(
@@ -295,18 +323,28 @@ class ChatGateway
         AiMessage $assistantMessage,
         string $partialAnswer,
         string $failureCode,
-    ): void {
-        DB::transaction(function () use ($request, $assistantMessage, $partialAnswer, $failureCode): void {
+    ): bool {
+        return DB::transaction(function () use ($request, $assistantMessage, $partialAnswer, $failureCode): bool {
+            $updated = AiRequest::query()
+                ->whereKey($request->getKey())
+                ->where('status', 'processing')
+                ->update([
+                    'status' => 'failed',
+                    'failure_code' => $failureCode,
+                    'completed_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            if ($updated !== 1) {
+                return false;
+            }
+
             $assistantMessage->forceFill([
                 'content' => $partialAnswer,
                 'status' => 'failed',
             ])->save();
 
-            $request->forceFill([
-                'status' => 'failed',
-                'failure_code' => $failureCode,
-                'completed_at' => now(),
-            ])->save();
+            return true;
         });
     }
 
@@ -314,23 +352,54 @@ class ChatGateway
         AiRequest $request,
         AiMessage $assistantMessage,
         string $partialAnswer,
-    ): void {
-        DB::transaction(function () use ($request, $assistantMessage, $partialAnswer): void {
+    ): string {
+        $state = DB::transaction(function () use ($request, $assistantMessage, $partialAnswer): string {
+            $updated = AiRequest::query()
+                ->whereKey($request->getKey())
+                ->where('status', 'processing')
+                ->update([
+                    'status' => 'cancelled',
+                    'failure_code' => null,
+                    'completed_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            if ($updated !== 1) {
+                return (string) (AiRequest::query()->whereKey($request->getKey())->value('status') ?? 'missing');
+            }
+
             $assistantMessage->forceFill([
                 'content' => $partialAnswer,
                 'status' => 'cancelled',
             ])->save();
 
-            $request->forceFill([
-                'status' => 'cancelled',
-                'failure_code' => null,
-                'completed_at' => now(),
-            ])->save();
+            return 'cancelled';
         });
 
-        Log::info('ai.request.cancelled', [
-            'request_id' => (string) $request->getKey(),
-            'partial_output_characters' => mb_strlen($partialAnswer, 'UTF-8'),
+        if ($state === 'cancelled') {
+            Log::info('ai.request.cancelled', [
+                'request_id' => (string) $request->getKey(),
+                'partial_output_characters' => mb_strlen($partialAnswer, 'UTF-8'),
+            ]);
+        }
+
+        return $state;
+    }
+
+    private function emitRequestFinalizationError(string $requestId, string $state): void
+    {
+        [$code, $message] = match ($state) {
+            'expired' => ['request_expired', 'زمان مجاز درخواست به پایان رسیده است.'],
+            'cancelled' => ['request_cancelled', 'درخواست توسط کاربر لغو شد.'],
+            'succeeded' => ['request_already_completed', 'این درخواست قبلاً تکمیل شده است.'],
+            'failed' => ['request_already_failed', 'این درخواست قبلاً با خطا پایان یافته است.'],
+            default => ['request_finalized', 'وضعیت درخواست پیش‌تر نهایی شده است.'],
+        };
+
+        SseEmitter::emit('error', [
+            'request_id' => $requestId,
+            'code' => $code,
+            'message' => $message,
         ]);
     }
 
