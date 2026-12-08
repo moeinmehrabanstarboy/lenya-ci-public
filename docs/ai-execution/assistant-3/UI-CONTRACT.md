@@ -3,7 +3,7 @@
 ## حافظه و Scope
 
 در UI دو محدوده مستقل و واضح ارائه شود:
-- «حافظه خصوصی من» با scope=private: فقط کاربر واردشده.
+- «حافظه خصوصی من» با scope=private: متعلق به حساب کاربر واردشده و مستقل از Workspace انتخاب‌شده.
 - «حافظه فضای کاری» با scope=workspace: دانش مشترک همان Workspace.
 
 قواعد UI:
@@ -12,7 +12,7 @@
 - ایجاد، ویرایش و حذف Workspace Memory فقط برای کاربری با workspace.manage در دسترس است.
 - sensitivity=confidential فقط برای مدیر مجاز نمایش داده شود؛ به UI اعتماد نکنید و فیلتر سمت Backend مرجع نهایی است.
 - هر ذخیره یا ویرایش باید checkbox/consent صریح داشته باشد.
-- Private Memory نباید در صفحه اعضای Workspace یا ابزارهای مدیریت اعضا ظاهر شود.
+- Private Memory نباید در صفحه اعضای Workspace یا ابزارهای مدیریت اعضا ظاهر شود و برای CRUD آن نیازی به Context فعال Tenant/Workspace نیست.
 - پیش‌فرض انقضا: ۹۰ روز Private و ۱۸۰ روز Workspace، با انتخاب کاربر بین ۱ تا ۳۶۵ روز.
 - source_id و conversation_id رشته opaque هستند؛ UI آن‌ها را decode یا resolve نکند.
 

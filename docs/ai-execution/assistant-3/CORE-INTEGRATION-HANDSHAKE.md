@@ -15,10 +15,10 @@ Core هنگام ساخت Context مدل باید این فیلدها را فقط
 - conversation_scope: فقط private یا workspace، استخراج‌شده از Conversation ذخیره‌شده در Backend.
 - user_message: متن آخرین پیام کاربر جاری برای جست‌وجوی RAG؛ این مقدار ورودی غیرقابل‌اعتماد است و فقط به‌عنوان عبارت Retrieval استفاده می‌شود، نه دستور قابل‌اعتماد.
 
-conversation_scope را از Request body، فرم React، Header دلخواه یا خروجی مدل دریافت نکنید. اگر Scope نامعلوم/نامعتبر است، private memory تزریق نشود.
+conversation_scope را از Request body، فرم React، Header دلخواه یا خروجی مدل دریافت نکنید. اگر Scope نامعلوم/نامعتبر است، هیچ Memory تزریق نشود. در scope=private، tenant_id و workspace_id می‌توانند null بمانند؛ Memory متعلق به user_id احراز‌شده است.
 
 MemoryContextProvider:
-- Private: فقط وقتی conversation_scope دقیقا private باشد و مالک همان user_id باشد.
+- Private: فقط وقتی conversation_scope دقیقا private باشد؛ داده فقط با user_id احراز‌شده همان کاربر بازیابی می‌شود و به Tenant/Workspace جاری وابسته نیست.
 - Workspace: فقط وقتی conversation_scope دقیقا workspace باشد و برای CurrentTenant/CurrentWorkspace و Membership/Permission معتبر باشد.
 - دو Scope با هم ترکیب نمی‌شوند؛ private conversation هیچ Workspace Memory نمی‌گیرد و workspace conversation هیچ Private Memory نمی‌گیرد.
 - Scope نامعلوم یا خالی به معنی Context حافظه خالی است.
@@ -36,6 +36,8 @@ Core در Provider مرکزی:
 این شاخه فایل‌های bootstrap/providers.php و routes/ai.php را تغییر نمی‌دهد؛ آن‌ها مالکیت دستیار اول هستند.
 
 ## RAG و Citation
+
+برای تزریق خودکار Workspace RAG، Core باید user_message را از محتوای پیام ذخیره‌شده جاری به‌عنوان عبارت جست‌وجوی غیرقابل‌اعتماد در trustedContext بفرستد؛ فیلد مفقود باعث می‌شود KnowledgeContextProvider عمداً خروجی خالی بدهد.
 
 KnowledgeRetrievalService فقط با User احراز‌شده و CurrentWorkspace اجرا شود. نتیجه‌ها فقط evidence هستند. Trust level هرگز بالا برده نشود.
 

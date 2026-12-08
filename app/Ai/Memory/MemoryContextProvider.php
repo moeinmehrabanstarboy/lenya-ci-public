@@ -20,34 +20,25 @@ final class MemoryContextProvider implements AiContextProvider
 
     public function buildContext(array $trustedContext): array
     {
-        $tenantId = $this->tenantContext->id();
-        $workspaceId = $this->workspaceContext->id();
         $userId = (int) ($trustedContext['user_id'] ?? 0);
+        $conversationScope = $trustedContext['conversation_scope'] ?? null;
 
-        if (! $tenantId || ! $workspaceId || $userId < 1) {
-            return [];
-        }
-
-        if (
-            (isset($trustedContext['tenant_id']) && (int) $trustedContext['tenant_id'] !== $tenantId)
-            || (isset($trustedContext['workspace_id']) && (int) $trustedContext['workspace_id'] !== $workspaceId)
-        ) {
+        if ($userId < 1 || ! in_array($conversationScope, ['private', 'workspace'], true)) {
             return [];
         }
 
         $user = User::query()->find($userId);
 
-        if (! $user || ! $this->access->canView($user)) {
+        if (! $user) {
             return [];
         }
 
-        $conversationScope = $trustedContext['conversation_scope'] ?? null;
         $privateItems = [];
+        $workspaceItems = [];
 
         if ($conversationScope === 'private') {
+            // Private memory belongs to the authenticated user, not the active Workspace.
             $privateItems = AiPrivateMemory::query()
-                ->where('tenant_id', $tenantId)
-                ->where('workspace_id', $workspaceId)
                 ->where('user_id', $userId)
                 ->where('expires_at', '>', now())
                 ->orderByDesc('updated_at')->limit(8)->get()
@@ -58,12 +49,21 @@ final class MemoryContextProvider implements AiContextProvider
                     'source_title' => $memory->source_title,
                     'expires_at' => $memory->expires_at?->toISOString(),
                 ])->all();
-        }
+        } else {
+            $tenantId = $this->tenantContext->id();
+            $workspaceId = $this->workspaceContext->id();
 
-        $workspaceItems = [];
+            if (
+                ! $tenantId
+                || ! $workspaceId
+                || (int) ($trustedContext['tenant_id'] ?? 0) !== $tenantId
+                || (int) ($trustedContext['workspace_id'] ?? 0) !== $workspaceId
+                || ! $this->access->canView($user)
+            ) {
+                return [];
+            }
 
-        // A private conversation receives no shared Workspace memory.
-        if ($conversationScope === 'workspace') {
+            // Workspace memory is available only in the same authorized Workspace conversation.
             $workspaceQuery = AiWorkspaceMemory::query()
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
