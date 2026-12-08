@@ -1009,7 +1009,7 @@ class SharedOperationsServiceTest extends TestCase
             ->where('source_type', 'sale_return_cogs')
             ->where('source_id', $saleReturn->id)
             ->firstOrFail();
-        $this->assertSame('2.0000', $returnCostLink->amount);
+        $this->assertSame('2.0000', Decimal::add('0.0000', (string) $returnCostLink->amount));
         $this->assertSame($saleCostLink->inventory_chart_account_id, $returnCostLink->inventory_chart_account_id);
         $this->assertSame($saleCostLink->cost_chart_account_id, $returnCostLink->cost_chart_account_id);
         $this->assertDatabaseHas('ledger_entries', [
@@ -1146,7 +1146,7 @@ class SharedOperationsServiceTest extends TestCase
             ->where('source_type', 'sale_return_cogs')
             ->where('sale_return_id', $return->id)
             ->firstOrFail();
-        $this->assertSame('3.0000', $returnCostLink->amount);
+        $this->assertSame('3.0000', Decimal::add('0.0000', (string) $returnCostLink->amount));
         $this->assertSame($saleCostLink->inventory_chart_account_id, $returnCostLink->inventory_chart_account_id);
         $this->assertSame($saleCostLink->cost_chart_account_id, $returnCostLink->cost_chart_account_id);
     }
