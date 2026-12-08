@@ -222,6 +222,82 @@ class ChatGateway
         }
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{public: array<string, mixed>, provenance: array<string, mixed>}|null
+     */
+    private function normalizeCitation(array $data): ?array
+    {
+        $sourceId = filter_var($data['source_id'] ?? null, FILTER_VALIDATE_INT);
+        $chunkId = filter_var($data['chunk_id'] ?? null, FILTER_VALIDATE_INT);
+        $title = is_string($data['source_title'] ?? null) ? trim($data['source_title']) : '';
+        $excerpt = is_string($data['snippet'] ?? null) ? trim($data['snippet']) : '';
+        $checksum = is_string($data['source_checksum'] ?? null) ? trim($data['source_checksum']) : '';
+        $chunkReference = is_string($data['chunk_reference'] ?? null) ? trim($data['chunk_reference']) : '';
+        $trustBoundary = $data['trust_boundary'] ?? null;
+
+        if (
+            ! is_int($sourceId)
+            || $sourceId < 1
+            || ! is_int($chunkId)
+            || $chunkId < 1
+            || $title === ''
+            || $excerpt === ''
+            || $checksum === ''
+            || $chunkReference === ''
+            || $trustBoundary !== 'untrusted_source_data'
+        ) {
+            return null;
+        }
+
+        $citationId = hash('sha256', $sourceId.':'.$chunkId.':'.$checksum);
+        $page = filter_var($data['page'] ?? null, FILTER_VALIDATE_INT);
+        $public = [
+            'id' => $citationId,
+            'title' => mb_substr($title, 0, 180, 'UTF-8'),
+            'excerpt' => mb_substr($excerpt, 0, 360, 'UTF-8'),
+            'page' => is_int($page) && $page > 0 ? $page : null,
+            'sourceType' => 'knowledge',
+            'chunkReference' => mb_substr($chunkReference, 0, 80, 'UTF-8'),
+            'sourceChecksum' => $checksum,
+            'trustBoundary' => 'untrusted_source_data',
+        ];
+
+        return [
+            'public' => $public,
+            'provenance' => [
+                'citation_id' => $citationId,
+                'source_id' => $sourceId,
+                'source_checksum' => $checksum,
+                'chunk_reference' => $chunkReference,
+                'chunk_id' => $chunkId,
+                'trust_boundary' => 'untrusted_source_data',
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $citations
+     * @param  array<string, array<string, mixed>>  $provenance
+     */
+    private function persistCitations(AiMessage $message, array $citations, array $provenance): void
+    {
+        $metadata = is_array($message->metadata) ? $message->metadata : [];
+        $metadata['citations'] = array_values($citations);
+        $metadata['citation_provenance'] = array_values($provenance);
+
+        $message->forceFill(['metadata' => $metadata])->save();
+    }
+
+    /** @return array<string, mixed> */
+    private function publicMetadata(mixed $metadata): array
+    {
+        $metadata = is_array($metadata) ? $metadata : [];
+        unset($metadata['citation_provenance']);
+
+        return $metadata;
+    }
+
     private function logConcurrencyBackendFailure(Request $request, Throwable $exception): void
     {
         Log::warning('ai.concurrency.backend_unavailable', [
@@ -242,6 +318,8 @@ class ChatGateway
         $requestId = (string) $request->getKey();
         $startedAt = microtime(true);
         $answer = '';
+        $citations = [];
+        $citationProvenance = [];
 
         SseEmitter::emit('message.started', [
             'request_id' => $requestId,
@@ -279,8 +357,29 @@ class ChatGateway
                 }
 
                 if ($chunk->type === 'event') {
-                    if (in_array($chunk->eventName, ['extension.started', 'citation'], true)) {
-                        SseEmitter::emit($chunk->eventName, array_merge(
+                    if ($chunk->eventName === 'citation') {
+                        $normalized = $this->normalizeCitation($chunk->data);
+
+                        if ($normalized !== null) {
+                            $citationId = $normalized['public']['id'];
+
+                            if (! isset($citations[$citationId])) {
+                                $citations[$citationId] = $normalized['public'];
+                                $citationProvenance[$citationId] = $normalized['provenance'];
+                                $this->persistCitations($assistantMessage, $citations, $citationProvenance);
+
+                                SseEmitter::emit('citation', array_merge(
+                                    $normalized['public'],
+                                    ['request_id' => $requestId],
+                                ));
+                            }
+                        }
+
+                        continue;
+                    }
+
+                    if ($chunk->eventName === 'extension.started') {
+                        SseEmitter::emit('extension.started', array_merge(
                             $chunk->data,
                             ['request_id' => $requestId],
                         ));
@@ -336,7 +435,8 @@ class ChatGateway
                             'role' => 'assistant',
                             'content' => $messageContent,
                             'status' => 'action_preview_ready',
-                            'metadata' => ['action_preview' => $actionPreview],
+                            'citations' => array_values($citations),
+                            'metadata' => $this->publicMetadata($assistantMessage->metadata),
                         ],
                     ]);
 
@@ -393,6 +493,8 @@ class ChatGateway
                     'role' => 'assistant',
                     'content' => $answer,
                     'status' => 'completed',
+                    'citations' => array_values($citations),
+                    'metadata' => $this->publicMetadata($assistantMessage->metadata),
                 ],
             ]);
         } catch (RuntimeUnavailableException $exception) {
@@ -463,12 +565,13 @@ class ChatGateway
                 'completed_at' => now(),
             ])->save();
 
+            $metadata = is_array($assistantMessage->metadata) ? $assistantMessage->metadata : [];
+            $metadata['action_preview'] = $actionPreview;
+
             $assistantMessage->forceFill([
                 'content' => $messageContent,
                 'status' => 'action_preview_ready',
-                'metadata' => [
-                    'action_preview' => $actionPreview,
-                ],
+                'metadata' => $metadata,
             ])->save();
 
             return true;
@@ -649,12 +752,24 @@ class ChatGateway
         return response()->stream(function () use ($request, $assistantMessage): void {
             $requestId = (string) $request->getKey();
 
+            $metadata = is_array($assistantMessage?->metadata) ? $assistantMessage->metadata : [];
+            $citations = is_array($metadata['citations'] ?? null) ? array_values($metadata['citations']) : [];
+
             SseEmitter::emit('message.started', [
                 'request_id' => $requestId,
                 'message_id' => $assistantMessage?->getKey(),
                 'status' => $request->status,
                 'replayed' => true,
             ]);
+
+            foreach ($citations as $citation) {
+                if (is_array($citation)) {
+                    SseEmitter::emit('citation', array_merge($citation, [
+                        'request_id' => $requestId,
+                        'replayed' => true,
+                    ]));
+                }
+            }
 
             if ($request->status === 'action_preview_ready' && $assistantMessage) {
                 $actionPreview = $assistantMessage->metadata['action_preview'] ?? [];
@@ -682,7 +797,8 @@ class ChatGateway
                         'role' => 'assistant',
                         'content' => $assistantMessage->content,
                         'status' => 'action_preview_ready',
-                        'metadata' => $assistantMessage->metadata,
+                        'citations' => $citations,
+                        'metadata' => $this->publicMetadata($metadata),
                     ],
                     'replayed' => true,
                 ]);
@@ -706,6 +822,8 @@ class ChatGateway
                         'role' => 'assistant',
                         'content' => $assistantMessage->content,
                         'status' => 'completed',
+                        'citations' => $citations,
+                        'metadata' => $this->publicMetadata($metadata),
                     ],
                     'replayed' => true,
                 ]);
