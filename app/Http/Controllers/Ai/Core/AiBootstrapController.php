@@ -8,7 +8,6 @@ use App\Ai\Core\Http\AiApiResponse;
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Http\Controllers\Controller;
 use App\Support\Tenancy\CurrentTenant;
-use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Throwable;
@@ -20,7 +19,6 @@ class AiBootstrapController extends Controller
         LocalModelRuntime $runtime,
         AiExtensionRegistry $extensions,
         CurrentTenant $tenant,
-        CurrentWorkspace $workspace,
         ConversationAccess $access,
     ): JsonResponse {
         try {
