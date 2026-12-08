@@ -18,7 +18,9 @@ class RuntimeEndpointPolicy
         if (! in_array($scheme, ['http', 'https'], true)
             || $host === ''
             || isset($parts['user'])
-            || isset($parts['pass'])) {
+            || isset($parts['pass'])
+            || isset($parts['query'])
+            || isset($parts['fragment'])) {
             throw new RuntimeUnavailableException('runtime_endpoint_rejected');
         }
 
