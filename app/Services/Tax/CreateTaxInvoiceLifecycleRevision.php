@@ -22,7 +22,7 @@ final class CreateTaxInvoiceLifecycleRevision
     ];
 
     private const IMMUTABLE_HEADER_FIELDS = [
-        'inty', 'inp', 'tob', 'bid', 'tinb', 'bpc', 'bbc', 'bpn',
+        'inty', 'inp', 'tob', 'bid', 'tinb', 'bpc', 'bbc', 'bpn', 'tins',
     ];
 
     public function __construct(private readonly CurrentTenant $currentTenant) {}
@@ -168,9 +168,9 @@ final class CreateTaxInvoiceLifecycleRevision
 
             $invoiceSchemaVersion = (string) config('tax.self_tsp.invoice_schema_version', 'RC_IITP.IS_V7.9');
 
-            if (! in_array($invoiceSchemaVersion, ['RC_IITP.IS_V7.9', 'RC_TICS.IS_V1.1'], true)) {
+            if ($invoiceSchemaVersion !== 'RC_IITP.IS_V7.9') {
                 throw ValidationException::withMessages([
-                    'invoice_schema_version' => 'نسخهٔ استاندارد صورتحساب برای ایجاد سند وابسته پشتیبانی نمی‌شود.',
+                    'invoice_schema_version' => 'اسناد وابسته فقط با استاندارد صدور صورتحساب RC_IITP.IS_V7.9 ساخته می‌شوند؛ RC_TICS نسخهٔ انتقال است.',
                 ]);
             }
 
@@ -228,6 +228,7 @@ final class CreateTaxInvoiceLifecycleRevision
                 'payload_hash' => $hash,
                 'status' => 'awaiting_provider',
                 'provider_key' => 'unconfigured',
+                'provider_tax_id' => strtoupper((string) $providerInvoice['header']['taxid']),
                 'attempts' => 0,
                 'created_by' => $actor->getKey(),
                 'lifecycle_kind' => $kind,
@@ -300,9 +301,10 @@ final class CreateTaxInvoiceLifecycleRevision
             $originalValue = $originalInvoice['header'][$field] ?? null;
             $providedValue = $payload['header'][$field] ?? $originalValue;
 
-            if ($originalValue !== null && (string) $providedValue !== (string) $originalValue) {
+            if (($originalValue === null && $providedValue !== null)
+                || ($originalValue !== null && (string) $providedValue !== (string) $originalValue)) {
                 throw ValidationException::withMessages([
-                    'payload.header.'.$field => 'نوع/الگوی صورتحساب و اطلاعات خریدار در سند وابسته قابل تغییر نیست.',
+                    'payload.header.'.$field => 'نوع/الگوی صورتحساب، شناسه مؤدی و اطلاعات خریدار در سند وابسته قابل تغییر نیست.',
                 ]);
             }
 
@@ -313,25 +315,18 @@ final class CreateTaxInvoiceLifecycleRevision
         $header['irtaxid'] = strtoupper($originalTaxId);
         $header['ins'] = $subject;
 
-        $legacyIssueTimestamp = $invoiceSchemaVersion === 'RC_TICS.IS_V1.1';
-        $timestampLength = $legacyIssueTimestamp ? 14 : 13;
-
         if (! array_key_exists('indatim', $payload['header'])) {
-            $header['indatim'] = $legacyIssueTimestamp
-                ? now()->format('YmdHis')
-                : (string) now()->valueOf();
+            $header['indatim'] = (string) now()->valueOf();
         }
 
         $issueTime = $header['indatim'] ?? null;
         $originalIssueTime = $originalInvoice['header']['indatim'] ?? null;
-        $timestampPattern = '/^[0-9]{'.$timestampLength.'}$/D';
+        $timestampPattern = '/^[0-9]{13}$/D';
 
         if ((! is_string($issueTime) && ! is_int($issueTime))
             || preg_match($timestampPattern, (string) $issueTime) !== 1) {
             throw ValidationException::withMessages([
-                'payload.header.indatim' => $legacyIssueTimestamp
-                    ? 'زمان صدور سند وابسته باید چهارده‌رقمی با قالب تاریخ و ساعت باشد.'
-                    : 'زمان صدور سند وابسته باید timestamp سیزده‌رقمی بر حسب میلی‌ثانیه باشد.',
+                'payload.header.indatim' => 'زمان صدور سند وابسته باید timestamp سیزده‌رقمی بر حسب میلی‌ثانیه باشد.',
             ]);
         }
 
