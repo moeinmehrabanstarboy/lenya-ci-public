@@ -116,7 +116,6 @@ class ActionLifecycleTest extends TestCase
         }
     }
 
-
     public function test_snapshot_hash_is_bound_to_the_unique_action_identity(): void
     {
         [, , , $context] = $this->createBusinessContext();
