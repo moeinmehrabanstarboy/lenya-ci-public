@@ -1,14 +1,14 @@
 # Assistant 1 — Core Runtime Status
 
-**Status:** CORE AI FIXES PUSHED — BLOCKED BY FULL-SUITE BASELINE FAILURES; NOT MERGE-READY  
+**Status:** CORE AI TESTS + STATIC CHECKS GREEN — BLOCKED BY CROSS-MODULE FULL-SUITE FAILURES AND PRODUCTION GATES  
 **Updated:** 2026-12-08  
 **Branch:** `ai-200-assistant-1-core-runtime`  
-**Code HEAD:** `4232d44ede6fe07ea7487c1cdc01e1e93f417d58`  
-**Latest WORKLOG commit:** `20c6f30eddd7d7aa758284264a75b562a67425b6`  
+**Latest code commit:** `9f8965b5660c720b5c176c189f885b344ba70d0f`  
+**Latest WORKLOG commit:** `eb4eb3c4ce31755917346cdcace6c7d9045b4730`  
 **Pinned base:** `08648a8bdb49b4ad0114a30cb33eb8ee81b7ac98`  
 **Development HEAD observed:** `8132e62810546ea866bd04ae9f0a5273017fde23`  
-**Branch comparison at checkpoint:** 223 commits ahead / 203 behind; diverged  
-**Progress estimate:** 90% Core implementation readiness; 55% merge readiness. These are engineering estimates, not test results, production-readiness claims, or capacity certification.
+**Branch comparison at checkpoint:** 236 commits ahead / 203 behind; diverged  
+**Progress estimate:** 95% Core implementation readiness; 70% merge readiness. These are engineering estimates, not test results, production-readiness claims, or capacity certification.
 
 ## Delivered by Assistant 1
 
@@ -20,6 +20,7 @@
 - Replaceable local Runtime adapter, Ollama NDJSON streaming, terminal-stream validation, health/readiness and local/private endpoint allowlist with redirects disabled.
 - Local Model Router with shared-cache round-robin across configured local Ollama replicas, readiness across the pool and failover only before the first output chunk. A partial response is never restarted on another replica.
 - Optional Context/Tool/Voice provider discovery and optional Actions/Knowledge/Voice Route fragments; Core text chat remains functional when extensions are absent.
+- Automatic Workspace RAG query propagation, normalized Citation SSE events, durable citation metadata, History/replay support and server-side provenance filtering; Private conversations remain isolated from Workspace RAG.
 - Operational docs for API, Runtime, configuration, local model setup and staged load testing.
 
 ## Deliverables
@@ -37,8 +38,8 @@
 | Redacted logs and request correlation | Implemented |
 | Runtime unavailable / optional-module failure behavior | Implemented |
 | API and deployment documentation | Implemented |
-| Focused Core tests | 56 methods authored; latest full SQLite run reports no remaining AI Core failures |
-| Static analysis, security audit and GitHub Actions | Non-Moadian SQLite passed; full suite still fails outside AI Core; static step not reached; Security Audit skipped while PR is Draft |
+| Focused Core tests | 56 methods authored; dedicated AI Core SQLite regression workflow passed |
+| Static analysis, security audit and GitHub Actions | Dedicated static/frontend workflow passed; Pint passed on 48 files; full suite remains red outside AI Core; Security Audit skipped while PR is Draft |
 | Real model benchmark and 200-active-user load test | Pending |
 | Current-development reconciliation and final four-assistant contract QA | Pending |
 
@@ -55,24 +56,24 @@
 
 The Bootstrap capability assertions were aligned with the actual extension-count contract. New tests cover incomplete Ollama streams, terminal payloads without a newline, local-replica round-robin, pre-output failover, no restart after partial output, multi-replica health, and rejection of public Runtime endpoints.
 
-**Execution status:** GitHub Actions executed the full SQLite suite (729 tests: 5 errors, 15 failures, 13 skipped). Remaining reported failures are in Project Accounting, Financial, Manufacturing and Operations; no AI Core test appears among them. MySQL 8.4 validation is still in progress. Static checks have not completed on the latest candidate. No local PHP/Pint/PHPStan command was run from this GitHub-only environment.
+**Execution status:** Dedicated AI Core run `48087847778` passed `CoreChatApiTest` and all six AI Core Unit suites. The static/frontend job passed; Pint reported 48 files PASS. Full repository SQLite run `48087847281` still reports 729 tests, 5 errors, 15 failures and 13 skipped; errors are Project Accounting, failures are Financial/Manufacturing/Operations, and no AI Core failures were reported. MySQL 8.4 and Payment/Vandar runs remain in progress. These checks ran in GitHub Actions; no local WAMP command was executed.
 
 ## Branch and CI verification
 
-- Latest code commit: `4232d44ede6fe07ea7487c1cdc01e1e93f417d58`.
-- Latest Worklog commit: `20c6f30eddd7d7aa758284264a75b562a67425b6`.
-- Current change set contains 55 paths and remains within Assistant 1 ownership: Core, shared AI contracts, AI bootstrap/config/routes, AI migration, focused tests and Assistant 1 documentation.
+- Latest Core code commit: `9f8965b5660c720b5c176c189f885b344ba70d0f`; validation workflow commit: `6423d6e75dc24b1f91a93dafdbe32ff602180040`.
+- Latest Worklog commit: `eb4eb3c4ce31755917346cdcace6c7d9045b4730`.
+- Current change set contains 57 paths and remains within Assistant 1 ownership: Core, shared AI contracts, AI bootstrap/config/routes, AI migration, focused tests, independent Core validation workflow and Assistant 1 documentation.
 - No UI, Voice, Actions, Memory, Knowledge or Navigation implementation from another assistant branch was taken over.
 - Direct push filters do not include this feature branch; PR event workflows run for PR #83. Security Audit intentionally skips Draft PRs.
-- Draft PR #83 is open. Latest SQLite quality run `48085221687` has 5 errors and 15 failures outside AI Core; Non-Moadian SQLite run `48085221629` passed. MySQL 8.4 run `48085221581` is still in progress. Security Audit is skipped while the PR remains Draft and must be run before merge-readiness can be claimed.
-- Current `development` was observed at `8132e62810546ea866bd04ae9f0a5273017fde23`; comparison is 223 ahead / 203 behind. No merge, rebase or force-push was performed.
+- Draft PR #83 is open and GitHub reports mergeable, but `mergeable_state=unstable`. Dedicated Core tests/static run `48087847778` passed; Non-Moadian SQLite run `48087847302` passed; full suite run `48087847281` is red on other modules. MySQL 8.4 run `48087847299` and Payment/Vandar run `48087847330` are still in progress. Security Audit is skipped while the PR remains Draft.
+- Current `development` was observed at `8132e62810546ea866bd04ae9f0a5273017fde23`; comparison is 236 ahead / 203 behind. No merge, rebase or force-push was performed.
 
 ## Remaining acceptance gates
 
-1. Confirm the latest MySQL 8.4 and Payment/Vandar results for code head `4232d44`.
-2. Resolve the 5 Project Accounting errors and 15 Financial/Manufacturing/Operations failures with their owning branches; keep those files outside Assistant 1 scope.
-3. Re-run the full suite, then confirm static/Pint/PHPStan/frontend checks on the exact candidate head.
-4. Run Security Audit on the exact candidate head after the PR is marked ready for review; do not merge.
+1. Confirm MySQL 8.4 and Payment/Vandar results for candidate `6423d6e`.
+2. Coordinate the 5 Project Accounting errors and 15 Financial/Manufacturing/Operations failures with their owning branches; do not change those modules here.
+3. Re-run the full suite after those owners fix their failures; preserve the green dedicated Core tests and static checks.
+4. Run Security Audit on the exact candidate after the PR is marked ready for review; do not merge.
 4. Review PR mergeability and resolve any integration conflicts only on the dedicated feature branch or a separately approved integration branch. Do not modify `development` or `main` directly.
 5. Validate the shared lock-capable Cache, PHP-FPM, proxy, worker and Runtime topology in a production-like environment.
 6. Select a model, version, quantization and hardware only after license and Persian quality/latency benchmarking.
@@ -85,4 +86,4 @@ Only `ai-200-assistant-1-core-runtime` has been modified by Assistant 1. `develo
 
 ## NEXT_ACTION
 
-Create a Draft PR from `ai-200-assistant-1-core-runtime` to `development` with an explicit no-merge validation scope. Inspect the new PR checks and fix any failures before progressing to Security Audit and the final capacity/production gates.
+Wait for the in-progress MySQL 8.4 and Payment/Vandar jobs; then finish integration review and record the remaining external production/load-test gates.
