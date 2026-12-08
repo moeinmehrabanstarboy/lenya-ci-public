@@ -17,22 +17,26 @@ class OllamaChatRuntime implements LocalModelRuntime
             throw new RuntimeUnavailableException('runtime_not_configured');
         }
 
-        $baseUrl = $this->baseUrl();
+        $payload = [
+            'model' => $model,
+            'messages' => $messages,
+            'stream' => true,
+            'options' => [
+                'temperature' => (float) ($options['temperature'] ?? config('ai.runtime.temperature', 0.2)),
+                'num_predict' => (int) ($options['max_tokens'] ?? config('ai.runtime.max_tokens', 1024)),
+            ],
+        ];
+
+        if (is_array($options['tools'] ?? null) && $options['tools'] !== []) {
+            $payload['tools'] = $options['tools'];
+        }
 
         try {
             $response = Http::acceptJson()
                 ->connectTimeout((int) config('ai.runtime.connect_timeout', 3))
                 ->timeout((int) config('ai.runtime.timeout', 60))
                 ->withOptions(['stream' => true])
-                ->post($baseUrl.'/api/chat', [
-                    'model' => $model,
-                    'messages' => $messages,
-                    'stream' => true,
-                    'options' => [
-                        'temperature' => (float) ($options['temperature'] ?? config('ai.runtime.temperature', 0.2)),
-                        'num_predict' => (int) ($options['max_tokens'] ?? config('ai.runtime.max_tokens', 1024)),
-                    ],
-                ]);
+                ->post($this->baseUrl().'/api/chat', $payload);
         } catch (ConnectionException) {
             throw new RuntimeUnavailableException('runtime_unavailable');
         }
@@ -64,23 +68,17 @@ class OllamaChatRuntime implements LocalModelRuntime
                         continue;
                     }
 
-                    $payload = json_decode($line, true);
+                    $decoded = json_decode($line, true);
 
-                    if (! is_array($payload)) {
-                        continue;
+                    if (! is_array($decoded)) {
+                        throw new RuntimeUnavailableException('runtime_invalid_stream');
                     }
 
-                    if (isset($payload['error'])) {
-                        throw new RuntimeUnavailableException('runtime_generation_failed');
+                    foreach ($this->parsePayload($decoded) as $runtimeChunk) {
+                        yield $runtimeChunk;
                     }
 
-                    $content = data_get($payload, 'message.content');
-
-                    if (is_string($content) && $content !== '') {
-                        yield $content;
-                    }
-
-                    if (($payload['done'] ?? false) === true) {
+                    if (($decoded['done'] ?? false) === true) {
                         return;
                     }
                 }
@@ -92,19 +90,53 @@ class OllamaChatRuntime implements LocalModelRuntime
         $lastLine = trim($buffer);
 
         if ($lastLine !== '') {
-            $payload = json_decode($lastLine, true);
+            $decoded = json_decode($lastLine, true);
 
-            if (is_array($payload)) {
-                if (isset($payload['error'])) {
-                    throw new RuntimeUnavailableException('runtime_generation_failed');
-                }
-
-                $content = data_get($payload, 'message.content');
-
-                if (is_string($content) && $content !== '') {
-                    yield $content;
-                }
+            if (! is_array($decoded)) {
+                throw new RuntimeUnavailableException('runtime_invalid_stream');
             }
+
+            foreach ($this->parsePayload($decoded) as $runtimeChunk) {
+                yield $runtimeChunk;
+            }
+        }
+    }
+
+    /** @return iterable<RuntimeChunk> */
+    private function parsePayload(array $payload): iterable
+    {
+        if (isset($payload['error'])) {
+            throw new RuntimeUnavailableException('runtime_generation_failed');
+        }
+
+        $toolCalls = data_get($payload, 'message.tool_calls', []);
+
+        if (is_array($toolCalls) && $toolCalls !== []) {
+            if (count($toolCalls) !== 1) {
+                throw new RuntimeUnavailableException('multiple_tool_calls_not_supported');
+            }
+
+            $toolCall = $toolCalls[0];
+            $toolKey = data_get($toolCall, 'function.name');
+            $arguments = data_get($toolCall, 'function.arguments', []);
+
+            if (is_string($arguments)) {
+                $arguments = json_decode($arguments, true);
+            }
+
+            if (! is_string($toolKey)
+                || trim($toolKey) === ''
+                || ! is_array($arguments)) {
+                throw new RuntimeUnavailableException('runtime_invalid_tool_call');
+            }
+
+            yield RuntimeChunk::toolCall($toolKey, $arguments);
+        }
+
+        $content = data_get($payload, 'message.content');
+
+        if (is_string($content) && $content !== '') {
+            yield RuntimeChunk::text($content);
         }
     }
 
