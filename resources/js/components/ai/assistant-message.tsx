@@ -202,7 +202,8 @@ export default function AssistantMessage({
                                         ) : null}
                                         {citation.chunkReference ? (
                                             <p className="mt-2 text-[11px] text-muted-foreground">
-                                                مرجع بخش: {citation.chunkReference}
+                                                مرجع بخش:{' '}
+                                                {citation.chunkReference}
                                             </p>
                                         ) : null}
                                         {citation.page ? (
