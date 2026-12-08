@@ -589,13 +589,14 @@ void test('Tool timeline completes with the final assistant response and floatin
     );
 });
 
-
 void test('Assistant 2 approval and form APIs receive server snapshot and idempotency fields', () => {
     const client = read('resources/js/lib/ai/client.ts');
     const action = read('resources/js/components/ai/action-preview-card.tsx');
     const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
 
-    assert.ok(client.includes('JSON.stringify({ snapshot_hash: snapshotHash })'));
+    assert.ok(
+        client.includes('JSON.stringify({ snapshot_hash: snapshotHash })'),
+    );
     assert.ok(client.includes('idempotency_key: idempotencyKey'));
     assert.ok(client.includes('JSON.stringify({ fields })'));
     assert.ok(hook.includes('newId(),'));

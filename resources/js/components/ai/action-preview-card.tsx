@@ -34,7 +34,10 @@ export default function ActionPreviewCard({
 
     const risk = (preview.risk ?? '').toLowerCase();
     const knownRisk =
-        risk === 'low' || risk === 'medium' || risk === 'high' || risk === 'critical';
+        risk === 'low' ||
+        risk === 'medium' ||
+        risk === 'high' ||
+        risk === 'critical';
     const requiresStrongerApproval =
         !knownRisk || risk === 'high' || risk === 'critical';
     const snapshotHash = preview.snapshot_hash ?? '';
@@ -145,12 +148,17 @@ export default function ActionPreviewCard({
                         : 'سطح ریسک این عملیات مشخص نیست؛ برای جلوگیری از اجرای ناایمن، تأیید از این کارت غیرفعال است.'}
                 </p>
             ) : !hasSnapshot ? (
-                <p className="mt-3 text-sm text-amber-800 dark:text-amber-200" role="status">
-                    این پیام هنوز شناسه عملیات و Snapshot معتبر سمت سرور ندارد؛ فقط پیش‌نمایش خواندنی است و قابل اجرا نیست.
+                <p
+                    className="mt-3 text-sm text-amber-800 dark:text-amber-200"
+                    role="status"
+                >
+                    این پیام هنوز شناسه عملیات و Snapshot معتبر سمت سرور ندارد؛
+                    فقط پیش‌نمایش خواندنی است و قابل اجرا نیست.
                 </p>
             ) : preview.status !== 'pending_approval' ? (
                 <p className="mt-3 text-sm text-muted-foreground" role="status">
-                    وضعیت عملیات «{preview.status || 'نامشخص'}» است و در انتظار تأیید جدید نیست.
+                    وضعیت عملیات «{preview.status || 'نامشخص'}» است و در انتظار
+                    تأیید جدید نیست.
                 </p>
             ) : (
                 <>
@@ -158,17 +166,22 @@ export default function ActionPreviewCard({
                         <input
                             type="checkbox"
                             checked={reviewed}
-                            onChange={(event) => setReviewed(event.target.checked)}
+                            onChange={(event) =>
+                                setReviewed(event.target.checked)
+                            }
                             className="mt-1 size-4 accent-primary"
                         />
                         <span>
-                            جزئیات و اثر این عملیات را بررسی کرده‌ام و درخواست اجرای آن را دارم.
+                            جزئیات و اثر این عملیات را بررسی کرده‌ام و درخواست
+                            اجرای آن را دارم.
                         </span>
                     </label>
                     <button
                         type="button"
                         onClick={() => void approveAndExecute()}
-                        disabled={!reviewed || busy || !canApprove || Boolean(result)}
+                        disabled={
+                            !reviewed || busy || !canApprove || Boolean(result)
+                        }
                         className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {busy ? (
@@ -201,7 +214,8 @@ export default function ActionPreviewCard({
                 </p>
             ) : null}
             <p className="mt-3 text-xs text-muted-foreground">
-                تأیید رابط کاربری جایگزین کنترل مجوز و اعتبارسنجی مجدد سرور نیست.
+                تأیید رابط کاربری جایگزین کنترل مجوز و اعتبارسنجی مجدد سرور
+                نیست.
             </p>
         </section>
     );

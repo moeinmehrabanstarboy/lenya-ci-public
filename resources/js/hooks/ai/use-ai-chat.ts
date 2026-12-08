@@ -381,10 +381,13 @@ export function useAiChat() {
                 ? serverDraft.fields
                 : {};
             const definitionFields = Array.isArray(definition.fields)
-                ? definition.fields.map((field) => [
-                      isRecord(field) ? asString(field.key) : '',
-                      field,
-                  ] as const)
+                ? definition.fields.map(
+                      (field) =>
+                          [
+                              isRecord(field) ? asString(field.key) : '',
+                              field,
+                          ] as const,
+                  )
                 : isRecord(definition.fields)
                   ? Object.entries(definition.fields)
                   : [];
