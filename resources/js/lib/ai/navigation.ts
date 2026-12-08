@@ -17,10 +17,15 @@ function asId(value: unknown): string | null {
 }
 
 function hasControlCharacter(value: string): boolean {
-    return [...value].some((character) => {
-        const code = character.charCodeAt(0);
-        return code < 0x20 || code === 0x7f;
-    });
+    for (let index = 0; index < value.length; index += 1) {
+        const code = value.charCodeAt(index);
+
+        if (code < 0x20 || code === 0x7f) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 /**
