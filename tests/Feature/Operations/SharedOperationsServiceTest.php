@@ -493,7 +493,7 @@ class SharedOperationsServiceTest extends TestCase
             ->where('source_type', 'opening_valuation')
             ->where('source_id', $openingMovement->id)
             ->firstOrFail();
-        $this->assertSame('12.5000', (string) $openingLink->amount);
+        $this->assertSame('12.5000', Decimal::add('0.0000', (string) $openingLink->amount));
         $this->assertSame('IRR', (string) $openingLink->currency);
         $this->assertDatabaseHas('ledger_lines', [
             'tenant_id' => $tenant->getKey(),
@@ -976,7 +976,7 @@ class SharedOperationsServiceTest extends TestCase
             ->where('source_type', 'sale_cogs')
             ->where('source_id', $orderId)
             ->firstOrFail();
-        $this->assertSame('4.0000', $saleCostLink->amount);
+        $this->assertSame('4.0000', Decimal::add('0.0000', (string) $saleCostLink->amount));
         $this->assertDatabaseHas('ledger_entries', [
             'id' => $saleCostLink->ledger_entry_id,
             'type' => 'journal',
@@ -1129,7 +1129,7 @@ class SharedOperationsServiceTest extends TestCase
             ->where('source_type', 'sale_cogs')
             ->where('source_id', $order)
             ->firstOrFail();
-        $this->assertSame('3.0000', $saleCostLink->amount);
+        $this->assertSame('3.0000', Decimal::add('0.0000', (string) $saleCostLink->amount));
 
         $item = (int) DB::table('operations_sales_order_items')->where('sale_order_id', $order)->value('id');
         app(SharedOperationsService::class)->returnSale($workspace->id, $order, $owner, [
