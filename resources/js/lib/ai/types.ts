@@ -13,6 +13,7 @@ export type AiCitation = {
     sourceId?: string | number | null;
     chunkId?: string | number | null;
     chunkReference?: string | null;
+    sourceChecksum?: string | null;
     trustBoundary?: string | null;
 };
 

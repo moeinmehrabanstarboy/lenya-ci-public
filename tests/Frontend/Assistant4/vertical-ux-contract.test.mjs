@@ -645,6 +645,18 @@ void test('Memory and Knowledge API client keeps the explicit-consent contract',
     assert.ok(client.includes('consent: true'));
 });
 
+void test('Knowledge citation provenance preserves checksum and displays chunk reference as inert text', () => {
+    const types = read('resources/js/lib/ai/types.ts');
+    const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+    const message = read('resources/js/components/ai/assistant-message.tsx');
+
+    assert.ok(types.includes('sourceChecksum?: string | null'));
+    assert.ok(hook.includes('value.source_checksum ?? value.sourceChecksum'));
+    assert.ok(message.includes('citation.chunkReference'));
+    assert.ok(message.includes('مرجع بخش: {citation.chunkReference}'));
+    assert.ok(!message.includes('dangerouslySetInnerHTML'));
+});
+
 void test('Knowledge citation payloads normalize source_title and snippet safely', () => {
     const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
     const navigation = read('resources/js/lib/ai/navigation.ts');
