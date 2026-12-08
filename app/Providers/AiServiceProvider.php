@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Core\Orchestration\Orchestrator;
 use App\Ai\Core\Orchestration\PromptComposer;
-use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\LocalModelRouter;
+use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\UnavailableRuntime;
+use App\Ai\Knowledge\KnowledgeServiceProvider;
+use App\Ai\Voice\VoiceServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
