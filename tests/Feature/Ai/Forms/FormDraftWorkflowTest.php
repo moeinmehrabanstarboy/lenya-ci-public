@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Ai\Forms;
 
-use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\ActionLifecycleService;
+use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Forms\FormDraftService;
 use App\Ai\Forms\FormRegistry;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -99,8 +101,7 @@ class FormDraftWorkflowTest extends TestCase
         $this->assertContains('workspace.branch.create', array_column($forms, 'key'));
     }
 
-    /** @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: array<string, mixed>} */
-
+    /** @return array{0: User, 1: Tenant, 2: Workspace, 3: array<string, mixed>} */
     public function test_replaying_create_idempotency_after_draft_edit_returns_the_same_draft(): void
     {
         [, , , $context] = $this->createBusinessContext();

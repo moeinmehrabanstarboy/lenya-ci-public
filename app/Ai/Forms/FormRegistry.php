@@ -109,7 +109,7 @@ final class FormRegistry
         $form = self::FORMS[$formKey] ?? null;
 
         if ($form === null) {
-            throw (new ModelNotFoundException())->setModel('AI form', [$formKey]);
+            throw (new ModelNotFoundException)->setModel('AI form', [$formKey]);
         }
 
         $tool = $this->tools->definition($form['tool_key']);

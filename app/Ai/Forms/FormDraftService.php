@@ -6,6 +6,7 @@ use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\Exceptions\ToolSchemaValidationException;
 use App\Ai\Actions\Models\AiActionRun;
 use App\Ai\Actions\ToolRegistry;
+use App\Ai\Actions\ToolSchemaValidator;
 use App\Ai\Forms\Models\AiFormDraft;
 use App\Models\Tenant;
 use App\Models\User;
@@ -13,6 +14,7 @@ use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -26,13 +28,13 @@ final class FormDraftService
         private readonly FormRegistry $forms,
         private readonly ToolRegistry $tools,
         private readonly ActionLifecycleService $actions,
-        private readonly \App\Ai\Actions\ToolSchemaValidator $validator,
+        private readonly ToolSchemaValidator $validator,
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
     ) {}
 
     /** @param array<string, mixed> $fields
-     *  @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      */
     public function create(
         string $formKey,
@@ -105,7 +107,7 @@ final class FormDraftService
     }
 
     /** @param array<string, mixed> $fields
-     *  @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      */
     public function update(
         string $publicId,
@@ -165,7 +167,7 @@ final class FormDraftService
     }
 
     /** @param array<string, mixed> $trustedContext
-     *  @return list<array{key: string, label: string}>
+     * @return list<array{key: string, label: string}>
      */
     public function missingFieldsFor(AiFormDraft $draft, array $trustedContext): array
     {
@@ -175,7 +177,7 @@ final class FormDraftService
     }
 
     /** @param array<string, mixed> $trustedContext
-     *  @return array{draft: AiFormDraft, action: AiActionRun}
+     * @return array{draft: AiFormDraft, action: AiActionRun}
      */
     public function preview(string $publicId, array $trustedContext): array
     {
@@ -269,7 +271,7 @@ final class FormDraftService
     }
 
     /** @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @return array<string, mixed>
      */
     private function authorizedForm(string $formKey, array $trustedContext): array
     {
@@ -279,7 +281,7 @@ final class FormDraftService
         return $definition;
     }
 
-    /** @return \Illuminate\Database\Eloquent\Builder<AiFormDraft> */
+    /** @return Builder<AiFormDraft> */
     private function draftQuery(User $actor, Tenant $tenant, Workspace $workspace)
     {
         return AiFormDraft::query()
@@ -317,7 +319,7 @@ final class FormDraftService
     }
 
     /** @param array<string, mixed> $fields
-     *  @return list<array{key: string, label: string}>
+     * @return list<array{key: string, label: string}>
      */
     private function missingFields(array $definition, array $fields): array
     {

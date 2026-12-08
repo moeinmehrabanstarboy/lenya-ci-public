@@ -20,7 +20,7 @@ final class ToolPermissionGuard
     ) {}
 
     /** @param array<string, mixed> $definition
-     *  @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      */
     public function assertCanUse(array $definition, array $trustedContext): void
     {
@@ -84,7 +84,7 @@ final class ToolPermissionGuard
     }
 
     /** @param array<string, mixed> $definition
-     *  @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      */
     public function allows(array $definition, array $trustedContext): bool
     {

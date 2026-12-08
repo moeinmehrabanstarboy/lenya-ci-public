@@ -12,16 +12,16 @@ use App\Services\Financial\BuildFinancialReport;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Workspaces\BuildVerticalOperationalReport;
 use App\Services\Workspaces\CreateBranch;
-use Carbon\CarbonImmutable;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspaceAuthorization;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 final class ActionsToolProvider implements ExecutableAiToolProvider
 {
@@ -436,7 +436,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         }
 
         if ($workspace->isArchived()) {
-            throw (new ModelNotFoundException())->setModel(Workspace::class, [$workspace->getKey()]);
+            throw (new ModelNotFoundException)->setModel(Workspace::class, [$workspace->getKey()]);
         }
 
         try {
@@ -467,8 +467,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
      */
     private function previewVerticalReport(array $arguments, array $trustedContext): array
     {
@@ -545,7 +545,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @return array<string, mixed>
      */
     private function previewWorkspaceBudgets(array $trustedContext): array
     {
@@ -573,7 +573,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @return array<string, mixed>
      */
     private function previewWorkspaceAudit(array $trustedContext): array
     {
@@ -594,8 +594,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
      */
     private function previewFinancialReport(array $arguments, array $trustedContext): array
     {
@@ -626,8 +626,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
      */
     private function previewBranchCreation(array $arguments, array $trustedContext): array
     {
@@ -640,7 +640,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         }
 
         if ($workspace->isArchived()) {
-            throw (new ModelNotFoundException())->setModel(Workspace::class, [$workspace->getKey()]);
+            throw (new ModelNotFoundException)->setModel(Workspace::class, [$workspace->getKey()]);
         }
 
         try {
@@ -727,7 +727,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $trustedContext
-     *  @return array{0: User, 1: Tenant, 2: Workspace}
+     * @return array{0: User, 1: Tenant, 2: Workspace}
      */
     private function trustedModels(array $trustedContext): array
     {
@@ -754,7 +754,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     {
         match ($exception->getStatusCode()) {
             403 => throw new AuthorizationException('The user is not authorized for this workspace operation.'),
-            404 => throw (new ModelNotFoundException())->setModel(Workspace::class),
+            404 => throw (new ModelNotFoundException)->setModel(Workspace::class),
             422 => throw ValidationException::withMessages([
                 'workspace' => 'فضای کاری برای این عملیات در وضعیت مجاز قرار ندارد.',
             ]),

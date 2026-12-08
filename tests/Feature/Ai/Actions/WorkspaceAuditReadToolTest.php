@@ -5,7 +5,9 @@ namespace Tests\Feature\Ai\Actions;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -151,7 +153,7 @@ class WorkspaceAuditReadToolTest extends TestCase
         );
     }
 
-    /** @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: array<string, mixed>} */
+    /** @return array{0: User, 1: Tenant, 2: Workspace, 3: array<string, mixed>} */
     private function createBusinessContext(): array
     {
         $owner = User::factory()->create();

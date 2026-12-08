@@ -22,11 +22,11 @@ final class AiActionEvent extends Model
 
     protected static function booted(): void
     {
-        static::updating(static function (): void {
+        self::updating(static function (): void {
             throw new \LogicException('AI action events are append-only.');
         });
 
-        static::deleting(static function (): void {
+        self::deleting(static function (): void {
             throw new \LogicException('AI action events are append-only.');
         });
     }

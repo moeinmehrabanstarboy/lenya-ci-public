@@ -8,9 +8,13 @@ use JsonException;
 final class ToolSchemaValidator
 {
     private const MAX_JSON_BYTES = 16_384;
+
     private const MAX_DEPTH = 8;
+
     private const MAX_OBJECT_PROPERTIES = 32;
+
     private const MAX_ARRAY_ITEMS = 100;
+
     private const MAX_STRING_LENGTH = 4_096;
 
     /** @param array<string, mixed> $schema */
@@ -39,8 +43,8 @@ final class ToolSchemaValidator
     }
 
     /**
-     * @param array<string, mixed> $schema
-     * @param array<string, string> $errors
+     * @param  array<string, mixed>  $schema
+     * @param  array<string, string>  $errors
      */
     private function validateNode(
         array $schema,
@@ -51,6 +55,7 @@ final class ToolSchemaValidator
     ): void {
         if ($depth > self::MAX_DEPTH) {
             $errors[$path] = 'The value is nested too deeply.';
+
             return;
         }
 
@@ -58,26 +63,31 @@ final class ToolSchemaValidator
 
         if (! is_string($type) || ! in_array($type, ['object', 'array', 'string', 'integer', 'number', 'boolean'], true)) {
             $errors[$path] = 'The registered schema has an unsupported type.';
+
             return;
         }
 
         if (! $this->matchesType($type, $value)) {
             $errors[$path] = "Expected {$type}.";
+
             return;
         }
 
         if (isset($schema['enum']) && is_array($schema['enum']) && ! in_array($value, $schema['enum'], true)) {
             $errors[$path] = 'The value is not one of the allowed values.';
+
             return;
         }
 
         if ($type === 'object') {
             $this->validateObject($schema, $value, $path, $depth, $errors);
+
             return;
         }
 
         if ($type === 'array') {
             $this->validateArray($schema, $value, $path, $depth, $errors);
+
             return;
         }
 
@@ -88,12 +98,14 @@ final class ToolSchemaValidator
                 || (isset($schema['minLength']) && $length < (int) $schema['minLength'])
                 || (isset($schema['maxLength']) && $length > (int) $schema['maxLength'])) {
                 $errors[$path] = 'The string length is outside the allowed range.';
+
                 return;
             }
 
             if (isset($schema['pattern'])
                 && (! is_string($schema['pattern']) || @preg_match($schema['pattern'], $value) !== 1)) {
                 $errors[$path] = 'The string format is invalid.';
+
                 return;
             }
 
@@ -125,19 +137,21 @@ final class ToolSchemaValidator
     }
 
     /**
-     * @param array<string, mixed> $schema
-     * @param array<mixed> $value
-     * @param array<string, string> $errors
+     * @param  array<string, mixed>  $schema
+     * @param  array<mixed>  $value
+     * @param  array<string, string>  $errors
      */
     private function validateObject(array $schema, array $value, string $path, int $depth, array &$errors): void
     {
         if ($value !== [] && array_is_list($value)) {
             $errors[$path] = 'Expected an object with named properties.';
+
             return;
         }
 
         if (count($value) > self::MAX_OBJECT_PROPERTIES) {
             $errors[$path] = 'The object contains too many properties.';
+
             return;
         }
 
@@ -146,6 +160,7 @@ final class ToolSchemaValidator
 
         if (! is_array($properties) || ! is_array($required)) {
             $errors[$path] = 'The registered object schema is invalid.';
+
             return;
         }
 
@@ -160,11 +175,13 @@ final class ToolSchemaValidator
                 if (($schema['additionalProperties'] ?? false) !== true) {
                     $errors[$path.'.'.(string) $key] = 'This field is not allowed.';
                 }
+
                 continue;
             }
 
             if (! is_array($properties[$key])) {
                 $errors[$path.'.'.$key] = 'The registered field schema is invalid.';
+
                 continue;
             }
 
@@ -173,24 +190,27 @@ final class ToolSchemaValidator
     }
 
     /**
-     * @param array<string, mixed> $schema
-     * @param list<mixed> $value
-     * @param array<string, string> $errors
+     * @param  array<string, mixed>  $schema
+     * @param  list<mixed>  $value
+     * @param  array<string, string>  $errors
      */
     private function validateArray(array $schema, array $value, string $path, int $depth, array &$errors): void
     {
         if (! array_is_list($value)) {
             $errors[$path] = 'Expected a list.';
+
             return;
         }
 
         if (count($value) > min(self::MAX_ARRAY_ITEMS, (int) ($schema['maxItems'] ?? self::MAX_ARRAY_ITEMS))) {
             $errors[$path] = 'The list contains too many items.';
+
             return;
         }
 
         if (isset($schema['minItems']) && count($value) < (int) $schema['minItems']) {
             $errors[$path] = 'The list contains too few items.';
+
             return;
         }
 
@@ -198,6 +218,7 @@ final class ToolSchemaValidator
 
         if (! is_array($items)) {
             $errors[$path] = 'The registered list schema is invalid.';
+
             return;
         }
 

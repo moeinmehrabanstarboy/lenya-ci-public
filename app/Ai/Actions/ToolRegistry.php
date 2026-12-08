@@ -10,10 +10,10 @@ use App\Models\Workspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use InvalidArgumentException;
-use LogicException;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+use LogicException;
 
 final class ToolRegistry
 {
@@ -43,7 +43,7 @@ final class ToolRegistry
         $entry = $this->registeredTools()[$toolKey] ?? null;
 
         if ($entry === null) {
-            throw (new ModelNotFoundException())->setModel('AI tool', [$toolKey]);
+            throw (new ModelNotFoundException)->setModel('AI tool', [$toolKey]);
         }
 
         return $entry['definition'];
@@ -57,7 +57,7 @@ final class ToolRegistry
     }
 
     /** @param array<string, mixed> $trustedContext
-     *  @return list<array<string, mixed>>
+     * @return list<array<string, mixed>>
      */
     public function availableTo(array $trustedContext): array
     {
@@ -73,16 +73,15 @@ final class ToolRegistry
     }
 
     /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
      */
     public function preview(
         string $toolKey,
         array $arguments,
         array $trustedContext,
         bool $countAgainstRateLimit = true,
-    ): array
-    {
+    ): array {
         $entry = $this->registeredTools()[$toolKey] ?? null;
 
         if ($entry === null) {
@@ -105,8 +104,8 @@ final class ToolRegistry
     }
 
     /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
     {
@@ -169,7 +168,7 @@ final class ToolRegistry
     }
 
     /** @param array<string, mixed> $definition
-     *  @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      */
     private function assertWithinRateLimit(array $definition, array $trustedContext, string $stage): void
     {
@@ -199,7 +198,7 @@ final class ToolRegistry
     }
 
     /** @param array<string, mixed> $schema
-     *  @param array<string, mixed> $value
+     * @param  array<string, mixed>  $value
      */
     private function assertInputValid(array $schema, array $value, string $path): void
     {

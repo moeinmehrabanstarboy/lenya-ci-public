@@ -5,11 +5,15 @@ namespace Tests\Feature\Ai\Actions;
 use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -138,7 +142,7 @@ class ActionLifecycleTest extends TestCase
     public function test_preview_exposes_the_existing_main_branch_that_would_be_replaced(): void
     {
         [$owner, , $workspace, $context] = $this->createBusinessContext();
-        app(\App\Services\Workspaces\CreateBranch::class)->execute(
+        app(CreateBranch::class)->execute(
             $workspace,
             $owner,
             ['name' => 'شعبه اصلی فعلی', 'code' => 'AI-MAIN-001'],
@@ -160,8 +164,7 @@ class ActionLifecycleTest extends TestCase
         $this->assertTrue($preview->preview['branch']['is_main']);
     }
 
-    /** @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: array<string, mixed>} */
-
+    /** @return array{0: User, 1: Tenant, 2: Workspace, 3: array<string, mixed>} */
     public function test_revoked_workspace_membership_blocks_approved_action_execution(): void
     {
         [$owner, , $workspace, $context] = $this->createBusinessContext();
@@ -176,7 +179,7 @@ class ActionLifecycleTest extends TestCase
 
         $workspace->users()->detach($owner->getKey());
 
-        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $this->expectException(AuthorizationException::class);
         $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
     }
 
@@ -250,7 +253,7 @@ class ActionLifecycleTest extends TestCase
         );
         $actions->approve($preview->public_id, $preview->snapshot_hash, $context);
 
-        app(\App\Services\Workspaces\CreateBranch::class)->execute(
+        app(CreateBranch::class)->execute(
             $workspace,
             $owner,
             ['name' => 'شعبه اصلی رقیب', 'code' => 'AI-SNAPSHOT-EXTERNAL'],

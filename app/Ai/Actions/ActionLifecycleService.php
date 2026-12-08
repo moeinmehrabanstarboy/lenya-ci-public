@@ -489,7 +489,7 @@ final class ActionLifecycleService
     }
 
     /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $preview
+     * @param  array<string, mixed>  $preview
      */
     private function snapshotHash(
         string $toolKey,
