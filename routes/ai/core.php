@@ -26,3 +26,6 @@ Route::post('/conversations/{conversation}/messages', [AiMessageController::clas
 Route::get('/requests/{requestId}', [AiRequestController::class, 'show'])
     ->whereUuid('requestId')
     ->name('ai.core.requests.show');
+Route::post('/requests/{requestId}/cancel', [AiRequestController::class, 'cancel'])
+    ->whereUuid('requestId')
+    ->name('ai.core.requests.cancel');

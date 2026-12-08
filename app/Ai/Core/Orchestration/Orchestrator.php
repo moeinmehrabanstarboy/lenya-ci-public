@@ -2,18 +2,17 @@
 
 namespace App\Ai\Core\Orchestration;
 
-use App\Ai\Contracts\AiContextProvider;
+use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Models\AiConversation;
 use App\Models\AiMessage;
-use Illuminate\Support\Facades\Log;
-use Throwable;
 
 class Orchestrator
 {
     public function __construct(
         private readonly LocalModelRuntime $runtime,
         private readonly PromptComposer $promptComposer,
+        private readonly AiExtensionRegistry $extensions,
     ) {}
 
     /**
@@ -40,28 +39,12 @@ class Orchestrator
             ->values()
             ->all();
 
-        $extensionContext = [];
+        // Extension output is namespaced; it cannot overwrite trusted server context.
+        $context = array_merge(
+            $this->extensions->context($trustedContext),
+            $trustedContext,
+        );
 
-        foreach (app()->tagged('lenya.ai.context-providers') as $provider) {
-            if (! $provider instanceof AiContextProvider) {
-                continue;
-            }
-
-            try {
-                $provided = $provider->buildContext($trustedContext);
-
-                if (is_array($provided) && $provided !== []) {
-                    $extensionContext[$provider::class] = $provided;
-                }
-            } catch (Throwable) {
-                Log::notice('ai.context_provider.failed', [
-                    'provider' => $provider::class,
-                    'request_id' => $trustedContext['request_id'] ?? null,
-                ]);
-            }
-        }
-
-        $context = array_merge($extensionContext, $trustedContext);
         $messages = $this->promptComposer->compose($history, $currentMessage->content, $context);
 
         return $this->runtime->stream($messages);

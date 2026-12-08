@@ -4,6 +4,7 @@ namespace App\Ai\Core\Gateway;
 
 use App\Ai\Core\Http\AiApiResponse;
 use App\Ai\Core\Http\SseEmitter;
+use App\Ai\Core\Gateway\RequestCancellationRegistry;
 use App\Ai\Core\Orchestration\Orchestrator;
 use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use App\Models\AiConversation;
@@ -21,6 +22,7 @@ class ChatGateway
 {
     public function __construct(
         private readonly RuntimeConcurrencyGate $concurrencyGate,
+        private readonly RequestCancellationRegistry $cancellations,
         private readonly Orchestrator $orchestrator,
     ) {}
 
@@ -174,7 +176,7 @@ class ChatGateway
             ];
 
             foreach ($this->orchestrator->stream($conversation, $userMessage, $trustedContext) as $delta) {
-                if (connection_aborted()) {
+                if (connection_aborted() || $this->cancellations->isRequested($requestId)) {
                     $this->completeAsCancelled($request, $assistantMessage, $answer);
 
                     return;
@@ -191,6 +193,12 @@ class ChatGateway
                     'message_id' => $assistantMessage->getKey(),
                     'delta' => $delta,
                 ]);
+            }
+
+            if ($this->cancellations->isRequested($requestId) || connection_aborted()) {
+                $this->completeAsCancelled($request, $assistantMessage, $answer);
+
+                return;
             }
 
             if ($answer === '') {
@@ -240,6 +248,8 @@ class ChatGateway
                 'code' => 'generation_failed',
                 'message' => 'تولید پاسخ با خطا روبه‌رو شد. وضعیت درخواست برای پیگیری ذخیره شده است.',
             ]);
+        } finally {
+            $this->cancellations->forget($requestId);
         }
     }
 

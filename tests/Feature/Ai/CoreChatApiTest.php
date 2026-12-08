@@ -135,6 +135,27 @@ class CoreChatApiTest extends TestCase
         ]);
     }
 
+    public function test_processing_request_can_be_cancelled_by_its_owner(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $request = AiRequest::query()->create([
+            'conversation_id' => AiConversation::query()->create([
+                'user_id' => $user->getKey(),
+                'scope' => 'private',
+            ])->getKey(),
+            'user_id' => $user->getKey(),
+            'client_request_id' => (string) Str::uuid(),
+            'status' => 'processing',
+            'started_at' => now(),
+        ]);
+
+        $this->postJson('/api/ai/v1/requests/'.$request->getKey().'/cancel')
+            ->assertAccepted()
+            ->assertJsonPath('data.cancellation_requested', true);
+    }
+
     public function test_client_request_id_is_required_and_must_be_a_uuid(): void
     {
         $user = User::factory()->create();

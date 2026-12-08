@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Ai\Core;
 
+use App\Ai\Core\Gateway\RequestCancellationRegistry;
 use App\Ai\Core\Http\AiApiResponse;
 use App\Http\Controllers\Controller;
 use App\Models\AiRequest;
@@ -10,6 +11,8 @@ use Illuminate\Http\Request;
 
 class AiRequestController extends Controller
 {
+    public function __construct(private readonly RequestCancellationRegistry $cancellations) {}
+
     public function show(Request $request, string $requestId): JsonResponse
     {
         $record = AiRequest::query()
@@ -32,15 +35,52 @@ class AiRequestController extends Controller
                 ->where('role', 'assistant')
                 ->where('status', 'processing')
                 ->update(['status' => 'expired']);
+
+            $this->cancellations->forget($requestId);
         }
+
+        $record->refresh();
 
         return AiApiResponse::success($request, [
             'request_id' => (string) $record->getKey(),
             'conversation_id' => $record->conversation_id,
-            'status' => $record->fresh()->status,
-            'failure_code' => $record->fresh()->failure_code,
+            'status' => $record->status,
+            'failure_code' => $record->failure_code,
             'started_at' => $record->started_at?->toISOString(),
-            'completed_at' => $record->fresh()->completed_at?->toISOString(),
+            'completed_at' => $record->completed_at?->toISOString(),
         ]);
+    }
+
+    public function cancel(Request $request, string $requestId): JsonResponse
+    {
+        $record = AiRequest::query()
+            ->whereKey($requestId)
+            ->where('user_id', $request->user()->getKey())
+            ->firstOrFail();
+
+        if ($record->status === 'cancelled') {
+            return AiApiResponse::success($request, [
+                'request_id' => (string) $record->getKey(),
+                'status' => 'cancelled',
+                'cancellation_requested' => false,
+            ]);
+        }
+
+        if ($record->status !== 'processing') {
+            return AiApiResponse::failure(
+                $request,
+                'request_not_cancellable',
+                'این درخواست دیگر در حال پردازش نیست.',
+                409,
+            );
+        }
+
+        $this->cancellations->request($requestId);
+
+        return AiApiResponse::success($request, [
+            'request_id' => $requestId,
+            'status' => 'processing',
+            'cancellation_requested' => true,
+        ], 202);
     }
 }

@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers\Ai\Core;
 
-use App\Ai\Contracts\AiContextProvider;
-use App\Ai\Contracts\AiToolProvider;
-use App\Ai\Contracts\AiVoiceProvider;
+use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Ai\Core\Http\AiApiResponse;
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Http\Controllers\Controller;
@@ -19,6 +17,7 @@ class AiBootstrapController extends Controller
     public function __invoke(
         Request $request,
         LocalModelRuntime $runtime,
+        AiExtensionRegistry $extensions,
         CurrentTenant $tenant,
         CurrentWorkspace $workspace,
     ): JsonResponse {
@@ -27,6 +26,8 @@ class AiBootstrapController extends Controller
         } catch (Throwable) {
             $runtimeHealth = ['status' => 'unavailable'];
         }
+
+        $extensionCounts = $extensions->counts();
 
         return AiApiResponse::success($request, [
             'protocol_version' => '1',
@@ -41,9 +42,9 @@ class AiBootstrapController extends Controller
                 'chat' => true,
                 'streaming' => true,
                 'conversation_scopes' => ['private', 'workspace'],
-                'context_extensions' => $this->taggedCount('lenya.ai.context-providers', AiContextProvider::class),
-                'tool_extensions' => $this->taggedCount('lenya.ai.tool-providers', AiToolProvider::class),
-                'voice_extensions' => $this->taggedCount('lenya.ai.voice-providers', AiVoiceProvider::class),
+                'context_extensions' => $extensionCounts['context'],
+                'tool_extensions' => $extensionCounts['tools'],
+                'voice_extensions' => $extensionCounts['voice'],
             ],
             'stream_events' => [
                 'message.started',
@@ -59,16 +60,5 @@ class AiBootstrapController extends Controller
                 'max_concurrent_requests' => (int) config('ai.concurrency.max_requests', 200),
             ],
         ]);
-    }
-
-    private function taggedCount(string $tag, string $contract): int
-    {
-        try {
-            return collect(app()->tagged($tag))
-                ->filter(fn ($provider): bool => $provider instanceof $contract)
-                ->count();
-        } catch (Throwable) {
-            return 0;
-        }
     }
 }
