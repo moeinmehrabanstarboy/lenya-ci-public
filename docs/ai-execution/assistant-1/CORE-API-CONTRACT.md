@@ -90,6 +90,7 @@ Keys are unique across providers and match `[A-Za-z][A-Za-z0-9._-]{0,127}`. The 
 | `AI_RUNTIME_ALLOWED_HOSTS` | empty | Comma-separated exact internal DNS hostnames allowed for the runtime, e.g. `ollama` |
 | `AI_MAX_RESPONSE_CHARS` | `60000` | Hard UTF-8 character limit for generated response text |
 | `AI_MAX_TOOL_PREVIEW_CHARS` | `20000` | Maximum JSON byte size of a stored tool preview |
+| `AI_MAX_TOOL_ARGUMENTS_CHARS` | `12000` | Maximum JSON byte size of model-supplied tool arguments |
 | `AI_RUNTIME_CONNECT_TIMEOUT` | `3` | Connection timeout in seconds |
 | `AI_RUNTIME_TIMEOUT` | `60` | Request timeout in seconds |
 | `AI_RUNTIME_MAX_TOKENS` | `1024` | Output token cap |
