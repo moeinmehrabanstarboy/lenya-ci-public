@@ -83,7 +83,6 @@ class CoreChatApiTest extends TestCase
         $second->assertOk();
         $this->assertStringContainsString('replayed', $second->streamedContent());
         $this->assertSame(1, $runtime->calls);
-        $this->assertSame('application/json', 'application/json');
         $this->assertSame(1, AiRequest::query()->count());
         $this->assertDatabaseHas('ai_messages', [
             'conversation_id' => $conversation->getKey(),
