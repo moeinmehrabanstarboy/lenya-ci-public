@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Ai\Core;
 
 use App\Ai\Core\Extensions\AiExtensionRegistry;
+use App\Ai\Core\Gateway\ConversationAccess;
 use App\Ai\Core\Http\AiApiResponse;
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Http\Controllers\Controller;
@@ -20,6 +21,7 @@ class AiBootstrapController extends Controller
         AiExtensionRegistry $extensions,
         CurrentTenant $tenant,
         CurrentWorkspace $workspace,
+        ConversationAccess $access,
     ): JsonResponse {
         try {
             $runtimeHealth = $runtime->health();
@@ -28,6 +30,7 @@ class AiBootstrapController extends Controller
         }
 
         $extensionCounts = $extensions->counts();
+        $activeWorkspace = $access->currentWorkspaceFor($request->user());
 
         return AiApiResponse::success($request, [
             'protocol_version' => '1',
@@ -35,7 +38,7 @@ class AiBootstrapController extends Controller
             'direction' => 'rtl',
             'current_context' => [
                 'tenant_active' => $tenant->id() !== null,
-                'workspace_active' => $workspace->id() !== null,
+                'workspace_active' => $activeWorkspace !== null,
             ],
             'runtime' => $runtimeHealth,
             'capabilities' => [
@@ -55,7 +58,7 @@ class AiBootstrapController extends Controller
                     $extensions->toolDefinitions([
                         'user_id' => (int) $request->user()->getKey(),
                         'tenant_id' => $tenant->id(),
-                        'workspace_id' => $workspace->id(),
+                        'workspace_id' => $activeWorkspace?->getKey(),
                     ]),
                 ),
             ],
