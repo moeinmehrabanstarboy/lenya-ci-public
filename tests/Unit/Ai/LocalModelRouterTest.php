@@ -67,8 +67,10 @@ class LocalModelRouterTest extends TestCase
         $this->assertCount(1, $chunks);
         $this->assertSame('پاسخ از Replica دوم', $chunks[0]->text);
         Http::assertSentCount(2);
-        Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://ollama-primary:11434/api/chat');
-        Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://ollama-secondary:11434/api/chat');
+        Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://ollama-primary:11434/api/chat'
+        );
+        Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://ollama-secondary:11434/api/chat'
+        );
     }
 
     public function test_router_does_not_restart_on_another_replica_after_partial_output(): void
@@ -160,8 +162,7 @@ class LocalModelRouterTest extends TestCase
         $this->assertSame('پاسخ Replica اول', $first[0]->text);
         $this->assertSame('پاسخ Replica دوم', $second[0]->text);
         Http::assertSentCount(2);
-        Http::assertSent(static fn (Request $request): bool =>
-            $request->url() === 'http://ollama-primary:11434/api/chat'
+        Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://ollama-primary:11434/api/chat'
         );
         Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://ollama-secondary:11434/api/chat'
         );
