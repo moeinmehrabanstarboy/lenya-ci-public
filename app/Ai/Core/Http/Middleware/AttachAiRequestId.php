@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Ai\Core\Http\Middleware;
+namespace App\\Ai\\Core\\Http\\Middleware;
 
 use Closure;
-use Illuminate\Http\Request;
-use Illuminate\Support\Str;
-use Symfony\Component\HttpFoundation\Response;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Str;
+use Symfony\\Component\\HttpFoundation\\Response;
 
 class AttachAiRequestId
 {
@@ -15,7 +15,7 @@ class AttachAiRequestId
         $request->attributes->set('ai_request_id', $requestId);
 
         $response = $next($request);
-        $response->headers->set('X-Request-Id', $requestId);
+        $response->headers->set('X-Correlation-Id', $requestId);
 
         return $response;
     }
