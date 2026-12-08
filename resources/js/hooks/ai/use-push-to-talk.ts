@@ -183,6 +183,12 @@ export function usePushToTalk(onTranscript: (transcript: string) => void) {
             }
         } catch (reason) {
             releaseMedia();
+
+            if (releaseRequestedRef.current || cancelRequestedRef.current) {
+                updateStatus('idle');
+                return;
+            }
+
             updateStatus('error');
             setError(
                 reason instanceof DOMException &&

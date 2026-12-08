@@ -93,7 +93,7 @@ class LocalVoiceProviderTest extends TestCase
         );
     }
 
-    public function test_local_tts_rejects_non_audio_response(): void
+    public function test_local_tts_rejects_non_wav_audio_response(): void
     {
         config([
             'ai_voice.tts_endpoint' => 'http://127.0.0.1:8002/v1/audio/speech',
@@ -101,9 +101,28 @@ class LocalVoiceProviderTest extends TestCase
 
         Http::fake([
             'http://127.0.0.1:8002/*' => Http::response(
-                ['text' => 'not audio'],
+                'audio-content',
                 200,
-                ['Content-Type' => 'application/json'],
+                ['Content-Type' => 'audio/mpeg'],
+            ),
+        ]);
+
+        $this->expectException(RuntimeException::class);
+
+        (new LocalVoiceProvider())->synthesize('سلام');
+    }
+
+    public function test_local_voice_redirects_are_not_followed(): void
+    {
+        config([
+            'ai_voice.tts_endpoint' => 'http://127.0.0.1:8002/v1/audio/speech',
+        ]);
+
+        Http::fake([
+            'http://127.0.0.1:8002/*' => Http::response(
+                '',
+                302,
+                ['Location' => 'https://voice.example.com/redirect'],
             ),
         ]);
 

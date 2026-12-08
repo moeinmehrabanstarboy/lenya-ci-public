@@ -425,6 +425,7 @@ void test('Voice backend is local-only, bounded and does not retain uploaded aud
     assert.ok(provider.includes("withOptions(['allow_redirects' => false])"));
     assert.ok(provider.includes('Only a private local voice endpoint is allowed.'));
     assert.ok(provider.includes('isLocalHost'));
+    assert.ok(provider.includes("str_starts_with($contentType, 'audio/wav')"));
     assert.ok(controller.includes("'max:'.(int) config('ai_voice.max_audio_kilobytes'"));
     assert.ok(controller.includes("'Cache-Control' => 'private, no-store, max-age=0'"));
     assert.ok(controller.includes("'audio_retained' => false"));

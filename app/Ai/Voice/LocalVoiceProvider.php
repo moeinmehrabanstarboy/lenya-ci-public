@@ -85,8 +85,11 @@ final class LocalVoiceProvider implements AiVoiceProvider
 
         $contentType = strtolower((string) $response->header('Content-Type'));
 
-        if (! str_starts_with($contentType, 'audio/')) {
-            throw new RuntimeException('The local TTS service returned an unsupported media type.');
+        if (
+            ! str_starts_with($contentType, 'audio/wav')
+            && ! str_starts_with($contentType, 'audio/x-wav')
+        ) {
+            throw new RuntimeException('The local TTS service must return WAV audio.');
         }
 
         $audio = $response->body();
