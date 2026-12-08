@@ -78,6 +78,20 @@ class KnowledgeLifecycleTest extends TestCase
         app(KnowledgeSourceManager::class)->ingest($owner, $file, null, true);
     }
 
+    public function test_large_valid_utf8_text_is_ingested_within_the_five_megabyte_limit(): void
+    {
+        [$owner] = $this->createWorkspaceContext();
+        Storage::fake('local');
+        $content = str_repeat("warehouse delivery record, item quantity, approved receipt.\n", 30000);
+        $file = UploadedFile::fake()->createWithContent('large-operations.txt', $content);
+
+        $source = app(KnowledgeSourceManager::class)->ingest($owner, $file, 'Large operations document', true);
+
+        $this->assertSame('ready', $source->status);
+        $this->assertGreaterThan(1, (int) $source->metadata['chunk_count']);
+        $this->assertLessThanOrEqual(1400, (int) $source->metadata['chunk_count']);
+    }
+
     public function test_invalid_non_utf8_text_is_rejected(): void
     {
         [$owner] = $this->createWorkspaceContext();

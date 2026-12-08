@@ -60,6 +60,14 @@ class MemoryIsolationTest extends TestCase
         $this->assertCount(1, $memories->list($owner, 'workspace')['items']);
     }
 
+    public function test_unknown_scope_is_rejected_by_the_service_boundary(): void
+    {
+        [$owner] = $this->createWorkspaceContext();
+
+        $this->expectException(ValidationException::class);
+        app(MemoryService::class)->list($owner, 'tenant');
+    }
+
     public function test_memory_write_requires_explicit_consent(): void
     {
         [$owner] = $this->createWorkspaceContext();

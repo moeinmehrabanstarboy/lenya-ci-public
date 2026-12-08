@@ -31,7 +31,7 @@
 - POST /api/ai/v1/knowledge/sources با multipart file، consent و title اختیاری
 - DELETE /api/ai/v1/knowledge/sources/{id}
 
-فرمت قابل ارسال فقط TXT/MD/CSV متنی با UTF-8 معتبر (BOM اختیاری) و سقف فایل ۵ MB است؛ فایل Legacy با Encoding نامعتبر رد می‌شود. نمایش خطا باید برای فرمت/اندازه/MIME نامعتبر روشن باشد. وضعیت‌های منبع: pending، processing، ready، deleting، deleted. UI نباید فایل خام یا storage_path را مستقیماً دریافت کند.
+فرمت قابل ارسال فقط TXT/MD/CSV متنی با UTF-8 معتبر (BOM اختیاری) و سقف فایل ۵ MB است؛ فایل Legacy با Encoding نامعتبر رد می‌شود. پردازش هر فایل حداکثر ۱۴۰۰ Chunk با اندازه ۴۰۹۶ نویسه و هم‌پوشانی ۲۵۶ نویسه تولید می‌کند. نمایش خطا باید برای فرمت/اندازه/MIME نامعتبر روشن باشد. وضعیت‌های منبع: pending، processing، ready، deleting، deleted. UI نباید فایل خام یا storage_path را مستقیماً دریافت کند.
 
 ## جست‌وجو و Citation
 
@@ -49,7 +49,9 @@ Snippet را به‌عنوان متن عادی غیرقابل‌اعتماد ر�
 
 GET /api/ai/v1/navigation/targets فهرست Targetهای مجاز کاربر جاری را می‌دهد. UI فقط Target برگشتی را نمایش می‌دهد. URL دلخواه ساخته‌شده توسط مدل، query string آزاد یا لینک خارجی را به‌عنوان Navigation داخلی اجرا نکنید.
 
-Registry علاوه بر داشبورد و امور مالی، Targetهای فروشگاه و کاتالوگ، عملیات/انبار، رستوران، مرکز بازی، هتل/اقامتگاه، تولید/کارخانه، پروژه‌ها، چک، صورتحساب مالیاتی و گزارش‌های مجاز را نیز براساس Permission کاربر فهرست می‌کند.\n\nهر Target شامل key، label، route_name، url نسبی، scope و required_permission است. route_name/parameters برای نمایش/دیباگ قرارداد هستند؛ Permission در Backend همچنان مرجع نهایی است.
+Registry علاوه بر داشبورد و امور مالی، Targetهای فروشگاه و کاتالوگ، عملیات/انبار، رستوران، مرکز بازی، هتل/اقامتگاه، تولید/کارخانه، پروژه‌ها، چک، صورتحساب مالیاتی و گزارش‌های مجاز را نیز براساس Permission کاربر فهرست می‌کند.
+
+هر Target شامل key، label، route_name، url نسبی، scope و required_permission است. route_name/parameters برای نمایش/دیباگ قرارداد هستند؛ Permission در Backend همچنان مرجع نهایی است.
 
 ## خطاها
 

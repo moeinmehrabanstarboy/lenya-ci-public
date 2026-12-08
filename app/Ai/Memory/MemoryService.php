@@ -24,6 +24,7 @@ final class MemoryService
     /** @return array{scope: string, items: array<int, array<string, mixed>>} */
     public function list(User $user, string $scope): array
     {
+        $this->assertScope($scope);
         $workspace = $this->access->assertCanView($user);
         $query = $scope === 'private'
             ? AiPrivateMemory::query()
@@ -51,6 +52,7 @@ final class MemoryService
      */
     public function create(User $user, string $scope, array $data): array
     {
+        $this->assertScope($scope);
         $this->assertConsent($data);
         $workspace = $this->access->assertCanView($user);
         $attributes = $this->sharedAttributes($data, $scope);
@@ -79,6 +81,7 @@ final class MemoryService
      */
     public function update(User $user, int $memoryId, string $scope, array $data): array
     {
+        $this->assertScope($scope);
         $this->assertConsent($data);
         $workspace = $this->access->assertCanView($user);
 
@@ -121,6 +124,7 @@ final class MemoryService
 
     public function delete(User $user, int $memoryId, string $scope): void
     {
+        $this->assertScope($scope);
         $workspace = $this->access->assertCanView($user);
 
         if ($scope === 'private') {
@@ -146,6 +150,15 @@ final class MemoryService
         throw ValidationException::withMessages([
             'scope' => 'Memory scope must be private or workspace.',
         ]);
+    }
+
+    private function assertScope(string $scope): void
+    {
+        if (! in_array($scope, ['private', 'workspace'], true)) {
+            throw ValidationException::withMessages([
+                'scope' => 'Memory scope must be private or workspace.',
+            ]);
+        }
     }
 
     /** @param array<string, mixed> $data */

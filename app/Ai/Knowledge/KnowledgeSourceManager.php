@@ -19,11 +19,11 @@ final class KnowledgeSourceManager
 {
     private const MAX_FILE_BYTES = 5_242_880;
 
-    private const CHUNK_CHARACTERS = 1600;
+    private const CHUNK_CHARACTERS = 4096;
 
-    private const CHUNK_OVERLAP = 160;
+    private const CHUNK_OVERLAP = 256;
 
-    private const MAX_CHUNKS = 1200;
+    private const MAX_CHUNKS = 1400;
 
     public function __construct(
         private readonly AiWorkspaceAccess $access,
@@ -105,7 +105,7 @@ final class KnowledgeSourceManager
                 }
 
                 foreach ($chunks as $index => $content) {
-                    $tokens = $this->search->tokens($content, 250);
+                    $tokens = $this->search->tokens($content, 500);
 
                     AiKnowledgeChunk::query()->create([
                         'tenant_id' => $tenantId,
