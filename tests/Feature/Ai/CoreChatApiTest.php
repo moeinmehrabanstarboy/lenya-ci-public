@@ -4,6 +4,7 @@ namespace Tests\Feature\Ai;
 
 use App\Ai\Core\Gateway\ConversationRuntimeGate;
 use App\Ai\Core\Gateway\RequestCancellationRegistry;
+use App\Ai\Core\Gateway\RuntimeConcurrencyGate;
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Ai\Core\Runtime\UnavailableRuntime;
