@@ -12,7 +12,7 @@ use Throwable;
 class AiExtensionRegistry
 {
     /** @param array<string, mixed> $trustedContext
-     *  @return array<string, array<string, mixed>>
+     * @return array<string, array<string, mixed>>
      */
     public function context(array $trustedContext): array
     {
@@ -69,7 +69,7 @@ class AiExtensionRegistry
     /**
      * The returned shape is the stable cross-assistant tool definition contract.
      *
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $trustedContext
      * @return array<int, array{key: string, description: string, parameters: array<string, mixed>, requires_approval: bool}>
      */
     public function toolDefinitions(array $trustedContext): array
@@ -139,8 +139,8 @@ class AiExtensionRegistry
     /**
      * Invokes exactly one registered provider's read-only preview method.
      *
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
