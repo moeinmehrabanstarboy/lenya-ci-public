@@ -3,12 +3,14 @@
 namespace App\Ai\Actions;
 
 use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
+use App\Ai\Actions\Exceptions\ToolSchemaValidationException;
 use App\Ai\Contracts\AiToolProvider;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use InvalidArgumentException;
 use LogicException;
+use Illuminate\Validation\ValidationException;
 
 final class ToolRegistry
 {
@@ -81,7 +83,7 @@ final class ToolRegistry
 
         $definition = $entry['definition'];
         $this->permissionGuard->assertCanUse($definition, $trustedContext);
-        $this->validator->assertValid($definition['input_schema'], $arguments, 'arguments');
+        $this->assertInputValid($definition['input_schema'], $arguments, 'arguments');
 
         $result = $entry['provider']->preview($toolKey, $arguments, $trustedContext);
         $this->validator->assertValid($definition['output_schema'], $result, 'output');
@@ -110,7 +112,7 @@ final class ToolRegistry
             throw new AuthorizationException('This tool is not enabled for approved execution.');
         }
 
-        $this->validator->assertValid($definition['input_schema'], $arguments, 'arguments');
+        $this->assertInputValid($definition['input_schema'], $arguments, 'arguments');
 
         $result = $entry['provider']->execute($toolKey, $arguments, $trustedContext);
         $this->validator->assertValid($definition['output_schema'], $result, 'output');
@@ -150,6 +152,18 @@ final class ToolRegistry
         }
 
         return $this->registered = $registered;
+    }
+
+    /** @param array<string, mixed> $schema
+     *  @param array<string, mixed> $value
+     */
+    private function assertInputValid(array $schema, array $value, string $path): void
+    {
+        try {
+            $this->validator->assertValid($schema, $value, $path);
+        } catch (ToolSchemaValidationException $exception) {
+            throw ValidationException::withMessages($exception->errors());
+        }
     }
 
     /** @param array<string, mixed> $definition */

@@ -3,6 +3,7 @@
 namespace App\Ai\Forms;
 
 use App\Ai\Actions\ActionLifecycleService;
+use App\Ai\Actions\Exceptions\ToolSchemaValidationException;
 use App\Ai\Actions\Models\AiActionRun;
 use App\Ai\Actions\ToolRegistry;
 use App\Ai\Forms\Models\AiFormDraft;
@@ -296,11 +297,15 @@ final class FormDraftService
                 continue;
             }
 
-            $this->validator->assertValid(
-                $properties[$key],
-                $value,
-                'fields.'.$key,
-            );
+            try {
+                $this->validator->assertValid(
+                    $properties[$key],
+                    $value,
+                    'fields.'.$key,
+                );
+            } catch (ToolSchemaValidationException $exception) {
+                throw ValidationException::withMessages($exception->errors());
+            }
         }
     }
 

@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Ai\Actions;
 
 use App\Ai\Actions\ActionsContextFactory;
+use App\Ai\Actions\Http\ActionApiResponse;
 use App\Ai\Actions\Models\AiActionRun;
+use App\Ai\Actions\ToolRegistry;
 use App\Ai\Forms\FormDraftService;
 use App\Ai\Forms\FormRegistry;
 use App\Ai\Forms\Models\AiFormDraft;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 final class FormController
 {
@@ -31,11 +34,11 @@ final class FormController
         string $formKey,
         ActionsContextFactory $contextFactory,
         FormRegistry $forms,
+        ToolRegistry $tools,
     ): JsonResponse {
         $context = $contextFactory->fromRequest($request);
         $form = $forms->definition($formKey);
-
-        app(\App\Ai\Actions\ToolRegistry::class)->assertCanUse($form['tool_key'], $context);
+        $tools->assertCanUse($form['tool_key'], $context);
 
         return response()->json([
             'data' => $form,
@@ -50,23 +53,27 @@ final class FormController
         ActionsContextFactory $contextFactory,
         FormDraftService $drafts,
     ): JsonResponse {
-        $validated = $request->validate([
-            'idempotency_key' => ['required', 'string', 'min:16', 'max:128'],
-            'fields' => ['sometimes', 'array'],
-        ]);
-        $context = $contextFactory->fromRequest($request);
-        $draft = $drafts->create(
-            $formKey,
-            $validated['fields'] ?? [],
-            $validated['idempotency_key'],
-            $context,
-        );
+        try {
+            $validated = $request->validate([
+                'idempotency_key' => ['required', 'string', 'min:16', 'max:128'],
+                'fields' => ['sometimes', 'array'],
+            ]);
+            $context = $contextFactory->fromRequest($request);
+            $draft = $drafts->create(
+                $formKey,
+                $validated['fields'] ?? [],
+                $validated['idempotency_key'],
+                $context,
+            );
 
-        return response()->json([
-            'data' => $this->draftPayload($draft, $drafts, $context),
-            'meta' => ['request_id' => $context['request_id']],
-            'errors' => [],
-        ], 201);
+            return response()->json([
+                'data' => $this->draftPayload($draft, $drafts, $context),
+                'meta' => ['request_id' => $context['request_id']],
+                'errors' => [],
+            ], 201);
+        } catch (ValidationException $exception) {
+            return ActionApiResponse::validation($request, $exception);
+        }
     }
 
     public function updateDraft(
@@ -75,17 +82,21 @@ final class FormController
         ActionsContextFactory $contextFactory,
         FormDraftService $drafts,
     ): JsonResponse {
-        $validated = $request->validate([
-            'fields' => ['required', 'array'],
-        ]);
-        $context = $contextFactory->fromRequest($request);
-        $updated = $drafts->update($draft, $validated['fields'], $context);
+        try {
+            $validated = $request->validate([
+                'fields' => ['required', 'array'],
+            ]);
+            $context = $contextFactory->fromRequest($request);
+            $updated = $drafts->update($draft, $validated['fields'], $context);
 
-        return response()->json([
-            'data' => $this->draftPayload($updated, $drafts, $context),
-            'meta' => ['request_id' => $context['request_id']],
-            'errors' => [],
-        ]);
+            return response()->json([
+                'data' => $this->draftPayload($updated, $drafts, $context),
+                'meta' => ['request_id' => $context['request_id']],
+                'errors' => [],
+            ]);
+        } catch (ValidationException $exception) {
+            return ActionApiResponse::validation($request, $exception);
+        }
     }
 
     public function previewDraft(
@@ -94,17 +105,21 @@ final class FormController
         ActionsContextFactory $contextFactory,
         FormDraftService $drafts,
     ): JsonResponse {
-        $context = $contextFactory->fromRequest($request);
-        $result = $drafts->preview($draft, $context);
+        try {
+            $context = $contextFactory->fromRequest($request);
+            $result = $drafts->preview($draft, $context);
 
-        return response()->json([
-            'data' => [
-                'draft' => $this->draftPayload($result['draft'], $drafts, $context),
-                'action' => $this->actionPayload($result['action']),
-            ],
-            'meta' => ['request_id' => $context['request_id']],
-            'errors' => [],
-        ]);
+            return response()->json([
+                'data' => [
+                    'draft' => $this->draftPayload($result['draft'], $drafts, $context),
+                    'action' => $this->actionPayload($result['action']),
+                ],
+                'meta' => ['request_id' => $context['request_id']],
+                'errors' => [],
+            ]);
+        } catch (ValidationException $exception) {
+            return ActionApiResponse::validation($request, $exception);
+        }
     }
 
     /** @return array<string, mixed> */

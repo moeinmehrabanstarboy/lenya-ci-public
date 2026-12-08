@@ -13,6 +13,8 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -199,14 +201,28 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
         $this->assertCurrentWorkspace($workspace);
 
-        $branch = $this->createBranch->execute(
-            $workspace,
-            $actor,
-            array_filter(
-                $arguments,
-                static fn (mixed $value): bool => $value !== null,
-            ),
-        );
+        if (! $workspace->isBusiness()) {
+            throw ValidationException::withMessages([
+                'workspace' => 'ایجاد شعبه فقط در فضای کاری تجاری مجاز است.',
+            ]);
+        }
+
+        if ($workspace->isArchived()) {
+            throw (new ModelNotFoundException())->setModel(Workspace::class, [$workspace->getKey()]);
+        }
+
+        try {
+            $branch = $this->createBranch->execute(
+                $workspace,
+                $actor,
+                array_filter(
+                    $arguments,
+                    static fn (mixed $value): bool => $value !== null,
+                ),
+            );
+        } catch (HttpExceptionInterface $exception) {
+            $this->translateHttpException($exception);
+        }
 
         if ((int) $branch->tenant_id !== (int) $tenant->getKey()
             || (int) $branch->workspace_id !== (int) $workspace->getKey()) {
@@ -262,13 +278,27 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     {
         [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
         $this->assertCurrentWorkspace($workspace);
-        $this->workspaceAuthorization->assertCanManage(
-            $workspace,
-            $tenant,
-            $actor,
-            true,
-            'branches.manage',
-        );
+        if (! $workspace->isBusiness()) {
+            throw ValidationException::withMessages([
+                'workspace' => 'ایجاد شعبه فقط در فضای کاری تجاری مجاز است.',
+            ]);
+        }
+
+        if ($workspace->isArchived()) {
+            throw (new ModelNotFoundException())->setModel(Workspace::class, [$workspace->getKey()]);
+        }
+
+        try {
+            $this->workspaceAuthorization->assertCanManage(
+                $workspace,
+                $tenant,
+                $actor,
+                true,
+                'branches.manage',
+            );
+        } catch (HttpExceptionInterface $exception) {
+            $this->translateHttpException($exception);
+        }
 
         $organization = $workspace->organization()->first();
 
@@ -363,5 +393,17 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             || $this->currentTenant->id() !== (int) $workspace->tenant_id) {
             throw new AuthorizationException('The active tenant or workspace context is invalid.');
         }
+    }
+
+    private function translateHttpException(HttpExceptionInterface $exception): never
+    {
+        match ($exception->getStatusCode()) {
+            403 => throw new AuthorizationException('The user is not authorized for this workspace operation.'),
+            404 => throw (new ModelNotFoundException())->setModel(Workspace::class),
+            422 => throw ValidationException::withMessages([
+                'workspace' => 'فضای کاری برای این عملیات در وضعیت مجاز قرار ندارد.',
+            ]),
+            default => throw $exception,
+        };
     }
 }
