@@ -40,12 +40,22 @@ class AiMessageController extends Controller
 
         $record = $this->access->findFor($request->user(), $conversation);
         $validated = $validator->validated();
+        $content = trim($validated['content']);
+
+        if ($content === '') {
+            return AiApiResponse::failure(
+                $request,
+                'message_empty',
+                'متن پیام نمی‌تواند خالی باشد.',
+                422,
+            );
+        }
 
         return $this->gateway->stream(
             $request,
             $request->user(),
             $record,
-            $validated['content'],
+            $content,
             $validated['client_request_id'],
         );
     }
