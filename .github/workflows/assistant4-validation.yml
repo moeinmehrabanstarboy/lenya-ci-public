@@ -1,0 +1,78 @@
+name: assistant-4-validation
+
+on:
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'app/Ai/Voice/**'
+      - 'app/Http/Controllers/Ai/Voice/**'
+      - 'config/ai_voice.php'
+      - 'resources/js/app.tsx'
+      - 'resources/js/components/ai/**'
+      - 'resources/js/hooks/ai/**'
+      - 'resources/js/lib/ai/**'
+      - 'resources/js/pages/ai/**'
+      - 'routes/ai/ui.php'
+      - 'routes/ai/voice.php'
+      - 'tests/Frontend/Assistant4/**'
+      - 'tests/Unit/Ai/Voice/**'
+      - 'docs/ai-execution/assistant-4/**'
+      - '.github/workflows/assistant4-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assistant-4-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ai-ui-voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout assistant branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          composer install --no-interaction --prefer-dist
+          npm ci
+
+      - name: Prepare Laravel environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Generate Wayfinder definitions
+        run: php artisan wayfinder:generate --with-form
+
+      - name: Run local voice provider unit tests
+        run: php artisan test tests/Unit/Ai/Voice/LocalVoiceProviderTest.php
+
+      - name: Run Assistant 4 frontend contracts
+        run: node --test tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
+
+      - name: Run repository static quality checks
+        run: composer ci:check:static
+
+      - name: Build frontend
+        run: npm run build
