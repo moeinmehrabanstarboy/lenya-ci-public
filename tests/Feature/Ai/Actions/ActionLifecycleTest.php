@@ -116,6 +116,40 @@ class ActionLifecycleTest extends TestCase
         }
     }
 
+
+    public function test_snapshot_hash_is_bound_to_the_unique_action_identity(): void
+    {
+        [, , , $context] = $this->createBusinessContext();
+        $actions = app(ActionLifecycleService::class);
+        $arguments = ['name' => 'شعبه یکسان', 'code' => 'AI-SNAPSHOT-BIND'];
+
+        $first = $actions->createPreview(
+            'workspace.branch.create',
+            $arguments,
+            'snapshot-action-binding-0001',
+            $context,
+        );
+        $second = $actions->createPreview(
+            'workspace.branch.create',
+            $arguments,
+            'snapshot-action-binding-0002',
+            $context,
+        );
+
+        $this->assertNotSame($first->public_id, $second->public_id);
+        $this->assertNotSame($first->snapshot_hash, $second->snapshot_hash);
+
+        try {
+            $actions->approve($second->public_id, $first->snapshot_hash, $context);
+            $this->fail('A snapshot from another action must not approve this action.');
+        } catch (ValidationException) {
+            $this->assertSame('pending_approval', $actions->find($second->public_id, $context)->status);
+        }
+
+        $approved = $actions->approve($second->public_id, $second->snapshot_hash, $context);
+        $this->assertSame('approved', $approved->status);
+    }
+
     public function test_another_user_cannot_read_an_action_created_by_a_different_user(): void
     {
         [, $tenant, $workspace, $context] = $this->createBusinessContext();

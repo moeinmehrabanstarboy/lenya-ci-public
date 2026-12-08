@@ -76,8 +76,10 @@ final class ActionLifecycleService
             return $existing;
         }
 
+        $publicId = (string) Str::uuid();
         $preview = $this->tools->preview($toolKey, $arguments, $trustedContext);
         $snapshotHash = $this->snapshotHash(
+            $publicId,
             $toolKey,
             (string) $definition['version'],
             $arguments,
@@ -99,10 +101,11 @@ final class ActionLifecycleService
                 $arguments,
                 $preview,
                 $snapshotHash,
+                $publicId,
                 $trustedContext,
             ): AiActionRun {
                 $action = AiActionRun::query()->create([
-                    'public_id' => (string) Str::uuid(),
+                    'public_id' => $publicId,
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $workspace->getKey(),
                     'user_id' => $actor->getKey(),
@@ -267,6 +270,7 @@ final class ActionLifecycleService
                     false,
                 );
                 $freshSnapshotHash = $this->snapshotHash(
+                    (string) $action->public_id,
                     $action->tool_key,
                     (string) $definition['version'],
                     $action->arguments,
@@ -492,6 +496,7 @@ final class ActionLifecycleService
      * @param  array<string, mixed>  $preview
      */
     private function snapshotHash(
+        string $actionPublicId,
         string $toolKey,
         string $toolVersion,
         array $arguments,
@@ -501,6 +506,7 @@ final class ActionLifecycleService
         int $userId,
     ): string {
         return hash('sha256', $this->canonicalJson([
+            'action_public_id' => $actionPublicId,
             'tool_key' => $toolKey,
             'tool_version' => $toolVersion,
             'tenant_id' => $tenantId,
