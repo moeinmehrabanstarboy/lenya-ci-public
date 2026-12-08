@@ -3,6 +3,7 @@
 return [
     'history_messages' => (int) env('AI_HISTORY_MESSAGES', 20),
     'max_message_chars' => (int) env('AI_MAX_MESSAGE_CHARS', 12000),
+    'max_response_chars' => (int) env('AI_MAX_RESPONSE_CHARS', 60000),
 
     'rate_limit' => [
         'per_user_per_minute' => (int) env('AI_RATE_LIMIT_PER_USER', 30),
@@ -18,6 +19,10 @@ return [
     'runtime' => [
         'driver' => env('AI_RUNTIME_DRIVER', 'ollama'),
         'base_url' => env('AI_RUNTIME_BASE_URL', 'http://127.0.0.1:11434'),
+        'allowed_hosts' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('AI_RUNTIME_ALLOWED_HOSTS', '')),
+        ))),
         'model' => env('AI_RUNTIME_MODEL'),
         'connect_timeout' => (int) env('AI_RUNTIME_CONNECT_TIMEOUT', 3),
         'timeout' => (int) env('AI_RUNTIME_TIMEOUT', 60),
