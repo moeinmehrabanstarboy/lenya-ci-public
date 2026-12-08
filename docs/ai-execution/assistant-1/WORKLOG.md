@@ -100,3 +100,18 @@ Verification remains pending: no PHP/PHPUnit/Pint/analysis or real Runtime/load 
 - Security Audit remains skipped because PR #83 is Draft. The latest full-suite failure prevented the static-quality step from being reached, so the formatting corrections still need an independent green static check.
 - No production Ollama model, shared production cache, production topology or real 200-user benchmark has been validated in this GitHub-only environment. No claim of production capacity is made.
 - `development`, `main` and other assistant branches remain untouched; PR #83 has not been merged.
+
+
+## 2026-12-08 — RAG/Citation integration and independent validation
+
+- Closed the Assistant 3 handshake gap: Core now passes the persisted current message as `user_message` and the opaque persisted `conversation_id` to Context providers. The raw query is for retrieval only and is not copied into the model prompt.
+- Orchestrator now sends only provider-produced context to PromptComposer; authority-bearing Core context is kept server-side. Internal `source_id`, `chunk_id`, and Memory `conversation_id` are stripped from prompt context.
+- Workspace-only Knowledge results are converted to normalized Citation SSE events before model output. Private conversations do not emit Workspace RAG citations.
+- Citation display data is persisted in `AiMessage.metadata.citations`; original source/chunk provenance is retained in server-side `citation_provenance`, filtered from public history and SSE metadata. Citations are included in History and idempotent replay.
+- Added `FakeKnowledgeContextProvider` and end-to-end coverage for workspace RAG query propagation, private-scope isolation, prompt privacy, SSE citations, provenance persistence, history retrieval and idempotent replay.
+- Added `.github/workflows/assistant1-core-validation.yml` so AI Core tests and static/frontend checks run independently of unrelated full-suite failures.
+- Dedicated validation run `48087847778`: AI Core SQLite regression tests passed (CoreChatApiTest plus six Unit suites); static/frontend checks passed, including Pint on 48 PHP files and frontend changed-file formatting checks.
+- Full repository test workflow `48087847281` remains red: 729 tests, 5 errors, 15 failures, 13 skipped. All reported errors are in Project Accounting; failures are in Financial, Manufacturing and Operations. No AI Core failures were reported. These files remain outside Assistant 1 ownership and were not changed.
+- Non-Moadian SQLite validation `48087847302` passed. MySQL 8.4 run `48087847299` and Payment/Vandar run `48087847330` were still in progress at this checkpoint.
+- Security Audit is skipped while PR #83 is Draft. PR #83 remains Draft, mergeable but unstable; comparison is 236 commits ahead / 203 behind against `development`. No merge, rebase or force-push was performed.
+- Real Ollama model validation, shared production cache, production topology and actual 200-user load testing remain external-environment gates.
