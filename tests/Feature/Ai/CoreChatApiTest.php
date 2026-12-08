@@ -17,6 +17,23 @@ class CoreChatApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_runtime_health_is_ready_only_when_the_local_model_is_available(): void
+    {
+        $this->app->instance(LocalModelRuntime::class, new UnavailableRuntime);
+
+        $this->actingAs(User::factory()->create())
+            ->getJson('/api/ai/v1/runtime/health')
+            ->assertStatus(503)
+            ->assertJsonPath('data.ready', false)
+            ->assertJsonPath('data.runtime.status', 'unconfigured');
+
+        $this->app->instance(LocalModelRuntime::class, new FakeAiRuntime);
+
+        $this->getJson('/api/ai/v1/runtime/health')
+            ->assertOk()
+            ->assertJsonPath('data.ready', true);
+    }
+
     public function test_private_conversation_is_only_visible_to_its_owner(): void
     {
         $owner = User::factory()->create();
