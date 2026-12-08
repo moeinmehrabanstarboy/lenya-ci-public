@@ -78,6 +78,7 @@ return new class extends Migration {
                 }
             });
     }
+
     private function decryptIfEncrypted(string $value): ?string
     {
         try {
