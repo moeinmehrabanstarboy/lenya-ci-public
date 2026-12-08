@@ -3486,6 +3486,32 @@ final class ManufacturingService
         }
     }
 
+    private function calculateWipBalance(int $tenantId, int $workspaceId, int $orderId): string
+    {
+        $entries = DB::table('manufacturing_wip_entries')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('production_order_id', $orderId)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get(['entry_type', 'amount']);
+
+        $debitTotal = '0.0000';
+        $creditTotal = '0.0000';
+
+        foreach ($entries as $entry) {
+            $amount = Decimal::add('0.0000', (string) $entry->amount);
+
+            if ($entry->entry_type === 'debit') {
+                $debitTotal = Decimal::add($debitTotal, $amount);
+            } else {
+                $creditTotal = Decimal::add($creditTotal, $amount);
+            }
+        }
+
+        return Decimal::add($debitTotal, '-'.$creditTotal);
+    }
+
     public function transitionOrder(int $workspaceId, int $orderId, User $actor, string $action, array $data = []): void
     {
         DB::transaction(function () use ($workspaceId, $orderId, $actor, $action, $data): void {
@@ -3550,12 +3576,7 @@ final class ManufacturingService
             }
 
             if ($action === 'cancel') {
-                $wipBalance = (string) (DB::table('manufacturing_wip_entries')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('production_order_id', $orderId)
-                    ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
-                    ->value('balance') ?? '0.0000');
+                $wipBalance = (string) ($this->calculateWipBalance((int) $tenant->getKey(), (int) $workspace->getKey(), $orderId) ?? '0.0000');
                 if (Decimal::compare($wipBalance, '0') !== 0) {
                     throw ValidationException::withMessages(['wip' => 'سفارش دارای مانده WIP است؛ تا زمان ثبت خروجی یا سند اصلاح/برگشت مالی، لغو آن مجاز نیست.']);
                 }
@@ -3631,12 +3652,7 @@ final class ManufacturingService
                     throw ValidationException::withMessages(['materials' => 'برای تکمیل سفارش، مصرف تمام مواد موردنیاز باید ثبت شده باشد.']);
                 }
 
-                $wipBalance = (string) (DB::table('manufacturing_wip_entries')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('production_order_id', $orderId)
-                    ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
-                    ->value('balance') ?? '0.0000');
+                $wipBalance = (string) ($this->calculateWipBalance((int) $tenant->getKey(), (int) $workspace->getKey(), $orderId) ?? '0.0000');
                 if (Decimal::compare($wipBalance, '0') < 0) {
                     throw ValidationException::withMessages(['wip' => 'مانده منفی WIP قابل تسویه خودکار نیست؛ ابتدا مغایرت دفتر را بررسی کنید.']);
                 }
@@ -4158,11 +4174,7 @@ final class ManufacturingService
             }
 
             $remainingPlanned = Decimal::subtract((string) $order->planned_quantity, (string) $order->produced_quantity);
-            $wipBalance = DB::table('manufacturing_wip_entries')
-                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                ->where('production_order_id', $orderId)
-                ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
-                ->value('balance');
+            $wipBalance = $this->calculateWipBalance((int) $tenant->getKey(), (int) $workspace->getKey(), $orderId);
             $wipBalance = (string) ($wipBalance ?? '0.0000');
             if (Decimal::compare($wipBalance, '0') <= 0 || Decimal::compare($remainingPlanned, '0') <= 0) {
                 throw ValidationException::withMessages(['quantity' => 'برای رسید محصول، مانده بهای واقعی و مثبت در حساب WIP لازم است.']);
@@ -4839,12 +4851,7 @@ final class ManufacturingService
                     $reason,
                 );
             } elseif ($original->source_type === 'material_issue') {
-                $wipBalance = (string) (DB::table('manufacturing_wip_entries')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('production_order_id', $orderId)
-                    ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
-                    ->value('balance') ?? '0.0000');
+                $wipBalance = (string) ($this->calculateWipBalance((int) $tenant->getKey(), (int) $workspace->getKey(), $orderId) ?? '0.0000');
 
                 if (Decimal::compare($reversalAmount, $wipBalance) > 0) {
                     throw ValidationException::withMessages([
@@ -4862,12 +4869,7 @@ final class ManufacturingService
                     $reason,
                 );
             } else {
-                $wipBalance = (string) (DB::table('manufacturing_wip_entries')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('production_order_id', $orderId)
-                    ->selectRaw("SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE -amount END) as balance")
-                    ->value('balance') ?? '0.0000');
+                $wipBalance = (string) ($this->calculateWipBalance((int) $tenant->getKey(), (int) $workspace->getKey(), $orderId) ?? '0.0000');
 
                 if (Decimal::compare($reversalAmount, $wipBalance) > 0) {
                     throw ValidationException::withMessages([
