@@ -66,6 +66,10 @@ Route::middleware($dashboardMiddleware)
             ->whereNumber('entry')
             ->middleware('throttle:20,1')
             ->name('workspaces.payroll.time-entries.approve');
+        Route::post('/time-entries/{entry}/reject', [WorkspacePayrollTimeEntryController::class, 'reject'])
+            ->whereNumber('entry')
+            ->middleware('throttle:20,1')
+            ->name('workspaces.payroll.time-entries.reject');
 
         Route::post('/employees', [WorkspacePayrollController::class, 'storeEmployee'])
             ->middleware('throttle:20,1')
@@ -124,4 +128,9 @@ Route::middleware($dashboardMiddleware)
         Route::get('/slips/{slip}', [WorkspacePayrollController::class, 'showSlip'])
             ->whereNumber('slip')
             ->name('workspaces.payroll.slips.show');
+
+        Route::get('/slips/{slip}/calculation-snapshot', [WorkspacePayrollController::class, 'downloadCalculationSnapshot'])
+            ->whereNumber('slip')
+            ->middleware('throttle:10,1')
+            ->name('workspaces.payroll.slips.calculation-snapshot');
     });

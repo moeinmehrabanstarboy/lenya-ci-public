@@ -6,6 +6,7 @@ use App\Models\Concerns\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class PayrollSlip extends Model
 {
@@ -82,5 +83,10 @@ class PayrollSlip extends Model
     public function lines(): HasMany
     {
         return $this->hasMany(PayrollSlipLine::class, 'slip_id');
+    }
+
+    public function calculationSnapshot(): HasOne
+    {
+        return $this->hasOne(PayrollSlipCalculationSnapshot::class, 'slip_id');
     }
 }

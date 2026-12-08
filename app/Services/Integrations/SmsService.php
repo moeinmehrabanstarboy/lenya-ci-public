@@ -442,10 +442,18 @@ final class SmsService
                 return (int) $existing->id;
             }
 
+            $organizationTimezone = (string) (DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->value('timezone') ?: config('app.timezone', 'UTC'));
+            $workspaceDayStartUtc = Carbon::now($organizationTimezone)
+                ->startOfDay()
+                ->utc();
+
             $todayCount = DB::table('sms_messages')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->where('created_at', '>=', now()->startOfDay())
+                ->where('created_at', '>=', $workspaceDayStartUtc->toDateTimeString())
                 ->count();
 
             if ($todayCount >= (int) $settings->daily_message_limit) {

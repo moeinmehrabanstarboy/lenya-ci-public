@@ -4,10 +4,13 @@ namespace Tests\Feature\Payroll;
 
 use App\Models\AuditEvent;
 use App\Models\Branch;
+use App\Models\PayrollPeriod;
+use App\Models\PayrollRun;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
 use App\Services\Payroll\CreatePayrollPeriod;
 use App\Services\Payroll\CreatePayrollRun;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -16,6 +19,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Tests\TestCase;
 
 class PayrollPeriodAndRunCreationTest extends TestCase
@@ -126,6 +130,97 @@ class PayrollPeriodAndRunCreationTest extends TestCase
         $this->assertSame($branch->getKey(), $event->metadata['branch_id']);
         $this->assertSame('IRR', $event->metadata['currency']);
         $this->assertDatabaseCount('payroll_runs', 1);
+    }
+
+    public function test_payroll_disbursement_audit_normalizes_counts_without_requiring_role_metadata(): void
+    {
+        [$owner, $tenant, $workspace, , $period, $run] = $this->createPayrollRunForAudit();
+
+        app(RecordAuditEvent::class)->execute(
+            $tenant,
+            $workspace,
+            $owner,
+            'payroll.disbursement.payables_created',
+            (int) $run->getKey(),
+            [
+                'period_id' => (int) $period->getKey(),
+                'journal_entry_id' => 987,
+                'employee_count' => 3,
+                'payable_count' => 3,
+                'currency' => 'IRR',
+            ],
+        );
+
+        $event = AuditEvent::query()
+            ->where('event_key', 'payroll.disbursement.payables_created')
+            ->where('subject_id', $run->getKey())
+            ->firstOrFail();
+
+        $this->assertSame('payroll_run', $event->subject_type);
+        $this->assertSame(3, $event->metadata['employee_count']);
+        $this->assertSame(3, $event->metadata['payable_count']);
+        $this->assertSame((int) $period->getKey(), $event->metadata['period_id']);
+        $this->assertSame(987, $event->metadata['journal_entry_id']);
+        $this->assertSame('IRR', $event->metadata['currency']);
+        $this->assertArrayNotHasKey('role', $event->metadata);
+    }
+
+    public function test_payroll_disbursement_audit_rejects_mismatched_employee_and_payable_counts(): void
+    {
+        [$owner, $tenant, $workspace, , $period, $run] = $this->createPayrollRunForAudit();
+
+        try {
+            app(RecordAuditEvent::class)->execute(
+                $tenant,
+                $workspace,
+                $owner,
+                'payroll.disbursement.payables_created',
+                (int) $run->getKey(),
+                [
+                    'period_id' => (int) $period->getKey(),
+                    'journal_entry_id' => 987,
+                    'employee_count' => 3,
+                    'payable_count' => 2,
+                    'currency' => 'IRR',
+                ],
+            );
+
+            $this->fail('Payroll payable audit counts must match the payslip count.');
+        } catch (InvalidArgumentException $exception) {
+            $this->assertSame(
+                'Payroll payable audit counts must match the payslip count.',
+                $exception->getMessage(),
+            );
+        }
+
+        $this->assertDatabaseMissing('audit_events', [
+            'event_key' => 'payroll.disbursement.payables_created',
+            'subject_id' => $run->getKey(),
+        ]);
+    }
+
+    /**
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: PayrollPeriod, 5: PayrollRun}
+     */
+    private function createPayrollRunForAudit(): array
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll disbursement audit');
+        app(CurrentTenant::class)->set($tenant);
+
+        $period = app(CreatePayrollPeriod::class)->execute($workspace, $owner, [
+            'period_code' => 'PAYROLL-AUDIT-'.strtoupper(substr((string) $owner->getKey(), -6)),
+            'title' => 'دوره آزمایشی حسابرسی حقوق',
+            'starts_on' => '2026-03-01',
+            'ends_on' => '2026-03-31',
+        ]);
+        $run = app(CreatePayrollRun::class)->execute($workspace, $owner, [
+            'period_id' => $period->getKey(),
+            'branch_id' => $branch->getKey(),
+            'currency' => 'IRR',
+            'idempotency_key' => 'payroll-audit-'.$owner->getKey(),
+        ]);
+
+        return [$owner, $tenant, $workspace, $branch, $period, $run];
     }
 
     public function test_separate_branch_runs_can_share_a_period_and_revision_without_colliding(): void

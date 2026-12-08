@@ -18,7 +18,7 @@ Schedule::command('payments:vandar-reconcile')
 
 Schedule::command('cheques:deliver-reminders')
     ->everyThirtyMinutes()
-    ->withoutOverlapping(10);
+    ->withoutOverlapping(40);
 
 Schedule::command('payroll:finalize-contract-terminations')
     ->dailyAt('01:15')
@@ -29,8 +29,8 @@ Schedule::command('loyalty:expire-points')
     ->withoutOverlapping(120);
 
 Schedule::command('financial:send-due-reminders')
-    ->hourlyAt(15)
-    ->withoutOverlapping(55);
+    ->everyFifteenMinutes()
+    ->withoutOverlapping(14);
 
 Schedule::command('data-exchange:recover-stuck-exports')
     ->everyFifteenMinutes()

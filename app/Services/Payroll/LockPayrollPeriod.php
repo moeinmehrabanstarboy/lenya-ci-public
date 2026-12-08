@@ -17,6 +17,7 @@ final class LockPayrollPeriod
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly PayrollAuthorization $authorization,
+        private readonly CreatePayrollDisbursements $disbursements,
         private readonly RecordAuditEvent $audit,
     ) {}
 
@@ -76,6 +77,7 @@ final class LockPayrollPeriod
             }
 
             $employeeCount = (int) $runs->sum('employee_count');
+            $createdPayables = $this->disbursements->execute($lockedWorkspace, $actor, $period, $runs);
             $lockedAt = now();
 
             foreach ($runs as $run) {
@@ -110,6 +112,7 @@ final class LockPayrollPeriod
                     'period_code' => (string) $period->period_code,
                     'run_count' => $runs->count(),
                     'employee_count' => $employeeCount,
+                    'payable_count' => $createdPayables,
                 ],
             );
 

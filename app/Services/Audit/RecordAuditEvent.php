@@ -80,6 +80,7 @@ class RecordAuditEvent
         'payroll.run.correction.rejected' => 'payroll_run_correction',
         'payroll.run.correction.cancelled' => 'payroll_run_correction',
         'payroll.run.correction.posted' => 'payroll_run_correction',
+        'payroll.disbursement.payables_created' => 'payroll_run',
         'payroll.period.locked' => 'payroll_period',
         'financial.account.created' => 'financial_account',
         'financial.account.updated' => 'financial_account',
@@ -242,8 +243,9 @@ class RecordAuditEvent
         'payroll.run.correction.approved' => ['original_run_id', 'created_by', 'submitted_by'],
         'payroll.run.correction.rejected' => ['original_run_id', 'reason_length'],
         'payroll.run.correction.cancelled' => ['original_run_id', 'reason_length'],
-        'payroll.run.correction.posted' => ['original_run_id', 'original_journal_entry_id', 'reversal_journal_entry_id', 'replacement_journal_entry_id', 'currency', 'line_count'],
-        'payroll.period.locked' => ['period_code', 'run_count', 'employee_count'],
+        'payroll.run.correction.posted' => ['original_run_id', 'original_journal_entry_id', 'reversal_journal_entry_id', 'replacement_journal_entry_id', 'currency', 'line_count', 'payroll_payable_adjustment_count'],
+        'payroll.disbursement.payables_created' => ['period_id', 'journal_entry_id', 'employee_count', 'payable_count', 'currency'],
+        'payroll.period.locked' => ['period_code', 'run_count', 'employee_count', 'payable_count'],
         'financial.account.created' => ['type', 'currency', 'is_active', 'branch_scoped'],
         'financial.account.updated' => ['before', 'after', 'changed_fields'],
         'financial.account.status_changed' => ['before', 'after'],
@@ -1319,8 +1321,26 @@ class RecordAuditEvent
                     'replacement_journal_entry_id' => $this->positiveIdentifier($metadata['replacement_journal_entry_id'] ?? null),
                     'currency' => $this->currency($metadata['currency'] ?? null),
                     'line_count' => $this->boundedCount($metadata['line_count'] ?? null, 2, 40),
+                    'payroll_payable_adjustment_count' => $this->boundedCount($metadata['payroll_payable_adjustment_count'] ?? null, 0, 100000),
                 ];
             }
+        }
+
+        if ($eventKey === 'payroll.disbursement.payables_created') {
+            $employeeCount = $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000);
+            $payableCount = $this->boundedCount($metadata['payable_count'] ?? null, 1, 100000);
+
+            if ($payableCount !== $employeeCount) {
+                throw new InvalidArgumentException('Payroll payable audit counts must match the payslip count.');
+            }
+
+            return [
+                'period_id' => $this->positiveIdentifier($metadata['period_id'] ?? null),
+                'journal_entry_id' => $this->positiveIdentifier($metadata['journal_entry_id'] ?? null),
+                'employee_count' => $employeeCount,
+                'payable_count' => $payableCount,
+                'currency' => $this->currency($metadata['currency'] ?? null),
+            ];
         }
 
         if ($eventKey === 'payroll.period.locked') {
@@ -1334,6 +1354,7 @@ class RecordAuditEvent
                 'period_code' => $periodCode,
                 'run_count' => $this->boundedCount($metadata['run_count'] ?? null, 1, 100000),
                 'employee_count' => $this->boundedCount($metadata['employee_count'] ?? null, 1, 100000),
+                'payable_count' => $this->boundedCount($metadata['payable_count'] ?? null, 0, 100000),
             ];
         }
 

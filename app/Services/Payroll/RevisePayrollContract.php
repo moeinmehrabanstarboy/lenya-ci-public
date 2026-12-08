@@ -31,7 +31,7 @@ final class RevisePayrollContract
         array $data,
     ): PayrollContractRevision {
         $validated = Validator::make($data, [
-            'effective_on' => ['required', 'date_format:Y-m-d', 'after:today'],
+            'effective_on' => ['required', 'date_format:Y-m-d'],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
             'contract_number' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9._\/-]+$/'],
             'employment_type' => ['required', 'in:permanent,fixed_term,project,hourly,seasonal,internship'],
@@ -42,6 +42,7 @@ final class RevisePayrollContract
             'base_salary' => ['required', 'string', 'regex:/^(0|[1-9][0-9]{0,15})(\.[0-9]{1,4})?$/'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
             'weekly_working_hours' => ['nullable', 'numeric', 'gt:0', 'lte:168'],
+            'cost_center_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ])->validate();
 
         $tenant = $this->currentTenant->require();
@@ -52,6 +53,23 @@ final class RevisePayrollContract
                 ->whereKey($workspace->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->first(['timezone']);
+
+            abort_unless($organization, 404);
+            $timezone = filled($organization->timezone)
+                ? (string) $organization->timezone
+                : (string) config('app.timezone', 'UTC');
+            $today = Carbon::now($timezone)->toDateString();
+
+            if ((string) $validated['effective_on'] <= $today) {
+                throw ValidationException::withMessages([
+                    'effective_on' => 'تاریخ اثر اصلاح قرارداد باید بعد از تاریخ امروز سازمان باشد.',
+                ]);
+            }
 
             $previous = PayrollContract::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -108,6 +126,34 @@ final class RevisePayrollContract
                 ]);
             }
 
+            $costCenterId = array_key_exists('cost_center_id', $validated)
+                ? (isset($validated['cost_center_id']) ? (int) $validated['cost_center_id'] : null)
+                : ($previous->cost_center_id === null ? null : (int) $previous->cost_center_id);
+
+            if ($costCenterId !== null) {
+                $costCenter = DB::table('cost_centers')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('id', $costCenterId)
+                    ->where('is_active', true)
+                    ->first(['branch_id']);
+
+                if (! $costCenter) {
+                    throw ValidationException::withMessages([
+                        'cost_center_id' => 'مرکز هزینه فعال و متعلق به همین فضای کاری انتخاب کنید.',
+                    ]);
+                }
+
+                $costCenterBranchId = $costCenter->branch_id === null ? null : (int) $costCenter->branch_id;
+                $previousBranchId = $previous->branch_id === null ? null : (int) $previous->branch_id;
+
+                if ($costCenterBranchId !== null && $costCenterBranchId !== $previousBranchId) {
+                    throw ValidationException::withMessages([
+                        'cost_center_id' => 'مرکز هزینه جدید باید به همان شعبه قرارداد مبنا تعلق داشته باشد.',
+                    ]);
+                }
+            }
+
             $hasFinalizedRun = DB::table('payroll_runs as runs')
                 ->join('payroll_periods as periods', function ($join): void {
                     $join->on('periods.id', '=', 'runs.period_id')
@@ -161,7 +207,7 @@ final class RevisePayrollContract
                 'currency' => strtoupper($validated['currency']),
                 'weekly_working_hours' => $validated['weekly_working_hours'] ?? $previous->weekly_working_hours,
                 'branch_id' => $previous->branch_id,
-                'cost_center_id' => $previous->cost_center_id,
+                'cost_center_id' => $costCenterId,
             ]);
 
             $previous->forceFill(['ends_on' => $priorEnd])->save();

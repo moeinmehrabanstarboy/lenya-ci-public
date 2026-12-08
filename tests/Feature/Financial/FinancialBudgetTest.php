@@ -3,10 +3,11 @@
 namespace Tests\Feature\Financial;
 
 use App\Models\AuditEvent;
+use App\Models\Branch;
 use App\Models\FinancialAccount;
-use App\Models\FinancialBudget;
 use App\Models\FinancialCategory;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
@@ -20,6 +21,8 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -86,6 +89,32 @@ class FinancialBudgetTest extends TestCase
             'branch_id' => $branch->id,
             'category_id' => $category->id,
         ]);
+    }
+
+    public function test_budget_form_uses_organization_local_date(): void
+    {
+        Carbon::setTestNow(
+            Carbon::parse('2026-12-06 21:00:00', 'UTC'),
+        );
+
+        try {
+            [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
+
+            DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->update(['timezone' => 'Asia/Tehran']);
+
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenant->getKey()])
+                ->get(route('workspaces.budgets.index', $workspace))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('workspaces/budgets/index')
+                    ->where('today', '2026-12-07'));
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_owner_can_view_and_create_a_budget_through_workspace_routes(): void
@@ -187,6 +216,152 @@ class FinancialBudgetTest extends TestCase
         ]);
     }
 
+    public function test_branch_finance_member_only_sees_and_manages_budgets_for_assigned_branch(): void
+    {
+        [$owner, $tenant, $workspace, $mainBranch] = $this->createFinancialWorkspace();
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم بودجه',
+            'code' => 'BUDGET-SECOND',
+            'is_main' => false,
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب ارزی شعبه دوم',
+            'type' => 'bank',
+            'currency' => 'EUR',
+            'branch_id' => $otherBranch->getKey(),
+        ]);
+        app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب مشترک سازمان',
+            'type' => 'bank',
+            'currency' => 'GBP',
+            'branch_id' => null,
+        ]);
+
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه شعب',
+        );
+
+        $mainBudget = app(CreateFinancialBudget::class)->execute(
+            $workspace,
+            $owner,
+            $this->budgetData($category, $mainBranch),
+        );
+        $otherBudget = app(CreateFinancialBudget::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->budgetData($category, $mainBranch),
+                'name' => 'بودجه شعبه دوم',
+                'branch_id' => $otherBranch->getKey(),
+            ],
+        );
+        $workspaceBudget = app(CreateFinancialBudget::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->budgetData($category, $mainBranch),
+                'name' => 'بودجه مشترک سازمان',
+                'branch_id' => null,
+            ],
+        );
+
+        $viewer = User::factory()->create();
+        $tenant->users()->attach($viewer->getKey(), ['role' => 'member']);
+
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'branch-budget-manager',
+            'name' => 'Branch budget manager',
+            'permissions' => json_encode(
+                ['finance.view', 'finance.manage'],
+                JSON_THROW_ON_ERROR,
+            ),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $workspace->users()->attach($viewer->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'branch-budget-manager',
+            'status' => 'active',
+        ]);
+
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $mainBranch->getKey(),
+            'user_id' => $viewer->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.budgets.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/budgets/index')
+                ->where('canManageWorkspaceWide', false)
+                ->has('budgets', 1)
+                ->where('budgets.0.id', (int) $mainBudget->getKey())
+                ->has('branches', 1)
+                ->where('branches.0.id', (int) $mainBranch->getKey())
+                ->has('currencies', 1)
+                ->where('currencies.0', 'USD'));
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.budgets.store', $workspace), [
+                ...$this->budgetData($category, $mainBranch),
+                'name' => 'بودجه دوره بعدی شعبه خود',
+                'starts_on' => now()->addDays(31)->toDateString(),
+                'ends_on' => now()->addDays(40)->toDateString(),
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.budgets.store', $workspace), [
+                ...$this->budgetData($category, $mainBranch),
+                'name' => 'بودجه غیرمجاز شعبه دیگر',
+                'branch_id' => $otherBranch->getKey(),
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.budgets.store', $workspace), [
+                ...$this->budgetData($category, $mainBranch),
+                'name' => 'بودجه غیرمجاز مشترک',
+                'branch_id' => null,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.budgets.status', [$workspace, $otherBudget]), [
+                'is_active' => false,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($viewer)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->patch(route('workspaces.budgets.status', [$workspace, $workspaceBudget]), [
+                'is_active' => false,
+            ])
+            ->assertForbidden();
+    }
+
     public function test_overlapping_active_budgets_for_the_same_scope_are_rejected(): void
     {
         [$owner, , $workspace, $branch] = $this->createFinancialWorkspace();
@@ -216,7 +391,7 @@ class FinancialBudgetTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Tenant, 2: Workspace, 3: \App\Models\Branch, 4: FinancialAccount}
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: FinancialAccount}
      */
     private function createFinancialWorkspace(): array
     {
@@ -259,7 +434,7 @@ class FinancialBudgetTest extends TestCase
         return [$owner, $tenant, $workspace, $branch, $account];
     }
 
-    private function budgetData(FinancialCategory $category, \App\Models\Branch $branch): array
+    private function budgetData(FinancialCategory $category, Branch $branch): array
     {
         return [
             'name' => 'بودجه ماهانه',
@@ -276,7 +451,7 @@ class FinancialBudgetTest extends TestCase
         string $type,
         FinancialAccount $account,
         FinancialCategory $category,
-        \App\Models\Branch $branch,
+        Branch $branch,
         string $amount,
     ): array {
         return [

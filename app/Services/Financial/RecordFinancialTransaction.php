@@ -74,6 +74,12 @@ class RecordFinancialTransaction
 
             $amount = trim((string) $amountInput);
             $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
+            $this->authorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                $branchId,
+            );
 
             if (! in_array($type, LedgerEntry::POSTABLE_TYPES, true)) {
                 throw ValidationException::withMessages([
@@ -246,6 +252,13 @@ class RecordFinancialTransaction
             }
 
             foreach ($accounts as $account) {
+                $this->authorization->assertCanAccessBranch(
+                    $lockedWorkspace,
+                    $tenant,
+                    $actor,
+                    $account->branch_id === null ? null : (int) $account->branch_id,
+                );
+
                 if (
                     $account->branch_id !== null
                     && (int) $account->branch_id !== $branchId

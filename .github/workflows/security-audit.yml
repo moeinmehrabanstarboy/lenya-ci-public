@@ -10,13 +10,17 @@ on:
       - main
       - development
       - assistant-3-customer-data-integrations
+      - assistant-1-compliance-operations
+      - assistant-1-compliance-integration
       - 'verify/**'
+      - assistant-1-compliance-operations
     paths:
       - 'app/**'
       - 'bootstrap/**'
       - 'config/**'
       - 'database/**'
       - 'routes/**'
+      - 'tests/**'
       - 'resources/js/**'
       - 'resources/css/**'
       - '.env.example'
@@ -28,6 +32,7 @@ on:
       - 'tsconfig.json'
       - '.github/workflows/security-audit.yml'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - main
       - development
@@ -37,6 +42,7 @@ on:
       - 'config/**'
       - 'database/**'
       - 'routes/**'
+      - 'tests/**'
       - 'resources/js/**'
       - 'resources/css/**'
       - '.env.example'
@@ -60,6 +66,7 @@ permissions:
 
 jobs:
   dependency-audit:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: Dependency vulnerability audit
     runs-on: ubuntu-latest
     timeout-minutes: 15

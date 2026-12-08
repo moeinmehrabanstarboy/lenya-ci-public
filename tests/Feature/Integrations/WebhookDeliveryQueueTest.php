@@ -99,6 +99,47 @@ final class WebhookDeliveryQueueTest extends TestCase
         );
     }
 
+    public function test_queue_event_encrypts_sensitive_payload_data_at_rest(): void
+    {
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Webhook encrypted payload');
+        $this->endpoint($owner, $tenant->getKey(), $workspace->getKey(), ['sale.posted']);
+
+        $queued = app(WebhookService::class)->queueEvent(
+            $workspace->getKey(),
+            $owner,
+            'sale.posted',
+            9011,
+            [
+                'party_name' => 'طرف‌حساب محرمانه',
+                'amount' => '1200000.0000',
+            ],
+        );
+
+        $this->assertCount(1, $queued);
+        $delivery = DB::table('api_webhook_deliveries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $queued[0])
+            ->first();
+
+        $this->assertNotNull($delivery);
+        $this->assertSame(
+            ['encrypted' => true],
+            json_decode((string) $delivery->payload, true, 512, JSON_THROW_ON_ERROR),
+        );
+        $this->assertNotNull($delivery->payload_ciphertext);
+        $this->assertStringNotContainsString('طرف‌حساب محرمانه', (string) $delivery->payload);
+        $this->assertStringNotContainsString('طرف‌حساب محرمانه', (string) $delivery->payload_ciphertext);
+
+        $decryptedPayload = Crypt::decryptString((string) $delivery->payload_ciphertext);
+        $decodedPayload = json_decode($decryptedPayload, true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame('طرف‌حساب محرمانه', $decodedPayload['data']['party_name']);
+        $this->assertSame('1200000.0000', $decodedPayload['data']['amount']);
+    }
+
     public function test_unsubscribed_event_does_not_create_delivery(): void
     {
         [$owner, $tenant, $workspace] = $this->business('Webhook event allowlist');
@@ -239,7 +280,8 @@ final class WebhookDeliveryQueueTest extends TestCase
             'endpoint_id' => $endpointId,
             'event_key' => 'sale.posted',
             'idempotency_key' => $idempotencyKey,
-            'payload' => json_encode($payload, JSON_THROW_ON_ERROR),
+            'payload' => json_encode(['encrypted' => true], JSON_THROW_ON_ERROR),
+            'payload_ciphertext' => Crypt::encryptString(json_encode($payload, JSON_THROW_ON_ERROR)),
             'status' => 'queued',
             'attempts' => 0,
             'manual_retry_count' => 0,

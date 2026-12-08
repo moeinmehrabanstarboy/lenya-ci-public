@@ -4,6 +4,7 @@ namespace Tests\Feature\DataExchange;
 
 use App\Jobs\CreateDataExportJob;
 use App\Jobs\PrepareDataImportJob;
+use App\Jobs\ProcessDataImportJob;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\DataExchange\DataExportService;
@@ -12,6 +13,7 @@ use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
@@ -228,6 +230,71 @@ final class DataExchangeWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_export_download_rechecks_active_workspace_membership_before_serving_a_completed_file(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Export membership revocation');
+        $exporter = User::factory()->create();
+
+        DB::table('tenant_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'user_id' => $exporter->getKey(),
+            'role' => 'member',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $exporter->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $exports = app(DataExportService::class);
+        $workspaceId = (int) $workspace->getKey();
+        $exportId = $exports->create(
+            $workspaceId,
+            $exporter,
+            'parties',
+            'csv',
+            [],
+            [],
+            'party-export-revocation-0001',
+        );
+        $exports->build($exportId);
+
+        $export = DB::table('data_exports')->where('id', $exportId)->first();
+        $this->assertSame('completed', $export->status);
+        Storage::disk('local')->assertExists($export->file_path);
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $exporter->getKey())
+            ->update(['status' => 'inactive']);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        try {
+            $exports->download($workspaceId, $exportId, $exporter);
+            $this->fail('A revoked Workspace member must not download an existing export.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'event_key' => 'data.export.downloaded',
+                'subject_id' => $exportId,
+            ]);
+        }
+
+        Storage::disk('local')->assertExists($export->file_path);
+    }
+
     public function test_stale_export_processing_claim_is_recovered_to_the_queue(): void
     {
         Storage::fake('local');
@@ -264,5 +331,205 @@ final class DataExchangeWorkflowTest extends TestCase
             'id' => $exportId,
             'error_message' => 'پردازش قبلی متوقف شد؛ سیستم اجرای مجدد را در صف قرار داد.',
         ]);
+    }
+
+    public function test_recovered_import_is_not_failed_by_the_previous_worker_hook(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Import recovery fencing');
+        $workspaceId = (int) $workspace->getKey();
+        $importId = $this->uploadPartyImport($owner, $workspaceId, 'party-import-recovery-fencing-0001');
+        $imports = app(DataImportService::class);
+
+        $imports->updateMapping(
+            $workspaceId,
+            $importId,
+            $owner,
+            ['name' => 'name', 'type' => 'type', 'email' => 'email'],
+            'reject',
+        );
+        $imports->prepare($importId);
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'validated',
+            'rows_valid' => 1,
+            'rows_rejected' => 1,
+        ]);
+        app(CurrentTenant::class)->set($tenant);
+        $imports->confirm($workspaceId, $importId, $owner);
+
+        DB::table('data_imports')->where('id', $importId)->update([
+            'processing_at' => now()->subHours(2),
+            'processing_token' => 'superseded-worker-token',
+        ]);
+
+        $this->artisan('integrations:recover-stuck-deliveries')->assertExitCode(0);
+        Bus::assertDispatched(
+            ProcessDataImportJob::class,
+            fn (ProcessDataImportJob $job): bool => $job->importId === $importId,
+        );
+
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'status' => 'processing',
+            'processing_token' => null,
+            'error_message' => DataImportService::RECOVERY_ERROR,
+        ]);
+
+        // Simulate the terminal failed() hook from the old queue generation.
+        app(DataImportService::class)->markFailed($importId);
+
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'processing',
+            'error_message' => DataImportService::RECOVERY_ERROR,
+        ]);
+
+        // The replacement worker claims a fresh fencing token and can finish.
+        $imports->process($importId);
+
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'completed_errors',
+            'rows_imported' => 1,
+            'rows_rejected' => 1,
+            'processing_token' => null,
+            'error_message' => null,
+        ]);
+        $this->assertDatabaseHas('operations_parties', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'name' => 'Ada Customer',
+        ]);
+    }
+
+    public function test_recovered_export_is_not_failed_by_the_previous_worker_hook(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Export recovery fencing');
+        $workspaceId = (int) $workspace->getKey();
+        $exportId = app(DataExportService::class)->create(
+            $workspaceId,
+            $owner,
+            'parties',
+            'csv',
+            [],
+            [],
+            'party-export-recovery-fencing-0001',
+        );
+
+        DB::table('data_exports')->where('id', $exportId)->update([
+            'status' => 'processing',
+            'processing_at' => now()->subHours(2),
+            'processing_token' => 'superseded-worker-token',
+        ]);
+
+        $this->artisan('data-exchange:recover-stuck-exports')->assertExitCode(0);
+        Bus::assertDispatched(
+            CreateDataExportJob::class,
+            fn (CreateDataExportJob $job): bool => $job->exportId === $exportId,
+        );
+
+        $this->assertDatabaseHas('data_exports', [
+            'id' => $exportId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'status' => 'queued',
+            'processing_token' => null,
+            'error_message' => 'پردازش قبلی متوقف شد؛ سیستم اجرای مجدد را در صف قرار داد.',
+        ]);
+
+        // Simulate the terminal failed() hook from the old queue generation.
+        app(DataExportService::class)->markFailed($exportId);
+
+        $this->assertDatabaseHas('data_exports', [
+            'id' => $exportId,
+            'status' => 'queued',
+            'error_message' => 'پردازش قبلی متوقف شد؛ سیستم اجرای مجدد را در صف قرار داد.',
+        ]);
+
+        // The replacement worker claims the export and clears the recovery marker.
+        app(DataExportService::class)->build($exportId);
+        $this->assertDatabaseHas('data_exports', [
+            'id' => $exportId,
+            'status' => 'completed',
+            'processing_token' => null,
+            'error_message' => null,
+        ]);
+    }
+
+    public function test_stale_queued_export_is_recovered_without_replaying_a_fresh_queued_export(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Queued export recovery workflow');
+        $workspaceId = (int) $workspace->getKey();
+        $exports = app(DataExportService::class);
+
+        $staleExportId = $exports->create(
+            $workspaceId,
+            $owner,
+            'parties',
+            'csv',
+            [],
+            [],
+            'party-export-queued-stale-0001',
+        );
+        $freshExportId = $exports->create(
+            $workspaceId,
+            $owner,
+            'parties',
+            'csv',
+            [],
+            [],
+            'party-export-queued-fresh-0001',
+        );
+
+        // Ignore the original creation dispatches. This test simulates a lost
+        // initial queue message while the database row remains queued.
+        Bus::fake();
+
+        DB::table('data_exports')->where('id', $staleExportId)->update([
+            'updated_at' => now()->subHours(2),
+        ]);
+        $freshUpdatedAt = DB::table('data_exports')
+            ->where('id', $freshExportId)
+            ->value('updated_at');
+
+        $this->artisan('data-exchange:recover-stuck-exports')->assertExitCode(0);
+
+        Bus::assertDispatched(
+            CreateDataExportJob::class,
+            fn (CreateDataExportJob $job): bool => $job->exportId === $staleExportId,
+        );
+        Bus::assertNotDispatched(
+            CreateDataExportJob::class,
+            fn (CreateDataExportJob $job): bool => $job->exportId === $freshExportId,
+        );
+
+        $this->assertDatabaseHas('data_exports', [
+            'id' => $staleExportId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'status' => 'queued',
+            'processing_token' => null,
+            'error_message' => 'Job خروجی در صف شروع نشد؛ سیستم ارسال مجدد آن را در صف قرار داد.',
+        ]);
+        $this->assertSame(
+            $freshUpdatedAt,
+            DB::table('data_exports')->where('id', $freshExportId)->value('updated_at'),
+        );
+
+        // Refreshing the recovery command must not emit repeated jobs while
+        // the refreshed queued timestamp is inside the recovery window.
+        $this->artisan('data-exchange:recover-stuck-exports')->assertExitCode(0);
+        Bus::assertDispatchedTimes(CreateDataExportJob::class, 1);
     }
 }

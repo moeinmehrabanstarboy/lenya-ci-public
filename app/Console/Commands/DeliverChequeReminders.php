@@ -98,12 +98,43 @@ final class DeliverChequeReminders extends Command
                         return;
                     }
 
-                    $chequeStatus = DB::table('financial_cheques')
+                    $cheque = DB::table('financial_cheques')
                         ->where('tenant_id', $reminder->tenant_id)
                         ->where('workspace_id', $reminder->workspace_id)
                         ->where('id', $reminder->cheque_id)
                         ->lockForUpdate()
-                        ->value('status');
+                        ->first(['status', 'branch_id', 'payable_id']);
+
+                    $reminderBranchId = $locked->branch_id === null ? null : (int) $locked->branch_id;
+                    $chequeBranchId = $cheque?->branch_id === null
+                        ? null
+                        : (int) $cheque->branch_id;
+
+                    if (! $cheque || $reminderBranchId !== $chequeBranchId) {
+                        DB::table('financial_cheque_reminders')
+                            ->where('tenant_id', $reminder->tenant_id)
+                            ->where('workspace_id', $reminder->workspace_id)
+                            ->where('id', $reminder->id)
+                            ->update(['status' => 'cancelled', 'updated_at' => now()]);
+
+                        DB::table('financial_cheque_reminder_events')->insert([
+                            'tenant_id' => $reminder->tenant_id,
+                            'workspace_id' => $reminder->workspace_id,
+                            'reminder_id' => $reminder->id,
+                            'event_key' => 'cancelled',
+                            'from_status' => 'pending',
+                            'to_status' => 'cancelled',
+                            'summary' => 'cheque_branch_scope_mismatch',
+                            'actor_user_id' => null,
+                            'occurred_at' => now(),
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+
+                        return;
+                    }
+
+                    $chequeStatus = (string) $cheque->status;
 
                     if (! in_array($chequeStatus, ['registered', 'deposited', 'issued', 'returned'], true)) {
                         DB::table('financial_cheque_reminders')
@@ -129,6 +160,31 @@ final class DeliverChequeReminders extends Command
                         return;
                     }
 
+                    $salaryPayablesQuery = DB::table('financial_payables')
+                        ->where('tenant_id', $reminder->tenant_id)
+                        ->where('workspace_id', $reminder->workspace_id)
+                        ->whereNotNull('payroll_slip_id')
+                        ->where(function ($query) use ($reminder, $cheque): void {
+                            if ($cheque->payable_id !== null) {
+                                $query->where('id', $cheque->payable_id);
+                            }
+
+                            $query->orWhereIn('id', function ($allocations) use ($reminder): void {
+                                $allocations->select('payable_id')
+                                    ->from('financial_cheque_settlement_allocations')
+                                    ->where('tenant_id', $reminder->tenant_id)
+                                    ->where('workspace_id', $reminder->workspace_id)
+                                    ->where('cheque_id', $reminder->cheque_id)
+                                    ->where('document_type', 'payable')
+                                    ->whereNotNull('payable_id');
+                            });
+                        });
+                    $salaryPayableBranches = $salaryPayablesQuery
+                        ->get(['branch_id'])
+                        ->map(static fn (object $payable): ?int => $payable->branch_id === null
+                            ? null
+                            : (int) $payable->branch_id);
+
                     $members = DB::table('workspace_user')
                         ->join('tenant_user', function ($join) use ($reminder): void {
                             $join->on('tenant_user.user_id', '=', 'workspace_user.user_id')
@@ -147,21 +203,51 @@ final class DeliverChequeReminders extends Command
                             continue;
                         }
 
-                        if ($locked->branch_id === null) {
-                            if (! in_array($role, ['owner', 'admin'], true)) {
-                                continue;
-                            }
-                        } elseif (! in_array($role, ['owner', 'admin'], true)) {
-                            $hasBranchAccess = DB::table('branch_memberships')
+                        $isWorkspaceAdministrator = in_array($role, ['owner', 'admin'], true);
+                        $memberBranchIds = $isWorkspaceAdministrator
+                            ? []
+                            : DB::table('branch_memberships')
                                 ->where('tenant_id', $reminder->tenant_id)
                                 ->where('workspace_id', $reminder->workspace_id)
-                                ->where('branch_id', $locked->branch_id)
                                 ->where('user_id', $member->user_id)
                                 ->where('status', 'active')
-                                ->exists();
+                                ->pluck('branch_id')
+                                ->map(static fn ($id): int => (int) $id)
+                                ->all();
 
-                            if (! $hasBranchAccess) {
+                        if ($locked->branch_id === null) {
+                            if (! $isWorkspaceAdministrator) {
                                 continue;
+                            }
+                        } elseif (! $isWorkspaceAdministrator
+                            && ! in_array((int) $locked->branch_id, $memberBranchIds, true)) {
+                            continue;
+                        }
+
+                        if ($salaryPayableBranches->isNotEmpty()) {
+                            $canViewPayrollCompensation = $permissions->allows(
+                                $role,
+                                'payroll.view',
+                                (int) $reminder->workspace_id,
+                            ) && $permissions->allows(
+                                $role,
+                                'payroll.compensation.view',
+                                (int) $reminder->workspace_id,
+                            );
+
+                            if (! $canViewPayrollCompensation) {
+                                continue;
+                            }
+
+                            if (! $isWorkspaceAdministrator) {
+                                $canAccessEverySalaryBranch = $salaryPayableBranches->every(
+                                    static fn (?int $branchId): bool => $branchId !== null
+                                        && in_array($branchId, $memberBranchIds, true),
+                                );
+
+                                if (! $canAccessEverySalaryBranch) {
+                                    continue;
+                                }
                             }
                         }
 

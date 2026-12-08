@@ -123,23 +123,29 @@ final class PostPayrollRunToLedger
                 ]);
             }
 
+            $deductionTotals = [];
             $deductionLines = DB::table('payroll_slip_lines')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->whereIn('slip_id', $run->slips()->select('id'))
                 ->where('line_type', 'deduction')
                 ->whereNotIn('component_code', ['TAX_WITHHELD', 'EMPLOYEE_INSURANCE'])
-                ->select('component_code')
-                ->selectRaw('SUM(amount) as total_amount')
-                ->groupBy('component_code')
                 ->orderBy('component_code')
-                ->get();
+                ->orderBy('id')
+                ->cursor();
 
-            $requiredDeductionCodes = $deductionLines
-                ->filter(static fn ($line): bool => Decimal::compare((string) $line->total_amount, '0') > 0)
-                ->pluck('component_code')
-                ->map(static fn ($code): string => strtoupper((string) $code))
-                ->all();
+            foreach ($deductionLines as $line) {
+                $code = strtoupper((string) $line->component_code);
+                $deductionTotals[$code] = Decimal::add(
+                    $deductionTotals[$code] ?? '0.0000',
+                    (string) $line->amount,
+                );
+            }
+
+            $requiredDeductionCodes = array_keys(array_filter(
+                $deductionTotals,
+                static fn (string $total): bool => Decimal::compare($total, '0') > 0,
+            ));
 
             $missingMappings = array_values(array_diff($requiredDeductionCodes, array_keys($deductionAccounts)));
             $extraMappings = array_values(array_diff(array_keys($deductionAccounts), $requiredDeductionCodes));
@@ -170,6 +176,20 @@ final class PostPayrollRunToLedger
             if ($chartAccounts->count() !== $accountIds->count()) {
                 throw ValidationException::withMessages([
                     'chart_accounts' => 'همه حساب‌های انتخاب‌شده باید فعال و متعلق به همین فضای کاری باشند.',
+                ]);
+            }
+
+            $payableControlAccountId = (int) DB::table('financial_chart_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('code', '2000')
+                ->where('is_active', true)
+                ->value('id');
+
+            if ($payableControlAccountId < 1
+                || (int) $mapping['net_payable'] !== $payableControlAccountId) {
+                throw ValidationException::withMessages([
+                    'chart_accounts.net_payable' => 'بدهی خالص فیش باید به حساب کنترل پرداختنی مشترک ۲۰۰۰ متصل باشد تا پرداخت بانکی و چک همان بدهی را تسویه کنند.',
                 ]);
             }
 
@@ -228,13 +248,12 @@ final class PostPayrollRunToLedger
                 (string) $run->employer_insurance_total,
             );
 
-            foreach ($deductionLines as $deductionLine) {
-                $code = strtoupper((string) $deductionLine->component_code);
+            foreach ($deductionTotals as $code => $totalAmount) {
                 $this->appendLine(
                     $lines,
                     $deductionAccounts[$code],
                     'credit',
-                    (string) $deductionLine->total_amount,
+                    $totalAmount,
                 );
             }
 
