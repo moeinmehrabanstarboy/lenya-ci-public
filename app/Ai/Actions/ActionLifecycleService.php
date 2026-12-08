@@ -30,8 +30,9 @@ final class ActionLifecycleService
         private readonly CurrentWorkspace $currentWorkspace,
     ) {}
 
-    /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $trustedContext
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      */
     public function createPreview(
         string $toolKey,
