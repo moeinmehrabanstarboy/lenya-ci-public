@@ -50,6 +50,7 @@ class ConversationAccess
             if ($workspace) {
                 $query->orWhere(function (Builder $workspaceQuery) use ($workspace): void {
                     $workspaceQuery->where('scope', 'workspace')
+                        ->where('tenant_id', $workspace->tenant_id)
                         ->where('workspace_id', $workspace->getKey());
                 });
             }
