@@ -252,9 +252,32 @@ class OpenSslPkcs11TaxCredentialKeyProvider implements TaxCredentialKeyProvider
 
         if (strlen($keyReference) > 2048
             || preg_match('/^pkcs11:[A-Za-z0-9._~%+=,;:\/-]+$/D', $keyReference) !== 1
-            || stripos($keyReference, 'pin-value') !== false
-            || stripos($keyReference, 'pin-source') !== false) {
-            throw new InvalidArgumentException('A PKCS#11 private-key URI without embedded PIN material is required.');
+            || preg_match('/%(?![A-Fa-f0-9]{2})/', $keyReference) === 1
+            || preg_match('/(?:^|;)type=private(?:;|$)/i', $keyReference) !== 1) {
+            throw new InvalidArgumentException('A valid PKCS#11 private-key URI is required.');
+        }
+
+        // Decode repeatedly so percent-encoded or nested percent-encoded PIN attributes cannot bypass the check.
+        $decodedReference = $keyReference;
+
+        for ($attempt = 0; $attempt < 8; $attempt++) {
+            if (stripos($decodedReference, 'pin-value') !== false
+                || stripos($decodedReference, 'pin-source') !== false) {
+                throw new InvalidArgumentException('A PKCS#11 URI must not contain embedded PIN material.');
+            }
+
+            $nextReference = rawurldecode($decodedReference);
+
+            if ($nextReference === $decodedReference) {
+                break;
+            }
+
+            $decodedReference = $nextReference;
+        }
+
+        if (stripos($decodedReference, 'pin-value') !== false
+            || stripos($decodedReference, 'pin-source') !== false) {
+            throw new InvalidArgumentException('A PKCS#11 URI must not contain embedded PIN material.');
         }
 
         return $keyReference;
