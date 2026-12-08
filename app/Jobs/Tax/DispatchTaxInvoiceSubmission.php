@@ -122,13 +122,15 @@ final class DispatchTaxInvoiceSubmission implements ShouldBeUnique, ShouldQueue
 
             $dispatchStage = 'snapshot_validation';
             $snapshot = json_decode($snapshotJson, true, 512, JSON_THROW_ON_ERROR);
+            $transportProtocolVersion = (string) config('tax.self_tsp.protocol_version', 'RC_TICS.IS_V1.1');
             $invoiceSchemaVersion = (string) config('tax.self_tsp.invoice_schema_version', 'RC_IITP.IS_V7.9');
             $storedInvoiceSchemaVersion = $snapshot['invoice_schema_version']
                 ?? $snapshot['provider_schema_version']
                 ?? null;
             $invoice = $snapshot['provider_invoice'] ?? null;
 
-            if (($snapshot['provenance']['official_schema_verified'] ?? false) !== true
+            if ($transportProtocolVersion !== 'RC_TICS.IS_V1.1'
+                || ($snapshot['provenance']['official_schema_verified'] ?? false) !== true
                 || $storedInvoiceSchemaVersion !== $invoiceSchemaVersion
                 || ! is_array($invoice)
                 || ! is_array($invoice['header'] ?? null)
