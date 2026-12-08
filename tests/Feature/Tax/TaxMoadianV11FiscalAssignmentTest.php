@@ -698,7 +698,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             'invoice_schema_version' => 'RC_IITP.IS_V7.9',
             'provenance' => [
                 'source' => 'server_reviewed_provider_invoice',
-                'official_schema_verified' => true,
+                'operator_schema_review_attested' => true,
                 'external_submission_performed' => false,
             ],
         ];
@@ -852,7 +852,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
                 'provider_invoice' => $originalInvoice,
                 'invoice_schema_version' => 'RC_IITP.IS_V7.9',
                 'provenance' => [
-                    'official_schema_verified' => true,
+                    'operator_schema_review_attested' => true,
                     'external_submission_performed' => true,
                 ],
             ];
@@ -938,7 +938,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
                 512,
                 JSON_THROW_ON_ERROR,
             );
-            $revisionSnapshot['provenance']['official_schema_verified'] = true;
+            $revisionSnapshot['provenance']['operator_schema_review_attested'] = true;
             $revisionSnapshot['provenance']['source'] = 'server_reviewed_lifecycle_provider_invoice';
             $revisionJson = json_encode($revisionSnapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             DB::table('tax_invoice_outbox')->where('id', $revisionId)->update([
@@ -1086,7 +1086,7 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
             ],
             'provider_schema_version' => 'RC_TICS.IS_V1.1',
             'provenance' => [
-                'official_schema_verified' => false,
+                'operator_schema_review_attested' => false,
                 'external_submission_performed' => false,
             ],
         ];
