@@ -23,6 +23,7 @@ export function usePushToTalk(onTranscript: (transcript: string) => void) {
     const onTranscriptRef = useRef(onTranscript);
     const streamRef = useRef<MediaStream | null>(null);
     const recorderRef = useRef<MediaRecorder | null>(null);
+    const transcriptionControllerRef = useRef<AbortController | null>(null);
     const chunksRef = useRef<Blob[]>([]);
     const releaseRequestedRef = useRef(false);
     const cancelRequestedRef = useRef(false);
@@ -57,6 +58,13 @@ export function usePushToTalk(onTranscript: (transcript: string) => void) {
     const cancelRecording = useCallback(() => {
         cancelRequestedRef.current = true;
         chunksRef.current = [];
+
+        if (statusRef.current === 'transcribing') {
+            transcriptionControllerRef.current?.abort();
+            transcriptionControllerRef.current = null;
+            updateStatus('idle');
+            return;
+        }
 
         if (statusRef.current === 'requesting') {
             releaseRequestedRef.current = true;
@@ -153,10 +161,17 @@ export function usePushToTalk(onTranscript: (transcript: string) => void) {
                 }
 
                 updateStatus('transcribing');
+                const controller = new AbortController();
+                transcriptionControllerRef.current = controller;
 
                 void aiClient
-                    .transcribeAudio(blob)
+                    .transcribeAudio(blob, controller.signal)
                     .then(({ transcript }) => {
+                        if (controller.signal.aborted || cancelRequestedRef.current) {
+                            updateStatus('idle');
+                            return;
+                        }
+
                         const cleanTranscript = transcript.trim();
                         if (!cleanTranscript) {
                             setError(messages.empty);
@@ -168,10 +183,24 @@ export function usePushToTalk(onTranscript: (transcript: string) => void) {
                         updateStatus('idle');
                     })
                     .catch((reason: unknown) => {
+                        if (
+                            controller.signal.aborted ||
+                            (reason instanceof DOMException &&
+                                reason.name === 'AbortError')
+                        ) {
+                            updateStatus('idle');
+                            return;
+                        }
+
                         setError(
                             reason instanceof Error ? reason.message : messages.failed,
                         );
                         updateStatus('error');
+                    })
+                    .finally(() => {
+                        if (transcriptionControllerRef.current === controller) {
+                            transcriptionControllerRef.current = null;
+                        }
                     });
             };
 
@@ -203,6 +232,9 @@ export function usePushToTalk(onTranscript: (transcript: string) => void) {
     useEffect(
         () => () => {
             cancelRequestedRef.current = true;
+            releaseRequestedRef.current = true;
+            transcriptionControllerRef.current?.abort();
+
             const recorder = recorderRef.current;
             if (recorder?.state === 'recording') {
                 recorder.stop();

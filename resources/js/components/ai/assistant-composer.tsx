@@ -26,6 +26,38 @@ export default function AssistantComposer({
 
     const voice = usePushToTalk(addTranscript);
 
+    function handleMicPointerDown(
+        event: React.PointerEvent<HTMLButtonElement>,
+    ) {
+        event.preventDefault();
+
+        if (voice.status === 'transcribing') {
+            voice.cancelRecording();
+            return;
+        }
+
+        event.currentTarget.setPointerCapture(event.pointerId);
+        void voice.startRecording();
+    }
+
+    function handleMicKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+        if (
+            (event.key !== ' ' && event.key !== 'Enter') ||
+            event.repeat
+        ) {
+            return;
+        }
+
+        event.preventDefault();
+
+        if (voice.status === 'transcribing') {
+            voice.cancelRecording();
+            return;
+        }
+
+        void voice.startRecording();
+    }
+
     async function submit() {
         if (sending) {
             onStop();
@@ -76,7 +108,10 @@ export default function AssistantComposer({
                         if (event.key === 'Escape' && sending) {
                             onStop();
                         }
-                        if (event.key === 'Escape' && voice.status === 'recording') {
+                        if (
+                            event.key === 'Escape' &&
+                            ['requesting', 'recording', 'transcribing'].includes(voice.status)
+                        ) {
                             voice.cancelRecording();
                         }
                     }}
@@ -89,23 +124,11 @@ export default function AssistantComposer({
 
                 <button
                     type="button"
-                    disabled={disabled || sending || voice.status === 'transcribing'}
-                    onPointerDown={(event) => {
-                        event.preventDefault();
-                        event.currentTarget.setPointerCapture(event.pointerId);
-                        void voice.startRecording();
-                    }}
+                    disabled={disabled || sending}
+                    onPointerDown={handleMicPointerDown}
                     onPointerUp={voice.stopRecording}
                     onPointerCancel={voice.cancelRecording}
-                    onKeyDown={(event) => {
-                        if (
-                            (event.key === ' ' || event.key === 'Enter') &&
-                            !event.repeat
-                        ) {
-                            event.preventDefault();
-                            void voice.startRecording();
-                        }
-                    }}
+                    onKeyDown={handleMicKeyDown}
                     onKeyUp={(event) => {
                         if (event.key === ' ' || event.key === 'Enter') {
                             event.preventDefault();
@@ -115,10 +138,16 @@ export default function AssistantComposer({
                     aria-label={
                         voice.status === 'recording'
                             ? 'پایان ضبط و تبدیل گفتار'
-                            : 'برای ضبط صوت، دکمه را نگه دارید'
+                            : voice.status === 'transcribing'
+                              ? 'لغو تبدیل گفتار'
+                              : 'برای ضبط صوت، دکمه را نگه دارید'
                     }
                     aria-pressed={voice.status === 'recording'}
-                    title="فقط هنگام نگه‌داشتن این دکمه ضبط انجام می‌شود"
+                    title={
+                        voice.status === 'transcribing'
+                            ? 'برای لغو تبدیل گفتار لمس کنید'
+                            : 'فقط هنگام نگه‌داشتن این دکمه ضبط انجام می‌شود'
+                    }
                     className={`flex size-10 shrink-0 touch-none items-center justify-center rounded-xl border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${voice.status === 'recording' ? 'border-red-500 bg-red-500/10 text-red-600' : 'hover:bg-muted'}`}
                 >
                     {voice.status === 'requesting' || voice.status === 'transcribing' ? (
@@ -153,7 +182,7 @@ export default function AssistantComposer({
                         : voice.status === 'requesting'
                           ? 'در انتظار اجازه میکروفون…'
                           : voice.status === 'transcribing'
-                            ? 'در حال تبدیل گفتار به متن محلی…'
+                            ? 'در حال تبدیل گفتار؛ برای لغو، دکمه میکروفون را لمس کنید.'
                             : 'ضبط فقط با نگه‌داشتن دکمه میکروفون فعال می‌شود.'}
                 </span>
             </div>

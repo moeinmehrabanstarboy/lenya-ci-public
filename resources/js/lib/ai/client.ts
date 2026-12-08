@@ -268,7 +268,10 @@ class AiClient {
         }
     }
 
-    async transcribeAudio(audio: Blob): Promise<{ transcript: string }> {
+    async transcribeAudio(
+        audio: Blob,
+        signal?: AbortSignal,
+    ): Promise<{ transcript: string }> {
         const form = new FormData();
         const extension = audio.type.includes('ogg')
             ? 'ogg'
@@ -280,6 +283,7 @@ class AiClient {
         return this.request<{ transcript: string }>('/voice/transcriptions', {
             method: 'POST',
             body: form,
+            signal,
         });
     }
 

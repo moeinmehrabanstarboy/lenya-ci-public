@@ -21,6 +21,27 @@ final class LocalVoiceProvider implements AiVoiceProvider
             throw new RuntimeException('The local voice input is unavailable.');
         }
 
+        $mimeType = strtolower(trim((string) ($options['mime_type'] ?? 'audio/webm')));
+        $mimeType = explode(';', $mimeType, 2)[0];
+        $extensions = [
+            'audio/webm' => 'webm',
+            'video/webm' => 'webm',
+            'audio/wav' => 'wav',
+            'audio/x-wav' => 'wav',
+            'audio/mpeg' => 'mp3',
+            'audio/mp3' => 'mp3',
+            'audio/mp4' => 'm4a',
+            'video/mp4' => 'mp4',
+            'audio/ogg' => 'ogg',
+            'application/ogg' => 'ogg',
+            'audio/x-m4a' => 'm4a',
+        ];
+        $extension = $extensions[$mimeType] ?? null;
+
+        if ($extension === null) {
+            throw new RuntimeException('The local ASR input media type is unsupported.');
+        }
+
         $stream = fopen($audioPath, 'rb');
 
         if ($stream === false) {
@@ -32,7 +53,9 @@ final class LocalVoiceProvider implements AiVoiceProvider
                 ->connectTimeout((int) config('ai_voice.connect_timeout', 5))
                 ->withOptions(['allow_redirects' => false])
                 ->acceptJson()
-                ->attach('file', $stream, 'voice-input.webm')
+                ->attach('file', $stream, 'voice-input.'.$extension, [
+                    'Content-Type' => $mimeType,
+                ])
                 ->post($endpoint, [
                     'language' => 'fa',
                     'response_format' => 'json',

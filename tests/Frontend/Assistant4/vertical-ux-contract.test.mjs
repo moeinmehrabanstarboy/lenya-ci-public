@@ -506,3 +506,22 @@ void test('Citation navigation is restricted to server-registered same-origin ta
     assert.ok(message.includes('href={target.href}'));
     assert.ok(!message.includes('href={citation.href}'));
 });
+
+
+void test('Voice transcription preserves the captured media type and can be cancelled', () => {
+    const client = read('resources/js/lib/ai/client.ts');
+    const hook = read('resources/js/hooks/ai/use-push-to-talk.ts');
+    const composer = read('resources/js/components/ai/assistant-composer.tsx');
+    const provider = read('app/Ai/Voice/LocalVoiceProvider.php');
+
+    assert.ok(client.includes('signal?: AbortSignal'));
+    assert.ok(client.includes('signal,'));
+    assert.ok(hook.includes('transcriptionControllerRef.current?.abort()'));
+    assert.ok(hook.includes('controller.signal'));
+    assert.ok(composer.includes('voice.status === \'transcribing\''));
+    assert.ok(composer.includes('لغو تبدیل گفتار'));
+    assert.ok(provider.includes("$options['mime_type'] ?? 'audio/webm'"));
+    assert.ok(provider.includes("'audio/ogg' => 'ogg'"));
+    assert.ok(provider.includes("'audio/mp4' => 'm4a'"));
+    assert.ok(provider.includes("'Content-Type' => $mimeType"));
+});
