@@ -88,3 +88,7 @@ Every assistant must:
 6. Maintain its durable progress/recovery checkpoint after each logical step.
 
 **Owner-controlled release boundary:** `main` remains protected from assistant development. No assistant may merge to or push to `main`.
+
+## 8. One-time coordinator integration exception — Self-TSP (2026-12-08)
+
+At the project owner's request to reconcile all non-AI branches into `development`, the coordinator created `coordinator/moadian-development-reconciliation-2026-12-08` from development HEAD `809db4b57c62fabd4b1579e72e5e9a31207a279a`. Its sole purpose is to construct and validate a reconciled Self-TSP integration candidate from PR #71. It is not an active assistant feature branch and must not be used for ongoing development. The source branch `assistant-1-moadian-self-tsp` remains preserved and frozen. The candidate must not be merged until exact-HEAD CI passes; any accepted changes go only to `development`. `main` remains untouched. External protocol conformance and production key/provider approvals remain separate blockers; sending defaults stay disabled.

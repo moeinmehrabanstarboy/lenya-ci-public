@@ -137,7 +137,6 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
         taxpayer_identifier: '',
         terminal_id: '',
         economic_code: '',
-        credential_reference: '',
     });
 
     function selectProfile(profile: TaxProfile) {
@@ -149,10 +148,9 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
             taxpayer_identifier: profile.taxpayerIdentifier,
             terminal_id: profile.terminalId,
             economic_code: profile.economicCode ?? '',
-            credential_reference: '',
         });
         setNotice(
-            'پروفایل انتخاب شد. مرجع گواهی در فرم خالی است؛ برای حفظ محرمانگی آن را دوباره از محل امن وارد کنید.',
+            'پروفایل انتخاب شد. اعتبارنامه در فرم عمومی پروفایل نگهداری نمی‌شود.',
         );
     }
 
@@ -201,6 +199,18 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                         {props.workspace.name} · پروفایل مؤدی، پایانه و وضعیت صف
                         صورتحساب‌ها
                     </p>
+                    <div>
+                        <Link
+                            href={
+                                '/workspaces/' +
+                                props.workspace.id +
+                                '/tax-invoices/fiscal-memories'
+                            }
+                            className="text-sm font-medium text-primary hover:underline"
+                        >
+                            مدیریت حافظه‌های مالیاتی و اعتبارنامه‌ها
+                        </Link>
+                    </div>
                 </header>
 
                 <section className="rounded-xl border p-4 text-sm leading-7">
@@ -676,38 +686,12 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                         }
                                     />
                                 </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="tax-credential-ref">
-                                        مرجع امن گواهی (اختیاری)
-                                    </Label>
-                                    <Input
-                                        id="tax-credential-ref"
-                                        maxLength={160}
-                                        value={
-                                            profileForm.data
-                                                .credential_reference
-                                        }
-                                        onChange={(event) =>
-                                            profileForm.setData(
-                                                'credential_reference',
-                                                event.target.value,
-                                            )
-                                        }
-                                        placeholder="نام Secret در خزانه امن؛ نه کلید یا رمز واقعی"
-                                    />
-                                    <InputError
-                                        message={
-                                            profileForm.errors
-                                                .credential_reference
-                                        }
-                                    />
-                                </div>
                             </div>
                             <p className="text-xs leading-6 text-muted-foreground">
-                                کلید خصوصی، فایل گواهی، رمز عبور یا توکن را در
-                                این فرم وارد نکنید. فقط ارجاع یک Secret که بیرون
-                                از مخزن و در محیط امن نگه‌داری می‌شود قابل ثبت
-                                است.
+                                مرجع کلید و گواهی در فرم پروفایل نگهداری نمی‌شود.
+                                اعتبارنامه‌ها فقط از مسیر مجزا و با ارائه‌دهنده
+                                امن کلید مدیریت می‌شوند. تا زمان پیکربندی و آزمون
+                                این زیرساخت، امضای صورتحساب فعال نیست.
                             </p>
                             <div className="flex flex-wrap gap-2">
                                 <Button

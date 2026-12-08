@@ -3,10 +3,14 @@
 namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\Tax\ReconcileTaxInvoiceSubmission;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Subscriptions\EntitlementService;
+use App\Services\Tax\ApproveTaxInvoiceProviderSchema;
+use App\Services\Tax\AssignTaxInvoiceSubmissionFiscalMemory;
 use App\Services\Tax\CreateSalesTaxInvoiceSnapshot;
+use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\RedirectResponse;
@@ -99,14 +103,16 @@ final class WorkspaceTaxInvoiceController extends Controller
                     'branchName' => $profile->branch_name,
                     'sellerLegalName' => (string) $profile->seller_legal_name,
                     'taxpayerIdentifier' => $maskSharedIdentifiers
-                        ? $mask((string) $profile->taxpayer_identifier)
-                        : (string) $profile->taxpayer_identifier,
+                        ? $mask(Crypt::decryptString((string) $profile->taxpayer_identifier))
+                        : Crypt::decryptString((string) $profile->taxpayer_identifier),
                     'terminalId' => $maskSharedIdentifiers
-                        ? $mask((string) $profile->terminal_id, 3)
-                        : (string) $profile->terminal_id,
-                    'economicCode' => $maskSharedIdentifiers
-                        ? $mask($profile->economic_code === null ? null : (string) $profile->economic_code)
-                        : $profile->economic_code,
+                        ? $mask(Crypt::decryptString((string) $profile->terminal_id), 3)
+                        : Crypt::decryptString((string) $profile->terminal_id),
+                    'economicCode' => $profile->economic_code === null
+                        ? null
+                        : ($maskSharedIdentifiers
+                            ? $mask(Crypt::decryptString((string) $profile->economic_code))
+                            : Crypt::decryptString((string) $profile->economic_code)),
                     'identifiersMasked' => $maskSharedIdentifiers,
                     'environment' => (string) $profile->environment,
                     'providerKey' => (string) $profile->provider_key,
@@ -315,6 +321,7 @@ final class WorkspaceTaxInvoiceController extends Controller
         Request $request,
         CurrentTenant $currentTenant,
         WorkspacePermission $permissions,
+        TaxCredentialKeyProvider $keyProvider,
     ): Response {
         $tenant = $currentTenant->require();
         $lockedWorkspace = Workspace::query()
@@ -363,6 +370,8 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'outbox.branch_id',
                 'outbox.tax_profile_id',
                 'profiles.branch_id as tax_profile_branch_id',
+                'profiles.status as tax_profile_status',
+                'profiles.environment as tax_profile_environment',
                 'outbox.source_type',
                 'source_id',
                 'outbox.invoice_uid',
@@ -378,6 +387,14 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'outbox.cancelled_at',
                 'outbox.cancelled_by',
                 'outbox.cancel_reason',
+                'outbox.provider_schema_verified_at',
+                'outbox.provider_tax_id',
+                'outbox.lifecycle_kind',
+                'outbox.related_submission_id',
+                'outbox.official_subject_code',
+                'outbox.next_attempt_at',
+                'outbox.dead_lettered_at',
+                'outbox.max_attempts',
             ]);
 
         abort_unless($record, 404);
@@ -422,6 +439,133 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'occurredAt' => $event->occurred_at,
             ]);
 
+        $dispatchAttempts = DB::table('tax_invoice_submission_attempts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('submission_id', $record->id)
+            ->orderBy('attempt_number')
+            ->get([
+                'attempt_uuid',
+                'attempt_number',
+                'status',
+                'request_trace_id',
+                'provider_tracking_id',
+                'response_code',
+                'error_code',
+                'error_message',
+                'claimed_at',
+                'lease_expires_at',
+                'dispatched_at',
+                'completed_at',
+                'next_retry_at',
+                'next_inquiry_at',
+            ])
+            ->map(static fn (object $attempt): array => [
+                'attemptUuid' => (string) $attempt->attempt_uuid,
+                'attemptNumber' => (int) $attempt->attempt_number,
+                'status' => (string) $attempt->status,
+                'requestTraceId' => $attempt->request_trace_id,
+                'providerTrackingId' => $attempt->provider_tracking_id,
+                'responseCode' => $attempt->response_code,
+                'errorCode' => $attempt->error_code,
+                'errorMessage' => $attempt->error_message,
+                'claimedAt' => $attempt->claimed_at,
+                'leaseExpiresAt' => $attempt->lease_expires_at,
+                'dispatchedAt' => $attempt->dispatched_at,
+                'completedAt' => $attempt->completed_at,
+                'nextRetryAt' => $attempt->next_retry_at,
+                'nextInquiryAt' => $attempt->next_inquiry_at,
+            ]);
+
+        $canManage = $permissions->allows(
+            $role,
+            'tax_invoices.manage',
+            (int) $lockedWorkspace->getKey(),
+        );
+
+        $assignment = DB::table('tax_invoice_outbox_fiscal_assignments as assignments')
+            ->join('tax_fiscal_memories as memories', function ($join): void {
+                $join->on('memories.id', '=', 'assignments.tax_fiscal_memory_id')
+                    ->on('memories.tenant_id', '=', 'assignments.tenant_id')
+                    ->on('memories.workspace_id', '=', 'assignments.workspace_id');
+            })
+            ->join('tax_credentials as credentials', function ($join): void {
+                $join->on('credentials.id', '=', 'assignments.tax_credential_id')
+                    ->on('credentials.tenant_id', '=', 'assignments.tenant_id')
+                    ->on('credentials.workspace_id', '=', 'assignments.workspace_id');
+            })
+            ->where('assignments.tenant_id', $tenant->getKey())
+            ->where('assignments.workspace_id', $lockedWorkspace->getKey())
+            ->where('assignments.submission_id', $record->id)
+            ->first([
+                'assignments.id',
+                'assignments.tax_fiscal_memory_id',
+                'assignments.tax_credential_id',
+                'assignments.created_at',
+                'memories.label as memory_label',
+                'credentials.version as credential_version',
+                'credentials.certificate_serial',
+                'credentials.certificate_fingerprint',
+            ]);
+
+        $canApproveProviderSchema = $canManage
+            && in_array($role, ['owner', 'admin'], true)
+            && $record->status === 'awaiting_provider'
+            && $record->provider_key === 'unconfigured'
+            && $record->provider_schema_verified_at === null
+            && (int) $record->attempts === 0
+            && $record->tax_profile_status === 'ready_for_sandbox'
+            && $record->tax_profile_environment === 'sandbox'
+            && $record->tax_profile_id !== null;
+
+        $canAssignFiscalMemory = $canManage
+            && $record->status === 'awaiting_provider'
+            && $assignment === null
+            && $record->tax_profile_status === 'ready_for_sandbox'
+            && $record->tax_profile_environment === 'sandbox'
+            && $keyProvider->isAvailable()
+            && ($branchScope === null || $profileMatchesBranch);
+
+        $memoryOptions = collect();
+        $credentialOptions = collect();
+
+        if ($canAssignFiscalMemory) {
+            $memoryOptions = DB::table('tax_fiscal_memories')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('tax_profile_id', $record->tax_profile_id)
+                ->where('environment', 'sandbox')
+                ->where('status', 'verified')
+                ->orderBy('label')
+                ->get(['id', 'label'])
+                ->map(static fn (object $memory): array => [
+                    'id' => (int) $memory->id,
+                    'label' => (string) $memory->label,
+                ]);
+
+            $credentialOptions = DB::table('tax_credentials')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereIn('tax_fiscal_memory_id', $memoryOptions->pluck('id')->all())
+                ->where('provider_key', $keyProvider->driverName())
+                ->where('status', 'active')
+                ->where('certificate_valid_from', '<=', now())
+                ->where('certificate_valid_until', '>', now())
+                ->orderByDesc('version')
+                ->get([
+                    'id',
+                    'tax_fiscal_memory_id',
+                    'version',
+                    'certificate_serial',
+                ])
+                ->map(static fn (object $credential): array => [
+                    'id' => (int) $credential->id,
+                    'memoryId' => (int) $credential->tax_fiscal_memory_id,
+                    'version' => (int) $credential->version,
+                    'certificateSerial' => $credential->certificate_serial,
+                ]);
+        }
+
         return Inertia::render('workspaces/tax-invoices/submissions/show', [
             'workspace' => [
                 'id' => (int) $lockedWorkspace->getKey(),
@@ -436,6 +580,8 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'payloadHash' => (string) $record->payload_hash,
                 'status' => (string) $record->status,
                 'providerKey' => (string) $record->provider_key,
+                'providerSchemaVerifiedAt' => $record->provider_schema_verified_at,
+                'providerTaxId' => $record->provider_tax_id,
                 'providerTrackingId' => $record->provider_tracking_id,
                 'attempts' => (int) $record->attempts,
                 'lastErrorCode' => $record->last_error_code,
@@ -445,10 +591,62 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'cancelledAt' => $record->cancelled_at,
                 'cancelledBy' => $record->cancelled_by === null ? null : (int) $record->cancelled_by,
                 'cancelReason' => $record->cancel_reason,
+                'lifecycleKind' => $record->lifecycle_kind ?? 'original',
+                'relatedSubmissionId' => $record->related_submission_id === null ? null : (int) $record->related_submission_id,
+                'officialSubjectCode' => $record->official_subject_code,
+                'nextAttemptAt' => $record->next_attempt_at,
+                'deadLetteredAt' => $record->dead_lettered_at,
+                'maxAttempts' => (int) ($record->max_attempts ?? 5),
             ],
+            'dispatchAttempts' => $dispatchAttempts,
             'canDownloadSnapshot' => $canDownloadSnapshot,
+            'canAssignFiscalMemory' => $canAssignFiscalMemory,
+            'canApproveProviderSchema' => $canApproveProviderSchema,
+            'canReconcile' => $canManage
+                && in_array($role, ['owner', 'admin'], true)
+                && in_array($record->status, ['reconciliation_required', 'queued', 'submitted'], true)
+                && $dispatchAttempts->contains(static fn (array $attempt): bool => in_array($attempt['status'], ['reconciliation_required', 'succeeded'], true))
+                && $assignment !== null
+                && $keyProvider->isAvailable(),
+            'fiscalAssignment' => $assignment === null ? null : [
+                'id' => (int) $assignment->id,
+                'memoryId' => (int) $assignment->tax_fiscal_memory_id,
+                'memoryLabel' => (string) $assignment->memory_label,
+                'credentialId' => (int) $assignment->tax_credential_id,
+                'credentialVersion' => (int) $assignment->credential_version,
+                'certificateSerial' => $assignment->certificate_serial,
+                'certificateFingerprint' => (string) $assignment->certificate_fingerprint,
+                'createdAt' => $assignment->created_at,
+            ],
+            'fiscalMemoryOptions' => $memoryOptions,
+            'credentialOptions' => $credentialOptions,
             'events' => $events,
         ]);
+    }
+
+    public function assignFiscalMemory(
+        Workspace $workspace,
+        int $submission,
+        Request $request,
+        AssignTaxInvoiceSubmissionFiscalMemory $assignments,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'tax_fiscal_memory_id' => ['required', 'integer', 'min:1'],
+            'tax_credential_id' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $assignmentId = $assignments->execute(
+            $workspace,
+            $request->user(),
+            $submission,
+            (int) $validated['tax_fiscal_memory_id'],
+            (int) $validated['tax_credential_id'],
+        );
+
+        return back()->with(
+            'success',
+            'حافظه مالیاتی و نسخه اعتبارنامه به‌صورت غیرقابل‌تغییر به Snapshot متصل شد (#'.$assignmentId.')؛ ارسال خارجی انجام نشده است.',
+        );
     }
 
     public function saveProfile(
@@ -465,7 +663,6 @@ final class WorkspaceTaxInvoiceController extends Controller
             'taxpayer_identifier' => ['required', 'string', 'min:3', 'max:64'],
             'terminal_id' => ['required', 'string', 'min:2', 'max:64'],
             'economic_code' => ['nullable', 'string', 'max:64'],
-            'credential_reference' => ['nullable', 'string', 'max:160', 'regex:/^[A-Za-z0-9._:\/-]+$/'],
         ]);
 
         $tenant = $currentTenant->require();
@@ -545,12 +742,13 @@ final class WorkspaceTaxInvoiceController extends Controller
             $values = [
                 'branch_id' => $branchId,
                 'seller_legal_name' => trim($data['seller_legal_name']),
-                'taxpayer_identifier' => trim($data['taxpayer_identifier']),
-                'terminal_id' => trim($data['terminal_id']),
-                'economic_code' => filled($data['economic_code'] ?? null) ? trim((string) $data['economic_code']) : null,
-                'credential_reference' => filled($data['credential_reference'] ?? null)
-                    ? trim((string) $data['credential_reference'])
+                'taxpayer_identifier' => Crypt::encryptString(trim($data['taxpayer_identifier'])),
+                'terminal_id' => Crypt::encryptString(trim($data['terminal_id'])),
+                'economic_code' => filled($data['economic_code'] ?? null)
+                    ? Crypt::encryptString(trim((string) $data['economic_code']))
                     : null,
+                // Keep the legacy column for compatibility; key references now belong in encrypted tax_credentials.
+                'credential_reference' => null,
                 'environment' => 'sandbox',
                 'provider_key' => 'unconfigured',
                 'status' => 'draft',
@@ -901,9 +1099,11 @@ final class WorkspaceTaxInvoiceController extends Controller
             'scope_key' => (string) $profile->scope_key,
             'branch_id' => $profile->branch_id === null ? null : (int) $profile->branch_id,
             'seller_legal_name' => (string) $profile->seller_legal_name,
-            'taxpayer_identifier' => (string) $profile->taxpayer_identifier,
-            'terminal_id' => (string) $profile->terminal_id,
-            'economic_code' => $profile->economic_code,
+            'taxpayer_identifier' => Crypt::decryptString((string) $profile->taxpayer_identifier),
+            'terminal_id' => Crypt::decryptString((string) $profile->terminal_id),
+            'economic_code' => $profile->economic_code === null
+                ? null
+                : Crypt::decryptString((string) $profile->economic_code),
             'environment' => (string) $profile->environment,
             'provider_key' => (string) $profile->provider_key,
             'status' => (string) $profile->status,
@@ -1333,5 +1533,136 @@ final class WorkspaceTaxInvoiceController extends Controller
                 'X-Content-Type-Options' => 'nosniff',
             ],
         );
+    }
+
+    public function approveProviderSchema(
+        Workspace $workspace,
+        int $submission,
+        Request $request,
+        ApproveTaxInvoiceProviderSchema $approval,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'provider_invoice' => ['nullable', 'array'],
+            'confirm_official_schema_review' => ['required', 'accepted'],
+        ]);
+
+        $approval->execute(
+            $workspace,
+            $request->user(),
+            $submission,
+            $data['provider_invoice'] ?? null,
+            true,
+        );
+
+        return back()->with(
+            'success',
+            'نسخهٔ Schema و شناسهٔ مالیاتی صورتحساب ثبت و برای تأیید پروتکل آماده شد؛ این اقدام به‌تنهایی ارسال خارجی را فعال نمی‌کند.',
+        );
+    }
+
+    public function reconcileSubmission(
+        Workspace $workspace,
+        int $submission,
+        Request $request,
+        CurrentTenant $currentTenant,
+        WorkspacePermission $permissions,
+        EntitlementService $entitlements,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'attempt_uuid' => ['required', 'uuid'],
+        ]);
+
+        $tenant = $currentTenant->require();
+        $lockedWorkspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspace->getKey())
+            ->firstOrFail();
+
+        abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
+        $entitlements->assertCanWriteBusinessWorkspace($tenant, $lockedWorkspace);
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('user_id', $request->user()->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+
+        abort_unless($membership, 403);
+        $role = (string) $membership->role;
+        $permissions->assert($role, 'tax_invoices.manage', (int) $lockedWorkspace->getKey());
+        abort_unless(in_array($role, ['owner', 'admin'], true), 403);
+
+        $record = DB::table('tax_invoice_outbox')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('id', $submission)
+            ->whereIn('status', ['reconciliation_required', 'queued', 'submitted'])
+            ->first(['id', 'branch_id', 'status']);
+
+        abort_unless($record, 404);
+
+        $attempt = DB::table('tax_invoice_submission_attempts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('submission_id', $record->id)
+            ->where('attempt_uuid', $data['attempt_uuid'])
+            ->whereIn('status', ['reconciliation_required', 'succeeded'])
+            ->where(function ($query): void {
+                $query->whereNull('next_inquiry_at')->orWhere('next_inquiry_at', '<=', now());
+            })
+            ->whereNotNull('request_trace_id')
+            ->whereNotNull('dispatched_at')
+            ->first(['id', 'attempt_uuid']);
+
+        abort_unless($attempt, 404);
+
+        $assignmentExists = DB::table('tax_invoice_outbox_fiscal_assignments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('submission_id', $record->id)
+            ->exists();
+
+        abort_unless($assignmentExists, 409, 'برای تطبیق باید حافظه مالیاتی و اعتبارنامه ثبت‌شده وجود داشته باشد.');
+
+        DB::table('tax_invoice_outbox_events')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $lockedWorkspace->getKey(),
+            'submission_id' => $record->id,
+            'event_key' => $record->status === 'reconciliation_required' ? 'reconciliation_requested' : 'provider_status_inquiry_requested',
+            'from_status' => (string) $record->status,
+            'to_status' => (string) $record->status,
+            'response_code' => null,
+            'response_summary' => 'مالک فضای کاری درخواست استعلام وضعیت این تلاش مشخص را از سامانه ثبت کرد.',
+            'actor_user_id' => $request->user()->getKey(),
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('audit_events')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $lockedWorkspace->getKey(),
+            'actor_user_id' => $request->user()->getKey(),
+            'event_key' => 'tax_invoice.outbox.provider_inquiry_requested',
+            'subject_type' => 'tax_invoice_submission_attempt',
+            'subject_id' => $attempt->id,
+            'metadata' => json_encode([
+                'submission_id' => (int) $record->id,
+                'attempt_uuid' => (string) $attempt->attempt_uuid,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        ReconcileTaxInvoiceSubmission::dispatch(
+            (int) $tenant->getKey(),
+            (int) $lockedWorkspace->getKey(),
+            (int) $record->id,
+            (string) $attempt->attempt_uuid,
+        )->onQueue('tax-moadian')->afterCommit();
+
+        return back()->with('success', 'استعلام سامانه برای همین تلاش ثبت شد؛ تا دریافت نتیجه، ارسال مجدد همان تلاش فعال نمی‌شود.');
     }
 }
