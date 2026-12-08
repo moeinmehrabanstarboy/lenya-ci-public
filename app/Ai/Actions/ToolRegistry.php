@@ -128,7 +128,12 @@ final class ToolRegistry
         $this->assertWithinRateLimit($definition, $trustedContext, 'execute');
 
         $result = $entry['provider']->execute($toolKey, $arguments, $trustedContext);
-        $this->validator->assertValid($definition['output_schema'], $result, 'output');
+
+        try {
+            $this->validator->assertValid($definition['output_schema'], $result, 'output');
+        } catch (ToolSchemaValidationException $exception) {
+            throw ValidationException::withMessages($exception->errors());
+        }
 
         return $result;
     }
