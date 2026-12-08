@@ -21,6 +21,23 @@ class TaxMoadianV11ProtocolTest extends TestCase
         $this->assertSame('false#true', $canonicalizer->normalize(['second' => true, 'first' => false]));
     }
 
+    public function test_canonicalizer_matches_the_official_english_collation_example(): void
+    {
+        $canonicalizer = new TaxMoadianV11Canonicalizer;
+
+        $this->assertSame(
+            'v1#v4#v5#v2',
+            $canonicalizer->normalize([
+                'k2' => 'v1',
+                'k4' => 'v2',
+                'k3' => [
+                    'k1' => 'v4',
+                    'K5' => 'v5',
+                ],
+            ]),
+        );
+    }
+
     public function test_canonicalizer_flattens_nested_objects_and_preserves_array_order(): void
     {
         $canonicalizer = new TaxMoadianV11Canonicalizer;
