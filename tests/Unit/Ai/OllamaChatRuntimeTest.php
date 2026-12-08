@@ -1,0 +1,175 @@
+<?php
+
+namespace Tests\Unit\Ai;
+
+use App\Ai\Core\Runtime\OllamaChatRuntime;
+use App\Ai\Core\Runtime\RuntimeChunk;
+use App\Ai\Core\Runtime\RuntimeUnavailableException;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class OllamaChatRuntimeTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'ai.runtime.model' => 'lenya-test-model',
+            'ai.runtime.base_url' => 'http://127.0.0.1:11434',
+            'ai.runtime.allowed_hosts' => [],
+            'ai.runtime.connect_timeout' => 1,
+            'ai.runtime.timeout' => 5,
+            'ai.runtime.health_timeout' => 1,
+        ]);
+    }
+
+    public function test_local_ndjson_response_is_emitted_as_multiple_typed_text_chunks(): void
+    {
+        $body = implode("\n", [
+            json_encode(['message' => ['content' => 'سلام '], 'done' => false]),
+            json_encode(['message' => ['content' => 'لنیا'], 'done' => false]),
+            json_encode(['message' => ['content' => ''], 'done' => true]),
+        ])."\n";
+
+        Http::fake([
+            '127.0.0.1:11434/api/chat' => Http::response($body, 200),
+        ]);
+
+        $chunks = iterator_to_array(
+            app(OllamaChatRuntime::class)->stream([
+                ['role' => 'user', 'content' => 'سلام'],
+            ]),
+            false,
+        );
+
+        $this->assertSame(['text', 'text'], array_map(
+            static fn (RuntimeChunk $chunk): string => $chunk->type,
+            $chunks,
+        ));
+        $this->assertSame(['سلام ', 'لنیا'], array_map(
+            static fn (RuntimeChunk $chunk): string => $chunk->text,
+            $chunks,
+        ));
+
+        Http::assertSent(static fn (Request $request): bool =>
+            $request->method() === 'POST'
+            && $request->url() === 'http://127.0.0.1:11434/api/chat'
+            && data_get($request->data(), 'model') === 'lenya-test-model'
+            && data_get($request->data(), 'stream') === true
+        );
+    }
+
+    public function test_ollama_tool_call_is_parsed_as_data_and_not_executed(): void
+    {
+        $body = json_encode([
+            'message' => [
+                'tool_calls' => [[
+                    'function' => [
+                        'name' => 'workspace.create_report',
+                        'arguments' => ['period' => 'month'],
+                    ],
+                ]],
+            ],
+            'done' => true,
+        ])."\n";
+
+        Http::fake([
+            '127.0.0.1:11434/api/chat' => Http::response($body, 200),
+        ]);
+
+        $chunks = iterator_to_array(
+            app(OllamaChatRuntime::class)->stream([
+                ['role' => 'user', 'content' => 'گزارش'],
+            ], [
+                'tools' => [[
+                    'type' => 'function',
+                    'function' => [
+                        'name' => 'workspace.create_report',
+                        'parameters' => ['type' => 'object', 'properties' => []],
+                    ],
+                ]],
+            ]),
+            false,
+        );
+
+        $this->assertCount(1, $chunks);
+        $this->assertSame('tool_call', $chunks[0]->type);
+        $this->assertSame('workspace.create_report', $chunks[0]->toolKey);
+        $this->assertSame(['period' => 'month'], $chunks[0]->arguments);
+    }
+
+    public function test_multiple_tool_calls_in_a_single_turn_fail_closed(): void
+    {
+        $body = json_encode([
+            'message' => [
+                'tool_calls' => [
+                    ['function' => ['name' => 'tool.one', 'arguments' => []]],
+                    ['function' => ['name' => 'tool.two', 'arguments' => []]],
+                ],
+            ],
+            'done' => true,
+        ])."\n";
+
+        Http::fake([
+            '127.0.0.1:11434/api/chat' => Http::response($body, 200),
+        ]);
+
+        try {
+            iterator_to_array(app(OllamaChatRuntime::class)->stream([
+                ['role' => 'user', 'content' => 'execute'],
+            ]));
+            $this->fail('Multiple tool calls must not be forwarded.');
+        } catch (RuntimeUnavailableException $exception) {
+            $this->assertSame('multiple_tool_calls_not_supported', $exception->stableCode());
+        }
+    }
+
+    public function test_invalid_ndjson_fails_with_a_stable_runtime_code(): void
+    {
+        Http::fake([
+            '127.0.0.1:11434/api/chat' => Http::response("{not-json}\n", 200),
+        ]);
+
+        try {
+            iterator_to_array(app(OllamaChatRuntime::class)->stream([
+                ['role' => 'user', 'content' => 'hello'],
+            ]));
+            $this->fail('Invalid runtime stream must be rejected.');
+        } catch (RuntimeUnavailableException $exception) {
+            $this->assertSame('runtime_invalid_stream', $exception->stableCode());
+        }
+    }
+
+    public function test_health_is_ready_only_when_configured_model_is_installed(): void
+    {
+        Http::fake([
+            '127.0.0.1:11434/api/tags' => Http::response([
+                'models' => [
+                    ['name' => 'another-model'],
+                    ['name' => 'lenya-test-model'],
+                ],
+            ], 200),
+        ]);
+
+        $this->assertSame(
+            'ready',
+            app(OllamaChatRuntime::class)->health()['status'],
+        );
+    }
+
+    public function test_health_reports_model_unavailable_when_not_installed(): void
+    {
+        Http::fake([
+            '127.0.0.1:11434/api/tags' => Http::response([
+                'models' => [['name' => 'another-model']],
+            ], 200),
+        ]);
+
+        $this->assertSame(
+            'model_unavailable',
+            app(OllamaChatRuntime::class)->health()['status'],
+        );
+    }
+}
