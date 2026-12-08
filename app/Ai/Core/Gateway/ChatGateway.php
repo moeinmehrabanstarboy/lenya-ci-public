@@ -12,6 +12,8 @@ use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\AiRequest;
 use App\Models\User;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -23,6 +25,8 @@ class ChatGateway
 {
     public function __construct(
         private readonly ConversationAccess $access,
+        private readonly CurrentTenant $currentTenant,
+        private readonly CurrentWorkspace $currentWorkspace,
         private readonly ConversationRuntimeGate $conversationGate,
         private readonly RuntimeConcurrencyGate $concurrencyGate,
         private readonly RequestCancellationRegistry $cancellations,
@@ -36,7 +40,8 @@ class ChatGateway
         string $content,
         string $clientRequestId,
     ): Response {
-        $activeTenantId = $this->access->currentTenantId();
+        $tenantContext = $this->currentTenant->get();
+        $activeTenantId = $tenantContext ? (int) $tenantContext->getKey() : null;
         $activeWorkspace = $this->access->currentWorkspaceFor($user);
         $activeWorkspaceId = $activeWorkspace ? (int) $activeWorkspace->getKey() : null;
 
@@ -143,6 +148,8 @@ class ChatGateway
             return response()->stream(function () use (
                 $lock,
                 $conversationLock,
+                $tenantContext,
+                $activeWorkspace,
                 $activeTenantId,
                 $activeWorkspaceId,
                 $aiRequest,
@@ -151,6 +158,9 @@ class ChatGateway
                 $userMessage,
                 $assistantMessage,
             ): void {
+                $this->currentTenant->set($tenantContext);
+                $this->currentWorkspace->set($activeWorkspace);
+
                 try {
                     $this->runStream(
                         $aiRequest,
@@ -162,6 +172,8 @@ class ChatGateway
                         $activeWorkspaceId,
                     );
                 } finally {
+                    $this->currentWorkspace->set(null);
+                    $this->currentTenant->set(null);
                     $lock->release();
                     $conversationLock->release();
                 }
