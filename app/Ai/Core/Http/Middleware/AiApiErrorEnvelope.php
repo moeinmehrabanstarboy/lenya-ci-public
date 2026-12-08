@@ -2,7 +2,6 @@
 
 namespace App\Ai\Core\Http\Middleware;
 
-use Closure;
 use App\Ai\Core\Http\AiApiResponse;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
