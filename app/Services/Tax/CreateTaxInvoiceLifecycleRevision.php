@@ -93,7 +93,7 @@ final class CreateTaxInvoiceLifecycleRevision
             if (! $original
                 || $original->status !== 'accepted'
                 || $original->confirmed_at === null
-                || ($original->lifecycle_kind ?? 'original') !== 'original'
+                || ($original->lifecycle_kind ?? 'original') === 'cancellation'
                 || $original->provider_confirmation_reference_id === null) {
                 throw new RuntimeException(
                     'A lifecycle revision requires a tax-accepted original invoice with a confirmation reference.',
@@ -158,7 +158,13 @@ final class CreateTaxInvoiceLifecycleRevision
                 return (int) $existing->id;
             }
 
-            $this->assertNoConflictingRevision($tenant->getKey(), $lockedWorkspace->getKey(), $originalSubmissionId, $kind);
+            $this->assertNoConflictingRevision(
+                $tenant->getKey(),
+                $lockedWorkspace->getKey(),
+                $originalSubmissionId,
+                $kind,
+                (string) ($original->lifecycle_kind ?? 'original'),
+            );
 
             $providerInvoice = $this->prepareInvoice(
                 $originalInvoice,
@@ -440,25 +446,22 @@ final class CreateTaxInvoiceLifecycleRevision
         }
     }
 
-    private function assertNoConflictingRevision(int|string $tenantId, int|string $workspaceId, int $originalSubmissionId, string $kind): void
-    {
+    private function assertNoConflictingRevision(
+        int|string $tenantId,
+        int|string $workspaceId,
+        int $originalSubmissionId,
+        string $kind,
+        string $parentKind,
+    ): void {
         $revisions = DB::table('tax_invoice_outbox')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
-            ->where('related_submission_id', $originalSubmissionId)
-            ->whereIn('status', [
-                'awaiting_provider',
-                'retry_scheduled',
-                'reconciliation_required',
-                'queued',
-                'submitted',
-                'accepted',
-            ]);
+            ->where('related_submission_id', $originalSubmissionId);
 
         if ($kind === 'cancellation') {
             if ($revisions->exists()) {
                 throw ValidationException::withMessages([
-                    'kind' => 'پس از ایجاد سند وابستهٔ فعال، ابطال مستقیم این صورتحساب مجاز نیست.',
+                    'kind' => 'برای سند مرجع، سند وابسته وجود دارد؛ ابطال مستقیم آن مجاز نیست.',
                 ]);
             }
 
@@ -471,10 +474,26 @@ final class CreateTaxInvoiceLifecycleRevision
             ]);
         }
 
-        if ($revisions->whereIn('lifecycle_kind', ['correction', 'return'])->exists()) {
-            throw ValidationException::withMessages([
-                'kind' => 'برای این سند، یک اصلاحی یا برگشت فعال/پذیرفته‌شده وجود دارد؛ سند بعدی باید پس از تعیین تکلیف آن ایجاد شود.',
-            ]);
+        if (in_array($parentKind, ['correction', 'return'], true)) {
+            $activeRevisions = DB::table('tax_invoice_outbox')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('related_submission_id', $originalSubmissionId)
+                ->whereIn('lifecycle_kind', ['correction', 'return'])
+                ->whereIn('status', [
+                    'awaiting_provider',
+                    'retry_scheduled',
+                    'reconciliation_required',
+                    'queued',
+                    'submitted',
+                    'accepted',
+                ]);
+
+            if ($activeRevisions->exists()) {
+                throw ValidationException::withMessages([
+                    'kind' => 'برای سند اصلاحی/برگشت مرجع، سند وابستهٔ تعیین‌تکلیف‌نشده وجود دارد.',
+                ]);
+            }
         }
     }
 
